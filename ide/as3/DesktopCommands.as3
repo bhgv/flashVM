@@ -302,6 +302,9 @@ package desktop {
             this.action = "";
             this.point = "";
             this.refresh = false;
+            if (code.charAt(0) == "R") {
+                return "fvd1:00000001000000010001002e" + ticket + "00000008" + code.substr(1);
+            }
             return code == "00000007" ? "fvd1:000000010000000100010003000000000000000000000000" :
                 "fvd1:00000001000000010001002e" + ticket + "00000001" + code + point;
         }

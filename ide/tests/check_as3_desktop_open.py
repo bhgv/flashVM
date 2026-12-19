@@ -22,6 +22,8 @@ def main():
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     parser.add_argument("--reports", action="store_true", help="open and verify native profile and transport reports")
+    parser.add_argument("--welcome-events", type=lambda path: Path(path).resolve(),
+                        help="also check a cold start and reopen a saved recent source")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -58,6 +60,9 @@ def main():
                                  "PASS AS3 copied the native StyxRPC report"), timeout=25)
                 print(f"PASS {mode}: independent read-only diagnostic reports", flush=True)
                 continue
+
+            if args.welcome_events:
+                check_welcome(args, mode, workspace, desktop)
 
             paired_exchange(workspace, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
@@ -102,6 +107,28 @@ def main():
                 actual = path.read_bytes()
                 if actual != contents.encode("utf-8"):
                     raise RuntimeError(f"{mode}: wrong UTF-8 bytes for {path.name}: {actual[:96]!r}")
+            if args.welcome_events:
+                history = (workspace / ".flashvm-recent").read_text(encoding="utf-8")
+                length, paths = history.split(":", 1)
+                recent = workspace / paths[:int(length)].lstrip("/")
+                if recent not in expected:
+                    raise RuntimeError(f"{mode}: unexpected first recent source {recent.name!r}")
+                check_welcome(args, mode, workspace, desktop, expected[recent])
+
+
+# EN: Restart the native owner and read the chosen source from its rendered editor.
+# RU: Перезапустить владельца и прочитать выбранный исходник из отрисованного редактора.
+def check_welcome(args, mode, workspace, desktop, contents=None):
+    def player(connection):
+        recent = ("FVM_AS3_RECENT_CONTENTS=" + contents,) if contents is not None else ()
+        return ("env", "LD_PRELOAD=" + str(args.welcome_events), *recent,
+                args.player, *connection, mode, "--window")
+
+    marker = ("PASS AS3 startup dialog cancelled and welcome card dismissed" if contents is None else
+              "PASS AS3 reopened the saved recent source after restart")
+    paired_exchange(workspace, player, desktop,
+                    "PASS MovieClip desktop: independent panes and acknowledged shutdown", (marker,), timeout=25)
+    print(f"{mode} {marker}", flush=True)
 
 
 if __name__ == "__main__":

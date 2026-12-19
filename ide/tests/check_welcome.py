@@ -10,6 +10,8 @@ from check_paired_desktop import build_movie
 from check_scene_timeline import run_grid
 
 
+# EN: Build once and launch separate empty workspaces with the same recent fixture.
+# RU: Собрать один раз и открыть отдельные рабочие области с одинаковой историей.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "as2", "fir", "swl"):
@@ -29,9 +31,10 @@ def main():
                   "PASS welcome fits both one-third bounds and closes without opening a file",
                   "PASS welcome offered the fifth saved file without startup panes",
                   "PASS welcome opened only the selected source")
-        run_grid(args, root / "cold", movie, "--no-jit", "", "", traces,
-                 extra_files=((*paths, (".flashvm-recent", recents))), document=None)
-    print("PASS welcome screen and saved-file shortcut")
+        for mode in ("--no-jit", "--jit"):
+            run_grid(args, root / mode[2:], movie, mode, "", "", traces,
+                     extra_files=(*paths, (".flashvm-recent", recents)), document=None)
+            print(f"PASS {mode}: welcome screen and saved-file shortcut", flush=True)
 
 
 if __name__ == "__main__":

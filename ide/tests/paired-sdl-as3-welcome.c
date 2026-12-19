@@ -1,0 +1,129 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Drive the AS3 startup card and verify the saved document after a restart.
+ * RU: Проверить стартовую карточку AS3 и сохранённый документ после перезапуска.
+ */
+#define _GNU_SOURCE
+#include "paired-sdl-as3-input.h"
+#include <dlfcn.h>
+
+
+
+/* EN: Sample the borrowed renderer and advance one startup or recent-file action.
+ * RU: Проверить переданный рендерер и выполнить один шаг запуска или открытия недавнего файла. */
+static void advance(SDL_Renderer *renderer)
+{
+    static int step; /* Ordered replay state on the SDL owner thread. */
+    const char *expected = getenv("FVM_AS3_RECENT_CONTENTS");
+    const int card = pixel(renderer, 625, 519) == 0x293d53;
+    const int modal = pixel(renderer, 660, 283) == 0x293d53;
+    int x, y;
+    switch (step)
+    {
+    case 0:
+        if (!card || pixel(renderer, 13, 61) != 0x30445b)
+        {
+            return;
+        }
+        if (expected)
+        {
+            if (pixel(renderer, 345, 335) != 0x30445b)
+            {
+                return;
+            }
+            click(378, 343);
+        }
+        else
+        {
+            if (pixel(renderer, 345, 335) == 0x30445b)
+            {
+                fputs("Empty recent slot is interactive\n", stderr);
+                exit(2);
+            }
+            click(368, 206);
+        }
+        break;
+    case 1:
+        if (expected)
+        {
+            if (card || !title(renderer, 0x4b657d, &x, &y) ||
+                !source_visible(renderer, x, y))
+            {
+                return;
+            }
+            click(x + 24, y + 34);
+            SDL_SetClipboardText("before recent copy");
+            select_all();
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        }
+        else
+        {
+            if (!modal)
+            {
+                return;
+            }
+            chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        }
+        break;
+    case 2:
+        if (expected)
+        {
+            char *text = SDL_GetClipboardText();
+            const int copied = text && strcmp(text, expected) == 0;
+            SDL_free(text);
+            if (!copied)
+            {
+                return;
+            }
+            puts("PASS AS3 reopened the saved recent source after restart");
+            click(25, 61);
+            step = 3;
+        }
+        else
+        {
+            if (modal || !card)
+            {
+                return;
+            }
+            click(612, 165);
+        }
+        break;
+    case 3:
+        if (card)
+        {
+            return;
+        }
+        puts("PASS AS3 startup dialog cancelled and welcome card dismissed");
+        click(25, 61);
+        break;
+    case 4:
+        if (pixel(renderer, 85, 187) != 0x30445b)
+        {
+            return;
+        }
+        click(112, 187);
+        break;
+    default:
+        return;
+    }
+    ++step;
+}
+
+
+
+/* EN: Observe the borrowed renderer on its owner thread before the real SDL presentation.
+ * RU: Проверить переданный рендерер на потоке владельца перед штатным показом SDL. */
+void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
+{
+    static void (SDLCALL *present_real)(SDL_Renderer *); /* Next renderer in the loader chain. */
+    if (!present_real)
+    {
+        void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
+        memcpy(&present_real, &symbol, sizeof(present_real));
+        if (!present_real)
+        {
+            exit(2);
+        }
+    }
+    advance(renderer);
+    present_real(renderer);
+}

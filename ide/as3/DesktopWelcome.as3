@@ -1,0 +1,129 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Display the startup workspace actions and backend-owned recent labels.
+ * RU: Показывать команды запуска и подписи недавних файлов владельца рабочей области.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class DesktopWelcome extends Sprite {
+        private var choices:*; // EN/RU: Workspace action controls / команды рабочей области.
+        private var codes:*; // EN/RU: Limbo tool codes in control order / коды Limbo в порядке контролов.
+        private var recent:*; // EN/RU: Five borrowed labels by slot / пять подписей по слотам.
+        private var close:*; // EN/RU: Local dismissal / закрытие карточки.
+        private var recentTitle:*; // EN/RU: Heading for populated recent rows / заголовок списка недавних.
+
+
+        // EN: Build one startup card whose recent rows are enabled from a checked view.
+        // RU: Создать карточку запуска со строками из проверенного представления.
+        public function DesktopWelcome() {
+            super();
+            this.x = 322;
+            this.y = 138;
+            this.visible = false;
+            this.graphics.beginFill(0x405368);
+            this.graphics.drawRect(0, 0, 318, 388);
+            this.graphics.endFill();
+            this.graphics.beginFill(0x293d53);
+            this.graphics.drawRect(1, 1, 316, 386);
+            this.graphics.endFill();
+            this.addChild(this.heading("Dis IDE", 15));
+            this.close = this.action("×", 274, 12, 32);
+            this.choices = [this.action("Open", 16, 54, 82), this.action("New SVG", 106, 54, 98),
+                this.action("Help", 212, 54, 82), this.action("New AS1", 16, 90, 82),
+                this.action("New AS2", 106, 90, 98), this.action("New AS3", 212, 90, 82),
+                this.action("New Limbo", 16, 126, 112)];
+            this.codes = ["00000001", "00000011", "00000006", "0000001d", "0000001e", "0000001f", "0000001c"];
+            var title:* = this.heading("Recently saved", 164);
+            this.addChild(title);
+            this.recentTitle = title;
+            var rows:* = [];
+            var row:* = null;
+            for (var index:Number = 0; index < 5; index = index + 1) {
+                row = this.action("", 16, 192 + index * 34, 286);
+                row.visible = false;
+                rows.push(row);
+            }
+            this.recent = rows;
+        }
+
+
+        // EN: Make a passive heading in local card coordinates.
+        // RU: Создать неподвижный заголовок в координатах карточки.
+        private function heading(text:String, y:Number):* {
+            var label:* = new TextField();
+            label.text = text;
+            label.textColor = 0xe9eff5;
+            label.x = 16;
+            label.y = y;
+            label.width = 266;
+            label.height = 24;
+            label.selectable = false;
+            label.mouseEnabled = false;
+            return label;
+        }
+
+
+        // EN: Make an AS3 rail action with the usual pointer and keyboard behavior.
+        // RU: Создать контрол AS3 со штатным вводом указателем и клавиатурой.
+        private function action(text:String, x:Number, y:Number, width:Number):* {
+            var button:* = new ToolbarButton(text, y);
+            button.x = x;
+            button.setWidth(width);
+            this.addChild(button);
+            return button;
+        }
+
+
+        // EN: Display sanitized labels in Limbo order while retaining only their indices.
+        // RU: Показать очищенные подписи в порядке Limbo, сохраняя только номера.
+        public function labels(value:String):void {
+            var labels:* = value.split("\n");
+            var rows:* = this.recent;
+            var title:* = this.recentTitle;
+            var row:* = null;
+            var caption:String = "";
+            var filled:Boolean = false;
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                caption = index < labels.length ? labels[index] : "";
+                row = rows[index];
+                row.setCaption(caption);
+                row.visible = caption != "" && caption != (index + 1) + ": (empty)";
+                filled = filled || row.visible;
+            }
+            title.visible = filled;
+        }
+
+
+        // EN: Resolve one card action. A recent entry sends a slot, never a path.
+        // RU: Разрешить команду карточки. Недавний файл передаётся номером, а не путём.
+        public function command(target:*):String {
+            var actions:* = this.choices;
+            var codes:* = this.codes;
+            var rows:* = this.recent;
+            var row:* = null;
+            if (!this.visible) {
+                return "";
+            }
+            if (target == this.close) {
+                this.visible = false;
+                return "";
+            }
+            for (var actionIndex:Number = 0; actionIndex < actions.length; actionIndex = actionIndex + 1) {
+                if (target == actions[actionIndex]) {
+                    if (target == actions[2]) {
+                        this.visible = false;
+                    }
+                    return codes[actionIndex];
+                }
+            }
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                row = rows[index];
+                if (target == row && row.visible) {
+                    return "R" + SourceExchange.word(index + 1);
+                }
+            }
+            return "";
+        }
+    }
+}

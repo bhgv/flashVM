@@ -175,6 +175,12 @@ The frame compiler preserves root and nested AS2 actions and linked frame
 buttons in the exported movie. An independent player verifies all three
 in both modes. Nested authoring and shape resampling remain open.
 
+The cold-start screen offers Open, Help, new AS1, AS2, AS3, Limbo and SVG
+documents, and five app-owned recent-file slots. The SDL check cancels Open,
+dismisses the screen and, after Save As in a normal session, restarts the
+desktop and copies the source from the reopened recent document. AS2 and AS3
+both run their startup checks in the interpreter and JIT.
+
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
 debugger. Commands travel through the existing typed channels. AS3 owns
@@ -194,8 +200,17 @@ presentation packages. SWF 9 is the AS3 target.
 | 7. Help and everyday desktop | Port the welcome screen, help, lessons, recent files, theme and language settings, zoom, fonts and other shell actions. | Launch with an empty workspace and again with saved settings. Check keyboard, mouse, zoom and touch on available target configurations. |
 | 8. Comparison and release | Run the same workflows in both packages, compare behavior and measure both under the same load. Make AS3 the default after acceptance and retain the AS2 launcher path. | Verify installed packages, the regression matrix, timings and the switch back to AS2. |
 
-**Next** — exercise a scene with a nested clip through playback and export. The earlier window and debugger stages
-still need full gesture and inspector acceptance.
+**Remaining acceptance**
+
+- Finish the gesture and inspector matrix, including crash reports and
+  shutdown with outstanding requests.
+- Create and edit nested MovieClips in the AS3 library, and resample contours
+  with different segment layouts before shape interpolation.
+- Port the tutorial reader and persistent theme, language and font settings.
+  Verify zoom and physical touch before release.
+- Run the same workflows in the installed AS2 and AS3 packages, record timings
+  and peak memory on the x86-64, arm64 and riscv64 targets, and verify switching
+  back to AS2 before making AS3 the default.
 
 ## Checks for each stage
 

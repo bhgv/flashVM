@@ -11,6 +11,7 @@ package desktop {
     // EN: Keep the hit surface and caption together as one input target.
     // RU: Объединить фон и подпись в один объект ввода.
     public final class ToolbarButton extends Sprite {
+        private var widthPixels:Number = 60; // EN/RU: Clickable width in stage pixels / ширина кнопки в пикселях.
         private var selected:Boolean = false; // EN/RU: Open menu / меню открыто.
         private var textLabel:*; // EN/RU: Retained text label / сохранённая подпись.
         private var hovered:Boolean = false; // EN/RU: Pointer over the button / указатель над кнопкой.
@@ -57,7 +58,7 @@ package desktop {
             }
             this.preview = null;
             label.x = image == null ? 7 : 29;
-            label.width = image == null ? 46 : 31;
+            label.width = image == null ? this.widthPixels - 14 : 31;
             if (image != null) {
                 picture = new Bitmap(image);
                 picture.x = 5;
@@ -65,6 +66,16 @@ package desktop {
                 this.addChild(picture);
                 this.preview = picture;
             }
+        }
+
+
+        // EN: Size a grouped menu or welcome action while retaining its normal input behavior.
+        // RU: Задать ширину пункта меню или приветствия с обычной обработкой ввода.
+        public function setWidth(value:Number):void {
+            var label:* = this.textLabel;
+            this.widthPixels = value;
+            label.width = value - 14;
+            this.paint();
         }
 
 
@@ -95,7 +106,7 @@ package desktop {
             }
             this.graphics.clear();
             this.graphics.beginFill(color);
-            this.graphics.drawRect(0, 0, 60, 28);
+            this.graphics.drawRect(0, 0, this.widthPixels, 28);
             this.graphics.endFill();
         }
 

@@ -7,6 +7,8 @@ package desktop {
     import flash.text.TextField;
 
     public final class DesktopMenu extends Sprite {
+        private var startWelcome:Boolean = false; // EN/RU: Open after the first committed snapshot / открыть после первого снимка.
+        private var welcome:*; // EN/RU: Cold-start workspace card / карточка запуска рабочей области.
         private var label:*; // EN/RU: Captions for the current inactive menu / подписи отключённых пунктов меню.
         private var items:*; // EN/RU: All action targets in stable order / цели команд в устойчивом порядке.
         private var commands:*; // EN/RU: Limbo tool code for each action / код инструмента Limbo для каждой команды.
@@ -20,6 +22,7 @@ package desktop {
             this.x = 80;
             this.mouseEnabled = false;
             this.visible = false;
+            this.welcome = new DesktopWelcome();
             var captions:* = new TextField();
             captions.multiline = true;
             captions.selectable = false;
@@ -45,6 +48,37 @@ package desktop {
                              "0000003e", "00000031", "00000040", "00000025", "00000011",
                              "0000002e", "00000033"];
         }
+
+        // EN: Attach the cold-start card below menus and modal controls on the shell.
+        // RU: Установить карточку запуска под меню и модальными контролами оболочки.
+        public function install(parent:*):void {
+            parent.addChild(this.welcome);
+            parent.addChild(this);
+        }
+
+
+        // EN: Install labels without accepting a path from the display heap.
+        // RU: Принять подписи без передачи пути из кучи отображения.
+        public function recent(frame:*):void {
+            var welcome:* = this.welcome;
+            welcome.labels(frame.substr(53));
+            this.startWelcome = this.startWelcome || frame.substr(37, 8) == "00000001";
+        }
+
+
+        // EN: Dismiss the startup card only when an ordinary document has reached the view.
+        // RU: Закрыть стартовую карточку после появления обычного документа.
+        public function document(sources:*, slot:Number):void {
+            var welcome:* = this.welcome;
+            var vectors:* = sources.vectors;
+            if (sources.hasSource(slot) || vectors.has(slot)) {
+                welcome.visible = false;
+            } else if (this.startWelcome) {
+                welcome.visible = true;
+            }
+            this.startWelcome = false;
+        }
+
 
         // EN: Place a native button on the requested menu row, initially hidden.
         // RU: Разместить скрытую нативную кнопку в указанной строке меню.
@@ -127,7 +161,12 @@ package desktop {
             var step:Number = code == 40 ? 1 : -1;
             var row:Number = this.selection;
             var item:* = null;
+            var welcome:* = this.welcome;
             if (!this.visible) {
+                if (welcome.visible && code == 27) {
+                    welcome.visible = false;
+                    return "handled";
+                }
                 return "";
             }
             if (code == 13 || code == 32) {
@@ -157,8 +196,9 @@ package desktop {
             var items:* = this.items;
             var codes:* = this.commands;
             var item:* = null;
+            var welcome:* = this.welcome;
             if (!this.visible) {
-                return "";
+                return welcome.command(target);
             }
             for (var index:Number = 0; index < items.length; index = index + 1) {
                 item = items[index];
