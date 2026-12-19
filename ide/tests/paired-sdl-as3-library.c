@@ -9,6 +9,7 @@
 
 static int step;
 static int reopen;
+static int static_clip;
 static int frame_x;
 static int frame_y;
 static int ink_x;
@@ -138,9 +139,16 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 1:
         if (!pop(renderer, 246)) { return; }
-        shelf_click(790, 254);
+        shelf_click(790, static_clip ? 354 : 254);
         break;
     case 2:
+        if (static_clip)
+        {
+            if (!pop(renderer, 246) || pop(renderer, 354)) { return; }
+            shelf_click(794, 320);
+            step = 4;
+            break;
+        }
         if (pixel(renderer, 947, 247) != 0x202e40 || !title(renderer, 0x4b657d, &x, &y) ||
             !patch(renderer, (SDL_Rect){x - 18, y + 72, 85, 24}, 0x366e74, 13, 5, &frame_x, &frame_y))
         {
@@ -197,6 +205,13 @@ static void advance(SDL_Renderer *renderer)
         shelf_click(795, 94);
         break;
     case 10:
+        if (static_clip)
+        {
+            if (pixel(renderer, 947, 247) != 0x30445b) { return; }
+            shelf_click(962, 60);
+            step = 14;
+            break;
+        }
         if (!title(renderer, 0x4b657d, &x, &y) || abs(x - frame_x) > 25 ||
             abs(y + 83 - frame_y) > 10 || pixel(renderer, frame_x + 72, frame_y) != 0x496a78) { return; }
         shelf_click(962, 60);
@@ -227,7 +242,8 @@ static void advance(SDL_Renderer *renderer)
         break;
     case 17:
         if (access("Saved.svg", F_OK) != 0 || pixel(renderer, 280, 160) == 0x293d53) { return; }
-        puts("PASS native library retained edited child artwork and keys");
+        puts(static_clip ? "PASS native library retained edited static clip artwork" :
+            "PASS native library retained edited child artwork and keys");
         click(25, 61);
         step = 24;
         break;
@@ -278,6 +294,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         memcpy(&present_real, &symbol, sizeof(present_real));
         if (present_real == NULL) { exit(2); }
         reopen = getenv("FVM_LIBRARY_REOPEN") != NULL;
+        static_clip = getenv("FVM_LIBRARY_STATIC") != NULL;
     }
     advance(renderer);
     present_real(renderer);

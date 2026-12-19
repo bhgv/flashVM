@@ -43,6 +43,7 @@ Idedeskpane: module
     ReadObjectScript, ApplyObjectScript: con iota + 87; # Read a placement or update its bound dialect / код объекта.
     MakeObjectClip: con 90; # Wrap a standalone SVG path / превратить плоский SVG-контур в клип.
     ReadLibraryClip, ApplyLibraryClip, ReadKeyArt, ApplyKeyArt: con iota + 91;
+    ReadStaticArtwork, ApplyStaticArtwork: con iota + 95; # Static clip graphic draft / графика статического клипа.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.
     StrokeOutline: con 2; # Canonical outline bytes.

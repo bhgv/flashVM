@@ -154,7 +154,9 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
 {
     actions := array[SceneFrames+1] of string;
     labels := array[SceneFrames+1] of string;
-    stops := array[SceneFrames+1] of int;
+    # EN: Untouched frames must never inherit bytes from another timeline's flags.
+    # RU: Кадры без явной остановки не должны получать флаги другого таймлайна.
+    stops := array[SceneFrames+1] of {* => 0};
     scripts := array[SceneFrames+1] of string;
     if (!plan.as3) {
         scripts[1] = initial; # An authored AS2 first frame takes precedence when encountered.

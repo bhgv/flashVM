@@ -255,15 +255,16 @@ presentation packages. SWF 9 is the AS3 target.
 
 The AS3 right shelf opens the MovieClip catalog, including unplaced
 definitions. A native SDL replay edits a nested timeline and its key artwork,
-then saves, reopens and exports the scene as SWF 9 in both modes. Native
-Close also retires a paused Dis session with a Watch page request queued.
+then saves, reopens and exports the scene as SWF 9 in both modes. The same
+catalog opens static clip artwork for editing while keeping its linkage,
+scripts and placements. Native Close also retires a paused Dis session with
+a Watch page request queued.
 
 **Remaining acceptance**
 
 - Finish the remaining gesture and inspector scenarios, including crash reports
   and shutdown with pending debugger operations.
-- Extend the library catalog's static MovieClip previews to artwork editing
-  and cover nested timelines with bitmap exposures.
+- Support artwork and keys in nested timelines with bitmap exposures.
 - Verify zoom and physical touch before release.
 - Compare input latency and frame time under matching workloads, complete the
   installed-package matrix on x86-64, arm64 and riscv64, then make AS3 the default.

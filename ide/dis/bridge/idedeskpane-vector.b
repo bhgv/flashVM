@@ -109,28 +109,37 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         } else if (request.operation == FetchSource) {
             # EN/RU: Canonical file snapshot / Канонический снимок файла.
             transfer = vector->svg(doc);
-        } else if (request.operation == AcceptBoundSource && (mode == 1 || mode == 2)) {
+        } else if (request.operation == AcceptBoundSource && (mode == 1 || mode == 2 || mode == 4)) {
             status = Idecore->Conflict;
             if (request.event != nil && request.event.flags == doc.revision && !len doc.points) {
                 doc.saved = doc.revision;
                 status = Idecore->Ok;
             }
-        } else if (mode && (request.operation == Open || request.operation == SyncSource || request.operation == Save)) {
+        } else if (mode && (request.operation == Open || request.operation == Save ||
+            (request.operation == SyncSource && (mode != 3 || request.event == nil || request.event.code != 2)))) {
             status = Idecore->Conflict;
         } else if (request.operation == VectorControl && request.event != nil &&
-            request.event.code >= ReadLibraryClip && request.event.code <= ApplyKeyArt) {
+            request.event.code >= ReadLibraryClip && request.event.code <= ApplyStaticArtwork) {
             (status, transfer) = librarycontrol(cursor, vector, doc, request, sys);
         } else if (request.operation == SyncSource) {
-            # EN/RU: Validate a frozen AS drawing before saving / Проверить снимок AS перед записью.
+            # EN/RU: Validate a frozen drawing or refreshed preview / Проверить снимок рисунка или просмотра.
             e := request.event;
             status = Idecore->Conflict;
-            if (e != nil && e.code == 1 && e.flags == doc.revision && doc.revision < Sys->Maxint) {
+            if (e != nil && e.code == 1 + (mode == 3) && e.flags == doc.revision && doc.revision < Sys->Maxint) {
                 (parsed, incoming) := vector->parse(request.text);
                 status = vectorstatus(parsed);
                 if (parsed == vector->Ok) {
                     incoming.revision = doc.revision + 1;
                     incoming.saved = doc.saved;
-                    doc = incoming;
+                    if (mode == 3) {
+                        if (incoming.scene == "") {
+                            status = Idecore->Invalid;
+                        }
+                        incoming.saved = incoming.revision;
+                    }
+                    if (status == Idecore->Ok) {
+                        doc = incoming;
+                    }
                 }
             }
         } else if (request.operation == VectorControl && request.event != nil &&

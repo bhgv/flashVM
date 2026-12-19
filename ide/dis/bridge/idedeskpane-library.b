@@ -17,8 +17,20 @@ librarycontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         }
         return (Idecore->Invalid, "");
     }
-    if (event.code == ApplyLibraryClip && cursor.mode == 0) {
-        (project, rows) := vector->librarycommit(doc, event.first, request.text);
+    if (event.code == ReadStaticArtwork && cursor.mode == 0) {
+        (name, source) := vector->staticartdraft(doc, event.first);
+        if (source != "") {
+            return (Idecore->Ok, "4|" + name + "\n" + source);
+        }
+        return (Idecore->Invalid, "");
+    }
+    if ((event.code == ApplyLibraryClip || event.code == ApplyStaticArtwork) && cursor.mode == 0) {
+        project, rows: string;
+        if (event.code == ApplyLibraryClip) {
+            (project, rows) = vector->librarycommit(doc, event.first, request.text);
+        } else {
+            (project, rows) = vector->staticartcommit(doc, event.first, request.text);
+        }
         if (project == "") {
             return (Idecore->Invalid, "");
         }

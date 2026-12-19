@@ -275,8 +275,9 @@ definitions. Select a clip to open its timeline in a separate window. Select
 an explicit key on an unlocked layer and choose **Edit → Edit Key Artwork**.
 The artwork draft uses the regular SVG tools. **Key → Apply Artwork** updates
 the key's paths and keeps placed instances. **Clip → Apply Timeline** updates
-the original scene. Save the SVG from the original scene window. Static
-definitions open in a preview window.
+the original scene. Save the SVG from the original scene window. For a
+static definition, choose **Preview** or **Edit Artwork** in its submenu.
+**Key → Apply Artwork** updates that definition in the original scene.
 
 **Tasks** lists current windows with their dimensions or docked state.
 Selecting a row focuses or restores that window. In the descriptors, a

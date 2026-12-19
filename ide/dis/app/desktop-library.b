@@ -74,6 +74,9 @@ openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
         target = frame;
         operation = panes->ReadKeyArt;
         name = event.text[32:];
+    } else if (draft == nil && action > 32 && action <= 32 + Idevector->SceneSlots && len bytes == 24) {
+        operation = panes->ReadStaticArtwork;
+        target = action - 32;
     } else if (draft != nil || action < 1 || action > Idevector->SceneSlots || len bytes != 24) {
         return;
     }
@@ -101,6 +104,8 @@ openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
         title += " / " + string target + " Artwork";
     } else if (mode == 1) {
         title += " Timeline";
+    } else if (mode == 4) {
+        title += " Artwork";
     } else {
         title += " Preview";
     }
@@ -117,6 +122,17 @@ registerlibrary(desktop: ref DesktopState, binding: LibraryDraft, title, source:
         entry := librarydraftstate(desktop, i+1);
         if (entry != nil && entry.parent == binding.parent && entry.mode == binding.mode &&
             entry.target == binding.target && entry.layer == binding.layer) {
+            if (entry.mode == 3 && entry.revision != binding.revision) {
+                panes := desktop.panes;
+                current := panecall(entry.editor, panes->Snapshot, "", nil);
+                refreshed := panecall(entry.editor, panes->SyncSource, source, ref Uibridge->Message(
+                    Uibridge->Request, 0, 2, current.revision, 0, 0, ""));
+                if (refreshed.status != Idecore->Ok) {
+                    objectnote(desktop, "Cannot refresh the static clip preview.", 0);
+                    return;
+                }
+                entry.revision = binding.revision;
+            }
             focusobjectdraft(desktop, i+1);
             return;
         }
@@ -169,6 +185,8 @@ savelibrary(desktop: ref DesktopState, draft: ref LibraryDraft)
     operation := panes->ApplyLibraryClip;
     if (draft.mode == 2) {
         operation = panes->ApplyKeyArt;
+    } else if (draft.mode == 4) {
+        operation = panes->ApplyStaticArtwork;
     }
     result := panecall(draft.parent, panes->VectorControl, source.transfer, ref Uibridge->Message(
         Uibridge->Request, 0, operation, draft.revision, draft.target, draft.layer, ""));
@@ -182,6 +200,8 @@ savelibrary(desktop: ref DesktopState, draft: ref LibraryDraft)
     message := "Timeline applied. Save the original SVG to write it to disk.";
     if (draft.mode == 2) {
         message = "Artwork applied. Apply the timeline to update the original scene.";
+    } else if (draft.mode == 4) {
+        message = "Artwork applied. Save the original SVG to write it to disk.";
     }
     objectnote(desktop, message, 1);
 }

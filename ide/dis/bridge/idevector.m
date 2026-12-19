@@ -159,6 +159,8 @@ Idevector: module
     scenelibrary: fn(doc: ref Document): string;
     librarydraft: fn(doc: ref Document, slot: int): (string, string, int);
     librarycommit: fn(doc: ref Document, slot: int, source: string): (string, string);
+    staticartdraft: fn(doc: ref Document, slot: int): (string, string);
+    staticartcommit: fn(doc: ref Document, slot: int, source: string): (string, string);
     rootlayerstart: fn(rows: string): int;
     keyartdraft: fn(rows: string): string;
     keyartcommit: fn(rows, source: string): (int, string);

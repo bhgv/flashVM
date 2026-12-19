@@ -54,7 +54,7 @@ package desktop {
                 paint = wire.substr(77);
                 if (paint.charAt(0) == "d") {
                     mode = Number(paint.charAt(1));
-                    if (!(mode >= 1 && mode <= 3)) {
+                    if (!(mode >= 1 && mode <= 4)) {
                         return;
                     }
                     paint = paint.substr(2);
@@ -163,17 +163,25 @@ package desktop {
             var result:* = [];
             var pages:* = [];
             var fields:* = null;
-            var target:String = "";
-            var label:String = "";
+            var target:* = null;
+            var context:String = this.libraryTarget(slot);
+            var definition:Number = 0;
+            var preview:String = "";
             for (var i:Number = 0; i < entries.length - 1; i = i + 1) {
                 if (i == 8) {
                     pages.push([russian ? "Клипы 1–8" : "Clips 1–8", result, 0, 0, 1, false]);
                     result = [];
                 }
                 fields = entries[i].split("|");
-                label = fields[2] + (fields[0] == "T" ? "" : (russian ? " (просмотр)" : " (preview)"));
-                target = "library@" + SourceExchange.word(Number(fields[1])) + this.libraryTarget(slot);
-                result.push([label, target, result.length, 0, 1, false]);
+                definition = Number(fields[1]);
+                preview = "library@" + SourceExchange.word(definition) + context;
+                target = preview;
+                if (fields[0] == "C") {
+                    target = [[russian ? "Просмотр" : "Preview", preview, 0, 0, 1, false],
+                        [russian ? "Править графику" : "Edit Artwork",
+                            "library@" + SourceExchange.word(32 + definition) + context, 1, 0, 1, false]];
+                }
+                result.push([fields[2], target, result.length, 0, 1, false]);
             }
             if (pages.length != 0) {
                 pages.push([russian ? "Остальные клипы" : "More clips", result, 1, 0, 1, false]);

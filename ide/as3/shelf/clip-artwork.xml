@@ -1,7 +1,7 @@
 <shelf>
   <menu label="Key" label_ru="Ключ">
     <command label="Apply Artwork" label_ru="Применить графику" action="save" />
-    <command label="Go to Clip Timeline" label_ru="К таймлайну клипа" action="library-parent" />
+    <command label="Go to Parent Window" label_ru="К родительскому окну" action="library-parent" />
     <command label="Close" label_ru="Закрыть" action="close" />
   </menu>
   <menu label="Edit" label_ru="Правка">

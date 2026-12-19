@@ -239,7 +239,7 @@ package desktop {
             if (source) {
                 profile = sources.boundSource(slot) ? "clip-source" : "source";
             } else if (vector) {
-                profile = mode == 1 ? "clip-timeline" : (mode == 2 ? "clip-artwork" :
+                profile = mode == 1 ? "clip-timeline" : (mode == 2 || mode == 4 ? "clip-artwork" :
                     (mode == 3 ? "clip-preview" : (vectors.timeline(slot) ? "scene" : "vector")));
             } else if (slot != 0) {
                 profile = sources.hasTerminal(slot) || tools.canAttach() ? "terminal" : "inspector";

@@ -167,6 +167,13 @@ librarycommit(doc: ref Document, slot: int, source: string): (string, string)
         return (doc.project, doc.scene);
     }
     rows := doc.scene[:first] + body + doc.scene[last:];
+    return libraryproject(sys, doc, rows);
+}
+
+# EN: Copy the checked revised metadata, refreshing the cover only when its art changes.
+# RU: Скопировать проверенные метаданные и обновить обложку при изменении рисунка.
+libraryproject(sys: Sys, doc: ref Document, rows: string): (string, string)
+{
     project := withclipmetadata(doc, rows);
     if (project == "") {
         return ("", "");
@@ -305,4 +312,97 @@ keyartcommit(rows, source: string): (int, string)
         at = end;
     }
     return (1, result + appended);
+}
+
+# EN: Find a static clip's linked group and convert its children to ordinary key rows.
+# RU: Найти группу статического клипа и преобразовать её потомков в строки ключа.
+staticartrows(sys: Sys, doc: ref Document, slot: int): (string, string, string, int, int)
+{
+    group := "G|" + string slot + "|";
+    linkage := "C|" + string slot + "|";
+    label := "";
+    layer := "";
+    key := "";
+    first := 0;
+    last := 0;
+    rows := doc.scene;
+    for (at := 0; at < len rows;) {
+        end := librarylineend(rows, at);
+        if (end-at > len group && rows[at:at+len group] == group) {
+            words := sceneitems(sys, rows[at:end-1], "|", 4);
+            first = at;
+            layer = words[2];
+            at = end;
+            for (i := 0; i < int words[3]; i++) {
+                end = librarylineend(rows, at);
+                (count, fields) := sys->tokenize(rows[at:end-1], "|");
+                path := rows[at+2:end-1];
+                name := "~";
+                if (count == 8) {
+                    for (j := 1; j < count; j++) {
+                        fields = tl fields;
+                    }
+                    name = hd fields;
+                    path = path[:len path-len name-1];
+                }
+                key += "P|" + name + "|" + path + "\n";
+                at = end;
+            }
+            last = at;
+        } else {
+            if (end-at > len linkage && rows[at:at+len linkage] == linkage) {
+                words := sceneitems(sys, rows[at:end-1], "|", 7);
+                label = words[3];
+                break;
+            }
+            at = end;
+        }
+    }
+    return (label, layer, key, first, last);
+}
+
+# EN: Open only the static clip's owned contours in the ordinary SVG editor.
+# RU: Открыть в обычном редакторе SVG собственные контуры статического клипа.
+staticartdraft(doc: ref Document, slot: int): (string, string)
+{
+    sys := load Sys Sys->PATH;
+    (label, nil, key, nil, nil) := staticartrows(sys, doc, slot);
+    if (label == "") {
+        return ("", "");
+    }
+    return (label, keyartdraft(key));
+}
+
+# EN: Replace checked group children without changing registration, scripts or references.
+# RU: Заменить проверенных потомков группы, сохранив рамку, код и ссылки.
+staticartcommit(doc: ref Document, slot: int, source: string): (string, string)
+{
+    sys := load Sys Sys->PATH;
+    (label, group, key, first, last) := staticartrows(sys, doc, slot);
+    if (label == "") {
+        return ("", "");
+    }
+    (valid, edited) := keyartcommit(key, source);
+    if (!valid) {
+        return ("", "");
+    }
+    if (edited == key) {
+        return (doc.project, doc.scene);
+    }
+    (count, paths) := sys->tokenize(edited, "\n");
+    rows := doc.scene[:first] + "G|" + string slot + "|" + group + "|" + string count + "\n";
+    for (; paths != nil; paths = tl paths) {
+        row := hd paths;
+        names := 2;
+        while (row[names] != '|') {
+            names++;
+        }
+        rows += "A|" + row[names+1:];
+        if (row[2:names] != "~") {
+            rows += "|" + row[2:names];
+        }
+        rows += "\n";
+    }
+    rows += doc.scene[last:];
+    return libraryproject(sys, doc, rows);
 }

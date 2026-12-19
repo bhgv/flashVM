@@ -43,6 +43,37 @@ init()
     if (name != "static_link" || preview == "" || kind != 3) {
         raise "fail: static preview";
     }
+    (still, artdraft) := vector->staticartdraft(doc, 5);
+    (artstatus, stilldoc) := vector->parse(artdraft);
+    if (still != "static_link" || artstatus != vector->Ok || len stilldoc.shapes != 1) {
+        raise "fail: editable static clip";
+    }
+    stilldoc.shapes[0].color = 2382532;
+    (stable, revised) := vector->staticartcommit(doc, 5, vector->svg(stilldoc));
+    expected := ">\n" + doc.scene;
+    old := "A|0|2267477|0|1|";
+    new := "A|0|2382532|0|1|";
+    for (i := 1; i + len old <= len expected; i++) {
+        if (expected[i-1] == '\n' && expected[i:i+len old] == old) {
+            expected = expected[:i] + new + expected[i+len old:];
+            break;
+        }
+    }
+    if (stable == "" || expected[2:] != revised) {
+        raise "fail: static clip artwork changed an unrelated record";
+    }
+    stillviewer := panes->startlibrary(preview, 3, nil, 0);
+    (nil, stillscene) := vector->parse(stable);
+    (nil, newpreview, nil) := vector->librarydraft(stillscene, 5);
+    oldpreview := snapshot(stillviewer, panes->FetchSource, "", nil);
+    refreshed := snapshot(stillviewer, panes->SyncSource, newpreview, ref Uibridge->Message(
+        Uibridge->Request, 0, 2, oldpreview.revision, 0, 0, ""));
+    now := snapshot(stillviewer, panes->FetchSource, "", nil);
+    if (refreshed.status != Idecore->Ok || now.revision != now.saved ||
+        now.transfer != newpreview || now.transfer == oldpreview.transfer) {
+        raise "fail: reopening a static clip reused stale artwork";
+    }
+    snapshot(stillviewer, panes->Shutdown, "", nil);
     (nil, draft, nil) := vector->librarydraft(doc, 2);
     owner := panes->start(panes->Vector, "", source);
     timeline := panes->startlibrary(draft, 1, nil, 0);

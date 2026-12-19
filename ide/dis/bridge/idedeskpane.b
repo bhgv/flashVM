@@ -151,7 +151,7 @@ startnotified(kind: int, path, text: string, notices: chan of int, identity: int
 # RU: Выделить каждому черновику отдельного владельца и ограничить перепривязку.
 startlibrary(text: string, mode: int, notices: chan of int, identity: int): chan of Request
 {
-    if (mode < 1 || mode > 3 || text == "" || len text > Idevector->MaxSVG) {
+    if (mode < 1 || mode > 4 || text == "" || len text > Idevector->MaxSVG) {
         return nil;
     }
     return startvector("", text, mode, notices, identity);
@@ -175,7 +175,7 @@ startvector(path, text: string, mode: int, notices: chan of int, identity: int):
         }
         doc = imported;
     }
-    if ((mode == 1 || mode == 3) && doc.scene == "" || mode == 2 && doc.scene != "") {
+    if ((mode == 1 || mode == 3) && doc.scene == "" || (mode == 2 || mode == 4) && doc.scene != "") {
         return nil;
     }
     endpoint := chan of Request;
