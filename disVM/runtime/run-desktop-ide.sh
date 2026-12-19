@@ -12,16 +12,18 @@ capture=
 window=--window
 socket=
 external=0
+local_pair=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --jit|--no-jit) mode=$1; shift ;;
         --document|--new) document_mode=$1; document=${2:?missing document path}; shift 2 ;;
         --assets) assets=${2:?missing assets path}; shift 2 ;;
         --socket) socket=${2:?missing socket path}; external=1; shift 2 ;;
+        --local-pair) local_pair=1; shift ;;
         --capture) capture=${2:?missing capture path}; shift 2 ;;
         --headless) window=; shift ;;
         --help)
-            printf '%s\n' 'Usage: run-desktop-ide.sh [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH] [--assets DIRECTORY]' \
+            printf '%s\n' 'Usage: run-desktop-ide.sh [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH | --local-pair] [--assets DIRECTORY]' \
                 'Set DISVM_EXECUTABLE and FLASHVM_STYX_PLAYER to select separate VM installations.'
             exit 0 ;;
         *) printf 'Unknown paired desktop option: %s\n' "$1" >&2; exit 2 ;;
@@ -50,6 +52,10 @@ disvm=$(resolve_engine "$disvm") || {
     exit 2
 }
 if [ "$external" = 1 ]; then
+    if [ "$local_pair" = 1 ]; then
+        printf '%s\n' 'Select either an existing socket or a local pair.' >&2
+        exit 2
+    fi
     case "$socket" in /*) ;; *) socket=$PWD/$socket ;; esac
     if [ -n "$capture" ] || [ -z "$window" ]; then
         printf '%s\n' 'Set --capture or window mode on the already running FlashVM daemon.' >&2
@@ -130,6 +136,27 @@ run_dis()
 }
 if [ "$external" = 1 ]; then
     run_dis
+fi
+
+# EN: Start the packaged peer over a private inherited stream with the same assets and workspace.
+# RU: Запустить плеер пакета через унаследованный частный поток с теми же ресурсами и рабочей папкой.
+run_pair()
+{
+    set -- "$mode" ${window:+"$window"}
+    if [ -f "$assets/desktop-view.swd" ]; then
+        set -- "$@" --symbols "$assets/desktop-view.swd"
+    fi
+    if [ -n "$capture" ]; then
+        set -- "$@" --capture "$capture"
+    fi
+    set -- "$@" -- --at /rpc --assets "$assets"
+    if [ -n "$document" ]; then
+        set -- "$@" "$document_mode" "$document"
+    fi
+    FVM_IDE_HISTORY=1 exec "$disvm" --styx-local-pair "$player" "$@" -- --native-spawn "$mode" "$assets/desktop-paired.dis"
+}
+if [ "$local_pair" = 1 ]; then
+    run_pair
 fi
 
 session=$(mktemp -d "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/flashvm.XXXXXXXX")

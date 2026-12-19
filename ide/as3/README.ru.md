@@ -350,37 +350,28 @@ SVG команда **Make MovieClip** создаёт первый клип и о
 AS3 в ABC через FIR и связывает фильм через SWL. План `DesktopView.swlp`
 задаёт один кадр при 24 кадрах/с. SWL создаёт сцену размером 1000 × 600.
 
-Из корня репозитория укажите каталог установленного DesktopIDE. В новый
-каталог ресурсов скопируйте всё за исключением исходного SWF и его
-таблицы символов SWD.
+Штатная сборка устанавливает отдельные варианты AS2 и AS3, если в DisVM
+включён нативный компилятор. Оба скрипта используют соседние пакеты DisVM
+и FlashVM. Параметр `--no-jit` включает оба интерпретатора.
 
 ```sh
-./build-workspace.sh --projects disvm-runtime --no-install --no-player
-as2=/path/to/desktop-ide
-as3=/path/to/new/desktop-ide-as3
-disvm="$PWD/build/workspace/disvm-runtime/disvm"
+./build-workspace.sh --projects desktop-ide
+as2="$PWD/out/desktop-ide"
+as3="$PWD/out/desktop-ide-as3"
+disvm="$PWD/out/disvm-runtime/disvm"
+player="$PWD/out/flashvm/flashvm_styx_player"
 
-mkdir -p "$as3"
-for asset in "$as2"/*; do
-    case "${asset##*/}" in
-        desktop-view.swf|desktop-view.swd) continue ;;
-    esac
-    cp -a "$asset" "$as3/"
-done
-python3 ide/build_as3_view.py "$as3/desktop-view.swf" --disvm "$disvm"
-
-"$as2/run-desktop-ide.sh"                   # Полная IDE на AS2
-"$as2/run-desktop-ide.sh" --assets "$as3"   # Рабочий стол AS3
+"$as3/run-desktop-ide.sh"
+"$as2/run-desktop-ide.sh"
 ```
 
-Команда локальной пары DisVM запускает установленный плеер с унаследованной
-парой Unix-сокетов. Из каталога проекта задайте `assets` как `"$as3"` для AS3
-или `"$as2"` для AS2. Для запуска интерпретаторов замените оба `--jit` на
-`--no-jit`.
+Параметр `run-desktop-ide.sh --local-pair` запускает установленный плеер
+через унаследованную пару Unix-сокетов. Тот же режим доступен напрямую
+из DisVM. Из каталога проекта задайте `assets` как `"$as3"` или `"$as2"`.
+Для запуска интерпретаторов замените оба `--jit` на `--no-jit`.
 
 ```sh
 assets="$as3"
-player=/path/to/flashvm_styx_player
 "$disvm" --styx-local-pair "$player" --jit --window -- \
     --at /rpc --assets "$assets" --document /example.b -- \
     --native-spawn --jit "$assets/desktop-paired.dis"

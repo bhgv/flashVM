@@ -255,7 +255,14 @@ EOF
         desktop-ide)
             base="$BUILD/disvm-runtime"
             source="$ROOT/ide"
-            install_desktop_ide "$base" "$destination"
+            install_desktop_ide "$base" "$destination" as2
+            if [[ -f "$base/CMakeCache.txt" ]] && grep -qx 'DVM_RUNTIME_COMPILER:BOOL=ON' "$base/CMakeCache.txt"; then
+                install_desktop_ide "$base" "$OUT/desktop-ide-as3" as3
+                notices "$OUT/desktop-ide-as3" "$source"
+                printf 'component=desktop-ide-as3\nbuild=%s\nconfiguration=%s\n' "$base" "$CONFIG" \
+                    >"$OUT/desktop-ide-as3/PACKAGE.txt"
+                printf 'Installed desktop-ide-as3 -> %s\n' "$OUT/desktop-ide-as3"
+            fi
             ;;
         disvm | disvm-host)
             install_host_package

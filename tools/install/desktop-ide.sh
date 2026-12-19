@@ -3,14 +3,12 @@
 # RU: Установить байткод и ресурсы приложения для штатных пакетов VM.
 
 
-# EN: Install compiled modules from base and app resources into destination.
+# EN: Install compiled modules and resources into destination for one presentation.
 # The sibling VM packages are independently replaceable and own their binaries.
-# RU: Установить модули из base и ресурсы приложения в destination.
+# RU: Установить модули из base и ресурсы одного представления в destination.
 # Исполняемые файлы находятся в соседних, независимо обновляемых пакетах VM.
 install_desktop_ide() {
-    local base=$1 destination=$2 module
-    copy_file "$base/desktop-view.swf" "$destination/desktop-view.swf"
-    copy_file "$base/desktop-view.swd" "$destination/desktop-view.swd"
+    local base=$1 destination=$2 presentation=$3 module
     [[ -f "$base/desktop-paired.dis" ]] || fail "Missing DesktopIDE entry module: $base/desktop-paired.dis"
     for module in "$base"/*.dis "$base"/*.sbl; do
         copy_file "$module" "$destination/$(basename -- "$module")"
@@ -22,13 +20,11 @@ install_desktop_ide() {
     copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/LICENSES/Noto-OFL.txt"
     "${PYTHON:-python3}" "$ROOT/ide/build_desktop_help.py" "$destination/help" --install "$base/help-volumes"
     copy_file "$ROOT/disVM/runtime/run-desktop-ide.sh" "$destination/run-desktop-ide.sh" 755
-    copy_file "$ROOT/ide/DESKTOP-PAIRED.md" "$destination/README-FIRSTSTEPS.md"
     copy_file "$ROOT/ide/DESKTOP-PAIRED.md" "$destination/DESKTOP-PAIRED.md"
     copy_file "$ROOT/ide/DESKTOP-PAIRED.ru.md" "$destination/DESKTOP-PAIRED.ru.md"
     copy_file "$ROOT/ide/ENTRYPOINTS.md" "$destination/ENTRYPOINTS.md"
     copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/assets/desktop-v0.1719.png"
     copy_file "$ROOT/ide/assets/desktop-v0.1677.png" "$destination/DESKTOP-CLIPBOARD.png"
-    copy_tree "$ROOT/ide/as2" "$destination/source/as"
     copy_tree "$ROOT/ide/dis/app" "$destination/source/app"
     copy_tree "$ROOT/ide/dis/examples/graphical-editor" "$destination/examples/graphical-editor"
     copy_file "$ROOT/compiler/as2/view/README.md" "$destination/docs/as2/VIEW.md"
@@ -38,4 +34,18 @@ install_desktop_ide() {
     for module in "$ROOT/ide/dis/"*.md; do
         copy_file "$module" "$destination/docs/dis/$(basename -- "$module")"
     done
+    if [[ "$presentation" == as3 ]]; then
+        copy_tree "$ROOT/ide/as3" "$destination/source/as3"
+        printf '%s\n' '# DesktopIDE AS3' './run-desktop-ide.sh --document /path/to/scene.svg' \
+            'Use --no-jit to run both interpreters. Install the FlashVM and DisVM packages alongside this directory.' \
+            'The desktop-ide sibling directory launches the AS2 presentation.' >"$destination/README-FIRSTSTEPS.md"
+        copy_file "$base/desktop-view-as3.swf" "$destination/desktop-view.swf"
+        # EN/RU: Retire any sidecar left by a previous AS2 package copy / убрать прежние символы AS2.
+        rm -f -- "$destination/desktop-view.swd"
+    else
+        copy_tree "$ROOT/ide/as2" "$destination/source/as"
+        copy_file "$ROOT/ide/DESKTOP-PAIRED.md" "$destination/README-FIRSTSTEPS.md"
+        copy_file "$base/desktop-view.swf" "$destination/desktop-view.swf"
+        copy_file "$base/desktop-view.swd" "$destination/desktop-view.swd"
+    fi
 }

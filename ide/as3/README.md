@@ -334,36 +334,29 @@ Build DisVM with the native compiler service. The build places
 through FIR and links the movie with SWL. The `DesktopView.swlp` plan
 specifies one frame at 24 fps. SWL sets the stage to 1000 × 600.
 
-From the repository root, set the installed DesktopIDE directory. Copy its
-assets into a new directory, skipping the original movie and its SWD symbols.
+The workspace build installs separate AS2 and AS3 presentations when the
+DisVM native compiler is enabled. Both launchers use the same sibling
+DisVM and FlashVM packages. Pass `--no-jit` to a launcher to select both
+interpreters.
 
 ```sh
-./build-workspace.sh --projects disvm-runtime --no-install --no-player
-as2=/path/to/desktop-ide
-as3=/path/to/new/desktop-ide-as3
-disvm="$PWD/build/workspace/disvm-runtime/disvm"
+./build-workspace.sh --projects desktop-ide
+as2="$PWD/out/desktop-ide"
+as3="$PWD/out/desktop-ide-as3"
+disvm="$PWD/out/disvm-runtime/disvm"
+player="$PWD/out/flashvm/flashvm_styx_player"
 
-mkdir -p "$as3"
-for asset in "$as2"/*; do
-    case "${asset##*/}" in
-        desktop-view.swf|desktop-view.swd) continue ;;
-    esac
-    cp -a "$asset" "$as3/"
-done
-python3 ide/build_as3_view.py "$as3/desktop-view.swf" --disvm "$disvm"
-
-"$as2/run-desktop-ide.sh"                   # Full AS2 IDE
-"$as2/run-desktop-ide.sh" --assets "$as3"   # AS3 desktop
+"$as3/run-desktop-ide.sh"
+"$as2/run-desktop-ide.sh"
 ```
 
-DisVM's local pair command also starts the installed player over an inherited
-Unix socket pair. From the project directory, set `assets` to `"$as3"` for
-AS3 or `"$as2"` for AS2. Replace `--jit` in both places with `--no-jit` to test
-the interpreters.
+Use `run-desktop-ide.sh --local-pair` to start the installed player over an
+inherited Unix socket pair. The same mode is available directly from DisVM.
+From the project directory, set `assets` to `"$as3"` or `"$as2"`. Replace
+`--jit` in both places with `--no-jit` to test the interpreters.
 
 ```sh
 assets="$as3"
-player=/path/to/flashvm_styx_player
 "$disvm" --styx-local-pair "$player" --jit --window -- \
     --at /rpc --assets "$assets" --document /example.b -- \
     --native-spawn --jit "$assets/desktop-paired.dis"

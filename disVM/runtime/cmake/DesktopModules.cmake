@@ -80,6 +80,19 @@ if(DVM_DESKTOP_BYTECODE)
         "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swd")
     add_custom_target(disvm_desktop_help ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/help-volumes/.manifest")
     add_dependencies(disvm_desktop_paired disvm_desktop_paired_movie disvm_desktop_help)
+
+    if(DVM_RUNTIME_COMPILER)
+        file(GLOB as3_desktop_sources "${root}/ide/as3/*.as3" "${root}/ide/as3/*.swlp"
+            "${root}/ide/as3/shelf/*.xml")
+        set(as3_desktop_movie "${CMAKE_CURRENT_BINARY_DIR}/desktop-view-as3.swf")
+        add_custom_command(OUTPUT "${as3_desktop_movie}"
+            COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_as3_view.py" "${as3_desktop_movie}"
+                --disvm "$<TARGET_FILE:disvm>"
+            DEPENDS disvm "${CMAKE_CURRENT_BINARY_DIR}/desktop-as3-build.dis"
+                "${root}/ide/build_as3_view.py" ${as3_desktop_sources} VERBATIM)
+        add_custom_target(disvm_desktop_as3_movie ALL DEPENDS "${as3_desktop_movie}")
+        add_dependencies(disvm_desktop_paired disvm_desktop_as3_movie)
+    endif()
 endif()
 
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-lifecycle.dis"

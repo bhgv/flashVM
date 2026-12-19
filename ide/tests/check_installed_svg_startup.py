@@ -15,10 +15,9 @@ SCENE = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
 """  # EN/RU: Distinct raster fixture / отличимая заливка для распознавания кадра.
 
 
-# EN: Start the installed local pair in a fresh workspace and require SVG pixels and clean exit.
-# RU: Запустить установленную пару в новой рабочей папке, проверить видимый SVG и выход.
+# EN: Start the installed local pair in work and require SVG pixels and a clean exit.
+# RU: Запустить установленную пару в work, проверить видимый SVG и выход.
 def check_launch(args, work, assets, mode):
-    (work / "Scene.svg").write_text(SCENE, encoding="utf-8")
     environment = {
         **os.environ,
         "LD_PRELOAD": str(args.native_events),
@@ -30,6 +29,10 @@ def check_launch(args, work, assets, mode):
     command = (args.disvm, "--styx-local-pair", args.player, mode, "--window", *symbols,
                "--", "--at", "/rpc", "--assets", assets, "--document", "/Scene.svg",
                "--", "--native-spawn", mode, assets / "desktop-paired.dis")
+    if args.launcher:
+        environment["DISVM_EXECUTABLE"] = str(args.disvm)
+        environment["FLASHVM_STYX_PLAYER"] = str(args.player)
+        command = (assets / "run-desktop-ide.sh", "--local-pair", mode, "--document", work / "Scene.svg")
     with subprocess.Popen(command, cwd=work, env=environment, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, start_new_session=True) as pair:
         try:
@@ -50,6 +53,7 @@ def main():
     for name in ("disvm", "player", "as2", "as3", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     parser.add_argument("--repeats", type=int, default=3, help="cold AS2/AS3/AS2 cycles per engine")
+    parser.add_argument("--launcher", action="store_true", help="select local pair mode on each installed launcher")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be positive")
@@ -57,10 +61,15 @@ def main():
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     for mode in ("--no-jit", "--jit"):
         for attempt in range(1, args.repeats + 1):
-            for name, assets in (("AS2", args.as2), ("AS3", args.as3), ("AS2 return", args.as2)):
-                with TemporaryDirectory(prefix="installed-svg-") as directory:
-                    check_launch(args, Path(directory), assets, mode)
-                print(f"PASS {mode}: {name} painted SVG and retired (cycle {attempt})", flush=True)
+            with TemporaryDirectory(prefix="installed-svg-") as directory:
+                work = Path(directory)
+                scene = work / "Scene.svg"
+                scene.write_bytes(SCENE.encode("utf-8"))
+                for name, assets in (("AS2", args.as2), ("AS3", args.as3), ("AS2 return", args.as2)):
+                    check_launch(args, work, assets, mode)
+                    if scene.read_bytes() != SCENE.encode("utf-8"):
+                        raise RuntimeError(f"{mode}: {name} changed the shared SVG while opening it")
+                    print(f"PASS {mode}: {name} painted SVG and retired (cycle {attempt})", flush=True)
 
 
 if __name__ == "__main__":

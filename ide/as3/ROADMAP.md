@@ -285,13 +285,18 @@ same array in the restarted task and stops it with a second page request
 queued. A separate local Debug Movie replay closes the stopped SWF guest
 during a Watch page request and starts another guest from the same source.
 
+The native DesktopIDE build produces both presentation movies, and the
+installer places them in `desktop-ide` and `desktop-ide-as3`. Each includes
+its own launcher and uses the same sibling VM packages. The Linux x86-64
+SDL acceptance exercises AS2, AS3 and the switch back with both engines.
+
 **Remaining acceptance**
 
 - Finish the remaining gesture and inspector scenarios, including shutdown
   during additional pending debugger operations.
 - Verify zoom and physical touch before release.
-- Compare input latency and frame time under matching workloads, complete the
-  installed-package matrix on x86-64, arm64 and riscv64, then make AS3 the default.
+- Repeat timing on physical targets and complete the installed-package
+  matrix on arm64 and riscv64. Then make AS3 the default.
 
 ## Checks for each stage
 
