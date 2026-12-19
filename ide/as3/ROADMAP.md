@@ -209,6 +209,11 @@ from a native secondary click and the right shelf. Apply checks the
 selected dialect and updates its source in the scene. A standalone SVG
 path can become a one-frame MovieClip with an independent registration.
 
+The AS3 scene build preserves root and nested stop markers and linked
+frame buttons. An independent player verifies held playheads, the attached
+first-frame script, and jumps within the clip and to the root. Both VM modes
+produce identical SWF 9 bytes through the right-shelf export.
+
 The goal is to port the interface to `ide/as3` while preserving user
 workflows. Limbo/Dis owns the workspace, documents, compilation and
 debugger. Commands travel through the existing typed channels. AS3 owns
@@ -232,7 +237,6 @@ presentation packages. SWF 9 is the AS3 target.
 
 - Finish the gesture and inspector matrix, including crash reports and
   shutdown with outstanding requests.
-- Add timeline stops and frame buttons to the AS3 build.
 - Create and edit nested MovieClips in the AS3 library.
 - Persist the desktop theme, interface language and editor font settings.
   Verify zoom and physical touch before release.

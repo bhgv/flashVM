@@ -243,11 +243,11 @@ Test Movie window. The same linker handles registered groups with an embedded
 bitmap and vector artwork. A scene requiring bitmap playback can be tested
 from its static cover. Escape closes the guest.
 
-**Test AS3** runs the stored AS3 variants in a SWF 9 guest. Shift-click
-**Export SWF** or choose **Movie → Export SWF 9 (AS3)…** on the right shelf
-to save that build to a new file. The AS3 build currently
-accepts vector and bitmap geometry and attached MovieClip scripts.
-Timeline stop markers and linked frame buttons need the AVM1 build.
+**Test AS3** runs the stored AS3 variants in a SWF 9 guest. Choose
+**Movie → Export SWF 9 (AS3)…** on the right shelf to save the build to a
+new file. The AS3 export preserves vector and bitmap geometry, attached
+MovieClip scripts, timeline stop markers, and buttons that jump within
+the current timeline or to a parent or root timeline.
 
 Right-click a visible MovieClip in the graphics editor and choose **Edit AS1**,
 **Edit AS2**, or **Edit AS3**. The same choices are under **Edit → Scripts**

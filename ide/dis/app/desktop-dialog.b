@@ -309,32 +309,53 @@ previewswfscene(desktop: ref DesktopState, slot, as3: int)
 compileas3scene(sys: Sys, native: Fircompiler, plan: string): (array of byte, string)
 {
     (unused, lines) := sys->tokenize(plan, "\n");
-    inputs := array[Idevector->SceneSlots+1] of (string, array of byte);
+    classes := 0;
+    for (pending := lines; pending != nil; pending = tl pending) {
+        row := hd pending;
+        if (len row > 2 && row[:2] == "Y ") {
+            classes++;
+        }
+    }
+    inputs := array[classes+1] of (string, array of byte);
     count := 0;
     root := "package { import flash.display.MovieClip; public final class VectorScene extends MovieClip {\n";
     layout := "";
+    markers := "~";
     for (; lines != nil; lines = tl lines) {
         line := hd lines;
+        if (len line > 2 && line[:2] == "Z ") {
+            markers = line[2:];
+            continue;
+        }
         if (len line > 2 && line[:2] == "Y ") {
             (fields, words) := sys->tokenize(line, " ");
-            if (fields != 3 || count >= Idevector->SceneSlots) {
+            if (fields != 4 && fields != 6) {
                 return (nil, "Invalid MovieClip definition in the SWF 9 plan.");
             }
             name := hd tl words;
-            source := framehexsource(array of byte (hd tl tl words + "\n"), 0);
-            if (source == nil) {
-                return (nil, "Invalid AS3 source in " + name + ".");
+            code := hd tl tl words;
+            source := "";
+            if (code != "~") {
+                decoded := framehexsource(array of byte (code + "\n"), 0);
+                if (decoded == nil) {
+                    return (nil, "Invalid AS3 source in " + name + ".");
+                }
+                source = string decoded;
             }
-            wrapped := "package { import flash.display.MovieClip; public final class " + name +
-                " extends MovieClip { public function " + name + "() { super(); this.addFrameScript(0, this.script); }" +
-                " private function script():void {\n" + string source + "\n} } }";
+            markersForClip := hd tl tl tl words;
+            methods := as3framecontrol(sys, name, markersForClip, source);
+            if (fields == 6) {
+                methods = as3buttoncontrol(name, int hd tl tl tl tl words, int hd tl tl tl tl tl words);
+            }
+            wrapped := "package { import flash.display.MovieClip; import flash.events.MouseEvent;" +
+                " public final class " + name + " extends MovieClip { " + methods + " } }";
             inputs[count++] = ("/project/" + name + ".as3", array of byte wrapped);
             root += "private var type" + string count + ":" + name + ";\n";
             line = "Y " + name;
         }
         layout += line + "\n";
     }
-    root += "public function VectorScene() { super(); } } }";
+    root += as3framecontrol(sys, "VectorScene", markers, "") + " } }";
     inputs[count++] = ("/project/VectorScene.swlp", array of byte layout);
     (status, movie, nil, diagnostic, nil, line, nil, nil, path, note) :=
         native->compileproject(0, 0, array of byte root, "/project/VectorScene.as3", inputs[:count]);
@@ -348,6 +369,56 @@ compileas3scene(sys: Sys, native: Fircompiler, plan: string): (array of byte, st
         return (nil, path + " line " + string line + " " + diagnostic);
     }
     return (movie, "");
+}
+
+
+# EN: Run an attached AS3 script before any stop declared for that same frame.
+# RU: Выполнить код AS3 перед остановкой, объявленной для того же кадра.
+as3framecontrol(sys: Sys, name, markers, source: string): string
+{
+    constructor := "public function " + name + "() { super();";
+    methods := "";
+    combined := 0;
+    if (markers != "~") {
+        (unused, frames) := sys->tokenize(markers, ",");
+        for (; frames != nil; frames = tl frames) {
+            frame := int hd frames;
+            if (frame == 1 && source != "") {
+                combined = 1;
+            } else {
+                constructor += " this.addFrameScript(" + string (frame-1) + ", this.halt);";
+            }
+        }
+        methods += " private function halt():void { this.stop(); }";
+    }
+    if (source != "") {
+        method := "script";
+        if (combined) {
+            method = "first";
+            methods += " private function first():void { this.script(); this.stop(); }";
+        }
+        constructor += " this.addFrameScript(0, this." + method + ");";
+        methods += " private function script():void {\n" + source + "\n}";
+    }
+    return constructor + " }" + methods;
+}
+
+
+# EN: Resolve the authored root or ancestor in the placed instance when clicked.
+# RU: При щелчке найти заданный корень или предка размещённого экземпляра.
+as3buttoncontrol(name: string, destination, parents: int): string
+{
+    constructor := "public function " + name + "() { super(); this.mouseChildren = false;" +
+        " var button:* = this; button.buttonMode = true; this.addEventListener(MouseEvent.CLICK, this.jump); }";
+    target := "button.parent";
+    if (parents == -1) {
+        target = "button.root";
+    }
+    method := " private function jump(event:MouseEvent):void { var button:* = this; var target:* = " + target + ";";
+    for (i := 0; i < parents; i++) {
+        method += " if (target != null) { target = target.parent; }";
+    }
+    return constructor + method + " if (target is MovieClip) { target.gotoAndStop(" + string destination + "); } }";
 }
 
 
