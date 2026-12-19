@@ -305,7 +305,7 @@ package desktop {
                 return;
             }
             var key:String = level[0] + "/" + level[2];
-            if (action <= 4 && row[0] == "-") {
+            if ((action <= 4 || action >= 7) && row[0] == "-") {
                 formats[key] = WatchValueFormat.base(action);
                 this.paint();
             } else if (port != null && port.editorClipboard != null) {

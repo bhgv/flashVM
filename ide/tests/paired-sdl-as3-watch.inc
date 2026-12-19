@@ -134,6 +134,44 @@ static int check_watch(SDL_Renderer *renderer)
             return 0;
         }
         puts("PASS AS3 copied the edited SWF value in binary");
+        inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
+        {
+            click(907, 349);
+            click(670, 575);
+            click(907, 349);
+            click(670, 479);
+        }
+        else
+        {
+            chord(SDLK_5, SDL_SCANCODE_5, KMOD_CTRL);
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL | KMOD_SHIFT);
+        }
+        break;
+    case 9:
+        if (!copied_watch("0xc3a9"))
+        {
+            return 0;
+        }
+        if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
+        {
+            click(907, 349);
+            click(670, 543);
+            click(907, 349);
+            click(670, 479);
+        }
+        else
+        {
+            chord(SDLK_4, SDL_SCANCODE_4, KMOD_CTRL);
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL | KMOD_SHIFT);
+        }
+        break;
+    case 10:
+        if (!copied_watch("\xc3\x83\xc2\xa9"))
+        {
+            return 0;
+        }
+        puts("PASS AS3 copied the exact bytes and Latin-1 view of a SWF string");
         if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
         {
             click(855, 349);

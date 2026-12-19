@@ -17,6 +17,8 @@
       <command label="Binary" label_ru="Двоичный" action="binary-value" />
       <command label="Copy value" label_ru="Копировать значение" action="copy-value" />
       <command label="Copy path" label_ru="Копировать путь" action="copy-path" />
+      <command label="Latin-1" label_ru="Latin-1" action="latin-value" />
+      <command label="Hex bytes" label_ru="Байты hex" action="bytes-value" />
     </menu>
   </row>
   <command label="Step into" label_ru="Шаг внутрь" action="step" />

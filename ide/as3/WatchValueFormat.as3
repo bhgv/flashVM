@@ -13,21 +13,24 @@ package desktop {
         // EN: Select decimal, hex or binary for numeric types. Format zero restores the wire display.
         // RU: Выбрать десятичный, двоичный или шестнадцатеричный вид числа. Ноль восстанавливает вид из канала.
         public static function text(row:*, format:Number):String {
-            return WatchValueFormat.scalar(row[1], MovieDebugData.text(row[3]), format);
+            return WatchValueFormat.scalar(row[1], MovieDebugData.text(row[3]), format, row[3]);
         }
 
 
         // EN: Format a previously decoded primitive without reading or evaluating the target.
         // RU: Форматировать уже декодированный примитив без чтения или исполнения цели.
-        public static function scalar(kind:String, value:String, format:Number):String {
+        public static function scalar(kind:String, value:String, format:Number, bytes:String):String {
             var number:Number = 0;
             if (format == 0) {
                 return value;
             }
-            if (kind == "word" || kind == "byte" || kind == "big") {
+            if (kind.indexOf("string") == 0) {
+                return WatchValueFormat.stringBytes(value, bytes, format);
+            }
+            if ((kind == "word" || kind == "byte" || kind == "big") && format != 7 && format != 8) {
                 return WatchValueFormat.integer(value, format);
             }
-            if (kind == "number" && format != 10) {
+            if (kind == "number" && (format == 2 || format == 16)) {
                 number = Number(value);
                 if (number - number == 0) {
                     return WatchValueFormat.floating(number, format);
@@ -46,6 +49,9 @@ package desktop {
             if (code >= 48 && code <= 51) {
                 return code - 47;
             }
+            if (code == 52 || code == 53) {
+                return code - 45;
+            }
             return shift && code == 67 ? 5 : shift && code == 88 ? 6 : 0;
         }
 
@@ -53,7 +59,33 @@ package desktop {
         // EN: Resolve the selected command to the internal display base.
         // RU: Преобразовать команду в основание представления.
         public static function base(command:Number):Number {
+            if (command >= 7) {
+                return command;
+            }
             return command == 1 ? 0 : command == 2 ? 10 : command == 3 ? 16 : 2;
+        }
+
+
+        // EN: Format exact copied bytes as hex or Latin-1. Keep control bytes on the same display row.
+        // RU: Показать точные байты в hex или Latin-1. Оставить управляющие байты в одной строке.
+        private static function stringBytes(value:String, bytes:*, format:Number):String {
+            var codec:* = String;
+            var result:String = "";
+            var code:Number = 0;
+            if (bytes == "-") {
+                bytes = "";
+            }
+            if (format == 8) {
+                return "0x" + bytes;
+            }
+            if (format != 7) {
+                return value;
+            }
+            for (var index:Number = 0; index + 1 < bytes.length; index = index + 2) {
+                code = Number("0x" + bytes.substr(index, 2));
+                result = result + codec.fromCharCode(code < 32 || (code >= 127 && code < 160) ? 32 : code);
+            }
+            return result;
         }
 
 

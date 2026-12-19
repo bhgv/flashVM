@@ -104,7 +104,8 @@ use the desktop language. The main shelf flyout takes precedence while open.
 
 In each Watch, use the **Value** menu for the selected row.
 Ctrl+0 restores the original display. Ctrl+1, Ctrl+2 and Ctrl+3 choose
-decimal, hexadecimal and binary. Ctrl+Shift+C copies the value.
+decimal, hexadecimal and binary. For strings, Ctrl+4 displays Latin-1
+and Ctrl+5 displays the copied bytes in hex. Ctrl+Shift+C copies the value.
 Ctrl+Shift+X copies its path. Display formats apply to the current
 stop's copy. The edit field uses the original value.
 

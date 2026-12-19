@@ -71,7 +71,9 @@ package desktop {
                 ["hex-value", 50, true, false],
                 ["binary-value", 51, true, false],
                 ["copy-value", 67, true, true],
-                ["copy-path", 88, true, true]
+                ["copy-path", 88, true, true],
+                ["latin-value", 52, true, false],
+                ["bytes-value", 53, true, false]
             ];
         }
 

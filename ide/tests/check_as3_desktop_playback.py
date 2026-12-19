@@ -31,6 +31,7 @@ SOURCE = """package {
             for (var index:Number = 0; index < 48; index = index + 1) {
                 samples.push(1000 + index);
             }
+            samples[1] = "é";
             this.drawPressed(0xc85825);
         }
 
@@ -165,7 +166,8 @@ def main():
                 stops += ("PASS AS3 Watch expanded the caller's captured array",
                           "PASS AS3 Watch loaded additional fields from the stopped guest",
                           "PASS AS3 Watch replaced a stopped array value and read it from the fresh VM snapshot",
-                          "PASS AS3 copied the edited SWF value in binary")
+                          "PASS AS3 copied the edited SWF value in binary",
+                          "PASS AS3 copied the exact bytes and Latin-1 view of a SWF string")
             markers = (*stops, "PASS AS3 presented the compiled SWF and guest trace",
                        "PASS AS3 forwarded the pointer to the SWF guest",
                        "PASS AS3 closed the guest movie and returned to the source")

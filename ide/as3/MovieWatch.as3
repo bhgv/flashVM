@@ -89,7 +89,7 @@ package desktop {
                 fields[row[0]] = [];
             }
             parent = fields[row[0]];
-            parent.push([row[1], row[2], MovieDebugData.text(row[3]), MovieDebugData.text(row[4]), row[3].length, row[3]]);
+            parent.push([row[1], row[2], MovieDebugData.text(row[3]), MovieDebugData.text(row[4]), row[3].length, row[3], row[4]]);
             this.count = this.count + 1;
         }
 
@@ -116,7 +116,7 @@ package desktop {
                 for (index = 0; index < rows.length; index = index + 1) {
                     row = rows[index];
                     text = text + (index == focus[1] ? "> " : "  ") + row[2] +
-                        "  " + (row[0] != "-" ? "[+]" : row[3] == "" ? row[1] : WatchValueFormat.scalar(row[1], row[3], formats[focus[0] + "/" + index] || 0)) + "\n";
+                        "  " + (row[0] != "-" ? "[+]" : row[3] == "" && row[1] != "string" ? row[1] : WatchValueFormat.scalar(row[1], row[3], formats[focus[0] + "/" + index] || 0, row[6])) + "\n";
                 }
             }
             return text + this.note;
@@ -178,11 +178,11 @@ package desktop {
                 return;
             }
             var key:String = focus[0] + "/" + focus[1];
-            if (action <= 4 && row[0] == "-") {
+            if ((action <= 4 || action >= 7) && row[0] == "-") {
                 formats[key] = WatchValueFormat.base(action);
             } else if (port != null && port.editorClipboard != null) {
                 if (action == 5 && row[0] == "-") {
-                    port.editorClipboard(WatchValueFormat.scalar(row[1], row[3], formats[key] || 0));
+                    port.editorClipboard(WatchValueFormat.scalar(row[1], row[3], formats[key] || 0, row[6]));
                 } else if (action == 6 && row[4] < 80) {
                     for (index = 1; index < trail.length; index = index + 1) {
                         if (trail[index][3].length >= 80) {
