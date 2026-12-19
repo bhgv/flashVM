@@ -117,7 +117,7 @@ package desktop {
             }
             return [pane.slot, this.viewport, this.paths, this.revision,
                 VectorDrawing.word(wire, 8), VectorDrawing.word(wire, 16), tool, VectorDrawing.word(wire, 24) & 1,
-                tool == 4 ? VectorDrawing.lineAnchor(wire) : null];
+                tool == 4 ? VectorDrawing.lineAnchor(wire) : null, tool >= 6 ? wire : null];
         }
 
 

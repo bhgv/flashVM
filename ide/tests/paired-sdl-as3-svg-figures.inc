@@ -7,9 +7,9 @@
 enum { FigureWidth = 110, FigureHeight = 52 }; /* Screen extent of the native drag. */
 
 
-/* EN: Send the two endpoints through a native mouse press, move and release.
- * RU: Передать две конечные точки нативными нажатиями и движением мыши. */
-static void figure_drag(int x, int y, int dx, int dy)
+/* EN: Hold a pointer after moving it to the second point and let SDL present its preview.
+ * RU: Удержать указатель после движения ко второй точке и дать SDL показать предпросмотр. */
+static void figure_hover_drag(int x, int y, int dx, int dy)
 {
     SDL_Event event = {0};
     event.type = SDL_MOUSEBUTTONDOWN;
@@ -23,12 +23,50 @@ static void figure_drag(int x, int y, int dx, int dy)
     event.motion.x = x + dx;
     event.motion.y = y + dy;
     post(&event);
+}
+
+
+/* EN: Release a held SVG gesture at the selected point.
+ * RU: Отпустить удерживаемый жест SVG в выбранной точке. */
+static void figure_release(int x, int y)
+{
+    SDL_Event event = {0};
     event.type = SDL_MOUSEBUTTONUP;
     event.button.button = SDL_BUTTON_LEFT;
     event.button.state = SDL_RELEASED;
-    event.button.x = x + dx;
-    event.button.y = y + dy;
+    event.button.x = x;
+    event.button.y = y;
     post(&event);
+}
+
+
+/* EN: Complete a figure with a press, movement and release through SDL.
+ * RU: Завершить фигуру нажатием, движением и отпусканием через SDL. */
+static void figure_drag(int x, int y, int dx, int dy)
+{
+    figure_hover_drag(x, y, dx, dy);
+    figure_release(x + dx, y + dy);
+}
+
+
+/* EN: Identify the violet edit preview without counting the committed blue overlay.
+ * RU: Распознать фиолетовый предпросмотр, исключив подтверждённую синюю обводку. */
+static int edit_preview_visible(SDL_Renderer *renderer, int x, int y)
+{
+    const SDL_Rect region = {x - 3, y - 3, 7, 7};
+    unsigned char pixels[7 * 7 * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 7 * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t byte = 0; byte < sizeof(pixels); byte += 3)
+    {
+        if (pixels[byte] > pixels[byte + 1] + 10 && pixels[byte + 2] > pixels[byte] + 14)
+        {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 
@@ -140,6 +178,8 @@ static void figures(SDL_Renderer *renderer)
     static int control_x; /* Right-hand toolbar column selected on open. */
     static int control_y; /* Upper button of the right-hand toolbar. */
     static int fill_requested; /* Fill toggle waiting for its confirmed style. */
+    static int moving_outline; /* Preview the committed selection before releasing. */
+    static int moving_node; /* Preview the copied anchor before editing it. */
     struct stat saved;
     int x, y;
     switch (step)
@@ -294,10 +334,39 @@ static void figures(SDL_Renderer *renderer)
         {
             return;
         }
-        figure_drag(rect_x + 45, rect_y, 20, 34);
+        if (!moving_outline)
+        {
+            figure_hover_drag(rect_x + 45, rect_y, 20, 34);
+            moving_outline = 1;
+            return;
+        }
+        if (moving_outline == 2)
+        {
+            if (edit_preview_visible(renderer, rect_x + 65, rect_y + 34))
+            {
+                return;
+            }
+            figure_release(rect_x + 65, rect_y + 34);
+            figure_hover_drag(rect_x + 45, rect_y, 20, 34);
+            moving_outline = 3;
+            return;
+        }
+        if (!edit_preview_visible(renderer, rect_x + 65, rect_y + 34))
+        {
+            return;
+        }
+        if (moving_outline == 1)
+        {
+            chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+            moving_outline = 2;
+            return;
+        }
+        puts("PASS AS3 previewed and cancelled the outline while the drag was held");
+        figure_release(rect_x + 65, rect_y + 34);
         break;
     case 16:
-        if (!overlay_visible(renderer, rect_x + 65, rect_y + 34))
+        if (!overlay_visible(renderer, rect_x + 65, rect_y + 34) ||
+            edit_preview_visible(renderer, rect_x + 65, rect_y + 34))
         {
             return;
         }
@@ -310,7 +379,18 @@ static void figures(SDL_Renderer *renderer)
         {
             return;
         }
-        figure_drag(rect_x + 20, rect_y + 34, -12, -12);
+        if (!moving_node)
+        {
+            figure_hover_drag(rect_x + 20, rect_y + 34, -12, -12);
+            moving_node = 1;
+            return;
+        }
+        if (!edit_preview_visible(renderer, rect_x + 8, rect_y + 22))
+        {
+            return;
+        }
+        puts("PASS AS3 previewed the anchor while the node drag was held");
+        figure_release(rect_x + 8, rect_y + 22);
         break;
     case 18:
         if (!overlay_visible(renderer, rect_x + 8, rect_y + 22))

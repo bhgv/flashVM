@@ -74,6 +74,7 @@ init()
     vectorcontrol := "VectorTools.as3";
     diswatch := "DisWatch.as3";
     diswatchdata := "DisWatchData.as3";
+    editpreview := "VectorEditPreview.as3";
     (sourceStatus, input) := readasset(sys, files, source, Fircompiler->MaxWorkspaceSource);
     (sceneStatus, layout) := readasset(sys, files, scene, Idefileops->MaxBytes);
     (buttonStatus, control) := readasset(sys, files, button, Fircompiler->MaxWorkspaceSource);
@@ -105,6 +106,7 @@ init()
     (vectorcontrolStatus, vectorbuttons) := readasset(sys, files, vectorcontrol, Fircompiler->MaxWorkspaceSource);
     (diswatchStatus, disinspect) := readasset(sys, files, diswatch, Fircompiler->MaxWorkspaceSource);
     (diswatchdataStatus, disgraph) := readasset(sys, files, diswatchdata, Fircompiler->MaxWorkspaceSource);
+    (editpreviewStatus, vectorghost) := readasset(sys, files, editpreview, Fircompiler->MaxWorkspaceSource);
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
         readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok ||
@@ -118,7 +120,7 @@ init()
         vectorsStatus != Idefileops->Ok || vectorStatus != Idefileops->Ok ||
         drawingStatus != Idefileops->Ok || inkStatus != Idefileops->Ok || shelfStatus != Idefileops->Ok ||
         vectorcontrolStatus != Idefileops->Ok || diswatchStatus != Idefileops->Ok ||
-        diswatchdataStatus != Idefileops->Ok) {
+        diswatchdataStatus != Idefileops->Ok || editpreviewStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
     }
     sourcePath := "/project/" + source;
@@ -136,7 +138,7 @@ init()
         ("/project/desktop/" + vector, owner), ("/project/desktop/" + drawing, paths),
         ("/project/desktop/" + ink, stroke), ("/project/desktop/" + shelf, thumbnails),
         ("/project/desktop/" + vectorcontrol, vectorbuttons), ("/project/desktop/" + diswatch, disinspect),
-        ("/project/desktop/" + diswatchdata, disgraph)};
+        ("/project/desktop/" + diswatchdata, disgraph), ("/project/desktop/" + editpreview, vectorghost)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=
         native->compileproject(1, 0, input, sourcePath, inputs);
     if (stage != Fircompiler->Ok) {

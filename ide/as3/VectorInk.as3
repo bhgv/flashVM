@@ -10,6 +10,7 @@ package desktop {
         private var paths:* = null; // EN/RU: Committed transform owner / владелец подтверждённого преобразования.
         private var preview:* = null; // EN/RU: Temporary stroke preview / временный показ штриха.
         private var viewport:* = null; // EN/RU: Borrowed clipping rectangle / заимствованная область отсечения.
+        private var edit:* = null; // EN/RU: Selected preview plan / схема предпросмотра выделения.
         private var samples:* = null; // EN/RU: Current packed logical points / упакованные логические точки.
         private var parts:* = null; // EN/RU: Frames waiting for credits / кадры, ожидающие кредитов.
         private var head:String = ""; // EN/RU: Ticket, press position and pane revision / билет, позиция и ревизия окна.
@@ -55,6 +56,8 @@ package desktop {
             if (this.tool <= 5) {
                 ink.lineStyle(owner[5], owner[4], 0.65);
                 ink.moveTo(cursor.x, cursor.y);
+            } else {
+                this.edit = VectorEditPreview.begin(owner[9], this.tool, this.startX, this.startY, preview);
             }
             this.move(x, y);
             return true;
@@ -89,6 +92,8 @@ package desktop {
                 samples[1] = sample;
                 if (this.tool <= 4) {
                     this.figure(ink, px, py);
+                } else if (this.edit != null) {
+                    VectorEditPreview.move(this.edit, preview, px - this.startX, py - this.startY);
                 }
             } else if (samples.length == 0 || samples[samples.length - 1] != sample) {
                 samples.push(sample);
@@ -135,6 +140,7 @@ package desktop {
             this.preview = null;
             this.viewport = null;
             this.samples = null;
+            this.edit = null;
         }
 
 

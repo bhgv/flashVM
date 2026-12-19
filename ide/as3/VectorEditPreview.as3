@@ -1,0 +1,144 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Preview a selected outline or node using the vector owner's validated copied paths.
+ * RU: Показывать перемещение выбранного контура или узла по проверенным копиям владельца.
+ */
+package desktop {
+    public final class VectorEditPreview {
+        // EN: Build a local preview plan for a press on a copied selection. The owner resolves the edit on release.
+        // RU: Подготовить локальный эскиз нажатия по копии выделения. При отпускании правку определяет владелец.
+        public static function begin(wire:*, tool:Number, x:Number, y:Number, ghost:*):* {
+            var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
+            var start:Number = (flags & 1) != 0 ? 72 : 48;
+            var stride:Number = (flags & 2) != 0 ? 56 : 40;
+            var count:Number = VectorDrawing.word(wire, start);
+            var last:Number = start + 8;
+            var cursor:Number = last;
+            var nodes:Number = 0;
+            var length:Number = 0;
+            var chosen:Number = 0;
+            var chosenNodes:Number = 0;
+            var overlayNodes:Number = 0;
+            var path:* = null;
+            if (count < 2) {
+                return null;
+            }
+            for (var index:Number = 1; index < count; index = index + 1) {
+                last = last + 32 + stride * VectorDrawing.word(wire, last + 24);
+            }
+            if (VectorDrawing.word(wire, last) != 0x1687df) {
+                return null;
+            }
+            overlayNodes = VectorDrawing.word(wire, last + 24);
+            for (index = 1; index < count; index = index + 1) {
+                nodes = VectorDrawing.word(wire, cursor + 24);
+                length = nodes * stride;
+                if (nodes > chosenNodes && nodes <= 512 && nodes < overlayNodes &&
+                    (tool == 7 || nodes + 30 == overlayNodes)) {
+                    path = wire.substr(cursor + 32, length);
+                    if (path == wire.substr(last + 32, length)) {
+                        chosen = cursor + 32;
+                        chosenNodes = nodes;
+                    }
+                }
+                cursor = cursor + 32 + length;
+            }
+            if (chosenNodes == 0) {
+                return null;
+            }
+            if (tool == 7) {
+                return VectorEditPreview.node(wire, chosen, chosenNodes, stride, x, y);
+            }
+            length = chosenNodes * stride;
+            if (VectorEditPreview.translation(wire, last + 32 + length, stride, x, y)) {
+                VectorDrawing.paint(wire.substr(0, start) + "00000001007d3fd80000000200000000" +
+                    SourceExchange.word(chosenNodes) + wire.substr(chosen, length), ghost);
+                ghost.visible = false;
+                return [6];
+            }
+            return null;
+        }
+
+
+        // EN: Verify that the press lies by the copied selection without grabbing its transform handles.
+        // RU: Убедиться, что нажатие рядом с копией выделения и вне ручек преобразования.
+        private static function translation(wire:*, at:Number, stride:Number, x:Number, y:Number):Boolean {
+            if (at + 5 * stride > wire.length) {
+                return false;
+            }
+            var left:Number = VectorDrawing.word(wire, at + 8);
+            var top:Number = VectorDrawing.word(wire, at + 16);
+            var right:Number = VectorDrawing.word(wire, at + 2 * stride + 8);
+            var bottom:Number = VectorDrawing.word(wire, at + 2 * stride + 16);
+            return x >= left - 12 && x <= right + 12 && y >= top - 12 && y <= bottom + 12 &&
+                VectorEditPreview.distance(x, y, left, top) > 81 &&
+                VectorEditPreview.distance(x, y, right, top) > 81 &&
+                VectorEditPreview.distance(x, y, left, bottom) > 81 &&
+                VectorEditPreview.distance(x, y, right, bottom) > 81 &&
+                VectorEditPreview.distance(x, y, Math.floor((left + right) / 2), top - 18) > 81;
+        }
+
+
+        // EN: Find the closest anchor or curve control within the owner's eight-unit hit distance.
+        // RU: Найти ближайший узел или ручку в пределах восьми единиц, используемых владельцем.
+        private static function node(wire:*, at:Number, count:Number, stride:Number, x:Number, y:Number):* {
+            var best:Number = 64;
+            var result:* = null;
+            var verb:Number = 0;
+            var controls:Number = 0;
+            var offset:Number = 0;
+            var anchorX:Number = 0;
+            var anchorY:Number = 0;
+            var distance:Number = 0;
+            var control:Number = 0;
+            for (var index:Number = 0; index < count; index = index + 1) {
+                verb = VectorDrawing.word(wire, at);
+                controls = verb == 4 ? 3 : verb == 2 ? 2 : 1;
+                if (verb == 3) {
+                    at = at + stride;
+                    continue;
+                }
+                for (control = 0; control < controls; control = control + 1) {
+                    offset = at + 8 + control * 16;
+                    anchorX = VectorDrawing.word(wire, offset);
+                    anchorY = VectorDrawing.word(wire, offset + 8);
+                    distance = VectorEditPreview.distance(x, y, anchorX, anchorY);
+                    if (distance <= best) {
+                        best = distance;
+                        result = [7, anchorX, anchorY];
+                    }
+                }
+                at = at + stride;
+            }
+            return result;
+        }
+
+
+        // EN: Compare logical hit distances without a square root.
+        // RU: Сравнить квадраты расстояний в логических координатах.
+        private static function distance(x:Number, y:Number, toX:Number, toY:Number):Number {
+            return (x - toX) * (x - toX) + (y - toY) * (y - toY);
+        }
+
+
+        // EN: Move the prepared outline or draw the node's provisional handle and displacement.
+        // RU: Сдвинуть готовый контур либо показать пробную ручку узла и её смещение.
+        public static function move(plan:*, ghost:*, dx:Number, dy:Number):void {
+            var ink:* = ghost.graphics;
+            var x:Number = 0;
+            var y:Number = 0;
+            ghost.visible = dx != 0 || dy != 0;
+            if (plan[0] == 6) {
+                ghost.x = dx;
+                ghost.y = dy;
+                return;
+            }
+            x = Math.max(0, Math.min(1000, plan[1] + dx));
+            y = Math.max(0, Math.min(600, plan[2] + dy));
+            ink.clear();
+            ink.lineStyle(2, 0x7d3fd8);
+            ink.moveTo(plan[1], plan[2]);
+            ink.lineTo(x, y);
+            ink.drawRect(x - 4, y - 4, 8, 8);
+        }
+    }
+}

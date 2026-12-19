@@ -154,7 +154,11 @@ polyline. Each drag adds a segment at its previous endpoint. **End** starts
 a separate path on the next drag. Use **S** to select a figure and move it,
 or **N** to drag an individual node or curve handle. With an anchor selected,
 **N+** splits the following edge. The document owner
-applies editing gestures upon release. Press Ctrl+Z or
+applies editing gestures upon release. The AS3 desktop previews the
+selected outline during a move and shows a provisional anchor while a
+node or handle is dragged. The preview uses copied paths of up to 512 nodes.
+Escape cancels the gesture.
+Press Ctrl+Z or
 Ctrl+Y to move through history, and use **Save** or **Save As** to write
 the SVG. Reopening the file uses a new owner and renders the stored paths.
 

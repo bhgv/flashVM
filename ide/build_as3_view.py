@@ -34,7 +34,7 @@ def main():
                      "MovieWatch.as3", "MovieDebugData.as3", "WorkspaceGroup.as3", "AttachedSources.as3",
                      "MovieTasks.as3", "AttachedInspector.as3", "WorkspaceVectors.as3", "WorkspaceVector.as3",
                      "VectorDrawing.as3", "VectorInk.as3", "ShelfPreviews.as3", "VectorTools.as3",
-                     "DisWatch.as3", "DisWatchData.as3"):
+                     "DisWatch.as3", "DisWatchData.as3", "VectorEditPreview.as3"):
             shutil.copyfile(sources / name, work / name)
         mode = "--no-jit" if args.no_jit else "--jit"
         subprocess.run((runtime, "--native-spawn", mode, compiler), cwd=work, check=True)

@@ -70,7 +70,9 @@ def main():
                                  "PASS AS3 confirmed and cleared the native closed-figure fill",
                                  "PASS AS3 continued the line from its previous endpoint",
                                  "PASS AS3 finished the polyline and drew a separate line",
+                                 "PASS AS3 previewed and cancelled the outline while the drag was held",
                                  "PASS AS3 selected and moved the rectangle",
+                                 "PASS AS3 previewed the anchor while the node drag was held",
                                  "PASS AS3 moved the selected rectangle node"), timeout=25)
                 verify_figures(blank, mode)
                 continue

@@ -119,7 +119,9 @@ same Limbo model and copied handles. The replay moves a selected rectangle,
 moves one node and verifies both edits in the saved path. The same replay
 switches the fill on for the ellipse, then clears it. It also splits the
 edge after the selected anchor and verifies the new midpoint in the saved
-path. Live edit previews,
+path. It holds a selected outline and node anchor on screen before
+release and verifies that Escape cancels a held outline preview. Resize
+and rotation previews,
 extended node actions, advanced paint, layers and the scene timeline remain
 with stage 6.
 
