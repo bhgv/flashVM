@@ -86,6 +86,7 @@ def main():
                              "PASS AS3 restored the SVG using its thumbnail",
                              "PASS AS3 zoomed the SVG window with Ctrl-wheel and restored its fill area",
                              "PASS AS3 zoomed the desktop with Ctrl-wheel while the rail stayed fixed",
+                             "PASS AS3 pinched the table in both directions and cancelled the provisional single-finger drag",
                              "PASS AS3 selected Pen via the committed SVG tools",
                              "PASS AS3 switched the same document back to Brush"), timeout=25)
             saved = ElementTree.parse(work / "Копия.svg").getroot()

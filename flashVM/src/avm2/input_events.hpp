@@ -49,6 +49,11 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
                              FVM_ExecutionWorkScope &work);
 
 
+/* [GC:] EN: Retire any pressed target and emit a nonbubbling cancel to the active Stage.
+ * RU: Освободить цель нажатия и послать активной Stage невсплывающую отмену. */
+FVM_Result cancel_primary_pointer(FVM_Context *context, FVM_ExecutionWorkScope &work);
+
+
 /* [GC:] EN: Deliver a key transition using the previously published state for release detection.
  * The owner thread has already published the new key state when handlers run.
  * RU: Доставить изменение клавиши, взяв прежнее состояние для определения отпускания.

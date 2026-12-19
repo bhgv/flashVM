@@ -32,6 +32,7 @@ and release commits the camera position. Roll the mouse wheel over the table
 background or a window frame to scroll
 the table. Hold Ctrl and roll the wheel over the empty table to zoom the
 workspace, or over the frame of an ordinary window to zoom that window.
+Pinch with two contacts to zoom from the same surfaces on a touch device.
 The confirmed viewport clips the windows at the table boundary and keeps
 the menus and shelf in place.
 From a source field, Ctrl+G joins its document to the MDI group for its source

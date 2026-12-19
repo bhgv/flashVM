@@ -108,6 +108,7 @@ enum LoaderEvent
     SocketSecurityError, /* A binary socket attempt was denied. */
     TextScroll,   /* A TextField's effective viewport offset changed. */
     StageRender,  /* Last script phase before a host's fresh scene presentation. */
+    PointerCancel, /* The host cancelled a provisional primary pointer. */
     LoadUnknown   /* No supported event matches. */
 };
 

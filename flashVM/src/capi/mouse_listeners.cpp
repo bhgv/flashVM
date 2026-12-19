@@ -178,3 +178,28 @@ extern "C" FVM_Result fvm_input_dispatch_mouse_wheel(FVM_Context *context, doubl
     fvm_value_number(&value, delta);
     return dispatch(context, "onMouseWheel", FVM_MOUSE_EVENT_MOVE, x, y, FVM_MOUSE_WHEEL_DELTA_ARGS, &value, false);
 }
+
+
+/* [GC:] EN: Cancel the current Stage press within one guarded host delivery.
+ * RU: Отменить текущее нажатие Stage в рамках одной защищённой доставки хоста. */
+extern "C" FVM_Result fvm_input_cancel_primary_pointer(FVM_Context *context)
+{
+    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        DeliveryScope guard(context);
+        FVM_ExecutionWorkScope work(context);
+        return fvm_avm2::cancel_primary_pointer(context, work);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}

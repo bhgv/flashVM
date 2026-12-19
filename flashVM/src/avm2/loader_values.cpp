@@ -58,11 +58,11 @@ const EventSpelling Events[] = {
     {"rollOut", "ROLL_OUT"}, {"rollOver", "ROLL_OVER"}, {"doubleClick", "DOUBLE_CLICK"},
     {"frameConstructed", "FRAME_CONSTRUCTED"}, {"exitFrame", "EXIT_FRAME"}, {"soundComplete", "SOUND_COMPLETE"},
     {"connect", "CONNECT"}, {"close", "CLOSE"}, {"socketData", "SOCKET_DATA"}, {"securityError", "SECURITY_ERROR"},
-    {"scroll", "SCROLL"}, {"render", "RENDER"}
+    {"scroll", "SCROLL"}, {"render", "RENDER"}, {"cancel", "CANCEL"}
 }; /* Same order as LoaderEvent. */
 
 const EventSpelling BaseEventConstants[] = {
-    {"activate", "ACTIVATE"}, {"cancel", "CANCEL"}, {"change", "CHANGE"},
+    {"activate", "ACTIVATE"}, {"change", "CHANGE"},
     {"deactivate", "DEACTIVATE"}, {"fullScreen", "FULLSCREEN"}, {"id3", "ID3"},
     {"mouseLeave", "MOUSE_LEAVE"},
     {"select", "SELECT"}, {"tabChildrenChange", "TAB_CHILDREN_CHANGE"},

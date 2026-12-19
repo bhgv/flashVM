@@ -22,6 +22,8 @@ The SDL replay cancels a held drag with Escape, then verifies committed
 motion and a return to the exact original window and shelf positions.
 The SVG replay uses Ctrl-wheel to zoom the window and the entire table.
 It checks the changed fill area, the restored size and the stationary rail.
+SDL touch replay also pinches the table both ways and verifies that the
+provisional one-finger drag leaves no pan behind.
 Ctrl+G groups documents, the committed tabs select their document, and Ctrl+D
 detaches it. The paired replay switches tabs and detaches the active editor.
 It also moves, resizes and maximizes the MDI group, then verifies the restored

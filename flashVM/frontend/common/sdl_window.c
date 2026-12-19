@@ -816,7 +816,7 @@ static void touch_input(FVM_DesktopWindow *view, const SDL_TouchFingerEvent *eve
         view->event_error = FVM_INVALID_ARGUMENT;
         return;
     }
-    if (view->direct_input)
+    if (view->direct_input || view->stage_shortcuts)
     {
         direct_touch(view, event, width, height);
         return;
@@ -1330,6 +1330,15 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         else if (event.kind == FVM_DESKTOP_EVENT_WHEEL)
         {
             result = fvm_input_dispatch_mouse_wheel(context, event.wheel_delta, world_x, world_y);
+        }
+        else if (event.kind == FVM_DESKTOP_EVENT_TOUCH)
+        {
+            result = deliver_stage_touch(context, event.code, world_x, world_y);
+            if (result != FVM_OK)
+            {
+                break;
+            }
+            continue;
         }
         else
         {

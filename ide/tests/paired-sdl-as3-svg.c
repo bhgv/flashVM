@@ -162,6 +162,9 @@ static void zoom_wheel(int x, int y, int delta)
 }
 
 
+#include "paired-sdl-as3-pinch.inc"
+
+
 /* EN: Open, retire and reopen independent vector pane owners using public input.
  * RU: Открыть, закрыть и заново открыть независимые векторные окна штатным вводом. */
 static void advance(SDL_Renderer *renderer)
@@ -340,6 +343,10 @@ static void advance(SDL_Renderer *renderer)
         zoom_wheel(90, 590, -1);
         break;
     case 22:
+        if (!pinch_roundtrip(renderer, normal_area))
+        {
+            return;
+        }
         if (fill_area(renderer, 0x19bd85) != normal_area || !tools(renderer, 0, &x, &y))
         {
             return;

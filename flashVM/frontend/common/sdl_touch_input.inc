@@ -19,6 +19,11 @@ static void touch_position(FVM_DesktopWindow *view, double x, double y, int widt
 static void queue_touch(FVM_DesktopWindow *view, unsigned code, int phase, Uint32 now)
 {
     FVM_DesktopEvent *queued;
+    if (!view->direct_input && code != FVM_DESKTOP_TOUCH_CANCEL &&
+        code != FVM_DESKTOP_TOUCH_GROW && code != FVM_DESKTOP_TOUCH_SHRINK)
+    {
+        return;
+    }
     if (phase == 2 && view->event_count)
     {
         size_t last = (view->event_head + view->event_count - 1) % FVM_DESKTOP_PENDING_EVENTS;
@@ -37,6 +42,38 @@ static void queue_touch(FVM_DesktopWindow *view, unsigned code, int phase, Uint3
         queued->code = code;
         queued->time_ms = now;
     }
+}
+
+
+/* EN: Deliver a stage-controlled pinch as a zoom wheel step with a temporary Control modifier.
+ * RU: Доставить жест масштаба сцены как шаг колеса с временным модификатором Control. */
+static FVM_Result deliver_stage_touch(FVM_Context *context, unsigned code, double x, double y)
+{
+    FVM_KeyboardState saved;
+    FVM_KeyboardState zoom;
+    FVM_Result result, restored;
+    if (code == FVM_DESKTOP_TOUCH_CANCEL)
+    {
+        return fvm_input_cancel_primary_pointer(context);
+    }
+    memset(&saved, 0, sizeof(saved));
+    saved.struct_size = sizeof(saved);
+    result = fvm_input_get_keyboard(context, &saved);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    zoom = saved;
+    zoom.down[FVM_KEY_CONTROL] = 1;
+    result = fvm_input_set_keyboard(context, &zoom);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = fvm_input_dispatch_mouse_wheel(context,
+        code == FVM_DESKTOP_TOUCH_GROW ? FVM_DESKTOP_WHEEL_LINES_PER_UNIT : -FVM_DESKTOP_WHEEL_LINES_PER_UNIT, x, y);
+    restored = fvm_input_set_keyboard(context, &saved);
+    return result == FVM_OK ? restored : result;
 }
 
 
@@ -189,7 +226,7 @@ static void direct_touch(FVM_DesktopWindow *view, const SDL_TouchFingerEvent *ev
                 if (touch->scaling || touch->scale_candidate == direction)
                 {
                     touch_position(view, x, y, width, height);
-                    if (!touch->scaling)
+                    if (!touch->scaling && view->direct_input)
                     {
                         queue_touch(view, FVM_DESKTOP_TOUCH_CANCEL, 3, event->timestamp);
                     }

@@ -81,6 +81,8 @@ package {
             this.addEventListener("mouseMove", this.moveDrag);
             this.addEventListener("mouseUp", this.endDrag);
             inputStage.addEventListener("mouseWheel", this.scrollTable);
+            var gestures:* = this.gesture;
+            inputStage.addEventListener("cancel", gestures.cancelPointer);
             var port:* = StyxTerminal;
             this.terminal = port;
             if (port != null) {

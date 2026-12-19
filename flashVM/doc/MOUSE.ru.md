@@ -76,7 +76,7 @@ onMouseDown/onMouseMove/onMouseUp без аргументов. Обработч�
 вызов не перепубликует старый снимок. Временные корни и guard восстанавливаются
 при успехе, ошибке и C++ unwind.
 
-Старый gesture [`fvm_input_dispatch`](../include/flashvm/input.h#L119) и его C callback независимы: они не вызывают
+Старый gesture [`fvm_input_dispatch`](../include/flashvm/input.h#L137) и его C callback независимы: они не вызывают
 Mouse автоматически; Mouse не создаёт gesture callback. Хост выбирает нужный
 маршрут, избегая двойной доставки.
 
@@ -157,6 +157,21 @@ Flash-совместимость. Ни один этап не закрывает
 для delta. Автоматическая цель, точный порядок событий старого проигрывателя,
 физические колёса/тачпады и все ОС этой реализацией не приняты.
 
+## Отмена пробного нажатия указателя
+
+`fvm_input_cancel_primary_pointer(context)` вызывается в потоке владельца
+ввода. Функция очищает удерживаемое нажатие AVM2 и историю щелчков и
+синхронно доставляет активной Stage невсплывающий `Event.CANCEL`. Фокус
+клавиатуры сохраняется. Контекст остаётся у вызывающего. События `click` и
+`mouseUp` не доставляются. Без активной AVM2 Stage функция возвращает успех
+без вызова обработчиков. Неверный контекст или рекурсивная доставка
+возвращают [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Ошибки выделения памяти и обработчиков
+возвращаются хосту. При ошибке после отмены нажатие остаётся снятым.
+[Декларация](../include/flashvm/mouse.h#L55) · [Реализация](../src/capi/mouse_listeners.cpp)
+
+Парный SDL-хост вызывает функцию, когда второй палец прерывает пробный
+одиночный жест.
+
 ## Запрос видимости курсора
 
 С v0.608 контекст хранит желаемую видимость, изначально 1. VM не владеет нативным
@@ -164,12 +179,12 @@ Flash-совместимость. Ни один этап не закрывает
 мышь или курсор. Положение указателя, кнопка/фокус, очередь событий, подписки
 и исполнение скрипта не зависят от видимости.
 
-[fvm_input_get_cursor_visible](../include/flashvm/mouse.h#L53)(context, visible_output) требует живой контекст
+[fvm_input_get_cursor_visible](../include/flashvm/mouse.h#L61)(context, visible_output) требует живой контекст
 потока владельца вне GC/освобождения/разрушения и непустой выходной int-указатель.
 [FVM_OK](../include/flashvm/flashvm.h#L44) записывает 0/1; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) сохраняет выход. Это запрос VM,
 не проверка существования курсора ОС или успешного применения к экрану.
 
-[fvm_input_set_cursor_visible](../include/flashvm/mouse.h#L60)(context, visible, previous_output) принимает только
+[fvm_input_set_cursor_visible](../include/flashvm/mouse.h#L68)(context, visible, previous_output) принимает только
 visible=0 или 1, previous_output обязателен. [FVM_OK](../include/flashvm/flashvm.h#L44) меняет запрос и записывает
 прежнее 0/1, в том числе при повторном hide/show. Неверные контекст, состояние,
 значение или выход дают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) без изменения запроса и выхода.
@@ -255,13 +270,14 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_input_add_mouse_listener` | function | [include/flashvm/mouse.h:26](../include/flashvm/mouse.h#L26) |
-| `fvm_input_dispatch` | function | [include/flashvm/input.h:119](../include/flashvm/input.h#L119) |
+| `fvm_input_cancel_primary_pointer` | function | [include/flashvm/mouse.h:55](../include/flashvm/mouse.h#L55) |
+| `fvm_input_dispatch` | function | [include/flashvm/input.h:137](../include/flashvm/input.h#L137) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../include/flashvm/mouse.h#L37) |
 | `fvm_input_dispatch_mouse_wheel` | function | [include/flashvm/mouse.h:46](../include/flashvm/mouse.h#L46) |
-| `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:53](../include/flashvm/mouse.h#L53) |
+| `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:61](../include/flashvm/mouse.h#L61) |
 | `fvm_input_get_pointer` | function | [include/flashvm/input.h:96](../include/flashvm/input.h#L96) |
 | `fvm_input_remove_mouse_listener` | function | [include/flashvm/mouse.h:30](../include/flashvm/mouse.h#L30) |
-| `fvm_input_set_cursor_visible` | function | [include/flashvm/mouse.h:60](../include/flashvm/mouse.h#L60) |
+| `fvm_input_set_cursor_visible` | function | [include/flashvm/mouse.h:68](../include/flashvm/mouse.h#L68) |
 | `fvm_input_set_pointer` | function | [include/flashvm/input.h:91](../include/flashvm/input.h#L91) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_MOUSE_CURSOR_MIN_SWF_VERSION` | macro / define | [include/flashvm/mouse.h:5](../include/flashvm/mouse.h#L5) |
@@ -271,6 +287,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_MOUSE_MAX_LISTENERS` | macro / define | [include/flashvm/mouse.h:7](../include/flashvm/mouse.h#L7) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:66](../include/flashvm/mouse.h#L66) |
+| `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:74](../include/flashvm/mouse.h#L74) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

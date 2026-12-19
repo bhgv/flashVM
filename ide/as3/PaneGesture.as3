@@ -260,12 +260,27 @@ package desktop {
             if (event.keyCode != 27 || (this.card == null && this.tableLayout == null && !ink.captured())) {
                 return false;
             }
+            this.cancelPointer(event);
+            event.preventDefault();
+            return true;
+        }
+
+
+        // EN: Roll back pointer previews after the host cancels a provisional press.
+        // RU: Отменить предпросмотр после отмены пробного нажатия хостом.
+        public function cancelPointer(event:*):void {
+            var target:* = this.pane;
+            if (target != null) {
+                target.x = this.left;
+                target.y = this.top;
+                if (this.resize) {
+                    target.previewSize(this.wide, this.high);
+                }
+            }
             if (this.card != null) {
                 this.suppressShelfTap = true;
             }
             this.clear();
-            event.preventDefault();
-            return true;
         }
 
 

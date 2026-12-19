@@ -493,4 +493,6 @@ void discard_detached_pointer(FVM_Context *context)
     }
     discard_pointer_click(*stage, true);
 }
+
+#include "input_cancel.inc"
 }

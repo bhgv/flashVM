@@ -47,6 +47,14 @@ FVM_API FVM_Result fvm_input_dispatch_mouse_wheel(FVM_Context *, double delta,
                                                   double world_x, double world_y);
 
 
+/* EN: Cancel the AVM2 primary press on the owner thread and deliver Event.CANCEL to Stage.
+ * The borrowed context stays owned by the caller. No click or mouseUp is generated.
+ * A context without an active AVM2 Stage has no press to cancel.
+ * RU: Отменить нажатие AVM2 в потоке владельца и доставить Event.CANCEL в Stage.
+ * Контекст остаётся у вызывающего. События click и mouseUp не создаются. */
+FVM_API FVM_Result fvm_input_cancel_primary_pointer(FVM_Context *);
+
+
 /* Read the context's requested cursor visibility (initially 1). Require non-null output.
  * Owner-thread only, outside GC/release/teardown. Invalid calls preserve output.
  * No allocation, script, device query or guarantee that a physical cursor exists. */
