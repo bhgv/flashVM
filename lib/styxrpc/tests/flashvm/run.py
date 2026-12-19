@@ -256,12 +256,17 @@ def native_terminal(args, directory, tests, mode, windowed=False):
 
 # EN: Verify a real VM stop over .state on the existing paired connection.
 # RU: Проверить реальную остановку VM через .state в существующем соединении.
-def prepare_debug_pair(directory, workspace_source=True):
+def prepare_debug_pair(directory, workspace_source=True, watch_fields=0):
     callee = push(7) + b"\x3e\0"
     definition = function(("value",), callee, "profileProbe")
     setup = push("node", 0) + b"\x43\x3c"  # EN/RU: Own empty object / собственный пустой объект.
     setup += push("node") + b"\x1c" + push("self", "node") + b"\x1c\x4f"
     setup += push("node") + b"\x1c" + push("number", 71) + b"\x4f"
+    extra_source = ""
+    for index in range(watch_fields):
+        name = f"field{index:02}"
+        setup += push("node") + b"\x1c" + push(name, 1000 + index) + b"\x4f"
+        extra_source += f" node.{name} = {1000 + index};"
     call = push("node") + b"\x1c" + push(1, "profileProbe") + b"\x3d\x17"
     timed = definition + setup + call * 3
     identity = bytes(range(1, 17))
@@ -269,7 +274,7 @@ def prepare_debug_pair(directory, workspace_source=True):
     (directory / "debug.swf").write_bytes(image)
     source = "Сцена.as2".encode("utf-8")
     symbols = b"FWD\x08" + struct.pack("<I", 3) + identity
-    text = ("// Debugger fixture\nvar node = {number:71}; node.self = node;\n"
+    text = (f"// Debugger fixture\nvar node = {{number:71}}; node.self = node;{extra_source}\n"
             "profileProbe(node);\nprofileProbe(node);\nprofileProbe(node);\ntrace('debug trace');\n"
             "\nfunction profileProbe(value) {\n  return 7;\n}\n").encode()
     symbols += struct.pack("<III", 0, 7, 0) + source + b"\0" + text + b"\0"

@@ -18,8 +18,7 @@ package {
     import desktop.WorkspaceGroup;
     import desktop.WorkspaceMovie;
 
-    // EN: Host the migrated menu controls in the SWF 9 document.
-    // RU: Разместить перенесённые кнопки меню в документе SWF 9.
+    // EN/RU: Own the SWF 9 desktop view / владеть представлением рабочего стола SWF 9.
     public class DesktopView extends Sprite {
         private var filesButton:ToolbarButton; // EN/RU: Files menu control / кнопка меню Files.
         private var buildButton:ToolbarButton; // EN/RU: Build menu control / кнопка меню Build.
@@ -210,8 +209,7 @@ package {
             menu.dismiss();
         }
 
-        // EN: Queue the stock ChromeTool command for the committed view.
-        // RU: Поставить штатную ChromeTool в очередь для показанного снимка.
+        // EN/RU: Queue ChromeTool for the committed view / поставить ChromeTool для показанного снимка.
         private function requestTool(action:String):void {
             var sources:* = this.sources;
             var tools:* = this.commands;
@@ -221,8 +219,7 @@ package {
                 sources.flush(action == "00000019" || action == "0000001a" ? this.activeSlot : 0);
             }
         }
-        // EN: Submit the exact file ticket and text, or send the existing escape event.
-        // RU: Передать точный билет и текст диалога либо штатное событие Escape.
+        // EN/RU: Submit or cancel the current file ticket / передать или отменить текущий билет файла.
         private function finishDialog(accept:Boolean):void {
             var dialog:* = this.dialog;
             var request:String = dialog.request(this.fileTicket, this.waiting, accept);
@@ -250,14 +247,18 @@ package {
                 }
                 return;
             }
+            action = this.fileTicket == "" ? tools.inspectionKey(event, this.terminal, !this.waiting) : "";
             if (this.fileTicket != "") {
                 if (event.keyCode == 13) {
                     this.finishDialog(true);
                 } else if (event.keyCode == 27) {
                     this.finishDialog(false);
                 }
-            } else if (tools.attachedSources.key(event, this.terminal)) {
-                return;
+            } else if (action != "") {
+                event.preventDefault();
+                if (action != "handled") {
+                    this.requestTool(action);
+                }
             } else if (!this.waiting && sources.key(this.activeSlot, event.target, event.keyCode, event.ctrlKey, this.terminal)) {
                 event.preventDefault();
             } else if (event.keyCode == 121 && !this.waiting) {
@@ -322,8 +323,7 @@ package {
                 sources.busy() || archive == 20 ? 20 : movie.delay();
         }
 
-        // EN: Stage file fields until EndView and correlate refusals to the active dialog.
-        // RU: Подготовить поля диалога до EndView и сверить отказы с текущим билетом.
+        // EN/RU: Route staged replies and dialog refusals / передать части снимка и отказы диалога.
         private function receiveFrame(frame:String):void {
             var wire:* = frame;
             var code:String = wire.substr(21, 8);
@@ -361,7 +361,7 @@ package {
                 if (movie.receive(wire)) {
                     this.releaseCommands();
                 }
-            } else if (code == "0001003c" || code == "0001003f") {
+            } else if (code == "00010039" || code == "0001003b" || code == "0001003c" || code == "0001003f") {
                 tools.debugFrame(code, wire, current.panes);
                 this.updateMenu();
                 this.redraw = true;

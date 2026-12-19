@@ -11,15 +11,26 @@ import sys
 from tempfile import TemporaryDirectory
 
 from check_attached_catalog import ROOT, prepare_debug_pair, run
+from check_flash_debug_tasks import compile_task_fixture
+from check_local_movie_debugger import task_source_pair
 
 MARKERS = (
     "PASS AS3 attached to the separately mounted FlashVM",
     "PASS AS3 copied the unexecuted embedded source before Start",
     "PASS AS3 continued the attached FlashVM to its source breakpoint",
     "PASS AS3 selected the exact attached breakpoint line",
+    "PASS AS3 cleared the attached breakpoint from embedded source",
     "PASS AS3 stepped the attached FlashVM to another source location",
+    "PASS AS3 browsed a copied object in attached FlashVM Watch",
+    "PASS AS3 read another page from the same attached stop",
+    "PASS AS3 set a breakpoint from the selected embedded source line",
     "PASS AS3 detached the FlashVM and returned to the desktop",
 )  # EN/RU: Exact reports from native SDL replay / точные отчёты прогона SDL.
+TASK_MARKERS = (
+    "PASS AS3 selected an attached FlashVM worker",
+    "PASS AS3 selected the running timeline while the attached worker remained stopped",
+    "PASS AS3 recovered the attached worker stop and detached",
+)
 
 
 # EN: Build with Dis and run the attached workflow in both FlashVM and DisVM dispatch modes.
@@ -28,7 +39,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "limbo", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    for name in ("as2", "fir", "swl"):
+        parser.add_argument("--" + name, type=lambda path: Path(path).resolve())
+    parser.add_argument("--tasks", action="store_true", help="attach to a linked SWF with an AS2 worker")
     args = parser.parse_args()
+    if args.tasks and not all((args.as2, args.fir, args.swl)):
+        parser.error("--tasks requires --as2, --fir and --swl")
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-attach-") as directory:
@@ -48,8 +64,20 @@ def main():
                 copy2(image, assets / image.name)
             copytree(ROOT / "ide/assets/fonts", assets / "fonts")
             copy2(desktop, assets / desktop.name)
-            prepare_debug_pair(work, workspace_source=False)
-            run(args, work, mode, MARKERS, module.name, args.native_events)
+            if args.tasks:
+                os.environ["FVM_REPLAY_ATTACHED_TASKS"] = "1"
+                source = Path(__file__).with_name("flash-debug-tasks.as").read_text(encoding="utf-8")
+                fixture = work / "one-worker.as"
+                fixture.write_text(source.replace('debugWorkerB = spinner("worker-b");', ""), encoding="utf-8")
+                compile_task_fixture(args, work, fixture)
+                movie, symbols = task_source_pair(work / "tasks.swf", fixture)
+                (work / "debug.swf").write_bytes(movie)
+                (work / "debug.swd").write_bytes(symbols)
+                (work / "check-tasks").touch()
+            else:
+                os.environ.pop("FVM_REPLAY_ATTACHED_TASKS", None)
+                prepare_debug_pair(work, workspace_source=False, watch_fields=36)
+            run(args, work, mode, TASK_MARKERS if args.tasks else MARKERS, module.name, args.native_events)
 
 
 if __name__ == "__main__":

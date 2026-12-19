@@ -68,8 +68,10 @@ and resumes the target independently. The AS3 desktop opens the attached
 FlashVM's embedded sources before Start and selects the exact line at a
 breakpoint. The local Debug Movie switches between the timeline and a worker.
 The SDL replay pauses the worker, returns to the running timeline, then
-recovers the same worker stop. The remaining attached inspection controls
-still need acceptance. The full AS2 IDE supplies the
+recovers the same worker stop. The attached FlashVM replay also switches
+between a stopped worker and the running timeline, pages a stopped object
+and clears and sets source breakpoints from the embedded viewer. Editable
+Dis Watch and the remaining inspection tools still need acceptance. The full AS2 IDE supplies the
 working baseline. Earlier extended AS2 checks recorded
 a paired-scenario timeout and an SVG scrollbar rendering error. The standalone
 AS2 `live-movieclip-tree` check also fails to reach its success movie in the

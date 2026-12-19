@@ -12,12 +12,14 @@ package desktop {
         private var refresh:Boolean = false; // EN/RU: Waiting for view after writing edits / ожидание снимка после записи.
         private var label:*; // EN/RU: Synchronization refusal / сообщение об отказе синхронизации.
         private var debugLabel:*; // EN/RU: Confirmed debugger status / подтверждённое состояние отладчика.
+        private var debugText:String = ""; // EN/RU: Status before task hints / состояние без подсказки задач.
         private var localDebug:Boolean = false; // EN/RU: Attached local Dis target / подключённая локальная задача Dis.
         private var flashDebug:Boolean = false; // EN/RU: Attached FlashVM target / подключённая цель FlashVM.
         private var attached:Boolean = false; // EN/RU: Occupied debugger session / занятый сеанс отладки.
         private var watchSlot:Number = 0; // EN/RU: Copied Watch pane slot / номер панели наблюдения.
         private var watchText:String = ""; // EN/RU: Copied locals at the last stop / копия локальных значений.
         public var attachedSources:*; // EN/RU: Read-only attached archive / архив исходников подключённой VM.
+        private var inspector:*; // EN/RU: Attached target inspection / инспекция подключённой цели.
 
 
         // EN: Add a noninteractive status label in the desktop header.
@@ -48,6 +50,8 @@ package desktop {
             this.debugLabel = label;
             this.attachedSources = new AttachedSources();
             this.addChild(this.attachedSources);
+            this.inspector = new AttachedInspector();
+            this.addChild(this.inspector);
         }
 
 
@@ -55,8 +59,15 @@ package desktop {
         // RU: Поставить команду в очередь. Для точки останова нужна координата активного исходника.
         public function begin(code:String, sources:*, slot:Number):Boolean {
             var point:String = "";
+            var archive:* = this.attachedSources;
+            var inspect:* = this.inspector;
             if (code == "0000002b" || code == "0000002c") {
-                point = sources.sourcePoint(slot, this.flashDebug);
+                point = archive.visible ? archive.point(code) : sources.sourcePoint(slot, this.flashDebug);
+                if (point == "") {
+                    return false;
+                }
+            } else if (code == "00000034" || code == "0000003a") {
+                point = inspect.command(code);
                 if (point == "") {
                     return false;
                 }
@@ -107,6 +118,7 @@ package desktop {
         // EN: Resolve debugger shortcuts against the acknowledged local or attached session.
         // RU: Сопоставить сокращения с подтверждённым локальным или подключённым сеансом.
         private function debugShortcut(code:Number, ctrl:Boolean, shift:Boolean, debuggable:Boolean):String {
+            var archive:* = this.attachedSources;
             if (code == 116) {
                 if (this.attached) {
                     return shift ? (this.localDebug ? (ctrl ? "00000047" : "00000048") : "0000002d") :
@@ -120,7 +132,7 @@ package desktop {
             if (code == 117) {
                 return "00000027";
             }
-            if (code == 120 && debuggable) {
+            if (code == 120 && (debuggable || archive.visible)) {
                 return shift ? "0000002c" : "0000002b";
             }
             if (code == 122) {
@@ -141,11 +153,21 @@ package desktop {
         // RU: Передать исходники и скопированное состояние соответствующим контролам стола.
         public function debugFrame(code:String, frame:*, panes:*):void {
             var archive:* = this.attachedSources;
+            var inspect:* = this.inspector;
+            var label:* = this.debugLabel;
+            if (code == "00010039") {
+                inspect.receive(frame);
+                return;
+            }
+            if (code == "0001003b") {
+                inspect.taskList(frame.substr(53));
+                label.text = this.debugText + inspect.timelineCaption();
+                return;
+            }
             if (code == "0001003c") {
                 archive.catalog(frame);
                 return;
             }
-            var label:* = this.debugLabel;
             var flags:Number = Number("0x" + frame.substr(29, 8));
             var characters:* = String;
             var value:* = frame.substr(53).split(characters.fromCharCode(31));
@@ -159,13 +181,30 @@ package desktop {
             }
             this.watchText = this.attached && value.length >= 2 ? value[1] : "";
             archive.status(this.flashDebug, value[2]);
+            archive.pointReply(frame.substr(37, 8), source.indexOf("Debugger command failed") != 0);
+            inspect.status(this.flashDebug);
             if (source.indexOf("Debugger command failed") == 0) {
                 note.text = source;
             }
-            label.text = source;
-            label.backgroundColor = (flags & 4) != 0 ? 0x395769 : 0x335144;
+            this.debugText = source;
+            label.text = source + inspect.timelineCaption();
+            label.backgroundColor = (flags & 4) != 0 ? 0x395769 :
+                source.indexOf("FlashVM task ") == 0 ? 0x344c61 : 0x335144;
             label.visible = this.attached;
             this.attachWatch(panes);
+        }
+
+
+        // EN: Route attached inspector and source keys before the ordinary editor shortcuts.
+        // RU: Передать клавиши инспектору и исходникам до обычных сокращений редактора.
+        public function inspectionKey(event:*, port:*, maySend:Boolean):String {
+            var inspect:* = this.inspector;
+            var archive:* = this.attachedSources;
+            var command:String = inspect.key(event, port, maySend);
+            if (command != "") {
+                return command;
+            }
+            return archive.key(event, port) ? "handled" : "";
         }
 
 

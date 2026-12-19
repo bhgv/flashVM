@@ -114,7 +114,12 @@ Shift+F9 set or clear the line at the caret.
 Ctrl+G opens the source archive published by the attached FlashVM and selects
 the current breakpoint line when available. Ctrl+Page Up and Ctrl+Page Down
 browse the embedded files, including files the target has yet to execute.
-Ctrl+A and Ctrl+C select and copy text. Escape closes the viewer.
+Ctrl+A and Ctrl+C select and copy text. F9 and Shift+F9 set or clear the line
+at the start of the source selection and display the target's acknowledgement.
+Escape closes the viewer. Ctrl+T and Ctrl+Shift+T select an attached FlashVM
+task. Ctrl+F12 opens its Watch. Use Ctrl+Up and Ctrl+Down to change copied
+frames, the arrows to browse fields, and Page Down to request further fields
+of the same stopped object. Ctrl+C copies the displayed Watch.
 
 Build DisVM with the native compiler service. The build places
 `desktop-as3-build.dis` beside `disvm`. The service compiles AS3 to ABC

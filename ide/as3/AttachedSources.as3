@@ -22,6 +22,8 @@ package desktop {
         private var exchange:* = null; // EN/RU: Independent I/O owner / отдельный поток ввода-вывода.
         private var retiring:Boolean = false; // EN/RU: Waiting for owned I/O to finish / ожидание завершения потока.
         private var pending:* = null; // EN/RU: Image and exact source entry being read / образ и читаемый исходник.
+        private var pointRequest:String = ""; // EN/RU: Requested breakpoint command / запрошенная команда точки.
+        private var pointEntry:* = null; // EN/RU: Same file while the request is acknowledged / исходник ожидающей команды.
 
 
         // EN: Build a viewer with native text selection and distinct pending or refused states.
@@ -195,6 +197,8 @@ package desktop {
             this.visible = false;
             this.waitingToOpen = false;
             this.previousFocus = null;
+            this.pointRequest = "";
+            this.pointEntry = null;
         }
 
 
@@ -224,10 +228,46 @@ package desktop {
                 field.selectionBeginIndex != field.selectionEndIndex) {
                 port.editorClipboard(field.text.substring(field.selectionBeginIndex, field.selectionEndIndex));
             } else {
-                return code != 116 && code != 117 && code != 122;
+                return code != 116 && code != 117 && code != 120 && code != 122;
             }
             event.preventDefault();
             return true;
+        }
+
+
+        // EN: Resolve a breakpoint from the open compiled file and the start of its selection.
+        // RU: Получить координату точки в открытом собранном файле по началу выделения.
+        public function point(command:String):String {
+            var entries:* = this.entries;
+            var entry:* = entries[this.current];
+            var field:* = this.field;
+            if (!this.visible || entry == null || !(entry[3] is String)) {
+                return "";
+            }
+            var leading:* = field.text.substring(0, field.selectionBeginIndex);
+            var lines:* = leading.split("\n");
+            this.pointRequest = command;
+            this.pointEntry = entry;
+            var title:* = this.title;
+            title.backgroundColor = 0x30445b;
+            return "line " + lines.length + " " + MovieDebugData.text(entry[0]);
+        }
+
+
+        // EN: Show the owning debugger's acknowledgement beside the requested compiled file.
+        // RU: Показать подтверждение отладчика рядом с исходником запроса.
+        public function pointReply(command:String, ok:Boolean):void {
+            var entries:* = this.entries;
+            var title:* = this.title;
+            var entry:* = this.pointEntry;
+            if (command == this.pointRequest && this.visible && entries[this.current] == this.pointEntry) {
+                title.text = MovieDebugData.text(entry[0]) +
+                    (ok ? (command == "0000002b" ? "   Breakpoint set" : "   Breakpoint cleared") :
+                          "   Breakpoint refused");
+                title.backgroundColor = ok ? 0x335144 : 0x623b36;
+                this.pointRequest = "";
+                this.pointEntry = null;
+            }
         }
 
 

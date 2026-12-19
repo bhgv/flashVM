@@ -34,10 +34,13 @@ init()
     if (target == nil || sys->write(target, arm, len arm) != len arm) {
         raise sys->sprint("fail: arm attached debugger: %r");
     }
-    target = sys->open("/debug-target/.state", Sys->OWRITE);
-    point := array of byte "break-line 3 d0a1d186d0b5d0bdd0b02e617332\n";
-    if (target == nil || sys->write(target, point, len point) != len point) {
-        raise sys->sprint("fail: attached breakpoint: %r");
+    tasks := sys->open("/check-tasks", Sys->OREAD) != nil;
+    if (!tasks) {
+        target = sys->open("/debug-target/.state", Sys->OWRITE);
+        point := array of byte "break-line 3 d0a1d186d0b5d0bdd0b02e617332\n";
+        if (target == nil || sys->write(target, point, len point) != len point) {
+            raise sys->sprint("fail: attached breakpoint: %r");
+        }
     }
     target = nil;
     desktop := load PairedDesktop "desktop-paired.dis";
@@ -45,13 +48,13 @@ init()
         raise sys->sprint("fail: paired desktop: %r");
     }
     desktop->init();
-    resumeowner(sys);
+    resumeowner(sys, tasks);
 }
 
 
 # EN: Read the detached VM's retained stop on a new fid and resume it independently.
 # RU: Прочитать удерживаемую остановку отключённой VM через новый fid и продолжить отдельно.
-resumeowner(sys: Sys)
+resumeowner(sys: Sys, tasks: int)
 {
     target := sys->open("/debug-target/.state", Sys->OREAD);
     bytes := array[4096] of byte;
@@ -61,16 +64,35 @@ resumeowner(sys: Sys)
     (nil, fields) := sys->tokenize(string bytes[:size], "\n");
     retained := 0;
     stop := "";
+    selected := "";
+    original := 0;
+    replacement := 0;
     for (; fields != nil; fields = tl fields) {
         row := hd fields;
         if (row == "debug.state=stopped") {
             retained = 1;
         } else if (len row > 11 && row[:11] == "debug.stop=") {
             stop = row[11:];
+        } else if (len row > 13 && row[:13] == "debug.target=") {
+            selected = row[13:];
+        } else if (len row > 14 && row[:14] == "debug.point=3 ") {
+            original = 1;
+        } else if (len row > 14 && row[:14] == "debug.point=9 ") {
+            replacement = 1;
         }
     }
-    if (!retained || stop == "") {
+    if (!retained || stop == "" || (tasks && (selected == "" || selected == "0"))) {
         raise "fail: detached VM lost its stop";
+    }
+    if (!tasks && (original || !replacement)) {
+        raise "fail: attached source edits did not change the target breakpoints";
+    }
+    if (!tasks) {
+        target = sys->open("/debug-target/.state", Sys->OWRITE);
+        cleared := array of byte "clear-line 9 d0a1d186d0b5d0bdd0b02e617332\n";
+        if (target == nil || sys->write(target, cleared, len cleared) != len cleared) {
+            raise sys->sprint("fail: clear the final fixture breakpoint: %r");
+        }
     }
     target = sys->open("/debug-target/.state", Sys->OWRITE);
     resumed := array of byte ("continue " + stop + "\n");

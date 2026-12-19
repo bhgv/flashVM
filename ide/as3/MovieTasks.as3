@@ -24,26 +24,36 @@ package desktop {
             this.selected = Number(rows[0]);
             for (var index:Number = 1; index < rows.length; index = index + 1) {
                 row = rows[index];
-                ids.push(Number(row.substring(0, row.indexOf(" "))));
+                if (row.indexOf(" ") > 0) {
+                    ids.push(Number(row.substring(0, row.indexOf(" "))));
+                }
             }
             this.items = ids;
             this.requested = -1;
         }
 
 
-        // EN: Request the adjacent owner in the last published registry and await its own stop.
-        // RU: Запросить соседнего владельца из последнего списка и ожидать его остановку.
-        public function cycle(port:*, guest:*, backwards:Boolean):void {
+        // EN: Return the adjacent copied owner ID, or -1 if selection would stay unchanged.
+        // RU: Вернуть ID соседнего владельца или -1, если выбор не изменится.
+        public function adjacent(backwards:Boolean):Number {
             var ids:* = this.items;
             var index:Number = 0;
             var next:Number = 0;
-            if (this.waiting() || ids == null || ids.length == 0 || port.selectMovieDebugTask == null) {
-                return;
+            if (this.waiting() || ids == null || ids.length == 0) {
+                return -1;
             }
             index = ids.indexOf(this.selected);
             next = index < 0 ? 0 : (index + (backwards ? ids.length - 1 : 1)) % ids.length;
-            if (ids[next] != this.selected && port.selectMovieDebugTask(guest, ids[next])) {
-                this.requested = ids[next];
+            return ids[next] == this.selected ? -1 : ids[next];
+        }
+
+
+        // EN: Request the adjacent owner from the private guest and await its own stop.
+        // RU: Запросить соседнего владельца локального гостя и ожидать его остановку.
+        public function cycle(port:*, guest:*, backwards:Boolean):void {
+            var next:Number = this.adjacent(backwards);
+            if (next >= 0 && port.selectMovieDebugTask != null && port.selectMovieDebugTask(guest, next)) {
+                this.requested = next;
             }
         }
 

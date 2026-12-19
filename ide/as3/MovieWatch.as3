@@ -15,6 +15,8 @@ package desktop {
         private var complete:Number = 0; // EN/RU: Native snapshot completeness mask / маска полноты снимка.
         private var count:Number = 0; // EN/RU: Number of copied fields / число скопированных полей.
         private var note:String = ""; // EN/RU: Most recent page result / последнее состояние подкачки.
+        private var pagePending:String = ""; // EN/RU: Exact query still outstanding / точный ожидающий запрос.
+        public var lastFrame:Number = 0; // EN/RU: Last captured frame with values / последний кадр со значениями.
 
 
         // EN: Replace the graph for a new immutable stop and reset page ownership.
@@ -33,6 +35,8 @@ package desktop {
             this.complete = 0;
             this.count = 0;
             this.note = "";
+            this.pagePending = "";
+            this.lastFrame = 0;
             for (var index:Number = 0; index < lines.length; index = index + 1) {
                 row = lines[index];
                 if (row.indexOf("debug.watch=") == 0) {
@@ -41,6 +45,21 @@ package desktop {
                     this.complete = Number("0x" + row.substr(21));
                 }
             }
+        }
+
+
+        // EN: Convert copied semicolon-delimited graph rows to the same snapshot used by a preview guest.
+        // RU: Преобразовать разделённые точками с запятой строки графа в формат снимка локального гостя.
+        public function attachedSnapshot(token:Number, body:*, task:Number):void {
+            var rows:* = body.split(";");
+            var text:String = "";
+            var row:* = null;
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                row = rows[index];
+                text = text + (row.charAt(0) == "!" ?
+                    "debug.watch.complete=" + row.substr(1) : "debug.watch=" + row) + "\n";
+            }
+            this.snapshot(token, text, task);
         }
 
 
@@ -60,6 +79,10 @@ package desktop {
                 return;
             }
             present[key] = true;
+            parent = row[0];
+            if (parent.charAt(0) == "f") {
+                this.lastFrame = Math.max(this.lastFrame, Number(parent.substr(1)));
+            }
             if (fields[row[0]] == null) {
                 fields[row[0]] = [];
             }
@@ -117,8 +140,8 @@ package desktop {
             if (code == 37 && trail.length > 1) {
                 trail.pop();
                 this.note = "";
-            } else if (code == 34 && trail.length > 1) {
-                this.page(port, guest, focus[0]);
+            } else if (code == 34 && trail.length > 1 && port != null && guest != null) {
+                this.page(port, guest);
             } else if (rows != null && (code == 38 || code == 40)) {
                 focus[1] = Math.max(0, Math.min(rows.length - 1, focus[1] + (code == 40 ? 1 : -1)));
             } else if (rows != null && code == 39 && trail.length < 24) {
@@ -151,51 +174,78 @@ package desktop {
         }
 
 
-        // EN: Read a bounded page, matching task, stop, object and cursor before merge.
-        // RU: Прочитать ограниченную страницу и сверить задачу, остановку, объект и смещение.
-        private function page(port:*, guest:*, id:*):void {
+        // EN: Reserve a page on the selected object for either synchronous or queued transport.
+        // RU: Зарезервировать страницу выбранного объекта для прямого либо отложенного обмена.
+        public function pageRequest():String {
+            var trail:* = this.trail;
+            if (trail.length <= 1 || this.pagePending != "" || this.token == 0) {
+                return "";
+            }
+            var focus:* = trail[trail.length - 1];
+            var id:* = focus[0];
             var cursors:* = this.cursors;
             var done:* = this.done;
             var objectId:Number = Number(id.substr(1));
             var cursor:Number = cursors[id] == null ? 0 : cursors[id];
-            var request:String = this.task + " " + this.token + " " + objectId + " " + cursor;
-            var reply:* = null;
-            var header:* = null;
-            var rows:* = null;
-            var tab:Number = 0;
-            var next:Number = 0;
             if (this.count >= 512) {
                 this.note = "Watch field limit reached";
-                return;
+                return "";
             }
             if (done[id] ||
                 (objectId <= 16 && (this.complete & (1 << (objectId - 1))) != 0)) {
                 this.note = "No more copied fields";
-                return;
+                return "";
             }
-            if (port.readMovieDebugPage == null || guest == null) {
+            this.pagePending = this.task + " " + this.token + " " + objectId + " " + cursor;
+            this.note = "Reading fields";
+            return this.pagePending;
+        }
+
+
+        // EN: Request a page directly from a local paused movie owned by the terminal.
+        // RU: Запросить страницу напрямую у остановленного локального гостя терминала.
+        private function page(port:*, guest:*):void {
+            if (port.readMovieDebugPage == null) {
                 this.note = "Field pages are unavailable";
                 return;
             }
-            reply = port.readMovieDebugPage(guest, request);
-            if (!(reply is String) || reply.indexOf(request + " ") != 0) {
-                this.note = "Field page unavailable at this stop";
+            var request:String = this.pageRequest();
+            if (request != "") {
+                this.acceptPage(port.readMovieDebugPage(guest, request), request);
+            }
+        }
+
+
+        // EN: Admit only an exact outstanding task, stop, object and cursor reply.
+        // RU: Принять ответ только для точной ожидающей задачи, остановки, объекта и смещения.
+        public function acceptPage(reply:*, request:*):void {
+            if (request == "" || request != this.pagePending) {
                 return;
             }
-            tab = reply.indexOf("\t");
+            this.pagePending = "";
+            this.note = "Field page unavailable at this stop";
+            if (!(reply is String) || reply.indexOf(request + " ") != 0) {
+                return;
+            }
+            var tab:Number = reply.indexOf("\t");
             if (tab <= request.length) {
                 return;
             }
-            header = reply.substring(request.length + 1, tab).split(" ");
-            next = Number(header[0]);
+            var header:* = reply.substring(request.length + 1, tab).split(" ");
+            var query:* = request.split(" ");
+            var next:Number = Number(header[0]);
+            var cursor:Number = Number(query[3]);
             if (header.length != 2 || (header[1] != "0" && header[1] != "1") ||
                 !(next == 0 || (next > cursor && next < 65536))) {
                 return;
             }
-            rows = reply.substr(tab + 1).split(";");
+            var rows:* = reply.substr(tab + 1).split(";");
             for (var index:Number = 0; index < rows.length; index = index + 1) {
                 this.add(rows[index]);
             }
+            var id:String = "o" + query[2];
+            var cursors:* = this.cursors;
+            var done:* = this.done;
             cursors[id] = next;
             done[id] = next == 0;
             this.note = header[1] == "0" ? "Partial fields" : next == 0 ? "" : "Page Down reads more";

@@ -1,0 +1,265 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Inspect a copied FlashVM stop and route task and page requests through Dis.
+ * RU: Просматривать снимок остановки FlashVM и отправлять запросы задач и страниц через Dis.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class AttachedInspector extends Sprite {
+        private var title:*; // EN/RU: Session heading / заголовок сеанса.
+        private var values:*; // EN/RU: Rendered graph rows / отрисованные строки графа.
+        private var watch:*; // EN/RU: Shared copied Watch graph / общая копия графа Watch.
+        private var tasks:*; // EN/RU: Last published task registry / последний список задач.
+        private var focused:* = null; // EN/RU: Previous stage focus / прежний фокус сцены.
+        private var attached:Boolean = false; // EN/RU: FlashVM route available / есть маршрут FlashVM.
+        private var token:Number = 0; // EN/RU: Copied stop token / скопированная остановка.
+        private var frame:Number = 0; // EN/RU: Viewed activation / выбранный кадр стека.
+        private var selected:Number = 0; // EN/RU: Task whose Watch is displayed / задача открытого Watch.
+        private var chunk:* = ""; // EN/RU: Incomplete transfer / незаконченная передача.
+        private var extent:Number = 0; // EN/RU: Announced extent / заявленная длина.
+        private var flags:Number = 0; // EN/RU: Flags of the current transfer / флаги текущей передачи.
+        private var savedRows:* = null; // EN/RU: Last initial graph / последний исходный граф.
+        private var query:String = ""; // EN/RU: Dis page request until its reply / запрос страницы до ответа.
+        private var requestedTask:Number = -1; // EN/RU: Next task proposed by the keyboard / задача по запросу клавиатуры.
+
+
+        // EN: Build a compact read-only inspector with the same graph as Debug Movie.
+        // RU: Создать просмотрщик с тем же графом, что и у Debug Movie.
+        public function AttachedInspector() {
+            super();
+            this.x = 190;
+            this.y = 68;
+            this.visible = false;
+            this.title = this.addField(0, 25, 0x506178);
+            this.values = this.addField(26, 390, 0x212f3d);
+            this.tasks = new MovieTasks();
+            this.watch = new MovieWatch();
+        }
+
+
+        // EN: Add a native text box at the given local offset.
+        // RU: Добавить штатное текстовое поле с заданным смещением.
+        private function addField(top:Number, height:Number, color:Number):TextField {
+            var field:* = new TextField();
+            field.y = top;
+            field.width = 620;
+            field.height = height;
+            field.background = true;
+            field.backgroundColor = color;
+            field.textColor = 0xe9eff5;
+            field.multiline = true;
+            this.addChild(field);
+            return field;
+        }
+
+
+        // EN: Clear the view and pending reads when its session detaches.
+        // RU: Сбросить просмотр и ожидающие запросы при отключении сеанса.
+        public function status(active:Boolean):void {
+            var tasks:* = this.tasks;
+            if (!active && this.attached) {
+                this.selected = 0;
+                tasks.snapshot(null);
+                this.reset();
+                this.hide();
+            }
+            this.attached = active;
+        }
+
+
+        // EN: Describe additional tasks on the running timeline for keyboard discovery.
+        // RU: Показать наличие других задач у таймлайна для обнаружения клавиатурной команды.
+        public function timelineCaption():String {
+            var tasks:* = this.tasks;
+            return this.attached && this.selected == 0 ? tasks.caption() : "";
+        }
+
+
+        // EN: Adopt the exact task registry. A different task invalidates the displayed stop.
+        // RU: Принять точный список задач. Другая задача сбрасывает видимую остановку.
+        public function taskList(raw:*):void {
+            var tasks:* = this.tasks;
+            tasks.snapshot(raw);
+            if (tasks.selected != this.selected) {
+                this.selected = tasks.selected;
+                this.reset();
+            }
+        }
+
+
+        // EN: Drop stop-local values and reservations, preserving the selected task.
+        // RU: Сбросить значения и запросы остановки, сохранив выбранную задачу.
+        private function reset():void {
+            var watch:* = this.watch;
+            this.query = "";
+            this.token = 0;
+            this.frame = 0;
+            this.savedRows = null;
+            this.extent = 0;
+            this.chunk = "";
+            watch.snapshot(0, "", this.selected);
+            this.paint();
+        }
+
+
+        // EN: Consume only contiguous WatchView fragments with identical slot, flags and extent.
+        // RU: Принять только последовательные части WatchView с одинаковым слотом, флагами и длиной.
+        public function receive(wire:*):void {
+            var flags:Number = Number("0x" + wire.substr(29, 8));
+            var first:Number = Number("0x" + wire.substr(37, 8));
+            var total:Number = Number("0x" + wire.substr(45, 8));
+            var part:* = wire.substr(53);
+            var data:* = this.chunk;
+            if (!this.attached) {
+                return;
+            }
+            if (first == 0) {
+                data = "";
+                this.extent = total;
+                this.flags = flags;
+            }
+            if (flags != this.flags || total != this.extent || total > 16384 ||
+                first != data.length || first + part.length > total) {
+                this.extent = 0;
+                this.chunk = "";
+                return;
+            }
+            data = data + part;
+            if (data.length == total) {
+                this.snapshot(flags, data);
+                this.extent = 0;
+                data = "";
+            }
+            this.chunk = data;
+        }
+
+
+        // EN: Install a retained stop or accept its pending page without resetting navigation.
+        // RU: Установить снимок остановки либо принять ожидаемую страницу без сброса навигации.
+        private function snapshot(flags:Number, data:*):void {
+            var watch:* = this.watch;
+            var end:Number = 0;
+            var stop:Number = 0;
+            if ((flags & 512) != 0) {
+                if (this.query != "" && data.indexOf(this.query + " ") == 0) {
+                    watch.acceptPage(data, this.query);
+                    this.query = "";
+                    this.paint();
+                }
+                return;
+            }
+            if ((flags & 1024) == 0) {
+                this.reset();
+                return;
+            }
+            end = data.indexOf("\n");
+            stop = Number(data.substr(0, end));
+            if (!(stop > 0) || end < 1) {
+                this.reset();
+                return;
+            }
+            data = data.substr(end + 1);
+            if ((flags & 128) != 0) {
+                data = data.substr(data.indexOf("\n") + 1);
+            }
+            if (stop != this.token || data != this.savedRows) {
+                this.query = "";
+                this.token = stop;
+                this.frame = 0;
+                this.savedRows = data;
+                watch.attachedSnapshot(stop, data, this.selected);
+                this.paint();
+            }
+        }
+
+
+        // EN: Render only the selected task's retained values.
+        // RU: Показать удерживаемые значения только выбранной задачи.
+        private function paint():void {
+            var title:* = this.title;
+            var field:* = this.values;
+            var watch:* = this.watch;
+            title.text = "Attached Watch   " + (this.selected == 0 ? "Timeline" : "Task " + this.selected);
+            field.text = this.token == 0 ? "Pause the target to inspect its values." : watch.render(this.frame);
+            if (this.token != 0) {
+                field.scrollV = watch.scrollLine();
+            }
+        }
+
+
+        // EN: Hide the inspector and restore the earlier focus when it still owns the keyboard.
+        // RU: Скрыть инспектор, восстановив прежний фокус, если ввод принадлежит ему.
+        private function hide():void {
+            var screen:* = this.stage;
+            if (this.visible && screen != null && screen.focus == this.values) {
+                screen.focus = this.focused;
+            }
+            this.visible = false;
+            this.focused = null;
+        }
+
+
+        // EN: Handle graph navigation and identify commands that need Dis acknowledgement.
+        // RU: Обработать навигацию по графу и вернуть команды, которые должен подтвердить Dis.
+        public function key(event:*, port:*, maySend:Boolean):String {
+            var code:Number = event.keyCode;
+            var field:* = this.values;
+            var watch:* = this.watch;
+            var tasks:* = this.tasks;
+            var screen:* = this.stage;
+            if (!this.attached) {
+                return "";
+            }
+            if (event.ctrlKey && code == 84) {
+                this.requestedTask = tasks.adjacent(event.shiftKey);
+                return maySend && this.requestedTask >= 0 ? "00000034" : "handled";
+            }
+            if (event.ctrlKey && code == 123) {
+                if (this.visible) {
+                    this.hide();
+                } else {
+                    this.focused = screen.focus;
+                    this.visible = true;
+                    screen.focus = field;
+                    this.paint();
+                }
+                return "handled";
+            }
+            if (!this.visible) {
+                return "";
+            }
+            if (code == 27 || (event.ctrlKey && code == 71)) {
+                this.hide();
+                return code == 27 ? "handled" : "";
+            }
+            if (code == 116 || code == 117 || code == 122) {
+                return "";
+            }
+            if (event.ctrlKey && code == 67 && port.editorClipboard != null) {
+                port.editorClipboard(field.text);
+            } else if (this.token != 0 && maySend && code == 34 && this.query == "") {
+                return "0000003a";
+            } else if (this.token != 0 && event.ctrlKey && (code == 38 || code == 40)) {
+                this.frame = Math.max(0, Math.min(watch.lastFrame, this.frame + (code == 40 ? 1 : -1)));
+                this.paint();
+            } else if (this.token != 0 && !event.ctrlKey && watch.key(code, null, null)) {
+                this.paint();
+            }
+            return "handled";
+        }
+
+
+        // EN: Reserve a page only once the desktop admits the command.
+        // RU: Зарезервировать страницу только после допуска команды рабочим столом.
+        public function command(code:String):String {
+            var watch:* = this.watch;
+            if (code == "00000034") {
+                return this.requestedTask < 0 ? "" : String(this.requestedTask);
+            }
+            this.query = watch.pageRequest();
+            this.paint();
+            return this.query;
+        }
+    }
+}
