@@ -88,13 +88,13 @@ package {
             trace("Dis IDE AS3 view ready");
         }
 
-        // EN/RU: Scroll from the desktop or window border / прокрутить стол с фона или рамки окна.
+        // EN/RU: Scroll or zoom from desktop or window chrome / прокрутить или масштабировать стол с фона или рамки.
         private function scrollTable(event:MouseEvent):void {
             var confirm:* = this.confirmation;
             var gesture:* = this.gesture;
             if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible &&
-                !gesture.captured() && !event.ctrlKey && (event.target == this || event.target is DesktopPane)) {
-                this.pending = gesture.scroll(this.ticket, event.stageX, event.stageY, event.delta);
+                !gesture.captured() && (event.target == this || event.target is DesktopPane)) {
+                this.pending = gesture.wheel(this.ticket, event.stageX, event.stageY, event.delta, event.ctrlKey);
                 this.waiting = this.pending != "";
             }
         }

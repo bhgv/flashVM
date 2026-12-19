@@ -10,9 +10,9 @@
 static int step; /* Number of admitted replay transitions. */
 
 
-/* EN: Require an area of the expected fill in the canvas, excluding window chrome.
- * RU: Проверить площадь ожидаемой заливки на холсте вне рамок окон. */
-static int has_fill(SDL_Renderer *renderer, unsigned int color)
+/* EN: Count pixels of the given fill in the canvas, excluding window chrome.
+ * RU: Посчитать пиксели заданной заливки на холсте вне рамок окон. */
+static unsigned int fill_area(SDL_Renderer *renderer, unsigned int color)
 {
     enum { Width = 840, Height = 470 };
     const SDL_Rect region = {81, 65, Width, Height};
@@ -26,12 +26,20 @@ static int has_fill(SDL_Renderer *renderer, unsigned int color)
     {
         unsigned int rgb = ((unsigned int)pixels[byte] << 16) |
             ((unsigned int)pixels[byte + 1] << 8) | pixels[byte + 2];
-        if (rgb == color && ++matches >= 60)
+        if (rgb == color)
         {
-            return 1;
+            ++matches;
         }
     }
-    return 0;
+    return matches;
+}
+
+
+/* EN: Require visibly rendered fill coverage.
+ * RU: Проверить, что заливка видима на холсте. */
+static int has_fill(SDL_Renderer *renderer, unsigned int color)
+{
+    return fill_area(renderer, color) >= 60;
 }
 
 
@@ -151,10 +159,38 @@ static void stroke(int x, int y)
 }
 
 
+/* EN: Deliver one physical wheel step while Ctrl is held at the given title point.
+ * RU: Передать один шаг колеса с зажатым Ctrl в заданной точке заголовка. */
+static void zoom_wheel(int x, int y, int delta)
+{
+    SDL_Event control = {0};
+    control.type = SDL_KEYDOWN;
+    control.key.state = SDL_PRESSED;
+    control.key.keysym.sym = SDLK_LCTRL;
+    control.key.keysym.scancode = SDL_SCANCODE_LCTRL;
+    control.key.keysym.mod = KMOD_LCTRL;
+    post(&control);
+
+    SDL_Event wheel = {0};
+    wheel.type = SDL_MOUSEWHEEL;
+    wheel.wheel.y = delta;
+    wheel.wheel.preciseY = (float)delta;
+    wheel.wheel.mouseX = x;
+    wheel.wheel.mouseY = y;
+    post(&wheel);
+
+    control.type = SDL_KEYUP;
+    control.key.state = SDL_RELEASED;
+    control.key.keysym.mod = KMOD_NONE;
+    post(&control);
+}
+
+
 /* EN: Open, retire and reopen independent vector pane owners using public input.
  * RU: Открыть, закрыть и заново открыть независимые векторные окна штатным вводом. */
 static void advance(SDL_Renderer *renderer)
 {
+    static unsigned int normal_area; /* Unscaled second document's raster. */
     int x, y;
     switch (step)
     {
@@ -291,14 +327,47 @@ static void advance(SDL_Renderer *renderer)
         click(25, 166);
         break;
     case 18:
-        if (!has_fill(renderer, 0x19bd85))
+        normal_area = fill_area(renderer, 0x19bd85);
+        if (normal_area < 60 || !title(renderer, 0x4b657d, &x, &y))
         {
             return;
         }
         puts("PASS AS3 restored the SVG using its thumbnail");
-        click(25, 61);
+        zoom_wheel(x, y, 1);
         break;
     case 19:
+        if (fill_area(renderer, 0x19bd85) <= normal_area + normal_area / 10 ||
+            !title(renderer, 0x4b657d, &x, &y))
+        {
+            return;
+        }
+        zoom_wheel(x, y, -1);
+        break;
+    case 20:
+        if (fill_area(renderer, 0x19bd85) != normal_area || pixel(renderer, 90, 590) != 0x192331)
+        {
+            return;
+        }
+        puts("PASS AS3 zoomed the SVG window with Ctrl-wheel and restored its fill area");
+        zoom_wheel(90, 590, 1);
+        break;
+    case 21:
+        if (fill_area(renderer, 0x19bd85) <= normal_area + normal_area / 10 ||
+            pixel(renderer, 90, 590) != 0x192331 || pixel(renderer, 13, 61) != 0x30445b)
+        {
+            return;
+        }
+        zoom_wheel(90, 590, -1);
+        break;
+    case 22:
+        if (fill_area(renderer, 0x19bd85) != normal_area)
+        {
+            return;
+        }
+        puts("PASS AS3 zoomed the desktop with Ctrl-wheel while the rail stayed fixed");
+        click(25, 61);
+        break;
+    case 23:
         if (pixel(renderer, 85, 187) != 0x30445b)
         {
             return;

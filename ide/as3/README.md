@@ -24,8 +24,10 @@ displayed pane. The copy is refreshed when the pane is docked. Selecting a
 card activates its document, restores it if docked, or selects its MDI tab.
 Limbo confirms these changes in a desktop snapshot.
 Roll the mouse wheel over the table background or a window frame to scroll
-the table. The confirmed viewport clips the windows at the table boundary
-and keeps the menus and shelf in place.
+the table. Hold Ctrl and roll the wheel over the empty table to zoom the
+workspace, or over the frame of an ordinary window to zoom that window.
+The confirmed viewport clips the windows at the table boundary and keeps
+the menus and shelf in place.
 From a source field, Ctrl+G joins its document to the MDI group for its source
 family. Drag the group title to move it and use the bottom-right grip to
 resize the container. The square maximizes the group or restores its previous

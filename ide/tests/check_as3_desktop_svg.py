@@ -63,7 +63,9 @@ def main():
                              "PASS AS3 undid and restored the SVG brush stroke",
                              "PASS AS3 reopened the saved SVG with the stroke",
                              "PASS AS3 replaced the closed SVG window geometry and copied its shelf thumbnail",
-                             "PASS AS3 restored the SVG using its thumbnail"), timeout=25)
+                             "PASS AS3 restored the SVG using its thumbnail",
+                             "PASS AS3 zoomed the SVG window with Ctrl-wheel and restored its fill area",
+                             "PASS AS3 zoomed the desktop with Ctrl-wheel while the rail stayed fixed"), timeout=25)
             saved = ElementTree.parse(work / "Копия.svg").getroot()
             colors = {value.lower() for shape in saved.iter() for value in shape.attrib.values()}
             if not {"#e18437", "#741ee9", "#245ac4"} <= colors:

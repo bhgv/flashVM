@@ -15,6 +15,8 @@ A corner drag resizes a pane. Subsequent Limbo snapshots preserve its new size
 and handle maximization, docking and restoration of ordinary panes.
 The SDL replay scrolls the table in both directions. The original window
 geometry is visible again after the second confirmed viewport.
+The SVG replay uses Ctrl-wheel to zoom the window and the entire table.
+It checks the changed fill area, the restored size and the stationary rail.
 Ctrl+G groups documents, the committed tabs select their document, and Ctrl+D
 detaches it. The paired replay switches tabs and detaches the active editor.
 It also moves, resizes and maximizes the MDI group, then verifies the restored

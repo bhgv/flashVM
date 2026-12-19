@@ -185,16 +185,20 @@ package desktop {
             return "fvd1:00000001000000010001002e" + ticket + "00000005" + this.word(slot);
         }
 
-        // EN: Encode one bounded native wheel burst for the Limbo desktop owner.
-        // RU: Закодировать порцию прокрутки для владельца рабочего стола Limbo.
-        public function scroll(ticket:String, x:Number, y:Number, delta:Number):String {
+        // EN: Encode a wheel burst at stage coordinates for Limbo. Ctrl requests one zoom step.
+        // RU: Закодировать порцию прокрутки в координатах сцены. Ctrl задаёт один шаг масштаба.
+        public function wheel(ticket:String, x:Number, y:Number, delta:Number, zoom:Boolean):String {
             if (x < 80 || x >= 940 || y < 40 || y >= 600 || delta == 0) {
                 return "";
             }
             var steps:Number = Math.max(1, Math.min(16, Math.floor(Math.abs(delta) / 3)));
+            var phase:Number = zoom || steps == 1 ? 1 : 16 + steps;
+            var code:Number = delta > 0 ? 4 : 5;
+            if (zoom) {
+                code = code + 4;
+            }
             return "fvd1:000000010000000100010024" + ticket + this.word(Math.floor(x)) +
-                this.word(Math.floor(y) - 40) + this.word(steps == 1 ? 1 : 16 + steps) +
-                this.word(delta > 0 ? 4 : 5) + "0000000000000000";
+                this.word(Math.floor(y) - 40) + this.word(phase) + this.word(code) + "0000000000000000";
         }
 
         // EN: Encode one 32-bit wire word, including negative geometry.
