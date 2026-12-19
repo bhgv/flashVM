@@ -65,21 +65,21 @@ static void advance_timeline(SDL_Renderer *renderer)
         {
             return;
         }
-        click(buttons.x + 26, buttons.y);
+        swatch_chord(buttons.x, buttons.y, SDLK_LCTRL, SDL_SCANCODE_LCTRL, KMOD_LCTRL);
         break;
     case 3:
+        if (pixel(renderer, buttons.x, buttons.y) != 0x26374a || !has_fill(renderer, 0xe04444))
+        {
+            return;
+        }
+        swatch_chord(buttons.x + 26, buttons.y, SDLK_LCTRL, SDL_SCANCODE_LCTRL, KMOD_LCTRL);
+        break;
+    case 4:
         if (pixel(renderer, buttons.x + 26, buttons.y) != 0x26374a || !has_fill(renderer, 0x229955))
         {
             return;
         }
-        click(buttons.x, buttons.y);
-        break;
-    case 4:
-        if (pixel(renderer, buttons.x + 26, buttons.y) != 0x324b61 || !has_fill(renderer, 0x229955))
-        {
-            return;
-        }
-        click(buttons.x, buttons.y);
+        swatch_chord(buttons.x, buttons.y, SDLK_LCTRL, SDL_SCANCODE_LCTRL, KMOD_LCTRL);
         break;
     case 5:
         if (!has_fill(renderer, 0xe04444) || !has_fill(renderer, 0x245ac4) ||

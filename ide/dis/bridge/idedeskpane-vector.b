@@ -112,7 +112,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                 }
             }
         } else if (request.operation == VectorControl && request.event != nil &&
-            (request.event.code == ScenePrevious || request.event.code == SceneNext)) {
+            request.event.code >= ScenePrevious && request.event.code <= SceneLast) {
             status = scrubscene(cursor, vector, doc, request.event);
         } else if (doc.project != "" && (request.operation == DrawStroke || request.operation == Draw ||
             request.operation == VectorControl || request.operation == PasteSelection || request.operation == CutSelection)) {

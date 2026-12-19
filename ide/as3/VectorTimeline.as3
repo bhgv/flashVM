@@ -72,14 +72,14 @@ package desktop {
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
-            if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 51 || ctrl || shift) {
+            if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 51 || shift) {
                 return "";
             }
             if (at.x < 25 && this.frame > 1) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 55);
+                return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 57 : 55);
             }
             if (at.x >= 26 && this.frame < this.extent) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 56);
+                return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 58 : 56);
             }
             return "";
         }

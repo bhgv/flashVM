@@ -38,6 +38,10 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
     target := cursor.frame - 1;
     if (event.code == SceneNext) {
         target = cursor.frame + 1;
+    } else if (event.code == SceneFirst) {
+        target = 1;
+    } else if (event.code == SceneLast) {
+        target = cursor.extent;
     }
     if (event.kind != Uibridge->Request || event.flags != doc.revision ||
         event.first != 0 || event.second != 0 || event.text != "" ||
