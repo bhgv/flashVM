@@ -17,6 +17,9 @@ replay maximizes a window by double-clicking its title and docks it by dragging
 that title to the shelf.
 The SDL replay scrolls the table in both directions. The original window
 geometry is visible again after the second confirmed viewport.
+Dragging the empty table previews horizontal and vertical camera motion.
+The SDL replay cancels a held drag with Escape, then verifies committed
+motion and a return to the exact original window and shelf positions.
 The SVG replay uses Ctrl-wheel to zoom the window and the entire table.
 It checks the changed fill area, the restored size and the stationary rail.
 Ctrl+G groups documents, the committed tabs select their document, and Ctrl+D

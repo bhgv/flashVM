@@ -18,6 +18,7 @@ package desktop {
         private var paneRoots:*; // EN/RU: Root display object for a visible slot / корневой объект видимого окна.
         private var tablePlane:*; // EN/RU: Transformed table roots / преобразуемые корни стола.
         private var pinned:*; // EN/RU: Maximized viewport roots / развёрнутые окна области просмотра.
+        private var camera:*; // EN/RU: Physical scroll, scale percent and signed pan / прокрутка, масштаб в процентах и знаковый сдвиг.
 
 
         // EN: Prepare empty layers for one unpublished snapshot.
@@ -56,12 +57,33 @@ package desktop {
             var tablePlane:* = this.tablePlane;
             var pinned:* = this.pinned;
             var scale:Number = zoom / 100;
-            tablePlane.x = 4 - 84 * scale + this.signed(pan);
+            pan = this.signed(pan);
+            this.camera = [scroll, zoom, pan];
+            tablePlane.x = 4 - 84 * scale + pan;
             tablePlane.y = -40 * scale - scroll;
             tablePlane.scaleX = scale;
             tablePlane.scaleY = scale;
             pinned.x = -80;
             pinned.y = -40;
+        }
+
+
+        // EN: Lend the immutable camera readings to a captured pointer gesture.
+        // RU: Передать неизменяемые координаты камеры захваченному жесту указателя.
+        public function tableCamera():* {
+            return this.camera;
+        }
+
+
+        // EN: Use acknowledged physical coordinates while retaining the current zoom and pane owners.
+        // RU: Применить подтверждённые координаты, сохранив текущий масштаб и владельцев окон.
+        public function acknowledgeViewport(wire:*):Boolean {
+            if (wire.length != 69) {
+                return false;
+            }
+            var camera:* = this.camera;
+            this.viewport(VectorDrawing.word(wire, 53), camera[1], VectorDrawing.word(wire, 61));
+            return true;
         }
 
 

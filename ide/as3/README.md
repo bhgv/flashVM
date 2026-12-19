@@ -26,7 +26,9 @@ displayed pane. The copy follows text, terminal output, accepted SVG geometry
 and window size. The last visible copy is retained when the pane is docked. Selecting a
 card activates its document, restores it if docked, or selects its MDI tab.
 Limbo confirms these changes in a desktop snapshot.
-Roll the mouse wheel over the table background or a window frame to scroll
+Drag empty table space to pan the windows together. Escape cancels the drag
+and release commits the camera position. Roll the mouse wheel over the table
+background or a window frame to scroll
 the table. Hold Ctrl and roll the wheel over the empty table to zoom the
 workspace, or over the frame of an ordinary window to zoom that window.
 The confirmed viewport clips the windows at the table boundary and keeps

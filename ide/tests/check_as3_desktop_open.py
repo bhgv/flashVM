@@ -58,6 +58,7 @@ def main():
                              "PASS AS3 cancelled an IME reading and committed only the final text",
                              "PASS AS3 moved the pane by native pointer input",
                              "PASS AS3 scrolled the workspace and restored the same window geometry",
+                             "PASS AS3 previewed, cancelled and committed a drag of the empty table",
                              "PASS AS3 retained the resized pane after the next Limbo snapshot",
                              "PASS AS3 switched focus between two workspace panes",
                              "PASS AS3 selected an open source from the Limbo shelf",

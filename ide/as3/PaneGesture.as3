@@ -16,6 +16,8 @@ package desktop {
         private var high:Number;
         private var sequence:Number = 0; // EN/RU: Placement sequence / номер размещения.
         private var ink:* = new VectorInk(); // EN/RU: Locally captured vector stroke / локальный штрих.
+        private var tableLayout:* = null; // EN/RU: Layout captured by a background drag / раскладка, захваченная фоновым жестом.
+        private var camera:* = null; // EN/RU: Camera at press for exact preview and cancellation / камера при нажатии для предпросмотра и отмены.
 
         // EN: Capture a corner for resizing or a title strip for moving.
         // RU: Захватить угол для изменения размера или заголовок для перемещения.
@@ -55,19 +57,37 @@ package desktop {
 
         public function captured():Boolean {
             var ink:* = this.ink;
-            return this.pane != null || ink.captured();
+            return this.tableLayout != null || this.pane != null || ink.captured();
         }
 
         public function clear():void {
             var ink:* = this.ink;
+            var camera:* = this.camera;
+            var tableLayout:* = this.tableLayout;
             ink.cancel();
+            if (tableLayout != null) {
+                tableLayout.viewport(camera[0], camera[1], camera[2]);
+                this.tableLayout = null;
+                this.camera = null;
+            }
             this.pane = null;
         }
 
         public function slot():Number {
             var target:* = this.pane;
             var ink:* = this.ink;
-            return target == null ? ink.slot : target.slot;
+            return this.tableLayout != null ? 0 : target == null ? ink.slot : target.slot;
+        }
+
+        // EN: Capture a drag starting on the empty table, with all coordinates in stage pixels.
+        // RU: Захватить жест на свободном столе. Все координаты заданы в пикселях сцены.
+        public function beginTable(layout:*, x:Number, y:Number):void {
+            if (!this.captured() && x >= 80 && x < 940 && y >= 40 && y < 600) {
+                this.tableLayout = layout;
+                this.camera = layout.tableCamera();
+                this.pressX = x;
+                this.pressY = y;
+            }
         }
 
         // EN: Update the preview with the bounds shared by the Limbo window owner.
@@ -75,6 +95,13 @@ package desktop {
         public function move(x:Number, y:Number):void {
             var target:* = this.pane;
             var ink:* = this.ink;
+            var tableLayout:* = this.tableLayout;
+            var camera:* = this.camera;
+            if (tableLayout != null) {
+                tableLayout.viewport(Math.max(0, Math.min(26000, camera[0] + Math.round(this.pressY - y))), camera[1],
+                    Math.max(-4096, Math.min(4096, camera[2] + Math.round(x - this.pressX))));
+                return;
+            }
             if (target == null) {
                 ink.move(x, y);
                 return;
@@ -109,6 +136,20 @@ package desktop {
             var target:* = this.pane;
             var ink:* = this.ink;
             var message:String = "";
+            var tableLayout:* = this.tableLayout;
+            var before:* = this.camera;
+            var after:* = null;
+            if (tableLayout != null) {
+                this.move(x, y);
+                after = tableLayout.tableCamera();
+                this.tableLayout = null;
+                this.camera = null;
+                if (before[0] != after[0] || before[2] != after[2]) {
+                    message = "fvd1:00000001000000010001002e" + ticket + "00000004" +
+                        this.word(after[0]) + this.word(after[2]);
+                }
+                return message == "" ? null : [message, false];
+            }
             if (target == null) {
                 message = ink.release(x, y);
                 return message == "" ? null : [message, false];
@@ -147,14 +188,14 @@ package desktop {
         }
 
 
-        // EN: Cancel an active stroke before any document mutation is requested.
-        // RU: Отменить активный штрих до запроса изменения документа.
-        public function cancelInk(event:*):Boolean {
+        // EN: Cancel a camera preview or stroke before submitting any mutation.
+        // RU: Отменить предпросмотр камеры или штрих до отправки изменений.
+        public function cancelPreview(event:*):Boolean {
             var ink:* = this.ink;
-            if (event.keyCode != 27 || !ink.captured()) {
+            if (event.keyCode != 27 || (this.tableLayout == null && !ink.captured())) {
                 return false;
             }
-            ink.cancel();
+            this.clear();
             event.preventDefault();
             return true;
         }

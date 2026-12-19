@@ -9,6 +9,17 @@ package desktop {
     // EN: Keep the path and diagnostic fields with their owning dialog.
     // RU: Хранить поля пути и диагностики у владельца диалога.
     public final class WorkspaceDialog extends Sprite {
+        // EN: Publish the acknowledged prompt and report when it retires an open search.
+        // RU: Показать подтверждённый диалог и сообщить о закрытии открытого поиска.
+        public function publish(previous:String, ticket:String, mode:Number, path:String):Boolean {
+            var closedSearch:Boolean = this.mode >= 3 && mode == 0;
+            if (ticket != previous || this.mode != mode) {
+                this.prepare(mode, path);
+            }
+            this.visible = ticket != "";
+            return closedSearch;
+        }
+
         private var heading:*; // EN/RU: File operation label / заголовок файловой операции.
         public var pathInput:*; // EN/RU: Input path field / поле ввода пути.
         public var fileProblem:*; // EN/RU: Limbo diagnostic field / поле диагностики Limbo.

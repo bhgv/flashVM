@@ -189,7 +189,8 @@ presentdesktop(desktop: ref DesktopState)
         desktop.publishedticket = desktop.view.ticket;
         desktop.focusbase = 0;
     } else if (desktop.viewportbase != 0) {
-        send(codec, output, desk->ChromeEvent, desktop.viewportbase, desktop.view.ticket, 0, "");
+        send(codec, output, desk->ChromeEvent, desktop.viewportbase, desktop.view.ticket, 0,
+            codec->hexword(desktop.view.scroll) + codec->hexword(desktop.view.pan));
         desktop.publishedticket = desktop.view.ticket;
         desktop.viewportbase = 0;
     } else if (desktop.dropbase != 0) {

@@ -71,6 +71,9 @@ static void drag(int x, int y, int dx, int dy)
 }
 
 
+#include "paired-sdl-as3-table.inc"
+
+
 /* EN: Locate a flat tab background in the visible MDI group.
  * RU: Найти ровный участок фона вкладки видимой группы MDI. */
 static int tab_point(SDL_Renderer *renderer, unsigned int color, int *x, int *y)
@@ -220,6 +223,10 @@ static void advance(SDL_Renderer *renderer)
         wheel(1);
         break;
     case 11:
+        if (!table_roundtrip(renderer, held_x + 75, held_y + 120))
+        {
+            return;
+        }
         if (pixel(renderer, held_x + 75, held_y + 120) != 0x4b657d ||
             pixel(renderer, grip_x, grip_y) != 0x7394af)
         {

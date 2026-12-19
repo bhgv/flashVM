@@ -238,7 +238,7 @@ package {
             var action:String = "";
             var movie:* = this.movie;
             var gesture:* = this.gesture;
-            if (movie.keyMovie(event) || gesture.cancelInk(event)) {
+            if (movie.keyMovie(event) || gesture.cancelPreview(event)) {
                 return;
             }
             if (confirm.visible) {
@@ -381,9 +381,10 @@ package {
                 this.ticket = view;
                 this.stagedTicket = "";
                 gesture.clear();
-                if (this.showDialog()) {
+                if (dialog.publish(this.fileTicket, this.stagedFile, this.stagedMode, this.stagedPath)) {
                     sources.reload(staging.activeSlot);
                 }
+                this.fileTicket = this.stagedFile;
                 this.removeChild(current.paneLayer);
                 this.removeChild(current.shelf);
                 this.removeChild(this.confirmation);
@@ -403,9 +404,16 @@ package {
                 } else {
                     this.releaseCommands();
                 }
-            } else if (code == "0001002e" && view == this.ticket && wire.length == 53) {
+            } else if (code == "0001002e" && view == this.ticket && (wire.length == 53 || wire.length == 69)) {
                 this.ticket = wire.substr(37, 8);
-                this.applyFocus(Number("0x" + wire.substr(45, 8)));
+                mode = Number("0x" + wire.substr(45, 8));
+                if (mode > 0) {
+                    this.applyFocus(mode);
+                } else if (!current.acknowledgeViewport(wire)) {
+                    this.pending = "fvd1:00000001000000010001002c000000000000000000000000";
+                    return;
+                }
+                this.redraw = true;
                 this.releaseCommands();
             } else if (code == "0001002c" && view == this.ticket && wire.length == 53) {
                 this.ticket = wire.substr(37, 8);
@@ -462,10 +470,13 @@ package {
             var pane:* = event.target;
             var confirm:* = this.confirmation;
             if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible) {
-                gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources);
+                if (pane == this && this.openButton == null) {
+                    gesture.beginTable(this.layout, event.stageX, event.stageY);
+                } else {
+                    gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources);
+                }
             }
         }
-
         // EN/RU: Preview motion until release / показывать движение до отпускания.
         private function moveDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
@@ -477,24 +488,13 @@ package {
             var slot:Number = gesture.slot();
             var result:* = gesture.finish(this.ticket, event.stageX, event.stageY, this.sources);
             if (result != null) {
-                this.applyFocus(slot);
+                if (slot > 0) {
+                    this.applyFocus(slot);
+                }
                 this.pending = result[0];
                 this.docking = result[1];
                 this.waiting = true;
             }
-        }
-
-        // EN: Install a new prompt and report retirement of a search.
-        // RU: Показать новый запрос и сообщить о закрытии поиска.
-        private function showDialog():Boolean {
-            var panel:* = this.dialog;
-            var closedSearch:Boolean = panel.mode >= 3 && this.stagedMode == 0;
-            if (this.stagedFile != this.fileTicket || panel.mode != this.stagedMode) {
-                this.fileTicket = this.stagedFile;
-                panel.prepare(this.stagedMode, this.stagedPath);
-            }
-            panel.visible = this.fileTicket != "";
-            return closedSearch;
         }
     }
 }
