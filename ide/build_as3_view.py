@@ -21,7 +21,10 @@ def tool_glyphs(path):
         raise ValueError(f"invalid tool icon grid: {path}")
     icons = {}
     for group in root.findall(SVG + "g"):
-        key = group.attrib["id"].removeprefix("tool-")
+        identifier = group.attrib["id"]
+        if not identifier.startswith("tool-"):
+            raise ValueError(f"invalid tool icon ID: {identifier}")
+        key = identifier[5:]
         if not key.isdecimal() or key in icons:
             raise ValueError(f"invalid or duplicate tool code: {key}")
         lines = []
