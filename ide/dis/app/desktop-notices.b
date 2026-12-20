@@ -378,11 +378,11 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
             if (id < 1 || id > len windows || windows[id-1] == nil) {
                 continue;
             }
-            # EN/RU: Held keys advance even when their paths are unchanged.
-            # Удерживаемые ключи продвигаются, даже если контуры совпадают.
+            # EN/RU: Root scenes prefix held frames with the library catalog (b).
+            # В корневых сценах каталог (b) предшествует данным кадра даже при неизменных контурах.
             colors := shown[id-1].colors;
             scene := shown[id-1].kind == desktop.panes->Vector && len colors > 0 &&
-                (colors[0] == 't' || colors[0] == 'T' || colors[0] == 'u');
+                (colors[0] == 'b' || colors[0] == 't' || colors[0] == 'T' || colors[0] == 'u');
             mode := "";
             if (scene) {
                 mode = desktop.snapshotmode;

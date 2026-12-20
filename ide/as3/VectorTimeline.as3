@@ -13,6 +13,7 @@ package desktop {
         private var frame:Number = 0; // EN/RU: Confirmed exposure / подтверждённая экспозиция.
         private var extent:Number = 0; // EN/RU: Confirmed frame count / подтверждённая длина.
         private var playback:*; // EN/RU: Play or pause caption / подпись воспроизведения.
+        private var playing:Boolean = false; // EN/RU: Last visible play state / показанное состояние проигрывания.
         private var layerButton:*; // EN/RU: Selected layer action / действие выбранного слоя.
         private var nextLayer:*; // EN/RU: Layer selection button / кнопка выбора слоя.
         private var hasLayer:Boolean; // EN/RU: A selected layer exists / слой выбран.
@@ -126,7 +127,8 @@ package desktop {
             this.slot = slot;
             this.paintedRevision = revision;
             var playback:* = this.playback;
-            playback.text = wire.charAt(0) == "T" ? "Pause" : "Play";
+            this.playing = wire.charAt(0) == "T";
+            playback.text = this.playing ? "Pause" : "Play";
             this.frame = VectorDrawing.word(wire, 1);
             this.extent = VectorDrawing.word(wire, 9);
             var display:String = wire.substr(25);
@@ -150,7 +152,7 @@ package desktop {
             this.graphics.clear();
             this.button(0, 0, 25, this.frame > 1);
             this.button(26, 0, 25, this.frame < this.extent);
-            this.graphics.beginFill(wire.charAt(0) == "T" ? 0x366e74 :
+            this.graphics.beginFill(this.playing ? 0x366e74 :
                 this.extent > 1 ? 0x324b61 : 0x26374a);
             this.graphics.drawRect(52, 0, 44, 20);
             this.graphics.endFill();
@@ -293,9 +295,17 @@ package desktop {
             } else if (drag[5]) {
                 return "";
             }
+            return this.frameRequest(ticket, x, y, drag[1], from, target, mode);
+        }
+
+
+        // EN: Bind grid edits and Pause to the revision visible at the pointer event.
+        // RU: Привязать правку сетки и паузу к ревизии в момент нажатия.
+        private function frameRequest(ticket:String, x:Number, y:Number, revision:Number,
+                                      from:Number, target:Number, mode:Number):String {
             return "fvd1:000000010000000100010042" + ticket + SourceExchange.word(Math.floor(x)) +
                 SourceExchange.word(Math.floor(y) - 40) + SourceExchange.word(this.slot) +
-                SourceExchange.word(drag[1]) + SourceExchange.word(from) +
+                SourceExchange.word(revision) + SourceExchange.word(from) +
                 SourceExchange.word(target) + SourceExchange.word(mode);
         }
 
@@ -394,6 +404,9 @@ package desktop {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 62);
             }
             if (at.x >= 52 && at.x < 96 && this.extent > 1 && !ctrl) {
+                if (this.playing) {
+                    return this.frameRequest(ticket, x, y, this.paintedRevision, 0, this.frame, 2);
+                }
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 59);
             }
             return "";

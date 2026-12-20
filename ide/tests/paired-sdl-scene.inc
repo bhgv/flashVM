@@ -3,7 +3,7 @@
  * RU: Нажимать управление сцены и проверять интерактивный ролик на поверхности SDL.
  */
 
-#define SCENE_TOP 48 /* Initial palette top at 960×640. / Верх палитры при 960×640. */
+static int scene_top; /* EN/RU: Measured palette top / измеренный верх палитры. */
 
 static int scene_visible; /* The palette and its controls have reached the native surface. */
 static unsigned scene_drag_step; /* Number of companion/window input sequences started. */
@@ -15,10 +15,21 @@ static unsigned movie_step; /* Number of preview click transitions posted and ob
  * RU: Дождаться палитры стартового SVG и её оформленных вкладок при 960×640. */
 static void inspect_scene_palette(SDL_Renderer *renderer)
 {
-    if (!scene_visible && getenv("FVM_PAIRED_TEST_SCENE_PALETTE") &&
-        ink_pixel(renderer, 860, SCENE_TOP + 10) == 0x6ba3be)
+    if (!scene_visible && getenv("FVM_PAIRED_TEST_SCENE_PALETTE"))
     {
-        const unsigned tab = ink_pixel(renderer, 855, SCENE_TOP + 37);
+        /* EN/RU: The header moves with the desktop layout / заголовок следует за раскладкой. */
+        for (scene_top = 0; scene_top < 100; ++scene_top)
+        {
+            if (ink_pixel(renderer, 860, scene_top + 8) == 0x6ba3be)
+            {
+                break;
+            }
+        }
+        if (scene_top == 100)
+        {
+            return;
+        }
+        const unsigned tab = ink_pixel(renderer, 855, scene_top + 37);
         if (tab != 0x252b2e && tab != 0xffca6d)
         {
             return;
@@ -28,12 +39,12 @@ static void inspect_scene_palette(SDL_Renderer *renderer)
         if (getenv("FVM_PAIRED_TEST_SCENE_PALETTE_DRAG"))
         {
             scene_drag_step = 1;
-            drag(750, SCENE_TOP + 5, 444, 185);
+            drag(750, scene_top + 5, 444, 185);
         }
         if (getenv("FVM_PAIRED_TEST_SCENE_TIMELINE"))
         {
             scene_timeline_step = 1;
-            click(630, SCENE_TOP + 34);
+            click(630, scene_top + 34);
         }
         if (getenv("FVM_PAIRED_TEST_FRAME_DRAFT"))
         {
@@ -53,18 +64,18 @@ static void inspect_scene_palette(SDL_Renderer *renderer)
  * ниже сетки. Затем открыть штатный редактор кода выбранного кадра. */
 static void inspect_scene_timeline(SDL_Renderer *renderer)
 {
-    if (scene_timeline_step == 1 && ink_pixel(renderer, 660, SCENE_TOP + 39) == 0xffca6d &&
-        ink_pixel(renderer, 682, SCENE_TOP + 63) == 0xb29cf4)
+    if (scene_timeline_step == 1 && ink_pixel(renderer, 660, scene_top + 39) == 0xffca6d &&
+        ink_pixel(renderer, 682, scene_top + 63) == 0xb29cf4)
     {
         scene_timeline_step = 2;
-        click(654, SCENE_TOP + 91);
+        click(654, scene_top + 91);
     }
-    else if (scene_timeline_step == 2 && ink_pixel(renderer, 645, SCENE_TOP + 87) == 0xffca6d &&
-        ink_pixel(renderer, 645, SCENE_TOP + 107) == 0xb7d9e7)
+    else if (scene_timeline_step == 2 && ink_pixel(renderer, 645, scene_top + 87) == 0xffca6d &&
+        ink_pixel(renderer, 645, scene_top + 107) == 0xb7d9e7)
     {
         scene_timeline_step = 3;
         puts("PASS SDL selected the layer and frame from one timeline cell");
-        button(SDL_MOUSEBUTTONDOWN, 654, SCENE_TOP + 51);
+        button(SDL_MOUSEBUTTONDOWN, 654, scene_top + 51);
         for (int x = 678; x <= 770; x += 23)
         {
             SDL_Event event;
@@ -72,12 +83,12 @@ static void inspect_scene_timeline(SDL_Renderer *renderer)
             event.type = SDL_MOUSEMOTION;
             event.motion.state = SDL_BUTTON_LMASK;
             event.motion.x = x;
-            event.motion.y = SCENE_TOP + 51 + (x - 678);
+            event.motion.y = scene_top + 51 + (x - 678);
             post(&event);
         }
         button(SDL_MOUSEBUTTONUP, 770, 220);
     }
-    else if (scene_timeline_step == 3 && ink_pixel(renderer, 761, SCENE_TOP + 87) == 0xffca6d)
+    else if (scene_timeline_step == 3 && ink_pixel(renderer, 761, scene_top + 87) == 0xffca6d)
     {
         scene_timeline_step = 4;
         key(SDL_KEYDOWN, SDLK_F9, 0);
@@ -94,7 +105,7 @@ static void inspect_scene_timeline(SDL_Renderer *renderer)
 static void inspect_scene_drag(SDL_Renderer *renderer)
 {
     if (scene_drag_step == 1 && ink_pixel(renderer, 440, 194) == 0x6ba3be &&
-        ink_pixel(renderer, 860, SCENE_TOP + 10) != 0x6ba3be)
+        ink_pixel(renderer, 860, scene_top + 10) != 0x6ba3be)
     {
         scene_drag_step = 2;
         click(312, 215);
