@@ -28,10 +28,6 @@ package desktop {
             var first:Number = field.selectionBeginIndex;
             var last:Number = field.selectionEndIndex;
             var selected:Boolean = first != last;
-            var value:* = "";
-            var quote:String = "";
-            var at:Number = 0;
-            var imported:Boolean = false;
             if (!selected) {
                 last = text.indexOf("\n", first);
                 last = last < 0 ? text.length : last;
@@ -40,8 +36,17 @@ package desktop {
             if (last - first > 512) {
                 return "";
             }
-            value = SourceNavigation.trim(text.substring(first, last));
-            imported = value.indexOf("import ") == 0;
+            return SourceNavigation.directive(text.substring(first, last), document, selected);
+        }
+
+
+        // EN: Share path rules between direct navigation and the linked-file worker.
+        // RU: Общие правила пути для перехода и потока поиска по связанным файлам.
+        public static function directive(line:*, document:*, selected:Boolean):String {
+            var value:* = SourceNavigation.trim(line);
+            var quote:String = "";
+            var at:Number = 0;
+            var imported:Boolean = value.indexOf("import ") == 0;
             if (imported) {
                 at = value.indexOf(";");
                 value = SourceNavigation.trim(value.substring(7, at < 0 ? value.length : at));

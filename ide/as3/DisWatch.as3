@@ -22,6 +22,7 @@ package desktop {
         private var original:* = null; // EN/RU: Scalar, path, frame and stop at edit start / исходный скаляр, путь, кадр и остановка.
         private var pending:Boolean = false; // EN/RU: Waiting for exactly one write reply / ожидается один ответ записи.
         private var outgoing:String = ""; // EN/RU: Prepared point for the current desktop command / подготовленный аргумент команды.
+        private var lastAuto:String = ""; // EN/RU: Last attempted cursor / последний запрошенный курсор.
         private var page:* = null; // EN/RU: Array query and exact frame / запрос массива и точный кадр.
         private var pageNotice:String = ""; // EN/RU: Latest page outcome / результат запроса страницы.
         private var memory:* = new WatchPaths(); // EN/RU: Session pins and formats / пути и форматы сеанса.
@@ -428,13 +429,36 @@ package desktop {
         }
 
 
+        // EN: Never retry a refused cursor automatically or move the visible row.
+        // RU: Не повторять отказанный запрос автоматически и не менять видимое выделение.
+        public function needsPage():Boolean {
+            var data:* = this.data;
+            var memory:* = this.memory;
+            var level:* = memory.missing;
+            var editor:* = this.editor;
+            if (level == null || this.outstanding() || !this.active || editor.visible || data.stopKey == "") {
+                return false;
+            }
+            var query:String = data.pageQuery(level);
+            return query != "" && query != this.lastAuto;
+        }
+
+
         // EN: Reserve a page only when the desktop admits the command.
         // RU: Зарезервировать страницу только после допуска команды рабочим столом.
         public function pageCommand():String {
             var data:* = this.data;
             var trail:* = this.trail;
             var level:* = trail[trail.length - 1];
+            var memory:* = this.memory;
+            var automatic:Boolean = this.needsPage();
+            if (automatic) {
+                level = memory.missing;
+            }
             var query:String = level == null ? "" : data.pageQuery(level);
+            if (automatic) {
+                this.lastAuto = query;
+            }
             if (query != "") {
                 this.page = [query, level, data.stopKey, data.frame];
                 this.pageNotice = "Reading array page…";

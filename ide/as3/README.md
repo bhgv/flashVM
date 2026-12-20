@@ -1,6 +1,14 @@
 # Dis IDE AS3 presentation
 
-[Русский](README.ru.md) · [Migration roadmap](ROADMAP.md)
+[Русский](README.ru.md) · [Migration roadmap](ROADMAP.md) · [Find across files](SEARCH.md)
+
+In Watch, choose **Pins → Paste expression** to track up to eight numeric
+expressions per frame. Paste the same expression again to remove it. On a
+new stop the previous result appears beside the current value. For example,
+`items[55] + items[47]` requests missing array pages through the current
+debugger. Each reply must match the paused task and cursor. The inspector
+keeps at most 512 fields. A question mark indicates unavailable data or
+an invalid expression. **Object links** traverses the loaded graph.
 
 `DesktopView.as3` draws the shell and left rail in SWF 9.
 `ToolbarButton.as3` draws and highlights the **Files**, **Build** and

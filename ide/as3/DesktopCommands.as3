@@ -8,6 +8,7 @@ package desktop {
 
     public final class DesktopCommands extends Sprite {
         private var closeRequested:Boolean = false; // EN/RU: Deferred native close / отложенное закрытие.
+        private var search:*; // EN/RU: Linked source lookup / поиск в исходниках.
         private var action:String = ""; // EN/RU: Waiting tool code / код ожидающей команды.
         private var deferred:String = ""; // EN/RU: Lifecycle action after an inspector receipt / команда после ответа инспектора.
         private var dispatch:*; // EN/RU: Desktop tool dispatcher / диспетчер команд рабочего стола.
@@ -85,6 +86,7 @@ package desktop {
         // RU: Опросить архив, отчёт и гостя один раз за такт. Сократить паузу при работе с исходником или каналом.
         public function nextTurn(rail:*, movie:*, port:*, modal:Boolean, redraw:Boolean, busy:Boolean):* {
             var archive:* = this.attachedSources;
+            WatchPaths.pump(this.localDebug ? this.disWatch : this.inspector, this.dispatch, !modal && !busy && !this.active());
             var delay:* = archive.turn();
             var report:Number = this.reportTurn();
             if (rail.turn(movie, port, this, modal) || delay === true || redraw || report == 0) {
@@ -176,10 +178,12 @@ package desktop {
             var vectors:* = sources.vectors;
             var dis:* = this.disWatch;
             var prompt:* = this.condition;
-            if (code == "source-link") {
-                point = sources.linkedPath(slot);
+            if (code == "source-link" || code == "source-search") {
+                this.search = sources.search;
+                point = sources.linkedPath(slot, code == "source-search");
                 if (point == "") {
-                    this.searchResult("Select a path or put the caret on an include or import line.");
+                    this.searchResult(code == "source-search" ? "Select text or a word in a named source." :
+                        "Select a path or put the caret on an include or import line.");
                     return false;
                 }
             } else if (code == "apply-condition") {
@@ -470,6 +474,15 @@ package desktop {
             this.action = "";
             this.point = "";
             this.refresh = false;
+            var search:* = this.search;
+            if (code == "source-search") {
+                point = search.destination();
+                this.searchResult(search.message);
+                if (point == "") {
+                    return this.viewRequest();
+                }
+                code = "source-link";
+            }
             if (code == "source-link") {
                 return "fvd1:00000001000000010001002e" + ticket + "0000000700000000" + point;
             }

@@ -260,6 +260,14 @@ package desktop {
         }
 
 
+        // EN: Request missing formula fields only in the selected stopped task.
+        // RU: Запросить поля формулы только в выбранной остановленной задаче.
+        public function needsPage():Boolean {
+            var watch:* = this.watch;
+            return this.attached && this.token != 0 && this.query == "" && watch.needsPage();
+        }
+
+
         // EN: Reserve a page only once the desktop admits the command.
         // RU: Зарезервировать страницу только после допуска команды рабочим столом.
         public function command(code:String):String {

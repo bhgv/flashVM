@@ -13,6 +13,7 @@ package desktop {
         private var root:String; // EN/RU: Frame key / ключ кадра.
         private var fields:*; // EN/RU: Borrowed graph / заимствованный граф.
         private var movie:Boolean; // EN/RU: Guest row format / формат полей гостя.
+        public var missing:* = null; // EN/RU: Unloaded owner level / уровень для дочитывания.
         private var valid:Boolean = true; // EN/RU: Complete numeric result / корректность результата.
 
 
@@ -24,6 +25,7 @@ package desktop {
             this.root = "f" + frame;
             this.fields = fields;
             this.movie = movie;
+            this.missing = null;
             this.valid = true;
             var result:Number = this.sum(0);
             this.fields = null;
@@ -127,6 +129,8 @@ package desktop {
             var index:Number = 0;
             var i:Number = 0;
             var number:Number = 0;
+            var prefix:String = "";
+            var level:* = null;
             for (i = 0; i < names.length; i = i + 1) {
                 rows = fields[parent];
                 row = null;
@@ -141,11 +145,18 @@ package desktop {
                         }
                     }
                 }
+                if (row == null && level != null) {
+                    this.missing = level;
+                }
                 if (row == null || (i + 1 < names.length && row[0] == "-")) {
                     this.valid = false;
                     return 0;
                 }
                 parent = row[0];
+                if (parent != "-") {
+                    prefix = prefix + (i == 0 ? "" : "/") + WatchPaths.rowName(row, this.movie);
+                    level = this.movie ? [parent] : [parent, prefix, 0, DisWatchData.arrayLength(row)];
+                }
             }
             if (row == null || parent != "-" || (row[1] != "number" && row[1] != "word" &&
                 row[1] != "big" && row[1] != "byte" && row[1] != "int" && row[1] != "uint")) {

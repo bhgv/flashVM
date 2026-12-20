@@ -4,6 +4,7 @@
     <command label="Save As" label_ru="Сохранить как" action="save-as" />
     <command label="Close" label_ru="Закрыть" action="close" />
     <command label="Open include or selected path" label_ru="Открыть include или путь" action="source-link" />
+    <command label="Find across files" label_ru="Найти в файлах" action="source-search" />
   </menu>
   <menu label="Edit" label_ru="Правка">
     <command label="Undo" label_ru="Отменить" action="undo" />

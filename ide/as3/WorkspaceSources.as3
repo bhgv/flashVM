@@ -20,6 +20,7 @@ package desktop {
         private var wrote:Boolean = false; // EN/RU: A command's barrier wrote at least one source / правки опубликованы перед командой.
         private var selection:Number = 0; // EN/RU: Slot whose caret must also be copied / окно, чей курсор нужно передать.
         private var restoreFocus:String = ""; // EN/RU: Editor generation to refocus after search / редактор для возврата фокуса.
+        public var search:* = new ProjectSearch(); // EN/RU: Cross-file cursor / межфайловый поиск.
         public var vectors:*; // EN/RU: Vector pane owners and staged geometry / владельцы окон и подготовленная геометрия.
 
 
@@ -229,7 +230,12 @@ package desktop {
             if (this.flushing) {
                 return 0;
             }
-            return this.writeFailed ? -1 : this.wrote ? 2 : 1;
+            var search:* = this.search;
+            if (this.writeFailed) {
+                search.cancel();
+                return -1;
+            }
+            return search.poll() ? 0 : this.wrote ? 2 : 1;
         }
 
 
@@ -256,6 +262,7 @@ package desktop {
             var parentStage:* = null;
             var vectors:* = this.vectors;
             var changed:Boolean = vectors.turn();
+            var search:* = this.search;
             var paneChanged:Boolean = false;
             var slot:Number = 0;
             var index:Number = 0;
@@ -318,6 +325,9 @@ package desktop {
                             parentStage.focus = field;
                             this.restoreFocus = "";
                         }
+                        if (editable && slot == active) {
+                            paneChanged = search.selectMatch(buffer) || paneChanged;
+                        }
                         frame = messages[slot];
                         note = buffer.diagnostic(frame);
                         paneChanged = buffer.paintAnalysis(editable && slot == active) || paneChanged;
@@ -362,9 +372,13 @@ package desktop {
 
         // EN: Resolve an explicit editor link using the current draft and committed document path.
         // RU: Разрешить явную ссылку по текущему черновику и подтверждённому пути документа.
-        public function linkedPath(slot:Number):String {
+        public function linkedPath(slot:Number, scan:Boolean):String {
             var buffers:* = this.buffers;
             var buffer:* = buffers[slot];
+            var search:* = this.search;
+            if (scan) {
+                return search.prepare(buffers, slot);
+            }
             return buffer is WorkspaceSource ? SourceNavigation.link(buffer.field, buffer.documentPath) : "";
         }
 
@@ -411,7 +425,8 @@ package desktop {
         public function busy():Boolean {
             var retired:* = this.retiring;
             var vectors:* = this.vectors;
-            return this.flight != null || this.flushing || retired.length != 0 || vectors.pending();
+            var search:* = this.search;
+            return search.pending || this.flight != null || this.flushing || retired.length != 0 || vectors.pending();
         }
     }
 }

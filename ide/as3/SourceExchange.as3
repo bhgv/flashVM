@@ -102,7 +102,7 @@ package desktop {
         // A null body is a read; a string is a draft snapshot or terminal input.
         // RU: Вернуть заголовок из 41 символа и скопированный исходник.
         // Null означает чтение, строка содержит снимок исходника или ввод терминала.
-        private static function exchange(header:String, body:*, endpoint:String):String {
+        public static function exchange(header:String, body:*, endpoint:String):String {
             var factory:* = Channel;
             var text:* = body;
             var parts:* = [];

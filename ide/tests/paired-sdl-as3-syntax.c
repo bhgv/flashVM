@@ -197,18 +197,44 @@ static void advance(SDL_Renderer *renderer)
             select_all();
             return;
         }
-        type_text("var included:int = 35;");
+        type_text("include \"middle.as3\";\n");
+        type_text("remoteMark");
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
         break;
     case 16:
-        if (stat("other.as3", &saved_file) != 0 || saved_file.st_size != 22)
+        if (stat("other.as3", &saved_file) != 0 || saved_file.st_size != 32)
         {
             return;
         }
         puts("PASS AS3 opened the included source in a separate editor");
-        click(25, 61);
+        SDL_SetClipboardText("");
+        click(961, 61);
         break;
     case 17:
+        if (pixel(renderer, 668, 52) != 0x293d53)
+        {
+            click(961, 61);
+            return;
+        }
+        click(772, 191);
+        break;
+    case 18:
+        if (!selected_word("remoteMark"))
+        {
+            return;
+        }
+        type_text("foundAcross");
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        break;
+    case 19:
+        if (stat("last.as3", &saved_file) != 0 || saved_file.st_size != 28)
+        {
+            return;
+        }
+        puts("PASS AS3 found a transitive match through a cyclic include graph");
+        click(25, 61);
+        break;
+    case 20:
         if (pixel(renderer, 85, 187) != 0x30445b || pixel(renderer, 225, 58) != 0x293d53)
         {
             return;

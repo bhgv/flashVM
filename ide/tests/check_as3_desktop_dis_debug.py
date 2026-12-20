@@ -44,7 +44,7 @@ Probe: module { init: fn(); };
 init()
 {
     items := array[56] of int;
-    items[47] = 77;
+    items[47] = items[55] = 77;
     sys := load Sys Sys->PATH;
     sys->print("%d\n", items[47]);
     sys->sleep(350);
@@ -169,6 +169,7 @@ def main():
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 ("PASS AS3 traversed incoming and outgoing Watch links",
                                  "PASS AS3 opened the first copied Dis array rows",
+                                 "PASS AS3 formula fetched the missing array page",
                                  "PASS AS3 appended consecutive pages to the retained Dis array",
                                  "PASS AS3 restored queried Dis array pages at the next retained stop"), timeout=25)
                 if source.read_bytes() != program.encode():

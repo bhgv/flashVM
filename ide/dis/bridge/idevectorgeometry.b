@@ -25,6 +25,61 @@ geometryfield(doc: ref Document, operation: int): string
 }
 
 
+# EN: Decode the AS3 worker's space-separated line runs in bulk. Check each
+# decimal by round trip. Fall back to the full grammar for any other syntax.
+# RU: Пакетно разобрать линейные участки из AS3. Сверить запись каждого
+# числа обратным преобразованием. Для прочих записей использовать общий разбор.
+linearcommands(text: string): array of Node
+{
+    sys := load Sys Sys->PATH;
+    if (sys == nil) {
+        return nil;
+    }
+    (size, tokens) := sys->tokenize(text, " ");
+    if (size < 6 || size > 3*MaxNodes) {
+        return nil;
+    }
+    nodes := array[MaxNodes] of Node;
+    count := 0;
+    open := 0;
+    drawn := 0;
+    while (tokens != nil && count < MaxNodes) {
+        op := hd tokens;
+        tokens = tl tokens;
+        if (op == "Z" && open) {
+            nodes[count++] = Node(Close, 0, 0, 0, 0, 0, 0);
+            open = 0;
+            continue;
+        }
+        if (tokens == nil || tl tokens == nil || (op != "M" && (op != "L" || !open))) {
+            return nil;
+        }
+        a := hd tokens;
+        b := hd tl tokens;
+        tokens = tl tl tokens;
+        if (len a > 5 || len b > 5) {
+            return nil;
+        }
+        x := int a;
+        y := int b;
+        if (string x != a || string y != b || !workspacepoint(x, y)) {
+            return nil;
+        }
+        verb := Move;
+        if (op == "L") {
+            verb = Segment;
+            drawn = 1;
+        }
+        nodes[count++] = Node(verb, x, y, 0, 0, 0, 0);
+        open = 1;
+    }
+    if (tokens != nil || !drawn) {
+        return nil;
+    }
+    return nodes[:count];
+}
+
+
 # EN: Admit the copied AS3 result under the selection/revision fence of the pane.
 # Zero mask keeps the original verbs and join modes. Boolean masks use bit i
 # for path i and keep the bottom operand's ID, paint and stacking position.
@@ -75,7 +130,12 @@ applygeometry(doc: ref Document, operation: int, text: string): int
     reader := ref Reader("", 0, 0);
     nodes: array of Node;
     if (text[8:] != "-") {
-        nodes = pathdata(text[8:], reader);
+        if (len text >= 512 && len text <= 14*MaxNodes+8) {
+            nodes = linearcommands(text[8:]);
+        }
+        if (nodes == nil) {
+            nodes = pathdata(text[8:], reader);
+        }
         if (reader.bad || nodes == nil) {
             return Invalid;
         }

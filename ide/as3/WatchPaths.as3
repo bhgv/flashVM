@@ -8,6 +8,7 @@ package desktop {
     // EN: One inspector owns only names and scalar copies. Resolve graph IDs anew for every stop.
     // RU: Инспектор хранит только имена и копии скаляров. Номера объектов ищутся заново на каждой остановке.
     public final class WatchPaths {
+        public var missing:* = null; // EN/RU: First unresolved parent / первый недочитанный объект.
         private var formulas:* = {}; // EN/RU: Arithmetic per frame / арифметика по кадрам.
         private var scope:String = ""; // EN/RU: Session and task / сеанс и задача.
         private var stopToken:String = ""; // EN/RU: Active stop token / текущая остановка.
@@ -15,6 +16,15 @@ package desktop {
         private var cursor:Number = 0; // EN/RU: Next path to follow / следующий путь перехода.
         private var notice:String = ""; // EN/RU: Local command feedback / ответ на команду.
         public var formats:* = {}; // EN/RU: Radix by frame and encoded path / формат по кадру и пути.
+
+
+        // EN: Ask the ordinary dispatcher for one missing page only between commands.
+        // RU: Между командами запросить одну недостающую страницу штатным диспетчером.
+        public static function pump(inspector:*, dispatch:*, available:Boolean):void {
+            if (available && inspector != null && inspector.visible && inspector.needsPage()) {
+                dispatch("0000003a");
+            }
+        }
 
 
         // EN: Drop retained copies at task changes, including detach. Ignore a temporary resume.
@@ -27,6 +37,7 @@ package desktop {
                 this.formats = {};
                 this.cursor = 0;
             }
+            this.missing = null;
             this.stopToken = token;
             this.notice = "";
         }
@@ -114,6 +125,9 @@ package desktop {
             for (var i:Number = 0; i < names.length; i = i + 1) {
                 rows = fields[parent];
                 if (rows == null) {
+                    if (trail == null && i > 0 && this.missing == null) {
+                        this.missing = level;
+                    }
                     return null;
                 }
                 row = null;
@@ -125,6 +139,9 @@ package desktop {
                     }
                 }
                 if (row == null) {
+                    if (trail == null && i > 0 && this.missing == null) {
+                        this.missing = level;
+                    }
                     return null;
                 }
                 if (trail != null) {
@@ -166,6 +183,7 @@ package desktop {
             var pin:* = null;
             var row:* = null;
             var text:String = "";
+            this.missing = null;
             for (var i:Number = 0; i < pins.length; i = i + 1) {
                 pin = pins[i];
                 if (pin[0] == frame) {
@@ -184,18 +202,33 @@ package desktop {
                 }
             }
             var formulas:* = this.formulas;
-            var expression:* = formulas["f" + frame];
+            var entries:* = formulas["f" + frame];
             var parser:* = null;
-            if (expression != null) {
+            var entry:* = null;
+            var value:String = "";
+            if (entries != null) {
                 parser = new WatchFormula();
-                text = text + "= " + expression + " = " + parser.evaluate(expression, frame, fields, movie) + "\n";
+                for (i = 0; i < entries.length; i = i + 1) {
+                    entry = entries[i];
+                    value = parser.evaluate(entry[0], frame, fields, movie);
+                    if (entry[1] != this.stopToken) {
+                        entry[3] = entry[2];
+                        entry[1] = this.stopToken;
+                    }
+                    entry[2] = value;
+                    text = text + "= " + entry[0] + " = " + value +
+                        (entry[3] == null ? "" : "  previous " + entry[3]) + "\n";
+                    if (this.missing == null && parser.missing != null) {
+                        this.missing = parser.missing;
+                    }
+                }
             }
             return text + this.notice;
         }
 
 
-        // EN: Replace the current frame formula only on explicit Paste and bounded single-line input.
-        // RU: Заменить формулу кадра только при явной вставке одной короткой строки.
+        // EN: Toggle one bounded expression in the active frame on explicit Paste.
+        // RU: Явной вставкой добавить или убрать одну формулу текущего кадра.
         private function pasteExpression(frame:Number, port:*):void {
             var formulas:* = this.formulas;
             var text:* = port == null || port.editorClipboard == null ? null : port.editorClipboard(null);
@@ -204,7 +237,22 @@ package desktop {
                 this.notice = "Paste a single expression of 1 to 128 characters.";
                 return;
             }
-            formulas["f" + frame] = text;
+            var entries:* = formulas["f" + frame];
+            if (entries == null) {
+                entries = [];
+                formulas["f" + frame] = entries;
+            }
+            for (var i:Number = 0; i < entries.length; i = i + 1) {
+                if (entries[i][0] == text) {
+                    entries.splice(i, 1);
+                    return;
+                }
+            }
+            if (entries.length >= 8) {
+                this.notice = "Eight expressions. Paste one again to remove.";
+                return;
+            }
+            entries.push([text, "", null, null]);
         }
 
 

@@ -205,6 +205,12 @@ static void advance(SDL_Renderer *renderer)
         }
         watch_stop = stopped(renderer);
         puts("PASS AS3 browsed a copied object in attached FlashVM Watch");
+        if (getenv("FVM_REPLAY_WATCH_FORMULA"))
+        {
+            SDL_SetClipboardText("value.field30 + 1");
+            chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+            break;
+        }
         inspector_action(4, SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
         if (getenv("FVM_CLOSE_ATTACHED_WATCH") != NULL)
         {
@@ -216,6 +222,11 @@ static void advance(SDL_Renderer *renderer)
         inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         break;
     case 14:
+        if (getenv("FVM_REPLAY_WATCH_FORMULA") && !watch_has("= value.field30 + 1 = 1031"))
+        {
+            inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            return;
+        }
         if (!watch_has("field30  1030") || stopped(renderer) != watch_stop)
         {
             if (page_probes < 6 && watch_has("Page Down reads more"))

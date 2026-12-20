@@ -21,6 +21,7 @@ TextParts: con 1024;   # Allows splitting at UTF-16 boundaries on the AS side.
 SourceFetch, SourceReplace, SourceSelect, SourceSubmit, SourceApply, SourceBuildMovie: con iota; # Decoded wire operations.
 SourceColors, SourceComplete: con iota + 6; # Read-only analysis operations on the separate port.
 SourceReadAttached: con 8; # Read one embedded source range from the mounted debugger.
+SourceLinked: con 9; # EN/RU: Search input / текст для поиска.
 
 
 # EN: Receive one immutable string value on the borrowed blocking port.
@@ -50,7 +51,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
 {
     if (len header != 49 || (header[0] != 's' && header[0] != 'r' &&
         header[0] != 'p' && header[0] != 'e' && header[0] != 'a' && header[0] != 'm' &&
-        header[0] != 'y' && header[0] != 'c' && header[0] != 'j')) {
+        header[0] != 'y' && header[0] != 'c' && header[0] != 'j' && header[0] != 'q')) {
         return nil;
     }
     words := array[6] of int;
@@ -73,6 +74,9 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     if (analysis) {
         limit = Idesyntax->MaxCharacters;
     }
+    if (header[0] == 'q') {
+        limit = 256;
+    }
     if (header[0] == 'j') {
         limit = 32;
     }
@@ -86,7 +90,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
         }
     }
     if (!accepted || (!analysis && header[0] != 's' && header[0] != 'e' &&
-        header[0] != 'm' && header[0] != 'j' && count != 0)) {
+        header[0] != 'm' && header[0] != 'j' && header[0] != 'q' && count != 0)) {
         return nil;
     }
     operation := SourceFetch;
@@ -106,6 +110,8 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
         operation = SourceColors;
     'c' =>
         operation = SourceComplete;
+    'q' =>
+        operation = SourceLinked;
     'j' =>
         operation = SourceReadAttached;
     }
@@ -294,6 +300,30 @@ starttext(codec: Uibridge, control: Processctl): (chan of ref PairedText, int)
 }
 
 
+# EN: Prefer open drafts over VFS contents. Never create an editor for a search probe.
+# RU: Читать открытый черновик прежде файла в VFS. Не открывать окно ради проверки.
+linkedsource(desktop: ref DesktopState, path: string): Idedeskpane->Reply
+{
+    result: Idedeskpane->Reply;
+    result.status = Idecore->NotFound;
+    if (len path < 2 || path[0] != '/' || workspacekind(path) != Idedeskpane->Editor) {
+        return result;
+    }
+    for (i := 0; i < len desktop.windows; i++) {
+        if (desktop.windows[i] != nil && desktop.shown[i].path == path &&
+            desktop.shown[i].kind == Idedeskpane->Editor) {
+            return panecall(desktop.windows[i], Idedeskpane->FetchSource, "", nil);
+        }
+    }
+    (status, contents) := desktop.files->read(desktop.sys, path, 65536);
+    if (status == Idefileops->Ok) {
+        result.status = Idecore->Ok;
+        result.transfer = contents;
+    }
+    return result;
+}
+
+
 # EN: Validate a request against the live slot, then use its ordinary pane channel.
 # RU: Сверить запрос с живым слотом и использовать штатный канал его панели.
 textcommand(job: ref PairedText, desktop: ref DesktopState)
@@ -309,7 +339,9 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
     result: Idedeskpane->Reply;
     result.status = Idecore->Conflict;
     if (slot >= 0 && slot < len windows && identity[slot] == job.instance && windows[slot] != nil) {
-        if (job.apply == SourceApply && loaded[slot] == job.instance) {
+        if (job.apply == SourceLinked && loaded[slot] == job.instance) {
+            result = linkedsource(desktop, job.source);
+        } else if (job.apply == SourceApply && loaded[slot] == job.instance) {
             if (desktop.debugrebuilding) {
                 result.diagnostic = "Wait for the current rebuild before applying another edit.";
             } else if (desktop.localdebug != nil && desktop.debugattached) {

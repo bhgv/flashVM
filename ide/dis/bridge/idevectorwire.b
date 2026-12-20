@@ -1,10 +1,15 @@
+# Copyright (c) 2026 bhgv
+# EN: Pack immutable geometry and presentation into the vector wire format.
+# RU: Упаковать неизменяемые контуры и оформление для передачи.
 # Private implementation include for Idevector, not a separately loadable module.
 # Published shape arrays/nodes are immutable. Cache state belongs to one Document.
 
 
 # Serialize one immutable shape into a preflight-sized private byte array.
 # bytes/at name caller-owned writable storage; shape is borrowed. Return the
-# first unused offset. No allocation, callbacks, module load or shared mutation.
+# first unused offset. Batch long paths through the native formatter.
+# RU: Записать фигуру в частный буфер с позиции at. Для длинных путей
+# форматировать целый узел за вызов. Вернуть первое свободное смещение.
 wireshape(bytes: array of byte, at: int, shape: ref Shape, cubic: int, work: ref Work): int
 {
     putword(bytes, at, shape.color);
@@ -12,11 +17,30 @@ wireshape(bytes: array of byte, at: int, shape: ref Shape, cubic: int, work: ref
     putword(bytes, at + 16, shape.fill);
     putword(bytes, at + 24, len shape.nodes);
     at += 32;
+    formatter: Sys;
+    if (len shape.nodes >= 8) {
+        formatter = load Sys Sys->PATH;
+    }
     for (part := 0; part < len shape.nodes; part++) {
         if (part % 128 == 0) {
             checkwork(work);
         }
         node := shape.nodes[part];
+        if (formatter != nil) {
+            line: string;
+            if (cubic) {
+                line = formatter->sprint("%08ux%08ux%08ux%08ux%08ux%08ux%08ux",
+                    node.verb, node.x, node.y, node.cx, node.cy, node.c2x, node.c2y);
+            } else {
+                line = formatter->sprint("%08ux%08ux%08ux%08ux%08ux",
+                    node.verb, node.x, node.y, node.cx, node.cy);
+            }
+            if (len line == 40 + 16*cubic) {
+                bytes[at:] = array of byte line;
+                at += len line;
+                continue;
+            }
+        }
         putword(bytes, at, node.verb);
         putword(bytes, at + 8, node.x);
         putword(bytes, at + 16, node.y);
@@ -83,7 +107,7 @@ preparewire(doc: ref Document)
 
 # Borrow sole-owner doc and return a detached wire snapshot. Copy the cached
 # committed body in bulk, serialize only live draft nodes, and preserve all
-# existing header/record fields. No channel, callback or module load occurs.
+# existing header/record fields. Long paths may load the Sys formatter.
 wire(doc: ref Document): string
 {
     if (doc.tool >= Select) {

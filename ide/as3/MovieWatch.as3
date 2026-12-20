@@ -16,6 +16,7 @@ package desktop {
         private var complete:Number = 0; // EN/RU: Native snapshot completeness mask / маска полноты снимка.
         private var count:Number = 0; // EN/RU: Number of copied fields / число скопированных полей.
         private var note:String = ""; // EN/RU: Most recent page result / последнее состояние подкачки.
+        private var lastAuto:String = ""; // EN/RU: Tried stop and cursor / проверенные остановка и курсор.
         private var pagePending:String = ""; // EN/RU: Exact query still outstanding / точный ожидающий запрос.
         public var lastFrame:Number = 0; // EN/RU: Last captured frame with values / последний кадр со значениями.
 
@@ -232,14 +233,53 @@ package desktop {
         }
 
 
+        // EN: On a local guest tick, admit at most one page and repaint the retained inspector.
+        // RU: За такт локального гостя прочитать не более одной страницы и обновить инспектор.
+        public function pollPage(port:*, guest:*, repaint:*):Boolean {
+            if (guest == null || port == null || port.readMovieDebugPage == null || !this.needsPage()) {
+                return false;
+            }
+            this.page(port, guest);
+            repaint();
+            return true;
+        }
+
+
+        // EN: Bind automatic reads to the stopped task without changing the user trail.
+        // RU: Привязать автоматическое чтение к остановленной задаче без смены пути пользователя.
+        public function needsPage():Boolean {
+            var memory:* = this.memory;
+            var level:* = memory.missing;
+            var query:String = level == null ? "" : this.query(level);
+            return query != "" && query != this.lastAuto;
+        }
+
+
         // EN: Reserve a page on the selected object for either synchronous or queued transport.
         // RU: Зарезервировать страницу выбранного объекта для прямого либо отложенного обмена.
         public function pageRequest():String {
             var trail:* = this.trail;
-            if (trail.length <= 1 || this.pagePending != "" || this.token == 0) {
+            var memory:* = this.memory;
+            var automatic:Boolean = this.needsPage();
+            var focus:* = automatic ? memory.missing : trail.length > 1 ? trail[trail.length - 1] : null;
+            var request:String = focus == null ? "" : this.query(focus);
+            if (automatic) {
+                this.lastAuto = request;
+            }
+            if (request != "") {
+                this.pagePending = request;
+                this.note = "Reading fields";
+            }
+            return request;
+        }
+
+
+        // EN: Build a cursor only for a live incomplete object below the field limit.
+        // RU: Собрать запрос только для неполного объекта в пределах лимита полей.
+        private function query(focus:*):String {
+            if (this.pagePending != "" || this.token == 0) {
                 return "";
             }
-            var focus:* = trail[trail.length - 1];
             var id:* = focus[0];
             var cursors:* = this.cursors;
             var done:* = this.done;
@@ -254,9 +294,7 @@ package desktop {
                 this.note = "No more copied fields";
                 return "";
             }
-            this.pagePending = this.task + " " + this.token + " " + objectId + " " + cursor;
-            this.note = "Reading fields";
-            return this.pagePending;
+            return this.task + " " + this.token + " " + objectId + " " + cursor;
         }
 
 

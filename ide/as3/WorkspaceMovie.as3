@@ -377,7 +377,7 @@ package desktop {
                 if (this.debugging && snapshot != null) {
                     changed = this.movieStatus(snapshot, status) || changed;
                     changed = inspector.copy(snapshot[7] ? Number(snapshot[4]) : 0, String(snapshot[6]),
-                        Number(snapshot[8]), Number(snapshot[5]), tasks.selected) || changed;
+                        Number(snapshot[8]), Number(snapshot[5]), tasks.selected, port, guest) || changed;
                     changed = inspector.acknowledge(Number(snapshot[9]), Number(snapshot[10])) || changed;
                 }
                 if (snapshot == null || (this.debugging && !snapshot[7])) {

@@ -142,6 +142,22 @@ static void page_watch(SDL_Renderer *renderer)
     case 10:
         if (await_watch_row("[47]  word  0x4d") < 0 || watch_row("[31]  word  ") < 0)
             return;
+        if (graph == 4)
+        {
+            if (watch_row("[55]  word  ") >= 0)
+            {
+                return;
+            }
+            SDL_SetClipboardText("items[55] + items[47]");
+            watch_pin_action(4, SDLK_v, SDL_SCANCODE_V);
+            graph = 5;
+            return;
+        }
+        if (await_watch_row("= items[55] + items[47] = 154") < 0 || watch_row("[55]  word  ") < 0)
+        {
+            return;
+        }
+        puts("PASS AS3 formula fetched the missing array page");
         puts("PASS AS3 appended consecutive pages to the retained Dis array");
         first_stop = location;
         inspector_action(10, SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);

@@ -306,6 +306,19 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 if (appendgeometry(desktop, event)) {
                     continue;
                 }
+                # EN: The AS3 worker refused this input. Keep the dialog ticket and
+                # avoid a round trip through every pane and the unchanged geometry.
+                # RU: Поток AS3 отклонил ввод. Сохранить билет диалога без повторного
+                # опроса всех окон и передачи тех же контуров.
+                if (event.text == "!" && !desktop.closing) {
+                    problem := "Choose other filled paths. Check the selection and boundary complexity.";
+                    if (desktop.modal == desktop.desk->BoundsModal) {
+                        problem = "Enter four integers X, Y, W, H inside the SVG workspace. Preserve flat axes.";
+                    }
+                    send(codec, desktop.output, desktop.desk->FileFieldRefused, desktop.fileticket,
+                        Idecore->Invalid, 0, problem);
+                    continue;
+                }
             }
             if (desktop.paired && event.kind == codec->Key && event.first >= 1 && event.first <= 4) {
                 desktop.control = (event.first - 1) & 1;

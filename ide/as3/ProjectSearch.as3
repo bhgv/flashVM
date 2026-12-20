@@ -1,0 +1,229 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Find literal matches across live drafts and transitive source links on an AS3 worker.
+ * RU: Искать текст в черновиках и цепочках подключений в отдельном потоке AS3.
+ */
+package desktop {
+    import flashvm.Channel;
+
+
+    // EN: Keep UI selection separate from copied search inputs.
+    // RU: Отделить выделение в интерфейсе от копий данных поиска.
+    public final class ProjectSearch {
+        public var pending:Boolean = false; // EN/RU: Held command barrier / ожидание команды.
+        public var message:String = ""; // EN/RU: Result status / статус поиска.
+        private var origin:Number = 0; // EN/RU: Root position before wrap / позиция окна до возврата в начало.
+        private var paths:String = ""; // EN/RU: Named editor roots / пути открытых исходников.
+        private var identity:String = ""; // EN/RU: Origin generation / поколение исходного окна.
+        private var needle:String = ""; // EN/RU: Selected literal / выделенный текст.
+        private var after:Number = 0; // EN/RU: Initial UTF-16 cursor / начальная позиция UTF-16.
+        private var task:* = null; // EN/RU: Search lifetime / время жизни поиска.
+        private var channel:* = null; // EN/RU: Single reply / единственный ответ.
+        private var hit:* = null; // EN/RU: Path and range / путь и границы.
+        private var opening:Boolean = false; // EN/RU: Awaiting destination / ожидание целевого окна.
+
+
+        // EN: Use a selection or the identifier touching the caret, including decimal suffixes.
+        // RU: Взять выделение или имя у курсора вместе с цифровым суффиксом.
+        public function prepare(buffers:*, slot:Number):String {
+            var active:* = buffers[slot];
+            var field:* = null;
+            var text:* = null;
+            var start:Number = 0;
+            var end:Number = 0;
+            var roots:* = [];
+            var buffer:* = null;
+            if (!(active is WorkspaceSource) || active.field == null || active.documentPath == "") {
+                return "";
+            }
+            field = active.field;
+            text = field.text;
+            start = field.selectionBeginIndex;
+            end = field.selectionEndIndex;
+            if (start == end) {
+                while (start > 0 && end - start <= 256 && ProjectSearch.word(text.charCodeAt(start - 1))) {
+                    start = start - 1;
+                }
+                while (end < text.length && end - start <= 256 && ProjectSearch.word(text.charCodeAt(end))) {
+                    end = end + 1;
+                }
+            }
+            if (end <= start || end - start > 256) {
+                return "";
+            }
+            for (var i:Number = 1; i <= 8; i = i + 1) {
+                buffer = buffers[i];
+                if (buffer is WorkspaceSource && buffer.documentPath != "" && roots.indexOf(buffer.documentPath) < 0) {
+                    roots.push(buffer.documentPath);
+                }
+            }
+            this.origin = roots.indexOf(active.documentPath);
+            this.paths = roots.join("\n");
+            this.identity = active.identity;
+            this.needle = text.substring(start, end);
+            this.after = end;
+            this.hit = null;
+            this.opening = false;
+            this.pending = true;
+            return this.needle;
+        }
+
+
+        // EN: Accept an identifier character by code unit.
+        // RU: Проверить код символа идентификатора.
+        private static function word(code:Number):Boolean {
+            return SourceSymbols.letter(code) || (code >= 48 && code <= 57);
+        }
+
+
+        // EN: Cancel the queued operation if publishing a draft failed.
+        // RU: Снять запрос при ошибке передачи черновика.
+        public function cancel():void {
+            this.pending = false;
+            this.opening = false;
+        }
+
+
+        // EN: Start only after draft publication. Never block the rendering thread on file reads.
+        // RU: Начинать после передачи черновиков. Не ждать файлов в потоке отрисовки.
+        public function poll():Boolean {
+            var task:* = this.task;
+            var reply:* = this.channel;
+            var state:* = null;
+            var result:* = null;
+            if (!this.pending) {
+                return false;
+            }
+            if (task == null) {
+                reply = new Channel("local", 1);
+                this.channel = reply;
+                this.task = ProjectSearch.scan(reply, this.identity, this.paths, this.needle, this.after, this.origin);
+                return true;
+            }
+            state = task.poll();
+            if (!state.done) {
+                return true;
+            }
+            this.message = "Search worker stopped.";
+            if (reply.pending() > 0) {
+                result = reply.recv(1);
+                this.hit = result.split("\n");
+                this.message = result.substr(result.lastIndexOf("\n") + 1);
+            }
+            this.task = null;
+            this.channel = null;
+            this.pending = false;
+            return false;
+        }
+
+
+        // EN: Return only a successful path to the normal workspace Open handler.
+        // RU: Передать штатной команде открытия только успешный результат.
+        public function destination():String {
+            var hit:* = this.hit;
+            this.opening = hit != null && hit.length == 3;
+            return this.opening ? hit[0] : "";
+        }
+
+
+        // EN: Select UTF-16 offsets only if the destination still contains the matching text.
+        // RU: Выделить диапазон UTF-16 только при совпадении текста в целевом окне.
+        public function selectMatch(buffer:*):Boolean {
+            if (!this.opening) {
+                return false;
+            }
+            var hit:* = this.hit;
+            var field:* = buffer.field;
+            var text:* = field.text;
+            var screen:* = field.stage;
+            if (field.type != "input") {
+                return false;
+            }
+            this.opening = false;
+            var needle:* = this.needle;
+            var first:Number = Number(hit[1]);
+            if (buffer.documentPath != hit[0] || text.substr(first, needle.length) != this.needle) {
+                return false;
+            }
+            field.setSelection(first, first + needle.length);
+            field.scrollV = Math.max(1, text.substr(0, first).split("\n").length - 3);
+            if (screen != null) {
+                screen.focus = field;
+            }
+            return true;
+        }
+
+
+        // EN: Search after the current match, then open files, linked sources and finally the skipped prefix.
+        // RU: Искать после выделения, в других окнах и подключениях, затем в пропущенном начале файла.
+        public static asinc function scan(reply:*, identity:String, paths:String, needle:String, after:Number, origin:Number):void {
+            var roots:* = paths;
+            var queue:* = roots.split("\n");
+            var header:String = "q" + identity + "000000000000000000000000";
+            var data:* = null;
+            var text:* = null;
+            var lines:* = null;
+            var line:* = null;
+            var path:String = "";
+            var child:String = "";
+            var found:String = "";
+            var wrapped:String = "";
+            var fallback:String = "";
+            var at:Number = 0;
+            var j:Number = 0;
+            var missing:Number = 0;
+            var i:Number = 0;
+            var total:Number = 0;
+            var partial:Boolean = false;
+            for (i = 0; i < queue.length && found == ""; i = i + 1) {
+                path = queue[i];
+                data = SourceExchange.exchange(header, path, "/ide-source");
+                if (data.charAt(0) != "k") {
+                    missing = missing + 1;
+                    continue;
+                }
+                text = data.substr(41);
+                total = total + text.length;
+                at = text.indexOf(needle, i == origin ? after : 0);
+                if (at >= 0 && i < origin && wrapped == "") {
+                    wrapped = path + "\n" + at + "\n" + path + ":" + text.substr(0, at).split("\n").length;
+                }
+                if (at >= 0 && i >= origin) {
+                    found = path + "\n" + at + "\n" + path + ":" + text.substr(0, at).split("\n").length;
+                    break;
+                }
+                if (i == origin) {
+                    at = text.indexOf(needle);
+                    if (at >= 0 && at + needle.length < after) {
+                        fallback = path + "\n" + at + "\n" + path + ":" + text.substr(0, at).split("\n").length;
+                    }
+                }
+                if (total > 1048576) {
+                    partial = true;
+                    break;
+                }
+                lines = text.split("\n");
+                for (j = 0; j < lines.length; j = j + 1) {
+                    line = lines[j];
+                    if (line.length <= 512 && (line.indexOf("include") >= 0 || line.indexOf("import ") >= 0)) {
+                        child = SourceNavigation.directive(line, path, false);
+                        if (child != "" && queue.indexOf(child) < 0) {
+                            if (queue.length < 64) {
+                                queue.push(child);
+                            } else {
+                                partial = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if (found == "") {
+                found = wrapped == "" ? fallback : wrapped;
+            }
+            if (found == "") {
+                found = partial || missing > 0 ? "No other match in readable files. Search incomplete." : "No other match.";
+            }
+            reply.send(found);
+            reply.close();
+        }
+    }
+}

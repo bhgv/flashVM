@@ -82,7 +82,7 @@ package desktop {
 
         // EN: Classify identifier starts and continuation code units without splitting surrogate pairs.
         // RU: Различать начало и продолжение имени без разделения суррогатных пар.
-        private static function letter(code:Number):Boolean {
+        public static function letter(code:Number):Boolean {
             return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) ||
                 code == 95 || code == 36 || (code >= 128 && code != 160);
         }

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 bhgv
+# EN: Publish ordered geometry parts to desktop consumers.
+# RU: Передать части геометрии потребителям по порядку.
 implement Idebulk;
 include "uibridge.m";
 include "unibus.m";
@@ -19,11 +22,16 @@ fragments(codec: Uibridge, output: chan of array of byte, ticket, slot: int, par
             if (end > len segment) {
                 end = len segment;
             }
-            (valid, wire) := codec->encode(ref Uibridge->Message(codec->View, 0,
-                Idedesktop->VectorData, ticket, slot, offset, segment[start:end]));
-            if (!valid) {
+            # EN/RU: Pack generated ASCII only / упаковать только сформированный ASCII.
+            (valid, header) := codec->encode(ref Uibridge->Message(codec->View, 0,
+                Idedesktop->VectorData, ticket, slot, offset, ""));
+            body := array of byte segment[start:end];
+            if (!valid || len body != end - start || len body > Uibridge->MaxText) {
                 raise "fail: bulk geometry encoding";
             }
+            wire := array[len header + len body] of byte;
+            wire[0:] = header;
+            wire[len header:] = body;
             output <-= wire;
             offset += end - start;
         }

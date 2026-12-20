@@ -90,14 +90,14 @@ package desktop {
         }
 
 
-        // EN: Accept only the latest copied stop. Reset the frame choice when the stop changes.
-        // RU: Принять текущую копию остановки. При смене остановки вернуть выбор к первому кадру.
-        public function copy(stop:Number, raw:String, unit:Number, line:Number, task:Number):Boolean {
+        // EN: Bind a new stop or read one missing page via port for the same paused guest.
+        // RU: Принять новую остановку или дочитать одну страницу того же гостя через порт.
+        public function copy(stop:Number, raw:String, unit:Number, line:Number, task:Number, port:*, guest:*):Boolean {
             var entry:* = this.lineEntry;
             var note:* = this.pointNote;
             var watch:* = this.watch;
             if (this.retainedStop == stop && this.raw == raw && this.task == task) {
-                return false;
+                return this.visible && this.watchShown && watch.pollPage(port, guest, this.paint);
             }
             if (this.retainedStop != stop || this.task != task) {
                 this.hideValue();
@@ -141,7 +141,7 @@ package desktop {
             }
             this.restoring = null;
             this.restored = null;
-            this.copy(0, "", 0, 0, 0);
+            this.copy(0, "", 0, 0, 0, null, null);
         }
 
 

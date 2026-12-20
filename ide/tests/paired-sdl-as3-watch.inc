@@ -49,6 +49,12 @@ static int check_watch(SDL_Renderer *renderer)
             exit(2);
         }
         puts("PASS AS3 Watch expanded the caller's captured array");
+        if (getenv("FVM_REPLAY_WATCH_FORMULA"))
+        {
+            SDL_SetClipboardText("samples[47] + 1");
+            chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+            break;
+        }
         inspector_action(4, SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
         if (getenv("FVM_REPLAY_MOVIE_CLOSE_WATCH") != NULL)
         {
@@ -62,6 +68,11 @@ static int check_watch(SDL_Renderer *renderer)
         }
         break;
     case 3:
+        if (getenv("FVM_REPLAY_WATCH_FORMULA") && !copied_watch("= samples[47] + 1 = 1048"))
+        {
+            inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            return 0;
+        }
         if (!copied_watch("[47]  1047"))
         {
             if (++watch_pages > 8)
