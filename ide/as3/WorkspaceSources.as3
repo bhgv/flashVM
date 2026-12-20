@@ -66,6 +66,22 @@ package desktop {
         }
 
 
+        // EN: Resolve a native source or terminal hit without stealing auxiliary fields.
+        // RU: Разрешить попадание в исходник или терминал, сохраняя ввод вспомогательных полей.
+        public function textWheelTarget(target:*):* {
+            var pane:* = target.parent;
+            return pane is DesktopPane && pane.textWheelTarget(target) ? pane : target;
+        }
+
+
+        // EN: Consume the wheel over a retained text viewport before navigating the table.
+        // RU: Принять колесо над сохранённым видом текста до навигации по столу.
+        public function wheelText(event:*):Boolean {
+            var pane:* = this.textWheelTarget(event.target);
+            return pane is DesktopPane && pane.wheelText(event);
+        }
+
+
         // EN: Start staging one complete view.
         // RU: Начать подготовку полного снимка.
         public function begin():void {
@@ -374,6 +390,7 @@ package desktop {
                         paneChanged = pane.showSourceStatus(suggestion != "" ? suggestion : note, suggestion != "") || paneChanged;
                     }
                     if (pane != null) {
+                        paneChanged = pane.paintScrollbars() || paneChanged;
                         changed = previews.capture(layout, slot, this.shelfIdentity(slot, true), pane,
                             vectors.shelfEpoch(slot), paneChanged) || paneChanged || changed;
                     }

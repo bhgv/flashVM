@@ -227,5 +227,25 @@ package desktop {
                 DesktopSkin.box(ink, x + 2, y + 2, 5, 5, 0xe7edf5, 1);
             }
         }
+
+
+        // EN: Use the AS2 thumb length, travel and offset, with one extra unit range.
+        // RU: Использовать длину, ход и смещение бегунка AS2, дополнив их диапазоном.
+        public static function scrollbar(length:Number, visible:Number, range:Number, position:Number):* {
+            var size:Number = Math.min(length, Math.max(12, Math.round(length * visible / Math.max(1, visible + range))));
+            var travel:Number = length - size;
+            return [size, travel, Math.round(travel * Math.max(0, Math.min(1, position / Math.max(1, range)))), range];
+        }
+
+
+        // EN: Draw the same ten-pixel track as the AS2 source and terminal views.
+        // RU: Нарисовать десятипиксельную дорожку как в исходнике и терминале AS2.
+        public static function scrollTrack(g:*, x:Number, y:Number, length:Number, vertical:Boolean, bar:*):void {
+            DesktopSkin.box(g, x, y, vertical ? 10 : length, vertical ? length : 10, 14214375, 1);
+            if (bar[1] > 0) {
+                DesktopSkin.box(g, x + 1 + (vertical ? 0 : bar[2]), y + 1 + (vertical ? bar[2] : 0),
+                    vertical ? 8 : bar[0] - 2, vertical ? bar[0] - 2 : 8, 8822952, 1);
+            }
+        }
     }
 }

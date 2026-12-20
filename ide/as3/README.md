@@ -83,6 +83,12 @@ Down to choose a name, Enter to insert it and Escape to dismiss the suggestion.
 Editing the buffer or moving the caret clears the corresponding suggestions.
 Both the [AS2 presentation](../as2/) and AS3 use `desktop-paired.dis`.
 
+The source editor has a vertical scrollbar on the right and a horizontal
+scrollbar below the text. Use the wheel over the text for vertical scrolling,
+or Shift+wheel for horizontal scrolling. The wheel also scrolls horizontally
+over the bottom track. Click a track or drag its thumb to reach a position.
+Escape restores the position at the start of the drag.
+
 ### Navigate an open draft
 
 In a Limbo or ActionScript editor, place the caret on a name. On the right
@@ -131,6 +137,9 @@ it on the next launch.
 **Build → Term** opens the Inferno shell. Enter submits a line and Ctrl+D on
 an empty line sends EOF. The terminal owner sends output and reports whether
 input is still open. Closing the terminal retires its session.
+Use the wheel or the vertical scrollbar to read earlier output. When new
+output arrives, the terminal follows it if the view was at the end. When
+you scroll up, it keeps the current top row within the retained transcript.
 
 **Run** on an ActionScript source compiles a SWF and opens **Test Movie**.
 An isolated guest thread owns the movie VM. The AS3 desktop receives copied

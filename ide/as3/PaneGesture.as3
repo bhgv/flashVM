@@ -21,7 +21,7 @@ package desktop {
         private var high:Number;
         private var sequence:Number = 0; // EN/RU: Placement sequence / номер размещения.
         private var ink:* = new VectorInk(); // EN/RU: Locally captured vector stroke / локальный штрих.
-        private var keyStrip:* = null; // EN/RU: Captured timeline grid / захваченная сетка таймлайна.
+        private var paneControl:* = null; // EN/RU: Captured pane control / захваченный контрол окна.
         private var tableLayout:* = null; // EN/RU: Layout captured by a background drag / раскладка, захваченная фоновым жестом.
         private var camera:* = null; // EN/RU: Camera at press for exact preview and cancellation / камера при нажатии для предпросмотра и отмены.
         private var card:* = null; // EN/RU: Layout, button, original rank, slot and y / раскладка, карточка, исходная позиция, слот и y.
@@ -54,8 +54,8 @@ package desktop {
                 this.move(x, y);
                 return;
             }
-            if ((target is VectorTimeline || target is ScenePalette) && target.grabFrame(ticket, x, y, extend)) {
-                this.keyStrip = target;
+            if ((target is VectorTimeline || target is ScenePalette || target is DesktopPane) && target.grabFrame(ticket, x, y, extend)) {
+                this.paneControl = target;
                 return;
             }
             if (background) {
@@ -101,7 +101,7 @@ package desktop {
         public function captured():Boolean {
             var ink:* = this.ink;
             var frame:* = this.workspaceFrame;
-            return this.keyStrip != null || this.card != null || this.tableLayout != null ||
+            return this.paneControl != null || this.card != null || this.tableLayout != null ||
                 this.pane != null || ink.captured() || frame.captured();
         }
 
@@ -114,10 +114,10 @@ package desktop {
             var frame:* = this.workspaceFrame;
             frame.cancel();
             ink.cancel();
-            var keys:* = this.keyStrip;
+            var keys:* = this.paneControl;
             if (keys != null) {
                 keys.clearFrame();
-                this.keyStrip = null;
+                this.paneControl = null;
             }
             if (card != null) {
                 shelfLayout = card[0];
@@ -138,7 +138,7 @@ package desktop {
         public function slot():Number {
             var target:* = this.pane;
             var ink:* = this.ink;
-            return this.card != null || this.tableLayout != null || this.keyStrip != null ? 0 : target == null ? ink.slot : target.slot;
+            return this.card != null || this.tableLayout != null || this.paneControl != null ? 0 : target == null ? ink.slot : target.slot;
         }
 
         // EN: Capture a drag starting on the empty table, with all coordinates in stage pixels.
@@ -169,7 +169,7 @@ package desktop {
             var atlas:* = null;
             var card:* = this.card;
             var shelfLayout:* = null;
-            var keys:* = this.keyStrip;
+            var keys:* = this.paneControl;
             if (keys != null) {
                 keys.moveFrame(x, y);
                 return;
@@ -239,14 +239,14 @@ package desktop {
             var before:* = this.camera;
             var after:* = null;
             var card:* = this.card;
-            var keys:* = this.keyStrip;
+            var keys:* = this.paneControl;
             var frame:* = this.workspaceFrame;
             if (frame.captured()) {
                 message = frame.finish(ticket, x, y);
                 return message == "" ? null : [message, false];
             }
             if (keys != null) {
-                this.keyStrip = null;
+                this.paneControl = null;
                 message = keys.releaseFrame(ticket, x, y);
                 return message == "" ? null : [message, false];
             }
@@ -338,7 +338,7 @@ package desktop {
         public function cancelPreview(event:*):Boolean {
             var ink:* = this.ink;
             var frame:* = this.workspaceFrame;
-            if (event.keyCode != 27 || (this.keyStrip == null && this.card == null &&
+            if (event.keyCode != 27 || (this.paneControl == null && this.card == null &&
                 this.tableLayout == null && !ink.captured() && !frame.visible)) {
                 return false;
             }
@@ -445,7 +445,7 @@ package desktop {
         // RU: Принимать колесо, пока векторное окно ждёт подтверждения раскладки.
         public function scroll(ticket:String, event:*, view:*, layout:*, sources:*, busy:Boolean, pending:String):String {
             var preview:* = this.preview;
-            var target:* = event.target;
+            var target:* = event.ctrlKey ? sources.textWheelTarget(event.target) : event.target;
             var request:String = "";
             if (target == view || target is DesktopPane) {
                 if (!event.ctrlKey && event.stageX >= 80 && event.stageX < 940) {

@@ -32,6 +32,40 @@ LIMBO = ('# 🚀\nOutline: type int;\nrocket: string;\n'
          + 'Choose_71: fn();\nЦель: fn();\n')
 OUTLINE_SOURCES = {"Outline.as3": SOURCE, "Outline.b": LIMBO}
 
+# EN/RU: Distinct rows reaching past both viewport edges / строки за обеими границами поля.
+VIEWPORT_SOURCE = "".join(f'var row{i:02d}:String = "' + (("M" * 60) if i in (0, 12, 13, 14) else "a") + '";\n'
+                          for i in range(44))
+
+# EN/RU: Append a block after each terminal line / дополнить журнал после каждой команды.
+SCROLL_PROGRAM = r'''implement Scroll;
+include "sys.m";
+Scroll: module { init: fn(); };
+init() {
+    sys := load Sys Sys->PATH;
+    output := "";
+    for (i := 0; i < 50; i++) {
+        output += sys->sprint("old row %.2d\n", i);
+    }
+    sys->print("%s", output);
+    input := sys->fildes(0);
+    data := array[128] of byte;
+    serial := 0;
+    for (;;) {
+        n := sys->read(input, data, len data);
+        if (n <= 0) {
+            break;
+        }
+        serial++;
+        output = sys->sprint("reply %s", string data[:n]);
+        for (i = 0; i < 16; i++) {
+            output += sys->sprint("update %d row %.2d\n", serial, i);
+        }
+        sys->print("%s", output);
+    }
+    sys->print("program EOF\n");
+}
+'''
+
 
 # EN: Stop only our Dis process. FlashVM must shift the SVG before Dis can answer.
 # RU: Остановить только запущенный нами Dis. FlashVM должен сдвинуть SVG до ответа Dis.
@@ -78,8 +112,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg"):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("selection", "drawing") or paused_input(
-            process, work, settle=scenario in ("ink", "pen", "outline"), timeout=60 if scenario == "pen" else 15)
+        shifted = scenario in ("selection", "drawing", "terminal-scroll") or paused_input(
+            process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
+            timeout=60 if scenario == "pen" else 15)
         try:
             report, _ = process.communicate(timeout=35)
         except subprocess.TimeoutExpired:
@@ -99,6 +134,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg"):
                     "PASS relative transform duplicate and toolbar Undo", expected[-1]]
     if scenario == "outline":
         expected = ["PASS AS3 outline paged, filtered and followed the live draft with Dis paused", expected[-1]]
+    if scenario == "text-scroll":
+        expected = ["PASS AS3 source scrolled both axes, cancelled and released outside with Dis paused", expected[-1]]
+    if scenario == "terminal-scroll":
+        expected = ["PASS AS3 terminal kept scrollback and followed new output only from the end", expected[-1]]
     if scenario == "pen":
         expected = [expected[-1]]
         samples = [int(line.split()[4]) for line in lines if line.startswith("AS3 Pen sample ")]
@@ -124,6 +163,17 @@ def replay(out, work, mode, scenario, filename="Scene.svg"):
         if (work / filename).read_bytes() != OUTLINE_SOURCES[filename].encode():
             raise RuntimeError(f"{mode} outline wrote to the source file")
         print(f"PASS {mode} AS3 live outline for {filename} with Dis paused", flush=True)
+        return
+    if scenario == "text-scroll":
+        if (work / filename).read_bytes() != VIEWPORT_SOURCE.encode() or any(
+                line.startswith("FVM_PAIRED_CAMERA move ") for line in lines):
+            raise RuntimeError(f"{mode} text scroll changed the source file or moved the desktop")
+        print(f"PASS {mode} AS3 local source viewport and scrollbar capture with Dis paused", flush=True)
+        return
+    if scenario == "terminal-scroll":
+        if (work / filename).read_bytes() != SCROLL_PROGRAM.encode():
+            raise RuntimeError(f"{mode} terminal replay changed the source file")
+        print(f"PASS {mode} AS3 terminal scrollback and following live output from Limbo", flush=True)
         return
     if scenario == "pen":
         paths = ElementTree.parse(work / "Scene.svg").getroot().findall("{http://www.w3.org/2000/svg}path")
@@ -159,7 +209,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--scenario", choices=("camera", "scene", "ink", "pen", "selection", "drawing", "outline"),
+    parser.add_argument("--scenario", choices=("camera", "scene", "ink", "pen", "selection", "drawing", "outline",
+                                              "text-scroll", "terminal-scroll"),
                         default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
@@ -174,6 +225,12 @@ def main():
                 for filename, fixture in OUTLINE_SOURCES.items():
                     (work / filename).write_text(fixture, encoding="utf-8")
                     replay(args.out.resolve(), work, mode, args.scenario, filename)
+            elif args.scenario == "text-scroll":
+                (work / "Viewport.as3").write_text(VIEWPORT_SOURCE, encoding="utf-8")
+                replay(args.out.resolve(), work, mode, args.scenario, "Viewport.as3")
+            elif args.scenario == "terminal-scroll":
+                (work / "Scroll.b").write_text(SCROLL_PROGRAM, encoding="utf-8")
+                replay(args.out.resolve(), work, mode, args.scenario, "Scroll.b")
             else:
                 fixture = {"scene": OBJECTS, "selection": OUTLINED}.get(args.scenario, SCENE)
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")

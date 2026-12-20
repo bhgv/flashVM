@@ -132,20 +132,24 @@ package desktop {
         }
 
 
-        // EN: Attach the terminal fields and follow output at the bottom of the native TextField.
-        // RU: Присоединить поля терминала и прокрутить нативный TextField к новому выводу.
+        // EN: Keep a reader's top row while appending output, following only from the end.
+        // RU: Сохранять верхнюю строку при добавлении вывода. Следовать за ним только с конца.
         public function render(pane:*, active:Boolean):Boolean {
             var output:* = this.output;
             var input:* = this.input;
             var value:* = this.text;
+            var top:Number = output.scrollV;
+            var follow:Boolean = top >= output.maxScrollV;
             var changed:Boolean = pane.bindTerminal(output, input, this.running && this.loaded, active);
             if (value.length > 32768) {
                 this.text = value.substr(value.length - 32768);
             }
             if (output.text != this.text) {
                 output.text = this.text;
-                output.scrollV = output.maxScrollV;
                 changed = true;
+            }
+            if (changed) {
+                output.scrollV = follow ? output.maxScrollV : Math.min(top, output.maxScrollV);
             }
             return changed;
         }

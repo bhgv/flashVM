@@ -7,6 +7,7 @@ package desktop {
     import flash.display.Sprite;
     import flash.text.TextField;
     import flash.text.TextFormat;
+    import flashvm.StyxTerminal;
 
     // EN: Hold the native hit target, extent and stable slot of a visible pane.
     // RU: Хранить область попадания, размер и устойчивый номер видимого окна.
@@ -24,6 +25,10 @@ package desktop {
         private var terminalOutput:* = null; // EN/RU: Retained terminal transcript / сохранённый журнал терминала.
         private var terminalInput:* = null; // EN/RU: Retained terminal entry / сохранённое поле ввода терминала.
         private var diagnosticField:* = null; // EN/RU: Confirmed compiler note / подтверждённое сообщение компилятора.
+        private var scrollLayer:*; // EN/RU: Retained text scrollbars / полосы прокрутки текста.
+        private var scrollShape:String = ""; // EN/RU: Last painted track geometry / геометрия показанных дорожек.
+        private var bars:*; // EN/RU: Current vertical and horizontal geometry / геометрия полос.
+        private var thumb:*; // EN/RU: Captured field, axis, offset and rollback position / поле, ось, смещение и позиция отмены.
         private var high:Number; // EN/RU: Window height in pixels / высота окна в пикселях.
 
 
@@ -172,17 +177,18 @@ package desktop {
             var note:* = this.diagnosticField;
             label.height = source == null && this.terminalOutput == null ? height - 8 : 20;
             if (source != null) {
-                source.width = Math.max(1, width - 12 - this.sourceReserve);
-                source.height = height - 36;
+                source.width = Math.max(1, width - 23 - this.sourceReserve);
+                source.height = height - 46;
             }
             if (note != null) {
-                note.width = Math.max(1, width - 12 - this.sourceReserve);
+                note.width = Math.max(1, width - 23 - this.sourceReserve);
                 note.y = height - 30;
                 if (note.visible) {
-                    source.height = height - 56;
+                    source.height = height - 66;
                 }
             }
             this.resizeTerminal();
+            this.paintScrollbars();
             this.highlight(this.active);
         }
 
@@ -206,7 +212,8 @@ package desktop {
             if (this.sourceField != field) {
                 this.sourceField = field;
                 label.height = 20;
-                field.height = this.high - 36;
+                field.height = this.high - 46;
+                field.mouseWheelEnabled = false;
                 field.x = 6;
                 field.y = 25;
                 this.addChild(field);
@@ -216,7 +223,7 @@ package desktop {
             }
             this.sourceReserve = reserve;
             if (changed) {
-                field.width = Math.max(1, this.wide - 12 - reserve);
+                field.width = Math.max(1, this.wide - 23 - reserve);
                 field.mouseEnabled = editable;
                 if (note != null) {
                     note.width = field.width;
@@ -257,7 +264,7 @@ package desktop {
             if (output != null) {
                 output.x = 6;
                 output.y = 25;
-                output.width = this.wide - 18;
+                output.width = this.wide - 28;
                 output.height = this.high - (input.visible ? 57 : 38);
                 input.x = 6;
                 input.y = this.high - 30;
@@ -306,8 +313,178 @@ package desktop {
             note.text = text;
             note.backgroundColor = color;
             note.visible = text != "";
-            source.height = this.high - (note.visible ? 56 : 36);
+            source.height = this.high - (note.visible ? 66 : 46);
             return true;
+        }
+
+
+        // EN: Use the retained source or transcript as the owner of the view position.
+        // RU: Хранить позицию просмотра в сохранённом поле исходника или журнала.
+        private function scrollField():* {
+            return this.sourceField == null ? this.terminalOutput : this.sourceField;
+        }
+
+
+        // EN: Recognize only the writable source or transcript, apart from auxiliary text fields.
+        // RU: Распознать только исходник или журнал отдельно от вспомогательных полей.
+        public function textWheelTarget(target:*):Boolean {
+            return target != null && target == this.scrollField();
+        }
+
+
+        // EN: Keep the hit geometry and the two painted tracks in pane coordinates.
+        // RU: Хранить попадание и две отрисованные дорожки в координатах окна.
+        public function paintScrollbars():Boolean {
+            var field:* = this.scrollField();
+            var layer:* = this.scrollLayer;
+            if (field == null) {
+                return false;
+            }
+            var left:Number = field.x;
+            var top:Number = field.y;
+            var width:Number = field.width;
+            var height:Number = field.height;
+            var vertical:Number = Math.max(0, field.maxScrollV - 1);
+            var horizontal:Number = this.sourceField == null ? 0 : field.maxScrollH;
+            var visible:Number = vertical == 0 ? 1 : Math.max(1, field.numLines - vertical);
+            var v:* = DesktopSkin.scrollbar(height, visible, vertical, field.scrollV - 1);
+            var h:* = DesktopSkin.scrollbar(width, width, horizontal, field.scrollH);
+            var shape:String = left + "/" + top + "/" + width + "/" + height + "/" + v[0] + "/" + v[2] + "/" + h[0] + "/" + h[2];
+            if (layer == null) {
+                layer = new Sprite();
+                layer.mouseEnabled = false;
+                this.addChild(layer);
+                this.scrollLayer = layer;
+            }
+            this.bars = [v, h];
+            if (shape == this.scrollShape) {
+                return false;
+            }
+            this.scrollShape = shape;
+            var g:* = layer.graphics;
+            g.clear();
+            DesktopSkin.scrollTrack(g, left + width, top, height, true, v);
+            if (this.sourceField != null) {
+                DesktopSkin.scrollTrack(g, left, top + height, width, false, h);
+            }
+            return true;
+        }
+
+
+        // EN: Convert a stage point to the retained field's local text and track origin.
+        // RU: Перевести точку сцены к началу текста и полос сохранённого поля.
+        private function scrollPoint(field:*, x:Number, y:Number):* {
+            var pane:* = this;
+            var at:* = pane.globalToLocal(new Point(x, y));
+            return [at.x - field.x, at.y - field.y];
+        }
+
+
+        // EN: Admit ordinary wheel on the viewport, Shift or the bottom track for horizontal motion.
+        // RU: Принять колесо над видом, Shift или нижнюю дорожку для движения по горизонтали.
+        public function wheelText(event:*):Boolean {
+            var field:* = this.scrollField();
+            if (event.ctrlKey || field == null || (event.target != field && event.target != this)) {
+                return false;
+            }
+            var at:* = this.scrollPoint(field, event.stageX, event.stageY);
+            var source:Boolean = this.sourceField != null;
+            if (at[0] < 0 || at[0] >= field.width + 10 || at[1] < 0 ||
+                at[1] >= field.height + (source ? 10 : 0) || (at[0] >= field.width && at[1] >= field.height)) {
+                return false;
+            }
+            var value:Number = Math.max(-24, Math.min(24, Math.round(event.delta)));
+            if (source && (event.shiftKey || at[1] >= field.height)) {
+                this.scrollText(field, false, field.scrollH - 24 * value);
+            } else {
+                this.scrollText(field, true, field.scrollV - value);
+            }
+            return true;
+        }
+
+
+        // EN: Capture the thumb at the stage point without a scene ticket or selection modifier.
+        // RU: Захватить бегунок в точке сцены без билета или модификатора выделения.
+        public function grabFrame(ticket:String, x:Number, y:Number, extend:Boolean):Boolean {
+            var field:* = this.scrollField();
+            if (field == null || this.bars == null) {
+                return false;
+            }
+            var at:* = this.scrollPoint(field, x, y);
+            var vertical:Boolean = at[0] >= field.width && at[0] < field.width + 10 && at[1] >= 0 && at[1] < field.height;
+            var horizontal:Boolean = this.sourceField != null && at[1] >= field.height && at[1] < field.height + 10 &&
+                at[0] >= 0 && at[0] < field.width;
+            if (!vertical && !horizontal) {
+                return false;
+            }
+            var bars:* = this.bars;
+            var bar:* = bars[vertical ? 0 : 1];
+            var position:Number = at[vertical ? 1 : 0];
+            var offset:Number = position - bar[2];
+            this.thumb = [field, vertical, offset < 0 || offset > bar[0] ? bar[0] / 2 : offset,
+                vertical ? field.scrollV : field.scrollH];
+            this.moveFrame(x, y);
+            return true;
+        }
+
+
+        // EN: Keep the grab offset even after the pointer has left the original pane.
+        // RU: Сохранять смещение захвата и после выхода указателя за границы окна.
+        public function moveFrame(x:Number, y:Number):void {
+            var thumb:* = this.thumb;
+            var bars:* = this.bars;
+            var vertical:Boolean = thumb[1];
+            var at:* = this.scrollPoint(thumb[0], x, y);
+            var bar:* = bars[vertical ? 0 : 1];
+            var fraction:Number = Math.max(0, Math.min(1, (at[vertical ? 1 : 0] - thumb[2]) / Math.max(1, bar[1])));
+            this.scrollText(thumb[0], vertical, Math.round(fraction * bar[3]) + (vertical ? 1 : 0));
+        }
+
+
+        // EN: Apply the final local position and return no document request.
+        // RU: Применить местную позицию отпускания без запроса к документу.
+        public function releaseFrame(ticket:String, x:Number, y:Number):String {
+            this.moveFrame(x, y);
+            this.thumb = null;
+            return "";
+        }
+
+
+        // EN: Restore the exact position at press after Escape or a cancelled capture.
+        // RU: Восстановить позицию при нажатии после Escape или отмены захвата.
+        public function clearFrame():void {
+            var thumb:* = this.thumb;
+            this.thumb = null;
+            if (thumb != null) {
+                this.scrollText(thumb[0], thumb[1], thumb[3]);
+            }
+        }
+
+
+        // EN: Change the native viewport without changing text, selection or history.
+        // RU: Изменить нативный вид, сохранив текст, выделение и историю правок.
+        private function scrollText(field:*, vertical:Boolean, position:Number):void {
+            var old:Number = vertical ? field.scrollV : field.scrollH;
+            var limit:Number = vertical ? field.maxScrollV : field.maxScrollH;
+            position = Math.max(vertical ? 1 : 0, Math.min(limit, position));
+            if (old == position) {
+                return;
+            }
+            if (vertical) {
+                field.scrollV = position;
+            } else {
+                field.scrollH = position;
+            }
+            this.paintScrollbars();
+            var port:* = StyxTerminal;
+            var pane:* = this;
+            var near:* = null;
+            var far:* = null;
+            if (!this.grouped && port != null && port.growInk != null) {
+                near = pane.localToGlobal(new Point(field.x, field.y));
+                far = pane.localToGlobal(new Point(field.x + field.width + 10, field.y + field.height + 10));
+                port.growInk(this, [Math.floor(near.x), Math.floor(near.y), Math.ceil(far.x), Math.ceil(far.y)], null);
+            }
         }
     }
 }

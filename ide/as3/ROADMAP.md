@@ -2,6 +2,14 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Source and terminal scrollbars in v0.2431
+
+The AS3 source editor and terminal reuse the AS2 scrollbar geometry and
+capture behavior. FlashVM owns scroll position, viewport damage and Escape
+rollback. The [SDL source replay](../tests/check_as3_desktop_camera.py)
+checks both axes and release outside the pane with Dis stopped. The same
+runner drives a Limbo program to check scrollback and following live output.
+
 ## Source outline in v0.2430
 
 The [source outline](README.md#navigate-an-open-draft) ports the AS2

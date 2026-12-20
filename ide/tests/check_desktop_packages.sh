@@ -70,4 +70,6 @@ if [[ "$arch" != riscv64 ]]; then
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario selection
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario drawing
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario outline
+    python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario text-scroll
+    python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario terminal-scroll
 fi
