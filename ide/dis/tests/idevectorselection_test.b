@@ -118,6 +118,42 @@ marquee()
 }
 
 
+# EN: Apply revision-local dock commands to a selected fill, preserving the original on duplication.
+# RU: Применить команды полки к выделенной заливке, сохранив оригинал при дублировании.
+transforms()
+{
+    doc := page("<rect id=\"box\" x=\"140\" y=\"100\" width=\"530\" height=\"320\" fill=\"#e18437\"/>");
+    baseline := v->svg(doc);
+    arrow(doc, 200, 150, 200, 150, 1);
+    require(v->transformselection(doc, 0, 26000, 16000, 0) == v->Ok &&
+        doc.shapes[0].nodes[0].x == 260 && doc.shapes[0].nodes[0].y == 160 &&
+        doc.shapes[0].objectid == "box", "absolute move anchors upper left");
+    require(v->transformselection(doc, 13, 12000, 5000, 1) == v->Ok &&
+        len doc.shapes == 2 && doc.shapes[0].nodes[0].x == 260 &&
+        doc.shapes[1].nodes[0].x == 380 && doc.shapes[1].nodes[0].y == 210 &&
+        doc.shapes[1].objectid == "", "relative duplicate preserves original and avoids repeated SVG IDs");
+    require(v->transformselection(doc, 26, 30000, 16000, 0) == v->Ok &&
+        doc.shapes[1].nodes[0].x == 610 && doc.shapes[1].nodes[0].y == 370,
+        "absolute dimensions anchor bottom right");
+    require(v->transformselection(doc, 27, 5000, 5000, 0) == v->Ok &&
+        doc.shapes[1].nodes[0].x == 610 && doc.shapes[1].nodes[0].y == 370 &&
+        doc.shapes[1].nodes[1].x == 760, "relative scale preserves top left");
+    require(v->transformselection(doc, 45, 9000, 0, 0) == v->Ok &&
+        doc.shapes[1].nodes[1].x == 610 && doc.shapes[1].nodes[1].y == 520,
+        "relative rotation uses the chosen anchor");
+    require(v->transformselection(doc, 36, 0, 0, 0) == v->Ok &&
+        doc.shapes[1].nodes[1].x == 680 && doc.shapes[1].nodes[1].y == 290,
+        "absolute angle restores a horizontal first edge");
+    history := doc.nundo;
+    require(v->transformselection(doc, 9, 1000000, 0, 0) == v->Limit && doc.nundo == history,
+        "out-of-bounds transform has no history effect");
+    while (history-- > 0) {
+        require(v->history(doc, 0), "undo entire transform");
+    }
+    require(v->svg(doc) == baseline, "Undo preserves the exact original vector document");
+}
+
+
 # EN: Test edit and clipboard semantics in the model used by the paired desktop.
 # RU: Проверить правку и буфер обмена в модели парного рабочего стола.
 init()
@@ -129,4 +165,6 @@ init()
     sys->print("PASS selection fill and stroke independently with exact Undo\n");
     marquee();
     sys->print("PASS selection marquee partitions, copies, moves and reopens SVG curves\n");
+    transforms();
+    sys->print("PASS anchored absolute and relative transforms, duplicate and exact Undo\n");
 }

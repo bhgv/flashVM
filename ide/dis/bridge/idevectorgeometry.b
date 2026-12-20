@@ -251,3 +251,220 @@ alignpaths(doc: ref Document, codec: Uibridge, mask: int, text: string): int
     }
     return vectorreplace(doc, shapes, doc.edit.selected);
 }
+
+
+# EN: Read the first nonzero chord as the frame for an absolute rotation.
+# RU: Взять первый ненулевой отрезок за отсчёт абсолютного угла.
+transformangle(shape: ref Shape, math: Math): real
+{
+    start := Point(0, 0);
+    for (i := 0; i < len shape.nodes; i++) {
+        n := shape.nodes[i];
+        if (n.verb == Move) {
+            start = Point(n.x, n.y);
+        } else if (n.verb != Close && (n.x != start.x || n.y != start.y)) {
+            return math->atan2(real (n.y-start.y), real (n.x-start.x));
+        }
+    }
+    return 0.0;
+}
+
+
+# EN: Build one affine operation about a chosen point of the selection hull.
+# The two values are hundredths of page units, percent or degrees.
+# RU: Собрать аффинную операцию относительно выбранной точки рамки.
+# Два значения заданы в сотых долях единицы, процента или градуса.
+transformmatrix(first: ref Shape, box: array of int, mode, a, b: int): (int, SvgMatrix)
+{
+    anchor := mode%9;
+    relative := (mode/9)%2;
+    operation := mode/18;
+    width := real (box[2]-box[0]);
+    height := real (box[3]-box[1]);
+    x := real box[0]+width*real (anchor%3)*0.5;
+    y := real box[1]+height*real (anchor/3)*0.5;
+    u := real a/100.0;
+    v := real b/100.0;
+    m := SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+    if (operation == 0) {
+        m.x = u;
+        m.y = v;
+        if (!relative) {
+            m.x -= x;
+            m.y -= y;
+        }
+    } else if (operation == 1) {
+        if (u <= 0.0 || v <= 0.0) {
+            return (0, m);
+        }
+        sx := u/100.0;
+        sy := v/100.0;
+        if (!relative) {
+            if (width > 0.0) {
+                sx = u/width;
+            }
+            if (height > 0.0) {
+                sy = v/height;
+            }
+        }
+        m = SvgMatrix(sx, 0.0, 0.0, sy, x*(1.0-sx), y*(1.0-sy));
+    } else {
+        math := load Math Math->PATH;
+        if (math == nil) {
+            return (0, m);
+        }
+        angle := u*0.017453292519943295;
+        if (!relative) {
+            angle -= transformangle(first, math);
+        }
+        c := math->cos(angle);
+        s := math->sin(angle);
+        m = SvgMatrix(c, s, -s, c, x-x*c+y*s, y-x*s-y*c);
+    }
+    return (1, m);
+}
+
+
+# EN: Check both endpoints and active Bézier handles before publishing the transform.
+# RU: Проверить вершины и активные ручки Безье до публикации преобразования.
+transformfits(shape: ref Shape, m: SvgMatrix): int
+{
+    for (i := 0; i < len shape.nodes; i++) {
+        n := shape.nodes[i];
+        controls := 1;
+        if (n.verb == Close) {
+            continue;
+        } else if (n.verb == Cubic) {
+            controls = 3;
+        } else if (n.verb == Quadratic) {
+            controls = 2;
+        }
+        for (c := 0; c < controls; c++) {
+            x := n.x;
+            y := n.y;
+            if (c == 1) {
+                (x, y) = (n.cx, n.cy);
+            } else if (c == 2) {
+                (x, y) = (n.c2x, n.c2y);
+            }
+            px := m.x + m.a*real x + m.c*real y;
+            py := m.y + m.b*real x + m.d*real y;
+            if (px < -4000.0 || px > 5000.0 || py < -2400.0 || py > 3000.0) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+
+# EN: Apply a revision-fenced affine to the current vector selection in one Undo unit.
+# Duplicate adds new contours above the originals with fresh anonymous SVG identities.
+# RU: Применить преобразование к векторному выделению одной операцией Undo.
+# Дубликаты добавляются над оригиналами без повторения исходных идентификаторов SVG.
+transformselection(doc: ref Document, mode, a, b, duplicate: int): int
+{
+    if (doc == nil || doc.project != "" || doc.tool != Select || len doc.points || doc.edit == nil ||
+        doc.edit.mode || doc.revision == Sys->Maxint || mode < 0 || mode >= 54 ||
+        a < -1000000 || a > 1000000 || b < -1000000 || b > 1000000) {
+        return Invalid;
+    }
+    part := selectionof(doc);
+    paths := doc.shapes;
+    chosen := array[len paths] of {* => 0};
+    single := doc.edit.selected;
+    if (part != nil) {
+        paths = part.pieces;
+        chosen = part.chosen;
+    } else if (single >= 0 && single < len paths) {
+        chosen[single] = 1;
+    } else {
+        return Conflict;
+    }
+    box := array[] of {5000, 3000, -4000, -2400};
+    first: ref Shape;
+    count := 0;
+    for (i := 0; i < len paths; i++) {
+        if (!chosen[i]) {
+            continue;
+        }
+        if (paths[i].raster != nil || paths[i].author != 0) {
+            return Conflict;
+        }
+        if (first == nil) {
+            first = paths[i];
+        }
+        (l, t, r, btm) := editbounds(paths[i]);
+        if (l < box[0]) {
+            box[0] = l;
+        }
+        if (t < box[1]) {
+            box[1] = t;
+        }
+        if (r > box[2]) {
+            box[2] = r;
+        }
+        if (btm > box[3]) {
+            box[3] = btm;
+        }
+        count++;
+    }
+    if (!count) {
+        return Conflict;
+    }
+    total := len paths;
+    if (duplicate) {
+        total = len doc.shapes + count;
+    }
+    if (total > MaxShapes) {
+        return Limit;
+    }
+    (valid, matrix) := transformmatrix(first, box, mode, a, b);
+    if (!valid) {
+        return Invalid;
+    }
+    if (!duplicate && matrix.a == 1.0 && matrix.d == 1.0 && matrix.b == 0.0 &&
+        matrix.c == 0.0 && matrix.x == 0.0 && matrix.y == 0.0) {
+        return Ok;
+    }
+    updated := array[total] of ref Shape;
+    marks := array[total] of {* => 0};
+    at := 0;
+    if (duplicate) {
+        updated[0:] = doc.shapes;
+        at = len doc.shapes;
+    }
+    for (i = 0; i < len paths; i++) {
+        if (chosen[i]) {
+            if (!transformfits(paths[i], matrix)) {
+                return Limit;
+            }
+            name := paths[i].objectid;
+            if (duplicate) {
+                name = "";
+            }
+            copy := scrubtransform(paths[i], matrix, name);
+            copy.area = nil;
+            updated[at] = copy;
+            marks[at++] = 1;
+        } else if (!duplicate) {
+            updated[at++] = paths[i];
+        }
+    }
+    nodes := 0;
+    selectednodes := 0;
+    for (i = 0; i < len updated; i++) {
+        nodes += len updated[i].nodes;
+        if (marks[i]) {
+            selectednodes += len updated[i].nodes;
+        }
+    }
+    if (nodes > MaxTotal || selectednodes > MaxNodes) {
+        return Limit;
+    }
+    status := vectorreplace(doc, updated, -1);
+    if (status == Ok) {
+        status = adoptselection(doc, updated, marks);
+    }
+    return status;
+}

@@ -18,6 +18,8 @@ package desktop {
         private var worker:*; // EN/RU: Owned worker lifetime / время жизни потока.
         private var pane:* = null; // EN/RU: Current layout pane / окно текущей раскладки.
         private var viewport:*; // EN/RU: Clipped view target / ограниченная область просмотра.
+        private var transform:* = new VectorTransform(); // EN/RU: Numeric transform dock / числовой инспектор.
+        private var russian:Boolean = false; // EN/RU: Confirmed interface language / подтверждённый язык.
         private var tools:*; // EN/RU: Document tool controls / инструменты документа.
         private var figures:*; // EN/RU: Figure controls in the right gutter / фигуры на правом поле.
         private var mode:Number = 0; // EN/RU: Bound vector editor role / роль привязанного окна.
@@ -131,6 +133,7 @@ package desktop {
                 oldPane.removeChild(tools);
                 oldPane.removeChild(figures);
                 oldPane.removeChild(this.properties);
+                oldPane.removeChild(this.transform);
             }
         }
 
@@ -163,8 +166,10 @@ package desktop {
             var scene:Boolean = this.drawnTimeline != "";
             VectorDrawing.viewport(this.geometry, this.paths, pane, viewport);
             var guides:* = this.guides;
+            guides.russian = this.russian;
             guides.place(viewport, this.paths, true);
             var pen:* = this.pen;
+            pane.vectorCaption(this.russian, guides.hand ? "Hand" : pen.active ? "Pen" : "");
             pen.bind(this.paths, this.drawnRevision, stroke, weight);
             pane.addChild(viewport);
             palette.guides = guides;
@@ -172,6 +177,14 @@ package desktop {
             palette.opacity = this.drawnOpacity;
             properties.bounds = this.bounds;
             properties.paletteOwner = palette;
+            properties.transformOwner = this.transform;
+            properties.russian = this.russian;
+            tools.russian = this.russian;
+            figures.russian = this.russian;
+            var transform:* = this.transform;
+            transform.russian = this.russian;
+            transform.place(pane, pane.paneHeight() >= 230 ? VectorTools.dockWidth(pane.paneWidth()) : 0,
+                this.drawnRevision, this.bounds);
             figures.bounds = this.bounds;
             figures.paletteOwner = palette;
             palette.setDocked(VectorTools.dockWidth(pane.paneWidth()) > 0);
@@ -181,7 +194,23 @@ package desktop {
             pane.addChild(tools);
             pane.addChild(figures);
             pane.addChild(properties);
+            pane.addChild(transform);
             palette.place(pane, this.floating, this.drawnRevision, this.drawnTimeline, this.library, this.mode);
+        }
+
+
+        // EN: Repaint graphics captions using the confirmed desktop language.
+        // RU: Перерисовать подписи графического окна на подтверждённом языке.
+        public function language(value:Boolean):void {
+            var palette:* = this.palette;
+            var pane:* = this.pane;
+            if (value != this.russian) {
+                this.russian = value;
+                palette.language(value);
+                if (pane != null && this.drawn != null) {
+                    this.show(pane);
+                }
+            }
         }
 
 
@@ -190,14 +219,15 @@ package desktop {
         public function drawing(pane:*):* {
             var wire:* = this.drawn;
             var tool:Number = wire == null ? 0 : VectorDrawing.word(this.geometry, 0) % 65536;
-            if (pane != this.pane || wire != this.requested || this.drawnRevision != this.revision || tool < 1 || tool > 7) {
+            var guides:* = this.guides;
+            if (pane != this.pane || wire != this.requested || this.drawnRevision != this.revision || tool < 1 || (tool > 7 && !guides.hand)) {
                 return null;
             }
             var color:Number = VectorDrawing.word(this.geometry, 8);
             var flags:Number = VectorDrawing.word(this.geometry, 24);
             var stroke:Number = (flags & 32) != 0 ? Math.floor(flags / 256) : color;
             var pen:* = this.pen;
-            if (tool == 1 && Math.floor(flags / 4) % 8 == 3 && !pen.active) {
+            if (tool == 1 && Math.floor(flags / 4) % 8 == 3 && !pen.active && !guides.hand) {
                 return null;
             }
             return [pane.slot, this.viewport, this.paths, this.revision,

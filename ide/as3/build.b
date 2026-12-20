@@ -174,7 +174,7 @@ init()
 shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte)):
     array of (string, array of byte)
 {
-    classes := array[] of {"RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3", "WorkspaceCrashReport.as3", "CrashSource.as3", "InspectorShelf.as3", "WatchValueFormat.as3", "VectorGuides.as3", "VectorGeometry.as3", "VectorBoolean.as3", "WatchPaths.as3", "SourceCondition.as3", "SourceSymbols.as3", "SourceNavigation.as3", "WheelPreview.as3", "ShapePicker.as3", "WatchFormula.as3", "WatchGraph.as3", "ProjectSearch.as3", "DesktopAtlas.as3", "DesktopSkin.as3", "ScenePalette.as3", "VectorPath.as3"};
+    classes := array[] of {"ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3", "WorkspaceCrashReport.as3", "CrashSource.as3", "InspectorShelf.as3", "WatchValueFormat.as3", "VectorGuides.as3", "VectorGeometry.as3", "VectorBoolean.as3", "WatchPaths.as3", "SourceCondition.as3", "SourceSymbols.as3", "SourceNavigation.as3", "WheelPreview.as3", "ShapePicker.as3", "WatchFormula.as3", "WatchGraph.as3", "ProjectSearch.as3", "DesktopAtlas.as3", "DesktopSkin.as3", "ScenePalette.as3", "VectorPath.as3", "VectorTransform.as3"};
     combined := array[len inputs + len classes + 1] of (string, array of byte);
     combined[:] = inputs;
     for (i := 0; i < len classes; i++) {
@@ -186,7 +186,20 @@ shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte
     }
     profiles := array[] of {"desktop", "source", "clip-source", "vector", "scene", "clip-timeline", "clip-artwork", "clip-preview", "terminal", "inspector",
         "debug-dis", "debug-remote", "debug-movie", "debug-stack", "debug-dis-watch", "debug-remote-watch", "debug-movie-watch", "debug-edit", "debug-source", "debug-archive"};
-    source := "package desktop { public final class ShelfProfiles { public static function description(profile:String):String {\n";
+    (status, base) := readasset(sys, files, "RightShelf.as3", Fircompiler->MaxWorkspaceSource);
+    if (status != Idefileops->Ok) {
+        raise "read AS3 right shelf";
+    }
+    # EN: Extend the shelf class with generated XML snapshots, keeping one project unit.
+    # RU: Включить сгенерированные XML-снимки в класс полки, сохранив один модуль.
+    source := string base;
+    end := len source;
+    for (braces := 0; end > 0 && braces < 2; end--) {
+        if (source[end - 1] == '}') {
+            braces++;
+        }
+    }
+    source = source[:end] + "public static function description(profile:String):String {\n";
     # EN: Give each descriptor its own FIR expression table, independent of the other menus.
     # RU: Выделить каждому описанию свою таблицу выражений FIR независимо от остальных меню.
     methods := "";
@@ -197,11 +210,11 @@ shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte
             raise "read right shelf descriptor " + path;
         }
         method := "menu" + string i;
-        source += "if (profile == \"" + profiles[i] + "\") { return ShelfProfiles." + method + "(); }\n";
+        source += "if (profile == \"" + profiles[i] + "\") { return RightShelf." + method + "(); }\n";
         methods += "public static function " + method + "():String { return " + shelfstring(string data) + "; }\n";
     }
     source += "return \"\"; }\n" + methods + "} }";
-    combined[len combined - 1] = ("/project/desktop/ShelfProfiles.as3", array of byte source);
+    combined[len combined - 1] = ("/project/desktop/RightShelf.as3", array of byte source);
     return combined;
 }
 

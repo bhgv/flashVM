@@ -152,7 +152,7 @@ package desktop {
             if (help != null) {
                 help.visible = !(this.desktop || profile == "desktop");
             }
-            var data:String = ShelfProfiles.description(this.desktop ? "desktop" : profile);
+            var data:String = RightShelf.description(this.desktop ? "desktop" : profile);
             if (this.xml == data) {
                 return;
             }

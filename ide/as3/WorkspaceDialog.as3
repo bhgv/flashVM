@@ -31,6 +31,7 @@ package desktop {
         public var fileProblem:*; // EN/RU: Limbo diagnostic field / поле диагностики Limbo.
         public var acceptButton:*; // EN/RU: Confirm path / подтвердить путь.
         public var cancelButton:*; // EN/RU: Cancel dialog / отменить диалог.
+        public var russian:Boolean = false; // EN/RU: Confirmed locale / подтверждённый язык.
         public var mode:Number = 0; // EN/RU: Path, search or vector field / путь, поиск или векторное поле.
 
 
@@ -136,8 +137,8 @@ package desktop {
                 mode == 8 ? "Export SWF" : mode == 9 ? "SVG bounds" :
                 mode == 10 ? "Union" : mode == 11 ? "Subtract" :
                 mode == 12 ? "Intersect" : "Open workspace file";
-            accept.setCaption(mode == 2 ? "Save" : mode == 3 ? "Find" :
-                mode == 4 ? "Next" : mode == 5 ? "Replace" : mode == 8 ? "Export" : mode >= 6 ? "Apply" : "Open");
+            var action:String = mode == 2 ? "Save" : mode == 3 ? "Find" :
+                mode == 4 ? "Next" : mode == 5 ? "Replace" : mode == 8 ? "Export" : mode >= 6 ? "Apply" : "Open";
             var align:* = ["left", "center", "right", "top", "middle", "bottom"];
             var axes:* = ["X", "Y", "W", "H", "dX", "dY"];
             var box:* = null;
@@ -167,10 +168,45 @@ package desktop {
                 this.choice >= 140 ? "Click more fills or enter numbers, e.g. 2,3." :
                 mode == 9 ? "X, Y, W, H in SVG units. Include curve controls." :
                 mode >= 10 ? "Click fills to toggle or type 2,3. Count from the back. Subtract from the backmost." : "";
+            if (mode >= 6) {
+                title.text = DesktopSkin.vectorText(String(title.text), this.russian);
+                if (this.russian) {
+                    note.text = this.vectorHint(mode);
+                }
+            }
+            accept.setCaption(DesktopSkin.vectorText(action, this.russian && mode >= 6));
+            var cancel:* = this.cancelButton;
+            cancel.setCaption(DesktopSkin.vectorText("Cancel", this.russian && mode >= 6));
+            swap.setCaption(DesktopSkin.vectorText("Move", this.russian && mode >= 6));
             if (mode >= 3) {
                 this.visible = true;
                 parentStage.focus = path;
             }
+        }
+
+
+        // EN: Explain the vector prompt without translating document input.
+        // RU: Пояснить запрос графического редактора без перевода значений документа.
+        private function vectorHint(mode:Number):String {
+            if (mode == 6) {
+                return "Заливка, обводка, ширина, непрозрачность в %, конец градиента. Без цвета: -.";
+            }
+            if (mode == 7) {
+                return "Начните с буквы или подчёркивания. Имя должно быть уникальным в сцене.";
+            }
+            if (mode == 8) {
+                return "Укажите имя нового файла .swf в рабочей папке.";
+            }
+            if (this.choice >= 150) {
+                return "Введите целое число в единицах SVG.";
+            }
+            if (this.choice >= 140) {
+                return "Выберите заливки щелчком или перечислите номера, например 2,3.";
+            }
+            if (mode == 9) {
+                return "X, Y, W, H в единицах SVG с учётом управляющих точек.";
+            }
+            return "Выберите заливки щелчком или перечислите номера с заднего плана. Вычитание из задней фигуры.";
         }
 
 

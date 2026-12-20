@@ -16,7 +16,7 @@ static Uint32 posted; /* EN/RU: Last SDL sample time / время последн
 static void brush_event(int sample)
 {
     SDL_Event event = {0};
-    const int x = 151 + 13 * sample;
+    const int x = 184 + 12 * sample;
     const int y = 206 + 7 * (sample % 5);
     posted = SDL_GetTicks();
     if (sample == 0 || sample == Samples)
@@ -122,19 +122,19 @@ static void pull_edge(void)
     event.type = SDL_MOUSEBUTTONDOWN;
     event.button.button = SDL_BUTTON_LEFT;
     event.button.state = SDL_PRESSED;
-    event.button.x = 240;
-    event.button.y = 98;
+    event.button.x = 262;
+    event.button.y = 115;
     post(&event);
     event.type = SDL_MOUSEMOTION;
     event.motion.state = SDL_BUTTON_LMASK;
-    event.motion.x = 240;
-    event.motion.y = 84;
+    event.motion.x = 262;
+    event.motion.y = 101;
     post(&event);
     event.type = SDL_MOUSEBUTTONUP;
     event.button.button = SDL_BUTTON_LEFT;
     event.button.state = SDL_RELEASED;
-    event.button.x = 240;
-    event.button.y = 84;
+    event.button.x = 262;
+    event.button.y = 101;
     post(&event);
 }
 
@@ -143,7 +143,7 @@ static void pull_edge(void)
  * RU: Узнать покрытие синей кисти, включая сглаживание тонкого штриха. */
 static int blue(SDL_Renderer *renderer, int sample)
 {
-    const int x = 151 + 13 * sample;
+    const int x = 184 + 12 * sample;
     const int y = 206 + 7 * (sample % 5);
     for (int dy = -1; dy <= 1; dy++)
     {
@@ -178,7 +178,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
     }
     if (phase < 0 && pixel(renderer, 240, 138) == 0xe18437 &&
-        pixel(renderer, 151, 206) == 0xffffff)
+        pixel(renderer, 184, 206) == 0xffffff)
     {
         FILE *marker = fopen("table-ready", "w");
         if (!marker || fclose(marker) || !SDL_AddTimer(10, gate, renderer))
@@ -216,21 +216,21 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         puts("PASS AS3 brush remained visible on release and Undo cleared it");
         fflush(stdout);
         phase++;
-        click(108, 42);
+        click(112, 54);
     }
-    else if (phase == Samples + 2 && pixel(renderer, 102, 39) == 0xaed4f2)
+    else if (phase == Samples + 2 && pixel(renderer, 102, 48) == 0xaed4f2)
     {
         phase++;
         pull_edge();
     }
-    else if (phase == Samples + 3 && pixel(renderer, 240, 90) == 0xe18437)
+    else if (phase == Samples + 3 && pixel(renderer, 262, 108) == 0xe18437)
     {
         puts("PASS AS3 Selection pulled a straight edge into a curve");
         fflush(stdout);
         phase++;
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
     }
-    else if (phase == Samples + 4 && pixel(renderer, 240, 90) == 0xffffff &&
+    else if (phase == Samples + 4 && pixel(renderer, 262, 108) == 0xffffff &&
         pixel(renderer, 240, 138) == 0xe18437)
     {
         puts("PASS Undo restored the straight edge");

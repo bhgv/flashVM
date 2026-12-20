@@ -12,10 +12,14 @@
   <g id="tool-4"><title>Polyline</title><path d="M 1 10 L 5 3 L 8 7 L 11 2"/></g>
   <g id="tool-20"><title>Zoom</title><path d="M 1 4 L 3 2 L 6 2 L 8 4 L 8 7 L 6 9 L 3 9 L 1 7 Z M 8 8 L 11 11"/></g>
   <g id="tool-23"><title>Fit page</title><path d="M 1 4 L 1 1 L 4 1 M 8 1 L 11 1 L 11 4 M 1 8 L 1 11 L 4 11 M 8 11 L 11 11 L 11 8 M 4 3 L 8 3 L 8 9 L 4 9 Z"/></g>
+  <g id="tool-1035"><title>Hand</title><path d="M 3 6 L 3 3 L 4 3 L 4 5 L 4 1 L 6 1 L 6 5 L 6 2 L 8 2 L 8 6 L 8 4 L 10 4 L 10 8 L 8 11 L 5 11 L 2 7 L 2 6 Z"/></g>
+  <g id="tool-1012"><title>Swap colors</title><path d="M 1 4 L 10 4 L 8 2 M 10 8 L 1 8 L 3 10"/></g>
+  <g id="tool-1013"><title>Default colors</title><path d="M 1 1 L 7 1 L 7 7 L 1 7 Z M 5 8 L 5 11 L 11 11 L 11 5 L 8 5"/></g>
   <g id="tool-5"><title>Undo</title><path d="M 5 2 L 1 5 L 5 8 M 2 5 L 8 5 L 10 7 L 10 10"/></g>
   <g id="tool-6"><title>Redo</title><path d="M 7 2 L 11 5 L 7 8 M 10 5 L 4 5 L 2 7 L 2 10"/></g>
   <g id="tool-7"><title>Decrease width</title><path d="M 2 6 L 10 6"/></g>
   <g id="tool-8"><title>Increase width</title><path d="M 2 6 L 10 6 M 6 2 L 6 10"/></g>
   <g id="tool-15"><title>Fill shapes</title><path d="M 1 7 L 5 2 L 10 6 L 6 11 Z M 2 7 L 8 7 M 10 8 L 11 10 L 10 11"/></g>
   <g id="tool-17"><title>Finish path</title><path d="M 1 6 L 5 10 L 11 2"/></g>
+  <g id="tool-1034"><title>Rulers</title><path d="M 1 4 L 11 4 L 11 8 L 1 8 Z M 3 4 L 3 6 M 5 4 L 5 7 M 7 4 L 7 6 M 9 4 L 9 6"/></g>
 </svg>

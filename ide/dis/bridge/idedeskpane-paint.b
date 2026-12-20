@@ -69,8 +69,18 @@ vectorcolor(index: int): int
 # RU: Задать цвет инструмента или применить RGB24 к выбранному контуру.
 vectorauthorpaint(vector: Idevector, doc: ref Idevector->Document, event: ref Uibridge->Message): int
 {
-    if (event.kind != Uibridge->Request || event.flags != doc.revision || len doc.points || event.second || event.text != "") {
+    if (event.kind != Uibridge->Request || event.flags != doc.revision || len doc.points || event.text != "") {
         return Idecore->Conflict;
+    }
+    if (event.code == TransformSelection || event.code == TransformDuplicate) {
+        if (event.first < 0 || event.second < 0 || event.first > 2000000 || event.second > 2000000) {
+            return Idecore->Invalid;
+        }
+        return vectorstatus(vector->transformselection(doc, event.id, event.first-1000000,
+            event.second-1000000, event.code == TransformDuplicate));
+    }
+    if (event.second) {
+        return Idecore->Invalid;
     }
     value := event.first;
     if (event.code == DrawBrushTip) {

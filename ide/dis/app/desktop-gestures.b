@@ -400,7 +400,8 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
     op := event.second;
     frames := op >= panes->SceneKeyMove && op <= panes->SceneSeek;
     paint := op >= panes->DrawFillColor && op <= panes->DrawBrushTip;
-    if (event.flags != desktop.view.ticket || len data != 16 + frames*16 + paint*8 ||
+    transform := op == panes->TransformSelection || op == panes->TransformDuplicate;
+    if (event.flags != desktop.view.ticket || len data != 16 + frames*16 + paint*8 + transform*24 ||
         desktop.drawing || desktop.modal || desktop.closing) {
         return;
     }
@@ -422,6 +423,17 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
         }
         source = first;
         target = last;
+    } else if (transform) {
+        (a, packed) := codec->parseword(data, 16);
+        (b, first) := codec->parseword(data, 24);
+        (c, second) := codec->parseword(data, 32);
+        if (!a || !b || !c || packed < 0 || packed >= 54 || first < 0 || second < 0 ||
+            first > 2000000 || second > 2000000) {
+            return;
+        }
+        row = packed;
+        source = first;
+        target = second;
     } else if (paint) {
         (valid, value) := codec->parseword(data, 16);
         if (!valid) {
@@ -457,7 +469,7 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
         desktop.view = next;
     }
     if (op == panes->ReadLayerName || op == panes->ReadAppearance ||
-        (op >= panes->ReadBounds && op <= panes->ReadIntersection) || (op >= 140 && !paint)) {
+        (op >= panes->ReadBounds && op <= panes->ReadIntersection) || (op >= 140 && !paint && !transform)) {
         beginvectorfield(desktop, slot, op);
     } else if (op == panes->ReadSceneDestination || op == panes->ExportSceneAS3 ||
         op == panes->PreviewScene || op == panes->PreviewSceneAS3) {

@@ -51,26 +51,26 @@ static Uint32 SDLCALL step(Uint32 delay, void *data)
     switch (phase)
     {
     case 1:
-        click(108, 42);
+        click(111, 54);
         break;
     case 2:
-        drag(240, 138, 281, 183);
+        drag(262, 150, 298, 190);
         break;
     case 3:
     case 6:
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
         break;
     case 4:
-        click(240, 98);
+        click(262, 114);
         break;
     case 5:
-        drag(240, 98, 240, 82);
+        drag(262, 114, 262, 100);
         break;
     case 7:
-        drag(150, 114, 238, 157);
+        drag(182, 129, 260, 167);
         break;
     case 8:
-        drag(207, 135, 270, 210);
+        drag(233, 147, 288, 213);
         break;
     case 9:
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
@@ -119,33 +119,33 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     switch (phase)
     {
     case 0:
-        ready = pixel(renderer, 240, 138) == fill && blue(renderer, 240, 98);
+        ready = pixel(renderer, 262, 150) == fill && blue(renderer, 262, 114);
         break;
     case 1:
-        ready = pixel(renderer, 102, 39) == 0xaed4f2;
+        ready = pixel(renderer, 102, 48) == 0xaed4f2;
         break;
     case 2:
-        ready = blue(renderer, 240, 98) && pixel(renderer, 207, 114) == white &&
-            pixel(renderer, 281, 184) == fill;
+        ready = blue(renderer, 262, 114) && pixel(renderer, 233, 129) == white &&
+            pixel(renderer, 298, 191) == fill;
         break;
     case 3:
-        ready = pixel(renderer, 207, 114) == fill && blue(renderer, 240, 98);
+        ready = pixel(renderer, 233, 129) == fill && blue(renderer, 262, 114);
         break;
     case 4:
-        ready = pixel(renderer, 240, 98) != 0x245ac4 && blue(renderer, 240, 98);
+        ready = pixel(renderer, 262, 114) != 0x245ac4 && blue(renderer, 262, 114);
         break;
     case 5:
-        ready = blue(renderer, 240, 82) && !blue(renderer, 240, 98) &&
-            pixel(renderer, 207, 114) == fill;
+        ready = blue(renderer, 262, 100) && !blue(renderer, 262, 114) &&
+            pixel(renderer, 233, 129) == fill;
         break;
     case 6:
-        ready = !blue(renderer, 240, 82) && blue(renderer, 240, 98);
+        ready = !blue(renderer, 262, 100) && blue(renderer, 262, 114);
         break;
     case 7:
-        ready = pixel(renderer, 237, 135) != fill || pixel(renderer, 238, 135) != fill;
+        ready = pixel(renderer, 259, 147) != fill || pixel(renderer, 260, 147) != fill;
         break;
     case 8:
-        ready = pixel(renderer, 207, 135) == white && pixel(renderer, 270, 210) == fill;
+        ready = pixel(renderer, 233, 147) == white && pixel(renderer, 288, 213) == fill;
         break;
     case 9:
         ready = saved();

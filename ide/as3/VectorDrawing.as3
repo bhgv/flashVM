@@ -150,23 +150,37 @@ package desktop {
         }
 
 
+        // EN: Reserve the same pane space for the toolbox, properties and canvas.
+        // RU: Согласовать ширину полки, строки свойств и холста.
+        public static function shelfEdge():Number {
+            return 57;
+        }
+
+
+        // EN: Width shared by the contextual property row and fit calculations.
+        // RU: Общая ширина строки свойств и расчёта вписывания.
+        public static function propertyWidth(width:Number):Number {
+            return width - VectorTools.dockWidth(width) - VectorDrawing.shelfEdge() - 34;
+        }
+
+
         // EN: Repaint a retained path set at its fitted dimensions and copied camera position.
         // RU: Перерисовать контуры под размер окна и скопированную позицию камеры.
         public static function viewport(wire:*, paths:*, pane:*, viewport:*):void {
             var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
             var camera:Boolean = (flags & 1) != 0;
             var width:Number = pane.paneWidth();
-            var workWidth:Number = width - VectorTools.dockWidth(width);
-            var wrap:Number = workWidth < 338 ? 19 : 0;
-            var wide:Number = Math.max(1, workWidth - 87);
-            var high:Number = Math.max(1, pane.paneHeight() - 70 - wrap);
+            var propertyWidth:Number = VectorDrawing.propertyWidth(width);
+            var wrap:Number = propertyWidth < 254 ? 19 : 0;
+            var wide:Number = Math.max(1, propertyWidth - 30);
+            var high:Number = Math.max(1, pane.paneHeight() - 90 - wrap);
             var scale:Number = Math.max(0.001, Math.min(wide / 1000, high / 600));
             var zoom:Number = camera ? VectorDrawing.word(wire, 48) / 100 : 1;
             var centerX:Number = camera ? VectorDrawing.word(wire, 56) : 500;
             var centerY:Number = camera ? VectorDrawing.word(wire, 64) : 300;
             var background:* = viewport.graphics;
-            viewport.x = 23;
-            viewport.y = 43 + wrap;
+            viewport.x = VectorDrawing.shelfEdge();
+            viewport.y = 63 + wrap;
             viewport.scrollRect = new Rectangle(0, 0, wide + 28, high + 23);
             background.clear();
             background.beginFill(0xffffff);

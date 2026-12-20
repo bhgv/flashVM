@@ -3,6 +3,8 @@
  * RU: Перенести полосы фона, полупрозрачные полки и рамки окон AS2.
  */
 package desktop {
+    import flash.text.TextField;
+    import flash.text.TextFormat;
 
 
     // EN: Paint on the owning display object. No copied state or channel requests.
@@ -89,8 +91,11 @@ package desktop {
         // RU: Центрировать штрихи команды AS2 по исходной сетке в двенадцать единиц.
         public static function icon(g:*, key:Number, x:Number, y:Number, w:Number, h:Number):void {
             var definition:String = DesktopSkin.glyph(key);
+            if (definition == "") {
+                return;
+            }
             var lines:* = definition.split("|");
-            var size:Number = Math.min(15, Math.min(w, h) - 4);
+            var size:Number = Math.min(17, Math.min(w, h) - 4);
             var left:Number = x + (w - size) / 2;
             var top:Number = y + (h - size) / 2;
             var points:* = null;
@@ -101,6 +106,125 @@ package desktop {
                 for (at = 2; at < points.length; at = at + 2) {
                     g.lineTo(left + points[at] * size / 12, top + points[at + 1] * size / 12);
                 }
+            }
+        }
+        // EN: Give the toolbox groups plain text headings instead of fake buttons.
+        // RU: Подписать группы полки обычным текстом без ложных кнопок.
+        public static function toolHeading(parent:*, y:Number, title:String, russian:Boolean):void {
+            var field:* = new TextField();
+            var format:* = new TextFormat();
+            format.size = 9;
+            field.defaultTextFormat = format;
+            field.text = DesktopSkin.vectorText(title, russian);
+            field.textColor = 0x38536b;
+            field.width = 47;
+            field.height = 15;
+            field.x = 3;
+            field.y = y - 2;
+            field.mouseEnabled = false;
+            field.selectable = false;
+            parent.addChild(field);
+        }
+
+
+        // EN: Map built-in graphics captions while preserving numbers and document titles.
+        // RU: Перевести служебные подписи, сохраняя числа и заголовки документов.
+        public static function vectorText(text:String, russian:Boolean):String {
+            if (!russian || text == "") {
+                return text;
+            }
+            var entries:* = [
+                "Tools|Инстр.", "View|Вид", "Colors|Цвета", "Options|Парам.",
+                "Transform|Преобраз.", "Fit page|Вписать", "Rulers|Линейки",
+                "Brush|Кисть", "Rectangle|Прямоугольник", "Ellipse|Эллипс", "Line|Ломаная",
+                "Pencil|Карандаш", "Pen|Перо", "Select|Выделение", "Nodes|Узлы", "Zoom|Масштаб", "Hand|Рука",
+                "Normal|Обычный", "Fills|Заливки", "Behind|Позади", "Selection|Выделение", "Inside|Внутри",
+                "Round|Круглая", "Square|Квадрат", "Fill shape|Заливка", "Finish path|Завершить",
+                "Next layer|След. слой", "Style|Стиль", "XYWH|Рамка",
+                "Appearance|Оформление", "Fill|Заливка", "Stroke|Обводка", "Swap colors|Обмен",
+                "Defaults|Сброс", "F|З", "S|О", "W|Ш", "H|В", "Shape|Форма", "Union|Слить", "Minus|Вычесть", "Subtract|Вычесть",
+                "Intersect|Пересеч.", "Scene|Сцена", "Apply|Применить", "Cancel|Отмена",
+                "Layers|Слои", "Timeline|Кадры", "Library|Библиотека", "Movie|Фильм", "No clips|Нет клипов",
+                "Preview|Просмотр", "Edit artwork|Править рисунок", "Create timeline|Создать таймлайн",
+                "Test SWF 8|Проверить SWF 8", "Export SWF 8|Экспорт SWF 8",
+                "Test SWF 9 / AS3|Проверить SWF 9 / AS3", "Export SWF 9 / AS3|Экспорт SWF 9 / AS3",
+                "Export from the root scene|Экспорт из корневой сцены", "Scene preview|Просмотр сцены",
+                "Layer|Слой", "Visible|Виден", "Lock|Замок", "Shown|Виден", "Hidden|Скрыт",
+                "Locked|Закрыт", "Unlocked|Открыт", "Add|Добавить", "Rename|Переим.",
+                "Front|Вперёд", "Back|Назад", "Delete|Удалить", "Objects|Объекты",
+                "Edit key artwork|Править рисунок ключа", "Left|Лево", "Center|Центр",
+                "Right|Право", "Top|Верх", "Middle|Середина", "Bottom|Низ",
+                "Snap guides|К линиям", "Snap nodes|К узлам", "Set zero|Начало", "Clear guides|Убрать",
+                "Play|Пуск", "Pause|Пауза", "Onion|Калька", "Key|Ключ", "Blank|Пустой",
+                "Remove|Снять", "+Layer|+Слой", "Up|Вверх", "Down|Вниз", "Copy|Копия",
+                "Export SWF|Экспорт SWF", "Test SWF|Тест SWF", "Test AS3|Тест AS3",
+                "Hide|Скрыть", "Show|Показать", "Unlock|Открыть", "SVG cover|Лист SVG",
+                "SVG appearance|Оформление SVG", "Rename layer|Переименовать слой", "SVG bounds|Границы SVG",
+                "Move|Переместить", "Export|Экспорт", "Align left|По левому краю",
+                "Align center|По центру", "Align right|По правому краю", "Align top|По верхнему краю",
+                "Align middle|По середине", "Align bottom|По нижнему краю",
+                "Fill:on|Заливка: вкл.", "Fill:off|Заливка: выкл.",
+                "Shape fill:on|Заливка: вкл.", "Shape fill:off|Заливка: выкл.", "Stroke:1|Обводка: 1"
+            ];
+            var marker:String = "";
+            if (text.indexOf("  v") == text.length - 3 && text.length > 3) {
+                marker = "  v";
+                text = text.substr(0, text.length - 3);
+            }
+            var pair:* = null;
+            var entry:* = null;
+            for (var i:Number = 0; i < entries.length; i = i + 1) {
+                entry = entries[i];
+                pair = entry.split("|");
+                if (pair[0] == text) {
+                    return pair[1] + marker;
+                }
+            }
+            if (text.indexOf("F ") == 0 || text.indexOf("S ") == 0 ||
+                text.indexOf("W ") == 0 || text.indexOf("H ") == 0) {
+                return DesktopSkin.vectorText(text.substr(0, 1), true) + text.substr(1);
+            }
+            if (text.indexOf("Size ") == 0) {
+                return "Разм. " + text.substr(5);
+            }
+            if (text.indexOf("Brush size:") == 0) {
+                return "Размер кисти: " + text.substr(11);
+            }
+            if (text.indexOf("Width:") == 0) {
+                return "Ширина: " + text.substr(6);
+            }
+            if (text.indexOf("Fill ") == 0 || text.indexOf("Stroke ") == 0) {
+                return text.indexOf("Fill ") == 0 ? "Заливка " + text.substr(5) : "Обводка " + text.substr(7);
+            }
+            return text + marker;
+        }
+
+
+        // EN: Choose the visible options for the current editing tool.
+        // RU: Выбрать видимые параметры текущего инструмента.
+        public static function toolOptions(tool:Number, pen:Boolean, hand:Boolean):* {
+            if (pen) {
+                return [17, 23];
+            }
+            if (hand || tool == 8) {
+                return [23, 1034];
+            }
+            if (tool == 1) {
+                return [7, 8];
+            }
+            if (tool >= 2 && tool <= 4) {
+                return [15, tool == 4 ? 17 : 1013];
+            }
+            return [1013, 1012];
+        }
+
+
+        // EN: Render a filled or outlined RGB chip beside its caption.
+        // RU: Нарисовать образец заливки или линии рядом с обозначением.
+        public static function colorChip(ink:*, x:Number, y:Number, rgb:Number, stroke:Boolean):void {
+            DesktopSkin.box(ink, x, y, 9, 9, rgb, 1);
+            if (stroke) {
+                DesktopSkin.box(ink, x + 2, y + 2, 5, 5, 0xe7edf5, 1);
             }
         }
     }

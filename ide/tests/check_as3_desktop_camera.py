@@ -81,7 +81,8 @@ def replay(out, work, mode, scenario):
     if scenario == "selection":
         expected = [f"AS3 selection phase {index}" for index in range(10)] + [expected[-1]]
     if scenario == "drawing":
-        expected = ["PASS independent fill and stroke controls", "PASS wide drawing dock and compact color controls", expected[-1]]
+        expected = ["PASS independent fill and stroke controls", "PASS wide drawing dock and compact color controls",
+                    "PASS relative transform duplicate and toolbar Undo", expected[-1]]
     if scenario == "ink":
         expected = ["PASS AS3 saved the brush as a filled SVG path",
                     "PASS AS3 brush remained visible on release and Undo cleared it",
@@ -95,7 +96,7 @@ def replay(out, work, mode, scenario):
             (scenario == "camera" and lines.count("FVM_PAIRED_CAMERA settle 0 -80") < 2)):
         raise RuntimeError(f"{mode} {scenario} replay failed\n{report}")
     if scenario == "drawing":
-        print(f"PASS {mode} AS3 compact palette and wide drawing dock", flush=True)
+        print(f"PASS {mode} AS3 compact colors, numeric transform duplicate and visual Undo", flush=True)
         return
     if scenario == "scene":
         if (work / "Scene.svg").read_text(encoding="utf-8") != OBJECTS:

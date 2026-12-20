@@ -161,15 +161,71 @@ package desktop {
             for (var i:Number = 1; i < count; i = i + 1) {
                 at = at + 32 + stride * VectorDrawing.word(wire, at + 24);
             }
-            if (count < 2 || VectorDrawing.word(wire, at) != 0x1687df || VectorDrawing.word(wire, at + 8) != 1 ||
-                VectorDrawing.word(wire, at + 24) < 30) {
+            if (count < 2 || VectorDrawing.word(wire, at) != 0x1687df) {
                 return "";
             }
+            if (VectorDrawing.word(wire, at + 8) == 2) {
+                return VectorGeometry.selectionFrame(wire, at + 32, VectorDrawing.word(wire, at + 24), stride);
+            }
+            if (VectorDrawing.word(wire, at + 8) != 1 || VectorDrawing.word(wire, at + 24) < 30) {
+                return "";
+            }
+            var origin:Number = at + 32;
+            var commands:Number = VectorDrawing.word(wire, at + 24) - 30;
             at = at + 32 + stride * (VectorDrawing.word(wire, at + 24) - 30);
             var x:Number = VectorDrawing.coordinate(wire, at + 8);
             var y:Number = VectorDrawing.coordinate(wire, at + 16);
             return x + "," + y + "," + (VectorDrawing.coordinate(wire, at + 2 * stride + 8) - x) + "," +
-                (VectorDrawing.coordinate(wire, at + 2 * stride + 16) - y);
+                (VectorDrawing.coordinate(wire, at + 2 * stride + 16) - y) + "," +
+                VectorGeometry.selectionAngle(wire, origin, commands, stride);
+        }
+
+
+        // EN: Read partial-selection bounds from its actual contour overlay.
+        // RU: Получить рамку частичного выделения из показанного контура.
+        private static function selectionFrame(wire:*, at:Number, count:Number, stride:Number):String {
+            var nodes:* = VectorGeometry.read(wire, at, count, stride);
+            var node:* = null;
+            var left:Number = 5000;
+            var top:Number = 3000;
+            var right:Number = -4000;
+            var bottom:Number = -2400;
+            var j:Number = 0;
+            for (var i:Number = 0; i < nodes.length; i = i + 1) {
+                node = nodes[i];
+                for (j = 1; j < node.length; j = j + 2) {
+                    left = Math.min(left, node[j]);
+                    top = Math.min(top, node[j + 1]);
+                    right = Math.max(right, node[j]);
+                    bottom = Math.max(bottom, node[j + 1]);
+                }
+            }
+            return left > right ? "" : left + "," + top + "," + (right-left) + "," + (bottom-top) + "," +
+                VectorGeometry.selectionAngle(wire, at, count, stride);
+        }
+
+
+        // EN: Use the first nonzero chord as the same absolute angle reference as Dis.
+        // RU: Взять первый ненулевой отрезок как отсчёт абсолютного угла, как в Dis.
+        private static function selectionAngle(wire:*, at:Number, count:Number, stride:Number):Number {
+            var x:Number = 0;
+            var y:Number = 0;
+            var dx:Number = 0;
+            var dy:Number = 0;
+            var verb:Number = 0;
+            for (var i:Number = 0; i < count; i = i + 1) {
+                verb = VectorDrawing.word(wire, at);
+                dx = VectorDrawing.coordinate(wire, at + 8);
+                dy = VectorDrawing.coordinate(wire, at + 16);
+                if (verb == 0) {
+                    x = dx;
+                    y = dy;
+                } else if (verb != 3 && (dx != x || dy != y)) {
+                    return Math.round(5729.577951308232 * Math.atan2(dy - y, dx - x)) / 100;
+                }
+                at = at + stride;
+            }
+            return 0;
         }
 
 

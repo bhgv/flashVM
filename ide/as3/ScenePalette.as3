@@ -1,7 +1,6 @@
 /* Copyright (c) 2026 bhgv
  * EN: Screen-space Scene companion for one SVG owner.
- * RU: Экранная палитра Scene одного окна SVG.
- */
+ * RU: Экранная палитра Scene одного окна SVG. */
 package desktop {
     import flash.display.Sprite;
     import flash.geom.Point;
@@ -34,9 +33,9 @@ package desktop {
         private var flight:String = ""; // EN/RU: Accepted job / принятая работа.
         private var painted:String = ""; // EN/RU: Applied snapshot / готовый снимок.
         private var rows:*; // EN/RU: Layers and clips / слои и клипы.
+        private var russian:Boolean = false; // EN/RU: Confirmed interface language / подтверждённый язык.
         private var docked:Boolean = false; // EN/RU: Wide editor has a Scene control / у широкого окна есть кнопка Scene.
         private var dockOpen:Boolean = false; // EN/RU: Scene opened from the dock / панель открыта с полки.
-
 
         // EN: Keep the worker across layout changes, including docking.
         // RU: Сохранять поток при смене раскладки и сворачивании.
@@ -48,7 +47,6 @@ package desktop {
             this.worker = ScenePalette.project(this.inbox, this.outbox);
             this.visible = false;
         }
-
 
         // EN: Normalize selected layer, lock bits and library rows without borrowing the display heap.
         // RU: Собрать выделение, блокировки и каталог без доступа к объектам отображения.
@@ -126,6 +124,16 @@ package desktop {
             }
         }
 
+
+        // EN/RU: Refresh localized controls / обновить перевод команд.
+        public function language(value:Boolean):void {
+            var timeline:* = this.timeline;
+            this.russian = value;
+            timeline.language(value);
+            if (this.rows != null) {
+                this.paint();
+            }
+        }
 
         // EN: Keep the floating scene available through the wide editor's dock.
         // RU: Оставить доступ к плавающей панели сцены через полку широкого окна.
@@ -239,7 +247,7 @@ package desktop {
             g.lineTo(x + 1, y + 15);
             g.lineTo(x + 1, y + 1);
             g.endFill();
-            this.label(name, x + 3, y + 2, w - 4, active ? 0x28252a : 0xffffff);
+            this.label(DesktopSkin.vectorText(name, this.russian), x + 3, y + 2, w - 4, active ? 0x28252a : 0xffffff);
             if (code != 0) {
                 hits.push([x, y, w, code]);
             }
@@ -264,7 +272,7 @@ package desktop {
             }
             this.graphics.clear();
             DesktopSkin.pane(this.graphics, 408, high + 4, true);
-            this.label("Scene · " + this.title, 11, 5, 385, 0xffffff);
+            this.label((this.russian ? "Сцена · " : "Scene · ") + this.title, 11, 5, 385, 0xffffff);
             for (i = 0; i < 4; i = i + 1) {
                 this.button(names[i], 5 + i * 99, 27, 96, -1 - i, i == this.tab);
             }
@@ -277,7 +285,7 @@ package desktop {
                 this.addChild(timeline);
             } else if (this.tab == 2) {
                 if (clips.length == 1) {
-                    this.label("No clips", 10, 55, 390, 0x213948);
+                    this.label(DesktopSkin.vectorText("No clips", this.russian), 10, 55, 390, 0x213948);
                 }
                 for (i = 0; i < clips.length - 1; i = i + 1) {
                     fields = clips[i].split("|");
@@ -295,7 +303,7 @@ package desktop {
                 this.button("Test SWF 9 / AS3", 6, 76, 192, 85, false);
                 this.button("Export SWF 9 / AS3", 201, 76, 196, 86, false);
             } else {
-                this.label("Export from the root scene", 10, 55, 390, 0x213948);
+                this.label(DesktopSkin.vectorText("Export from the root scene", this.russian), 10, 55, 390, 0x213948);
             }
         }
 
@@ -310,12 +318,12 @@ package desktop {
             var y:Number = 68;
             var i:Number = 0;
             if (rows.length == 1) {
-                this.label("Scene preview", 10, 54, 390, 0x213948);
+                this.label(DesktopSkin.vectorText("Scene preview", this.russian), 10, 54, 390, 0x213948);
                 return;
             }
-            this.label("Layer", 11, 51, 238, 0x213948);
-            this.label("Visible", 255, 51, 70, 0x213948);
-            this.label("Lock", 330, 51, 70, 0x213948);
+            this.label(DesktopSkin.vectorText("Layer", this.russian), 11, 51, 238, 0x213948);
+            this.label(DesktopSkin.vectorText("Visible", this.russian), 255, 51, 70, 0x213948);
+            this.label(DesktopSkin.vectorText("Lock", this.russian), 330, 51, 70, 0x213948);
             for (i = 0; i < rows.length - 1; i = i + 1) {
                 row = rows[i];
                 if (row.charAt(0) == "*") {
@@ -376,7 +384,7 @@ package desktop {
             for (i = 0; i < 2; i = i + 1) {
                 amount = Number("0x" + opacity.substr(i * 2, 2));
                 if (opacity.length == 4 && amount <= 100) {
-                    this.label((i == 0 ? "Fill " : "Stroke ") + amount + "%", 8 + 198 * i, 137, 95, 0x213948);
+                    this.label(DesktopSkin.vectorText((i == 0 ? "Fill " : "Stroke ") + amount + "%", this.russian), 8 + 198 * i, 137, 95, 0x213948);
                     this.button("-", 105 + i * 198, 134, 45, 33 + i * 2, false);
                     this.button("+", 152 + i * 198, 134, 45, 34 + i * 2, false);
                 }

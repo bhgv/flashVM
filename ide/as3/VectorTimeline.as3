@@ -32,6 +32,8 @@ package desktop {
         private var pageButtons:*; // EN/RU: Previous and next page captions / подписи смены страницы.
         private var pageKeys:String = ""; // EN/RU: A presence mark per frame / признак ключа для каждого кадра.
         private var drag:* = null; // EN/RU: One retained pointer gesture / один удерживаемый жест.
+        private var russian:Boolean = false; // EN/RU: Confirmed UI language / подтверждённый язык.
+        private var captions:* = []; // EN/RU: Fixed labels and their source strings / подписи и их исходные строки.
         private var readout:*; // EN/RU: Frame number and optional label / номер и метка кадра.
 
 
@@ -110,7 +112,9 @@ package desktop {
             field.width = width;
             field.height = 20;
             field.textColor = left == 250 && width == 125 ? 0x213948 : 0xe9eff5;
-            field.text = value;
+            field.text = DesktopSkin.vectorText(value, this.russian);
+            var captions:* = this.captions;
+            captions.push([field, value]);
             var format:* = new TextFormat();
             format.size = 10;
             field.setTextFormat(format);
@@ -139,6 +143,23 @@ package desktop {
         }
 
 
+        // EN: Translate fixed controls. The next scene paint supplies current frame captions.
+        // RU: Перевести кнопки. Подписи текущего кадра обновятся при показе сцены.
+        public function language(value:Boolean):void {
+            var captions:* = this.captions;
+            var item:* = null;
+            var field:* = null;
+            this.russian = value;
+            for (var i:Number = 0; i < captions.length; i = i + 1) {
+                item = captions[i];
+                field = item[0];
+                if (item[1] != "") {
+                    field.text = DesktopSkin.vectorText(item[1], value);
+                }
+            }
+        }
+
+
         // EN: Install the matching frame, length and label beside their validated geometry.
         // RU: Установить согласованный кадр, длину и метку рядом с проверенной геометрией.
         public function show(slot:Number, revision:Number, wire:String, rootScene:Boolean):void {
@@ -147,7 +168,7 @@ package desktop {
             this.paintedRevision = revision;
             var playback:* = this.playback;
             this.playing = wire.charAt(0) == "T";
-            playback.text = this.playing ? "Pause" : "Play";
+            playback.text = DesktopSkin.vectorText(this.playing ? "Pause" : "Play", this.russian);
             this.frame = VectorDrawing.word(wire, 1);
             this.extent = VectorDrawing.word(wire, 9);
             var display:String = wire.substr(25);
@@ -161,14 +182,14 @@ package desktop {
             this.hasLayer = layer != "";
             toggle.visible = this.hasLayer;
             picker.visible = this.hasLayer;
-            toggle.text = layer.charAt(0) == "v" ? "Hide" : "Show";
+            toggle.text = DesktopSkin.vectorText(layer.charAt(0) == "v" ? "Hide" : "Show", this.russian);
             this.keyState = layer.charAt(1);
             this.layerFlags = Number(layer.charAt(2));
             this.pageKeys = layer.substr(3, 12);
             this.pageStart = Math.floor((this.frame - 1) / 12) * 12 + 1;
             var lock:* = this.lockButton;
-            lock.text = this.keyState == "l" ? "Unlock" : "Lock";
-            field.text = wire.charAt(0) == "z" ? "SVG cover" :
+            lock.text = DesktopSkin.vectorText(this.keyState == "l" ? "Unlock" : "Lock", this.russian);
+            field.text = wire.charAt(0) == "z" ? DesktopSkin.vectorText("SVG cover", this.russian) :
                 String(this.frame) + " / " + String(this.extent) + "   " + label + "   " + layer.substr(15);
             this.graphics.clear();
             this.button(0, 0, 25, this.frame > 1);

@@ -400,8 +400,8 @@ package desktop {
                 }
                 return message == "" ? null : [message, false];
             }
-            if (pane is VectorTools) {
-                message = pane.request(ticket, x, y, event.ctrlKey, event.shiftKey, this.ink);
+            if (pane is VectorTools || pane is VectorTransform) {
+                message = pane.request(ticket, x, y, event.shiftKey, this.ink);
             } else if (pane is VectorTimeline || pane is ScenePalette) {
                 message = pane.request(ticket, x, y, event.ctrlKey, event.shiftKey);
             } else if (pane is DesktopPane || pane is WorkspaceGroup) {

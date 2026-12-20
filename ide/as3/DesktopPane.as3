@@ -16,6 +16,7 @@ package desktop {
         public var maximized:Boolean; // EN/RU: Committed table-maximized state / подтверждённый разворот окна.
         public var manual:Boolean = false; // EN/RU: User-sized window / размер задан вручную.
         private var wide:Number; // EN/RU: Window width in pixels / ширина окна в пикселях.
+        private var originalTitle:String; // EN/RU: Untranslated caption from Dis / исходный заголовок Dis.
         private var titleField:*; // EN/RU: Window title / заголовок окна.
         private var active:Boolean; // EN/RU: Current focus style / текущий стиль фокуса.
         private var sourceField:* = null; // EN/RU: Retained editor field / сохранённое поле редактора.
@@ -60,6 +61,7 @@ package desktop {
             label.selectable = false;
             this.addChild(label);
             this.titleField = label;
+            this.originalTitle = caption.split("\n")[0];
             this.highlight(active);
         }
 
@@ -123,6 +125,23 @@ package desktop {
             var field:* = this.titleField;
             var caption:* = field.text;
             return caption.split("\n")[0].split(" | ")[0];
+        }
+
+
+        // EN: Apply a translated graphics title while preserving the original file name.
+        // RU: Перевести служебные поля заголовка, сохранив имя файла.
+        public function vectorCaption(russian:Boolean, tool:String):void {
+            var field:* = this.titleField;
+            var caption:* = this.originalTitle;
+            var parts:* = caption.split(" | ");
+            var text:String = parts[0];
+            for (var i:Number = 1; i < parts.length; i = i + 1) {
+                text = text + " | " + DesktopSkin.vectorText(i == 1 && tool != "" ? tool : parts[i], russian);
+            }
+            if (field.text != text) {
+                field.text = text;
+                field.textColor = 0xffffff;
+            }
         }
 
 

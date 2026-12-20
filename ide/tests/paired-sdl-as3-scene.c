@@ -49,30 +49,30 @@ static Uint32 SDLCALL step(Uint32 delay, void *data)
     case 2: click(721, 43); break;
     case 3: click(821, 43); break;
     case 4: click(521, 43); break;
-    case 5: click(390, 250); break;
-    case 6: click(280, 250); break;
+    case 5: click(407, 250); break;
+    case 6: click(297, 250); break;
     case 7: drag(535, 22, 535, 202); break;
-    case 8: click(108, 108); break;
-    case 9: click(449, 85); break;
+    case 8: click(112, 101); break;
+    case 9: click(113, 76); break;
     case 10:
-        click(201, 206);
-        click(328, 205);
-        click(108, 235);
+        click(227, 210);
+        click(339, 210);
+        click(167, 59);
         break;
-    case 11: click(108, 154); break;
+    case 11: click(162, 40); break;
     case 12: click(505, 289); break;
     case 13: click(750, 267); break;
     case 14: click(750, 267); break;
-    case 15: click(108, 154); break;
-    case 16: click(108, 154); break;
-    case 17: click(108, 154); break;
-    case 18: click(108, 42); break;
-    case 19: click(255, 144); break;
+    case 15: click(162, 40); break;
+    case 16: click(162, 40); break;
+    case 17: click(162, 40); break;
+    case 18: click(112, 54); break;
+    case 19: click(275, 152); break;
     case 20: click(825, 289); break;
     case 21: click(501, 265); break;
-    case 22: click(345, 214); break;
+    case 22: click(359, 212); break;
     case 23: click(530, 259); break;
-    case 24: click(108, 154); break;
+    case 24: click(162, 40); break;
     }
     return 0;
 }
@@ -88,7 +88,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     const unsigned center = pixel(renderer, 240, 138);
     const unsigned layer = pixel(renderer, 482, 262);
     const unsigned second = pixel(renderer, 482, 282);
-    const unsigned path = pixel(renderer, 250, 205);
+    const unsigned path = pixel(renderer, 269, 209);
     int ready = 0;
     if (!present)
     {
@@ -102,18 +102,18 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     switch (phase)
     {
     case 0:
-        ready = center == orange && pixel(renderer, 555, 51) == amber && pixel(renderer, 280, 250) == 0x86a0a8 &&
-            pixel(renderer, 102, 72) == selected && pixel(renderer, 127, 90) == 0xdbe3e4;
+        ready = center == orange && pixel(renderer, 555, 51) == amber && pixel(renderer, 297, 250) == 0x86a0a8 &&
+            pixel(renderer, 102, 119) == selected && pixel(renderer, 161, 90) == 0xdbe3e4;
         break;
     case 1: ready = pixel(renderer, 650, 51) == amber; break;
     case 2: ready = pixel(renderer, 750, 51) == amber; break;
     case 3: ready = pixel(renderer, 850, 51) == amber; break;
     case 4: ready = pixel(renderer, 555, 51) == amber; break;
-    case 5: ready = center == 0xffffff && pixel(renderer, 390, 250) == 0x86a0a8; break;
-    case 6: ready = center == orange && pixel(renderer, 280, 250) == 0x86a0a8; break;
+    case 5: ready = center == 0xffffff && pixel(renderer, 407, 250) == 0x86a0a8; break;
+    case 6: ready = center == orange && pixel(renderer, 297, 250) == 0x86a0a8; break;
     case 7: ready = layer == 0x2557bd && pixel(renderer, 555, 231) == amber; break;
-    case 8: ready = pixel(renderer, 102, 110) == selected; break;
-    case 9: ready = pixel(renderer, 448, 80) == selected; break;
+    case 8: ready = pixel(renderer, 102, 95) == selected; break;
+    case 9: ready = pixel(renderer, 102, 73) == selected; break;
     case 10: ready = path == 0x245ac4; break;
     case 11: ready = path == 0xffffff; break;
     case 12: ready = second == 0x2557bd && center == orange; break;
@@ -122,13 +122,14 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     case 15: ready = layer == 0x2557bd && center != orange; break;
     case 16: ready = layer == 0x2557bd && center == orange; break;
     case 17: ready = layer == 0x2557bd && pixel(renderer, 555, 295) == 0x242b2f && center == orange; break;
-    case 18: ready = pixel(renderer, 102, 39) == selected; break;
-    case 19: ready = pixel(renderer, 171, 98) != 0xffffff && center == orange; break;
+    case 18: ready = pixel(renderer, 102, 48) == selected; break;
+    case 19: ready = (pixel(renderer, 269, 114) & 255) > 160 &&
+        (pixel(renderer, 269, 114) >> 16) < 190 && center == orange; break;
     case 20: ready = pixel(renderer, 555, 252) == 0x242b2f; break;
     case 21: ready = pixel(renderer, 880, 150) == 0x293d53; break;
-    case 22: ready = pixel(renderer, 330, 210) != 0xffffff; break;
-    case 23: ready = pixel(renderer, 187, 211) == 0x229955 && pixel(renderer, 345, 211) == 0xffffff; break;
-    case 24: ready = pixel(renderer, 345, 211) == 0x229955 && pixel(renderer, 187, 211) == 0xffffff; break;
+    case 22: ready = pixel(renderer, 350, 207) != 0xffffff; break;
+    case 23: ready = pixel(renderer, 217, 211) == 0x229955 && pixel(renderer, 359, 211) == 0xffffff; break;
+    case 24: ready = pixel(renderer, 359, 211) == 0x229955 && pixel(renderer, 217, 211) == 0xffffff; break;
     case 25: ready = pixel(renderer, 870, 52) == 0x293d53; break;
     }
     present(renderer);

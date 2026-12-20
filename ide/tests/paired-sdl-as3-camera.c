@@ -87,7 +87,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static unsigned card, rail; /* Fixed shelf samples / Точки неподвижных полок. */
     const unsigned orange = 0xe18437;
     const unsigned center = pixel(renderer, 240, 138);
-    const unsigned above = pixel(renderer, 240, 74);
+    const unsigned above = pixel(renderer, 240, 80);
     const unsigned card_now = pixel(renderer, 32, 44);
     const unsigned rail_now = pixel(renderer, 967, 30);
     int ready = 0;

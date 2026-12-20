@@ -1,7 +1,6 @@
 /* Copyright (c) 2026 bhgv
  * EN: Draw the desktop shell and own the currently open rail menu.
- * RU: Рисовать оболочку IDE и управлять открытым меню панели.
- */
+ * RU: Рисовать оболочку IDE и управлять открытым меню панели. */
 package {
     import flash.display.Sprite;
     import flash.events.KeyboardEvent;
@@ -13,6 +12,7 @@ package {
     import desktop.DesktopCommands;
     import desktop.PaneGesture;
     import desktop.WorkspaceDialog;
+    import desktop.VectorTransform;
     import desktop.WorkspaceSources;
     import desktop.WorkspaceLayout;
     import desktop.InspectorShelf;
@@ -221,7 +221,7 @@ package {
             var action:String = "";
             var movie:* = this.movie;
             var gesture:* = this.gesture;
-            if (movie.keyMovie(event) || gesture.cancelPreview(event)) {
+            if (VectorTransform.field(event.target) || movie.keyMovie(event) || gesture.cancelPreview(event)) {
                 return;
             }
             if (confirm.visible) {
@@ -353,7 +353,7 @@ package {
                     Number("0x" + wire.substr(85, 8)));
                 this.stagedLayout = staging;
             } else if (code == "0001002f") {
-                menu.recent(wire, this.terminal, [this.filesButton, this.buildButton, this.helpButton]);
+                menu.recent(wire, this.terminal, [this.filesButton, this.buildButton, this.helpButton], sources.vectors, dialog);
                 if (tools.settleLanguage(view)) {
                     this.releaseCommands(false);
                 }

@@ -212,6 +212,7 @@ Idevector: module
     Bounds, Unite, Difference, Intersection: con iota;
     geometryfield: fn(doc: ref Document, operation: int): string;
     applygeometry: fn(doc: ref Document, operation: int, text: string): int;
+    transformselection: fn(doc: ref Document, mode, a, b, duplicate: int): int; # Packed dock mode and hundredths / режим полки и сотые доли.
     appearance: fn(doc: ref Document): string; # Six canonical fields for the selected path.
     applyappearance: fn(doc: ref Document, text: string): int; # One atomic appearance edit.
     selectedpaint: fn(doc: ref Document): ref Shape; # One ordinary shape or prepared piece.

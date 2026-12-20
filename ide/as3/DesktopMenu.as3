@@ -84,11 +84,13 @@ package desktop {
 
         // EN: Install labels without accepting a path from the display heap.
         // RU: Принять подписи без передачи пути из кучи отображения.
-        public function recent(frame:*, port:*, rail:*):void {
+        public function recent(frame:*, port:*, rail:*, vectors:*, dialog:*):void {
             var welcome:* = this.welcome;
             var tutorial:* = this.tutorial;
             var russian:Boolean = frame.substr(45, 8) == "00000001";
             this.language(russian, rail);
+            vectors.language(russian);
+            dialog.russian = russian;
             welcome.labels(frame.substr(53));
             tutorial.language(russian ? 1 : 0, port);
             this.startWelcome = this.startWelcome || frame.substr(37, 8) == "00000001";
