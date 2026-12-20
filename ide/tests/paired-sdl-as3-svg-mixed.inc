@@ -21,7 +21,7 @@ static void advance_mixed(SDL_Renderer *renderer)
     switch (step)
     {
     case 0:
-        if (!vector || bitmap || pixel(renderer, 442, 120) != 0x324b61)
+        if (!vector || bitmap || pixel(renderer, 349, 120) != 0x324b61)
         {
             return;
         }
@@ -72,7 +72,7 @@ static void advance_mixed(SDL_Renderer *renderer)
         }
         else
         {
-            click(410, 120);
+            click(376, 120);
         }
         break;
     case 1:
@@ -85,7 +85,7 @@ static void advance_mixed(SDL_Renderer *renderer)
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
         break;
     case 2:
-        if (bitmap || !vector || pixel(renderer, 442, 120) != 0x324b61)
+        if (bitmap || !vector || pixel(renderer, 349, 120) != 0x324b61)
         {
             return;
         }

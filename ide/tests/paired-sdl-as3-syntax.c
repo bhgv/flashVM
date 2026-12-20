@@ -232,9 +232,49 @@ static void advance(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 found a transitive match through a cyclic include graph");
-        click(25, 61);
+        SDL_SetClipboardText("");
+        click(961, 61);
         break;
     case 20:
+    case 23:
+        if (pixel(renderer, 668, 52) != 0x293d53)
+        {
+            click(961, 61);
+            return;
+        }
+        click(772, 191);
+        break;
+    case 21:
+        if (pixel(renderer, 104, 8) != 0x30445b)
+        {
+            return;
+        }
+        click(154, 16);
+        break;
+    case 22:
+        if (pixel(renderer, 104, 8) == 0x30445b)
+        {
+            return;
+        }
+        click(961, 61);
+        break;
+    case 24:
+        if (!selected_word("foundAcross"))
+        {
+            return;
+        }
+        type_text("matched");
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        break;
+    case 25:
+        if (stat("src/nested/isolated.as3", &saved_file) != 0 || saved_file.st_size != 22)
+        {
+            return;
+        }
+        puts("PASS AS3 cancelled the tree walk and found an unlinked nested file");
+        click(25, 61);
+        break;
+    case 26:
         if (pixel(renderer, 85, 187) != 0x30445b || pixel(renderer, 225, 58) != 0x293d53)
         {
             return;

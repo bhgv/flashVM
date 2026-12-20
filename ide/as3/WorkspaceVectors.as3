@@ -48,6 +48,9 @@ package desktop {
             var frame:Number = 0;
             var extent:Number = 0;
             var labelSize:Number = 0;
+            var trackSize:Number = 0;
+            var start:Number = 0;
+            var track:String = "";
             if (!(slot > 0 && slot <= 8)) {
                 return;
             }
@@ -79,12 +82,19 @@ package desktop {
                     timeline = paint.substr(0, 25 + labelSize);
                     paint = paint.substr(25 + labelSize);
                 }
-                if (timeline != "" && paint.charAt(0) == "l") {
+                if (timeline != "" && (paint.charAt(0) == "l" || paint.charAt(0) == "L")) {
                     labelSize = VectorDrawing.word(paint, 1);
-                    if (!(labelSize >= 16 && labelSize <= 79 && 9 + labelSize <= paint.length)) {
+                    trackSize = paint.charAt(0) == "L" ? Math.ceil(extent / 12) * 12 : 12;
+                    if (!(labelSize >= trackSize + 4 && labelSize <= trackSize + 67 && 9 + labelSize <= paint.length)) {
                         return;
                     }
-                    timeline = timeline + "|" + paint.substr(9, labelSize);
+                    track = paint.substr(12, trackSize);
+                    start = trackSize == 12 ? 0 : Math.floor((frame - 1) / 12) * 12;
+                    timeline = timeline + "|" + paint.substr(9, 3) + track.substr(start, 12) +
+                        paint.substr(12 + trackSize, labelSize - trackSize - 3);
+                    if (trackSize > 12) {
+                        timeline = timeline + "|" + track;
+                    }
                     paint = paint.substr(9 + labelSize);
                 }
                 if (paint.charAt(0) == "s") {
@@ -230,7 +240,7 @@ package desktop {
                 return "";
             }
             return "library@" + SourceExchange.word(17) + this.libraryTarget(slot) +
-                timeline.substr(1, 8) + timeline.substr(layer + 16);
+                timeline.substr(1, 8) + timeline.substr(layer + 16).split("|")[0];
         }
 
 

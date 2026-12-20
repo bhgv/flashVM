@@ -355,9 +355,8 @@ editoverlay(doc: ref Document): ref Shape
         e.bindings = nil;
         if (len shape.nodes+30 <= MaxNodes) {
             e.bindings = array[len shape.nodes+30] of {* => 0};
-            for (part := 0; part < len shape.nodes; part++) {
-                nodes[at++] = shape.nodes[part];
-            }
+            nodes[0:] = shape.nodes;
+            at = len shape.nodes;
         }
         (l,t,r,b) := pickbounds(e,shape);
         at = editbox(nodes,at,l,t,r,b);
@@ -375,9 +374,8 @@ editoverlay(doc: ref Document): ref Shape
         at = editbox(nodes,at,(l+r)/2-4,t-22,(l+r)/2+4,t-14);
     } else if (doc.tool == Nodes) {
         e.bindings = array[MaxNodes] of {* => 0};
-        for (part := 0; part < len shape.nodes && at < MaxNodes; part++) {
-            nodes[at++] = shape.nodes[part];
-        }
+        nodes[0:] = shape.nodes;
+        at = len shape.nodes;
         for (i := 0; i < len shape.nodes && at+15 < MaxNodes; i++) {
             n := shape.nodes[i];
             if (n.verb == Close) {
@@ -443,11 +441,7 @@ editoverlay(doc: ref Document): ref Shape
 # Return private storage to the owner; no I/O, callbacks or shared roots.
 editmask(count: int): array of int
 {
-    mask := array[count] of int;
-    for (i := 0; i < count; i++) {
-        mask[i] = 0;
-    }
-    return mask;
+    return array[count] of {* => 0};
 }
 
 include "idevectorlocal.b";

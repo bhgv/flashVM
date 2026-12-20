@@ -99,12 +99,14 @@ editkey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document
 
 
 
-# EN: Copy twelve presence markers for the selected layer on the current page.
-# RU: Скопировать двенадцать признаков ключей выбранного слоя на текущей странице.
+# EN: Copy the selected track once for local paging. Pad short tracks to twelve marks.
+# RU: Передать выбранный слой для местного перелистывания. Короткий ряд дополнить до 12 отметок.
 keypage(cursor: ref SceneCursor): string
 {
     page := "............";
-    first := ((cursor.frame - 1) / len page) * len page + 1;
+    while (len page < cursor.extent) {
+        page += "............";
+    }
     selected := cursor.layers.selected;
     root := cursor.document.scene[cursor.layers.offset:];
     starts := layerstarts(root, len cursor.layers.names);
@@ -114,7 +116,7 @@ keypage(cursor: ref SceneCursor): string
     for (; lines != nil; lines = tl lines) {
         row := hd lines;
         if (row[0] == 'K') {
-            cell := int row[2:] - first;
+            cell := int row[2:] - 1;
             if (cell >= 0 && cell < len page) {
                 page[cell] = 'k';
             }
@@ -140,7 +142,7 @@ retimekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docume
 # RU: Перенести или скопировать точный ключ на свободный кадр выбранного слоя.
 movescenekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, source, target, duplicate: int): int
 {
-    if (cursor.layers == nil || source <= 1 || source > cursor.extent ||
+    if (cursor.layers == nil || source < 1 || (source == 1 && !duplicate) || source > cursor.extent ||
         target <= 1 || target > cursor.extent || source == target) {
         return Idecore->Conflict;
     }

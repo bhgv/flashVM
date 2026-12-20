@@ -21,6 +21,7 @@ TextParts: con 1024;   # Allows splitting at UTF-16 boundaries on the AS side.
 SourceFetch, SourceReplace, SourceSelect, SourceSubmit, SourceApply, SourceBuildMovie: con iota; # Decoded wire operations.
 SourceColors, SourceComplete: con iota + 6; # Read-only analysis operations on the separate port.
 SourceReadAttached: con 8; # Read one embedded source range from the mounted debugger.
+SourceFolder: con 10; # EN/RU: Search directory / каталог поиска.
 SourceLinked: con 9; # EN/RU: Search input / текст для поиска.
 
 
@@ -51,7 +52,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
 {
     if (len header != 49 || (header[0] != 's' && header[0] != 'r' &&
         header[0] != 'p' && header[0] != 'e' && header[0] != 'a' && header[0] != 'm' &&
-        header[0] != 'y' && header[0] != 'c' && header[0] != 'j' && header[0] != 'q')) {
+        header[0] != 'y' && header[0] != 'c' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd')) {
         return nil;
     }
     words := array[6] of int;
@@ -74,7 +75,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     if (analysis) {
         limit = Idesyntax->MaxCharacters;
     }
-    if (header[0] == 'q') {
+    if (header[0] == 'q' || header[0] == 'd') {
         limit = 256;
     }
     if (header[0] == 'j') {
@@ -90,7 +91,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
         }
     }
     if (!accepted || (!analysis && header[0] != 's' && header[0] != 'e' &&
-        header[0] != 'm' && header[0] != 'j' && header[0] != 'q' && count != 0)) {
+        header[0] != 'm' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd' && count != 0)) {
         return nil;
     }
     operation := SourceFetch;
@@ -110,6 +111,8 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
         operation = SourceColors;
     'c' =>
         operation = SourceComplete;
+    'd' =>
+        operation = SourceFolder;
     'q' =>
         operation = SourceLinked;
     'j' =>
@@ -173,6 +176,9 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
             }
             textsend(port, "!" + detail);
             continue;
+        }
+        if (job.apply == SourceFolder) {
+            result.transfer = searchfolder(sys, job.source);
         }
         textanswer(codec, port, result.revision, result.saved, result.anchor, result.caret, result.transfer);
     }
@@ -300,6 +306,9 @@ starttext(codec: Uibridge, control: Processctl): (chan of ref PairedText, int)
 }
 
 
+include "desktop-search.b";
+
+
 # EN: Prefer open drafts over VFS contents. Never create an editor for a search probe.
 # RU: Читать открытый черновик прежде файла в VFS. Не открывать окно ради проверки.
 linkedsource(desktop: ref DesktopState, path: string): Idedeskpane->Reply
@@ -339,7 +348,10 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
     result: Idedeskpane->Reply;
     result.status = Idecore->Conflict;
     if (slot >= 0 && slot < len windows && identity[slot] == job.instance && windows[slot] != nil) {
-        if (job.apply == SourceLinked && loaded[slot] == job.instance) {
+        if (job.apply == SourceFolder && loaded[slot] == job.instance) {
+            result.status = Idecore->Ok;
+            # EN/RU: The port owner does the I/O / чтение выполняет владелец порта.
+        } else if (job.apply == SourceLinked && loaded[slot] == job.instance) {
             result = linkedsource(desktop, job.source);
         } else if (job.apply == SourceApply && loaded[slot] == job.instance) {
             if (desktop.debugrebuilding) {

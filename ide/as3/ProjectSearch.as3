@@ -1,9 +1,10 @@
 /* Copyright (c) 2026 bhgv
- * EN: Find literal matches across live drafts and transitive source links on an AS3 worker.
- * RU: Искать текст в черновиках и цепочках подключений в отдельном потоке AS3.
+ * EN: Search live drafts, linked sources and project folders on an AS3 worker.
+ * RU: Искать текст в черновиках, подключённых файлах и папках проекта в потоке AS3.
  */
 package desktop {
     import flashvm.Channel;
+    import flash.events.MouseEvent;
 
 
     // EN: Keep UI selection separate from copied search inputs.
@@ -18,6 +19,9 @@ package desktop {
         private var after:Number = 0; // EN/RU: Initial UTF-16 cursor / начальная позиция UTF-16.
         private var task:* = null; // EN/RU: Search lifetime / время жизни поиска.
         private var channel:* = null; // EN/RU: Single reply / единственный ответ.
+        private var stopButton:* = null; // EN/RU: Visible cancel control / кнопка прерывания.
+        private var signal:* = null; // EN/RU: One stop token / один запрос остановки.
+        private var stopping:Boolean = false; // EN/RU: Await worker retirement / ожидание выхода потока.
         private var hit:* = null; // EN/RU: Path and range / путь и границы.
         private var opening:Boolean = false; // EN/RU: Awaiting destination / ожидание целевого окна.
 
@@ -64,6 +68,14 @@ package desktop {
             this.hit = null;
             this.opening = false;
             this.pending = true;
+            this.stopping = false;
+            var button:* = new ToolbarButton("Cancel search", 4);
+            var screen:* = field.stage;
+            button.x = 100;
+            button.setWidth(156);
+            button.addEventListener("click", this.interruptScan);
+            screen.addChild(button);
+            this.stopButton = button;
             return this.needle;
         }
 
@@ -75,9 +87,32 @@ package desktop {
         }
 
 
+        // EN: Send a single cancellation token. Drain the outstanding read before releasing the port.
+        // RU: Передать один сигнал отмены. До освобождения порта дочитать начатый ответ.
+        private function interruptScan(event:MouseEvent):void {
+            var signal:* = this.signal;
+            var button:* = this.stopButton;
+            if (this.pending && !this.stopping) {
+                this.stopping = true;
+                button.setCaption("Stopping...");
+                if (signal != null) {
+                    signal.send("stop");
+                }
+            }
+        }
+
+
         // EN: Cancel the queued operation if publishing a draft failed.
         // RU: Снять запрос при ошибке передачи черновика.
         public function cancel():void {
+            var button:* = this.stopButton;
+            var screen:* = button == null ? null : button.parent;
+            if (screen != null) {
+                screen.removeChild(button);
+                button.removeEventListener("click", this.interruptScan);
+            }
+            this.stopButton = null;
+            this.signal = null;
             this.pending = false;
             this.opening = false;
         }
@@ -93,10 +128,16 @@ package desktop {
             if (!this.pending) {
                 return false;
             }
+            if (task == null && this.stopping) {
+                this.message = "Search cancelled.";
+                this.cancel();
+                return false;
+            }
             if (task == null) {
                 reply = new Channel("local", 1);
                 this.channel = reply;
-                this.task = ProjectSearch.scan(reply, this.identity, this.paths, this.needle, this.after, this.origin);
+                this.signal = new Channel("local", 1);
+                this.task = ProjectSearch.scan(reply, this.signal, this.identity, this.paths, this.needle, this.after, this.origin);
                 return true;
             }
             state = task.poll();
@@ -111,7 +152,11 @@ package desktop {
             }
             this.task = null;
             this.channel = null;
-            this.pending = false;
+            if (this.stopping) {
+                this.hit = null;
+                this.message = "Search cancelled.";
+            }
+            this.cancel();
             return false;
         }
 
@@ -153,12 +198,48 @@ package desktop {
         }
 
 
-        // EN: Search after the current match, then open files, linked sources and finally the skipped prefix.
-        // RU: Искать после выделения, в других окнах и подключениях, затем в пропущенном начале файла.
-        public static asinc function scan(reply:*, identity:String, paths:String, needle:String, after:Number, origin:Number):void {
+        // EN: Append unique workspace children. A directory has a trailing slash.
+        // RU: Добавить новые пути рабочего пространства. Каталог заканчивается косой чертой.
+        private static function children(entries:*, folder:String, seen:*, queue:*, dirs:*):Boolean {
+            var child:String = "";
+            var item:* = null;
+            var complete:Boolean = true;
+            for (var j:Number = 0; j < entries.length; j = j + 1) {
+                item = entries[j];
+                child = folder + item;
+                if (item == "!" || child.length > 256) {
+                    complete = false;
+                } else if (item != "" && !seen[child]) {
+                    if (item.charAt(item.length - 1) == "/") {
+                        if (dirs.length < 512) {
+                            seen[child] = true;
+                            dirs.push(child);
+                        } else {
+                            complete = false;
+                        }
+                    } else if (queue.length < 4096) {
+                        seen[child] = true;
+                        queue.push(child);
+                    } else {
+                        complete = false;
+                    }
+                }
+            }
+            return complete;
+        }
+
+
+        // EN: Search after the current match, then open files, linked sources, the folder tree and the skipped prefix.
+        // RU: Искать после выделения, в других окнах, подключениях и подкаталогах, затем в пропущенном начале файла.
+        public static asinc function scan(reply:*, signal:*, identity:String, paths:String, needle:String, after:Number, origin:Number):void {
             var roots:* = paths;
             var queue:* = roots.split("\n");
             var header:String = "q" + identity + "000000000000000000000000";
+            var listing:String = "d" + identity + "000000000000000000000000";
+            var home:* = queue[origin];
+            var dirs:* = [home.substr(0, home.lastIndexOf("/") + 1)];
+            var folder:Number = 0;
+            var seen:* = {};
             var data:* = null;
             var text:* = null;
             var lines:* = null;
@@ -174,10 +255,28 @@ package desktop {
             var i:Number = 0;
             var total:Number = 0;
             var partial:Boolean = false;
-            for (i = 0; i < queue.length && found == ""; i = i + 1) {
+            for (j = 0; j < queue.length; j = j + 1) {
+                seen[queue[j]] = true;
+            }
+            while (i < queue.length || folder < dirs.length) {
+                if (signal.pending() > 0) {
+                    found = "Search cancelled.";
+                    break;
+                }
+                if (i == queue.length) {
+                    path = dirs[folder];
+                    folder = folder + 1;
+                    data = SourceExchange.exchange(listing, path, "/ide-source");
+                    if (data.charAt(0) != "k" ||
+                        !ProjectSearch.children(data.substr(41).split("\n"), path, seen, queue, dirs)) {
+                        partial = true;
+                    }
+                    continue;
+                }
                 path = queue[i];
                 data = SourceExchange.exchange(header, path, "/ide-source");
                 if (data.charAt(0) != "k") {
+                    i = i + 1;
                     missing = missing + 1;
                     continue;
                 }
@@ -197,7 +296,8 @@ package desktop {
                         fallback = path + "\n" + at + "\n" + path + ":" + text.substr(0, at).split("\n").length;
                     }
                 }
-                if (total > 1048576) {
+                i = i + 1;
+                if (total > 16777216) {
                     partial = true;
                     break;
                 }
@@ -206,8 +306,9 @@ package desktop {
                     line = lines[j];
                     if (line.length <= 512 && (line.indexOf("include") >= 0 || line.indexOf("import ") >= 0)) {
                         child = SourceNavigation.directive(line, path, false);
-                        if (child != "" && queue.indexOf(child) < 0) {
-                            if (queue.length < 64) {
+                        if (child != "" && !seen[child]) {
+                            if (queue.length < 4096) {
+                                seen[child] = true;
                                 queue.push(child);
                             } else {
                                 partial = true;

@@ -47,12 +47,12 @@ presentation(doc: ref Document, paired: int)
             putword(bytes,24,len overlay.nodes);
             if (paired) {
                 expandedbytes := array[32+(40+16*doc.wirecubic)*len overlay.nodes] of byte;
-                wireshape(expandedbytes,0,overlay,doc.wirecubic,doc.work);
+                wireoverlay(doc, expandedbytes, overlay, selected);
                 p.portable = string expandedbytes;
             }
         } else {
             bytes = array[32+(40+16*doc.wirecubic)*len overlay.nodes] of byte;
-            wireshape(bytes,0,overlay,doc.wirecubic,doc.work);
+            wireoverlay(doc, bytes, overlay, selected);
         }
         p.overlay = string bytes;
         count++;
@@ -73,6 +73,36 @@ presentation(doc: ref Document, paired: int)
     if (p.builds < 2147483647) {
         p.builds++;
     }
+}
+
+
+# EN: Select and Nodes overlays start with an exact copy of the selected path.
+# Reuse its immutable wire bytes and encode only the new handles. Fall back for
+# zoom boxes and selections too large to include their contour.
+# RU: У выделения и узлов начало обводки повторяет выбранный путь. Скопировать
+# готовые байты и записать только ручки. Рамки без контура кодировать полностью.
+wireoverlay(doc: ref Document, bytes: array of byte, overlay: ref Shape, selected: int)
+{
+    if (doc.wired == doc.shapes && selected >= 0 && selected < len doc.shapes &&
+        (doc.tool == Select || doc.tool == Nodes)) {
+        count := len doc.shapes[selected].nodes;
+        if (count >= 8 && count <= len overlay.nodes) {
+            checkwork(doc.work);
+            stride := 40+16*doc.wirecubic;
+            start := 8+32;
+            for (i := 0; i < selected; i++) {
+                start += 32 + stride*len doc.shapes[i].nodes;
+            }
+            putword(bytes, 0, overlay.color);
+            putword(bytes, 8, overlay.width);
+            putword(bytes, 16, overlay.fill);
+            putword(bytes, 24, len overlay.nodes);
+            bytes[32:] = array of byte doc.wirebody[start:start+stride*count];
+            wirenodes(bytes, 32+stride*count, overlay.nodes, count, doc.wirecubic, doc.work);
+            return;
+        }
+    }
+    wireshape(bytes, 0, overlay, doc.wirecubic, doc.work);
 }
 
 

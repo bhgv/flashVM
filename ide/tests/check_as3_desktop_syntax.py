@@ -43,6 +43,13 @@ def main():
             (workspace / "middle.as3").write_text('include "other.as3";\ninclude "last.as3";', encoding="utf-8")
             last = workspace / "last.as3"
             last.write_bytes("// 🚀 position\nremoteMark".encode())
+            folder = workspace / "src"
+            nested = folder / "nested"
+            nested.mkdir(parents=True)
+            for index in range(70):
+                (folder / f"part{index}.as").write_text("var x:int;", encoding="ascii")
+            unlinked = nested / "isolated.as3"
+            unlinked.write_bytes("// 🚀 folder\nfoundAcross".encode())
             linked = workspace / "other.as3"
             linked.write_bytes(b"var included:int = 1;")
 
@@ -61,8 +68,11 @@ def main():
                              "PASS AS3 inserted the second lexical suggestion in the draft",
                              "PASS AS3 selected the previous declaration and restored the original one",
                              "PASS AS3 opened the included source in a separate editor",
-                             "PASS AS3 found a transitive match through a cyclic include graph"),
-                            timeout=25)
+                             "PASS AS3 found a transitive match through a cyclic include graph",
+                             "PASS AS3 cancelled the tree walk and found an unlinked nested file"),
+                            timeout=60)
+            if unlinked.read_bytes() != "// 🚀 folder\nmatched".encode():
+                raise RuntimeError(f"{mode}: wrong folder search selection")
             if last.read_bytes() != "// 🚀 position\nfoundAcross".encode():
                 raise RuntimeError(f"{mode}: wrong cross-file selection")
             if linked.read_bytes() != b'include "middle.as3";\nremoteMark':

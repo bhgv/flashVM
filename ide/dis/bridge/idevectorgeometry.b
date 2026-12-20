@@ -39,11 +39,15 @@ linearcommands(text: string): array of Node
     if (size < 6 || size > 3*MaxNodes) {
         return nil;
     }
-    nodes := array[MaxNodes] of Node;
+    capacity := (size + 1) / 2;
+    if (capacity > MaxNodes) {
+        capacity = MaxNodes;
+    }
+    nodes := array[capacity] of Node;
     count := 0;
     open := 0;
     drawn := 0;
-    while (tokens != nil && count < MaxNodes) {
+    while (tokens != nil && count < capacity) {
         op := hd tokens;
         tokens = tl tokens;
         if (op == "Z" && open) {
@@ -144,12 +148,26 @@ applygeometry(doc: ref Document, operation: int, text: string): int
         if (len nodes != len source.nodes) {
             return Invalid;
         }
+        # EN: Compare only coordinates used by the verb. Avoid rebuilding the source SVG.
+        # RU: Сравнить только значимые координаты команды без повторной записи SVG.
+        same := 1;
         for (i := 0; i < len nodes; i++) {
-            if (nodes[i].verb != source.nodes[i].verb) {
+            n := nodes[i];
+            old := source.nodes[i];
+            if (n.verb != old.verb) {
                 return Invalid;
             }
+            if (same && n.verb != Close) {
+                same = n.x == old.x && n.y == old.y;
+                if (same && (n.verb == Quadratic || n.verb == Cubic)) {
+                    same = n.cx == old.cx && n.cy == old.cy;
+                }
+                if (same && n.verb == Cubic) {
+                    same = n.c2x == old.c2x && n.c2y == old.c2y;
+                }
+            }
         }
-        if (text[8:] == svggeometry(source)) {
+        if (same) {
             return Ok;
         }
     } else if (nodes != nil) {

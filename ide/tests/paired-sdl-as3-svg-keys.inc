@@ -158,12 +158,12 @@ static void advance_keys(SDL_Renderer *renderer)
 }
 
 
-/* EN: Post one contact edge or motion on the test timeline.
- * RU: Отправить границу контакта или движение по тестовому таймлайну. */
+/* EN: Post an edge or motion to cell 1..12 or the page arrows at offsets 16 and 17.
+ * RU: Направить нажатие или движение на ячейку 1..12 либо на стрелки со смещениями 16 и 17. */
 static void grid_pointer(Uint32 type, SDL_Point buttons, int frame)
 {
     SDL_Event event = {0};
-    const int x = buttons.x + (frame - 1) * 24 + 14;
+    const int x = buttons.x + (frame == 16 ? 316 : frame == 17 ? 344 : (frame - 1) * 20 + 10);
     const int y = buttons.y + 66;
     event.type = type;
     if (type == SDL_MOUSEMOTION)
@@ -215,22 +215,22 @@ static void advance_key_drag(SDL_Renderer *renderer)
         }
         if (getenv("FVM_PAIRED_TEST_REOPEN_KEY_DRAG"))
         {
-            click(buttons.x + 62, grid_y);
-            step = 12;
+            click(buttons.x + 50, grid_y);
+            step = 22;
             break;
         }
         grid_pointer(SDL_MOUSEBUTTONDOWN, buttons, 3);
         grid_pointer(SDL_MOUSEMOTION, buttons, 1);
         break;
     case 2:
-        if (!red || green || pixel(renderer, buttons.x + 14, grid_y) != 0x904d4d)
+        if (!red || green || pixel(renderer, buttons.x + 10, grid_y) != 0x904d4d)
         {
             return;
         }
         grid_pointer(SDL_MOUSEMOTION, buttons, 6);
         break;
     case 3:
-        if (!red || green || pixel(renderer, buttons.x + 134, grid_y) != 0x527b5f)
+        if (!red || green || pixel(renderer, buttons.x + 110, grid_y) != 0x527b5f)
         {
             return;
         }
@@ -238,7 +238,7 @@ static void advance_key_drag(SDL_Renderer *renderer)
         grid_pointer(SDL_MOUSEBUTTONUP, buttons, 6);
         break;
     case 4:
-        if (!red || green || pixel(renderer, buttons.x + 134, grid_y) != 0x26374a)
+        if (!red || green || pixel(renderer, buttons.x + 110, grid_y) != 0x26374a)
         {
             return;
         }
@@ -248,14 +248,14 @@ static void advance_key_drag(SDL_Renderer *renderer)
         grid_pointer(SDL_MOUSEBUTTONUP, buttons, 6);
         break;
     case 5:
-        if (red || !green || pixel(renderer, buttons.x + 134, grid_y) != 0x366e74)
+        if (red || !green || pixel(renderer, buttons.x + 110, grid_y) != 0x366e74)
         {
             return;
         }
-        click(buttons.x + 62, grid_y);
+        click(buttons.x + 50, grid_y);
         break;
     case 6:
-        if (!red || green || pixel(renderer, buttons.x + 62, grid_y) != 0x366e74)
+        if (!red || green || pixel(renderer, buttons.x + 50, grid_y) != 0x366e74)
         {
             return;
         }
@@ -288,17 +288,90 @@ static void advance_key_drag(SDL_Renderer *renderer)
         break;
     }
     case 9:
-        if (red || !green || pixel(renderer, buttons.x + 38, grid_y) != 0x366e74)
+        if (red || !green || pixel(renderer, buttons.x + 30, grid_y) != 0x366e74)
         {
             return;
         }
         puts("PASS AS3 moved and copied the key by drag with Undo and Redo");
+        click(buttons.x + 333, buttons.y + 22);
+        break;
+    case 10:
+        if (pixel(renderer, buttons.x + 320, buttons.y + 22) != 0x527b5f)
+        {
+            return;
+        }
+        grid_pointer(SDL_MOUSEBUTTONDOWN, buttons, 1);
+        grid_pointer(SDL_MOUSEMOTION, buttons, 17);
+        grid_pointer(SDL_MOUSEMOTION, buttons, 17);
+        break;
+    case 11:
+        /* EN/RU: Repeated motion on the arrow must not skip page two / не перескочить страницу. */
+        if (pixel(renderer, buttons.x + 10, grid_y) != 0x26374a ||
+            pixel(renderer, buttons.x + 110, grid_y) != 0x26374a)
+        {
+            return;
+        }
+        grid_pointer(SDL_MOUSEMOTION, buttons, 2);
+        break;
+    case 12:
+        if (pixel(renderer, buttons.x + 30, grid_y) != 0x527b5f)
+        {
+            return;
+        }
+        grid_pointer(SDL_MOUSEBUTTONUP, buttons, 2);
+        break;
+    case 13:
+        if (!red || green || pixel(renderer, buttons.x + 30, grid_y) != 0x366e74)
+        {
+            return;
+        }
+        grid_pointer(SDL_MOUSEBUTTONDOWN, buttons, 2);
+        grid_pointer(SDL_MOUSEMOTION, buttons, 16);
+        break;
+    case 14:
+        if (pixel(renderer, buttons.x + 10, grid_y) != 0x496a78 ||
+            pixel(renderer, buttons.x + 110, grid_y) != 0x496a78)
+        {
+            return;
+        }
+        grid_pointer(SDL_MOUSEMOTION, buttons, 6);
+        break;
+    case 15:
+        if (pixel(renderer, buttons.x + 110, grid_y) != 0x904d4d)
+        {
+            return;
+        }
+        grid_pointer(SDL_MOUSEMOTION, buttons, 8);
+        grid_pointer(SDL_MOUSEBUTTONUP, buttons, 8);
+        break;
+    case 16:
+        if (!red || green || pixel(renderer, buttons.x + 150, grid_y) != 0x366e74)
+        {
+            return;
+        }
+        puts("PASS AS3 copied frame one across pages and moved the copy back");
+        click(buttons.x + 344, buttons.y + 44);
+        break;
+    case 17:
+        if (pixel(renderer, buttons.x + 30, grid_y) != 0x366e74 ||
+            pixel(renderer, buttons.x + 344, buttons.y + 44) != 0x26374a)
+        {
+            return;
+        }
+        click(buttons.x + 316, buttons.y + 44);
+        break;
+    case 18:
+        if (pixel(renderer, buttons.x + 10, grid_y) != 0x366e74)
+        {
+            return;
+        }
+        puts("PASS AS3 last and first frame buttons");
         click(25, 61);
         saving = 1;
         step = 0;
         break;
-    case 13:
-        if (red || !green)
+    case 23:
+        if (red || !green || pixel(renderer, buttons.x + 150, grid_y) != 0x496a78)
         {
             return;
         }

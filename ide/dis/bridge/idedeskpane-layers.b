@@ -90,7 +90,13 @@ layerdeclaration(codec: Uibridge, cursor: ref SceneCursor): string
     flags := (layers.selected > 0) | ((layers.selected + 1 < len layers.names) << 1) |
         ((len layers.names < RootSceneLayers) << 2);
     selected := marker + keymarker(cursor) + string flags + keypage(cursor) + layers.names[layers.selected];
-    return "l" + codec->hexword(len selected) + selected;
+    # EN: L carries all twelve-cell pages. Keep the one-page l layout unchanged.
+    # RU: L содержит все страницы по 12 ячеек. Формат l одной страницы сохранён.
+    tag := "l";
+    if (cursor.extent > 12) {
+        tag = "L";
+    }
+    return tag + codec->hexword(len selected) + selected;
 }
 
 

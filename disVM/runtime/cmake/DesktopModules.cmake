@@ -30,6 +30,7 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-ide.dis"
         "${root}/ide/dis/app/desktop-debug-diagnostic.b"
         "${root}/ide/dis/app/desktop-script.b"
         "${root}/ide/dis/app/desktop-text.b"
+        "${root}/ide/dis/app/desktop-search.b"
         "${root}/ide/dis/app/desktop-actions.b" "${root}/ide/dis/app/desktop-debug-state.b" "${root}/ide/dis/app/desktop-scene-link.b" ${module_headers} VERBATIM)
 add_custom_target(disvm_desktop_app ALL DEPENDS
     "${CMAKE_CURRENT_BINARY_DIR}/desktop-ide.dis" "${CMAKE_CURRENT_BINARY_DIR}/desktop-ide.sbl")

@@ -236,6 +236,19 @@ package desktop {
         }
 
 
+        // EN: Bind grid edits and Pause to the revision visible at the pointer event.
+        // RU: Привязать правку сетки и паузу к ревизии в момент нажатия.
+        // EN: Encode ticket, pane slot, stage point, revision and source/target frames. Mode 0 moves, 1 copies, 2 selects.
+        // RU: Записать билет, окно, точку, ревизию и кадры. Режим 0 переносит, 1 копирует, 2 выбирает.
+        public static function frameRequest(ticket:String, slot:Number, x:Number, y:Number,
+                                            revision:Number, from:Number, target:Number, mode:Number):String {
+            return "fvd1:000000010000000100010042" + ticket + SourceExchange.word(Math.floor(x)) +
+                SourceExchange.word(Math.floor(y) - 40) + SourceExchange.word(slot) +
+                SourceExchange.word(revision) + SourceExchange.word(from) +
+                SourceExchange.word(target) + SourceExchange.word(mode);
+        }
+
+
         // EN: Encode a verified toolbar hit for one scene ticket and pane slot.
         // RU: Закодировать проверенное попадание для билета сцены и слота окна.
         public static function controlRequest(ticket:String, slot:Number, x:Number, y:Number, command:Number):String {

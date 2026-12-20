@@ -82,7 +82,7 @@ def main():
     nested = scripted_scene() if args.export_scripts else NESTED
     keys_scene = SCENE.replace("L|Back|1\n", "L|Back|1|1\n")
     mixed = mixed_scene(base64.b64encode(picture()).decode("ascii"), args.test_object_as3) if args.mixed_assets else ""
-    drag_scene = keys_scene.replace("M|4|4", "M|4|6")
+    drag_scene = keys_scene.replace("M|4|4", "M|4|26")
     structure_scene = SCENE.replace("M 520 150 L 830 150 L 830 450 L 520 450 Z",
                                     "M 190 190 L 390 190 L 390 410 L 190 410 Z")
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -282,11 +282,14 @@ def main():
                 paired_exchange(work, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 ("PASS AS3 key preview refused an occupied frame and cancelled with Escape",
-                                 "PASS AS3 moved and copied the key by drag with Undo and Redo"), timeout=25)
+                                 "PASS AS3 moved and copied the key by drag with Undo and Redo",
+                                 "PASS AS3 copied frame one across pages and moved the copy back"), timeout=40)
                 root_svg = ElementTree.parse(work / "Краска.svg").getroot()
                 metadata = root_svg.find("{*}metadata")
                 green = next(row for row in drag_scene.splitlines() if row.startswith("P|mark|0|2267477|"))
                 expected = drag_scene.replace("K|3\n", f"K|2\n{green}\nK|6\n")
+                red = next(row for row in drag_scene.splitlines() if row.startswith("P|mark|0|14697540|"))
+                expected = expected.replace("L|Hidden|0", f"K|8\n{red}\nL|Hidden|0")
                 if metadata is None or metadata.text != ElementTree.fromstring(expected).find("{*}metadata").text:
                     raise RuntimeError(f"{mode}: the saved scene has unexpected dragged keys or labels")
                 paired_exchange(work, lambda connection: player(connection, True),

@@ -25,7 +25,10 @@ package desktop {
         private var frameFields:*; // EN/RU: Twelve labels on the visible page / двенадцать подписей страницы.
         private var pageStart:Number = 1; // EN/RU: First displayed frame / первый видимый кадр.
         private var movieControls:*; // EN/RU: Root-only movie exports / экспорт исходной сцены.
-        private var rootScene:Boolean = false;
+        private var rootScene:Boolean = false; // EN/RU: Enables movie export / разрешён экспорт сцены.
+        private var track:String = ""; // EN/RU: All keys for page turns / ключи всех страниц.
+        private var copyKey:Boolean = false; // EN/RU: One visual copy gesture / одно копирование по кнопке.
+        private var pageButtons:*; // EN/RU: Previous and next page captions / подписи смены страницы.
         private var pageKeys:String = ""; // EN/RU: A presence mark per frame / признак ключа для каждого кадра.
         private var drag:* = null; // EN/RU: One retained pointer gesture / один удерживаемый жест.
         private var readout:*; // EN/RU: Frame number and optional label / номер и метка кадра.
@@ -49,22 +52,22 @@ package desktop {
             this.addChild(this.layerButton);
             this.readout = this.caption("", 250, 230);
             this.addChild(this.readout);
-            this.rowCaption("Key", 3, 53);
-            this.rowCaption("Blank", 58, 53);
-            this.rowCaption("Remove", 113, 53);
-            this.lockButton = this.rowCaption("Lock", 168, 53);
-            this.rowCaption("+Layer", 223, 52);
-            this.rowCaption("Up", 277, 30);
-            this.rowCaption("Down", 309, 43);
-            var rename:* = this.caption("Rename layer", 3, 92);
-            var remove:* = this.caption("Delete layer", 97, 88);
+            this.rowCaption("Key", 3, 35);
+            this.rowCaption("Blank", 40, 47);
+            this.rowCaption("Remove", 89, 52);
+            this.lockButton = this.rowCaption("Lock", 143, 51);
+            this.rowCaption("+Layer", 196, 52);
+            this.rowCaption("Up", 250, 30);
+            this.rowCaption("Down", 282, 41);
+            var rename:* = this.caption("Rename layer", 3, 82);
+            var remove:* = this.caption("Delete layer", 87, 77);
             rename.y = 44;
             remove.y = 44;
-            var exportButton:* = this.caption("Export SWF", 189, 90);
+            var exportButton:* = this.caption("Export SWF", 166, 80);
             exportButton.y = 44;
-            var previewButton:* = this.caption("Test SWF", 281, 68);
+            var previewButton:* = this.caption("Test SWF", 248, 62);
             previewButton.y = 44;
-            var as3Button:* = this.caption("Test AS3", 292, 63);
+            var as3Button:* = this.caption("Test AS3", 244, 66);
             as3Button.y = 66;
             this.movieControls = [as3Button, previewButton, exportButton];
             this.addChild(as3Button);
@@ -74,10 +77,22 @@ package desktop {
             this.addChild(remove);
             this.keyBar = new Sprite();
             this.addChild(this.keyBar);
+            var prior:* = this.caption("<<", 312, 25);
+            var next:* = this.caption(">>", 339, 25);
+            prior.y = 66;
+            next.y = 66;
+            this.pageButtons = [prior, next];
+            this.addChild(prior);
+            this.addChild(next);
+            this.rowCaption("Copy", 325, 40);
+            var first:* = this.rowCaption("|<", 312, 25);
+            var last:* = this.rowCaption(">|", 339, 25);
+            first.y = 44;
+            last.y = 44;
             var fields:* = [];
             var cell:* = null;
             for (var index:Number = 0; index < 12; index = index + 1) {
-                cell = this.caption("", index * 24 + 3, 22);
+                cell = this.caption("", index * 20 + 1, 21);
                 cell.y = 66;
                 this.addChild(cell);
                 fields.push(cell);
@@ -134,7 +149,9 @@ package desktop {
             var display:String = wire.substr(25);
             var fields:* = display.split("|");
             var label:String = fields[0];
-            var layer:String = fields.length == 2 ? fields[1] : "";
+            var layer:String = fields.length >= 2 ? fields[1] : "";
+            this.track = fields.length == 3 ? fields[2] : "";
+            this.copyKey = false;
             var toggle:* = this.layerButton;
             var picker:* = this.nextLayer;
             this.hasLayer = layer != "";
@@ -166,15 +183,17 @@ package desktop {
                 this.graphics.drawRect(195, 0, 50, 20);
                 this.graphics.endFill();
             }
-            this.button(0, 22, 53, this.keyState == "h");
-            this.button(55, 22, 53, this.hasLayer && this.keyState != "l");
-            this.button(110, 22, 53, this.keyState == "k");
-            this.button(165, 22, 53, this.hasLayer);
-            this.button(220, 22, 52, (this.layerFlags & 4) != 0);
-            this.button(274, 22, 30, (this.layerFlags & 2) != 0);
-            this.button(306, 22, 43, (this.layerFlags & 1) != 0);
-            this.button(0, 44, 92, this.hasLayer && this.keyState != "l");
-            this.button(94, 44, 88, this.hasLayer && this.keyState != "l" && (this.layerFlags & 3) != 0);
+            this.button(0, 22, 35, this.keyState == "h");
+            this.button(37, 22, 47, this.hasLayer && this.keyState != "l");
+            this.button(86, 22, 52, this.keyState == "k");
+            this.button(140, 22, 51, this.hasLayer);
+            this.button(193, 22, 52, (this.layerFlags & 4) != 0);
+            this.button(247, 22, 30, (this.layerFlags & 2) != 0);
+            this.button(279, 22, 41, (this.layerFlags & 1) != 0);
+            this.button(0, 44, 82, this.hasLayer && this.keyState != "l");
+            this.button(84, 44, 77, this.hasLayer && this.keyState != "l" && (this.layerFlags & 3) != 0);
+            this.button(309, 44, 25, this.frame > 1);
+            this.button(336, 44, 25, this.frame < this.extent);
             this.rootScene = rootScene;
             var controls:* = this.movieControls;
             var control:* = null;
@@ -183,9 +202,9 @@ package desktop {
                 control.visible = rootScene;
             }
             if (rootScene) {
-                this.button(186, 44, 90, this.extent > 0);
-                this.button(278, 44, 68, this.extent > 0);
-                this.button(289, 66, 63, this.extent > 0);
+                this.button(163, 44, 80, this.extent > 0);
+                this.button(245, 44, 62, this.extent > 0);
+                this.button(241, 66, 66, this.extent > 0);
             }
             this.paintKeys(0, 0);
         }
@@ -201,6 +220,23 @@ package desktop {
             var frame:Number = 0;
             var color:Number = 0;
             bar.graphics.clear();
+            var buttons:* = this.pageButtons;
+            var prior:* = buttons[0];
+            var next:* = buttons[1];
+            prior.visible = this.track != "";
+            next.visible = prior.visible;
+            if (prior.visible) {
+                bar.graphics.beginFill(this.pageStart > 1 ? 0x324b61 : 0x26374a);
+                bar.graphics.drawRect(309, 66, 25, 20);
+                bar.graphics.endFill();
+                bar.graphics.beginFill(this.pageStart + 12 <= this.extent ? 0x324b61 : 0x26374a);
+                bar.graphics.drawRect(336, 66, 25, 20);
+                bar.graphics.endFill();
+            }
+            bar.graphics.beginFill(this.copyKey ? 0x527b5f :
+                this.hasLayer && this.keyState != "l" ? 0x324b61 : 0x26374a);
+            bar.graphics.drawRect(322, 22, 40, 20);
+            bar.graphics.endFill();
             for (var index:Number = 0; index < 12; index = index + 1) {
                 frame = this.pageStart + index;
                 field = fields[index];
@@ -220,7 +256,7 @@ package desktop {
                         color = 0x904d4d;
                     }
                     bar.graphics.beginFill(color);
-                    bar.graphics.drawRect(index * 24, 66, 22, 20);
+                    bar.graphics.drawRect(index * 20, 66, 18, 20);
                     bar.graphics.endFill();
                     field.text = String(frame);
                 }
@@ -233,10 +269,10 @@ package desktop {
         private function frameHit(x:Number, y:Number):Number {
             var strip:* = this;
             var at:* = strip.globalToLocal(new Point(x, y));
-            if (at.y < 66 || at.y >= 86 || at.x < 0 || at.x >= 288 || at.x % 24 >= 22) {
+            if (at.y < 66 || at.y >= 86 || at.x < 0 || at.x >= 240 || at.x % 20 >= 18) {
                 return 0;
             }
-            var frame:Number = this.pageStart + Math.floor(at.x / 24);
+            var frame:Number = this.pageStart + Math.floor(at.x / 20);
             return frame <= this.extent ? frame : 0;
         }
 
@@ -245,13 +281,55 @@ package desktop {
         // RU: Сохранить подтверждённую страницу и режим ввода перед предпросмотром.
         public function grabFrame(ticket:String, x:Number, y:Number, copy:Boolean):Boolean {
             var page:String = this.pageKeys;
+            var strip:* = this;
+            var at:* = strip.globalToLocal(new Point(x, y));
+            if (this.turn(at, null)) {
+                return true;
+            }
+            if (at.y >= 22 && at.y < 42 && at.x >= 322 && at.x < 362 && this.hasLayer && this.keyState != "l") {
+                this.copyKey = !this.copyKey;
+                this.paintKeys(0, 0);
+                return true;
+            }
             var from:Number = this.frameHit(x, y);
             if (from == 0) {
                 return false;
             }
-            var movable:Boolean = from > 1 && this.keyState != "l" &&
+            copy = copy || this.copyKey;
+            var movable:Boolean = (from > 1 || copy) && this.keyState != "l" &&
                 page.charAt(from - this.pageStart) == "k";
-            this.drag = [ticket, this.paintedRevision, from, copy, movable, false];
+            this.drag = [ticket, this.paintedRevision, from, copy, movable, false, 0, this.pageStart];
+            return true;
+        }
+
+
+        // EN: Turn one page on a click or on entry into an arrow during capture.
+        // RU: Листать на одну страницу по нажатию или входу на стрелку во время захвата.
+        private function turn(at:*, drag:*):Boolean {
+            var track:String = this.track;
+            var direction:Number = 0;
+            if (this.track != "" && at.y >= 66 && at.y < 86) {
+                if (at.x >= 309 && at.x < 334) {
+                    direction = -1;
+                } else if (at.x >= 336 && at.x < 361) {
+                    direction = 1;
+                }
+            }
+            if (drag != null) {
+                if (direction != 0 && drag[6] == direction) {
+                    return true;
+                }
+                drag[6] = direction;
+            }
+            if (direction == 0) {
+                return false;
+            }
+            var start:Number = this.pageStart + direction * 12;
+            if (start >= 1 && start <= this.extent) {
+                this.pageStart = start;
+                this.pageKeys = track.substr(start - 1, 12);
+            }
+            this.paintKeys(0, 0);
             return true;
         }
 
@@ -265,7 +343,11 @@ package desktop {
             if (drag == null || !drag[4]) {
                 return;
             }
+            var strip:* = this;
             drag[5] = drag[5] || target != drag[2];
+            if (this.turn(strip.globalToLocal(new Point(x, y)), drag)) {
+                return;
+            }
             if (target > 0 && target != drag[2]) {
                 this.paintKeys(target, target > 1 && page.charAt(target - this.pageStart) != "k" ? 1 : 2);
             } else {
@@ -280,6 +362,7 @@ package desktop {
             var page:String = this.pageKeys;
             var drag:* = this.drag;
             var target:Number = this.frameHit(x, y);
+            var start:Number = this.pageStart;
             this.clearFrame();
             if (drag == null || drag[0] != ticket || drag[1] != this.paintedRevision || target == 0) {
                 return "";
@@ -287,7 +370,7 @@ package desktop {
             var mode:Number = 2;
             var from:Number = 0;
             if (target != drag[2]) {
-                if (!drag[4] || target <= 1 || page.charAt(target - this.pageStart) == "k") {
+                if (!drag[4] || target <= 1 || page.charAt(target - start) == "k") {
                     return "";
                 }
                 mode = drag[3] ? 1 : 0;
@@ -295,24 +378,20 @@ package desktop {
             } else if (drag[5]) {
                 return "";
             }
-            return this.frameRequest(ticket, x, y, drag[1], from, target, mode);
-        }
-
-
-        // EN: Bind grid edits and Pause to the revision visible at the pointer event.
-        // RU: Привязать правку сетки и паузу к ревизии в момент нажатия.
-        private function frameRequest(ticket:String, x:Number, y:Number, revision:Number,
-                                      from:Number, target:Number, mode:Number):String {
-            return "fvd1:000000010000000100010042" + ticket + SourceExchange.word(Math.floor(x)) +
-                SourceExchange.word(Math.floor(y) - 40) + SourceExchange.word(this.slot) +
-                SourceExchange.word(revision) + SourceExchange.word(from) +
-                SourceExchange.word(target) + SourceExchange.word(mode);
+            return VectorTools.frameRequest(ticket, this.slot, x, y, drag[1], from, target, mode);
         }
 
 
         // EN: Drop local capture and repaint the original committed frame cells.
         // RU: Снять локальный захват и восстановить подтверждённые ячейки кадров.
         public function clearFrame():void {
+            var track:String = this.track;
+            var drag:* = this.drag;
+            if (drag != null && this.track != "" && drag[1] == this.paintedRevision) {
+                this.pageStart = drag[7];
+                this.pageKeys = track.substr(this.pageStart - 1, 12);
+            }
+            this.copyKey = drag == null && this.copyKey;
             this.drag = null;
             this.paintKeys(0, 0);
         }
@@ -320,17 +399,23 @@ package desktop {
         // EN: Route the scene and selected-layer controls on the third row.
         // RU: Передать команды сцены и выбранного слоя из третьего ряда.
         private function sceneRequest(ticket:String, x:Number, y:Number, localX:Number):String {
-            if (this.rootScene && localX >= 278 && localX < 346 && this.extent > 0) {
+            if (localX >= 309 && localX < 334 && this.frame > 1) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 57);
+            }
+            if (localX >= 336 && localX < 361 && this.frame < this.extent) {
+                return VectorTools.controlRequest(ticket, this.slot, x, y, 58);
+            }
+            if (this.rootScene && localX >= 245 && localX < 307 && this.extent > 0) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 84);
             }
-            if (this.rootScene && localX >= 186 && localX < 276 && this.extent > 0) {
+            if (this.rootScene && localX >= 163 && localX < 243 && this.extent > 0) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 82);
             }
             if (localX >= 0 && this.hasLayer && this.keyState != "l") {
-                if (localX < 92) {
+                if (localX < 82) {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 76);
                 }
-                if (localX >= 94 && localX < 182 && (this.layerFlags & 3) != 0) {
+                if (localX >= 84 && localX < 161 && (this.layerFlags & 3) != 0) {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 78);
                 }
             }
@@ -342,35 +427,35 @@ package desktop {
         public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
-            if (this.rootScene && at.y >= 66 && at.y < 86 && at.x >= 289 && at.x < 352 && !ctrl && !shift && this.extent > 0) {
+            if (this.rootScene && at.y >= 66 && at.y < 86 && at.x >= 241 && at.x < 307 && !ctrl && !shift && this.extent > 0) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 85);
             }
-            if (at.y >= 44 && at.y < 64 && at.x >= 186 && at.x < 276 && !ctrl && shift && this.extent > 0) {
+            if (at.y >= 44 && at.y < 64 && at.x >= 163 && at.x < 243 && !ctrl && shift && this.extent > 0) {
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 86);
             }
             if (at.y >= 44 && at.y < 64 && !ctrl && !shift) {
                 return this.sceneRequest(ticket, x, y, at.x);
             }
-            if (at.y >= 22 && at.y < 42 && at.x >= 0 && at.x < 349 && !ctrl && !shift) {
-                if (at.x >= 306 && (this.layerFlags & 1) != 0) {
+            if (at.y >= 22 && at.y < 42 && at.x >= 0 && at.x < 320 && !ctrl && !shift) {
+                if (at.x >= 279 && (this.layerFlags & 1) != 0) {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 71);
                 }
-                if (at.x >= 274 && at.x < 304 && (this.layerFlags & 2) != 0) {
+                if (at.x >= 247 && at.x < 277 && (this.layerFlags & 2) != 0) {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 70);
                 }
-                if (at.x >= 220 && at.x < 272 && (this.layerFlags & 4) != 0) {
+                if (at.x >= 193 && at.x < 245 && (this.layerFlags & 4) != 0) {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 69);
                 }
-                if (at.x >= 165 && at.x < 218 && this.hasLayer) {
+                if (at.x >= 140 && at.x < 191 && this.hasLayer) {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 68);
                 }
-                if (at.x >= 110 && at.x < 163 && this.keyState == "k") {
+                if (at.x >= 86 && at.x < 138 && this.keyState == "k") {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 67);
                 }
-                if (at.x >= 55 && at.x < 108 && this.hasLayer && this.keyState != "l") {
+                if (at.x >= 37 && at.x < 84 && this.hasLayer && this.keyState != "l") {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 66);
                 }
-                if (at.x < 53 && this.keyState == "h") {
+                if (at.x < 35 && this.keyState == "h") {
                     return VectorTools.controlRequest(ticket, this.slot, x, y, 65);
                 }
             }
@@ -378,7 +463,7 @@ package desktop {
                 return "";
             }
             if (shift) {
-                if (this.keyState == "k") {
+                if (this.keyState == "k" || (ctrl && this.keyState == "f")) {
                     if (at.x < 25 && this.frame > 2) {
                         return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 74 : 72);
                     }
@@ -405,7 +490,7 @@ package desktop {
             }
             if (at.x >= 52 && at.x < 96 && this.extent > 1 && !ctrl) {
                 if (this.playing) {
-                    return this.frameRequest(ticket, x, y, this.paintedRevision, 0, this.frame, 2);
+                    return VectorTools.frameRequest(ticket, this.slot, x, y, this.paintedRevision, 0, this.frame, 2);
                 }
                 return VectorTools.controlRequest(ticket, this.slot, x, y, 59);
             }

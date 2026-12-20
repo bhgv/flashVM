@@ -55,14 +55,14 @@ static void advance_layerstructure(SDL_Renderer *renderer)
         {
             return;
         }
-        click(buttons.x + 319, buttons.y + 22);
+        click(buttons.x + 294, buttons.y + 22);
         break;
     case 2:
         if (front)
         {
             return;
         }
-        click(buttons.x + 285, buttons.y + 22);
+        click(buttons.x + 255, buttons.y + 22);
         break;
     case 3:
         if (!front)
@@ -83,7 +83,7 @@ static void advance_layerstructure(SDL_Renderer *renderer)
         {
             return;
         }
-        click(buttons.x + 319, buttons.y + 22);
+        click(buttons.x + 294, buttons.y + 22);
         break;
     case 6:
         if (front || !layercaption(renderer, buttons, previous))

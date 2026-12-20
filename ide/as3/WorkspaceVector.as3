@@ -156,6 +156,9 @@ package desktop {
                     pane.removeChild(tools);
                     pane.removeChild(figures);
                 }
+                // EN: Keep the outer controls inside the pane hit box at smaller widths.
+                // RU: В узком окне оставить крайние кнопки в области приёма нажатий.
+                timeline.scaleX = Math.min(1, Math.max(1, pane.paneWidth() - 10) / 362);
                 timeline.show(pane.slot, this.drawnRevision, scene, this.mode == 0);
                 pane.addChild(timeline);
                 return;

@@ -341,6 +341,14 @@ At the owner’s request v0.2409 selects AS3 ahead of hardware acceptance.
 
 [AS2 and AS3 comparison (Russian)](PARITY.ru.md) tracks confirmed gaps.
 
+In v0.2420 [Find across files](SEARCH.md) scans subdirectories and offers
+a visible cancel button. The [timeline](README.md) pages locally during a
+drag, supports copying the first key and has first and last frame buttons.
+The SDL scenario `check_as3_desktop_svg.py --key-drag` moves the copy back,
+checks the saved scene and reopens it in both engines. The Dis service
+reuses encoded geometry for the selected contour. Long paths still have a
+visible delay before acknowledgement.
+
 **Remaining acceptance**
 
 - Verify zoom and physical touch before release.

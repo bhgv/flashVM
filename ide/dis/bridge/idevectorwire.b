@@ -17,15 +17,23 @@ wireshape(bytes: array of byte, at: int, shape: ref Shape, cubic: int, work: ref
     putword(bytes, at + 16, shape.fill);
     putword(bytes, at + 24, len shape.nodes);
     at += 32;
+    return wirenodes(bytes, at, shape.nodes, 0, cubic, work);
+}
+
+
+# EN: Write only nodes from first onwards into pre-sized bytes at at. Return the next free offset.
+# RU: Записать в буфер bytes с позиции at узлы от first до конца. Вернуть свободное смещение.
+wirenodes(bytes: array of byte, at: int, nodes: array of Node, first, cubic: int, work: ref Work): int
+{
     formatter: Sys;
-    if (len shape.nodes >= 8) {
+    if (len nodes >= 8) {
         formatter = load Sys Sys->PATH;
     }
-    for (part := 0; part < len shape.nodes; part++) {
+    for (part := first; part < len nodes; part++) {
         if (part % 128 == 0) {
             checkwork(work);
         }
-        node := shape.nodes[part];
+        node := nodes[part];
         if (formatter != nil) {
             line: string;
             if (cubic) {

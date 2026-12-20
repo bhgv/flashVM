@@ -282,7 +282,8 @@ Ctrl+Y to move through history, and use **Save** or **Save As** to write
 the SVG. Reopening the file uses a new owner and renders the stored paths.
 For a root vector scene with held keys, the strip above the canvas shows
 the current frame, total frame count and label. Use the arrow buttons to
-view adjacent exposures. Ctrl-click jumps to the first or last frame.
+view adjacent exposures. Use **|<** or **>|** to jump to the first or last
+frame. Ctrl-clicking an arrow has the same effect.
 Use Play to advance held frames at the scene’s
 frame rate and Pause to keep the current frame. Playback ends on the
 last frame. Pressing Play there restarts from the first frame. **Onion**
@@ -304,10 +305,14 @@ Shift-click a timeline arrow to move the selected key to an empty neighboring
 frame. Ctrl+Shift-click copies the key. In either case the view follows
 the destination. The first key, occupied frames and locked layers are protected. Frame labels and other layers keep their places.
 
-Click a numbered frame cell to view it. Drag a key to another free cell
-on the visible page to move it. Hold Ctrl at the start of the drag to copy.
-Green shows a possible drop, red an occupied destination. Escape cancels the
-preview. Moving or copying follows the destination and adds one history edit.
+Click a numbered cell to view a frame. Use **<<** and **>>** to page
+through groups of 12 frames. To move a key, drag it to a free cell.
+While dragging, enter a page arrow to change pages. Leave the arrow and
+enter it again to turn another page. Press **Copy** before dragging or
+hold Ctrl at the start of the gesture to make a copy. The first key can
+be copied and must stay in place. Green marks a valid destination and red
+marks a refused one. Escape restores the original page. A successful drop
+selects the destination and adds one history edit.
 
 **Rename layer** accepts a unique name beginning with an ASCII letter
 or underscore. The remaining characters can also include digits, dots
