@@ -65,7 +65,7 @@ static Uint32 SDLCALL open_outline(Uint32 delay, void *unused)
         return delay;
     }
     click(961, 285);
-    click(772, 543);
+    click(850, 543);
     return 0;
 }
 
@@ -209,7 +209,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             phase++;
             SDL_SetClipboardText("");
             click(961, 285);
-            click(772, 479);
+            click(850, 479);
         }
         break;
     case 16:
@@ -218,7 +218,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             phase++;
             SDL_SetClipboardText("");
             click(961, 285);
-            click(772, 511);
+            click(850, 511);
         }
         break;
     case 17:

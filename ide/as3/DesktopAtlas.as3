@@ -25,12 +25,8 @@ package desktop {
             this.x = 948;
             this.y = 400;
             this.mouseChildren = false;
-            this.graphics.beginFill(0x899397);
-            this.graphics.drawRect(0, 0, 44, 192);
-            this.graphics.endFill();
-            this.graphics.beginFill(0x444c58);
-            this.graphics.drawRect(1, 1, 42, 190);
-            this.graphics.endFill();
+            DesktopSkin.rounded(this.graphics, 0, 0, 44, 192, 4, [2435886, 1, 8029320, 1]);
+            DesktopSkin.rounded(this.graphics, 1, 1, 42, 190, 3, [4475992, 1, 13883342, 0.6]);
             var plane:* = new Sprite();
             plane.x = 2;
             plane.y = 2;

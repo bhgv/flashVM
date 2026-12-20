@@ -65,8 +65,7 @@ package desktop {
             this.panelControls = [];
             this.parents = [];
             var panel:* = new Sprite();
-            panel.x = -274;
-            panel.mouseEnabled = false;
+            panel.mouseEnabled = true;
             panel.visible = false;
             this.addChild(panel);
             this.panel = panel;
@@ -162,16 +161,16 @@ package desktop {
             this.dismiss();
             this.xml = data;
             this.rows = next == null ? [] : next;
-            this.reconcile(this, earlier, this.rows, this.controls, true);
+            this.reconcile(this, earlier, this.rows, this.controls, true, this.span);
             this.moveRail(0);
         }
 
         // EN: Reuse matching control kinds, independently updating their geometry and label.
         // RU: Переиспользовать контролы того же типа, отдельно обновляя геометрию и подпись.
-        private function reconcile(parent:*, earlier:*, entries:*, objects:*, rail:Boolean):void {
-            var left:Number = rail ? 5 : 4;
-            var top:Number = rail ? 8 : 4;
-            var available:Number = rail ? this.span - 10 : 262;
+        private function reconcile(parent:*, earlier:*, entries:*, objects:*, rail:Boolean, span:Number):void {
+            var left:Number = rail && this.span != 60 ? 5 : 8;
+            var available:Number = span - 2 * left;
+            var gap:Number = rail ? 4 : 5;
             var width:Number = 0;
             var x:Number = 0;
             var y:Number = 0;
@@ -185,7 +184,7 @@ package desktop {
                 entry = entries[index];
                 old = earlier[index];
                 control = objects[index];
-                width = Math.floor((available - (entry[4] - 1) * 4) / entry[4]);
+                width = Math.floor((available - (entry[4] - 1) * gap) / entry[4]);
                 if (control == null || old[5] != entry[5]) {
                     if (control != null) {
                         parent.removeChild(control);
@@ -195,20 +194,20 @@ package desktop {
                     parent.addChildAt(control, index);
                     old = null;
                 }
-                x = left + entry[3] * (width + 4);
-                y = top + entry[2] * 32;
+                x = left + entry[3] * (width + gap);
+                y = 8 + entry[2] * 32;
                 if (control.x != x) {
                     control.x = x;
                 }
                 if (control.y != y) {
                     control.y = y;
                 }
-                if (old == null || old[4] != entry[4]) {
+                if (!rail || old == null || old[4] != entry[4]) {
                     if (entry[5]) {
                         control.width = width;
                     } else {
                         control.setWidth(width);
-                        if (rail && this.span == 60) {
+                        if (old == null) {
                             control.rail();
                         }
                     }
@@ -260,7 +259,6 @@ package desktop {
             var back:Number = parents.length != 0 ? 1 : 0;
             var cells:* = [];
             var entry:* = null;
-            var count:Number = back;
             this.panelRows = rows;
             if (back != 0) {
                 cells.push([this.russian ? "Назад" : "Back", "", 0, 0, 1, false]);
@@ -268,20 +266,19 @@ package desktop {
             for (var index:Number = 0; index < rows.length; index = index + 1) {
                 entry = rows[index];
                 cells.push([entry[0], entry[1], entry[2] + back, entry[3], entry[4], entry[5]]);
-                count = entry[2] + back + 1;
             }
-            var height:Number = 8 + count * 32;
-            panel.y = Math.max(0, Math.min(560 - height, controls[this.selected].y));
-            panel.graphics.clear();
-            panel.graphics.beginFill(0x405368);
-            panel.graphics.drawRect(0, 0, 270, height);
-            panel.graphics.endFill();
-            panel.graphics.beginFill(0x293d53);
-            panel.graphics.drawRect(1, 1, 268, height - 2);
-            panel.graphics.endFill();
-            this.reconcile(panel, this.panelCells, cells, this.panelControls, false);
+            if (cells.length == 0) {
+                this.dismiss();
+                return;
+            }
+            var size:* = ShelfMenuSpec.grid(cells);
+            var anchor:Number = controls[this.selected].y;
+            panel.x = -6 - size[0];
+            panel.y = Math.max(-this.y, Math.min(592 - this.y - size[1], anchor - 8));
+            DesktopSkin.popup(panel.graphics, size[0], size[1], anchor + 13 - panel.y);
+            this.reconcile(panel, this.panelCells, cells, this.panelControls, false, size[0]);
             this.panelCells = cells;
-            panel.visible = count > 0;
+            panel.visible = true;
         }
 
         // EN: Handle one actual shelf hit. Only current visible controls can return a command.

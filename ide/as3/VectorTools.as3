@@ -168,7 +168,7 @@ package desktop {
             var active:Boolean = false;
             var options:* = null;
             var i:Number = 0;
-            DesktopSkin.box(ink, 0, 0, 51, height, 0xdce5ee, 1);
+            DesktopSkin.box(ink, 0, 0, 51, height - 7, 0xdce5ee, 1);
             if (tall) {
                 DesktopSkin.toolHeading(this, 0, "Tools", this.russian);
             }
@@ -298,7 +298,7 @@ package desktop {
             var box:Number = w > 28 ? w - 29 : 28;
             var y:Number = 0;
             var i:Number = 0;
-            DesktopSkin.box(this.graphics, 0, 0, w, h, 0xf1f4f8, 1);
+            DesktopSkin.box(this.graphics, 0, 0, w - 3, h - 6, 0xf1f4f8, 1);
             if (w > 28 && h >= 250) {
                 y = 176;
                 this.button(0, y, box, 19, 60, 0xdbe5f1, false, "Appearance");

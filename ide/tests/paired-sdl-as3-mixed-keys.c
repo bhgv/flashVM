@@ -57,7 +57,7 @@ static Uint32 SDLCALL edit_input(Uint32 interval, void *data)
 static void after_paint(int x, int y)
 {
     const uintptr_t target = ((uintptr_t)x << 16) | (uintptr_t)y;
-    if (!SDL_AddTimer(target == 0 ? 900 : 180, edit_input, (void *)target))
+    if (!SDL_AddTimer(target == 0 ? 1500 : 220, edit_input, (void *)target))
     {
         fprintf(stderr, "AS3 mixed scene input: %s\n", SDL_GetError());
         exit(2);
@@ -71,7 +71,7 @@ static void advance(SDL_Renderer *renderer)
 {
     static int phase; /* EN/RU: Last requested replay step / последний шаг сценария. */
     const unsigned int actor = pixel(renderer, 226, 144);
-    const unsigned int menu = pixel(renderer, 668, 114);
+    const unsigned int menu = pixel(renderer, 938, 125);
     switch (phase)
     {
     case 0:
@@ -118,21 +118,21 @@ static void advance(SDL_Renderer *renderer)
         after_paint(965, 125);
         break;
     case 6:
-        if (menu != 0x293d53)
+        if (menu != 0x252b2e)
         {
             return;
         }
-        after_paint(798, 221);
+        after_paint(855, 157);
         break;
     case 7:
-        if (menu != 0x293d53 || pixel(renderer, 668, 248) == 0x293d53)
+        if (menu != 0x252b2e || pixel(renderer, 849, 236) != 0x252b2e)
         {
             return;
         }
-        after_paint(798, 189);
+        after_paint(850, 189);
         break;
     case 8:
-        if (menu == 0x293d53 || pixel(renderer, 324, 144) != 0x202020)
+        if (menu == 0x252b2e || pixel(renderer, 324, 144) != 0x202020)
         {
             return;
         }
@@ -169,11 +169,11 @@ static void advance(SDL_Renderer *renderer)
         after_paint(967, 20);
         break;
     case 13:
-        if (pixel(renderer, 787, 76) != 0x30445b)
+        if (pixel(renderer, 938, 21) != 0x252b2e)
         {
             return;
         }
-        after_paint(817, 84);
+        after_paint(847, 84);
         break;
     case 14:
         if (pixel(renderer, 660, 283) != 0x293d53)

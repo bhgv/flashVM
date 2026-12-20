@@ -68,35 +68,40 @@ package desktop {
             this.addChild(label);
             this.titleField = label;
             this.originalTitle = caption.split("\n")[0];
-            this.highlight(active);
+            this.active = active;
+            this.paintFrame();
         }
 
 
-        // EN: Repaint the title to reflect acknowledged focus.
-        // RU: Перерисовать заголовок по подтверждённому фокусу.
+        // EN: Repaint the title only if focus changed. Resizing calls paintFrame directly.
+        // RU: Обновить шапку лишь при смене фокуса. Изменение размера вызывает paintFrame напрямую.
         public function highlight(active:Boolean):void {
-            this.active = active;
+            if (this.active != active) {
+                this.active = active;
+                this.paintFrame();
+            }
+        }
+
+
+        // EN: Replace the frame at the current extent without replacing content or input owners.
+        // RU: Заменить рамку текущего размера без замены содержимого или владельцев ввода.
+        private function paintFrame():void {
+            var active:Boolean = this.active;
             this.graphics.clear();
             DesktopSkin.pane(this.graphics, this.wide, this.high, active);
             if (this.grouped) {
                 return;
             }
             WorkspaceLayout.mark(this, this.slot, this.wide, this.high);
-            this.graphics.beginFill(0xc8d7e5);
-            this.graphics.drawRect(this.wide - 13, 7, 8, 2);
-            this.graphics.drawRect(this.wide - 13, 15, 8, 2);
-            this.graphics.drawRect(this.wide - 13, 9, 2, 6);
-            this.graphics.drawRect(this.wide - 7, 9, 2, 6);
-            if (!this.maximized) {
-                this.graphics.drawRect(this.wide - 34, 15, 9, 2);
+            if (active) {
+                DesktopSkin.box(this.graphics, 1, 1, this.wide - 2, 3, 2442964, 1);
             }
-            this.graphics.endFill();
+            DesktopSkin.titleButtons(this.graphics, this.wide, !this.maximized);
             if (!this.maximized) {
-                this.graphics.beginFill(0x7394af);
-                this.graphics.drawRect(this.wide - 12, this.high - 12, 12, 12);
-                this.graphics.endFill();
+                DesktopSkin.grip(this.graphics, this.wide - 12, this.high - 12);
             }
         }
+
 
         // EN: Return the command at a title-bar point in stage coordinates.
         // RU: Вернуть команду в точке заголовка в координатах сцены.
@@ -108,7 +113,7 @@ package desktop {
             if (this.grouped || localY < 0 || localY >= 24 || localX < this.wide - 42 || localX >= this.wide) {
                 return "";
             }
-            if (localX >= this.wide - 21) {
+            if (localX >= this.wide - 24) {
                 return "maximize";
             }
             return this.maximized ? "" : "dock";
@@ -189,7 +194,7 @@ package desktop {
             }
             this.resizeTerminal();
             this.paintScrollbars();
-            this.highlight(this.active);
+            this.paintFrame();
         }
 
         // EN: Copy shelf inputs from the fields currently rendered by this pane.

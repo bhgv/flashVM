@@ -3,15 +3,39 @@
  * RU: Проверить команды камеры и окон на правой полке.
  */
 
+
+/* EN: Deliver a packed shelf point after the view has accepted the current frame.
+ * RU: Передать упакованную точку полки после принятия текущего кадра. */
+static Uint32 SDLCALL workspace_input(Uint32 interval, void *data)
+{
+    const uintptr_t point = (uintptr_t)data;
+    (void)interval;
+    click(point >> 16, point & 65535U);
+    return 0;
+}
+
+
+/* EN: Queue a native click in stage pixels outside the renderer callback.
+ * RU: Поставить штатный щелчок в пикселях сцены вне вызова растеризатора. */
+static void workspace_click(int x, int y)
+{
+    const uintptr_t point = ((uintptr_t)x << 16) | (uintptr_t)y;
+    if (!SDL_AddTimer(180, workspace_input, (void *)point))
+    {
+        exit(2);
+    }
+}
+
+
 /* EN: Select a View row only after the submenu is visible.
  * RU: Выбирать строку View после появления подменю. */
 static int workspace_view_row(SDL_Renderer *renderer, int row)
 {
-    if (pixel(renderer, 668, 114) != 0x293d53)
+    if (pixel(renderer, 938, 125) != 0x252b2e)
     {
         return 0;
     }
-    click(797, 130 + row * 32);
+    workspace_click(837, 125 + row * 32);
     return 1;
 }
 
@@ -33,32 +57,32 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
     static int grid;
     static unsigned char scale_sample[50 * 24 * 3];
     unsigned char sample[sizeof(scale_sample)];
-    const unsigned int area = fill_area(renderer, 0xe04444);
-    const int center = tween_center(renderer, 0xe04444);
+    unsigned int area;
+    const int center = table_fill(renderer, 0xe04444, &area);
     switch (step)
     {
     case 0:
-        if (area < 120 || !center || pixel(renderer, 947, 247) != 0x202e40)
+        if (area < 120 || !center || pixel(renderer, 955, 294) == 0x252b2e)
         {
             return;
         }
         initial = area;
         initial_center = center;
-        click(905, 544);
+        workspace_click(967, 223);
         break;
     case 1:
-        if (pixel(renderer, 947, 247) != 0x30445b)
+        if (grid == 0 && pixel(renderer, 955, 294) != 0x252b2e)
         {
             return;
         }
         if (grid == 0)
         {
-            if (pixel(renderer, 947, 280) != 0x30445b || pixel(renderer, 989, 280) != 0x30445b ||
-                pixel(renderer, 969, 280) != 0x202e40 || !workspace_scale_sample(renderer, scale_sample))
+            if (pixel(renderer, 957, 294) != 0x252b2e || pixel(renderer, 981, 294) != 0x252b2e ||
+                pixel(renderer, 969, 294) == 0x252b2e || !workspace_scale_sample(renderer, scale_sample))
             {
                 return;
             }
-            click(983, 285);
+            workspace_click(983, 285);
             grid = 1;
             return;
         }
@@ -69,7 +93,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
             {
                 return;
             }
-            click(956, 285);
+            workspace_click(956, 285);
             grid = 2;
             return;
         }
@@ -79,7 +103,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
             return;
         }
         puts("PASS workspace shelf displayed two zoom controls in one row and a live readout");
-        click(961, 125);
+        workspace_click(961, 125);
         break;
     case 2:
         if (!workspace_view_row(renderer, 1))
@@ -88,7 +112,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
         }
         break;
     case 3:
-        if (pixel(renderer, 668, 114) == 0x293d53)
+        if (pixel(renderer, 938, 125) == 0x252b2e)
         {
             if (cancellation == 2 && workspace_view_row(renderer, 1))
             {
@@ -100,7 +124,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
         {
             if (pixel(renderer, 375, 47) == 0x30445b)
             {
-                click(403, 59);
+                workspace_click(403, 59);
                 cancellation = 1;
             }
             return;
@@ -109,7 +133,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
         {
             if (pixel(renderer, 375, 47) != 0x30445b && area == initial && center == initial_center)
             {
-                click(961, 125);
+                workspace_click(961, 125);
                 cancellation = 2;
             }
             return;
@@ -125,7 +149,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
         {
             return;
         }
-        click(961, 125);
+        workspace_click(961, 125);
         break;
     case 5:
         if (!workspace_view_row(renderer, 0))
@@ -138,7 +162,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
         {
             return;
         }
-        click(961, 125);
+        workspace_click(961, 125);
         break;
     case 7:
         if (!workspace_view_row(renderer, 2))
@@ -152,7 +176,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
             return;
         }
         puts("PASS workspace shelf fitted a frame and reset scale and position");
-        click(961, 125);
+        workspace_click(961, 125);
         break;
     case 9:
         if (!workspace_view_row(renderer, 3))
@@ -165,7 +189,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
         {
             return;
         }
-        click(961, 125);
+        workspace_click(961, 125);
         break;
     case 11:
         if (!workspace_view_row(renderer, 4))
@@ -179,14 +203,14 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
             return;
         }
         puts("PASS workspace shelf minimized and restored the open scene");
-        click(962, 222);
+        workspace_click(962, 222);
         break;
     case 13:
-        if (pixel(renderer, 947, 247) != 0x30445b)
+        if (pixel(renderer, 955, 294) != 0x252b2e)
         {
             return;
         }
-        click(962, 255);
+        workspace_click(962, 255);
         break;
     default:
         return;

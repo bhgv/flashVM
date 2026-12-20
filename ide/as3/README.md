@@ -18,7 +18,13 @@ the font in the DesktopIDE assets. F10 opens or closes **Files**. In an open
 menu, Up and Down cycle through available commands, Enter or Space runs the
 highlighted command and Escape closes the menu.
 
-The **Files** menu provides **Open**, **Save**, **Save As**, **Close** and **Quit**.
+Open **Files** at the top of the right shelf. The first two rows open a file
+or create a Limbo, AS1, AS2, AS3 or SVG document. The next rows provide
+Save, Save As, Undo, Redo, Close and Quit. **R1–R4** open the recent documents
+listed below the grid. Empty slots are dimmed and skipped during keyboard
+navigation. Each popup points to its shelf button. Choose **Back** to return
+from a nested menu.
+
 **Save** and **Save As** write the focused source through Limbo. **Save As** opens
 the path dialog with the current path filled in. AS3 submits commands
 with the committed view ticket through the existing channel. The file path
@@ -315,7 +321,7 @@ buttons. To remove a guide, choose **Remove nearest guide** and click near
 it. Each window holds up to 64 guides per axis. The construction overlay
 and rotation origin last for the window lifetime and stay out of saved SVG.
 
-**Files → New SVG** creates an empty vector document. **Files → Open** opens
+**Files → SVG** creates an empty vector document. **Files → Open** opens
 an existing SVG in the same kind of window. The AS3 desktop
 renders the straight, quadratic and cubic outlines supplied by Limbo.
 Imported native SVG paint carries separate fill and stroke opacity, stroke

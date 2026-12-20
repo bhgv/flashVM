@@ -112,8 +112,8 @@ def paused_input(process, work, settle=False, timeout=15):
 
 # EN: Require visible transitions and native adoption, not just receipt of SDL events.
 # RU: Проверить видимые переходы и принятие растера помимо доставки событий SDL.
-def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
-    assets = out / "desktop-ide-as3"
+def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS3"):
+    assets = out / ("desktop-ide" if view == "AS2" else "desktop-ide-as3")
     document = "/" + filename
     command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
                mode, "--window", "--", "--at", "/rpc", "--assets", assets, "--document", document,
@@ -124,7 +124,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys") or paused_input(
+        shifted = scenario in ("chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
@@ -137,6 +137,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
     expected = ["AS3 table phase 5", "FVM_PAIRED_CAMERA move 0 -120", "FVM_PAIRED_CAMERA settle 0 -120",
                 "FVM_PAIRED_CAMERA settle 0 -40", "FVM_PAIRED_CAMERA settle 0 -80",
                 "PASS MovieClip desktop: independent panes and acknowledged shutdown"]
+    if scenario == "chrome":
+        expected = ["PASS desktop window bevels, paper and shadows", "PASS desktop Files button, pointer and three columns",
+                    "PASS desktop Files dismissed", expected[-1]]
     if scenario == "scene":
         expected = [f"AS3 scene phase {index}" for index in range(26)] + [expected[-1]]
     if scenario == "onion":
@@ -180,6 +183,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
     if (not shifted or process.returncode or not all(item in lines for item in expected) or
             (scenario == "camera" and lines.count("FVM_PAIRED_CAMERA settle 0 -80") < 2)):
         raise RuntimeError(f"{mode} {scenario} replay failed\n{report}")
+    if scenario == "chrome":
+        if (work / filename).read_bytes() != SCENE.encode():
+            raise RuntimeError(f"{mode} {view} opening Files changed the drawing")
+        print(f"PASS {mode} {view} window, rail, Files grid, pointer and dismissal", flush=True)
+        return
     if scenario == "drawing":
         print(f"PASS {mode} AS3 compact colors, numeric transform duplicate and visual Undo", flush=True)
         return
@@ -251,7 +259,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
-    parser.add_argument("--scenario", choices=("camera", "scene", "ink", "pen", "selection", "drawing", "outline",
+    parser.add_argument("--scenario", choices=("camera", "chrome", "scene", "ink", "pen", "selection", "drawing", "outline",
                                               "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys"),
                         default="camera")
     args = parser.parse_args()
@@ -262,7 +270,15 @@ def main():
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", work / "camera.so", "-ldl"],
                        check=True)
         for mode in ("--no-jit", "--jit"):
-            if args.scenario == "outline":
+            if args.scenario == "chrome":
+                (work / "Scene.svg").write_bytes(SCENE.encode())
+                language = work / ".flashvm-as3-language"
+                language.unlink(missing_ok=True)
+                replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout, view="AS2")
+                if mode == "--jit":
+                    language.write_text("1", encoding="ascii")
+                replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
+            elif args.scenario == "outline":
                 (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
                 for filename, fixture in OUTLINE_SOURCES.items():
                     (work / filename).write_text(fixture, encoding="utf-8")

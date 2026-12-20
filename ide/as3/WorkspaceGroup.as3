@@ -41,9 +41,7 @@ package desktop {
             this.addChild(title);
             this.heading = title;
             var corner:* = new Sprite();
-            corner.graphics.beginFill(0x7394af);
-            corner.graphics.drawRect(0, 0, 12, 12);
-            corner.graphics.endFill();
+            DesktopSkin.grip(corner.graphics, 0, 0);
             corner.visible = !maximized;
             this.grip = corner;
             this.addChild(corner);
@@ -79,7 +77,7 @@ package desktop {
         public function titleControl(x:Number, y:Number):String {
             var group:* = this;
             var point:* = group.globalToLocal(new Point(x, y));
-            return point.y >= 0 && point.y < 24 && point.x >= this.wide - 21 &&
+            return point.y >= 0 && point.y < 24 && point.x >= this.wide - 24 &&
                 point.x < this.wide ? "maximize" : "";
         }
 
@@ -100,13 +98,8 @@ package desktop {
             WorkspaceLayout.mark(this, this.rootKey, wide, high);
             this.graphics.clear();
             DesktopSkin.pane(this.graphics, wide, high, true);
-            this.graphics.beginFill(0xc8d7e5);
-            this.graphics.drawRect(wide - 13, 7, 8, 2);
-            this.graphics.drawRect(wide - 13, 15, 8, 2);
-            this.graphics.drawRect(wide - 13, 9, 2, 6);
-            this.graphics.drawRect(wide - 7, 9, 2, 6);
-            this.graphics.endFill();
-            title.width = wide - 12;
+            DesktopSkin.titleButtons(this.graphics, wide, false);
+            title.width = wide - 34;
             corner.x = wide - 12;
             corner.y = high - 12;
             if (body != null) {
@@ -127,9 +120,9 @@ package desktop {
         // RU: Нарисовать фон вкладки заданной ширины и высоты с учётом выделения.
         private function paintTab(button:*, wide:Number, high:Number, selected:Boolean):void {
             button.graphics.clear();
-            button.graphics.beginFill(selected ? 0x52788c : 0x344c61);
-            button.graphics.drawRect(0, 0, wide, high);
-            button.graphics.endFill();
+            DesktopSkin.rounded(button.graphics, 1, 2, wide - 1, high - 2, 7, [0, 0.2, 0, 0]);
+            DesktopSkin.rounded(button.graphics, 0, 0, wide - 2, high - 3, high / 2, [selected ? 12048871 : 5464427, 1, 12174538, 1]);
+            DesktopSkin.rounded(button.graphics, 2, 1, wide - 6, 2, 1, [16777215, 0.32, 0, 0]);
         }
 
 
@@ -144,7 +137,7 @@ package desktop {
             this.paintTab(button, wide, high, selected);
             var label:* = new TextField();
             label.text = caption;
-            label.textColor = 0xe9eff5;
+            label.textColor = selected ? 0x202936 : 0xf6f6f6;
             label.x = 5;
             label.y = 4;
             label.width = Math.max(0, wide - 10);

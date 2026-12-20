@@ -193,10 +193,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 1:
-        if (pixel(renderer, 920, 194) == 0x30445b)
+        if (pixel(renderer, 938, 125) == 0x252b2e)
         {
             ++phase;
-            click(732, 194);
+            click(790, 157);
         }
         break;
     case 2:

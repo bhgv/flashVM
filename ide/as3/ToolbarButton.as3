@@ -7,6 +7,7 @@ package desktop {
     import flash.display.Sprite;
     import flash.events.Event;
     import flash.text.TextField;
+    import flash.text.TextFormat;
 
     // EN: Keep the hit surface and caption together as one input target.
     // RU: Объединить фон и подпись в один объект ввода.
@@ -49,6 +50,9 @@ package desktop {
         // RU: Показать кнопку полки без обрезки коротких подписей.
         public function rail():void {
             this.role = 1;
+            var label:* = this.textLabel;
+            label.y = 2;
+            label.height = 23;
             this.setWidth(this.widthPixels);
         }
 
@@ -59,8 +63,8 @@ package desktop {
             this.role = 2;
             this.x = 6;
             var label:* = this.textLabel;
-            label.y = 0;
-            label.height = 18;
+            label.y = 3;
+            label.height = 19;
             this.setWidth(64);
         }
 
@@ -80,7 +84,6 @@ package desktop {
         // RU: Показать копию эскиза в той же кликабельной кнопке.
         public function thumbnail(image:*):void {
             var old:* = this.preview;
-            var label:* = this.textLabel;
             var picture:* = null;
             if (old != null && old.bitmapData == image) {
                 return;
@@ -89,12 +92,13 @@ package desktop {
                 this.removeChild(old);
             }
             this.preview = null;
-            label.x = 3;
-            label.width = 58;
+
             if (image != null) {
                 picture = new Bitmap(image);
-                picture.x = 2;
-                picture.y = 18;
+                picture.x = 4;
+                picture.y = 23;
+                picture.scaleX = 56 / 60;
+                picture.scaleY = 34 / 40;
                 this.addChild(picture);
                 this.preview = picture;
             }
@@ -105,10 +109,11 @@ package desktop {
         // RU: Задать ширину пункта меню или приветствия с обычной обработкой ввода.
         public function setWidth(value:Number):void {
             var label:* = this.textLabel;
-            var inset:Number = this.role != 0 || value < 40 ? 3 : 7;
+            var inset:Number = this.role == 1 || this.role == 2 ? 4 : this.role == 3 || value < 40 ? 3 : 7;
             this.widthPixels = value;
             label.x = inset;
             label.width = value - 2 * inset;
+            this.fitLabel();
             this.paint();
         }
 
@@ -117,15 +122,45 @@ package desktop {
         // RU: Поменять подпись переиспользуемой кнопки, например кнопки файлового диалога.
         public function setCaption(caption:String):void {
             var label:* = this.textLabel;
-            label.text = caption;
+            if (label.text != caption) {
+                label.text = caption;
+                this.hovered = false;
+                this.fitLabel();
+                this.paint();
+            }
+        }
+
+
+        // EN: Start at the AS2 size and fit longer localized rail captions inside the bevel.
+        // RU: Начать с кегля AS2 и вписать длинные переводы кнопок полки внутрь канта.
+        private function fitLabel():void {
+            if (this.role != 1 && this.role != 2) {
+                return;
+            }
+            var label:* = this.textLabel;
+            var format:* = new TextFormat();
+            var size:Number = 11;
+            format.size = size;
+            label.defaultTextFormat = format;
+            label.setTextFormat(format);
+            if (this.role == 1) {
+                while (size > 8 && label.textWidth > label.width - 3) {
+                    size = size - 1;
+                    format.size = size;
+                    label.setTextFormat(format);
+                }
+                label.y = 2 + Math.floor((11 - size) / 2);
+            }
         }
 
 
         // EN: Synchronize the active appearance with the owning desktop menu.
         // RU: Синхронизировать выделение кнопки с открытым меню рабочего стола.
         public function showSelection(active:Boolean):void {
-            this.selected = active;
-            this.paint();
+            if (active != this.selected) {
+                this.selected = active;
+                this.paint();
+            }
         }
 
 
@@ -141,15 +176,13 @@ package desktop {
             this.graphics.clear();
             var label:* = this.textLabel;
             if (this.role == 1) {
-                DesktopSkin.tool(this.graphics, this.widthPixels, this.selected, this.hovered);
-                label.textColor = this.selected ? 0x202830 : 0xf3f5f6;
+                DesktopSkin.tool(this.graphics, 0, 0, this.widthPixels, 27, this.selected, this.hovered);
+                label.textColor = this.selected ? 2107702 : 16185078;
                 return;
             }
             if (this.role == 2) {
-                DesktopSkin.box(this.graphics, 2, 3, 64, 60, 0, 0.30);
-                DesktopSkin.box(this.graphics, 0, 0, 64, 60, this.selected ? 0x2789dd : 0xbfcacc, 1);
-                DesktopSkin.box(this.graphics, 1, 1, 62, 58, 0xf2f3f1, 1);
-                DesktopSkin.box(this.graphics, 2, 2, 60, 16, this.hovered ? 0x477f99 : 0x6ba3be, 1);
+                DesktopSkin.pane(this.graphics, 68, 65, this.selected || this.hovered);
+                label.textColor = 0xffffff;
                 return;
             }
             if (this.role == 3) {

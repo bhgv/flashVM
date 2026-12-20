@@ -37,7 +37,7 @@ static void advance_mixed(SDL_Renderer *renderer)
             }
             if (focus == 1)
             {
-                if (pixel(renderer, 947, 247) != 0x474d50)
+                if (pixel(renderer, 955, 294) != 0x252b2e)
                 {
                     return;
                 }
@@ -47,17 +47,17 @@ static void advance_mixed(SDL_Renderer *renderer)
             }
             if (focus == 2)
             {
-                if (pixel(renderer, 668, 145) != 0x293d53)
+                if (pixel(renderer, 938, 157) != 0x252b2e)
                 {
                     return;
                 }
-                click(790, 159);
+                click(863, 159);
                 focus = 3;
                 return;
             }
             if (shelf == 0)
             {
-                if (pixel(renderer, 947, 280) != 0x586061)
+                if (pixel(renderer, 955, 294) == 0x252b2e)
                 {
                     return;
                 }
@@ -66,11 +66,11 @@ static void advance_mixed(SDL_Renderer *renderer)
                 shelf = 1;
                 return;
             }
-            if (pixel(renderer, 668, 82) != 0x293d53)
+            if (pixel(renderer, 938, 93) != 0x252b2e)
             {
                 return;
             }
-            click(796, 130);
+            click(870, 125);
         }
         else
         {
@@ -108,11 +108,11 @@ static void advance_mixed(SDL_Renderer *renderer)
                 shelf = 2;
                 return;
             }
-            if (pixel(renderer, 668, 82) != 0x293d53)
+            if (pixel(renderer, 938, 93) != 0x252b2e)
             {
                 return;
             }
-            click(796, 194);
+            click(870, 189);
         }
         else
         {

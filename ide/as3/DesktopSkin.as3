@@ -18,8 +18,8 @@ package desktop {
             var button:* = null;
             for (var i:Number = 0; i < controls.length; i = i + 1) {
                 button = controls[i];
-                button.x = 945;
-                button.setWidth(50);
+                button.x = 948;
+                button.setWidth(44);
                 button.rail();
                 parent.addChild(button);
             }
@@ -57,33 +57,105 @@ package desktop {
         }
 
 
-        // EN: Draw a compact rail control with a light bevel and amber selection.
-        // RU: Нарисовать кнопку полки с бликом и янтарным выделением.
-        public static function tool(g:*, w:Number, active:Boolean, hover:Boolean):void {
-            DesktopSkin.box(g, 0, 0, w, 26, active ? 0xb97e30 : 0x596669, 1);
-            DesktopSkin.box(g, 1, 1, w - 2, 24, active ? 0xffcb71 : hover ? 0x39464d : 0x242b2f, 1);
-            g.beginFill(0xffffff, 0.16);
-            g.moveTo(1, 1);
-            g.lineTo(w - 1, 1);
-            g.lineTo(w - 1, 7);
-            g.lineTo(1, 20);
-            g.lineTo(1, 1);
+        // EN: Append a rounded AS2 layer to g at x,y of size w,h. Style [fill, alpha, border, stroke] omits
+        // the face for negative fill. Radius and stroke are pixels, alpha is a fraction for face and rim.
+        // RU: Добавить в g слой AS2 в x,y размером w,h. В [fill, alpha, border, stroke] отрицательный fill убирает
+        // заливку. Радиус и обводка в пикселях, alpha задаёт непрозрачность обеих частей.
+        public static function rounded(g:*, x:Number, y:Number, w:Number, h:Number, radius:Number,
+                                       style:*):void {
+            var fill:Number = style[0];
+            var alpha:Number = style[1];
+            var border:Number = style[2];
+            var stroke:Number = style[3];
+            if (w <= 0 || h <= 0) {
+                return;
+            }
+            if (stroke > 0) {
+                g.lineStyle(stroke, border, alpha);
+            }
+            if (fill >= 0) {
+                g.beginFill(fill, alpha);
+            }
+            var diameter:Number = Math.min(2 * radius, Math.min(w, h));
+            g.drawRoundRect(x, y, w, h, diameter, diameter);
+            g.endFill();
+            if (stroke > 0) {
+                g.lineStyle();
+            }
+        }
+
+
+        // EN: Place the tool-scroll face and diagonal reflection in the local rectangle.
+        // Selection takes precedence over hover. The caller owns the graphics and label.
+        // RU: Нарисовать кнопку tool-scroll и диагональный блик в локальной рамке.
+        // Выбор важнее наведения. Графика и подпись остаются у вызывающего кода.
+        public static function tool(g:*, x:Number, y:Number, w:Number, h:Number, active:Boolean, hover:Boolean):void {
+            var face:Number = active ? 16763501 : hover ? 0x39464d : 2435886;
+            DesktopSkin.rounded(g, x, y, w, h, Math.min(7, Math.min(w, h) / 4), [face, 1, 5068635, 2]);
+            g.beginFill(0xffffff, 0.19);
+            g.moveTo(x + 2, y + 2);
+            g.lineTo(x + w - 2, y + 2);
+            g.lineTo(x + w - 2, y + h * 0.27);
+            g.lineTo(x + 2, y + h * 0.78);
+            g.lineTo(x + 2, y + 2);
             g.endFill();
         }
 
 
-        // EN: Render a paper card with blue header and a focus rim inside its hit area.
-        // RU: Нарисовать светлое окно с голубым заголовком и рамкой фокуса внутри границ окна.
+        // EN: Paint the AS2 palette of size w,h on g, pointing to the trigger center at local y.
+        // RU: Нарисовать в g подпалитру AS2 размера w,h с указателем на центр кнопки по местной y.
+        public static function popup(g:*, w:Number, h:Number, y:Number):void {
+            g.clear();
+            DesktopSkin.rounded(g, 2, 3, w - 2, h - 3, 10, [0, 0.22, 0, 0]);
+            DesktopSkin.rounded(g, 0, 0, w - 3, h - 4, 8, [2435886, 1, 5068635, 1]);
+            DesktopSkin.rounded(g, 2, 1, w - 7, 2, 1, [0xffffff, 0.25, 0, 0]);
+            g.beginFill(2435886);
+            g.moveTo(w - 4, y - 8);
+            g.lineTo(w + 11, y);
+            g.lineTo(w - 4, y + 8);
+            g.lineTo(w - 4, y - 8);
+            g.endFill();
+        }
+
+
+        // EN: Paint the window-card and window-header layers inside w,h on g. Active selects the blue rim.
+        // RU: Вписать слои window-card и window-header в w,h на g. Активное окно получает синий ободок.
         public static function pane(g:*, w:Number, h:Number, active:Boolean):void {
-            DesktopSkin.box(g, 2, 4, w - 2, h - 4, 0x000000, 0.24);
-            DesktopSkin.box(g, 0, 0, w - 3, h - 4, active ? 0x2684db : 0x7d8b8c, 1);
-            DesktopSkin.box(g, 1, 1, w - 5, h - 6, 0xf2f3f1, 1);
-            DesktopSkin.box(g, 3, 3, w - 9, 20, 0x4b7d98, 1);
-            DesktopSkin.box(g, 4, 4, w - 11, 18, 0x6ba3be, 1);
-            DesktopSkin.box(g, 4, 4, w - 11, 4, 0xffffff, 0.23);
-            if (active) {
-                DesktopSkin.box(g, 2, 0, w - 7, 2, 0x224bff, 1);
+            DesktopSkin.rounded(g, 2, 4, w - 2, h - 4, 10, [0, 0.12, 0, 0]);
+            DesktopSkin.rounded(g, 1, 2, w - 3, h - 4, 9, [0, 0.20, 0, 0]);
+            DesktopSkin.rounded(g, 0, 0, w - 4, h - 5, 8, [15922161, 1, active ? 2524379 : 8227470, 1.3]);
+            DesktopSkin.rounded(g, 1, 1, w - 6, h - 7, 7, [-1, 0.8, 16777215, 1]);
+            DesktopSkin.rounded(g, 2, 2, w - 8, h - 9, 6, [-1, 0.75, 14081241, 0.7]);
+            DesktopSkin.rounded(g, 3, 3, w - 11, 21, 5, [7054270, 1, 4947352, 0.6]);
+            DesktopSkin.rounded(g, 5, 4, w - 15, 4, 2, [16777215, 0.32, 0, 0]);
+            DesktopSkin.box(g, 5, 22, w - 15, 1, 3886691, 0.4);
+        }
+
+
+        // EN: Fit the window controls into the title of width w on g. Only ordinary panes can dock.
+        // RU: Вписать кнопки в заголовок ширины w на g. Сворачиваются только обычные окна.
+        public static function titleButtons(g:*, w:Number, dock:Boolean):void {
+            var x:Number = w - 23;
+            DesktopSkin.tool(g, x, 5, 15, 16, false, false);
+            DesktopSkin.box(g, x + 3, 9, 9, 8, 0xf6f6f6, 1);
+            DesktopSkin.box(g, x + 4, 11, 7, 5, 2435886, 1);
+            if (dock) {
+                DesktopSkin.tool(g, x - 19, 5, 16, 16, false, false);
+                DesktopSkin.box(g, x - 15, 15, 8, 2, 0xf6f6f6, 1);
             }
+        }
+
+
+        // EN: Leave a transparent resize target at x,y with the paper edge visible underneath.
+        // RU: Сохранить захват размера в x,y прозрачным, оставив видимым край бумаги.
+        public static function grip(g:*, x:Number, y:Number):void {
+            DesktopSkin.box(g, x, y, 12, 12, 0, 0.01);
+            g.lineStyle(1, 0x78949e);
+            g.moveTo(x - 3, y + 5);
+            g.lineTo(x + 6, y - 4);
+            g.moveTo(x + 1, y + 5);
+            g.lineTo(x + 6, y);
+            g.lineStyle();
         }
 
 

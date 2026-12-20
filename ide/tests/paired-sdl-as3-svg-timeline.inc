@@ -162,11 +162,11 @@ static void advance_timeline(SDL_Renderer *renderer)
         click(967, 20);
         break;
     case 13:
-        if (pixel(renderer, 787, 76) != 0x30445b)
+        if (pixel(renderer, 938, 21) != 0x252b2e)
         {
             return;
         }
-        click(817, 84);
+        click(847, 84);
         break;
     case 14:
         if (pixel(renderer, 660, 283) != 0x293d53)
@@ -183,11 +183,11 @@ static void advance_timeline(SDL_Renderer *renderer)
         click(967, 20);
         break;
     case 16:
-        if (pixel(renderer, 787, 138) != 0x30445b)
+        if (pixel(renderer, 938, 21) != 0x252b2e)
         {
             return;
         }
-        click(817, 145);
+        click(792, 181);
         break;
     default:
         return;
@@ -333,13 +333,16 @@ static void advance_nested(SDL_Renderer *renderer)
 }
 
 
-/* EN: Find a horizontal center from all exact fill pixels in the viewport.
- * RU: Найти горизонтальный центр по пикселям точной заливки в области просмотра. */
-static int tween_center(SDL_Renderer *renderer, unsigned int color)
+/* EN: Return the center of the exact color on the renderer's table, or zero for small
+ * patches. Store coverage through area even when the canvas moved or was docked.
+ * RU: Вернуть центр заданного цвета на столе или нуль для малой области.
+ * Записать площадь в area также при смещении и сворачивании холста. */
+static int table_fill(SDL_Renderer *renderer, unsigned int color, unsigned int *area)
 {
     enum { Width = 830, Height = 470, Stride = Width * 3 };
     const SDL_Rect region = {81, 85, Width, Height};
-    static unsigned char pixels[Height * Stride];
+    static unsigned char pixels[Height * Stride]; /* EN/RU: SDL sample / снимок SDL. */
+    *area = 0;
     if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Stride) != 0)
     {
         return 0;
@@ -358,7 +361,17 @@ static int tween_center(SDL_Renderer *renderer, unsigned int color)
             }
         }
     }
+    *area = count;
     return count < 120 ? 0 : region.x + (int)(sum / count);
+}
+
+
+/* EN: Return the horizontal center of color on the rendered table for a tween sample.
+ * RU: Получить центр цвета по горизонтали на столе для проверки интерполяции. */
+static int tween_center(SDL_Renderer *renderer, unsigned int color)
+{
+    unsigned int area;
+    return table_fill(renderer, color, &area);
 }
 
 

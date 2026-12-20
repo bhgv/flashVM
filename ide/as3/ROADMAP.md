@@ -2,6 +2,16 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Window edges and the right shelf in v0.2435
+
+[DesktopSkin](DesktopSkin.as3) applies the [AS2 chrome](../CHROME-ATLAS.md)
+to the Scene panel, ordinary windows, tab groups and thumbnails. They share
+rounded rims, two shadows and a beveled title. Rail buttons and popup cells
+share the same drawing routine. [Submenus](RightShelf.as3) honor explicit XML
+rows and arrange other actions by caption width. The [SDL replay](../tests/paired-sdl-as3-chrome.c)
+samples both views while opening and dismissing Files. The two SWF stage
+sizes and the sets of context commands still differ.
+
 ## Editing keys in mixed scenes in v0.2434
 
 AS3 supports root layer and key authoring in scenes with a library,
@@ -184,7 +194,7 @@ the two endpoints to the document owner. The SDL replay checks both saved
 paths. Save and Save As target the exact vector document generation across
 layout updates. The line tool appends segments at the previous endpoint and
 ends the current figure on command. The SDL replay checks a connected polyline
-and a separate segment in the saved SVG. **Files → New SVG** starts a blank
+and a separate segment in the saved SVG. **Files → SVG** starts a blank
 vector document through Limbo. The selection and node tools use the
 same Limbo model and copied handles. The replay moves a selected rectangle,
 moves one node and verifies both edits in the saved path. The same replay

@@ -95,11 +95,11 @@ static void advance_paint(SDL_Renderer *renderer)
         click(967, 20);
         break;
     case 1:
-        if (pixel(renderer, 787, 76) != 0x30445b)
+        if (pixel(renderer, 938, 21) != 0x252b2e)
         {
             return;
         }
-        click(817, 84);
+        click(847, 84);
         break;
     case 2:
         if (pixel(renderer, 660, 283) != 0x293d53)
@@ -116,11 +116,11 @@ static void advance_paint(SDL_Renderer *renderer)
         click(967, 20);
         break;
     case 4:
-        if (pixel(renderer, 787, 138) != 0x30445b)
+        if (pixel(renderer, 938, 21) != 0x252b2e)
         {
             return;
         }
-        click(817, 145);
+        click(792, 181);
         break;
     default:
         return;

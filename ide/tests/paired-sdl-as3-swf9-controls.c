@@ -18,11 +18,11 @@ static void controls(SDL_Renderer *renderer)
         click(962, 94);
         break;
     case 1:
-        if (pixel(renderer, 668, 82) != 0x293d53)
+        if (pixel(renderer, 938, 93) != 0x252b2e)
         {
             return;
         }
-        click(796, 194);
+        click(870, 189);
         step = 5; /* The shared destination replay starts at the prompt. */
         break;
     default:
