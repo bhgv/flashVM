@@ -216,7 +216,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.textids = array[desktop.desk->MaxWindows] of { * => 0 };
     desktop.textloaded = array[desktop.desk->MaxWindows] of { * => 0 };
     if (paired) {
-        desktop.snapshotmode = "paired";
+        desktop.snapshotmode = desktopsnapshotmode(desktop.sys);
         (desktop.textjobs, desktop.textpid) = starttext(desktop.codec, desktop.scriptcontrol);
         desktop.analysispid = startanalysis(desktop.codec, desktop.scriptcontrol);
         desktop.actionsPid = startframecompiler(desktop.scriptcontrol);
@@ -224,6 +224,22 @@ startdesktop(paired: int): ref DesktopState
         desktop.debugStatePid = startdebugstate(desktop.scriptcontrol);
     }
     return desktop;
+}
+
+
+# EN: Select the bundled SWF 8 or SWF 9 projection contract before opening the first pane.
+# RU: Выбрать формат снимка пакета SWF 8 или SWF 9 перед открытием первого окна.
+desktopsnapshotmode(sys: Sys): string
+{
+    movie := sys->open("/ide-assets/desktop-view.swf", Sys->OREAD);
+    if (movie == nil) {
+        movie = sys->open("desktop-view.swf", Sys->OREAD);
+    }
+    header := array[4] of byte;
+    if (movie != nil && sys->readn(movie, header, len header) == len header && int header[3] >= 9) {
+        return "paired-as3";
+    }
+    return "paired";
 }
 
 

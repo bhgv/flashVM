@@ -2,6 +2,7 @@
 Idedesktop: module
 {
     PATH: con "idedesktop.dis"; # Matched layout/gesture implementation.
+    OnionVectorVersion: con 4; # Three bounded view streams / три ограниченных потока представления.
     RasterVectorVersion: con 3; # Counted path stream with a bitmap suffix / контуры с добавлением растра.
     VectorVersion: con 2; # Explicit private UI stream revision; unrelated to Dis64 formats.
     VectorBegin: con 65576; # Staged vector pane/revision and exact command-stream byte count.

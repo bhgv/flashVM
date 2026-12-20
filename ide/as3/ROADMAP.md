@@ -2,6 +2,16 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Onion skin and timeline bitmaps in v0.2433
+
+Onion skin follows the AS2 behavior. FlashVM composites different paths
+and nested bitmaps from adjacent frames over the current drawing, preserving
+transparency. Panning and zoom apply to all frames together. Editing and
+picking use the current frame. Export reads the authored timeline.
+The overlay resumes after playback stops.
+The [installed SDL replay](../tests/check_as3_desktop_camera.py) checks an
+opaque backdrop, a vector path, a nested bitmap and playback.
+
 ## Source analysis and save in v0.2432
 
 The generated Limbo and ActionScript scanners use deterministic transition

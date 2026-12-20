@@ -63,6 +63,21 @@ transfer; this series does **not** claim independently committed per-window scen
 or arbitrary input against a partially published scene. Ordinary typing/raster
 scheduling retains its existing contracts. No frame-rate timer drives transfer.
 
+## Adjacent scene frames
+
+The paired AS3 view accepts vector stream version 4 while the timeline
+reports active onion skin. The ASCII packet starts with `o` and three
+eight-digit hexadecimal lengths. The three bodies contain current geometry,
+the previous exposure and the next exposure in that order. The latter two
+can be empty. Each present neighbor starts with an eight-digit hexadecimal
+paint length, followed by its paint and ordinary or mixed geometry.
+
+The pane worker validates all bodies before the display owner adopts any
+of them. The current body supplies the editable geometry. Neighbor packets
+are cached by authored scene and playhead and used for display. If the
+envelope would exceed 8,650,000 bytes, the sender sends the current frame
+using the ordinary protocol. Playback also uses that protocol.
+
 ## Reproduction
 
 Build `disvm-editor` and all runtime modules together. Do not mix old/new

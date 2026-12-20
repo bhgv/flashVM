@@ -13,6 +13,11 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 from check_installed_svg_startup import SCENE, percentile
+from check_scene_onion import stage as onion_stage
+
+# EN/RU: Keep the starting playback frame observable / показать стартовый кадр проигрывания.
+ONION_SCENE = onion_stage().replace("<metadata id=\"flashvm-scene-v1\">\n",
+                                    '<metadata id="flashvm-scene-v1">\nM|1|4\n')
 
 # EN/RU: Second selectable fill for alignment / вторая заливка для выравнивания.
 OBJECTS = SCENE.replace("</svg>", '<rect x="700" y="445" width="100" height="120" fill="#229955"/></svg>')
@@ -116,7 +121,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("selection", "drawing", "terminal-scroll", "source-flow") or paused_input(
+        shifted = scenario in ("selection", "drawing", "terminal-scroll", "source-flow", "onion") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
@@ -131,6 +136,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
                 "PASS MovieClip desktop: independent panes and acknowledged shutdown"]
     if scenario == "scene":
         expected = [f"AS3 scene phase {index}" for index in range(26)] + [expected[-1]]
+    if scenario == "onion":
+        expected = ["PASS AS3 showed adjacent vector and nested bitmap with transparent edges over an opaque backdrop",
+                    "PASS AS3 hid only the adjacent artwork while playing",
+                    "PASS AS3 restored onion skin when playback reached the last frame", expected[-1]]
     if scenario == "selection":
         expected = [f"AS3 selection phase {index}" for index in range(10)] + [expected[-1]]
     if scenario == "drawing":
@@ -203,6 +212,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
             raise RuntimeError("Scene controls changed the original file")
         print(f"PASS {mode} AS3 local tabs, scroll and drag, pen, layer visibility, alignment and Undo", flush=True)
         return
+    if scenario == "onion":
+        if (work / filename).read_bytes() != ONION_SCENE.encode():
+            raise RuntimeError(f"{mode} onion replay changed the source file")
+        print(f"PASS {mode} AS3 onion skin with adjacent vector, nested bitmap and playback", flush=True)
+        return
     if scenario == "selection":
         paths = ElementTree.parse(work / "Scene.svg").getroot().findall("{http://www.w3.org/2000/svg}path")
         fills = sum(path.get("fill") == "#e18437" and path.get("stroke") == "none" for path in paths)
@@ -224,7 +238,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "scene", "ink", "pen", "selection", "drawing", "outline",
-                                              "text-scroll", "terminal-scroll", "source-flow"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "onion"),
                         default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
@@ -249,7 +263,7 @@ def main():
                 (work / "Draft.as3").write_text(LONG_DRAFT, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
             else:
-                fixture = {"scene": OBJECTS, "selection": OUTLINED}.get(args.scenario, SCENE)
+                fixture = {"scene": OBJECTS, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
 

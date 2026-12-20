@@ -4,6 +4,7 @@
  */
 package desktop {
     import flash.display.Sprite;
+    import flash.geom.ColorTransform;
     import flash.geom.Rectangle;
     import flash.geom.Point;
     import flashvm.Channel;
@@ -30,6 +31,8 @@ package desktop {
         private var pen:* = new VectorPath(); // EN/RU: Path pen / перо контуров.
         private var guides:* = new VectorGuides(); // EN/RU: Window-local construction aids / направляющие окна.
         private var paths:*; // EN/RU: Vector draw commands owned by the UI / контуры владельца UI.
+        private var previous:*; // EN/RU: Read-only adjacent exposure / слой предыдущего кадра.
+        private var following:*; // EN/RU: Read-only adjacent exposure / слой следующего кадра.
         private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
         private var flight:* = null; // EN/RU: Geometry being checked / геометрия на проверке.
         private var rasters:*; // EN/RU: View-owned decoded bitmap cache / кэш пикселей владельца вида.
@@ -64,6 +67,8 @@ package desktop {
             var output:* = new Channel("local", 1);
             var viewport:* = new Sprite();
             this.paths = new Sprite();
+            this.previous = this.tintLayer(210, 75, 90);
+            this.following = this.tintLayer(49, 126, 206);
             this.rasters = new VectorRasters();
             viewport.mouseEnabled = false;
             viewport.mouseChildren = false;
@@ -78,6 +83,42 @@ package desktop {
             this.outbox = output;
             this.edits = new Channel("local", 1);
             this.worker = WorkspaceVector.validate(input, output, this.edits);
+        }
+
+
+        // EN: Place a noninteractive tint above the paper, sharing its exact camera.
+        // RU: Поместить кальку над листом с той же камерой и без попадания мыши.
+        private function tintLayer(red:Number, green:Number, blue:Number):* {
+            var layer:* = new Sprite();
+            var transform:* = layer.transform;
+            var paths:* = this.paths;
+            transform.colorTransform = new ColorTransform(0, 0, 0, 0.3, red, green, blue);
+            layer.visible = false;
+            layer.mouseEnabled = false;
+            paths.addChild(layer);
+            return layer;
+        }
+
+
+        // EN: Paint one validated neighbor without lending its shapes to editing or hit tests.
+        // RU: Нарисовать проверенный соседний кадр отдельно от редактирования и попадания.
+        private function paintExposure(layer:*, packet:*):void {
+            var rasters:* = this.rasters;
+            var size:Number = 0;
+            var mixed:* = null;
+            var raw:* = null;
+            if (packet == "") {
+                if (layer.visible) {
+                    layer.visible = false;
+                    layer.graphics.clear();
+                }
+                return;
+            }
+            size = VectorDrawing.word(packet, 0);
+            mixed = packet.substr(8 + size);
+            raw = VectorRasters.geometry(mixed);
+            VectorDrawing.styled(raw, layer, packet.substr(8, size), rasters.resolve(mixed, raw));
+            layer.visible = true;
         }
 
 
@@ -311,6 +352,7 @@ package desktop {
             var pane:* = this.pane;
             var rasters:* = this.rasters;
             var raw:* = null;
+            var views:* = null;
             if (this.flight != null && out.pending() != 0) {
                 raw = out.recv(1);
                 if (raw != null && raw != "!") {
@@ -322,10 +364,13 @@ package desktop {
                         this.drawnPaint = this.requestedPaint;
                         this.drawnOpacity = this.requestedOpacity;
                         this.drawnTimeline = this.requestedTimeline;
-                        raw = VectorRasters.geometry(this.drawn);
+                        views = VectorRasters.exposures(this.drawn);
+                        raw = VectorRasters.geometry(views[0]);
                         this.geometry = VectorDrawing.pages(raw);
                         VectorDrawing.styled(this.geometry, this.paths, this.drawnPaint,
-                            rasters.resolve(this.drawn, raw));
+                            rasters.resolve(views[0], raw));
+                        this.paintExposure(this.previous, views[1]);
+                        this.paintExposure(this.following, views[2]);
                         if (this.ink != null && this.drawnRevision != this.inkRevision) {
                             this.clearInk();
                         }

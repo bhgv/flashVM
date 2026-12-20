@@ -17,6 +17,8 @@ SceneCursor: adt {
     scripts: ref ObjectHistory; # Script changes for complex scenes / правки кода сложных сцен.
     layers: ref SceneLayerState; # Layer selection and history / выбор слоёв и история.
     mode: int;         # Bound timeline, artwork or preview when nonzero / привязанный таймлайн, графика или просмотр.
+    adjacent: ref OnionSample; # Cached read-only projection / кэш кальки.
+    mixed: int;       # The installed viewer accepts raster placements / представление поддерживает размещение растров.
 };
 
 
@@ -31,6 +33,7 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
         cursor.scripts = nil;
         cursor.frame = 1;
         cursor.onion = 0;
+        cursor.adjacent = nil;
         paths: array of ref Idevector->Shape;
         (cursor.extent, cursor.label, paths) = paneexposure(cursor, vector, doc, 1);
         cursor.layers = nil;
@@ -40,6 +43,18 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
             doc.presentation = nil;
         }
     }
+}
+
+
+# EN: Reset the first projection once the AS3 viewer's format has been selected.
+# RU: Обновить первый снимок после выбора формата AS3.
+sceneviewmode(cursor: ref SceneCursor, format: string): int
+{
+    if (format == "paired-as3" && !cursor.mixed) {
+        cursor.mixed = 1;
+        cursor.document = nil;
+    }
+    return format == "paired" || format == "paired-as3";
 }
 
 
@@ -122,9 +137,8 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
     if (event.code == SceneOnion && cursor.extent > 1) {
         stopscene(cursor);
         cursor.onion = !cursor.onion;
-        if (!showexposure(cursor, vector, doc, cursor.frame)) {
-            cursor.onion = !cursor.onion;
-            return Idecore->Invalid;
+        if (!cursor.onion) {
+            cursor.adjacent = nil;
         }
         return Idecore->Ok;
     }
@@ -136,7 +150,6 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
             if (target == cursor.extent) {
                 target = 1;
             }
-            cursor.onion = 0;
             if (!showexposure(cursor, vector, doc, target)) {
                 return Idecore->Invalid;
             }
@@ -165,12 +178,12 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
 }
 
 
-# EN: Bound AS3 timelines can carry bitmap leaves on the extended snapshot.
-# RU: Привязанные таймлайны AS3 передают растры в расширенном снимке.
+# EN: Project bitmap leaves for the mixed viewer or an existing bound timeline.
+# RU: Отобразить растры для смешанного вида или привязанного таймлайна.
 paneexposure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
     frame: int): (int, string, array of ref Idevector->Shape)
 {
-    if (cursor.mode == 1 || cursor.mode == 3) {
+    if (cursor.mixed || cursor.mode == 1 || cursor.mode == 3) {
         return vector->mixedexposure(doc, frame);
     }
     return vector->sceneexposure(doc, frame);
@@ -187,9 +200,6 @@ showexposure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
     }
     cursor.frame = target;
     cursor.label = label;
-    if (cursor.onion) {
-        paths = onionexposures(vector, doc, target, paths);
-    }
     doc.shapes = paths;
     doc.presentation = nil;
     return 1;
@@ -274,51 +284,6 @@ scenedeclaration(codec: Uibridge, cursor: ref SceneCursor): string
     }
     return marker + codec->hexword(cursor.frame) + codec->hexword(cursor.extent) +
         codec->hexword(len cursor.label) + cursor.label + layerdeclaration(codec, cursor);
-}
-
-
-# EN: Return the number of wire nodes in copied paths.
-# RU: Вернуть число узлов передачи в скопированных контурах.
-onionnodes(shapes: array of ref Idevector->Shape): int
-{
-    nodes := 0;
-    for (index := 0; index < len shapes; index++) {
-        nodes += len shapes[index].nodes;
-    }
-    return nodes;
-}
-
-
-# EN: Copy tinted shapes that borrow only immutable path commands.
-# RU: Скопировать окрашенные контуры, заимствуя только неизменяемые команды пути.
-onioncopy(destination, source: array of ref Idevector->Shape, color: int)
-{
-    paint := array[] of {color, 25, 25, -1};
-    for (index := 0; index < len source; index++) {
-        shape := source[index];
-        destination[index] = ref Idevector->Shape(color, shape.width, shape.fill, shape.nodes,
-            nil, 0, nil, "", paint, nil);
-    }
-}
-
-
-# EN: Paint up to two adjacent exposures behind the current frame within the vector budget.
-# RU: Нарисовать до двух соседних экспозиций за текущим кадром в пределах векторного бюджета.
-onionexposures(vector: Idevector, doc: ref Idevector->Document, frame: int,
-    current: array of ref Idevector->Shape): array of ref Idevector->Shape
-{
-    (nil, nil, previous) := vector->sceneexposure(doc, frame - 1);
-    (nil, nil, next) := vector->sceneexposure(doc, frame + 1);
-    count := len previous + len next + len current;
-    if (count > Idevector->MaxShapes ||
-        onionnodes(previous) + onionnodes(next) + onionnodes(current) > Idevector->MaxTotal) {
-        return current;
-    }
-    combined := array[count] of ref Idevector->Shape;
-    onioncopy(combined[:len previous], previous, 16r9556bb);
-    onioncopy(combined[len previous:len previous + len next], next, 16r148dac);
-    combined[len previous + len next:] = current;
-    return combined;
 }
 
 

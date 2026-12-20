@@ -14,7 +14,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         raise "fail: vector tool labels";
     }
     control := 0;
-    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, 0, nil, nil, mode);
+    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, 0, nil, nil, mode, nil, 0);
     diagnostic := "";
     inkack := 0; # Highest adopted native token; fence follows the actual outgoing wire.
     native: Unibus;
@@ -412,6 +412,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                 busy = 1;
             }
         }
+        paired := request.operation == Snapshot && sceneviewmode(cursor, request.text);
         updatescene(cursor, vector, doc);
         body := labels->state(doc.tool, doc.width, doc.fill);
         if (doc.tool == vector->Zoom || doc.zoom != 100) {
@@ -426,11 +427,8 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         }
         parts: array of string;
         colors := "";
-        if (request.operation == Snapshot && request.text == "paired") {
-            parts = vector->pairedparts(doc);
-            if (mode == 1 || mode == 3) {
-                parts = vector->rasterparts(doc, parts);
-            }
+        if (paired) {
+            parts = sceneviewparts(cursor, vector, doc, codec);
             colors = vectorpaint(codec, doc.shapes);
             colors = vectorpresentation(cursor, vector, doc, codec, colors);
         } else {

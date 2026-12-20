@@ -128,8 +128,8 @@ package desktop {
                 }
             } else if (code == "00010028" && wire.length == 69) {
                 version = VectorDrawing.word(wire, 61);
-                if (size >= 56 && size <= (version == 3 ? 8650000 : 7571000) &&
-                    (version == 2 || version == 3) && transfer == null) {
+                if (size >= 56 && size <= (version >= 3 ? 8650000 : 7571000) &&
+                    (version == 2 || version == 3 || version == 4) && transfer == null) {
                     transfers[slot] = [VectorDrawing.word(wire, 53), size, 0, [], version];
                 } else {
                     transfers[slot] = null;
@@ -179,7 +179,9 @@ package desktop {
                         parts = transfer[3];
                         data = parts.join("");
                         if ((data.charAt(0) == "r") != (transfer[4] == 3) ||
-                            (transfer[4] == 3 && header[5] != 1 && header[5] != 3)) {
+                            (data.charAt(0) == "o") != (transfer[4] == 4) ||
+                            (transfer[4] == 3 && header[5] != 0 && header[5] != 1 && header[5] != 3) ||
+                            (transfer[4] == 4 && header[4].charAt(0) != "u")) {
                             data = null;
                         }
                     }

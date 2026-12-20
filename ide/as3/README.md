@@ -365,9 +365,10 @@ frame. Ctrl-clicking an arrow has the same effect.
 Use Play to advance held frames at the scene’s
 frame rate and Pause to keep the current frame. Playback ends on the
 last frame. Pressing Play there restarts from the first frame. **Onion**
-shows the preceding and following exposures behind the current frame, in
-purple and teal respectively. Playback clears the overlay. If the combined
-shape or node count exceeds the preview budget, the current frame is shown.
+shows changed paths and bitmaps over the current drawing. The previous
+frame is tinted red and the next frame blue. Held artwork keeps its color.
+The overlay hides during playback and returns when playback stops. If the
+preview exceeds the delivery budget, only the current frame is shown.
 **Layer** cycles through the root layers. **Hide** or **Show** changes the
 selected layer on every frame. Ctrl+Z and Ctrl+Y traverse visibility edits.
 Saving a changed scene writes its layer flags and rebuilds the frame-one

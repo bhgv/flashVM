@@ -96,7 +96,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                 pointing = 0;
                 status = core->Ok;
             } else if (request.operation == Snapshot) {
-                if (kind == Editor && request.text == "paired") {
+                if (kind == Editor && (request.text == "paired" || request.text == "paired-as3")) {
                     localeditor = 1;
                 }
                 status = core->Ok;

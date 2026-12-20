@@ -54,6 +54,9 @@ publish(codec: Uibridge, output: chan of array of byte, ticket, slot, revision: 
     if (len parts && len parts[0] && parts[0][0] == 'r') {
         version = Idedesktop->RasterVectorVersion;
     }
+    if (len parts && len parts[0] && parts[0][0] == 'o') {
+        version = Idedesktop->OnionVectorVersion;
+    }
     (valid, wire) := codec->encode(ref Uibridge->Message(codec->View, 0,
         Idedesktop->VectorBegin, ticket, slot, extent,
         codec->hexword(revision) + codec->hexword(version)));

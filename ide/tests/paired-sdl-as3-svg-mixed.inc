@@ -18,10 +18,12 @@ static void advance_mixed(SDL_Renderer *renderer)
     const int bitmap = has_fill(renderer, 0x0d92da);
     const int vector = has_fill(renderer, 0xe04444);
     const int as3 = getenv("FVM_PAIRED_TEST_OBJECT_AS3") != NULL;
+    const int timeline = pixel(renderer, 650, 51) == 0xffcb71 &&
+        pixel(renderer, 742, 103) == 0x324b61;
     switch (step)
     {
     case 0:
-        if (!vector || bitmap || pixel(renderer, 349, 120) != 0x324b61)
+        if (!vector || !bitmap)
         {
             return;
         }
@@ -29,13 +31,13 @@ static void advance_mixed(SDL_Renderer *renderer)
         {
             if (focus == 0)
             {
-                click(902, 544);
+                click(967, 223);
                 focus = 1;
                 return;
             }
             if (focus == 1)
             {
-                if (pixel(renderer, 947, 247) != 0x30445b)
+                if (pixel(renderer, 947, 247) != 0x474d50)
                 {
                     return;
                 }
@@ -55,7 +57,7 @@ static void advance_mixed(SDL_Renderer *renderer)
             }
             if (shelf == 0)
             {
-                if (pixel(renderer, 947, 280) != 0x202e40)
+                if (pixel(renderer, 947, 280) != 0x586061)
                 {
                     return;
                 }
@@ -72,11 +74,20 @@ static void advance_mixed(SDL_Renderer *renderer)
         }
         else
         {
-            click(376, 120);
+            if (pixel(renderer, 555, 51) == 0xffcb71)
+            {
+                click(620, 43);
+                return;
+            }
+            if (!timeline)
+            {
+                return;
+            }
+            click(766, 109);
         }
         break;
     case 1:
-        if (!bitmap || !vector || (as3 && !has_fill(renderer, 0x35cc46)))
+        if (!bitmap || !vector || (as3 && !has_fill(renderer, 0x35cc46)) || (!as3 && timeline))
         {
             return;
         }
@@ -85,7 +96,7 @@ static void advance_mixed(SDL_Renderer *renderer)
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
         break;
     case 2:
-        if (bitmap || !vector || pixel(renderer, 349, 120) != 0x324b61)
+        if (!bitmap || !vector || (!as3 && !timeline))
         {
             return;
         }
@@ -105,7 +116,7 @@ static void advance_mixed(SDL_Renderer *renderer)
         }
         else
         {
-            click(313, 120);
+            click(684, 109);
         }
         exporting = 1;
         step = 5;

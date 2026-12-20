@@ -74,7 +74,7 @@ static void advance_timeline(SDL_Renderer *renderer)
         click(buttons.x + 98, buttons.y);
         break;
     case 2:
-        if (!onion_visible(renderer, 196, 226, 234) || !has_fill(renderer, 0xe04444) ||
+        if (!onion_visible(renderer, 193, 216, 240) || !has_fill(renderer, 0xe04444) ||
             pixel(renderer, buttons.x + 98, buttons.y) != 0x366e74)
         {
             return;
@@ -82,7 +82,7 @@ static void advance_timeline(SDL_Renderer *renderer)
         click(buttons.x + 98, buttons.y);
         break;
     case 3:
-        if (onion_visible(renderer, 196, 226, 234) || pixel(renderer, buttons.x + 98, buttons.y) != 0x324b61)
+        if (onion_visible(renderer, 193, 216, 240) || pixel(renderer, buttons.x + 98, buttons.y) != 0x324b61)
         {
             return;
         }
@@ -97,14 +97,14 @@ static void advance_timeline(SDL_Renderer *renderer)
         click(buttons.x + 98, buttons.y);
         break;
     case 5:
-        if (!onion_visible(renderer, 228, 213, 238) || !has_fill(renderer, 0x229955))
+        if (!onion_visible(renderer, 241, 201, 206) || !has_fill(renderer, 0x229955))
         {
             return;
         }
         click(buttons.x + 98, buttons.y);
         break;
     case 6:
-        if (onion_visible(renderer, 228, 213, 238) ||
+        if (onion_visible(renderer, 241, 201, 206) ||
             pixel(renderer, buttons.x + 98, buttons.y) != 0x324b61)
         {
             return;

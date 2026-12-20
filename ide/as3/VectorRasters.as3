@@ -19,6 +19,9 @@ package desktop {
         // EN: Extract the ordinary drawing from a counted mixed snapshot or pass it through.
         // RU: Извлечь контуры из смешанного снимка либо вернуть исходный поток.
         public static function geometry(wire:*):String {
+            if (wire.charAt(0) == "o") {
+                wire = wire.substr(25, VectorDrawing.word(wire, 1));
+            }
             if (wire.charAt(0) != "r") {
                 return wire;
             }
@@ -27,6 +30,38 @@ package desktop {
                 return "";
             }
             return wire.substr(9, size);
+        }
+
+
+        // EN: Split a v4 snapshot into canonical geometry and two styled render-only packets.
+        // RU: Разделить снимок v4 на рабочую геометрию и два оформленных пакета для просмотра.
+        public static function exposures(wire:*):* {
+            if (wire.charAt(0) != "o") {
+                return [wire, "", ""];
+            }
+            var primary:Number = VectorDrawing.word(wire, 1);
+            var before:Number = VectorDrawing.word(wire, 9);
+            var after:Number = VectorDrawing.word(wire, 17);
+            if (!(primary >= 56 && (before == 0 || before >= 64) && (after == 0 || after >= 64) &&
+                before + after > 0 && 25 + primary + before + after == wire.length && wire.length <= 8650000)) {
+                return null;
+            }
+            return [wire.substr(25, primary), wire.substr(25 + primary, before),
+                wire.substr(25 + primary + before, after)];
+        }
+
+
+        // EN: Accept an absent neighbor or a counted palette followed by a plain or mixed drawing.
+        // RU: Принять пустой соседний кадр либо палитру и обычный или смешанный рисунок.
+        private static function validExposure(wire:*):Boolean {
+            if (wire == "") {
+                return true;
+            }
+            var paint:Number = VectorDrawing.word(wire, 0);
+            if (!(paint >= 0 && paint <= 512 && paint % 16 == 0 && 8 + paint + 56 <= wire.length)) {
+                return false;
+            }
+            return VectorRasters.validDrawing(wire.substr(8 + paint));
         }
 
 
@@ -96,6 +131,22 @@ package desktop {
         // EN: Validate a candidate on the pane worker before it is painted.
         // RU: Проверить снимок в рабочем потоке окна до отрисовки.
         public static function valid(wire:*):Boolean {
+            var views:* = null;
+            if (wire.charAt(0) == "o") {
+                views = VectorRasters.exposures(wire);
+                return views != null && VectorRasters.validDrawing(views[0]) &&
+                    VectorRasters.validExposure(views[1]) && VectorRasters.validExposure(views[2]);
+            }
+            return VectorRasters.validDrawing(wire);
+        }
+
+
+        // EN: Reject nested preview envelopes and check geometry and bitmap placements together.
+        // RU: Отклонить вложенную кальку и совместно проверить контуры и положения растров.
+        private static function validDrawing(wire:*):Boolean {
+            if (wire.charAt(0) == "o") {
+                return false;
+            }
             var paths:String = VectorRasters.geometry(wire);
             return paths != "" && VectorDrawing.valid(paths) &&
                 (wire.charAt(0) != "r" || VectorRasters.records(wire, paths) != null);
