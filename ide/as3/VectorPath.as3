@@ -1,146 +1,280 @@
 /* Copyright (c) 2026 bhgv
- * EN: AS2 path pen. A press adds an anchor, a drag defines its outgoing control.
- * RU: Перо контуров AS2. Нажатие задаёт опору, протяжка задаёт исходящую ручку.
+ * EN: Keep the Pen path and live Bézier handle on the FlashVM display owner.
+ * RU: Хранить контур пера и подвижную ручку Безье во владельце показа FlashVM.
  */
 package desktop {
     import flash.display.Sprite;
+    import flashvm.StyxTerminal;
 
 
-    // EN: Keep the draft in FlashVM until closing or finishing one path.
-    // RU: Хранить черновик во FlashVM до замыкания или завершения контура.
+    // EN: Append accepted segments to a retained drawing. Only the active span and handle move.
+    // RU: Дополнять сохраняемый рисунок принятыми сегментами. Двигаются только текущая дуга и ручка.
     public final class VectorPath extends Sprite {
         public var active:Boolean = false; // EN/RU: Armed pen / выбранное перо.
-        private var anchors:* = []; // EN/RU: Anchor and handle pairs / опоры и ручки.
+        private var anchors:* = []; // EN/RU: Accepted anchor and handle pairs / принятые опоры с ручками.
         private var current:*; // EN/RU: Pending pair / текущая пара.
         private var closing:Boolean; // EN/RU: Near the first anchor / около начала.
         private var revision:Number = -1; // EN/RU: Draft base / основа правки.
         private var color:Number; // EN/RU: Preview color / цвет линии.
         private var weight:Number; // EN/RU: Document width / толщина линии.
+        private var tail:Sprite; // EN/RU: Moving span and handle / подвижные дуга и ручка.
+        private var tailBounds:*; // EN/RU: Last painted box in page units / прошлая рамка в единицах листа.
+        private var started:Boolean; // EN/RU: Current pair is already displayed / текущая пара уже показана.
 
 
-        // EN: Invalidate the draft on replacement, leaving layout changes alone.
-        // RU: Сбрасывать набросок при смене ревизии, сохраняя при переразметке.
+        // EN: Separate the mutable span from the retained path inside one document.
+        // RU: Отделить изменяемую дугу от сохраняемого контура внутри одного документа.
+        public function VectorPath() {
+            super();
+            var tail:* = new Sprite();
+            tail.mouseEnabled = false;
+            this.mouseEnabled = false;
+            this.mouseChildren = false;
+            this.tail = tail;
+            this.addChild(tail);
+        }
+
+
+        // EN: Reset on document replacement and restyle only when the acknowledged paint changes.
+        // RU: Сбрасывать при смене ревизии и обновлять стиль только при изменении подтверждённой краски.
         public function bind(paths:*, revision:Number, color:Number, weight:Number):void {
             if (this.revision != revision) {
                 this.reset();
             }
             this.revision = revision;
-            this.color = color;
-            this.weight = weight;
-            this.mouseEnabled = false;
-            paths.addChild(this);
+            if (this.color != color || this.weight != weight) {
+                this.color = color;
+                this.weight = weight;
+                this.restyle();
+            }
+            var display:* = this;
+            if (display.parent != paths) {
+                paths.addChild(this);
+            }
         }
 
 
-        // EN: Release unpublished geometry.
-        // RU: Удалить неподтверждённую геометрию.
+        // EN: Release unpublished geometry, including the recorded prefix.
+        // RU: Удалить неподтверждённую геометрию вместе с сохранённой частью.
         public function reset():void {
+            var tail:* = this.tail;
             this.anchors = [];
             this.current = null;
             this.closing = false;
+            this.started = false;
+            this.tailBounds = null;
             this.graphics.clear();
+            tail.graphics.clear();
         }
 
 
-        // EN: Match the original Manhattan closure test in logical units.
-        // RU: Проверить замыкание по сумме расстояний вдоль осей как в оригинале.
+        // EN: Start a handle drag; use the original Manhattan distance for closure.
+        // RU: Начать жест ручки. Для замыкания использовать исходную сумму расстояний по осям.
         public function begin(x:Number, y:Number, scale:Number):void {
             var points:* = this.anchors;
             var first:* = points[0];
             this.closing = points.length > 2 && (Math.abs(x - first[0]) + Math.abs(y - first[1])) * scale <= 6;
             this.current = [x, y, x, y];
+            this.started = false;
         }
 
 
-        // EN: Mirror the following handle about its anchor. Preview the same cubic that will be saved.
-        // RU: Отразить следующую ручку относительно опоры. Показывать ту же кривую, что попадёт в файл.
-        private function render(commit:Boolean):String {
+        // EN: Mirror the incoming handle. Return null for an ordinary line span.
+        // RU: Отразить входящую ручку. Для обычного прямого отрезка вернуть null.
+        private static function controls(prior:*, next:*):* {
+            if (prior[2] == prior[0] && prior[3] == prior[1] && next[2] == next[0] && next[3] == next[1]) {
+                return null;
+            }
+            return [prior[2], prior[3], 2 * next[0] - next[2], 2 * next[1] - next[3]];
+        }
+
+
+        // EN: Extend the supplied Graphics from the preceding anchor using the shared cubic renderer.
+        // RU: Продолжить переданный Graphics от предыдущей опоры общим отрисовщиком кубических кривых.
+        private static function append(ink:*, prior:*, next:*, controls:*):void {
+            if (controls == null) {
+                ink.lineTo(next[0], next[1]);
+            } else {
+                VectorDrawing.strokeCubic(ink, prior[0], prior[1], next[0], next[1], controls);
+            }
+        }
+
+
+        // EN: Replay retained spans after a style change. Input motion never calls this.
+        // RU: Воспроизвести принятые дуги при смене стиля. Движение указателя сюда не попадает.
+        private function restyle():void {
+            var points:* = this.anchors;
+            var ink:* = this.graphics;
+            var first:* = points[0];
+            var prior:* = null;
+            var next:* = null;
+            var i:Number = 0;
+            ink.clear();
+            if (first != null) {
+                ink.lineStyle(this.weight, this.color, 0.8);
+                ink.moveTo(first[0], first[1]);
+                for (i = 1; i < points.length; i = i + 1) {
+                    prior = points[i - 1];
+                    next = points[i];
+                    VectorPath.append(ink, prior, next, VectorPath.controls(prior, next));
+                }
+            }
+            this.paintTail();
+        }
+
+
+        // EN: Paint one candidate span and its handle. Record the hull for clipped presentation.
+        // RU: Показать одну возможную дугу с ручкой. Запомнить рамку для обновления области.
+        private function paintTail():void {
+            var tail:* = this.tail;
+            var ink:* = tail.graphics;
+            var points:* = this.anchors;
+            var prior:* = points.length > 0 ? points[points.length - 1] : null;
+            var next:* = this.current == null ? prior : this.closing ? points[0] : this.current;
+            var left:Number = 0;
+            var top:Number = 0;
+            var right:Number = 0;
+            var bottom:Number = 0;
+            var controls:* = null;
+            var radius:Number = this.weight / 2;
+            ink.clear();
+            if (next == null) {
+                this.tailBounds = null;
+                return;
+            }
+            left = Math.min(next[0] - 6, next[2] - 1);
+            top = Math.min(next[1] - 6, next[3] - 1);
+            right = Math.max(next[0] + 6, next[2] + 1);
+            bottom = Math.max(next[1] + 6, next[3] + 1);
+            if (this.current != null && prior != null) {
+                ink.lineStyle(this.weight, this.color, 0.8);
+                ink.moveTo(prior[0], prior[1]);
+                controls = VectorPath.controls(prior, next);
+                VectorPath.append(ink, prior, next, controls);
+                left = Math.min(left, prior[0] - radius, next[0] - radius);
+                top = Math.min(top, prior[1] - radius, next[1] - radius);
+                right = Math.max(right, prior[0] + radius, next[0] + radius);
+                bottom = Math.max(bottom, prior[1] + radius, next[1] + radius);
+                if (controls != null) {
+                    left = Math.min(left, controls[0] - radius, controls[2] - radius);
+                    top = Math.min(top, controls[1] - radius, controls[3] - radius);
+                    right = Math.max(right, controls[0] + radius, controls[2] + radius);
+                    bottom = Math.max(bottom, controls[1] + radius, controls[3] + radius);
+                }
+            }
+            ink.lineStyle(2, 0x2267d2);
+            ink.moveTo(next[0], next[1]);
+            ink.lineTo(next[2], next[3]);
+            ink.drawRect(next[0] - 5, next[1] - 5, 10, 10);
+            this.tailBounds = [left, top, right, bottom];
+        }
+
+
+        // EN: Update the old and new tail footprints through the existing native pane-damage queue.
+        // RU: Обновить прежнюю и новую области хвоста штатной нативной очередью областей панели.
+        private function presentTail(old:*, page:*):void {
+            var port:* = StyxTerminal;
+            var bounds:* = this.tailBounds;
+            if (port == null || port.growInk == null || page == null || page[0] == null) {
+                return;
+            }
+            if (old == null) {
+                old = bounds;
+            }
+            var left:Number = Math.max(page[5], Math.floor(page[1] + Math.min(old[0], bounds[0]) * page[3]) - 2);
+            var top:Number = Math.max(page[6], Math.floor(page[2] + Math.min(old[1], bounds[1]) * page[4]) - 2);
+            var right:Number = Math.min(page[7], Math.ceil(page[1] + Math.max(old[2], bounds[2]) * page[3]) + 2);
+            var bottom:Number = Math.min(page[8], Math.ceil(page[2] + Math.max(old[3], bounds[3]) * page[4]) + 2);
+            if (left < right && top < bottom) {
+                port.growInk(page[0], [Math.floor(left), Math.floor(top), Math.ceil(right), Math.ceil(bottom)], null);
+            }
+        }
+
+
+        // EN: Move just the live handle in logical units. Repeated quantized positions have no new geometry.
+        // RU: Сдвинуть только активную ручку в единицах листа. Повтор точки не меняет геометрию.
+        public function move(x:Number, y:Number, page:*):void {
+            var now:* = this.current;
+            if (now == null || (this.started && (this.closing || (x == now[2] && y == now[3])))) {
+                return;
+            }
+            var old:* = this.tailBounds;
+            now[2] = x;
+            now[3] = y;
+            this.started = true;
+            this.paintTail();
+            this.presentTail(old, page);
+        }
+
+
+        // EN: Freeze precisely one span when an anchor is accepted, or submit a closed path.
+        // RU: Зафиксировать ровно одну дугу после принятия опоры либо отправить замкнутый контур.
+        public function release():String {
             var points:* = this.anchors;
             var now:* = this.current;
             var ink:* = this.graphics;
-            var end:Number = points.length + (now != null || this.closing ? 1 : 0);
             var prior:* = null;
-            var next:* = points.length > 0 ? points[0] : now;
-            var data:String = "";
-            var cx:Number = 0;
-            var cy:Number = 0;
-            ink.clear();
-            if (next == null) {
+            if (now == null) {
                 return "";
             }
-            ink.lineStyle(this.weight, this.color, 0.8);
-            ink.moveTo(next[0], next[1]);
-            if (commit) {
-                data = "M " + next[0] + " " + next[1];
-            }
-            for (var i:Number = 1; i < end; i = i + 1) {
-                prior = points[i - 1];
-                next = i < points.length ? points[i] : this.closing ? points[0] : now;
-                cx = 2 * next[0] - next[2];
-                cy = 2 * next[1] - next[3];
-                if (prior[2] == prior[0] && prior[3] == prior[1] && cx == next[0] && cy == next[1]) {
-                    ink.lineTo(next[0], next[1]);
-                    if (commit) {
-                        data = data + " L " + next[0] + " " + next[1];
-                    }
-                } else {
-                    VectorDrawing.strokeCubic(ink, prior[0], prior[1], next[0], next[1], [prior[2], prior[3], cx, cy]);
-                    if (commit) {
-                        data = data + " C " + prior[2] + " " + prior[3] + " " + cx + " " + cy + " " + next[0] + " " + next[1];
-                    }
-                }
-            }
-            if (!commit) {
-                ink.lineStyle(2, 0x2267d2);
-                ink.moveTo(next[0], next[1]);
-                ink.lineTo(next[2], next[3]);
-                ink.drawRect(next[0] - 5, next[1] - 5, 10, 10);
-            }
-            return this.closing ? data + " Z" : data;
-        }
-
-
-        // EN: Update the live handle without a transport request.
-        // RU: Обновить ручку без обращения к транспорту.
-        public function move(x:Number, y:Number):void {
-            var now:* = this.current;
-            now[2] = x;
-            now[3] = y;
-            this.render(false);
-        }
-
-
-        // EN: Accept an anchor or close against the first one.
-        // RU: Принять опору либо замкнуть по первой точке.
-        public function release():String {
-            var points:* = this.anchors;
             if (this.closing) {
                 return this.finish();
             }
             if (points.length < 4094) {
-                points.push(this.current);
+                if (points.length == 0) {
+                    ink.lineStyle(this.weight, this.color, 0.8);
+                    ink.moveTo(now[0], now[1]);
+                } else {
+                    prior = points[points.length - 1];
+                    VectorPath.append(ink, prior, now, VectorPath.controls(prior, now));
+                }
+                points.push(now);
             }
             this.cancel();
             return "";
         }
 
 
-        // EN: Roll back just the in-progress press.
-        // RU: Отменить только текущее нажатие.
+        // EN: Roll back just the in-progress press to the last accepted anchor.
+        // RU: Отменить только текущее нажатие, вернув показ последней принятой опоры.
         public function cancel():void {
             this.current = null;
             this.closing = false;
-            this.render(false);
+            this.started = false;
+            this.paintTail();
         }
 
 
-        // EN: Freeze one SVG path for the existing fragment queue.
-        // RU: Передать один контур SVG штатной очереди фрагментов.
+        // EN: Serialize accepted anchors once as exact editable SVG commands for the fragment queue.
+        // RU: Однократно записать принятые опоры точными редактируемыми командами SVG для очереди фрагментов.
         public function finish():String {
             var points:* = this.anchors;
-            var data:String = points.length > 1 ? this.render(true) : "";
+            var data:* = [];
+            var first:* = points[0];
+            var prior:* = null;
+            var next:* = null;
+            var controls:* = null;
+            var end:Number = points.length + (this.closing ? 1 : 0);
+            var i:Number = 0;
+            if (points.length > 1) {
+                data.push("M " + first[0] + " " + first[1]);
+                for (i = 1; i < end; i = i + 1) {
+                    prior = points[i - 1];
+                    next = i < points.length ? points[i] : first;
+                    controls = VectorPath.controls(prior, next);
+                    if (controls == null) {
+                        data.push("L " + next[0] + " " + next[1]);
+                    } else {
+                        data.push("C " + controls[0] + " " + controls[1] + " " + controls[2] + " " +
+                            controls[3] + " " + next[0] + " " + next[1]);
+                    }
+                }
+                if (this.closing) {
+                    data.push("Z");
+                }
+            }
             this.reset();
-            return data;
+            return data.join(" ");
         }
     }
 }

@@ -23,8 +23,8 @@ OUTLINED = SCENE.replace('fill="#e18437"', 'fill="#e18437" stroke="#245ac4" stro
 
 # EN: Stop only our Dis process. FlashVM must shift the SVG before Dis can answer.
 # RU: Остановить только запущенный нами Dis. FlashVM должен сдвинуть SVG до ответа Dis.
-def paused_input(process, work, settle=False):
-    deadline = time.monotonic() + 15
+def paused_input(process, work, settle=False, timeout=15):
+    deadline = time.monotonic() + timeout
     while not (work / "table-ready").exists():
         if process.poll() is not None or time.monotonic() >= deadline:
             return False
@@ -65,7 +65,8 @@ def replay(out, work, mode, scenario):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("selection", "drawing") or paused_input(process, work, settle=scenario == "ink")
+        shifted = scenario in ("selection", "drawing") or paused_input(
+            process, work, settle=scenario in ("ink", "pen"), timeout=60 if scenario == "pen" else 15)
         try:
             report, _ = process.communicate(timeout=35)
         except subprocess.TimeoutExpired:
@@ -83,6 +84,12 @@ def replay(out, work, mode, scenario):
     if scenario == "drawing":
         expected = ["PASS independent fill and stroke controls", "PASS wide drawing dock and compact color controls",
                     "PASS relative transform duplicate and toolbar Undo", expected[-1]]
+    if scenario == "pen":
+        expected = [expected[-1]]
+        samples = [int(line.split()[4]) for line in lines if line.startswith("AS3 Pen sample ")]
+        if len(samples) != 12:
+            raise RuntimeError(f"{mode} expected 12 visible Pen samples\n{report}")
+        print(f"{mode} Pen after 96 cubic anchors p95={percentile(samples)} ms, max={max(samples)} ms", flush=True)
     if scenario == "ink":
         expected = ["PASS AS3 saved the brush as a filled SVG path",
                     "PASS AS3 brush remained visible on release and Undo cleared it",
@@ -97,6 +104,16 @@ def replay(out, work, mode, scenario):
         raise RuntimeError(f"{mode} {scenario} replay failed\n{report}")
     if scenario == "drawing":
         print(f"PASS {mode} AS3 compact colors, numeric transform duplicate and visual Undo", flush=True)
+        return
+    if scenario == "pen":
+        paths = ElementTree.parse(work / "Scene.svg").getroot().findall("{http://www.w3.org/2000/svg}path")
+        pen = [path for path in paths if path.get("stroke") == "#245ac4" and path.get("fill") == "none"]
+        if len(pen) != 2:
+            raise RuntimeError(f"{mode} expected two saved Pen paths")
+        drawn, closed = (path.get("d", "").split() for path in pen)
+        if drawn.count("C") != 96 or "Z" in drawn or not closed or closed[-1] != "Z":
+            raise RuntimeError(f"{mode} expected an open path of 96 cubics and a closed path")
+        print(f"PASS {mode} AS3 Pen handles with Dis paused and exact open/closed SVG paths", flush=True)
         return
     if scenario == "scene":
         if (work / "Scene.svg").read_text(encoding="utf-8") != OBJECTS:
@@ -122,7 +139,7 @@ def replay(out, work, mode, scenario):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--scenario", choices=("camera", "scene", "ink", "selection", "drawing"), default="camera")
+    parser.add_argument("--scenario", choices=("camera", "scene", "ink", "pen", "selection", "drawing"), default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
         work = Path(directory)

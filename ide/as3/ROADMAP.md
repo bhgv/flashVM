@@ -2,6 +2,14 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Bézier Pen in v0.2429
+
+The AS3 Pen retains the accepted path on the FlashVM display owner and
+updates just the moving span and handle. The [SDL Pen replay](MEASURE.md#bézier-pen)
+checks handle motion with Dis stopped, then saves open and closed SVG paths.
+On x86-64, the refreshed AS2 and AS3 timeline replays also covered scrubbing,
+key moves and copies, occupied destinations and cancellation in both VM modes.
+
 ## SVG workspace in v0.2422
 
 The floating Scene palette, rulers and tools use the AS2 layout. Each

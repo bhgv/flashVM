@@ -88,7 +88,12 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     const unsigned center = pixel(renderer, 240, 138);
     const unsigned layer = pixel(renderer, 482, 262);
     const unsigned second = pixel(renderer, 482, 282);
-    const unsigned path = pixel(renderer, 269, 209);
+    int path = 0;
+    for (int y = 207; y <= 212; ++y)
+    {
+        const unsigned color = pixel(renderer, 269, y);
+        path |= (color >> 16) + 35 < (color & 255);
+    }
     int ready = 0;
     if (!present)
     {
@@ -113,9 +118,9 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     case 6: ready = center == orange && pixel(renderer, 297, 250) == 0x86a0a8; break;
     case 7: ready = layer == 0x2557bd && pixel(renderer, 555, 231) == amber; break;
     case 8: ready = pixel(renderer, 102, 95) == selected; break;
-    case 9: ready = pixel(renderer, 102, 73) == selected; break;
-    case 10: ready = path == 0x245ac4; break;
-    case 11: ready = path == 0xffffff; break;
+    case 9: ready = pixel(renderer, 102, 73) == selected && pixel(renderer, 244, 65) == 0xe9edf2; break;
+    case 10: ready = path; break;
+    case 11: ready = !path; break;
     case 12: ready = second == 0x2557bd && center == orange; break;
     case 13: ready = layer == 0x2557bd && center != orange; break;
     case 14: ready = layer == 0x2557bd && center == orange; break;

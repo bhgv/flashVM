@@ -52,6 +52,20 @@ raster jobs are excluded. The series covers synchronous frames, complete
 snapshots, camera translations and pane updates. Physical display latency
 is outside this measurement.
 
+## Bézier Pen
+
+Run `python3 ide/tests/check_as3_desktop_camera.py out --scenario pen` against
+an installed package on native Linux. A scripted SDL gesture adds 96 anchors,
+then measures 12 changes of the active handle in each VM mode. A sample ends
+when the new handle appears and the previous tip disappears. Dis stays paused
+until the drag has finished. The scenario then saves the open cubic path and
+a second closed path and checks their SVG commands.
+
+The AS3 Pen retains the accepted prefix of the path in FlashVM. A motion
+updates one candidate span and its handle. The pane damage includes the old
+and new footprints, so the part of the drawing uncovered by a moved handle
+can be repainted. Only the completed path is passed to the document owner.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

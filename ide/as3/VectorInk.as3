@@ -54,15 +54,14 @@ package desktop {
             var cursor:* = paths.globalToLocal(new Point(x, y));
             var pen:* = owner[12];
             var anchor:* = pen.active ? null : owner[8];
-            var preview:* = new Sprite();
-            var ink:* = preview.graphics;
+            var preview:* = null;
+            var ink:* = null;
             this.slot = owner[0];
             this.head = "fvd1:00000001000000010001002a" + ticket + SourceExchange.word(Math.floor(x)) +
                 SourceExchange.word(Math.floor(y)) + SourceExchange.word(owner[0]) + SourceExchange.word(owner[3]);
             this.samples = [];
             this.paths = paths;
             this.viewport = viewport;
-            this.preview = preview;
             this.tool = owner[6];
             this.selectionOwner = this.tool == 6 ? owner[14] : null;
             this.extend = extend && this.tool == 7;
@@ -91,21 +90,25 @@ package desktop {
                 this.startX = point[0];
                 this.startY = point[1];
             }
-            preview.mouseEnabled = false;
-            paths.addChild(preview);
             if (this.placing) {
                 this.move(x, y);
                 return true;
             }
             if (pen.active) {
                 this.pen = pen;
+                this.capturePaper(owner, paths, viewport, clip, false);
                 pen.begin(this.startX, this.startY, paths.scaleX);
                 this.move(x, y);
                 return true;
             }
+            preview = new Sprite();
+            ink = preview.graphics;
+            preview.mouseEnabled = false;
+            paths.addChild(preview);
+            this.preview = preview;
             if (this.tool <= 5) {
                 if (this.tool == 1) {
-                    this.startBrush(owner, paths, viewport, clip);
+                    this.capturePaper(owner, paths, viewport, clip, true);
                 } else {
                     ink.lineStyle(owner[5], owner[4], 0.65);
                     ink.moveTo(cursor.x, cursor.y);
@@ -124,15 +127,15 @@ package desktop {
         }
 
 
-        // EN: Freeze the axis-aligned transform for local brush motion.
-        // RU: Зафиксировать экранное преобразование для локального движения кисти.
-        private function startBrush(owner:*, paths:*, viewport:*, clip:*):void {
+        // EN: Freeze the axis-aligned transform for local pen or brush presentation.
+        // RU: Зафиксировать экранное преобразование для показа пера или кисти.
+        private function capturePaper(owner:*, paths:*, viewport:*, clip:*, brush:Boolean):void {
             var origin:* = paths.localToGlobal(new Point(0, 0));
             var unit:* = paths.localToGlobal(new Point(1, 1));
             var near:* = viewport.localToGlobal(new Point(0, 0));
             var far:* = viewport.localToGlobal(new Point(clip.width, clip.height));
             var scale:Number = unit.x - origin.x;
-            this.document = owner[14];
+            this.document = brush ? owner[14] : null;
             this.paper = [owner[15], origin.x, origin.y, scale, unit.y - origin.y, near.x, near.y, far.x, far.y, owner[5]];
             this.previous = -1;
             this.stroke = 0;
@@ -271,7 +274,7 @@ package desktop {
             }
             var pen:* = this.pen;
             if (pen != null) {
-                pen.move(px, py);
+                pen.move(px, py, this.paper);
                 return;
             }
             if (this.paper != null) {
