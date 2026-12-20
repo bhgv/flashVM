@@ -241,6 +241,16 @@ ambiguous intersection, the new stroke remains a separate vector path.
 Dragging the middle of a segment with the Selection arrow bends it with
 both endpoints fixed. Use Nodes to move anchors or individual handles.
 
+With the Selection arrow, click an opaque fill or one outline segment.
+Double-click a fill to select the entire figure, or double-click the stroke
+to select its connected contour. Drag from an empty area to select pieces
+of fills and strokes with a rectangle. Move, cut, copy, paste or delete
+that selection. The swatches and Style panel apply to one selected piece. Press Delete or use **Edit → Delete Selection**. Selection
+leaves the SVG untouched. Moving or deleting its pieces creates one Undo
+entry. The marquee cuts strokes along their centerlines. Clipped curves
+keep their original segment types. Raster images and partially enclosed
+gradient or translucent paths stay outside the split.
+
 ### Shape and guide controls
 
 In a flat SVG or an artwork draft, choose the arrow, select a path and open

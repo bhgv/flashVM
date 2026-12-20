@@ -10,6 +10,7 @@
     <command label="Cut" label_ru="Вырезать" action="cut" />
     <command label="Copy" label_ru="Копировать" action="copy" />
     <command label="Paste" label_ru="Вставить" action="paste" />
+    <command label="Delete Selection" label_ru="Удалить выделение" action="delete-selection" />
   </menu>
   <menu label="View" label_ru="Вид">
     <command label="Maximize or restore" label_ru="Развернуть или восстановить" action="maximize" />

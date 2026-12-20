@@ -56,6 +56,15 @@ Idevector: module
     };
 
 
+    # EN: Private prepared split, leaving original geometry untouched until an edit.
+    # RU: Частное разбиение, сохраняющее исходную геометрию до правки.
+    Selection: adt {
+        source: array of ref Shape; # Exact immutable original / исходный снимок.
+        pieces: array of ref Shape; # Ordered result of partition / части в исходном порядке.
+        chosen: array of int; # One flag per piece / признаки выделения частей.
+    };
+
+
     # Private owner-local selection and gesture; immutable baselines support Cancel/Undo.
     Edit: adt {
         boundshape: ref Shape; # Exact immutable shape represented by boundbox.
@@ -127,6 +136,7 @@ Idevector: module
         wirebuilds: int; # Saturating diagnostic count; never a document revision or wire field.
         work: ref Work; # Private fitting cancellation only; never copied into UI owner.
         scene: string; # Exact metadata rows copied by the validated canonical parser.
+        selection: ref Selection; # Prepared part selection, invalidated on source replacement.
     };
 
     # Fit one closed contour after release, up to65536 samples and4096 output nodes.
@@ -165,6 +175,7 @@ Idevector: module
     finish: fn(doc: ref Document);
     # Drop only the active uncommitted gesture; source/history remain unchanged.
     cancel: fn(doc: ref Document);
+    selectgesture: fn(doc: ref Document, first, last: Point, whole: int): int; # One released arrow gesture.
     # Return0/1 for undo/redo admission. Gesture-active requests are refused.
     # EN/RU: Immutable library and key drafts / неизменяемые черновики библиотеки и ключей.
     scenelibrary: fn(doc: ref Document): string;
@@ -200,6 +211,7 @@ Idevector: module
     applygeometry: fn(doc: ref Document, operation: int, text: string): int;
     appearance: fn(doc: ref Document): string; # Six canonical fields for the selected path.
     applyappearance: fn(doc: ref Document, text: string): int; # One atomic appearance edit.
+    selectedpaint: fn(doc: ref Document): ref Shape; # One ordinary shape or prepared piece.
     paintcolor: fn(doc: ref Document, channel, rgb: int): int; # Selected fill (0), stroke (1) or gradient end (2).
     opacity: fn(doc: ref Document, stroke, delta: int): int; # Edit one selected shape in one history entry.
     history: fn(doc: ref Document, redo: int): int;

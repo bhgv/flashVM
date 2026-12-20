@@ -30,6 +30,16 @@ package desktop {
                 return tool == 6 ? VectorEditPreview.edge(pages, start, stride, count, x, y) : null;
             }
             overlayNodes = VectorDrawing.word(pages, last + 24);
+            if (tool == 6 && VectorDrawing.word(pages, last + 8) == 2 && overlayNodes <= 512) {
+                path = VectorEditPreview.traceEdge(pages, last + 32, overlayNodes, stride, x, y);
+                if (path[0] != null || path[1] || path[2] <= 36) {
+                    VectorDrawing.paint(wire.substr(0, start) + "00000001007d3fd80000000200000000" +
+                        SourceExchange.word(overlayNodes) + wire.substr(last + 32, stride * overlayNodes), ghost);
+                    ghost.visible = false;
+                    return ["move"];
+                }
+                return VectorEditPreview.edge(pages, start, stride, count - 1, x, y);
+            }
             for (index = 1; index < count; index = index + 1) {
                 nodes = VectorDrawing.word(pages, cursor + 24);
                 length = nodes * stride;
@@ -145,12 +155,15 @@ package desktop {
                 length = VectorDrawing.word(wire, at + 24);
                 if (length <= 512) {
                     result = VectorEditPreview.traceEdge(wire, at + 32, length, stride, x, y);
-                    if (result[0] != null || (result[1] && VectorDrawing.word(wire, at + 16) != 0)) {
+                    if (result[0] != null) {
                         return result[0];
+                    }
+                    if (result[2] <= 36 || (result[1] && VectorDrawing.word(wire, at + 16) != 0)) {
+                        return ["body"];
                     }
                 }
             }
-            return null;
+            return ["box", x, y];
         }
 
 
@@ -182,7 +195,7 @@ package desktop {
             var length:Number = 0;
             var parameter:Number = 0;
             var distance:Number = 0;
-            var best:Number = 36;
+            var best:Number = 37;
             var result:* = null;
             var inside:Boolean = false;
             for (var index:Number = 0; index < count; index = index + 1) {
@@ -238,7 +251,7 @@ package desktop {
                 prevY = endY;
                 at = at + stride;
             }
-            return [result, inside];
+            return [result, inside, best];
         }
 
 
@@ -258,6 +271,19 @@ package desktop {
             var t:Number = 0;
             var weight:Number = 0;
             ghost.visible = dx != 0 || dy != 0;
+            if (plan[0] == "body") {
+                return;
+            }
+            if (plan[0] == "box") {
+                x = plan[1];
+                y = plan[2];
+                ink.clear();
+                ink.lineStyle(2, 0x1687df);
+                ink.beginFill(0x1687df, 0.12);
+                ink.drawRect(Math.min(x, x + dx), Math.min(y, y + dy), Math.abs(dx), Math.abs(dy));
+                ink.endFill();
+                return;
+            }
             if (plan[0] == "edge") {
                 t = plan[9];
                 weight = 3 * t * (1 - t);

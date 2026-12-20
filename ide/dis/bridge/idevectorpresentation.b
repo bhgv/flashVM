@@ -11,7 +11,8 @@ presentation(doc: ref Document, paired: int)
     }
     p := doc.presentation;
     expanded := paired && doc.tool == Nodes && len p.overlay == 32 && p.portable == "";
-    if (p.dirty && !expanded && presentationreuse(doc,p)) {
+    partial := selectionof(doc) != nil;
+    if (p.dirty && !partial && p.mode != -1 && !expanded && presentationreuse(doc,p)) {
         return;
     }
     if (p.base != doc.shapes) {
@@ -23,7 +24,7 @@ presentation(doc: ref Document, paired: int)
     if (doc.edit != nil) {
         selected = doc.edit.selected;
     }
-    if (p.tool != doc.tool || p.selected != selected) {
+    if (p.tool != doc.tool || p.selected != selected || (p.mode == -1) != partial) {
         p.dirty = 1;
     }
     if (!p.dirty && !expanded) {
@@ -66,6 +67,9 @@ presentation(doc: ref Document, paired: int)
         p.selection = array[len doc.edit.mask] of int;
         p.selection[0:] = doc.edit.mask;
         p.mode = doc.edit.mode;
+    }
+    if (partial) {
+        p.mode = -1;
     }
     p.tool = doc.tool;
     p.selected = selected;

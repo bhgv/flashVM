@@ -50,6 +50,8 @@ package desktop {
             var code:Number = 0;
             if (operations.indexOf(name) >= 0) {
                 code = 97 + operations.indexOf(name);
+            } else if (name == "delete-selection") {
+                code = 106;
             } else if (name == "test-swf-8") {
                 code = 84;
             } else if (name == "test-swf-9") {

@@ -161,7 +161,8 @@ package desktop {
             for (var i:Number = 1; i < count; i = i + 1) {
                 at = at + 32 + stride * VectorDrawing.word(wire, at + 24);
             }
-            if (count < 2 || VectorDrawing.word(wire, at) != 0x1687df || VectorDrawing.word(wire, at + 24) < 30) {
+            if (count < 2 || VectorDrawing.word(wire, at) != 0x1687df || VectorDrawing.word(wire, at + 8) != 1 ||
+                VectorDrawing.word(wire, at + 24) < 30) {
                 return "";
             }
             at = at + 32 + stride * (VectorDrawing.word(wire, at + 24) - 30);

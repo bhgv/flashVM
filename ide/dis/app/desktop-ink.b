@@ -55,6 +55,15 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
             mode = Idedeskpane->StrokePath;
         }
         limit *= 32; # One cubic verb and six bounded decimal coordinates.
+    } else if (int bytes[start] == 's' || int bytes[start] == 'w') {
+        if (count != 2) {
+            return nil;
+        }
+        mode = Idedeskpane->StrokeSelect;
+        if (int bytes[start++] == 'w') {
+            mode = Idedeskpane->StrokeWhole;
+        }
+        limit = 2;
     } else if (int bytes[start] == 'b') {
         start++;
         mode = Idedeskpane->StrokeBrush;

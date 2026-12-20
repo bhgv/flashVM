@@ -10,11 +10,15 @@ import signal
 import subprocess
 import time
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
 
 from check_installed_svg_startup import SCENE, percentile
 
 # EN/RU: Second selectable fill for alignment / вторая заливка для выравнивания.
 OBJECTS = SCENE.replace("</svg>", '<rect x="700" y="445" width="100" height="120" fill="#229955"/></svg>')
+
+# EN/RU: Independent SVG fill and stroke / отдельные заливка и обводка SVG.
+OUTLINED = SCENE.replace('fill="#e18437"', 'fill="#e18437" stroke="#245ac4" stroke-width="8"')
 
 
 # EN: Stop only our Dis process. FlashVM must shift the SVG before Dis can answer.
@@ -61,7 +65,7 @@ def replay(out, work, mode, scenario):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = paused_input(process, work, settle=scenario == "ink")
+        shifted = scenario == "selection" or paused_input(process, work, settle=scenario == "ink")
         try:
             report, _ = process.communicate(timeout=35)
         except subprocess.TimeoutExpired:
@@ -74,6 +78,8 @@ def replay(out, work, mode, scenario):
                 "PASS MovieClip desktop: independent panes and acknowledged shutdown"]
     if scenario == "scene":
         expected = [f"AS3 scene phase {index}" for index in range(26)] + [expected[-1]]
+    if scenario == "selection":
+        expected = [f"AS3 selection phase {index}" for index in range(10)] + [expected[-1]]
     if scenario == "ink":
         expected = ["PASS AS3 saved the brush as a filled SVG path",
                     "PASS AS3 brush remained visible on release and Undo cleared it",
@@ -91,6 +97,14 @@ def replay(out, work, mode, scenario):
             raise RuntimeError("Scene controls changed the original file")
         print(f"PASS {mode} AS3 local tabs, scroll and drag, pen, layer visibility, alignment and Undo", flush=True)
         return
+    if scenario == "selection":
+        paths = ElementTree.parse(work / "Scene.svg").getroot().findall("{http://www.w3.org/2000/svg}path")
+        fills = sum(path.get("fill") == "#e18437" and path.get("stroke") == "none" for path in paths)
+        strokes = sum(path.get("fill") == "none" and path.get("stroke") == "#245ac4" for path in paths)
+        if len(paths) != 4 or fills != 2 or strokes != 2:
+            raise RuntimeError(f"{mode} expected two saved fill and two saved stroke pieces")
+        print(f"PASS {mode} AS3 separate fill, stroke and marquee editing", flush=True)
+        return
     if scenario == "ink":
         print(f"PASS {mode} AS3 brush preview, release, Selection reshape and Undo", flush=True)
         return
@@ -102,7 +116,7 @@ def replay(out, work, mode, scenario):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--scenario", choices=("camera", "scene", "ink"), default="camera")
+    parser.add_argument("--scenario", choices=("camera", "scene", "ink", "selection"), default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
         work = Path(directory)
@@ -111,7 +125,8 @@ def main():
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", work / "camera.so", "-ldl"],
                        check=True)
         for mode in ("--no-jit", "--jit"):
-            (work / "Scene.svg").write_text(OBJECTS if args.scenario == "scene" else SCENE, encoding="utf-8")
+            fixture = {"scene": OBJECTS, "selection": OUTLINED}.get(args.scenario, SCENE)
+            (work / "Scene.svg").write_text(fixture, encoding="utf-8")
             replay(args.out.resolve(), work, mode, args.scenario)
 
 

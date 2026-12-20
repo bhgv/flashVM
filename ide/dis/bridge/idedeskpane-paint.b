@@ -87,6 +87,9 @@ vectorappearancecontrol(vector: Idevector, doc: ref Idevector->Document, event: 
         }
         return (Idecore->Ok, text);
     }
+    if (event.code == ApplyAppearance && doc.selection != nil && doc.selection.source == doc.shapes) {
+        return (vectorstatus(vector->applyappearance(doc, event.text)), "");
+    }
     if (doc.edit == nil || doc.edit.selected != event.first) {
         return (Idecore->Conflict, "");
     }

@@ -13,7 +13,7 @@ create(): ref Document
 {
     return ref Document(nil, "", 0, 0, Brush, 16r245ac4, 8, 0, nil, 0,
                         array[16] of array of ref Shape, 0,
-                        array[16] of array of ref Shape, 0, nil, "", 0, nil, 100, Point(500, 300), Brush, nil, nil, 0, 0, 20.0, 0, nil, "");
+                        array[16] of array of ref Shape, 0, nil, "", 0, nil, 100, Point(500, 300), Brush, nil, nil, 0, 0, 20.0, 0, nil, "", nil);
 }
 
 
@@ -311,6 +311,7 @@ history(doc: ref Document, redo: int): int
         doc.shapes = doc.undo[--doc.nundo];
         doc.undo[doc.nundo] = nil;
     }
+    doc.selection = nil;
     doc.revision++;
     return 1;
 }
@@ -347,6 +348,8 @@ include "idevectorcoverage.b";
 include "idevectorchain.b";
 
 include "idevectoredit.b";
+include "idevectorselection.b";
+include "idevectorselectionclip.b";
 
 include "idevectorviewport.b";
 include "idevectorbrushfit.b";

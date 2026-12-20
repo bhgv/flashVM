@@ -31,6 +31,8 @@ package desktop {
         private var radius:Number = 0; // EN/RU: Preview radius in stage pixels / радиус в пикселях сцены.
         private var stroke:Number = 0; // EN/RU: Native preview sequence / номер предпросмотра.
         private var previous:Number = -1; // EN/RU: Last packed point / последняя упакованная точка.
+        private var selectionOwner:* = null; // EN/RU: Exact window generation / поколение окна.
+        private var lastSelection:* = null; // EN/RU: Last arrow click for double click / прошлый щелчок стрелки.
         public var slot:Number = 0; // EN/RU: Exact destination pane / точный слот назначения.
 
 
@@ -60,6 +62,7 @@ package desktop {
             this.viewport = viewport;
             this.preview = preview;
             this.tool = owner[6];
+            this.selectionOwner = this.tool == 6 ? owner[14] : null;
             this.extend = extend && this.tool == 7;
             this.color = owner[4];
             this.filled = this.tool != 4 && owner[7] != 0;
@@ -352,6 +355,9 @@ package desktop {
             }
             var data:* = samples.join("");
             var modifier:String = owner != null ? "b" : pivot != null ? "p" : this.extend ? "m" : "";
+            if (this.tool == 6 && pivot == null) {
+                modifier = this.selectionMode(x, y, samples[0] == samples[1]);
+            }
             var first:Number = 0;
             var count:Number = samples.length;
             var parts:* = [];
@@ -363,6 +369,24 @@ package desktop {
             this.cancel();
             this.parts = parts;
             return this.next();
+        }
+
+
+        // EN: Treat successive clicks at the same target as one whole-shape selection.
+        // RU: Считать последовательные щелчки по одной фигуре выделением целой фигуры.
+        private function selectionMode(x:Number, y:Number, click:Boolean):String {
+            var port:* = StyxTerminal;
+            var prior:* = this.lastSelection;
+            var now:Number = port == null || port.moviePreviewClock == null ? 0 : port.moviePreviewClock();
+            this.lastSelection = null;
+            if (click && now > 0) {
+                if (prior != null && prior[0] == this.selectionOwner && now - prior[3] <= 450 &&
+                    Math.abs(x - prior[1]) <= 4 && Math.abs(y - prior[2]) <= 4) {
+                    return "w";
+                }
+                this.lastSelection = [this.selectionOwner, x, y, now];
+            }
+            return "s";
         }
 
 

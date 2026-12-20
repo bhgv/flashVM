@@ -84,7 +84,11 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
     if (e.first == StrokeBrush && doc.tool != Idevector->Brush) {
         return Idecore->Invalid;
     }
-    if (!pivot && e.first != StrokeBrush && (e.first < StrokePoints || e.first > StrokeExtend || (e.first == StrokeExtend && !extend) ||
+    selection := e.first == StrokeSelect || e.first == StrokeWhole;
+    if (selection && (doc.tool != Idevector->Select || len bytes != 10)) {
+        return Idecore->Invalid;
+    }
+    if (!selection && !pivot && e.first != StrokeBrush && (e.first < StrokePoints || e.first > StrokeExtend || (e.first == StrokeExtend && !extend) ||
         (endpoints && (len bytes != 10 || (e.first != StrokePoints && !extend))))) {
         return Idecore->Invalid;
     }
@@ -118,6 +122,15 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
             }
             times[i] = elapsed = time;
         }
+    }
+    if (selection) {
+        first := points[0];
+        last := points[1];
+        if (e.first == StrokeWhole && first != last) {
+            return Idecore->Invalid;
+        }
+        return vectorstatus(vector->selectgesture(doc, Idevector->Point(first%1001, first/1001),
+            Idevector->Point(last%1001, last/1001), e.first == StrokeWhole));
     }
     if (e.first == StrokeBrush) {
         return vectorstatus(vector->brushpoints(doc, points, deferred));

@@ -85,9 +85,9 @@ librarycontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
 vectorpresentation(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
     codec: Uibridge, paint: string): string
 {
-    if (doc.tool == vector->Select && doc.edit != nil &&
-        doc.edit.selected >= 0 && doc.edit.selected < len doc.shapes) {
-        paint = selectedopacity(codec, doc.shapes[doc.edit.selected]) + paint;
+    selected := vector->selectedpaint(doc);
+    if (selected != nil) {
+        paint = selectedopacity(codec, selected) + paint;
     }
     prefix := "";
     if (!cursor.mode && doc.scene != "") {

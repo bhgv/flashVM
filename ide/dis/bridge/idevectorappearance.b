@@ -16,6 +16,39 @@ appearanceowner(doc: ref Document): ref Shape
 }
 
 
+# EN: Read the one selected piece available for the appearance editor.
+# RU: Прочитать одну выделенную часть для редактора оформления.
+selectedpaint(doc: ref Document): ref Shape
+{
+    part := selectionof(doc);
+    if (part != nil && doc.revision < Sys->Maxint && !len doc.points) {
+        i := singlepaintpart(part);
+        if (i >= 0) {
+            return part.pieces[i];
+        }
+        return nil;
+    }
+    return appearanceowner(doc);
+}
+
+
+# EN: Multi-piece selections retain separate paints without a shared style.
+# RU: У выделения из нескольких частей нет одного общего оформления.
+singlepaintpart(part: ref Selection): int
+{
+    chosen := -1;
+    for (i := 0; i < len part.chosen; i++) {
+        if (part.chosen[i]) {
+            if (chosen >= 0) {
+                return -1;
+            }
+            chosen = i;
+        }
+    }
+    return chosen;
+}
+
+
 # EN: Return a private copy of the complete appearance, including defaults for legacy shapes.
 # RU: Вернуть отдельную копию оформления со значениями по умолчанию для прежних контуров.
 copyappearance(shape: ref Shape): array of int
@@ -32,6 +65,21 @@ copyappearance(shape: ref Shape): array of int
 # RU: Заменить один контур с сохранением индекса, геометрии и истории документа.
 commitappearance(doc: ref Document, shape: ref Shape): int
 {
+    part := selectionof(doc);
+    if (part != nil) {
+        index := singlepaintpart(part);
+        if (index < 0) {
+            return Conflict;
+        }
+        pieces := array[len part.pieces] of ref Shape;
+        pieces[0:] = part.pieces;
+        pieces[index] = shape;
+        status := vectorreplace(doc, pieces, -1);
+        if (status == Ok) {
+            doc.selection = ref Selection(pieces, pieces, part.chosen);
+        }
+        return status;
+    }
     selected := doc.edit.selected;
     updated := array[len doc.shapes] of ref Shape;
     updated[0:] = doc.shapes;
@@ -46,9 +94,12 @@ commitappearance(doc: ref Document, shape: ref Shape): int
 # Повторный выбор текущего цвета конца возвращает сплошную заливку.
 paintcolor(doc: ref Document, channel, rgb: int): int
 {
-    source := appearanceowner(doc);
+    source := selectedpaint(doc);
     if (source == nil || channel < 0 || channel > 2 || rgb < 0 || rgb > 16rffffff) {
         return Conflict;
+    }
+    if (channel == 0 && !source.fill && source.width && selectionof(doc) != nil) {
+        channel = 1;
     }
     shape := *source;
     paint := copyappearance(source);
@@ -85,7 +136,7 @@ paintcolor(doc: ref Document, channel, rgb: int): int
 # RU: Скопировать оформление и записать ровно одну операцию Undo при изменении.
 opacity(doc: ref Document, stroke, delta: int): int
 {
-    source := appearanceowner(doc);
+    source := selectedpaint(doc);
     if (source == nil || (stroke != 0 && stroke != 1) || (delta != -10 && delta != 10)) {
         return Conflict;
     }
@@ -114,7 +165,7 @@ opacity(doc: ref Document, stroke, delta: int): int
 # RU: Сформировать точное оформление выделенного контура для поля ввода.
 appearance(doc: ref Document): string
 {
-    shape := appearanceowner(doc);
+    shape := selectedpaint(doc);
     if (shape == nil) {
         return "";
     }
@@ -155,7 +206,7 @@ appearancecolor(text: string, reader: ref Reader): int
 # RU: Заменить все шесть полей вместе после проверки значений и их согласованности.
 applyappearance(doc: ref Document, text: string): int
 {
-    source := appearanceowner(doc);
+    source := selectedpaint(doc);
     if (source == nil) {
         return Conflict;
     }

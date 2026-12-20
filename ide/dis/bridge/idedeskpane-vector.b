@@ -154,6 +154,10 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
              (request.event.code >= ReadBounds && request.event.code <= ApplyIntersection))) {
             (status, transfer) = vectorappearancecontrol(vector, doc, request.event);
         } else if (request.operation == VectorControl && request.event != nil &&
+            request.event.code == DeleteVectorSelection && request.event.kind == Uibridge->Request &&
+            request.event.flags == doc.revision) {
+            status = vectorstatus(vector->remove(doc));
+        } else if (request.operation == VectorControl && request.event != nil &&
             (request.event.code == 5 || request.event.code == 6) &&
             request.event.flags == doc.revision && request.event.kind == Uibridge->Request) {
             vector->finish(doc);

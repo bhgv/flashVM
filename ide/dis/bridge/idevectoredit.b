@@ -363,6 +363,10 @@ editoverlay(doc: ref Document): ref Shape
     if (doc.tool == Zoom) {
         return nil;
     }
+    part := selectionof(doc);
+    if (part != nil) {
+        return selectionoverlay(part);
+    }
     e := doc.edit;
     if (e == nil || e.selected < 0 || e.selected >= len doc.shapes) {
         return nil;

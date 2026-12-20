@@ -46,7 +46,10 @@ Idedeskpane: module
     ReadStaticArtwork, ApplyStaticArtwork: con iota + 95; # Static clip graphic draft / графика статического клипа.
     ReadBounds, ReadUnion, ReadDifference, ReadIntersection: con iota + 97; # Selected path / выделенный контур.
     ApplyBounds, ApplyUnion, ApplyDifference, ApplyIntersection: con iota + 101; # One edit / одна правка.
+    DeleteVectorSelection: con 106; # Remove selected vector parts / удалить выделенные части.
     CreateTimeline: con 105; # Promote editable SVG / создать сцену из рисунка.
+    StrokeSelect: con 7; # Two AS3 arrow points / две точки стрелки AS3.
+    StrokeWhole: con 8; # Double click on the same point / двойной щелчок в той же точке.
     StrokeBrush: con 6; # Packed Brush points, refine as curves / точки векторной кисти.
     StrokePath: con 5; # Completed cubic pen / готовый контур пера.
     StrokePivot: con 4; # Press, release and rotation origin / нажатие, отпускание и центр поворота.

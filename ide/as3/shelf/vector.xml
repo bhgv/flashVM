@@ -10,6 +10,7 @@
     <command label="Cut" label_ru="Вырезать" action="cut" />
     <command label="Copy" label_ru="Копировать" action="copy" />
     <command label="Paste" label_ru="Вставить" action="paste" />
+    <command label="Delete Selection" label_ru="Удалить выделение" action="delete-selection" />
     <menu label="Scripts" label_ru="Скрипты">
       <command label="Make MovieClip" label_ru="Создать MovieClip" action="object-4" />
       <command label="Edit AS1" label_ru="Править AS1" action="object-1" />

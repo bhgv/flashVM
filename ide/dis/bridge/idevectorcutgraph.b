@@ -226,7 +226,7 @@ cutcompose(sources: CutSources, contacts: ref CutContacts, operation: int): ref 
             return nil;
         }
     }
-    if (boundary.count == 0 && operation == CutSubtract) {
+    if (boundary.count == 0 && operation != CutUnion) {
         return ref CutResult(nil, nil);
     }
     return cutloops(boundary, contacts.math, search.work);
@@ -282,7 +282,19 @@ cutboundary(sources: CutSources, search: ref CutSearch): ref CutBoundary
 # топологию или исчерпанный бюджет обработке по покрытию.
 cutboolean(paths: array of CutResult, unite: int, work: ref Work): ref CutResult
 {
-    if (len paths < 2 || len paths > 16 || (!unite && len paths != 2)) {
+    operation := CutSubtract;
+    if (unite) {
+        operation = CutUnion;
+    }
+    return cutpaths(paths, operation, work);
+}
+
+
+# EN: Prepare bounded source curves for union, difference or intersection.
+# RU: Подготовить ограниченный набор кривых для объединения, разности или пересечения.
+cutpaths(paths: array of CutResult, operation: int, work: ref Work): ref CutResult
+{
+    if (len paths < 2 || len paths > 16 || (operation != CutUnion && len paths != 2)) {
         return nil;
     }
     math := load Math Math->PATH;
@@ -304,10 +316,6 @@ cutboolean(paths: array of CutResult, unite: int, work: ref Work): ref CutResult
         sources.outlines[i] = outline;
         sources.offsets[i] = sources.count;
         sources.count += len outline.edges;
-    }
-    operation := CutSubtract;
-    if (unite) {
-        operation = CutUnion;
     }
     return cutcompose(sources, contacts, operation);
 }

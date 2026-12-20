@@ -233,6 +233,9 @@ package desktop {
             if (code == 118 || code == 119) {
                 return code == 118 ? "00000003" : "0000002f";
             }
+            if (vector && !ctrl && code == 46) {
+                return "shelf:delete-selection";
+            }
             if (!ctrl) {
                 return "";
             }
