@@ -67,6 +67,8 @@ static void advance(SDL_Renderer *renderer)
     {
         return;
     }
+    fprintf(stderr, "AS3 onion phase %d\n", phase);
+    fflush(stdout);
     ++phase;
 }
 

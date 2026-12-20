@@ -165,8 +165,9 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
                 return Idecore->Invalid;
             }
             cursor.tick = chan of int;
-            cursor.stop = chan[1] of int;
-            spawn scenetimer(sys, cursor.tick, cursor.stop, scenefps(sys, doc.scene));
+            if (!cursor.mixed) {
+                startscenetimer(cursor, sys);
+            }
         }
         return Idecore->Ok;
     }
@@ -227,6 +228,21 @@ advanceexposure(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->
 }
 
 
+# EN: The AS3 owner arms playback once it has handed off the first snapshot.
+# Until then the chosen exposure remains stable, even if rendering is slow.
+# Legacy owners do not request that snapshot and start directly on Play.
+# RU: Владелец AS3 запускает таймер после передачи первого снимка. До этого
+# выбранный кадр сохраняется даже при медленной отрисовке. Старые клиенты
+# не запрашивают такой снимок и запускают таймер сразу по команде Play.
+startscenetimer(cursor: ref SceneCursor, sys: Sys)
+{
+    if (cursor.tick != nil && cursor.stop == nil) {
+        cursor.stop = chan[1] of int;
+        spawn scenetimer(sys, cursor.tick, cursor.stop, scenefps(sys, cursor.document.scene));
+    }
+}
+
+
 # EN: Retire the borrowed ticker without waiting for its current delay.
 # RU: Остановить заимствованный источник тактов, не ожидая окончания задержки.
 stopscene(cursor: ref SceneCursor)
@@ -234,8 +250,8 @@ stopscene(cursor: ref SceneCursor)
     if (cursor.stop != nil) {
         cursor.stop <-= 1;
         cursor.stop = nil;
-        cursor.tick = nil;
     }
+    cursor.tick = nil;
 }
 
 

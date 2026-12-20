@@ -2,10 +2,8 @@
 # EN: Own one vector editor and its published scene.
 # RU: Владеть одним редактором графики и его опубликованной сценой.
 
-
-# Own one vector document and its history independently of every text editor.
-# All UI/document commands arrive through the ordinary pane channel. File calls
-# may block this owner. No native graphics/VM pointer or mutable path is shared.
+# EN: Own one vector document and history. File requests can block this owner.
+# RU: Владеть документом и историей в одном потоке. Файловые операции могут его блокировать.
 servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Document,
             sys: Sys, files: Idefileops, path: string, mode: int, notices: chan of int, identity: int)
 {
@@ -457,6 +455,9 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         }
         request.reply <-= Reply(request.id, status, Vector, path, body, revision,
             doc.saved, 0, -1, -1, rangefirst, rangelast, transfer, 0, diagnostic, drawing, parts, inkack, colors, nil, nil, nil, nil, "");
+        if (paired) {
+            startscenetimer(cursor, sys);
+        }
         if (stop) {
             stopscene(cursor);
             if (jobs != nil) {
@@ -468,8 +469,8 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
     }
 }
 
-# Translate the pure model's local status namespace into the shared pane contract.
-# No model constants are leaked as unrelated Idecore status values.
+# EN: Translate a model status into the pane contract.
+# RU: Перевести код модели в код ответа окна.
 vectorstatus(status: int): int
 {
     if (status == Idevector->Ok) {
@@ -485,8 +486,8 @@ vectorstatus(status: int): int
 }
 
 
-# Map checked file outcomes to the pane's existing public status namespace.
-# Native I/O has no separate Idecore code: its failure maps to Invalid.
+# EN: Map file status to a pane reply. Native I/O failures use Invalid.
+# RU: Перевести код файла в ответ окна. Ошибки ввода-вывода дают Invalid.
 vectorfilestatus(status: int): int
 {
     if (status == Idefileops->Ok) {

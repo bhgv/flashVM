@@ -29,6 +29,32 @@ control(owner: chan of Idedeskpane->Request, code, revision, frame: int, value: 
         Uibridge->Request, 0, code, revision, frame, 0, value));
 }
 
+# EN: A slow AS3 client may ask for the first snapshot several ticks after
+# Play. It must still receive the chosen exposure with onion skin suppressed.
+# RU: Медленный клиент AS3 может запросить снимок спустя несколько тактов
+# после запуска. Первый ответ должен показать выбранный кадр без кальки.
+checkplaystart(panes: Idedeskpane, doc: ref Idevector->Document)
+{
+    sys := load Sys Sys->PATH;
+    codec := load Uibridge Uibridge->PATH;
+    root := panes->start(panes->Vector, "", doc.project);
+    rev := snapshot(root, panes->Snapshot, "paired-as3", nil).revision;
+    control(root, panes->SceneNext, rev, 0, "");
+    control(root, panes->SceneOnion, rev, 0, "");
+    control(root, panes->ScenePlay, rev, 0, "");
+    control(root, panes->ScenePlay, rev, 0, "");
+    control(root, panes->ScenePlay, rev, 0, "");
+    sys->sleep(850);
+    first := snapshot(root, panes->Snapshot, "paired-as3", nil);
+    (ok, catalog) := codec->parseword(array of byte first.colors, 1);
+    at := 9 + catalog;
+    if (!ok || len first.colors < at+9 || first.colors[at:at+9] != "T00000002") {
+        raise "fail: skipped the starting exposure before first snapshot";
+    }
+    snapshot(root, panes->Shutdown, "", nil);
+}
+
+
 # EN: Apply an editor draft against its original document, frame and source.
 # RU: Применить черновик с проверкой исходного документа, кадра и кода.
 applyframe(owner: chan of Idedeskpane->Request, epoch, frame: int, text: string): Idedeskpane->Reply
@@ -243,6 +269,7 @@ init()
     }
     snapshot(stillviewer, panes->Shutdown, "", nil);
     (nil, draft, nil) := vector->librarydraft(doc, 2);
+    checkplaystart(panes, doc);
     checktiming(vector, panes, doc, draft);
     checkframesource(vector, panes, doc, draft);
     owner := panes->start(panes->Vector, "", source);

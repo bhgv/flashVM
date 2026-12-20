@@ -2,6 +2,18 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Playback start in v0.2438
+
+The [RV64 job for v0.2433](https://github.com/bhgv/flashVM/actions/runs/50647787514/job/156282208014)
+passed all six launches and timed out during the JIT onion skin replay.
+A [local regression test](../tests/as3-library-model.b) delays the first AS3
+snapshot request by 850 ms at 4 FPS. The old timer had reached frame 4 and
+stopped before the client could see frame 2. The [pane owner](../dis/bridge/idedeskpane-vector.b)
+now starts the [timer](../dis/bridge/idedeskpane-scene.b) after handing off the
+first snapshot. Stop also cancels a pending start. The [SDL test](../tests/paired-sdl-as3-onion.c)
+reports each transition so a future timeout identifies the last visible step.
+Confirmation under QEMU remains open.
+
 ## Frame scripts in v0.2437
 
 The [frame editor](FRAME-EDIT.md) follows the [AS2 binding](../as2/desktop-paired-svg-frame-editor.as).
@@ -442,7 +454,7 @@ visible delay before acknowledgement.
 **Remaining acceptance**
 
 - Verify zoom and physical touch before release.
-- Repeat timing on physical targets and check the latest installed packages on riscv64. The [v0.2409 replay](https://github.com/bhgv/flashVM/actions/runs/50547265240/job/155968146625) passed all six launches under QEMU.
+- Repeat timing on physical targets and check the latest installed packages on riscv64. The [v0.2430 replay](https://github.com/bhgv/flashVM/actions/runs/50633205737/job/156236512615) passed all six launches under QEMU.
 
 ## Checks for each stage
 
