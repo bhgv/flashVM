@@ -1,8 +1,12 @@
-"""Expose a value-only token cursor on the unmodified Coco/R Limbo scanner."""
+# Copyright (c) 2026 bhgv
+"""Generate compact Limbo scanner tables and a value-only token cursor.
+Сгенерировать компактные таблицы сканера Limbo и курсор по токенам.
+"""
 
 import argparse
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -89,6 +93,107 @@ next(): (int, int, int)
 """
 
 
+# EN: Remove epsilon steps from the states reachable after one byte.
+# RU: Учесть переходы без чтения байта для достигнутых состояний.
+def closure(states, epsilon):
+    seen = set(states)
+    remaining = list(seen)
+    while remaining:
+        for target in epsilon[remaining.pop()]:
+            if target not in seen:
+                seen.add(target)
+                remaining.append(target)
+    return frozenset(seen)
+
+
+# EN: Emit compact byte classes, transition rows and longest-match token priorities.
+# RU: Создать классы байтов, таблицу переходов и приоритеты токенов для длиннейшего совпадения.
+def deterministic_tables(edges, finals):
+    epsilon = [[] for _ in finals]
+    transitions = [[] for _ in range(256)]
+    for source, target, low, high, _ in edges:
+        if low == -1:
+            epsilon[source].append(target)
+        else:
+            for byte in range(low, high + 1):
+                transitions[byte].append((source, target))
+
+    classes = {}
+    byte_classes = [classes.setdefault(tuple(row), len(classes)) for row in transitions]
+    states = [closure([0], epsilon)]
+    indexes = {states[0]: 0}
+    accepting = []
+    table = []
+    for stateset in states:
+        accepting.append(min((finals[state] for state in stateset if finals[state] > 0), default=0))
+        for row in classes:
+            targets = closure((target for source, target in row if source in stateset), epsilon)
+            if not targets:
+                table.append(-1)
+            else:
+                if targets not in indexes:
+                    indexes[targets] = len(states)
+                    states.append(targets)
+                table.append(indexes[targets])
+    return byte_classes, table, accepting
+
+
+# EN: Format each generated Limbo table without requiring large physical source lines.
+# RU: Вывести таблицу Limbo короткими строками.
+def array_source(name, values, width):
+    rows = (", ".join(map(str, values[i:i + width])) for i in range(0, len(values), width))
+    return name + " = array[] of {\n " + ",\n ".join(rows) + "\n};\n"
+
+
+# EN: Optimize the existing Coco/R byte automaton when it needs no trailing-context offsets.
+# RU: Ускорить готовый автомат Coco/R для грамматики без смещений контекста.
+def compact_scanner(source):
+    tables = re.search(
+        r"^edges = array\[\] of \{\n(.*?)\n\};\n"
+        r"finals = array\[(\d+)\] of \{ \* => 0 \};\n"
+        r"((?:finals\[\d+\] = \d+;\n)+)", source, re.M | re.S,
+    )
+    if tables is None:
+        raise RuntimeError("Coco/R scanner table anchors changed")
+    edge_text, count, final_text = tables.groups()
+    edges = [tuple(map(int, row.strip(",()").split(","))) for row in edge_text.splitlines()]
+    if any(context for _, _, _, _, context in edges):
+        return source
+    finals = [0] * int(count)
+    for index, token in re.findall(r"^finals\[(\d+)\] = (\d+);$", final_text, re.M):
+        finals[int(index)] = int(token)
+    byte_classes, table, accepting = deterministic_tables(edges, finals)
+    width = max(byte_classes) + 1
+    generated = (array_source("byteclass", byte_classes, 16) +
+                 array_source("transitions", table, width) +
+                 array_source("accepting", accepting, 16))
+    source = source[:tables.start()] + generated + source[tables.end():]
+    source, declarations = re.subn(r"^edges: array of \(int, int, int, int, int\);\nfinals: array of int;\n",
+                                  "byteclass, transitions, accepting: array of int;\n", source, flags=re.M)
+    source, helper = re.subn(r"^closure\(a: array of int\)\n\{.*?^\}\n\n", "", source, flags=re.M | re.S)
+    loop = r"^ a := array\[len finals\].*?(?=^ if \(end <= scanpos\))"
+    source, scanners = re.subn(loop, f""" state := 0;
+ best := No_Sym;
+ end := scanpos+1;
+ p := scanpos;
+ for (;;) {{
+  if (accepting[state]) {{
+   best = accepting[state];
+   end = p;
+  }}
+  if (p >= len input) break;
+  state = transitions[state * {width} + byteclass[fold(int input[p])]];
+  if (state < 0) break;
+  p++;
+ }}
+""", source, flags=re.M | re.S)
+    if (declarations, helper, scanners) != (1, 1, 1):
+        raise RuntimeError("Coco/R scanner loop anchors changed")
+    return source
+
+
+# EN: Build the selected grammar and publish a private scanner module on success.
+# RU: Собрать выбранную грамматику и записать модуль сканера после успеха.
 def main():
     """Generate one private module; reject changed upstream facade anchors explicitly.
 
@@ -124,7 +229,7 @@ def main():
         " # Incomplete editor input retains Errors without synchronous diagnostics.",
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(source + FACADE)
+    args.output.write_text("# Copyright (c) 2026 bhgv\n" + compact_scanner(source) + FACADE)
 
 
 if __name__ == "__main__":

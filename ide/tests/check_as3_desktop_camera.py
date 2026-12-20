@@ -36,6 +36,10 @@ OUTLINE_SOURCES = {"Outline.as3": SOURCE, "Outline.b": LIMBO}
 VIEWPORT_SOURCE = "".join(f'var row{i:02d}:String = "' + (("M" * 60) if i in (0, 12, 13, 14) else "a") + '";\n'
                           for i in range(44))
 
+# EN/RU: Reproduce the multi-part source that delayed Quit / исходник, задерживавший выход.
+LONG_DRAFT = "".join(f'var row{i:02d}:String = "' + "M" * 60 + '";\n' for i in range(44))
+DRAFT_EDIT = "// правка 🚀"  # EN/RU: Exact native input / точный нативный ввод.
+
 # EN/RU: Append a block after each terminal line / дополнить журнал после каждой команды.
 SCROLL_PROGRAM = r'''implement Scroll;
 include "sys.m";
@@ -100,7 +104,7 @@ def paused_input(process, work, settle=False, timeout=15):
 
 # EN: Require visible transitions and native adoption, not just receipt of SDL events.
 # RU: Проверить видимые переходы и принятие растера помимо доставки событий SDL.
-def replay(out, work, mode, scenario, filename="Scene.svg"):
+def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
     assets = out / "desktop-ide-as3"
     document = "/" + filename
     command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
@@ -112,11 +116,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg"):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("selection", "drawing", "terminal-scroll") or paused_input(
+        shifted = scenario in ("selection", "drawing", "terminal-scroll", "source-flow") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
-            report, _ = process.communicate(timeout=35)
+            report, _ = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
             report, _ = process.communicate()
@@ -138,6 +142,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg"):
         expected = ["PASS AS3 source scrolled both axes, cancelled and released outside with Dis paused", expected[-1]]
     if scenario == "terminal-scroll":
         expected = ["PASS AS3 terminal kept scrollback and followed new output only from the end", expected[-1]]
+    if scenario == "source-flow":
+        expected = ["PASS AS3 saved a multi-part draft with a supplementary character",
+                    "PASS AS3 painted the saved multi-part draft",
+                    "PASS AS3 saved a completion from the read-only worker and requested native close", expected[-1]]
     if scenario == "pen":
         expected = [expected[-1]]
         samples = [int(line.split()[4]) for line in lines if line.startswith("AS3 Pen sample ")]
@@ -175,6 +183,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg"):
             raise RuntimeError(f"{mode} terminal replay changed the source file")
         print(f"PASS {mode} AS3 terminal scrollback and following live output from Limbo", flush=True)
         return
+    if scenario == "source-flow":
+        if (work / filename).read_bytes() != (LONG_DRAFT + DRAFT_EDIT + "\nrow00").encode():
+            raise RuntimeError(f"{mode} saved draft differs from the original plus the edit and completion")
+        print(f"PASS {mode} AS3 multi-part source input, exact save, coloring, completion and close", flush=True)
+        return
     if scenario == "pen":
         paths = ElementTree.parse(work / "Scene.svg").getroot().findall("{http://www.w3.org/2000/svg}path")
         pen = [path for path in paths if path.get("stroke") == "#245ac4" and path.get("fill") == "none"]
@@ -209,8 +222,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "scene", "ink", "pen", "selection", "drawing", "outline",
-                                              "text-scroll", "terminal-scroll"),
+                                              "text-scroll", "terminal-scroll", "source-flow"),
                         default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
@@ -224,17 +238,20 @@ def main():
                 (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
                 for filename, fixture in OUTLINE_SOURCES.items():
                     (work / filename).write_text(fixture, encoding="utf-8")
-                    replay(args.out.resolve(), work, mode, args.scenario, filename)
+                    replay(args.out.resolve(), work, mode, args.scenario, filename, args.timeout)
             elif args.scenario == "text-scroll":
                 (work / "Viewport.as3").write_text(VIEWPORT_SOURCE, encoding="utf-8")
-                replay(args.out.resolve(), work, mode, args.scenario, "Viewport.as3")
+                replay(args.out.resolve(), work, mode, args.scenario, "Viewport.as3", args.timeout)
             elif args.scenario == "terminal-scroll":
                 (work / "Scroll.b").write_text(SCROLL_PROGRAM, encoding="utf-8")
-                replay(args.out.resolve(), work, mode, args.scenario, "Scroll.b")
+                replay(args.out.resolve(), work, mode, args.scenario, "Scroll.b", args.timeout)
+            elif args.scenario == "source-flow":
+                (work / "Draft.as3").write_text(LONG_DRAFT, encoding="utf-8")
+                replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
             else:
                 fixture = {"scene": OBJECTS, "selection": OUTLINED}.get(args.scenario, SCENE)
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
-                replay(args.out.resolve(), work, mode, args.scenario)
+                replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,16 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Source analysis and save in v0.2432
+
+The generated Limbo and ActionScript scanners use deterministic transition
+tables derived from the same Coco/R grammars. An AS3 editor exchanges
+highlighting and completion through a separate read-only worker. Save and
+Quit synchronize the draft while analysis runs. A reply is applied to its
+original text, language and revision. The installed SDL replay edits, colors,
+completes, saves and closes the 3,652-character source that exposed the delay.
+[Source replay](../tests/check_as3_desktop_camera.py)
+
 ## Source and terminal scrollbars in v0.2431
 
 The AS3 source editor and terminal reuse the AS2 scrollbar geometry and

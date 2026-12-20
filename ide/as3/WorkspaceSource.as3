@@ -20,6 +20,7 @@ package desktop {
         private var sent:* = null; // EN/RU: Immutable write in flight / неизменяемая запись в пути.
         private var reread:Boolean = false; // EN/RU: Fetch even at the same revision / читать и в той же ревизии.
         private var exchange:SourceExchange; // EN/RU: Per-window source worker / поток окна для обмена исходником.
+        private var analyzer:* = null; // EN/RU: Read-only analysis worker / поток фонового разбора.
         private var syntaxProfile:Number = 0; // EN/RU: 1 Limbo, 2 ActionScript, 0 plain text / 1 Limbo, 2 ActionScript, 0 обычный текст.
         private var inspection:String = ""; // EN/RU: Outstanding analysis kind / вид текущего разбора.
         private var inspectedText:* = null; // EN/RU: Exact submitted draft / переданная копия черновика.
@@ -94,7 +95,7 @@ package desktop {
         // RU: Поставить разбор черновика или запрос подсказок в очередь потока редактора.
         public function inspect():Boolean {
             var input:* = this.field;
-            var worker:* = this.exchange;
+            var worker:* = this.analyzer;
             var text:* = null;
             var operation:String = "";
             var caret:Number = 0;
@@ -117,6 +118,10 @@ package desktop {
                     this.candidates = [];
                 }
                 return false;
+            }
+            if (worker == null) {
+                worker = new SourceExchange();
+                this.analyzer = worker;
             }
             if (!worker.offer(operation + this.identity + this.base +
                 SourceExchange.word(this.syntaxProfile) + SourceExchange.word(text.scalarCount(0, caret)) + text)) {
@@ -217,25 +222,29 @@ package desktop {
         }
 
 
-        // EN: Apply only an analysis for the original draft and base revision on this worker.
-        // RU: Применить только разбор совпавшего черновика и ревизии из этого потока.
-        private function acceptInspection(wire:*):String {
+        // EN: Release the read-only exchange on reply. Only the matching draft can use it.
+        // RU: Освободить обмен после ответа. Использовать его только для совпавшего черновика.
+        public function receiveAnalysis():Boolean {
+            var worker:* = this.analyzer;
+            var wire:* = worker.poll();
+            if (wire == null) {
+                return false;
+            }
             var input:* = this.field;
             var text:* = this.inspectedText;
             var operation:String = this.inspection;
             var source:* = null;
-            this.inspection = "";
             this.inspectedText = null;
             if (input.text != text || this.inspectedRevision != this.base || this.inspectedProfile != this.syntaxProfile ||
                 (wire.substr(0, 1) == "k" && wire.substr(1, 8) != this.inspectedRevision)) {
                 if (operation == "y") {
                     this.analyzedText = null;
                 }
-                return "ignored";
+                return true;
             }
             if (operation == "c") {
                 if (!this.completionCurrent(input) || this.inspectedCaret != this.completionCaret) {
-                    return "ignored";
+                    return true;
                 }
                 source = wire.substr(41);
                 this.candidates = source == "" ? [] : source.split("\n");
@@ -247,7 +256,7 @@ package desktop {
                 this.clearColors(input, text);
                 this.ranges = wire.length > 41 ? [wire.substr(41)] : [];
             }
-            return "inspection";
+            return true;
         }
 
 
@@ -407,9 +416,6 @@ package desktop {
             if (reply == null) {
                 return "";
             }
-            if (this.inspection != "") {
-                return this.acceptInspection(reply);
-            }
             if (reply.substr(0, 1) != "k") {
                 this.sent = null;
                 return "failed";
@@ -468,13 +474,17 @@ package desktop {
         }
 
 
-        // EN: End the worker's receive loop once this slot generation disappears.
-        // RU: Завершить цикл приёма при исчезновении поколения окна.
+        // EN: Queue retirement of both exchanges and the local index when this slot generation disappears.
+        // RU: Завершить оба обмена и локальный индекс при исчезновении поколения окна.
         public function retire():void {
             var worker:* = this.exchange;
             var navigation:* = this.navigation;
             navigation.retire();
             worker.closeWorker();
+            worker = this.analyzer;
+            if (worker != null) {
+                worker.closeWorker();
+            }
         }
 
 
@@ -483,7 +493,8 @@ package desktop {
         public function retired():Boolean {
             var worker:* = this.exchange;
             var navigation:* = this.navigation;
-            return navigation.retired() && worker.retired();
+            var analyzer:* = this.analyzer;
+            return navigation.retired() && worker.retired() && (analyzer == null || analyzer.retired());
         }
     }
 }

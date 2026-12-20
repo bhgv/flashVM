@@ -6,6 +6,7 @@ package desktop {
     public final class WorkspaceSources {
         private var russian:Boolean = false; // EN/RU: Confirmed interface locale / подтверждённый язык.
         private var navigating:Boolean = false; // EN/RU: Local replies pending / ожидаются локальные ответы.
+        private var analyzing:* = null; // EN/RU: Sole request on the read-only port / единственный запрос фонового разбора.
         private var size:Number = 0; // EN/RU: Accepted editor font size / подтверждённый кегль.
         private var bound:*; // EN/RU: Committed editor bindings / подтверждённые привязки редакторов.
         private var staged:*; // EN/RU: Headers from the pending scene / заголовки подготовленной сцены.
@@ -284,13 +285,14 @@ package desktop {
 
 
         // EN: Poll exchanges and attach accepted text on the movie owner. During
-        // a command's barrier, write every dirty live buffer before sending it.
+        // a command's barrier, write every dirty live buffer while analysis may still be running.
         // RU: Опрашивать обмены и присоединять принятый текст у владельца фильма.
-        // Перед командой отправить все изменённые живые буферы.
+        // Перед командой отправить изменённые буферы, пока разбор может ещё выполняться.
         public function update(active:Number, editable:Boolean):Boolean {
             var buffers:* = this.buffers;
             var retired:* = this.retiring;
             var exchange:* = this.flight;
+            var analyzer:* = this.analyzing;
             var buffer:* = null;
             var pane:* = null;
             var scene:* = this.scene;
@@ -350,9 +352,16 @@ package desktop {
                     if (buffer.advance()) {
                         this.flight = buffer;
                     }
-                } else if (buffer != null && (buffer.fetch() || (editable && buffer.inspect()))) {
+                } else if (buffer != null && buffer.fetch()) {
                     this.flight = buffer;
                 }
+            }
+            if (analyzer != null && analyzer.receiveAnalysis()) {
+                this.analyzing = null;
+            }
+            buffer = buffers[active];
+            if (this.analyzing == null && editable && !this.flushing && buffer is WorkspaceSource && buffer.inspect()) {
+                this.analyzing = buffer;
             }
             this.navigating = false;
             if (scene != null) {
@@ -478,7 +487,8 @@ package desktop {
             var retired:* = this.retiring;
             var vectors:* = this.vectors;
             var search:* = this.search;
-            return this.navigating || search.pending || this.flight != null || this.flushing || retired.length != 0 || vectors.pending();
+            return this.navigating || this.analyzing != null || search.pending || this.flight != null ||
+                this.flushing || retired.length != 0 || vectors.pending();
         }
     }
 }

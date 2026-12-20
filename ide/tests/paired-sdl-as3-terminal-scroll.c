@@ -122,6 +122,28 @@ static unsigned body(SDL_Renderer *renderer, int input)
 }
 
 
+/* EN: Confirm the line reached the native input field before submitting it.
+ * RU: Убедиться, что строка появилась в нативном поле, прежде чем отправить её. */
+static int entry_text(SDL_Renderer *renderer, int input)
+{
+    const SDL_Rect region = {106, input + 2, 130, 16};
+    unsigned char pixels[130 * 16 * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 130 * 3) != 0)
+    {
+        return 0;
+    }
+    int coverage = 0;
+    for (size_t i = 0; i < sizeof(pixels); i += 3)
+    {
+        if (pixels[i] > 170 && pixels[i + 1] > 178 && pixels[i + 2] > 185)
+        {
+            ++coverage;
+        }
+    }
+    return coverage > region.h;
+}
+
+
 /* EN: Open the visual build menu after the initial source scan can complete.
  * RU: Открыть видимое меню сборки после начального разбора исходника. */
 static Uint32 SDLCALL open_build(Uint32 delay, void *unused)
@@ -204,10 +226,16 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             reading = body(renderer, input);
             click(160, input + 7);
             type_text("first update");
-            chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         }
         break;
     case 5:
+        if (height == before_height && entry_text(renderer, input))
+        {
+            ++phase;
+            chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        }
+        break;
+    case 6:
         if (height > 0 && height < before_height && body(renderer, input) == reading)
         {
             ++phase;
@@ -215,17 +243,23 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             click(451, input - 4);
         }
         break;
-    case 6:
+    case 7:
         if (height == before_height && pixel(renderer, 451, input - 4) == thumb && body(renderer, input) != reading)
         {
             ++phase;
             new_end = body(renderer, input);
             click(160, input + 7);
             type_text("second update");
+        }
+        break;
+    case 8:
+        if (height == before_height && entry_text(renderer, input))
+        {
+            ++phase;
             chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         }
         break;
-    case 7:
+    case 9:
         if (height > 0 && height < before_height && pixel(renderer, 451, input - 4) == thumb && body(renderer, input) != new_end)
         {
             ++phase;
