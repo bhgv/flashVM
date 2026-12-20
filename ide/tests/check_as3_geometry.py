@@ -45,13 +45,13 @@ def main():
         shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
         shutil.copyfile(args.disvm.parent / "desktop-view-as3.swf", assets / "desktop-view.swf")
         for mode in ("--no-jit", "--jit"):
-            for row, expected in enumerate((410*220, 500*300+380*290-240*220, 500*300-240*220, 240*220, 410*220)):
+            for row, expected in enumerate((410*220, 500*300+380*290-240*220, 500*300-240*220, 240*220, 410*220, 207400)):
                 work = root / (mode[2:] + str(row))
                 work.mkdir()
                 path = work / "Paths.svg"
                 source = SVG
-                if row == 4:
-                    edge = " ".join(f"L {x} 150" for x in range(151, 651, 2))
+                if row >= 4:
+                    edge = " ".join(f"L {x} 150" for x in range(151, 651, 2 if row == 4 else 5))
                     source = SVG.replace("L 650 150", edge + " L 650 150")
                 path.write_text(source, encoding="utf-8")
                 paired_exchange(work,

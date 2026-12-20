@@ -67,13 +67,21 @@ package desktop {
             var reply:String = "";
             var operation:String = "";
             var analysis:Boolean = false;
+            var index:* = null;
             while (job != null && job != "") {
                 operation = job.substr(0, 1);
-                analysis = operation == "y" || operation == "c";
-                reply = SourceExchange.exchange(job.substr(0, 41),
-                    operation == "s" || operation == "e" || operation == "m" || operation == "j" || analysis ?
-                        job.substr(41) : null,
-                    analysis ? "/ide-analysis" : "/ide-source");
+                if (operation == "n") {
+                    if (index == null) {
+                        index = new SourceSymbols();
+                    }
+                    reply = index.find(job);
+                } else {
+                    analysis = operation == "y" || operation == "c";
+                    reply = SourceExchange.exchange(job.substr(0, 41),
+                        operation == "s" || operation == "e" || operation == "m" || operation == "j" || analysis ?
+                            job.substr(41) : null,
+                        analysis ? "/ide-analysis" : "/ide-source");
+                }
                 outbox.send(reply);
                 job = inbox.recv();
             }
@@ -128,10 +136,11 @@ package desktop {
             } else if (head != null && head.length == 41 && head.substr(0, 1) == "k") {
                 count = Number("0x" + head.substr(33, 8));
                 if (count >= 0 && count <= 1024) {
-                    output = head;
+                    parts = [head];
                     for (index = 0; index < count; index = index + 1) {
-                        output = output + port.recv();
+                        parts.push(port.recv());
                     }
+                    output = parts.join("");
                 }
             }
             port.close();

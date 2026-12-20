@@ -34,6 +34,31 @@ static int has_color(SDL_Renderer *renderer, unsigned int color)
 }
 
 
+/* EN: Choose an entry of the visible Symbols menu and discard an earlier clipboard sample.
+ * RU: Выбрать пункт видимого меню имён и удалить старый образец буфера. */
+static void symbol_menu(int row)
+{
+    SDL_SetClipboardText("");
+    click(961, 285);
+    click(772, 287 + row * 32);
+}
+
+
+/* EN: Read the actual editor selection, retrying while the worker still has the request.
+ * RU: Сверить выделение редактора с повтором, пока поток обрабатывает запрос. */
+static int selected_word(const char *expected)
+{
+    char *text = SDL_GetClipboardText();
+    int match = text != NULL && !strcmp(text, expected);
+    SDL_free(text);
+    if (!match)
+    {
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    return match;
+}
+
+
 /* EN: Drive one transition once the preceding editor state has been painted.
  * RU: Выполнить один переход после отрисовки предыдущего состояния редактора. */
 static void advance(SDL_Renderer *renderer)
@@ -73,7 +98,7 @@ static void advance(SDL_Renderer *renderer)
         puts("PASS AS3 colored keyword and number ranges from the generated scanner");
         click(x + 24, y + 23);
         select_all();
-        type_text("// 🚀 draft\n");
+        type_text("// 🚀 var alpine draft\n");
         type_text("var alpha:int = 17;\n");
         type_text("var alpine:int = 5;\n");
         type_text("al");
@@ -102,17 +127,53 @@ static void advance(SDL_Renderer *renderer)
         }
         chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
-        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
         break;
     case 7:
+        if (suggestion)
+        {
+            return;
+        }
+        puts("PASS AS3 inserted the second lexical suggestion in the draft");
+        symbol_menu(0);
+        break;
+    case 8:
+        if (!suggestion || !selected_word("alpine"))
+        {
+            return;
+        }
+        symbol_menu(4);
+        break;
+    case 9:
+        if (!selected_word("alpha"))
+        {
+            return;
+        }
+        symbol_menu(7);
+        break;
+    case 10:
+        if (!selected_word("alpine"))
+        {
+            return;
+        }
+        puts("PASS AS3 selected the previous declaration and restored the original one");
+        symbol_menu(1);
+        break;
+    case 11:
+        if (!suggestion)
+        {
+            return;
+        }
+        type_text("foundUse");
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        break;
+    case 12:
         if (suggestion || stat("lexical.as3", &saved_file) != 0 || saved_file.st_size < 55)
         {
             return;
         }
-        puts("PASS AS3 inserted the second lexical suggestion and saved the source");
         click(25, 61);
         break;
-    case 8:
+    case 13:
         if (pixel(renderer, 85, 187) != 0x30445b || pixel(renderer, 225, 58) != 0x293d53)
         {
             return;

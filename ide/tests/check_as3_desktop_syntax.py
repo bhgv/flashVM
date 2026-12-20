@@ -12,8 +12,9 @@ from tempfile import TemporaryDirectory
 
 from check_as3_desktop_open import ROOT, paired_exchange
 
-INITIAL = 'var seed:int = 3;\ntrace("initial");\n'
-EXPECTED = '// 🚀 draft\nvar alpha:int = 17;\nvar alpine:int = 5;\nalpine'
+# EN/RU: The first keyword follows two full batches of numbers / ключевое слово после двух порций чисел.
+INITIAL = 'probe(' + '1,' * 65 + '2);\nvar seed:int = 3;\ntrace("initial");\n'
+EXPECTED = '// 🚀 var alpine draft\nvar alpha:int = 17;\nvar alpine:int = 5;\nfoundUse'
 
 
 # EN: Rebuild the native presentation, then check saved UTF-8 bytes in both VM modes.
@@ -52,12 +53,13 @@ def main():
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                             ("PASS AS3 colored keyword and number ranges from the generated scanner",
                              "PASS AS3 dropped suggestions after an edit to the source draft",
-                             "PASS AS3 inserted the second lexical suggestion and saved the source"),
+                             "PASS AS3 inserted the second lexical suggestion in the draft",
+                             "PASS AS3 selected the previous declaration and restored the original one"),
                             timeout=25)
             actual = source.read_bytes()
             if actual != EXPECTED.encode():
                 raise RuntimeError(f"{mode}: wrong completion bytes: {actual!r}")
-            print(f"PASS {mode}: native AS3 source analysis and exact lexical completion", flush=True)
+            print(f"PASS {mode}: AS3 completion, declaration navigation and editing the selected use", flush=True)
 
 
 if __name__ == "__main__":

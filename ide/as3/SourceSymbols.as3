@@ -1,0 +1,225 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Index declarations and occurrences once per requested draft in the AS3 source worker.
+ * RU: Индексировать объявления и употребления по запросу один раз на черновик в потоке исходника AS3.
+ */
+package desktop {
+
+
+    // EN: Offsets in this local index match TextField UTF-16 selection boundaries.
+    // RU: Смещения локального индекса соответствуют границам выделения TextField в UTF-16.
+    public final class SourceSymbols {
+        private var draft:* = null; // EN/RU: Exact indexed copy / точная копия исходника.
+        private var language:Number = 0; // EN/RU: Limbo or ActionScript / Limbo или ActionScript.
+        private var tokens:*; // EN/RU: Ordered words with offsets and lines / слова, смещения и строки.
+        private var tags:*; // EN/RU: Ordered declarations / объявления по порядку.
+        private var names:*; // EN/RU: Per-name declarations and references / объявления и ссылки по имени.
+        private var functions:*; // EN/RU: Function declarations / объявления функций.
+
+
+        // EN: Return one ordered match, wrapping at either end. Selection is local to this draft.
+        // RU: Вернуть одно совпадение с циклическим переходом. Выделение относится к данному черновику.
+        public function find(job:*):String {
+            var command:String = job.charAt(1);
+            var profile:Number = Number(job.charAt(2));
+            var caret:Number = Number("0x" + job.substr(3, 8));
+            var text:* = job.charAt(11) == "=" ? this.draft : job.substr(12);
+            if (this.draft != text || this.language != profile) {
+                this.language = profile;
+                this.draft = text;
+                this.index(text, profile == 1);
+            }
+            var tokens:* = this.tokens;
+            var names:* = this.names;
+            var rows:* = this.tags;
+            var reverse:Boolean = command == "p" || command == "b" || command == "r";
+            var token:* = null;
+            var group:* = null;
+            var low:Number = 0;
+            var high:Number = tokens.length;
+            var mid:Number = 0;
+            if (command == "d" || command == "u" || command == "b") {
+                while (low < high) {
+                    mid = Math.floor((low + high) / 2);
+                    if (tokens[mid][1] <= caret) {
+                        low = mid + 1;
+                    } else {
+                        high = mid;
+                    }
+                }
+                token = low == 0 ? null : tokens[low - 1];
+                if (token == null || token[1] + token[0].length < caret || token[3] == "-") {
+                    return "!Place the caret on an identifier";
+                }
+                group = names["n" + token[0]];
+                rows = command == "d" ? group[0] : group[1];
+                if (rows.length == 0) {
+                    return "!No match for " + token[0] + " in this file";
+                }
+                caret = token[1];
+            } else if (command == "f" || command == "r") {
+                rows = this.functions;
+            }
+            if (rows.length == 0) {
+                return "!No declarations in this file";
+            }
+            low = 0;
+            high = rows.length;
+            while (low < high) {
+                mid = Math.floor((low + high) / 2);
+                if (rows[mid][1] < caret || (!reverse && rows[mid][1] == caret)) {
+                    low = mid + 1;
+                } else {
+                    high = mid;
+                }
+            }
+            low = (low + rows.length - (reverse ? 1 : 0)) % rows.length;
+            token = rows[low];
+            return SourceExchange.word(token[1]) + SourceExchange.word(token[1] + token[0].length) +
+                SourceExchange.word(token[2]) + (low + 1) + "/" + rows.length + "   " +
+                token[3] + "   " + token[0] + "   L" + token[2];
+        }
+
+
+        // EN: Classify identifier starts and continuation code units without splitting surrogate pairs.
+        // RU: Различать начало и продолжение имени без разделения суррогатных пар.
+        private static function letter(code:Number):Boolean {
+            return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) ||
+                code == 95 || code == 36 || (code >= 128 && code != 160);
+        }
+
+
+        // EN: Ignore comments, escaped literals and numeric runs. Preserve punctuation for declaration tests.
+        // RU: Пропускать комментарии, экранированные литералы и числа. Сохранять пунктуацию для распознавания объявлений.
+        private static function scan(text:*, limbo:Boolean):* {
+            var lines:* = text.split("\n");
+            var line:* = null;
+            var result:* = [];
+            var offset:Number = 0;
+            var at:Number = 0;
+            var start:Number = 0;
+            var c:Number = 0;
+            var next:Number = 0;
+            var quote:Number = 0;
+            var block:Boolean = false;
+            var digit:Boolean = false;
+            for (var i:Number = 0; i < lines.length; i = i + 1) {
+                line = lines[i];
+                at = 0;
+                while (at < line.length) {
+                    c = line.charCodeAt(at);
+                    next = line.charCodeAt(at + 1);
+                    start = at;
+                    at = at + 1;
+                    if (block) {
+                        if (c == 42 && next == 47) {
+                            block = false;
+                            at = at + 1;
+                        }
+                    } else if (quote != 0) {
+                        if (c == 92 && quote != 96) {
+                            at = at + 1;
+                        } else if (c == quote) {
+                            quote = 0;
+                        }
+                    } else if ((limbo && c == 35) || (!limbo && c == 47 && next == 47)) {
+                        break;
+                    } else if (!limbo && c == 47 && next == 42) {
+                        block = true;
+                        at = at + 1;
+                    } else if (c == 34 || c == 39 || (limbo && c == 96)) {
+                        quote = c;
+                    } else if (c > 32) {
+                        digit = c >= 48 && c <= 57;
+                        if (digit || SourceSymbols.letter(c)) {
+                            while (at < line.length) {
+                                next = line.charCodeAt(at);
+                                if (!SourceSymbols.letter(next) && !(next >= 48 && next <= 57)) {
+                                    break;
+                                }
+                                at = at + 1;
+                            }
+                            if (!digit) {
+                                result.push([line.substring(start, at), offset + start, i + 1, "use"]);
+                            }
+                        } else {
+                            result.push([line.charAt(start), offset + start, i + 1, "-"]);
+                        }
+                    }
+                }
+                if (quote != 96) {
+                    quote = 0;
+                }
+                offset = offset + line.length + 1;
+            }
+            return result;
+        }
+
+
+        // EN: Build declaration and use lists from one immutable draft. Lookup is lexical, local to the file.
+        // RU: Построить списки объявлений и употреблений по одной копии. Поиск лексический в пределах файла.
+        private function index(text:*, limbo:Boolean):void {
+            var tokens:* = SourceSymbols.scan(text, limbo);
+            var tags:* = [];
+            var names:* = {};
+            var functions:* = [];
+            var token:* = null;
+            var key:String = "";
+            var group:* = null;
+            var before:String = "";
+            var after:String = "";
+            var second:String = "";
+            var depth:Number = 0;
+            var kind:String = "";
+            var rows:* = null;
+            for (var i:Number = 0; i < tokens.length; i = i + 1) {
+                token = tokens[i];
+                if (token[3] == "-") {
+                    if (token[0] == "{") {
+                        depth = depth + 1;
+                    } else if (token[0] == "}") {
+                        depth = Math.max(0, depth - 1);
+                    }
+                    continue;
+                }
+                before = i == 0 ? "" : tokens[i - 1][0];
+                after = i + 1 < tokens.length ? tokens[i + 1][0] : "";
+                second = i + 2 < tokens.length ? tokens[i + 2][0] : "";
+                kind = "";
+                if (limbo) {
+                    if ((depth == 0 && after == "(") || (after == ":" && second == "fn")) {
+                        kind = "fn";
+                    } else if (after == ":") {
+                        kind = second == "module" || second == "adt" || second == "con" ? second : "var";
+                    }
+                } else if ((before == "function" && after == "(") || before == "class" || before == "interface" ||
+                    before == "var" || before == "const") {
+                    kind = before;
+                } else if ((before == "get" || before == "set") && i >= 2 && tokens[i - 2][0] == "function") {
+                    kind = "function";
+                }
+                key = "n" + token[0];
+                group = names[key];
+                if (group == null) {
+                    group = [[], []];
+                    names[key] = group;
+                }
+                if (kind != "") {
+                    token[3] = kind;
+                    tags.push(token);
+                    rows = group[0];
+                    rows.push(token);
+                    if (kind == "function" || kind == "fn") {
+                        functions.push(token);
+                    }
+                } else {
+                    rows = group[1];
+                    rows.push(token);
+                }
+            }
+            this.tokens = tokens;
+            this.tags = tags;
+            this.names = names;
+            this.functions = functions;
+        }
+    }
+}

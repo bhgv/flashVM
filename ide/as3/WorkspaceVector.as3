@@ -27,7 +27,7 @@ package desktop {
         private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
         private var flight:* = null; // EN/RU: Geometry being checked / геометрия на проверке.
         private var rasters:*; // EN/RU: View-owned decoded bitmap cache / кэш пикселей владельца вида.
-        private var geometry:String = ""; // EN/RU: Accepted plain geometry / принятые контуры.
+        private var geometry:* = ""; // EN/RU: Accepted geometry pages / страницы принятых контуров.
         private var drawn:* = null; // EN/RU: Geometry last painted / последняя отрисованная геометрия.
         private var requestedPaint:String = ""; // EN/RU: Paint metadata for the candidate / оформление ожидающей геометрии.
         private var drawnPaint:String = ""; // EN/RU: Paint metadata applied with the accepted geometry / оформление принятой геометрии.
@@ -166,13 +166,13 @@ package desktop {
         // RU: Передать преобразование, стиль и ревизию, пока окно остаётся текущим.
         public function drawing(pane:*):* {
             var wire:* = this.drawn;
-            var tool:Number = wire == null ? 0 : VectorDrawing.word(wire, 0) % 65536;
+            var tool:Number = wire == null ? 0 : VectorDrawing.word(this.geometry, 0) % 65536;
             if (pane != this.pane || this.drawnTimeline != "" || wire != this.requested || tool < 1 || tool > 7) {
                 return null;
             }
             return [pane.slot, this.viewport, this.paths, this.revision,
-                VectorDrawing.word(wire, 8), VectorDrawing.word(wire, 16), tool, VectorDrawing.word(wire, 24) & 1,
-                tool == 4 ? VectorDrawing.lineAnchor(wire) : null, wire, this.guides];
+                VectorDrawing.word(this.geometry, 8), VectorDrawing.word(this.geometry, 16), tool, VectorDrawing.word(this.geometry, 24) & 1,
+                tool == 4 ? VectorDrawing.lineAnchor(this.geometry) : null, wire, this.guides, this.geometry];
         }
 
 
@@ -228,6 +228,7 @@ package desktop {
             var changed:Boolean = false;
             var pane:* = this.pane;
             var rasters:* = this.rasters;
+            var raw:* = null;
             if (this.flight != null && out.pending() != 0) {
                 if (out.recv(1)) {
                     if (this.flight == this.requested) {
@@ -237,9 +238,10 @@ package desktop {
                         this.drawnPaint = this.requestedPaint;
                         this.drawnOpacity = this.requestedOpacity;
                         this.drawnTimeline = this.requestedTimeline;
-                        this.geometry = VectorRasters.geometry(this.drawn);
+                        raw = VectorRasters.geometry(this.drawn);
+                        this.geometry = VectorDrawing.pages(raw);
                         VectorDrawing.styled(this.geometry, this.paths, this.drawnPaint,
-                            rasters.resolve(this.drawn, this.geometry));
+                            rasters.resolve(this.drawn, raw));
                         this.shelfEpoch = this.shelfEpoch + 1;
                         if (pane != null) {
                             this.show(pane);

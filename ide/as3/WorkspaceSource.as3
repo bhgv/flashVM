@@ -8,6 +8,7 @@ package desktop {
     import flash.text.TextFormat;
 
     public final class WorkspaceSource {
+        public var navigation:* = new SourceNavigation(); // EN/RU: Symbol cursor / переходы по именам.
         public var identity:String; // EN/RU: Slot and generation words / слова номера и поколения.
         public var observed:String = ""; // EN/RU: Last advertised revision / последняя опубликованная ревизия.
         public var field:* = null; // EN/RU: Movie owner's editable source field / поле исходника владельца фильма.
@@ -26,10 +27,9 @@ package desktop {
         private var inspectedCaret:Number = 0; // EN/RU: UTF-16 caret at submission / позиция курсора при передаче.
         private var analyzedText:* = null; // EN/RU: Last attempted color snapshot / снимок последней подсветки.
         private var paintedText:* = null; // EN/RU: Field text associated with the color runs / текст для интервалов подсветки.
-        private var ranges:String = ""; // EN/RU: Ordered UTF-16 ranges / упорядоченные интервалы UTF-16.
+        private var ranges:* = []; // EN/RU: Ordered UTF-16 ranges / упорядоченные интервалы UTF-16.
         private var defaultSize:Number = 12; // EN/RU: Field font before customization / исходный кегль поля.
         private var size:Number = 0; // EN/RU: Applied editor font size / текущий кегль редактора.
-        private var rangeOffset:Number = 0; // EN/RU: Next range record / следующая запись подсветки.
         private var completionDraft:* = null; // EN/RU: Draft captured on Ctrl+Space / черновик на Ctrl+Пробел.
         private var completionCaret:Number = 0; // EN/RU: Original UTF-16 insertion point / исходная позиция курсора.
         private var candidates:* = null; // EN/RU: Admitted lexical names / принятые лексические имена.
@@ -97,6 +97,12 @@ package desktop {
             var caret:Number = 0;
             if (input == null || this.base == "" || this.syntaxProfile == 0) {
                 return false;
+            }
+            var navigation:* = this.navigation;
+            if (navigation.offer(worker, input, this.syntaxProfile)) {
+                this.cancelCompletion();
+                this.inspection = "n";
+                return true;
             }
             text = input.text;
             if (this.completionDraft == text && this.candidates == null && input.caretIndex == this.completionCaret) {
@@ -242,7 +248,7 @@ package desktop {
                 }
             } else if (wire.substr(0, 1) == "k") {
                 this.clearColors(input, text);
-                this.ranges = wire.substr(41);
+                this.ranges = wire.length > 41 ? [wire.substr(41)] : [];
             }
             return "inspection";
         }
@@ -253,8 +259,7 @@ package desktop {
         private function clearColors(input:*, text:*):void {
             input.textColor = 0xb7dcce;
             this.paintedText = text;
-            this.ranges = "";
-            this.rangeOffset = 0;
+            this.ranges = [];
         }
 
 
@@ -264,11 +269,12 @@ package desktop {
         // подсветку и подсказки сразу при изменении черновика, до следующего ответа.
         public function paintAnalysis(editable:Boolean):Boolean {
             var input:* = this.field;
-            var wire:* = this.ranges;
+            var pending:* = this.ranges;
+            var wire:* = null;
             var style:* = null;
             var colors:* = [0, 0, 0x82bded, 0xf2ad78, 0xd5a7f2, 0x8899af];
-            var offset:Number = this.rangeOffset;
-            var end:Number = Math.min(offset + 17 * 32, wire.length);
+            var offset:Number = 0;
+            var middle:Number = 0;
             if (!editable || !this.completionCurrent(input)) {
                 this.cancelCompletion();
             }
@@ -276,17 +282,24 @@ package desktop {
                 this.clearColors(input, input.text);
                 return true;
             }
-            if (offset >= end) {
+            if (pending.length == 0) {
                 return false;
             }
+            // EN: Split at record boundaries only as needed. Each repeated substr reads at most 32 ranges.
+            // RU: Делить по границам записей по мере надобности. Повторные substr читают до 32 интервалов.
+            wire = pending.pop();
+            while (wire.length > 544) {
+                middle = 544 * Math.ceil(wire.length / 1088);
+                pending.push(wire.substr(middle));
+                wire = wire.substr(0, middle);
+            }
             style = new TextFormat();
-            while (offset + 17 <= end) {
+            while (offset + 17 <= wire.length) {
                 style.color = colors[Number(wire.substr(offset, 1))];
                 input.setTextFormat(style, Number("0x" + wire.substr(offset + 1, 8)),
                     Number("0x" + wire.substr(offset + 9, 8)));
                 offset = offset + 17;
             }
-            this.rangeOffset = end;
             return true;
         }
 
@@ -297,27 +310,9 @@ package desktop {
         // после записи в буфер, пустая вставка оставляет черновик как есть.
         public function clipboard(target:*, code:Number, port:*):Boolean {
             var input:* = this.field;
-            var copied:* = null;
-            var text:* = null;
-            if ((code != 67 && code != 86 && code != 88) ||
-                input == null || input != target || input.type != "input" || port == null ||
-                port.editorClipboard == null) {
-                return false;
-            }
-            if (code == 86) {
-                copied = port.editorClipboard(null);
-                if (copied is String && copied != "") {
-                    text = copied.split("\r\n").join("\n").split("\r").join("\n");
-                    input.replaceSelectedText(text);
-                }
-            } else if (input.selectionBeginIndex != input.selectionEndIndex) {
-                text = input.text;
-                copied = text.substring(input.selectionBeginIndex, input.selectionEndIndex);
-                if (port.editorClipboard(copied) && code == 88) {
-                    input.replaceSelectedText("");
-                }
-            }
-            return true;
+            return input != null && input == target && input.type == "input" &&
+                (code == 67 || code == 86 || code == 88) && port != null &&
+                port.editorClipboard != null && InspectorShelf.clipboard(input, port, code);
         }
 
         // EN: A visible clipboard command acts on this buffer's retained selection.
@@ -414,6 +409,11 @@ package desktop {
             var caret:Number = 0;
             if (reply == null) {
                 return "";
+            }
+            var navigation:* = this.navigation;
+            if (this.inspection == "n") {
+                this.inspection = "";
+                return navigation.receive(field, reply);
             }
             if (this.inspection != "") {
                 return this.acceptInspection(reply);

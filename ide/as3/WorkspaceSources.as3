@@ -248,6 +248,7 @@ package desktop {
             var frame:* = null;
             var note:String = "";
             var suggestion:String = "";
+            var navigation:* = null;
             var reply:String = "";
             var field:* = null;
             var parentStage:* = null;
@@ -319,6 +320,10 @@ package desktop {
                         note = buffer.diagnostic(frame);
                         paneChanged = buffer.paintAnalysis(editable && slot == active) || paneChanged;
                         suggestion = buffer.completionNote();
+                        navigation = buffer.navigation;
+                        if (suggestion == "" && note == "") {
+                            suggestion = navigation.status(buffer.field);
+                        }
                         paneChanged = pane.showSourceStatus(suggestion != "" ? suggestion : note, suggestion != "") || paneChanged;
                     }
                     if (pane != null) {
@@ -358,7 +363,11 @@ package desktop {
         public function menuInput(slot:Number, action:String):void {
             var buffers:* = this.buffers;
             var buffer:* = buffers[slot];
-            if (action == "complete" && buffer is WorkspaceSource) {
+            var navigation:* = null;
+            if (action.indexOf("symbols-") == 0 && buffer is WorkspaceSource) {
+                navigation = buffer.navigation;
+                navigation.request(buffer.field, action);
+            } else if (action == "complete" && buffer is WorkspaceSource) {
                 buffer.menuCompletion();
             } else if (action == "select-all" && buffer is WorkspaceSource) {
                 buffer.menuSelectAll();

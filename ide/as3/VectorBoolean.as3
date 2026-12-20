@@ -11,6 +11,8 @@ package desktop {
         public static function combine(paths:*, operation:Number):String {
             var edges:* = [];
             var bands:* = [];
+            var buckets:* = null;
+            var candidates:* = null;
             var output:* = [];
             var i:Number = 0;
             var j:Number = 0;
@@ -28,9 +30,13 @@ package desktop {
                     return "";
                 }
             }
+            if (edges.length >= 48) {
+                buckets = VectorBoolean.indexEdges(edges);
+            }
             for (i = 0; i < edges.length; i = i + 1) {
                 edge = edges[i];
-                cuts = VectorBoolean.split(edge, edges);
+                candidates = buckets == null || edge[9] < 0 ? edges : buckets[edge[9]];
+                cuts = VectorBoolean.split(edge, candidates);
                 for (j = 1; j < cuts.length; j = j + 1) {
                     tested = tested + 1;
                     if (tested > 4096) {
@@ -127,6 +133,55 @@ package desktop {
             }
             VectorBoolean.add(edges, bands, owner, x, y, firstX, firstY);
             return edges.length <= 1024;
+        }
+
+
+        // EN: Index small edges by their complete bounding box. Include every crossing edge
+        // in each occupied cell and scan those edges against the full list. Cell IDs are only
+        // used for candidate selection. The intersection and winding rules stay unchanged.
+        // RU: Индексировать короткие рёбра по полной рамке. Пересекающие границу ячейки
+        // добавить ко всем занятым ячейкам и проверять по полному списку. Номер ячейки
+        // влияет только на отбор кандидатов, сохраняя правила пересечений и обхода.
+        private static function indexEdges(edges:*):* {
+            var cells:* = {};
+            var used:* = [];
+            var shared:* = [];
+            var list:* = null;
+            var edge:* = null;
+            var x:Number = 0;
+            var y:Number = 0;
+            var id:Number = 0;
+            var i:Number = 0;
+            var j:Number = 0;
+            for (i = 0; i < edges.length; i = i + 1) {
+                edge = edges[i];
+                x = Math.floor((edge[5] + 4000) / 64);
+                y = Math.floor((edge[7] + 2400) / 64);
+                if (x != Math.floor((edge[6] + 4000) / 64) || y != Math.floor((edge[8] + 2400) / 64)) {
+                    edge[9] = -1;
+                    shared.push(edge);
+                } else {
+                    id = x + y * 256;
+                    edge[9] = id;
+                    list = cells[id];
+                    if (list == null) {
+                        list = [];
+                        cells[id] = list;
+                        used.push(list);
+                    }
+                    list.push(edge);
+                }
+            }
+            if (used.length < 2 || used.length * shared.length > 16384) {
+                return null;
+            }
+            for (i = 0; i < used.length; i = i + 1) {
+                list = used[i];
+                for (j = 0; j < shared.length; j = j + 1) {
+                    list.push(shared[j]);
+                }
+            }
+            return cells;
         }
 
 

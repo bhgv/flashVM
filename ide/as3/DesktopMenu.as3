@@ -295,7 +295,7 @@ package desktop {
         public function shelfCommand(action:String, sources:*, slot:Number, port:*):String {
             var bindings:* = this.bindings;
             var code:Number = 0;
-            if (action == "complete" || action == "select-all" || action == "terminal-send" || action == "terminal-eof") {
+            if (action == "complete" || action == "select-all" || action.indexOf("terminal-") == 0 || action.indexOf("symbols-") == 0) {
                 sources.menuInput(slot, action);
                 return "handled";
             }

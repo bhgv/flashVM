@@ -24,4 +24,14 @@
   </menu>
   <command label="Tasks" label_ru="Задачи" action="tasks" />
   <command label="Desk" label_ru="Стол" action="desktop" />
+  <menu label="Symbols" label_ru="Имена">
+    <command label="Go to declaration" label_ru="К объявлению" action="symbols-definition" />
+    <command label="Next use" label_ru="Следующее употребление" action="symbols-use" />
+    <command label="Previous use" label_ru="Предыдущее употребление" action="symbols-backward" />
+    <command label="Next declaration" label_ru="Следующее объявление" action="symbols-next" />
+    <command label="Previous declaration" label_ru="Предыдущее объявление" action="symbols-previous" />
+    <command label="Next function" label_ru="Следующая функция" action="symbols-function" />
+    <command label="Previous function" label_ru="Предыдущая функция" action="symbols-reverse" />
+    <command label="Return to position" label_ru="Вернуться к позиции" action="symbols-history" />
+  </menu>
 </shelf>

@@ -61,8 +61,24 @@ The source editor colors Limbo and ActionScript with the toolchain's generated
 scanners. Ctrl+Space offers lexical names from the current buffer. Use Up and
 Down to choose a name, Enter to insert it and Escape to dismiss the suggestion.
 Editing the buffer or moving the caret clears the corresponding suggestions.
-The [AS2 presentation](../as2/) provides the full editor. Both variants use
-`desktop-paired.dis`.
+Both the [AS2 presentation](../as2/) and AS3 use `desktop-paired.dis`.
+
+### Navigate an open draft
+
+In a Limbo or ActionScript editor, place the caret on a name. On the right
+shelf, select **Symbols → Go to declaration**. **Next use** and **Previous
+use** cycle through matching names in that draft. You can also step through
+all declarations or functions in either direction. **Return to position**
+restores a previous selection and vertical scroll position. Editing the
+draft clears the history of up to 64 jumps. The same menu is available in
+the object script editor.
+
+The AS3 editor worker indexes the requested draft on the first jump.
+Later jumps reuse the index until the text changes. The limit is 131072
+UTF-16 units. The status line shows the match number and line, or a reason
+when navigation is unavailable. The search is lexical and file-local.
+It skips comments and quoted literals. Names in distinct scopes can match,
+and declarations from imported files are outside this index.
 
 The native window close button uses the same workspace shutdown as
 **Files → Quit**. An open file dialog is cancelled first. Unsaved source

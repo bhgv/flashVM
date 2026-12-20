@@ -6,11 +6,11 @@ package desktop {
     public final class VectorEditPreview {
         // EN: Build a local preview plan for a press on a copied selection. The owner resolves the edit on release.
         // RU: Подготовить локальный эскиз нажатия по копии выделения. При отпускании правку определяет владелец.
-        public static function begin(wire:*, tool:Number, x:Number, y:Number, ghost:*):* {
-            var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
+        public static function begin(wire:*, pages:*, tool:Number, x:Number, y:Number, ghost:*):* {
+            var flags:Number = Math.floor(VectorDrawing.word(pages, 0) / 65536);
             var start:Number = (flags & 1) != 0 ? 72 : 48;
             var stride:Number = (flags & 2) != 0 ? 56 : 40;
-            var count:Number = VectorDrawing.word(wire, start);
+            var count:Number = VectorDrawing.word(pages, start);
             var last:Number = start + 8;
             var cursor:Number = last;
             var nodes:Number = 0;
@@ -24,14 +24,14 @@ package desktop {
                 return null;
             }
             for (var index:Number = 1; index < count; index = index + 1) {
-                last = last + 32 + stride * VectorDrawing.word(wire, last + 24);
+                last = last + 32 + stride * VectorDrawing.word(pages, last + 24);
             }
-            if (VectorDrawing.word(wire, last) != 0x1687df) {
+            if (VectorDrawing.word(pages, last) != 0x1687df) {
                 return null;
             }
-            overlayNodes = VectorDrawing.word(wire, last + 24);
+            overlayNodes = VectorDrawing.word(pages, last + 24);
             for (index = 1; index < count; index = index + 1) {
-                nodes = VectorDrawing.word(wire, cursor + 24);
+                nodes = VectorDrawing.word(pages, cursor + 24);
                 length = nodes * stride;
                 if (nodes > chosenNodes && nodes <= 512 && nodes < overlayNodes &&
                     (tool == 7 || nodes + 30 == overlayNodes)) {
@@ -47,7 +47,7 @@ package desktop {
                 return null;
             }
             if (tool == 7) {
-                return VectorEditPreview.node(wire, chosen, chosenNodes, stride, x, y);
+                return VectorEditPreview.node(pages, chosen, chosenNodes, stride, x, y);
             }
             length = chosenNodes * stride;
             transform = VectorEditPreview.transform(wire, last + 32 + length, stride, x, y);
@@ -114,8 +114,8 @@ package desktop {
                 }
                 for (control = 0; control < controls; control = control + 1) {
                     offset = at + 8 + control * 16;
-                    anchorX = VectorDrawing.word(wire, offset);
-                    anchorY = VectorDrawing.word(wire, offset + 8);
+                    anchorX = VectorDrawing.coordinate(wire, offset);
+                    anchorY = VectorDrawing.coordinate(wire, offset + 8);
                     distance = VectorEditPreview.distance(x, y, anchorX, anchorY);
                     if (distance <= best) {
                         best = distance;

@@ -61,7 +61,7 @@ package desktop {
             var plan:* = null;
             var pivot:* = guides.pivot;
             this.guides = guides;
-            this.placing = guides.begin(this.startX, this.startY, owner[9], this.tool);
+            this.placing = guides.begin(this.startX, this.startY, owner[11], this.tool);
             if (!this.placing && anchor == null && this.tool >= 2 && this.tool <= 4) {
                 point = guides.resolve(this.startX, this.startY);
                 this.startX = point[0];
@@ -77,7 +77,7 @@ package desktop {
                 ink.lineStyle(owner[5], owner[4], 0.65);
                 ink.moveTo(cursor.x, cursor.y);
             } else {
-                plan = VectorEditPreview.begin(owner[9], this.tool, this.startX, this.startY, preview);
+                plan = VectorEditPreview.begin(owner[9], owner[11], this.tool, this.startX, this.startY, preview);
                 if (plan != null && plan[0] == "rotate" && pivot != null) {
                     plan[1] = pivot[0];
                     plan[2] = pivot[1];
