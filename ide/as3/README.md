@@ -1,5 +1,7 @@
 # Dis IDE AS3 presentation
 
+[Learn ActionScript 3 from scratch](course/README.md)
+
 [Русский](README.ru.md) · [Migration roadmap](ROADMAP.md) · [Find across files](SEARCH.md)
 
 In Watch, choose **Pins → Paste expression** to track up to eight numeric

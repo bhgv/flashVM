@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 110">
+  <title>Classes and events</title>
+  <path d="M 6 22 L 148 22 L 148 88 L 6 88 Z" fill="#1f4059"/>
+  <text x="16" y="61" font-size="16" fill="#ffffff">mouseDown</text>
+  <path d="M 151 55 L 160 55 M 157 51 L 160 55 L 157 59" stroke="#235060" stroke-width="2"/>
+  <path d="M 166 22 L 308 22 L 308 88 L 166 88 Z" fill="#28566b"/>
+  <text x="176" y="61" font-size="16" fill="#ffffff">advance()</text>
+  <path d="M 311 55 L 320 55 M 317 51 L 320 55 L 317 59" stroke="#235060" stroke-width="2"/>
+  <path d="M 326 22 L 468 22 L 468 88 L 326 88 Z" fill="#216356"/>
+  <text x="336" y="61" font-size="16" fill="#ffffff">repaint()</text>
+</svg>

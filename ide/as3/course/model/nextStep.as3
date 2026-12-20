@@ -1,0 +1,12 @@
+// Copyright (c) 2026 bhgv
+// EN: Calculate the next progress value without display or input.
+// RU: Вычислить следующий шаг независимо от отрисовки и ввода.
+package model
+{
+    // EN: Advance one step, wrapping after the final step.
+    // RU: Перейти на следующий шаг, после последнего вернуться к нулю.
+    public function nextStep(done:Number):Number
+    {
+        return (done + 1) % 6;
+    }
+}

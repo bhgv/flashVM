@@ -93,6 +93,19 @@ def sign_apk(args, aligned, work, environment):
     )
 
 
+def add_course_movie(movie, assets):
+    """Include one local SWF under the menu's reserved name / Добавить один локальный SWF."""
+    if movie is None:
+        return
+    with movie.open("rb") as source:
+        header = source.read(8)
+        if len(header) != 8 or header[:3] not in (b"FWS", b"CWS") or header[3] < 9:
+            raise ValueError("The course movie must be an uncompressed or zlib-compressed SWF 9 or later.")
+        source.seek(0)
+        with (assets / "as3-course.swf").open("xb") as target:
+            shutil.copyfileobj(source, target)
+
+
 def main():
     """Use explicit local SDK paths; no Gradle, dependency downloads or private signing credentials."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -108,6 +121,7 @@ def main():
     ):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--strip", type=Path, help="Optional NDK llvm-strip for copied libraries")
+    parser.add_argument("--course-movie", type=Path, help="Optional AS3 SWF for the course menu entry")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
     component = root.parent.parent
@@ -156,6 +170,7 @@ def main():
     )
     for movie in (component / "examples/player/animation_audio").glob("*.swf"):
         shutil.copy2(movie, work / "assets" / movie.name)
+    add_course_movie(args.course_movie, work / "assets")
     licenses = work / "assets/licenses"
     licenses.mkdir()
     license_file = (

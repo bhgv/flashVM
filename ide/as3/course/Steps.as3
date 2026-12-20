@@ -1,0 +1,33 @@
+// Copyright (c) 2026 bhgv
+// EN: Count completed tasks and return a progress fraction.
+// RU: Подсчитать выполненные задачи и вернуть долю готовности.
+package {
+    import flash.display.MovieClip;
+
+    public final class Steps extends MovieClip {
+        // EN: Compute the lesson result when the player creates the document.
+        // RU: Вычислить результат урока при создании документа плеером.
+        public function Steps() {
+            super();
+            var tasks:Array = [true, false, true];
+            var done:int = 0;
+            for (var index:int = 0; index < tasks.length; index++) {
+                if (tasks[index]) {
+                    done = done + 1;
+                }
+            }
+            trace(done);
+            trace(this.progress(done, tasks.length));
+        }
+
+        // EN: Return the ratio in [0, 1], including an empty plan.
+        // RU: Вернуть долю от 0 до 1, включая пустой план.
+        private function progress(done:int, total:int):Number {
+            if (total <= 0) {
+                return 0;
+            }
+            return Number(done) / Number(total);
+        }
+
+    }
+}

@@ -1,5 +1,7 @@
 # Интерфейс Dis IDE на AS3
 
+[Курс ActionScript 3 с нуля](course/README.ru.md)
+
 [English](README.md) · [Дорожная карта переноса](ROADMAP.ru.md) · [Найти в файлах](SEARCH.ru.md)
 
 В Watch выберите **Пути → Вставить выражение**. Для каждого кадра стека

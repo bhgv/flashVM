@@ -1,5 +1,19 @@
 [
   [
+    "ActionScript 3 course",
+    "Курс ActionScript 3",
+    [
+      "as3-course-first",
+      "as3-course-values",
+      "as3-course-functions",
+      "as3-course-objects",
+      "as3-course-debug",
+      "as3-course-desktop",
+      "as3-course-android",
+      "as3-course-practice"
+    ]
+  ],
+  [
     "Getting started",
     "Начало работы",
     [

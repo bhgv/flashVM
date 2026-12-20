@@ -1,0 +1,46 @@
+// Copyright (c) 2026 bhgv
+// EN: Draw progress driven by pointer presses in an AS3 document class.
+// RU: Рисовать прогресс по нажатиям указателя в классе документа AS3.
+package
+{
+    import flash.display.MovieClip;
+    import flash.events.MouseEvent;
+    import model.nextStep;
+
+    public final class ProgressDemo extends MovieClip
+    {
+        private var done:Number = 0; // EN/RU: Completed steps / выполненные шаги.
+
+        // EN: Draw the initial state and register one named handler.
+        // RU: Показать начальное состояние и подписать именованный обработчик.
+        public function ProgressDemo()
+        {
+            super();
+            this.repaint();
+            this.addEventListener("mouseDown", this.advance, false, 0, false);
+            trace("ProgressDemo ready");
+        }
+
+        // EN: Advance the model on an input event, wrapping after five steps.
+        // RU: Перейти к следующему шагу по событию, после пятого начать сначала.
+        private function advance(event:MouseEvent):void
+        {
+            this.done = nextStep(this.done);
+            this.repaint();
+            trace(this.done);
+        }
+
+        // EN: Project the model to the display list without modifying progress.
+        // RU: Отобразить модель, сохранив значение прогресса.
+        private function repaint():void
+        {
+            this.graphics.clear();
+            this.graphics.beginFill(0x26374a);
+            this.graphics.drawRect(20, 20, 280, 100);
+            this.graphics.endFill();
+            this.graphics.beginFill(0x46c9a0);
+            this.graphics.drawRect(40, 55, 48 * this.done, 30);
+            this.graphics.endFill();
+        }
+    }
+}

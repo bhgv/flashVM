@@ -1,5 +1,7 @@
 [Простой редактора и неизменные кадры](disVM/runtime/EDITOR-IDLE.ru.md).
 
+[Курс ActionScript 3 с нуля](ide/as3/course/README.ru.md)
+
 [Нативные расширения](docs/NATIVE-EXTENSIONS.ru.md) · [Контролы стола](ide/dis/DESKTOP-CONTROLS.ru.md)
 
 # Рабочее пространство FlashVM
@@ -12,7 +14,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2440**. [English](README.md).
+Версия разработки **0.2441**. [English](README.md).
 
 [План завершения SWF 9, AVM2 и тулчейна AS3](flashVM/doc/SWF9_COMPLETION.ru.md#порядок-оставшихся-работ)
 

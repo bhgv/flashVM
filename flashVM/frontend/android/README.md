@@ -124,3 +124,16 @@ The SDL host now retains short press/release pairs between movie ticks and
 delivers [Key listeners](../../doc/KEYBOARD_LISTENERS.md) ([RU](../../doc/KEYBOARD_LISTENERS.ru.md)).
 Test 02 grows/shifts the green marker through separate down/up counters.
 A physical/BT/USB keyboard is required; a new phone keyboard run is still pending.
+
+## Optional AS3 course movie / Учебный SWF
+
+Add `--course-movie /path/to/ProgressDemo.swf` to the packager command above
+to include a SWF 9 or later under the fixed asset name `as3-course.swf`. The
+menu shows Interpreter and JIT buttons when the asset is present. The course
+buttons leave the built-in audio diagnostics off. Omit the option for the
+usual demo package. The [course](../../../ide/as3/course/README.md) explains
+how to compile the SWF with FlashVM's own tools.
+
+Параметр добавляет локальный учебный SWF в APK. Для установки и обновления
+используйте прежнее тестовое хранилище ключей. Порядок проверки на телефоне
+приведён в [русском курсе](../../../ide/as3/course/README.ru.md).

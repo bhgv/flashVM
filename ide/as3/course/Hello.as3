@@ -1,0 +1,22 @@
+// Copyright (c) 2026 bhgv
+// EN: Calculate a total and write it to the Test Movie log.
+// RU: Вычислить сумму и вывести её в журнал тестового фильма.
+package {
+    import flash.display.MovieClip;
+
+    public final class Hello extends MovieClip {
+        // EN: Compute the lesson result when the player creates the document.
+        // RU: Вычислить результат урока при создании документа плеером.
+        public function Hello() {
+            super();
+            var price:Number = 12.5;
+            var quantity:int = 3;
+            var total:Number = price * quantity;
+            if (total >= 30) {
+                total = total - 5;
+            }
+            trace(total);
+        }
+
+    }
+}

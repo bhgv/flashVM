@@ -50,13 +50,15 @@ public final class MenuActivity extends Activity {
         final CheckBox diagnostics = new CheckBox(this);
         diagnostics.setText("Диагностика звука: 15 секунд, сохранить WAV и отчёт");
         layout.addView(diagnostics);
-        for (final String movie : new String[]{"01-animation-audio.swf", "02-input-audio.swf", "03-stop-sounds.swf"}) {
-            for (final boolean jit : new boolean[]{false, true}) {
-                Button button = new Button(this);
-                button.setText(movie + " · " + (jit ? "JIT" : "Interpreter"));
-                button.setOnClickListener(view -> launch(movie, jit, mute.isChecked(), diagnostics.isChecked()));
-                layout.addView(button);
+        for (String movie : new String[]{"01-animation-audio.swf", "02-input-audio.swf", "03-stop-sounds.swf"}) {
+            addMovieButtons(layout, movie, mute, diagnostics);
+        }
+        try {
+            if (Arrays.asList(getAssets().list("")).contains("as3-course.swf")) {
+                addMovieButtons(layout, "as3-course.swf", mute, null);
             }
+        } catch (IOException error) {
+            android.util.Log.w("FlashVM", "Cannot list bundled movies", error);
         }
         Button share = new Button(this);
         share.setText("Отправить диагностику звука (ZIP)");
@@ -65,6 +67,17 @@ public final class MenuActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(layout);
         setContentView(scroll);
+    }
+
+    /** Add two execution modes for one packaged asset / Добавить два режима для одного ресурса. */
+    private void addMovieButtons(LinearLayout layout, String movie, CheckBox mute, CheckBox diagnostics) {
+        for (boolean jit : new boolean[]{false, true}) {
+            Button button = new Button(this);
+            button.setText(movie + " · " + (jit ? "JIT" : "Interpreter"));
+            button.setOnClickListener(view ->
+                launch(movie, jit, mute.isChecked(), diagnostics != null && diagnostics.isChecked()));
+            layout.addView(button);
+        }
     }
 
     /** Preserve Unicode-safe private paths and report copy failure instead of starting a broken VM. */
