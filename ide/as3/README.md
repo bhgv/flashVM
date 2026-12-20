@@ -229,6 +229,18 @@ task. Ctrl+F12 opens its Watch. Use Ctrl+Up and Ctrl+Down to change copied
 frames, the arrows to browse fields, and Page Down to request further fields
 of the same stopped object. Ctrl+C copies the displayed Watch.
 
+### Brush and Selection
+
+Brush previews reuse the paired desktop's pane damage and round stamp.
+The visible trace survives release while the document owner accepts the
+stroke. The final path is built from sampled coordinates. The vector
+worker adds a knot where the stroke leaves the chord tolerance, then
+combines compatible fills on the current drawing layer. Separate colors
+can cut each other into selectable regions. With unsupported paint or an
+ambiguous intersection, the new stroke remains a separate vector path.
+Dragging the middle of a segment with the Selection arrow bends it with
+both endpoints fixed. Use Nodes to move anchors or individual handles.
+
 ### Shape and guide controls
 
 In a flat SVG or an artwork draft, choose the arrow, select a path and open

@@ -1,16 +1,18 @@
 # Immutable contour queries and object/contour selection policy.
 
 
-# Query one immutable path. Return squared nearest-contour distance and even/odd
-# filled containment. Bounds prune whole shapes and curve hulls; only nearby
-# curves or fill-ray candidates are flattened. Coordinates are logical page units.
-# The caller owns selection policy; this routine does not select or mutate paths.
-editquery(e: ref Edit, shape: ref Shape, x, y: int, radius: real): (real,int)
+# EN: Query an immutable path for contour distance, containment and the
+# closest segment parameter in units of 1/256. Prune distant curve hulls.
+# RU: Для неизменяемого контура найти расстояние, попадание в заливку
+# и параметр ближайшего сегмента в долях 1/256. Пропускать удалённые кривые.
+editprobe(e: ref Edit, shape: ref Shape, x, y: int, radius: real): (real,int,int,int)
 {
-    best := real radius*real radius+1.0;
+    best := radius*radius+1.0;
+    edge := -1;
+    t := 0;
     (left,top,right,bottom) := pickbounds(e,shape);
     if (real x < real left-radius || real x > real right+radius || real y < real top-radius || real y > real bottom+radius) {
-        return (best,0);
+        return (best,0,edge,t);
     }
     previous := Point(0,0);
     start := previous;
@@ -94,6 +96,8 @@ editquery(e: ref Edit, shape: ref Shape, x, y: int, radius: real): (real,int)
             distance := ex*ex+ey*ey;
             if (distance < best) {
                 best = distance;
+                edge = i;
+                t = int (256.0*(real (step-1)+along)/real steps+0.5);
             }
             if ((previous.y > y) != (next.y > y)) {
                 if (x < previous.x+(y-previous.y)*(next.x-previous.x)/(next.y-previous.y)) {
@@ -103,7 +107,16 @@ editquery(e: ref Edit, shape: ref Shape, x, y: int, radius: real): (real,int)
             previous = next;
         }
     }
-    return (best,shape.fill && (crossings & 1));
+    return (best,shape.fill && (crossings & 1),edge,t);
+}
+
+
+# EN: Return only contour distance and fill containment to ordinary pickers.
+# RU: Возвращать обычным инструментам расстояние до контура и попадание в заливку.
+editquery(e: ref Edit, shape: ref Shape, x, y: int, radius: real): (real,int)
+{
+    (distance, inside, unusededge, unusedposition) := editprobe(e, shape, x, y, radius);
+    return (distance, inside);
 }
 
 

@@ -11,7 +11,7 @@ import subprocess
 import time
 from tempfile import TemporaryDirectory
 
-from check_installed_svg_startup import SCENE
+from check_installed_svg_startup import SCENE, percentile
 
 # EN/RU: Second selectable fill for alignment / вторая заливка для выравнивания.
 OBJECTS = SCENE.replace("</svg>", '<rect x="700" y="445" width="100" height="120" fill="#229955"/></svg>')
@@ -19,12 +19,15 @@ OBJECTS = SCENE.replace("</svg>", '<rect x="700" y="445" width="100" height="120
 
 # EN: Stop only our Dis process. FlashVM must shift the SVG before Dis can answer.
 # RU: Остановить только запущенный нами Dis. FlashVM должен сдвинуть SVG до ответа Dis.
-def paused_scroll(process, work):
+def paused_input(process, work, settle=False):
     deadline = time.monotonic() + 15
     while not (work / "table-ready").exists():
         if process.poll() is not None or time.monotonic() >= deadline:
             return False
         time.sleep(0.01)
+    if settle:
+        # EN/RU: Settle the initial file-open receipt / дождаться завершения первого открытия.
+        time.sleep(0.25)
     process.send_signal(signal.SIGSTOP)
     try:
         while time.monotonic() < deadline:
@@ -42,6 +45,7 @@ def paused_scroll(process, work):
         return False
     finally:
         process.send_signal(signal.SIGCONT)
+        (work / "dis-resumed").touch()
 
 
 # EN: Require visible transitions and native adoption, not just receipt of SDL events.
@@ -53,11 +57,11 @@ def replay(out, work, mode, scenario):
                "--", "--native-spawn", mode, assets / "desktop-paired.dis")
     env = dict(os.environ, LD_PRELOAD=str(work / "camera.so"), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                FVM_PAIRED_FRAME_TIMING="1", FVM_IDE_CRASH_DIR=str(work / "reports"))
-    for marker in ("table-ready", "dis-paused", "table-shifted"):
+    for marker in ("table-ready", "dis-paused", "table-shifted", "dis-resumed"):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = paused_scroll(process, work)
+        shifted = paused_input(process, work, settle=scenario == "ink")
         try:
             report, _ = process.communicate(timeout=35)
         except subprocess.TimeoutExpired:
@@ -70,6 +74,15 @@ def replay(out, work, mode, scenario):
                 "PASS MovieClip desktop: independent panes and acknowledged shutdown"]
     if scenario == "scene":
         expected = [f"AS3 scene phase {index}" for index in range(26)] + [expected[-1]]
+    if scenario == "ink":
+        expected = ["PASS AS3 saved the brush as a filled SVG path",
+                    "PASS AS3 brush remained visible on release and Undo cleared it",
+                    "PASS AS3 Selection pulled a straight edge into a curve",
+                    "PASS Undo restored the straight edge", expected[-1]]
+        samples = [int(line.split()[4]) for line in lines if line.startswith("AS3 brush sample ")]
+        if len(samples) != 19:
+            raise RuntimeError(f"{mode} expected 19 visible brush samples\n{report}")
+        print(f"{mode} brush samples p95={percentile(samples)} ms, max={max(samples)} ms", flush=True)
     if (not shifted or process.returncode or not all(item in lines for item in expected) or
             (scenario == "camera" and lines.count("FVM_PAIRED_CAMERA settle 0 -80") < 2)):
         raise RuntimeError(f"{mode} {scenario} replay failed\n{report}")
@@ -77,6 +90,9 @@ def replay(out, work, mode, scenario):
         if (work / "Scene.svg").read_text(encoding="utf-8") != OBJECTS:
             raise RuntimeError("Scene controls changed the original file")
         print(f"PASS {mode} AS3 local tabs, scroll and drag, pen, layer visibility, alignment and Undo", flush=True)
+        return
+    if scenario == "ink":
+        print(f"PASS {mode} AS3 brush preview, release, Selection reshape and Undo", flush=True)
         return
     print(f"PASS {mode} AS3 scroll with Dis paused, reversal, tile adoption, minimap jumps, fixed shelves and drag", flush=True)
 
@@ -86,16 +102,16 @@ def replay(out, work, mode, scenario):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--scenario", choices=("camera", "scene"), default="camera")
+    parser.add_argument("--scenario", choices=("camera", "scene", "ink"), default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
         work = Path(directory)
-        (work / "Scene.svg").write_text(OBJECTS if args.scenario == "scene" else SCENE, encoding="utf-8")
         flags = shlex.split(subprocess.check_output(["sdl2-config", "--cflags"], text=True))
         source = Path(__file__).with_name(f"paired-sdl-as3-{args.scenario}.c")
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", work / "camera.so", "-ldl"],
                        check=True)
         for mode in ("--no-jit", "--jit"):
+            (work / "Scene.svg").write_text(OBJECTS if args.scenario == "scene" else SCENE, encoding="utf-8")
             replay(args.out.resolve(), work, mode, args.scenario)
 
 

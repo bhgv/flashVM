@@ -58,11 +58,11 @@ static int frame_edges(FVM_Context *context, FVM_Object *rect, int edges[4])
  * snapped screen delta. A paint-only update can enqueue one pane by key,
  * preserving other queued changes and the displayed tiles. Its optional
  * fifth argument specifies the stage rectangle of a growing preview and
- * permits showing its intermediate images.
+ * permits showing its intermediate images. A sixth argument holds the sweep.
  * RU: Опубликовать метаданные показа. Перенос может передать экранный сдвиг.
  * Обновление отрисовки ставит панель по ключу в очередь, сохраняя другие
  * записи и показанные плитки. Пятый аргумент задаёт область растущего
- * предпросмотра и разрешает показ его промежуточных кадров. */
+ * предпросмотра и разрешает показ промежуточных кадров. Шестой задаёт отрезок. */
 static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned count,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
@@ -76,13 +76,17 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
 #else
     (void)state;
 #endif
-    if (!count || count > 5 || count == 3 || !valid_frame_revision(args) ||
+    if (!count || count > 6 || count == 3 || !valid_frame_revision(args) ||
         (count > 1 && args[1].type != FVM_VALUE_BOOLEAN))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (count == 5 && (!args[1].boolean || args[4].type != FVM_VALUE_OBJECT ||
+    if (count >= 5 && (!args[1].boolean || args[4].type != FVM_VALUE_OBJECT ||
         !frame_edges(c, args[4].object, edges)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (count == 6 && args[5].type != FVM_VALUE_OBJECT)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -105,7 +109,7 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
         /* EN: Retain pane changes without starting another raster at the same camera position.
          * RU: Сохранить изменения окон без новой отрисовки при прежней позиции камеры. */
         if (pane_only && queue_damage(view, c, object, (unsigned long)args[0].number,
-            (unsigned)args[2].number, args + 3, count == 5, NULL))
+            (unsigned)args[2].number, args + 3, count >= 5, NULL))
         {
             fvm_value_boolean(out, 1);
             return FVM_OK;
@@ -127,10 +131,10 @@ static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned cou
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     if (result == FVM_OK && pane_only &&
         queue_damage(view, c, object, (unsigned long)args[0].number, (unsigned)args[2].number, args + 3,
-            count == 5, count == 5 && !view->camera_revision ? edges : NULL))
+            count >= 5, count >= 5 && !view->camera_revision ? edges : NULL))
     {
         queue_ink(view, c, (unsigned)args[2].number, (unsigned long)args[0].number,
-            count == 5 ? args[4].object : NULL);
+            count == 5 ? args[4].object : NULL, count == 6 ? args[5].object : NULL);
         if (view->camera_revision)
         {
             view->camera_revision = (unsigned long)args[0].number;

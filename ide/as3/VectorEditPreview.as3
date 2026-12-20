@@ -21,13 +21,13 @@ package desktop {
             var path:* = null;
             var transform:* = null;
             if (count < 2) {
-                return null;
+                return tool == 6 ? VectorEditPreview.edge(pages, start, stride, count, x, y) : null;
             }
             for (var index:Number = 1; index < count; index = index + 1) {
                 last = last + 32 + stride * VectorDrawing.word(pages, last + 24);
             }
             if (VectorDrawing.word(pages, last) != 0x1687df) {
-                return null;
+                return tool == 6 ? VectorEditPreview.edge(pages, start, stride, count, x, y) : null;
             }
             overlayNodes = VectorDrawing.word(pages, last + 24);
             for (index = 1; index < count; index = index + 1) {
@@ -44,7 +44,7 @@ package desktop {
                 cursor = cursor + 32 + length;
             }
             if (chosenNodes == 0) {
-                return null;
+                return tool == 6 ? VectorEditPreview.edge(pages, start, stride, count - 1, x, y) : null;
             }
             if (tool == 7) {
                 return VectorEditPreview.node(pages, chosen, chosenNodes, stride, x, y);
@@ -128,6 +128,120 @@ package desktop {
         }
 
 
+        // EN: Find a nearby segment in the copied SVG from front to back.
+        // RU: Найти близкий сегмент в копии SVG от переднего плана к заднему.
+        private static function edge(wire:*, start:Number, stride:Number, count:Number, x:Number, y:Number):* {
+            var offsets:* = [];
+            var at:Number = start + 8;
+            var length:Number = 0;
+            var result:* = null;
+            var index:Number = 0;
+            for (index = 0; index < count; index = index + 1) {
+                offsets.push(at);
+                at = at + 32 + stride * VectorDrawing.word(wire, at + 24);
+            }
+            for (index = count - 1; index >= 0; index = index - 1) {
+                at = offsets[index];
+                length = VectorDrawing.word(wire, at + 24);
+                if (length <= 512) {
+                    result = VectorEditPreview.traceEdge(wire, at + 32, length, stride, x, y);
+                    if (result[0] != null || (result[1] && VectorDrawing.word(wire, at + 16) != 0)) {
+                        return result[0];
+                    }
+                }
+            }
+            return null;
+        }
+
+
+        // EN: Use chord hits for the transient display. The owner checks the committed segment again.
+        // RU: Для предпросмотра проверить хорды. Владелец повторно проверяет итоговый сегмент.
+        private static function traceEdge(wire:*, at:Number, count:Number, stride:Number, x:Number, y:Number):* {
+            var startX:Number = 0;
+            var startY:Number = 0;
+            var prevX:Number = 0;
+            var prevY:Number = 0;
+            var endX:Number = 0;
+            var endY:Number = 0;
+            var step:Number = 0;
+            var steps:Number = 0;
+            var cmd:Number = 0;
+            var t:Number = 0;
+            var u:Number = 0;
+            var bx:Number = 0;
+            var by:Number = 0;
+            var cx:Number = 0;
+            var cy:Number = 0;
+            var qx:Number = 0;
+            var qy:Number = 0;
+            var sx:Number = 0;
+            var sy:Number = 0;
+            var dx:Number = 0;
+            var dy:Number = 0;
+            var along:Number = 0;
+            var length:Number = 0;
+            var parameter:Number = 0;
+            var distance:Number = 0;
+            var best:Number = 36;
+            var result:* = null;
+            var inside:Boolean = false;
+            for (var index:Number = 0; index < count; index = index + 1) {
+                cmd = VectorDrawing.word(wire, at);
+                endX = cmd == 3 ? startX : VectorDrawing.coordinate(wire, at + 8);
+                endY = cmd == 3 ? startY : VectorDrawing.coordinate(wire, at + 16);
+                if (cmd == 0) {
+                    startX = endX;
+                    startY = endY;
+                } else {
+                    bx = (2 * prevX + endX) / 3;
+                    by = (2 * prevY + endY) / 3;
+                    cx = (prevX + 2 * endX) / 3;
+                    cy = (prevY + 2 * endY) / 3;
+                    steps = 1;
+                    if (cmd == 2 || cmd == 4) {
+                        qx = VectorDrawing.coordinate(wire, at + 24);
+                        qy = VectorDrawing.coordinate(wire, at + 32);
+                        bx = cmd == 4 ? qx : (prevX + 2 * qx) / 3;
+                        by = cmd == 4 ? qy : (prevY + 2 * qy) / 3;
+                        cx = cmd == 4 ? VectorDrawing.coordinate(wire, at + 40) : (endX + 2 * qx) / 3;
+                        cy = cmd == 4 ? VectorDrawing.coordinate(wire, at + 48) : (endY + 2 * qy) / 3;
+                        steps = 16;
+                    }
+                    sx = prevX;
+                    sy = prevY;
+                    for (step = 1; step <= steps; step = step + 1) {
+                        t = step / steps;
+                        u = 1 - t;
+                        qx = u*u*u*prevX + 3*u*u*t*bx + 3*u*t*t*cx + t*t*t*endX;
+                        qy = u*u*u*prevY + 3*u*u*t*by + 3*u*t*t*cy + t*t*t*endY;
+                        dx = qx - sx;
+                        dy = qy - sy;
+                        length = dx*dx + dy*dy;
+                        if ((sy > y) != (qy > y) && x < sx + (y - sy) * dx / dy) {
+                            inside = !inside;
+                        }
+                        if (length > 0) {
+                            along = Math.max(0, Math.min(1, ((x - sx) * dx + (y - sy) * dy) / length));
+                            distance = VectorEditPreview.distance(x, y, sx + along*dx, sy + along*dy);
+                            if (distance <= best) {
+                                best = distance;
+                                parameter = (step - 1 + along) / steps;
+                                result = parameter >= 0.125 && parameter <= 0.875
+                                    ? ["edge", prevX, prevY, bx, by, cx, cy, endX, endY, parameter] : null;
+                            }
+                        }
+                        sx = qx;
+                        sy = qy;
+                    }
+                }
+                prevX = endX;
+                prevY = endY;
+                at = at + stride;
+            }
+            return [result, inside];
+        }
+
+
         // EN: Compare logical hit distances without a square root.
         // RU: Сравнить квадраты расстояний в логических координатах.
         private static function distance(x:Number, y:Number, toX:Number, toY:Number):Number {
@@ -141,7 +255,19 @@ package desktop {
             var ink:* = ghost.graphics;
             var x:Number = 0;
             var y:Number = 0;
+            var t:Number = 0;
+            var weight:Number = 0;
             ghost.visible = dx != 0 || dy != 0;
+            if (plan[0] == "edge") {
+                t = plan[9];
+                weight = 3 * t * (1 - t);
+                ink.clear();
+                ink.lineStyle(2, 0x7d3fd8);
+                ink.moveTo(plan[1], plan[2]);
+                VectorDrawing.strokeCubic(ink, plan[1], plan[2], plan[7], plan[8],
+                    [plan[3] + dx/weight, plan[4] + dy/weight, plan[5] + dx/weight, plan[6] + dy/weight]);
+                return;
+            }
             if (plan[0] == "move") {
                 ghost.x = dx;
                 ghost.y = dy;

@@ -133,6 +133,9 @@ editmove(doc: ref Document, x, y: int): int
 }
 
 
+include "idevectorcurveedit.b";
+
+
 # Admit selection/marquee/transform phases. Selection is transient; only changed
 # geometry commits one revision and one Undo item on release. Cancel restores base.
 editpointer(doc: ref Document, phase, x, y: int): int
@@ -225,9 +228,22 @@ editpointer(doc: ref Document, phase, x, y: int): int
         if (e.mode == 0) {
             found := editpick(doc,x,y);
             if (doc.tool == Select) {
+                previous := e.selected;
                 e.selected = found;
                 if (found >= 0) {
                     e.mode = 1;
+                    item := doc.shapes[found];
+                    if (found != previous && item.raster == nil && item.author == 0 && doc.pickradius > 0.0) {
+                        radius := doc.pickradius;
+                        if (radius > 6.0) {
+                            radius = 6.0;
+                        }
+                        (distance, unused, edge, t) := editprobe(e, item, x, y, radius);
+                        if (distance <= radius*radius && edge > 0 && t >= 32 && t <= 224) {
+                            e.handle = 256*edge+t;
+                            e.mode = 6;
+                        }
+                    }
                 }
             } else if (found >= 0 && found != e.selected) {
                 e.selected = found;
@@ -256,6 +272,9 @@ editpointer(doc: ref Document, phase, x, y: int): int
         }
     }
     if (phase == 3) {
+        if (e.mode == 6) {
+            editcurve(doc, x, y);
+        }
         if (e.mode == 5 && e.selected >= 0) {
             nodes := doc.shapes[e.selected].nodes;
             for (i := 0; i < len nodes; i++) {

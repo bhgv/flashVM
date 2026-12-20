@@ -42,6 +42,8 @@ package desktop {
         private var drawnTimeline:String = ""; // EN/RU: Accepted cursor and label / принятый курсор и метка.
         private var rejected:* = null; // EN/RU: Geometry refused by validation / отклонённая геометрия.
         private var drawnRevision:Number = 0; // EN/RU: Revision accepted with the painted frame / ревизия отрисованного кадра.
+        private var ink:* = null; // EN/RU: Released brush preview / предпросмотр отпущенной кисти.
+        private var inkRevision:Number = 0; // EN/RU: Geometry before release / ревизия до отпускания.
         private var revision:Number = 0; // EN/RU: Exact visible document revision / точная ревизия документа.
 
 
@@ -111,6 +113,9 @@ package desktop {
             var palette:* = this.palette;
             this.pane = pane;
             this.mode = mode;
+            if (this.ink != null && revision == this.inkRevision && (geometry == null || geometry == this.drawn)) {
+                this.clearInk();
+            }
             if (geometry != null) {
                 this.requested = geometry;
                 this.requestedPaint = paint;
@@ -178,12 +183,32 @@ package desktop {
         public function drawing(pane:*):* {
             var wire:* = this.drawn;
             var tool:Number = wire == null ? 0 : VectorDrawing.word(this.geometry, 0) % 65536;
-            if (pane != this.pane || wire != this.requested || tool < 1 || tool > 7) {
+            if (pane != this.pane || wire != this.requested || this.drawnRevision != this.revision || tool < 1 || tool > 7) {
                 return null;
             }
             return [pane.slot, this.viewport, this.paths, this.revision,
                 VectorDrawing.word(this.geometry, 8), VectorDrawing.word(this.geometry, 16), tool, VectorDrawing.word(this.geometry, 24) & 1,
-                tool == 4 ? VectorDrawing.lineAnchor(this.geometry) : null, wire, this.guides, this.geometry, this.pen, this.drawnTimeline != ""];
+                tool == 4 ? VectorDrawing.lineAnchor(this.geometry) : null, wire, this.guides, this.geometry, this.pen, this.drawnTimeline != "", this, pane.grouped ? null : pane];
+        }
+
+
+        // EN: Keep the released brush until its pane publishes a replacement or a refusal.
+        // RU: Хранить отпущенный штрих до нового снимка окна или отказа.
+        public function holdInk(preview:*):void {
+            this.clearInk();
+            this.ink = preview;
+            this.inkRevision = this.drawnRevision;
+        }
+
+
+        // EN: Retire the borrowed preview only on the owning timeline.
+        // RU: Снять заимствованный предпросмотр на таймлайне владельца.
+        private function clearInk():void {
+            var paths:* = this.paths;
+            if (this.ink != null) {
+                paths.removeChild(this.ink);
+                this.ink = null;
+            }
         }
 
 
@@ -256,6 +281,9 @@ package desktop {
                         this.geometry = VectorDrawing.pages(raw);
                         VectorDrawing.styled(this.geometry, this.paths, this.drawnPaint,
                             rasters.resolve(this.drawn, raw));
+                        if (this.ink != null && this.drawnRevision != this.inkRevision) {
+                            this.clearInk();
+                        }
                         this.shelfEpoch = this.shelfEpoch + 1;
                         if (pane != null) {
                             this.show(pane);

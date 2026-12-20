@@ -65,4 +65,5 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 ide/tests/check_installed_sv
 if [[ "$arch" != riscv64 ]]; then
     python3 ide/tests/check_as3_desktop_camera.py "$out"
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario scene
+    python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario ink
 fi

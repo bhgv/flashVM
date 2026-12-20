@@ -18,21 +18,25 @@ static void reset_ink(FVM_PairedView *view)
  * Return false for absent or unsupported values so the vector path can recover.
  * RU: Скопировать ID, стиль и концы из необязательных данных области.
  * При отсутствии или неподдерживаемых значениях вернуть false для общего пути. */
-static int ink_values(FVM_Context *context, FVM_Object *rect, double values[7])
+static int ink_values(FVM_Context *context, FVM_Object *rect, FVM_Object *sweep, double values[7])
 {
     static const double minimum[] = {1, 0, 0.25, -65536, -65536, -65536, -65536};
     static const double maximum[] = {4294967295.0, 16777215, 128, 65536, 65536, 65536, 65536};
     FVM_Value list;
     unsigned i;
     char name[2] = {'0', '\0'};
-    if (fvm_object_get(context, rect, "sweep", &list) != FVM_OK || list.type != FVM_VALUE_OBJECT)
+    if (!sweep)
     {
-        return 0;
+        if (!rect || fvm_object_get(context, rect, "sweep", &list) != FVM_OK || list.type != FVM_VALUE_OBJECT)
+        {
+            return 0;
+        }
+        sweep = list.object;
     }
     for (i = 0; i < 7; ++i)
     {
         FVM_Value value;
-        if (fvm_object_get(context, list.object, name, &value) != FVM_OK || value.type != FVM_VALUE_NUMBER ||
+        if (fvm_object_get(context, sweep, name, &value) != FVM_OK || value.type != FVM_VALUE_NUMBER ||
             !(value.number >= minimum[i] && value.number <= maximum[i]))
         {
             return 0;
@@ -51,14 +55,14 @@ static int ink_values(FVM_Context *context, FVM_Object *rect, double values[7])
  * относятся к этому мазку. Сохранить общую область на случай перерисовки.
  * x/y в пикселях растра текущего жеста. */
 static void queue_ink(FVM_PairedView *view, FVM_Context *context, unsigned key,
-    unsigned long serial, FVM_Object *rect)
+    unsigned long serial, FVM_Object *rect, FVM_Object *sweep)
 {
     PairedInk *ink = &view->ink;
     double values[7];
     unsigned i;
     double width, height, area;
     unsigned long stroke;
-    if (!rect || view->camera_revision || view->camera_failed || !ink_values(context, rect, values))
+    if (view->camera_revision || view->camera_failed || !ink_values(context, rect, sweep, values))
     {
         if (ink->key == key)
         {

@@ -4,6 +4,7 @@ Idevector: module
     PATH: con "idevector.dis"; # Portable model/SVG implementation, no native UI dependency.
     Ok, Invalid, Limit, Conflict, Cancelled: con iota; # Success, bounded raw retention or explicit refusal.
     Brush, Rectangle, Ellipse, Line, Pen, Select, Nodes, Zoom: con iota + 1; # Authoring tools; paths remain editable values.
+    BrushCurves: con 9; # Raw AS3 geometry for vector-only refinement.
     Move, Segment, Quadratic, Close, Cubic: con iota; # Path verbs; cubic has two independent controls.
     AddNode, DeleteNode, BreakNode, JoinNodes, StraightSpan, BezierSpan, CuspNode, SmoothNode, SymmetricNode: con iota + 1; # Transactional contour commands.
     MaxShapes: con 32; # Per-document path budget.
@@ -63,8 +64,8 @@ Idevector: module
         mask: array of int; # Endpoint/control selection, three entries per command.
         base: array of ref Shape; # Original committed array for one active gesture.
         origin: Point; # Logical pointer-down position.
-        mode: int; # 0 idle, 1 translate, 2 scale, 3 rotate, 4 nodes, 5 marquee.
-        handle: int; # Corner ordinal for scaling, or packed rotation pivot + 1 (0 for centre).
+        mode: int; # 0 idle, 1 translate, 2 scale, 3 rotate, 4 nodes, 5 marquee, 6 segment reshape.
+        handle: int; # Corner for scale, packed pivot + 1 for rotation, or segment*256 + t for reshape.
         current: Point; # Last marquee position.
         bindings: array of int; # Overlay destination bindings to source control points.
         applied: Point; # Pointer represented by actual valid baseline geometry.
@@ -142,6 +143,7 @@ Idevector: module
     brushfit: fn(points: array of Point, width, height: int): array of Node;
     # Adopt one checked FlashVM capsule. Conflict delegates overlap to the paint model.
     penpath: fn(doc: ref Document, path: string): int; # One path per Undo / один контур на отмену.
+    brushpoints: fn(doc: ref Document, points: array of int, deferred: int): int;
     brushoutline: fn(doc: ref Document, path: string, deferred: int): int;
     # Allocate a clean empty document and private history. No I/O or channel operation.
     create: fn(): ref Document;

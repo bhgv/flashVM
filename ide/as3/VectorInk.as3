@@ -5,6 +5,7 @@
 package desktop {
     import flash.display.Sprite;
     import flash.geom.Point;
+    import flashvm.StyxTerminal;
 
     public final class VectorInk {
         private var pen:* = null; // EN/RU: Draft path / черновик контура.
@@ -25,6 +26,11 @@ package desktop {
         private var filled:Boolean = false; // EN/RU: Captured figure fill / зафиксированная заливка фигуры.
         private var startX:Number = 0; // EN/RU: First logical x coordinate / начальная логическая координата x.
         private var startY:Number = 0; // EN/RU: First logical y coordinate / начальная логическая координата y.
+        private var document:* = null; // EN/RU: Brush preview owner / владелец предпросмотра кисти.
+        private var paper:* = null; // EN/RU: Captured pane and screen transform / панель и экранное преобразование.
+        private var radius:Number = 0; // EN/RU: Preview radius in stage pixels / радиус в пикселях сцены.
+        private var stroke:Number = 0; // EN/RU: Native preview sequence / номер предпросмотра.
+        private var previous:Number = -1; // EN/RU: Last packed point / последняя упакованная точка.
         public var slot:Number = 0; // EN/RU: Exact destination pane / точный слот назначения.
 
 
@@ -91,8 +97,12 @@ package desktop {
                 return true;
             }
             if (this.tool <= 5) {
-                ink.lineStyle(owner[5], owner[4], 0.65);
-                ink.moveTo(cursor.x, cursor.y);
+                if (this.tool == 1) {
+                    this.startBrush(owner, paths, viewport, clip);
+                } else {
+                    ink.lineStyle(owner[5], owner[4], 0.65);
+                    ink.moveTo(cursor.x, cursor.y);
+                }
             } else {
                 plan = VectorEditPreview.begin(owner[9], owner[11], this.tool, this.startX, this.startY, preview);
                 if (plan != null && plan[0] == "rotate" && pivot != null) {
@@ -104,6 +114,66 @@ package desktop {
             }
             this.move(x, y);
             return true;
+        }
+
+
+        // EN: Freeze the axis-aligned transform for local brush motion.
+        // RU: Зафиксировать экранное преобразование для локального движения кисти.
+        private function startBrush(owner:*, paths:*, viewport:*, clip:*):void {
+            var origin:* = paths.localToGlobal(new Point(0, 0));
+            var unit:* = paths.localToGlobal(new Point(1, 1));
+            var near:* = viewport.localToGlobal(new Point(0, 0));
+            var far:* = viewport.localToGlobal(new Point(clip.width, clip.height));
+            var scale:Number = unit.x - origin.x;
+            this.document = owner[14];
+            this.paper = [owner[15], origin.x, origin.y, scale, unit.y - origin.y, near.x, near.y, far.x, far.y, owner[5]];
+            this.previous = -1;
+            this.stroke = 0;
+            this.radius = owner[5] * scale / 2;
+        }
+
+
+        // EN: Append just one segment and report its damage through the shared desktop raster path.
+        // RU: Дорисовать один отрезок и передать его область общему растеру рабочего стола.
+        private function brush(ink:*, samples:*, x:Number, y:Number):void {
+            var packed:Number = x + 1001 * y;
+            var old:Number = this.previous;
+            var page:* = this.paper;
+            if (old == packed) {
+                return;
+            }
+            samples.push(packed);
+            this.previous = packed;
+            if (old < 0) {
+                old = packed;
+                ink.beginFill(this.color);
+                ink.drawCircle(x, y, page[9] / 2);
+                ink.endFill();
+                ink.lineStyle(page[9], this.color);
+                ink.moveTo(x, y);
+            } else {
+                ink.lineTo(x, y);
+            }
+            var port:* = StyxTerminal;
+            if (port == null || port.growInk == null || page[0] == null) {
+                return;
+            }
+            var x0:Number = page[1] + (old % 1001) * page[3];
+            var y0:Number = page[2] + Math.floor(old / 1001) * page[4];
+            var x1:Number = page[1] + x * page[3];
+            var y1:Number = page[2] + y * page[4];
+            var radius:Number = this.radius;
+            var edges:* = [Math.floor(Math.min(x0, x1) - radius) - 2, Math.floor(Math.min(y0, y1) - radius) - 2,
+                Math.ceil(Math.max(x0, x1) + radius) + 2, Math.ceil(Math.max(y0, y1) + radius) + 2];
+            var sweep:* = null;
+            if (radius >= 0.25 && radius <= 128 && Math.abs(page[3] - page[4]) < 0.0001 &&
+                edges[0] >= page[5] && edges[1] >= page[6] && edges[2] <= page[7] && edges[3] <= page[8]) {
+                sweep = [this.stroke, this.color, radius, x0, y0, x1, y1];
+            }
+            this.stroke = port.growInk(page[0], edges, sweep);
+            if (sweep == null) {
+                this.stroke = 0;
+            }
         }
 
 
@@ -157,6 +227,10 @@ package desktop {
                 pen.move(px, py);
                 return;
             }
+            if (this.paper != null) {
+                this.brush(preview.graphics, samples, px, py);
+                return;
+            }
             var word:* = SourceExchange.word(px + 1001 * py);
             var sample:String = word.substr(3);
             var ink:* = preview.graphics;
@@ -208,9 +282,11 @@ package desktop {
         // RU: Удалить временную графику, в том числе при смене раскладки или отмене.
         public function cancel():void {
             var paths:* = this.paths;
-            if (paths != null) {
+            if (paths != null && this.preview != null) {
                 paths.removeChild(this.preview);
             }
+            this.document = null;
+            this.paper = null;
             var guides:* = this.guides;
             if (guides != null) {
                 guides.finish(false);
@@ -263,8 +339,19 @@ package desktop {
             if (samples.length == 1) {
                 samples.push(samples[0]);
             }
+            var word:* = null;
+            var owner:* = this.document;
+            var index:Number = 0;
+            if (owner != null) {
+                for (index = 0; index < samples.length; index = index + 1) {
+                    word = SourceExchange.word(samples[index]);
+                    samples[index] = word.substr(3);
+                }
+                owner.holdInk(this.preview);
+                this.preview = null;
+            }
             var data:* = samples.join("");
-            var modifier:String = pivot != null ? "p" : this.extend ? "m" : "";
+            var modifier:String = owner != null ? "b" : pivot != null ? "p" : this.extend ? "m" : "";
             var first:Number = 0;
             var count:Number = samples.length;
             var parts:* = [];

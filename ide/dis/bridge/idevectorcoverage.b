@@ -446,7 +446,7 @@ refineone(doc: ref Document): int
         doc.shapes = replacement;
         return Ok;
     }
-    if (last.author != Brush) {
+    if (last.author != Brush && last.author != BrushCurves) {
         return Ok;
     }
     return mergebrush(doc, last);

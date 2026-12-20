@@ -273,6 +273,41 @@ longring()
 }
 
 
+# EN: Render-independent brush admits a stroke per released sample sequence.
+# Adjacent same-color fills join, other colors split into editable pieces,
+# and a single Undo restores the original vector geometry.
+# RU: Векторная кисть принимает один мазок на серию точек. Одинаковые заливки
+# объединяются, другой цвет разрезается на редактируемые части. Undo
+# возвращает исходный векторный рисунок одним действием.
+brushcurves()
+{
+    same := openpage("<rect x=\"100\" y=\"100\" width=\"120\" height=\"80\" fill=\"#245ac4\"/>");
+    original := same.shapes[0];
+    points := array[] of {150+1001*140, 280+1001*140};
+    require(v->brushpoints(same, points, 1) == v->Ok, "admit copied brush coordinates");
+    require(v->refine(same) == v->Ok && len same.shapes == 1 && same.shapes[0].area == nil &&
+            same.shapes[0].fill && verbs(same.shapes[0], v->Cubic) > 0, "geometric same-fill union, no raster mask");
+    roundtrip(same);
+    require(v->history(same, 0) && same.shapes[0] == original, "vector union is one Undo");
+
+    cut := openpage("<rect x=\"100\" y=\"100\" width=\"120\" height=\"80\" fill=\"#e04444\"/>");
+    points[0] = 60+1001*140;
+    require(v->brushpoints(cut, points, 0) == v->Ok && len cut.shapes == 3 &&
+            cut.shapes[0].area == nil && cut.shapes[1].area == nil && cut.shapes[2].area == nil,
+            "vector difference leaves two red pieces and one brush fill");
+    a := atpoint(cut, 155, 110);
+    b := atpoint(cut, 155, 170);
+    require(a >= 0 && b >= 0 && a != b &&
+            cut.shapes[a].color == 16re04444 && cut.shapes[b].color == 16re04444, "pick separate cut fills");
+    roundtrip(cut);
+
+    dot := openpage("");
+    require(v->brushpoints(dot, array[] of {80+1001*80, 80+1001*80}, 0) == v->Ok &&
+            len dot.shapes == 1 && dot.shapes[0].area == nil &&
+            verbs(dot.shapes[0], v->Cubic) == 4, "vector dot with four cubics");
+}
+
+
 # EN: Execute the user-visible outcomes on the real model.
 # RU: Проверить пользовательские результаты на рабочей модели.
 init()
@@ -280,6 +315,8 @@ init()
     sys = load Sys Sys->PATH;
     v = load Idevector Idevector->PATH;
     require(v != nil, "load sweep model");
+    brushcurves();
+    sys->print("PASS vector brush merge, cut, dot and Undo without masks\n");
     closed();
     sys->print("PASS brush sweep closed rounded loop\n");
     backtrack();

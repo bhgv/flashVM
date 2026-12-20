@@ -226,6 +226,9 @@ cutcompose(sources: CutSources, contacts: ref CutContacts, operation: int): ref 
             return nil;
         }
     }
+    if (boundary.count == 0 && operation == CutSubtract) {
+        return ref CutResult(nil, nil);
+    }
     return cutloops(boundary, contacts.math, search.work);
 }
 

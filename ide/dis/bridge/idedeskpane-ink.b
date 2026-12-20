@@ -81,7 +81,10 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
     if (pivot && (doc.tool != Idevector->Select || len bytes != 15)) {
         return Idecore->Invalid;
     }
-    if (!pivot && (e.first < StrokePoints || e.first > StrokeExtend || (e.first == StrokeExtend && !extend) ||
+    if (e.first == StrokeBrush && doc.tool != Idevector->Brush) {
+        return Idecore->Invalid;
+    }
+    if (!pivot && e.first != StrokeBrush && (e.first < StrokePoints || e.first > StrokeExtend || (e.first == StrokeExtend && !extend) ||
         (endpoints && (len bytes != 10 || (e.first != StrokePoints && !extend))))) {
         return Idecore->Invalid;
     }
@@ -115,6 +118,9 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
             }
             times[i] = elapsed = time;
         }
+    }
+    if (e.first == StrokeBrush) {
+        return vectorstatus(vector->brushpoints(doc, points, deferred));
     }
     if (times != nil && doc.tool == Idevector->Brush) {
         points = smoothtimedink(points, times);

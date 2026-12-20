@@ -1,0 +1,247 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Measure visible brush samples and verify release while Dis is stopped.
+ * RU: Измерять показ кисти и проверять отпускание при остановленной Dis.
+ */
+#define _GNU_SOURCE
+#include "paired-sdl-as3-input.h"
+#include <dlfcn.h>
+#include <unistd.h>
+
+enum { Samples = 19 };
+static Uint32 posted; /* EN/RU: Last SDL sample time / время последнего события. */
+
+
+/* EN: Place each input on a fresh part of the sheet, including several sharp bends.
+ * RU: Поместить каждый отсчёт на чистую часть листа, включая резкие повороты. */
+static void brush_event(int sample)
+{
+    SDL_Event event = {0};
+    const int x = 151 + 13 * sample;
+    const int y = 206 + 7 * (sample % 5);
+    posted = SDL_GetTicks();
+    if (sample == 0 || sample == Samples)
+    {
+        event.type = sample ? SDL_MOUSEBUTTONUP : SDL_MOUSEBUTTONDOWN;
+        event.button.button = SDL_BUTTON_LEFT;
+        event.button.state = sample ? SDL_RELEASED : SDL_PRESSED;
+        event.button.x = x;
+        event.button.y = y;
+    }
+    else
+    {
+        event.type = SDL_MOUSEMOTION;
+        event.motion.state = SDL_BUTTON_LMASK;
+        event.motion.x = x;
+        event.motion.y = y;
+    }
+    post(&event);
+    if (!sample)
+    {
+        event.type = SDL_MOUSEMOTION;
+        event.motion.state = SDL_BUTTON_LMASK;
+        event.motion.x = x + 3;
+        event.motion.y = y;
+        post(&event);
+    }
+}
+
+
+/* EN: Allow the Save receipt to reach the movie before posting Undo.
+ * RU: Дать подтверждению сохранения дойти до фильма перед отправкой Undo. */
+static Uint32 SDLCALL undo_after_receipt(Uint32 delay, void *data)
+{
+    (void)delay;
+    (void)data;
+    chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+    return 0;
+}
+
+
+/* EN: Wait for the real SVG file to contain a committed filled brush path.
+ * RU: Дождаться сохранения настоящего заполняемого контура кисти в SVG. */
+static Uint32 SDLCALL undo_after_save(Uint32 delay, void *data)
+{
+    char text[8192];
+    FILE *source = fopen("Scene.svg", "r");
+    size_t size;
+    (void)data;
+    if (!source)
+    {
+        return delay;
+    }
+    size = fread(text, 1, sizeof(text)-1, source);
+    fclose(source);
+    text[size] = '\0';
+    if (!strstr(text, "fill=\"#245ac4\" stroke=\"none\""))
+    {
+        return delay;
+    }
+    puts("PASS AS3 saved the brush as a filled SVG path");
+    fflush(stdout);
+    if (!SDL_AddTimer(400, undo_after_receipt, NULL))
+    {
+        exit(2);
+    }
+    return 0;
+}
+
+
+/* EN: Wait outside the display owner for the runner's Dis pause or resume.
+ * RU: Дождаться паузы или продолжения Dis вне потока показа. */
+static Uint32 SDLCALL gate(Uint32 delay, void *data)
+{
+    if (data)
+    {
+        if (access("dis-paused", F_OK))
+        {
+            return delay;
+        }
+        brush_event(0);
+    }
+    else
+    {
+        if (access("dis-resumed", F_OK))
+        {
+            return delay;
+        }
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        if (!SDL_AddTimer(20, undo_after_save, NULL))
+        {
+            exit(2);
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Pull the center of the fixture's straight top edge outwards.
+ * RU: Потянуть наружу середину верхней прямой стороны образца. */
+static void pull_edge(void)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEBUTTONDOWN;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_PRESSED;
+    event.button.x = 240;
+    event.button.y = 98;
+    post(&event);
+    event.type = SDL_MOUSEMOTION;
+    event.motion.state = SDL_BUTTON_LMASK;
+    event.motion.x = 240;
+    event.motion.y = 84;
+    post(&event);
+    event.type = SDL_MOUSEBUTTONUP;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_RELEASED;
+    event.button.x = 240;
+    event.button.y = 84;
+    post(&event);
+}
+
+
+/* EN: Identify colored brush coverage, including antialiasing at narrow widths.
+ * RU: Узнать покрытие синей кисти, включая сглаживание тонкого штриха. */
+static int blue(SDL_Renderer *renderer, int sample)
+{
+    const int x = 151 + 13 * sample;
+    const int y = 206 + 7 * (sample % 5);
+    for (int dy = -1; dy <= 1; dy++)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            const unsigned color = pixel(renderer, x+dx, y+dy);
+            if ((color >> 16) + 32 < (color & 255) && (color & 255) > 140)
+            {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Read pixels from the displayed sheet before scheduling the following input.
+ * RU: Прочитать пиксели показанного листа до отправки следующего события. */
+void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
+{
+    static void (SDLCALL *present)(SDL_Renderer *);
+    static int phase = -1;
+    int sample = phase;
+    int visible;
+    if (!present)
+    {
+        void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
+        memcpy(&present, &symbol, sizeof(present));
+        if (!present)
+        {
+            exit(2);
+        }
+    }
+    if (phase < 0 && pixel(renderer, 240, 138) == 0xe18437 &&
+        pixel(renderer, 151, 206) == 0xffffff)
+    {
+        FILE *marker = fopen("table-ready", "w");
+        if (!marker || fclose(marker) || !SDL_AddTimer(10, gate, renderer))
+        {
+            exit(2);
+        }
+        phase = 0;
+    }
+    else if (sample >= 0 && sample < Samples)
+    {
+        visible = blue(renderer, sample);
+        if (visible)
+        {
+            printf("AS3 brush sample %d %u ms\n", sample, (unsigned)(SDL_GetTicks() - posted));
+            fflush(stdout);
+            brush_event(++phase);
+        }
+    }
+    else if (phase == Samples)
+    {
+        if (!blue(renderer, Samples / 2))
+        {
+            fputs("AS3 brush disappeared on release while Dis was stopped\n", stderr);
+            exit(2);
+        }
+        FILE *marker = fopen("table-shifted", "w");
+        if (!marker || fclose(marker) || !SDL_AddTimer(1000, gate, NULL))
+        {
+            exit(2);
+        }
+        phase++;
+    }
+    else if (phase == Samples + 1 && !blue(renderer, Samples / 2))
+    {
+        puts("PASS AS3 brush remained visible on release and Undo cleared it");
+        fflush(stdout);
+        phase++;
+        click(108, 42);
+    }
+    else if (phase == Samples + 2 && pixel(renderer, 102, 39) == 0xaed4f2)
+    {
+        phase++;
+        pull_edge();
+    }
+    else if (phase == Samples + 3 && pixel(renderer, 240, 90) == 0xe18437)
+    {
+        puts("PASS AS3 Selection pulled a straight edge into a curve");
+        fflush(stdout);
+        phase++;
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+    }
+    else if (phase == Samples + 4 && pixel(renderer, 240, 90) == 0xffffff &&
+        pixel(renderer, 240, 138) == 0xe18437)
+    {
+        puts("PASS Undo restored the straight edge");
+        fflush(stdout);
+        phase++;
+        close_native_window(renderer);
+    }
+    else if (phase == Samples + 5 && pixel(renderer, 870, 52) == 0x293d53)
+    {
+        phase++;
+        click(630, 119);
+    }
+    present(renderer);
+}

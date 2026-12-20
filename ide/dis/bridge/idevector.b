@@ -74,7 +74,14 @@ figure(tool: int, a, b: Point): array of Node
 # No fitting or decimation occurs here; release refinement belongs to a worker.
 draft(doc: ref Document): ref Shape
 {
-    points := doc.points[0:doc.used];
+    return draftgeometry(doc, doc.points[0:doc.used], doc.tool == Brush);
+}
+
+
+# EN: Build a raw vector snapshot. Only the legacy dot uses a coverage cache.
+# RU: Построить сырую векторную копию. Маска нужна только старому режиму точки.
+draftgeometry(doc: ref Document, points: array of Point, coverage: int): ref Shape
+{
     if (doc.tool != Brush && doc.tool != Pen) {
         fill := doc.fill;
         if (doc.tool == Line) {
@@ -102,7 +109,7 @@ draft(doc: ref Document): ref Shape
             bottom = 600;
         }
         area: array of byte;
-        if (doc.tool == Brush) {
+        if (coverage) {
             area = zerobytes(GridBytes);
             nib(area, p, doc.width);
         }
@@ -348,6 +355,7 @@ include "idevectorcancel.b";
 
 include "idevectorbrushgeometry.b";
 include "idevectormergedrawing.b";
+include "idevectorbrushcommit.b";
 include "idevectorpainttopology.b";
 include "idevectorcutcurve.b";
 include "idevectorcutintersections.b";

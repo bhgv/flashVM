@@ -107,6 +107,62 @@ static FVM_Result move_stage_camera(FVM_Context *c, FVM_Object *receiver, unsign
 }
 
 
+/* EN: Reuse the paired pane-damage and stamp queue from the AVM2 display owner.
+ * The first segment requests the presentation revision as its stroke ID.
+ * RU: Ставить отрезок в общую очередь повреждений панели у владельца AVM2.
+ * Первый отрезок получает номер презентации как идентификатор мазка. */
+static FVM_Result grow_stage_ink(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_PairedView *view = state;
+    FVM_Value host, words[6], key, stroke, result;
+    FVM_Result status;
+    (void)receiver;
+    if (count != 3 || args[0].type != FVM_VALUE_OBJECT || args[1].type != FVM_VALUE_OBJECT ||
+        (args[2].type != FVM_VALUE_NULL && args[2].type != FVM_VALUE_OBJECT))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_value_number(out, 0);
+    if (!view->stage_bound || !input_revision(c, "frameRevision") ||
+        fvm_get_global(c, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
+        fvm_object_get(c, args[0].object, "_dragRasterKey", &key) != FVM_OK ||
+        !valid_frame_revision(&key) || key.number < 1 || key.number > PAIRED_FRAME_PANE_MAX)
+    {
+        return FVM_OK;
+    }
+    stage_revision(view, words);
+    fvm_value_boolean(words + 1, 1);
+    words[2] = key;
+    words[3] = args[0];
+    words[4] = args[1];
+    stroke = words[0];
+    if (args[2].type == FVM_VALUE_OBJECT)
+    {
+        words[5] = args[2];
+        if (fvm_object_get(c, args[2].object, "0", &stroke) != FVM_OK || !valid_frame_revision(&stroke))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (!stroke.number)
+        {
+            stroke = words[0];
+            if (fvm_object_set(c, args[2].object, "0", &stroke) != FVM_OK)
+            {
+                return FVM_ERROR;
+            }
+        }
+    }
+    status = publish_frame(c, host.object, args[2].type == FVM_VALUE_OBJECT ? 6 : 5, words, &result, view);
+    if (status == FVM_OK)
+    {
+        view->stage_motion = 1;
+        *out = stroke;
+    }
+    return status;
+}
+
+
 /* EN: Preserve ordinary stage invalidations. During motion publish_frame defers them to release.
  * RU: Сохранить изменения сцены. Во время движения publish_frame отложит их до отпускания. */
 static int stage_publication(FVM_PairedView *view, FVM_Context *c, int input)
@@ -131,7 +187,8 @@ static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_Pai
 {
     if (fvm_object_define_method_rooted(c, port, "markCameraPane", mark_stage_pane, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "bindCamera", bind_stage_camera, view, NULL) != FVM_OK ||
-        fvm_object_define_method_rooted(c, port, "publishCamera", move_stage_camera, view, NULL) != FVM_OK)
+        fvm_object_define_method_rooted(c, port, "publishCamera", move_stage_camera, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "growInk", grow_stage_ink, view, NULL) != FVM_OK)
     {
         return FVM_ERROR;
     }

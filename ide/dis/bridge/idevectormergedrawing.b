@@ -184,6 +184,86 @@ brushseparate(doc: ref Document, shape: ref Shape): int
 }
 
 
+# EN: Try a vector union of adjacent opaque fills on this exposure. Include
+# all intersecting bounds before committing so moving a path to the top
+# cannot change its order relative to any unmerged drawing.
+# RU: Попытаться объединить соседние непрозрачные заливки этой экспозиции.
+# Учесть все пересекающиеся габариты, чтобы перенос наверх не менял
+# порядок относительно не участвующих в объединении фигур.
+brushjoincurves(doc: ref Document, stroke: ref Shape): int
+{
+    count := len doc.shapes-1;
+    (left, top, right, bottom) := editbounds(stroke);
+    joined := array[count] of {* => 0};
+    paths := array[16] of CutResult;
+    paths[0] = CutResult(stroke.nodes, stroke.joins);
+    used := 1;
+    changed := 1;
+    while (changed) {
+        changed = 0;
+        for (i := 0; i < count; i++) {
+            if (joined[i]) {
+                continue;
+            }
+            shape := doc.shapes[i];
+            (x0, y0, x1, y1) := editbounds(shape);
+            padding := (shape.width+1)/2+1;
+            if (x1+padding < left || x0-padding > right || y1+padding < top || y0-padding > bottom) {
+                continue;
+            }
+            if (used == len paths || shape.author != 0 || !shape.fill || shape.width != 0 ||
+                shape.color != stroke.color || shape.paint != nil || shape.objectid != "" || shape.raster != nil) {
+                return Conflict;
+            }
+            joined[i] = 1;
+            changed = 1;
+            paths[used++] = CutResult(shape.nodes, shape.joins);
+            if (x0 < left) {
+                left = x0;
+            }
+            if (x1 > right) {
+                right = x1;
+            }
+            if (y0 < top) {
+                top = y0;
+            }
+            if (y1 > bottom) {
+                bottom = y1;
+            }
+        }
+    }
+    if (used == 1) {
+        return brushseparate(doc, stroke);
+    }
+    union := cutboolean(paths[:used], 1, doc.work);
+    if (union == nil) {
+        return Conflict;
+    }
+    pieces := paintregions(stroke.color, nil, union.nodes, union.modes, doc.work);
+    if (pieces == nil || count+1-used+len pieces > MaxShapes) {
+        return Conflict;
+    }
+    replacement := array[count+1-used+len pieces] of ref Shape;
+    at := 0;
+    total := 0;
+    for (i := 0; i < count; i++) {
+        if (!joined[i]) {
+            replacement[at++] = doc.shapes[i];
+            total += len doc.shapes[i].nodes;
+        }
+    }
+    for (i = 0; i < len pieces; i++) {
+        replacement[at++] = pieces[i];
+        total += len pieces[i].nodes;
+    }
+    if (total > MaxTotal) {
+        return Limit;
+    }
+    doc.shapes = replacement;
+    return Ok;
+}
+
+
 # EN: Apply one stroke to a private document. Only publish complete bounded
 # geometry. The original shapes and their masks belong to immutable Undo.
 # RU: Применить один мазок к частному документу. Публиковать только полный
@@ -203,12 +283,27 @@ mergebrush(doc: ref Document, raw: ref Shape): int
     count := len doc.shapes - 1;
     if (exact != nil) {
         outlined := ref Shape(raw.color, 0, 1, exact, nil, 0, nil, "", nil, nil);
+        if (raw.author == BrushCurves) {
+            status := brushjoincurves(doc, outlined);
+            if (status != Conflict) {
+                return status;
+            }
+            status = brushcarve(doc, outlined);
+            if (status != Conflict) {
+                return status;
+            }
+            return brushseparate(doc, outlined);
+        }
         footprint = shapearea(outlined, doc.work);
         if (!brushoverlaps(outlined, doc.shapes[:count])) {
             outlined.area = footprint;
             return brushseparate(doc, outlined);
         }
     } else {
+        if (raw.author == BrushCurves) {
+            return brushseparate(doc, ref Shape(raw.color, raw.width, raw.fill, raw.nodes,
+                nil, 0, raw.joins, "", nil, nil));
+        }
         footprint = shapearea(raw, doc.work);
     }
     (areas, visible) := paintlayers(doc, raw.color, count);
