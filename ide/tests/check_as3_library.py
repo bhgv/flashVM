@@ -66,6 +66,34 @@ def metadata(source):
     return ElementTree.fromstring(source).find("{http://www.w3.org/2000/svg}metadata").text
 
 
+# EN: Stage the exact supplied pane modules and compile the model with the matching SDK.
+# RU: Скопировать заданные модули окон и собрать модель с соответствующим SDK.
+def prepare_model(disvm, limbo, assets, source, modules):
+    assets.mkdir()
+    for module in modules.glob("*.dis"):
+        shutil.copyfile(module, assets / module.name)
+    (assets / "library.svg").write_text(source, encoding="utf-8")
+    model = assets / "library-model.dis"
+    subprocess.run((limbo, "-I" + str(disvm.parent / "include/limbo"),
+                    "-o", model, ROOT / "ide/tests/as3-library-model.b"), check=True, timeout=20)
+    return model
+
+
+# EN: Exercise delayed playback and frame edits against installed AS3 owners on native builders.
+# RU: Проверить отложенный просмотр и правки кадров в установленных модулях AS3 на нативной сборке.
+def installed_model(out, build):
+    disvm = Path(out).resolve() / "disvm-runtime/disvm"
+    limbo = Path(build).resolve() / "disvm-runtime/own-limbo/limbo_dis"
+    with TemporaryDirectory(prefix="installed-as3-library-") as directory:
+        assets = Path(directory) / "assets"
+        model = prepare_model(disvm, limbo, assets, mixed_fixture(), Path(out) / "desktop-ide-as3")
+        for mode in ("--no-jit", "--jit"):
+            subprocess.run((disvm, "--native-spawn", mode, model), cwd=assets, check=True, timeout=120)
+            print(f"PASS {mode} installed AS3 first exposure, frame scripts and nested clip history", flush=True)
+
+
+# EN: Replay the selected fixture against the paired desktop and check the exported scene.
+# RU: Проиграть выбранный пример в парной IDE и проверить экспорт сцены.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events", "limbo"):
@@ -78,14 +106,8 @@ def main():
     with TemporaryDirectory(prefix="paired-as3-library-") as directory:
         root = Path(directory)
         assets = root / "assets"
-        assets.mkdir()
-        for module in args.disvm.parent.glob("*.dis"):
-            shutil.copyfile(module, assets / module.name)
+        model = prepare_model(args.disvm, args.limbo, assets, source, args.disvm.parent)
         shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
-        (assets / "library.svg").write_text(source, encoding="utf-8")
-        model = assets / "library-model.dis"
-        subprocess.run((args.limbo, "-I" + str(args.disvm.parent / "include/limbo"),
-                        "-o", model, ROOT / "ide/tests/as3-library-model.b"), check=True, timeout=20)
         prior = None
         export_source = None
         for mode in ("--no-jit", "--jit"):

@@ -63,6 +63,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 ide/tests/check_installed_sv
 # EN: The stop/resume probe controls the native Dis child on Linux, outside QEMU.
 # RU: Проверка с остановкой и продолжением управляет нативным дочерним Dis вне QEMU.
 if [[ "$arch" != riscv64 ]]; then
+    PYTHONPATH=ide/tests python3 -c 'import sys; from check_as3_library import installed_model; installed_model(*sys.argv[1:])' "$out" "$build"
     python3 ide/tests/check_as3_desktop_camera.py "$out"
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario scene
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario ink

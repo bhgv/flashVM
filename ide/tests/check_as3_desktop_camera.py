@@ -144,6 +144,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "scene":
         expected = [f"AS3 scene phase {index}" for index in range(26)] + [expected[-1]]
     if scenario == "onion":
+        phases = [line for line in lines if line.startswith("AS3 onion phase ")]
+        if phases != [f"AS3 onion phase {step}" for step in range(7)]:
+            raise RuntimeError(f"{mode} incomplete onion transitions {phases}\n{report}")
         expected = ["PASS AS3 showed adjacent vector and nested bitmap with transparent edges over an opaque backdrop",
                     "PASS AS3 hid only the adjacent artwork while playing",
                     "PASS AS3 restored onion skin when playback reached the last frame", expected[-1]]
