@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-# EN: Own visibility edits and history of the flat SVG scene displayed by a vector pane.
-# RU: Владеть правками видимости и историей плоской сцены SVG в векторном окне.
+# EN: Own layer selection and structural editing for the displayed SVG scene.
+# RU: Хранить выбор слоя и применять структурные правки отображаемой SVG-сцены.
 
 
 RootSceneLayers: con 8; # Checked layer limit / предел числа слоёв.
@@ -13,7 +13,7 @@ SceneLayerState: adt {
     selected: int;          # Zero-based selected layer / индекс выделенного слоя.
     mask: int;              # Visible layer bits / биты видимости слоёв.
     offset: int;             # Start of local layer rows / начало строк локальных слоёв.
-    original: string;       # Scene rows at open time / строки сцены при открытии.
+    original: string;       # Complete scene at open time / полная сцена при открытии.
     source: string;         # Original bytes used when the first scene is restored / исходные байты.
     undo: array of string;  # Prior scene rows / предыдущие строки сцены.
     redo: array of string;  # Redo scene rows / строки сцены для повтора.
@@ -22,23 +22,23 @@ SceneLayerState: adt {
 };
 
 
-# EN: Read names and flags from the verified flat scene. No source bytes change.
-# RU: Прочитать имена и флаги из проверенной плоской сцены без изменения байтов.
-scenelayers(doc: ref Idevector->Document, vector: Idevector, bound: int): ref SceneLayerState
+# EN: Keep the verified definitions and frame metadata before editable projected layers.
+# RU: Сохранить проверенные определения и метаданные кадров перед редактируемыми слоями.
+scenelayers(doc: ref Idevector->Document, vector: Idevector, projected: int): ref SceneLayerState
 {
     offset := 0;
-    if (bound) {
+    if (projected) {
         offset = vector->rootlayerstart(doc.scene);
     }
     if (offset < 0) {
         return nil;
     }
     rows := doc.scene[offset:];
-    (names, mask) := layerinfo(rows, bound);
+    (names, mask) := layerinfo(rows, projected);
     if (len names == 0) {
         return nil;
     }
-    return ref SceneLayerState(names, 0, mask, offset, rows, doc.project, array[16] of string, array[16] of string, 0, 0);
+    return ref SceneLayerState(names, 0, mask, offset, doc.scene, doc.project, array[16] of string, array[16] of string, 0, 0);
 }
 
 
@@ -131,7 +131,7 @@ applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         return 0;
     }
     result := layers.source;
-    if (rows != layers.original) {
+    if (candidate.scene != layers.original) {
         candidate.project = "";
         candidate.shapes = paths;
         result = vector->scenewithcover(candidate.scene, vector->svg(ref candidate));
@@ -140,11 +140,14 @@ applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         }
     }
     stopscene(cursor);
+    if (cursor.mixed && cursor.mode == 0) {
+        recordobject(cursor, doc);
+    }
     doc.project = result;
     doc.scene = candidate.scene;
     doc.revision++;
     active := layers.names[layers.selected];
-    (layers.names, layers.mask) = layerinfo(rows, cursor.mode == 1);
+    (layers.names, layers.mask) = layerinfo(rows, cursor.mixed || cursor.mode == 1);
     if (layers.selected >= len layers.names) {
         layers.selected = len layers.names - 1;
     }
@@ -199,10 +202,17 @@ layercommand(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
 vectorhistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, redo: int)
 {
     layers := cursor.layers;
+    if (cursor.mixed && cursor.mode == 0) {
+        stopscene(cursor);
+        if (!objecthistory(cursor, vector, doc, redo)) {
+            vector->history(doc, redo);
+        }
+        return;
+    }
     if (layers == nil) {
         if (objecthistory(cursor, vector, doc, redo)) {
             if (doc.scene != "" && cursor.extent) {
-                cursor.layers = scenelayers(doc, vector, cursor.mode == 1);
+                cursor.layers = scenelayers(doc, vector, cursor.mixed || cursor.mode == 1);
             }
         } else {
             vector->history(doc, redo);
@@ -240,6 +250,9 @@ editscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Do
     }
     if (!applyscenerows(cursor, vector, doc, rows)) {
         return Idecore->Invalid;
+    }
+    if (cursor.mixed && cursor.mode == 0) {
+        return Idecore->Ok;
     }
     layers := cursor.layers;
     layers.nundo = pushscene(layers.undo, layers.nundo, prior);

@@ -280,7 +280,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             (valid, slot) := codec->parseword(array of byte event.text, 0);
             if (valid && slot == desktop.active && slot >= 1 && slot <= len windows &&
                 windows[slot - 1] != nil && desktop.shown[slot - 1].kind == panes->Vector) {
-                if (event.second == panes->DeleteVectorSelection) {
+                if (event.second == panes->DeleteVectorSelection ||
+                    (event.second >= panes->SceneKeyMotion && event.second <= panes->SceneKeyShape)) {
                     revision := desktop.shown[slot - 1].revision;
                     panecall(windows[slot - 1], panes->VectorControl, "",
                         ref Uibridge->Message(codec->Request, 0, event.second, revision, 0, 0, ""));

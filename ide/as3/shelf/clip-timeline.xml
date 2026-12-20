@@ -8,6 +8,11 @@
     <command label="Edit Key Artwork" label_ru="Править графику ключа" action="key-artwork" />
     <command label="Undo" label_ru="Отменить" action="undo" />
     <command label="Redo" label_ru="Повторить" action="redo" />
+    <menu label="Key options" label_ru="Свойства ключа">
+      <command label="Toggle motion tween" label_ru="Переключить интерполяцию движения" action="key-motion" />
+      <command label="Toggle stop" label_ru="Переключить остановку" action="key-stop" />
+      <command label="Toggle shape tween" label_ru="Переключить интерполяцию формы" action="key-shape" />
+    </menu>
   </menu>
   <menu label="View" label_ru="Вид">
     <command label="Maximize or restore" label_ru="Развернуть или восстановить" action="maximize" />

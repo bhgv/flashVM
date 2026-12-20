@@ -2,6 +2,15 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Editing keys in mixed scenes in v0.2434
+
+AS3 supports root layer and key authoring in scenes with a library,
+nested clips and bitmaps. Retiming carries paint, flags and resource
+references with the key. Frame labels and scripts stay at their frame
+numbers. The right shelf's **Edit → Key options** offers motion and
+shape tweening and stops. Root timeline, library and script edits share
+one undo history.
+
 ## Onion skin and timeline bitmaps in v0.2433
 
 Onion skin follows the AS2 behavior. FlashVM composites different paths

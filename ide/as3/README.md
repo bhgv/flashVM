@@ -393,6 +393,11 @@ be copied and must stay in place. Green marks a valid destination and red
 marks a refused one. Escape restores the original page. A successful drop
 selects the destination and adds one history edit.
 
+In **Edit → Key options** on the right shelf, toggle motion tweening,
+shape tweening or a stop for the selected key. Enabling a tween requires
+a following key on the same layer. Retiming carries these settings and
+the bitmap and clip references with the key.
+
 **Rename layer** accepts a unique name beginning with an ASCII letter
 or underscore. The remaining characters can also include digits, dots
 and hyphens, up to 64 characters total. **Delete layer** removes the
@@ -410,9 +415,9 @@ parent keeps its own clock. Motion tween sampling follows the shortest
 rotation of matching named instances. Shape tween sampling interpolates
 matching path commands directly. It resamples corresponding open or closed
 subpaths by distance when their command types or counts differ. The current
-shape holds until the next key if subpath counts or closure differ. Editing
-controls are available on flat root scenes. Scenes with unsupported content
-show their embedded SVG cover.
+shape holds until the next key if subpath counts or closure differ.
+For scenes with a library, edit contours through **Edit Key Artwork**.
+Scenes with unsupported content show their embedded SVG cover.
 
 **Test SWF** links the selected SVG scene and runs it in the existing isolated
 Test Movie window. The same linker handles registered groups with an embedded

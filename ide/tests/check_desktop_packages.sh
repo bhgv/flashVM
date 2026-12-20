@@ -75,3 +75,4 @@ if [[ "$arch" != riscv64 ]]; then
 fi
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario source-flow --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario onion --timeout "$timeout"
+python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario mixed-keys --timeout "$timeout"

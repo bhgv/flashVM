@@ -150,7 +150,8 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             !mode && request.event.code >= ReadObjectScript && request.event.code <= MakeObjectClip) {
             (status, transfer) = objectscriptcontrol(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil &&
-            (request.event.code == CreateTimeline || (request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
+            (request.event.code == CreateTimeline || (request.event.code >= SceneKeyMotion && request.event.code <= SceneKeyShape) ||
+             (request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
              (request.event.code >= SceneOnion && request.event.code <= ReadScenePlan))) {
             (status, transfer, rangefirst) = scenerequest(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil &&

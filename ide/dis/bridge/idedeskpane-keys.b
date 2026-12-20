@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-# EN: Edit held, blank and explicit keys in a checked flat root scene.
-# RU: Редактировать удерживаемые, пустые и явные ключи проверенной плоской сцены.
+# EN: Edit held, blank and explicit keys in the checked timeline.
+# RU: Редактировать удерживаемые, пустые и явные ключи проверенного таймлайна.
 
 
 # EN: Find the held key's row and body limits in one selected layer.
@@ -36,7 +36,7 @@ keyrange(rows: string, selected, frame: int): (int, int, int, int)
                 }
             }
         } else if (end > at && rows[at] == 'K' && layer == selected) {
-            number := int rows[at+2:end];
+            number := int rows[at+2:keynumberend(rows, at+2)];
             if (number > frame) {
                 return (first, body, at, exact);
             }
@@ -47,6 +47,47 @@ keyrange(rows: string, selected, frame: int): (int, int, int, int)
         at = next;
     }
     return (first, body, len rows, exact);
+}
+
+
+# EN: Find the end of the validated frame number, before optional flags or LF.
+# RU: Найти конец проверенного номера кадра перед флагами или LF.
+keynumberend(rows: string, start: int): int
+{
+    while (start < len rows && rows[start] >= '0' && rows[start] <= '9') {
+        start++;
+    }
+    return start;
+}
+
+
+# EN: Apply a flag as one scene edit. Enabling either tween requires another key.
+# RU: Сменить флаг одной правкой. Для включения интерполяции нужен следующий ключ.
+togglekeyflag(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, bit: int): int
+{
+    layers := cursor.layers;
+    if (layers == nil || cursor.mode > 1) {
+        return Idecore->Conflict;
+    }
+    rows := doc.scene[layers.offset:];
+    (first, body, tail, exact) := keyrange(rows, layers.selected, cursor.frame);
+    if (first < 0 || !exact) {
+        return Idecore->Conflict;
+    }
+    at := keynumberend(rows, first+2);
+    flags := 0;
+    if (at < len rows && rows[at] == '|') {
+        flags = rows[at+1] - '0';
+    }
+    if (bit != 2 && !(flags & bit) && (tail == len rows || rows[tail] != 'K')) {
+        return Idecore->Conflict;
+    }
+    flags ^= bit;
+    row := rows[:at];
+    if (flags != 0) {
+        row += "|" + string flags;
+    }
+    return editscenerows(cursor, vector, doc, row + "\n" + rows[body:]);
 }
 
 
@@ -116,7 +157,7 @@ keypage(cursor: ref SceneCursor): string
     for (; lines != nil; lines = tl lines) {
         row := hd lines;
         if (row[0] == 'K') {
-            cell := int row[2:] - 1;
+            cell := int row[2:keynumberend(row, 2)] - 1;
             if (cell >= 0 && cell < len page) {
                 page[cell] = 'k';
             }
@@ -153,10 +194,7 @@ movescenekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
     if (first < 0 || !exact || occupied) {
         return Idecore->Conflict;
     }
-    flag := first+2;
-    while (flag < body && rows[flag] >= '0' && rows[flag] <= '9') {
-        flag++;
-    }
+    flag := keynumberend(rows, first+2);
     created := "K|" + string target + rows[flag:body] + rows[body:tail];
     if (created[len created-1] != '\n') {
         created += "\n";

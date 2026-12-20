@@ -14,6 +14,11 @@
     <command label="Edit Key Artwork" label_ru="Править графику ключа" action="key-artwork" />
     <command label="Undo" label_ru="Отменить" action="undo" />
     <command label="Redo" label_ru="Повторить" action="redo" />
+    <menu label="Key options" label_ru="Свойства ключа">
+      <command label="Toggle motion tween" label_ru="Переключить интерполяцию движения" action="key-motion" />
+      <command label="Toggle stop" label_ru="Переключить остановку" action="key-stop" />
+      <command label="Toggle shape tween" label_ru="Переключить интерполяцию формы" action="key-shape" />
+    </menu>
     <menu label="Scripts" label_ru="Скрипты">
       <command label="Edit AS1" label_ru="Править AS1" action="object-1" />
       <command label="Edit AS2" label_ru="Править AS2" action="object-2" />

@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-# EN: Read and save an object script in its owning vector pane.
-# RU: Читать и сохранять скрипт объекта в окне-владельце рисунка.
+# EN: Read object scripts and keep complete scene edits in their pane's history.
+# RU: Читать скрипты объектов и хранить полные правки сцены в истории окна.
 
 ObjectHistory: adt {
     undo, redo: array of (string, string, array of ref Idevector->Shape); # Exact SVG and rows / точные SVG и строки.
@@ -64,6 +64,9 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         doc.project = project;
         doc.scene = rows;
         doc.revision++;
+        if (cursor.mixed) {
+            refreshobjectscene(cursor, vector, doc, doc.shapes);
+        }
     }
     return (Idecore->Ok, "");
 }
@@ -102,8 +105,32 @@ refreshobjectscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
 {
     projected: array of ref Idevector->Shape;
     (cursor.extent, cursor.label, projected) = paneexposure(cursor, vector, doc, cursor.frame);
+    if (cursor.extent == 0 && cursor.frame > 1 && doc.scene != "") {
+        (cursor.extent, cursor.label, projected) = paneexposure(cursor, vector, doc, 1);
+        if (cursor.extent > 0) {
+            cursor.frame = cursor.extent;
+            (cursor.extent, cursor.label, projected) = paneexposure(cursor, vector, doc, cursor.frame);
+        }
+    }
     if (cursor.extent > 0) {
         paths = projected;
+    }
+    if (cursor.mixed && cursor.mode == 0) {
+        name := "";
+        if (cursor.layers != nil) {
+            name = cursor.layers.names[cursor.layers.selected];
+        }
+        cursor.layers = nil;
+        if (cursor.extent > 0) {
+            cursor.layers = scenelayers(doc, vector, 1);
+            if (cursor.layers != nil) {
+                selectscenelayer(cursor.layers, name);
+            }
+        } else {
+            cursor.frame = 1;
+            cursor.onion = 0;
+            cursor.adjacent = nil;
+        }
     }
     doc.shapes = paths;
     doc.presentation = nil;

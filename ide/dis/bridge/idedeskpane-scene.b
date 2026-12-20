@@ -38,7 +38,9 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
         (cursor.extent, cursor.label, paths) = paneexposure(cursor, vector, doc, 1);
         cursor.layers = nil;
         if (cursor.extent != 0) {
-            cursor.layers = scenelayers(doc, vector, cursor.mode == 1);
+            if (cursor.mode <= 1) {
+                cursor.layers = scenelayers(doc, vector, cursor.mixed || cursor.mode == 1);
+            }
             doc.shapes = paths;
             doc.presentation = nil;
         }
@@ -120,6 +122,9 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
     }
     if (event.code >= SceneKeyHold && event.code <= SceneKeyRemove) {
         return editkey(cursor, vector, doc, event.code);
+    }
+    if (event.code >= SceneKeyMotion && event.code <= SceneKeyShape) {
+        return togglekeyflag(cursor, vector, doc, 1 << (event.code - SceneKeyMotion));
     }
     if (event.code == SceneLayerNext || event.code == SceneLayerVisibility || event.code == SceneLayerDelete ||
         (event.code >= SceneLayerLock && event.code <= SceneLayerDown)) {
@@ -329,7 +334,7 @@ flatcommand(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
     page := *doc;
     page.scene = rows;
     (extent, label, art) := vector->sceneexposure(ref page, 1);
-    layers := scenelayers(ref page, vector, 0);
+    layers := scenelayers(ref page, vector, cursor.mixed);
     if (!extent || layers == nil) {
         return (Idecore->Invalid, "", 0);
     }

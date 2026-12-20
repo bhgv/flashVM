@@ -90,13 +90,16 @@ vectorpresentation(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
         paint = selectedopacity(codec, selected) + paint;
     }
     prefix := "";
-    if (!cursor.mode && doc.scene != "") {
-        catalog := vector->scenelibrary(doc);
+    if ((!cursor.mode || (cursor.mixed && cursor.mode == 1)) && doc.scene != "") {
+        catalog := "";
+        if (!cursor.mode) {
+            catalog = vector->scenelibrary(doc);
+        }
         layers := cursor.layers;
         if (layers != nil && len layers.names > 1) {
-            starts := layerstarts(doc.scene, len layers.names);
+            starts := layerstarts(doc.scene[layers.offset:], len layers.names);
             for (i := 0; i < len layers.names; i++) {
-                at := starts[i];
+                at := layers.offset + starts[i];
                 end := at + 4 + len layers.names[i];
                 if (doc.scene[end] == '|') {
                     end += 2;

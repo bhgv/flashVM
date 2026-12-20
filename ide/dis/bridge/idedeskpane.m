@@ -47,6 +47,7 @@ Idedeskpane: module
     ReadBounds, ReadUnion, ReadDifference, ReadIntersection: con iota + 97; # Selected path / выделенный контур.
     ApplyBounds, ApplyUnion, ApplyDifference, ApplyIntersection: con iota + 101; # One edit / одна правка.
     DeleteVectorSelection: con 106; # Remove selected vector parts / удалить выделенные части.
+    SceneKeyMotion, SceneKeyStop, SceneKeyShape: con iota + 107; # Toggle flags on the selected key / переключить флаг выбранного ключа.
     DrawFillColor, DrawStrokeColor, DrawBrushMode, DrawSwapColors, DrawDefaultColors, DrawBrushTip: con iota + 220; # RGB or brush setting in event.first.
     TransformSelection, TransformDuplicate: con iota + 226; # Mode in id, two biased hundredth values in first/second.
     CreateTimeline: con 105; # Promote editable SVG / создать сцену из рисунка.

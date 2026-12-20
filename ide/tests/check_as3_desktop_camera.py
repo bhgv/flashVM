@@ -19,6 +19,9 @@ from check_scene_onion import stage as onion_stage
 ONION_SCENE = onion_stage().replace("<metadata id=\"flashvm-scene-v1\">\n",
                                     '<metadata id="flashvm-scene-v1">\nM|1|4\n')
 
+# EN/RU: A child track precedes the root tracks / дочерняя дорожка перед корневыми.
+MIXED_KEYS = ONION_SCENE.replace("M|1|4\n", "M|4|8\nS|3|73746f7028293b\nN|3|Arrival\n").replace(
+    "L|Backdrop|1", "T|3|Unused|1|unused_link|64|64\nL|Child|1\nK|1\nE|3\nL|Backdrop|1")
 # EN/RU: Second selectable fill for alignment / вторая заливка для выравнивания.
 OBJECTS = SCENE.replace("</svg>", '<rect x="700" y="445" width="100" height="120" fill="#229955"/></svg>')
 
@@ -121,7 +124,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("selection", "drawing", "terminal-scroll", "source-flow", "onion") or paused_input(
+        shifted = scenario in ("selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
@@ -140,6 +143,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
         expected = ["PASS AS3 showed adjacent vector and nested bitmap with transparent edges over an opaque backdrop",
                     "PASS AS3 hid only the adjacent artwork while playing",
                     "PASS AS3 restored onion skin when playback reached the last frame", expected[-1]]
+    if scenario == "mixed-keys":
+        expected = ["PASS AS3 selected and toggled the root Actor layer",
+                    "PASS AS3 retimed the Actor key with raster artwork and its Stop flag",
+                    "PASS AS3 undid and redid the mixed key move", expected[-1]]
     if scenario == "selection":
         expected = [f"AS3 selection phase {index}" for index in range(10)] + [expected[-1]]
     if scenario == "drawing":
@@ -217,6 +224,13 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35):
             raise RuntimeError(f"{mode} onion replay changed the source file")
         print(f"PASS {mode} AS3 onion skin with adjacent vector, nested bitmap and playback", flush=True)
         return
+    if scenario == "mixed-keys":
+        actual = ElementTree.parse(work / "Edited.svg").getroot().find("{*}metadata")
+        wanted = ElementTree.fromstring(MIXED_KEYS.replace("K|2|1", "K|3|3")).find("{*}metadata")
+        if actual is None or actual.text != wanted.text or (work / filename).read_bytes() != MIXED_KEYS.encode():
+            raise RuntimeError(f"{mode} mixed timeline edit changed other scene rows or lost the moved flags")
+        print(f"PASS {mode} AS3 edited root layers and retained the library, bitmap, frame script and label", flush=True)
+        return
     if scenario == "selection":
         paths = ElementTree.parse(work / "Scene.svg").getroot().findall("{http://www.w3.org/2000/svg}path")
         fills = sum(path.get("fill") == "#e18437" and path.get("stroke") == "none" for path in paths)
@@ -238,7 +252,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "scene", "ink", "pen", "selection", "drawing", "outline",
-                                              "text-scroll", "terminal-scroll", "source-flow", "onion"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys"),
                         default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
@@ -262,6 +276,10 @@ def main():
             elif args.scenario == "source-flow":
                 (work / "Draft.as3").write_text(LONG_DRAFT, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
+            elif args.scenario == "mixed-keys":
+                (work / "Scene.svg").write_bytes(MIXED_KEYS.encode())
+                (work / "Edited.svg").unlink(missing_ok=True)
+                replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
             else:
                 fixture = {"scene": OBJECTS, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
