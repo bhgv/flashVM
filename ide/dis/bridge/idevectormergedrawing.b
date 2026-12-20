@@ -279,31 +279,19 @@ mergebrush(doc: ref Document, raw: ref Shape): int
             exact = brushsweep(raw, doc.work);
         }
     }
+    if (raw.author == BrushCurves) {
+        return brushvectorfill(doc, raw, exact);
+    }
     footprint: array of byte;
     count := len doc.shapes - 1;
     if (exact != nil) {
         outlined := ref Shape(raw.color, 0, 1, exact, nil, 0, nil, "", nil, nil);
-        if (raw.author == BrushCurves) {
-            status := brushjoincurves(doc, outlined);
-            if (status != Conflict) {
-                return status;
-            }
-            status = brushcarve(doc, outlined);
-            if (status != Conflict) {
-                return status;
-            }
-            return brushseparate(doc, outlined);
-        }
         footprint = shapearea(outlined, doc.work);
         if (!brushoverlaps(outlined, doc.shapes[:count])) {
             outlined.area = footprint;
             return brushseparate(doc, outlined);
         }
     } else {
-        if (raw.author == BrushCurves) {
-            return brushseparate(doc, ref Shape(raw.color, raw.width, raw.fill, raw.nodes,
-                nil, 0, raw.joins, "", nil, nil));
-        }
         footprint = shapearea(raw, doc.work);
     }
     (areas, visible) := paintlayers(doc, raw.color, count);

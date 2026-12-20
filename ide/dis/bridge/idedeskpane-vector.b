@@ -56,7 +56,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                 }
                 diagnostic = "Vector approximation complete";
                 if (done.status != Idevector->Ok) {
-                    diagnostic = "Refinement refused; raw ink retained";
+                    diagnostic = "Ink refinement reached its geometry limit";
                 }
                 notifications <-= 1;
             }
@@ -108,7 +108,11 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             stop = 1;
         } else if (request.operation == FetchSource) {
             # EN/RU: Canonical file snapshot / Канонический снимок файла.
-            transfer = vector->svg(doc);
+            if (pendingbrush(doc)) {
+                status = Idecore->TooLarge;
+            } else {
+                transfer = vector->svg(doc);
+            }
         } else if (request.operation == AcceptBoundSource && (mode == 1 || mode == 2 || mode == 4)) {
             status = Idecore->Conflict;
             if (request.event != nil && request.event.flags == doc.revision && !len doc.points) {
@@ -330,6 +334,9 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         } else if (request.operation == Save && inkfailure) {
             status = Idecore->Conflict;
             diagnostic = "Native ink handoff failed; retained preview is not a saved document";
+        } else if (request.operation == Save && pendingbrush(doc)) {
+            status = Idecore->TooLarge;
+            diagnostic = "Brush contour exceeds the geometry limit. Undo the preview before saving.";
         } else if (request.operation == Save) {
             destination := request.text;
             if (destination == "") {

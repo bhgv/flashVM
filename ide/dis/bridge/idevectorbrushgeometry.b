@@ -69,10 +69,21 @@ brushcapsule(stroke: ref Shape, work: ref Work): array of Node
 # Все управляющие точки лежат в пределах листа. Nil требует обрезки.
 brushround(left, right: Point, diameter: int): array of Node
 {
+    return brushroundclip(left, right, diameter, 0);
+}
+
+
+# EN: Build a capsule and constrain its control polygon to the page if clip
+# is set. Exact clipping is attempted by brushunion before this fallback.
+# RU: Построить капсулу и при clip ограничить её управляющие точки листом.
+# Перед этим запасным способом brushunion пробует точное отсечение.
+brushroundclip(left, right: Point, diameter, clip: int): array of Node
+{
     radius := real diameter / 2.0;
     bound := (diameter + 1) / 2;
-    if (!pointok(left.x-bound, left.y-bound) || !pointok(right.x-bound, right.y-bound) ||
-        !pointok(left.x+bound, left.y+bound) || !pointok(right.x+bound, right.y+bound)) {
+    outside := !pointok(left.x-bound, left.y-bound) || !pointok(right.x-bound, right.y-bound) ||
+        !pointok(left.x+bound, left.y+bound) || !pointok(right.x+bound, right.y+bound);
+    if (outside && !clip) {
         return nil;
     }
     dx := right.x-left.x;
@@ -107,5 +118,54 @@ brushround(left, right: Point, diameter: int): array of Node
     nodes[at++] = brusharc(left, -nx, -ny, -tx, -ty);
     nodes[at++] = brusharc(left, -tx, -ty, nx, ny);
     nodes[at] = Node(Close, 0, 0, 0, 0, 0, 0);
+    if (outside) {
+        for (i := 0; i < at; i++) {
+            n := nodes[i];
+            nodes[i] = Node(n.verb, brushclamp(n.x, 1000), brushclamp(n.y, 600),
+                brushclamp(n.cx, 1000), brushclamp(n.cy, 600),
+                brushclamp(n.c2x, 1000), brushclamp(n.c2y, 600));
+        }
+    }
     return nodes;
+}
+
+
+# EN: Use a one-unit band where integer SVG coordinates cannot represent a
+# diagonal half-unit radius. Keep the same winding as ordinary capsules.
+# RU: Провести полосу в одну единицу, когда целые координаты SVG не могут
+# передать диагональный радиус в пол-единицы. Сохранить направление обхода.
+brushthin(a, b: Point): array of Node
+{
+    if (brushequal(a, b)) {
+        x := brushclamp(a.x, 999);
+        y := brushclamp(a.y, 599);
+        return figure(Rectangle, Point(x, y), Point(x+1, y+1));
+    }
+    dx := b.x-a.x;
+    dy := b.y-a.y;
+    shift := Point(0, 1);
+    if (dx*dx >= dy*dy) {
+        if (a.y == 600 || b.y == 600) {
+            shift.y = -1;
+        }
+        # A diagonal can join opposite boundaries. Offset along its longer
+        # axis in that case, preserving a nonzero interior along the page.
+        if (a.y+shift.y < 0 || b.y+shift.y < 0) {
+            shift = Point(1, 0);
+        }
+    } else {
+        shift = Point(1, 0);
+    }
+    if (shift.x && (a.x == 1000 || b.x == 1000)) {
+        shift.x = -1;
+    }
+    c := Point(brushclamp(b.x+shift.x, 1000), brushclamp(b.y+shift.y, 600));
+    d := Point(brushclamp(a.x+shift.x, 1000), brushclamp(a.y+shift.y, 600));
+    if (dx*shift.y-dy*shift.x < 0) {
+        (a, b) = (b, a);
+        (c, d) = (d, c);
+    }
+    return array[] of {Node(Move, a.x, a.y, 0, 0, 0, 0), Node(Segment, b.x, b.y, 0, 0, 0, 0),
+        Node(Segment, c.x, c.y, 0, 0, 0, 0), Node(Segment, d.x, d.y, 0, 0, 0, 0),
+        Node(Close, 0, 0, 0, 0, 0, 0)};
 }

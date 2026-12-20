@@ -1,4 +1,6 @@
-# Immutable contour queries and object/contour selection policy.
+# Copyright (c) 2026 bhgv
+# EN: Query immutable contours for object and contour selection.
+# RU: Проверять неизменяемые контуры для выделения объектов и границ.
 
 
 # EN: Query an immutable path for contour distance, containment and the
@@ -8,6 +10,9 @@
 editprobe(e: ref Edit, shape: ref Shape, x, y: int, radius: real): (real,int,int,int)
 {
     best := radius*radius+1.0;
+    if (shape.author == BrushCurves) {
+        return (best, 0, -1, 0);
+    }
     edge := -1;
     t := 0;
     (left,top,right,bottom) := pickbounds(e,shape);
@@ -16,7 +21,7 @@ editprobe(e: ref Edit, shape: ref Shape, x, y: int, radius: real): (real,int,int
     }
     previous := Point(0,0);
     start := previous;
-    crossings := 0;
+    winding := 0;
     for (i := 0; i < len shape.nodes; i++) {
         n := shape.nodes[i];
         if (n.verb == Move) {
@@ -101,13 +106,17 @@ editprobe(e: ref Edit, shape: ref Shape, x, y: int, radius: real): (real,int,int
             }
             if ((previous.y > y) != (next.y > y)) {
                 if (x < previous.x+(y-previous.y)*(next.x-previous.x)/(next.y-previous.y)) {
-                    crossings++;
+                    if (next.y > previous.y) {
+                        winding++;
+                    } else {
+                        winding--;
+                    }
                 }
             }
             previous = next;
         }
     }
-    return (best,shape.fill && (crossings & 1),edge,t);
+    return (best,shape.fill && winding != 0,edge,t);
 }
 
 

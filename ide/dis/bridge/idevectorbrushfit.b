@@ -1,5 +1,6 @@
-# Post-release cubic fitting on the private Limbo worker. Source samples remain
-# immutable; failed fits subdivide rather than discarding corners or small loops.
+# Copyright (c) 2026 bhgv
+# EN: Fit immutable brush contours with cubic curves on a private worker.
+# RU: Подгонять неизменяемые контуры кисти кубиками в отдельном воркере.
 
 
 # Evaluate a borrowed Q/C command from start at fraction part/steps. Integer
@@ -91,6 +92,16 @@ brushcandidate(points: array of Point, parameters: array of real, first, last: i
 # Return private M/C/L/Z commands, or nil for invalid input/capacity/load failure.
 brushfitwork(points: array of Point, width, height: int, work: ref Work): array of Node
 {
+    return brushfitcontour(points, width, height, 64, work);
+}
+
+
+# EN: Fit a borrowed closed contour with the requested reverse sample count.
+# Every source knot is still checked against each accepted rounded cubic.
+# RU: Подогнать замкнутый контур с заданной частотой обратной проверки.
+# Каждая принятая кубика проверяется по всем исходным узлам.
+brushfitcontour(points: array of Point, width, height, checks: int, work: ref Work): array of Node
+{
     count := len points;
     if (count < 4 || count > RawContour || width < 1 || width > 1000 || height < 1 || height > 600 ||
         points[0].x != points[count-1].x || points[0].y != points[count-1].y) {
@@ -174,8 +185,8 @@ brushfitwork(points: array of Point, width, height: int, work: ref Work): array 
         # away between source knots. Distances are normalized by each axis budget.
         # Sampling is bounded; this is a discrete fit check, not a continuous proof.
         cursor := first;
-        for (sample := 1; sample < 64 && worst <= 1.0; sample++) {
-            t := real sample/64.0;
+        for (sample := 1; sample < checks && worst <= 1.0; sample++) {
+            t := real sample/real checks;
             u := 1.0-t;
             px := (u*u*u*real points[first].x+3.0*u*u*t*real candidate.cx+
                 3.0*u*t*t*real candidate.c2x+t*t*t*real candidate.x)*100.0/real width;
@@ -248,9 +259,91 @@ brushfitwork(points: array of Point, width, height: int, work: ref Work): array 
 }
 
 
+# EN: Compute the signed area of a closed Bézier boundary from its controls.
+# Coordinates in CutCurve are cubic, including elevated lines and quadratics.
+# RU: Вычислить знаковую площадь замкнутой границы по управляющим точкам.
+# В CutCurve отрезки и квадратичные кривые уже приведены к кубикам.
+brushcurvearea(edges: array of CutCurve): real
+{
+    area := 0.0;
+    for (i := 0; i < len edges; i++) {
+        edge := edges[i];
+        area += 6.0*(cutcross(edge.a, edge.b)+cutcross(edge.c, edge.d)) +
+            3.0*(cutcross(edge.a, edge.c)+cutcross(edge.b, edge.c)+cutcross(edge.b, edge.d)) +
+            cutcross(edge.a, edge.d);
+    }
+    return area/20.0;
+}
+
+
 # Pure public fitting helper; caller borrows points and owns returned nodes.
 # Background refinement uses brushfitwork with a private cancellation capsule.
 brushfit(points: array of Point, width, height: int): array of Node
 {
     return brushfitwork(points,width,height,nil);
+}
+
+
+# EN: Refit the simple vector boundary with the existing Bézier fitter.
+# Borrow closed nodes and keep them if the fit fails to reduce anchors,
+# creates intersections, or changes the oriented area materially.
+# RU: Упростить простой векторный контур штатной подгонкой Безье.
+# Сохранить исходный контур при росте числа узлов, пересечении или
+# заметном изменении ориентированной площади.
+brushcompact(nodes: array of Node, source: array of CutCurve, tolerance: real, work: ref Work): array of Node
+{
+    if (len nodes <= 12) {
+        return nodes;
+    }
+    points := array[8*len nodes] of Point;
+    start := Point(nodes[0].x, nodes[0].y);
+    previous := start;
+    points[0] = start;
+    used := 1;
+    for (i := 1; i < len nodes-1; i++) {
+        n := nodes[i];
+        steps := 1;
+        if (n.verb == Cubic || n.verb == Quadratic) {
+            steps = 8;
+        }
+        for (step := 1; step <= steps; step++) {
+            p := Point(n.x, n.y);
+            if (step < steps) {
+                p = curvepoint(previous, n, step, steps);
+            }
+            if (!brushequal(p, points[used-1])) {
+                points[used++] = p;
+            }
+        }
+        previous = Point(n.x, n.y);
+    }
+    if (!brushequal(points[used-1], start)) {
+        points[used++] = start;
+    }
+    error := int (tolerance*100.0);
+    fitted := brushfitcontour(points[:used], error, error, 16, work);
+    if (fitted == nil || len fitted >= len nodes) {
+        return nodes;
+    }
+    edges := cutcurves(fitted);
+    search := ref CutSearch(array[1] of CutHit, 0, 5000, work);
+    if (edges == nil || !cutsimple(edges, search)) {
+        return nodes;
+    }
+    before := brushcurvearea(source);
+    after := brushcurvearea(edges);
+    if (before*after <= 0.0) {
+        return nodes;
+    }
+    difference := after-before;
+    if (difference < 0.0) {
+        difference = -difference;
+    }
+    if (before < 0.0) {
+        before = -before;
+    }
+    if (difference*10.0 > before) {
+        return nodes;
+    }
+    return fitted;
 }

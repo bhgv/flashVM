@@ -33,17 +33,17 @@ BrushOutline: adt
 };
 
 
-# EN: Find the sample that most exceeds the one-unit chord tolerance. Use
+# EN: Find the sample that most exceeds the squared chord tolerance. Use
 # the closest point on the finite chord, even when the input backtracks.
-# RU: Найти отсчёт с наибольшим выходом за допуск одной единицы. При обратном
+# RU: Найти отсчёт с наибольшим выходом за квадрат допуска. При обратном
 # ходе расстояние считается до конечной хорды.
-brushsplit(samples: array of Node, first, last: int, work: ref Work): int
+brushsplit(samples: array of Node, first, last: int, tolerance2: real, work: ref Work): int
 {
     a := cutpoint(samples[first].x, samples[first].y);
     b := cutpoint(samples[last].x, samples[last].y);
     direction := cutsub(b, a);
     length2 := cutdot(direction, direction);
-    maxdist := 1.0;
+    maxdist := tolerance2;
     split := -1;
     middle := (first+last)/2;
     balance := 0;
@@ -79,7 +79,7 @@ brushsplit(samples: array of Node, first, last: int, work: ref Work): int
 # Repeated sharp turns can make the partition uneven without using the call stack.
 # RU: Сохранить точки по порядку в ограниченном частном стеке. Неравномерное
 # деление на повторяющихся поворотах не расходует стек вызовов.
-brushsimplify(samples: array of Node, spine: ref BrushSpine, work: ref Work)
+brushsimplify(samples: array of Node, spine: ref BrushSpine, tolerance: real, work: ref Work)
 {
     pending := array[len spine.points] of (int, int);
     pending[0] = (0, len samples-1);
@@ -88,7 +88,7 @@ brushsimplify(samples: array of Node, spine: ref BrushSpine, work: ref Work)
     while (count > 0) {
         checkwork(work);
         (first, last) := pending[--count];
-        pivot := brushsplit(samples, first, last, work);
+        pivot := brushsplit(samples, first, last, tolerance*tolerance, work);
         if (pivot >= 0) {
             splits++;
             if (count+2 > len pending || splits >= 2*len spine.points) {
@@ -235,10 +235,10 @@ brushside(out: ref BrushOutline, path: array of Point, legs: array of BrushLeg,
 
 
 # EN: Prepare the short boundary of a forward sweep with ample space for
-# its corner offsets. This retains the established gentle-turn anchors.
+# its corner offsets. A positive fit budget also compacts its boundary.
 # RU: Построить короткую границу прямого по ходу мазка с местом для смещений.
-# Сохраняются привычные узлы плавных поворотов.
-brushforward(path: array of Point, width: int, math: Math, work: ref Work): array of Node
+# Положительный допуск дополнительно упрощает границу.
+brushforward(path: array of Point, width: int, fit: real, math: Math, work: ref Work): array of Node
 {
     if (len path == 2) {
         return brushround(path[0], path[1], width);
@@ -265,6 +265,9 @@ brushforward(path: array of Point, width: int, math: Math, work: ref Work): arra
     if (edges == nil || !cutsimple(edges, search)) {
         return nil;
     }
+    if (fit > 0.0) {
+        return brushcompact(nodes, edges, fit, work);
+    }
     return nodes;
 }
 
@@ -279,9 +282,13 @@ brushsweep(raw: ref Shape, work: ref Work): array of Node
     if (raw.width < 2 || len samples < 2 || samples[len samples-1].verb != Segment) {
         return nil;
     }
+    tolerance := 1.0;
+    if (raw.author == BrushCurves) {
+        tolerance = brushtolerance(raw.width);
+    }
     spine := ref BrushSpine(array[BrushKnotLimit] of Point, 1);
     spine.points[0] = Point(samples[0].x, samples[0].y);
-    brushsimplify(samples, spine, work);
+    brushsimplify(samples, spine, tolerance, work);
     if (spine.count < 2) {
         return nil;
     }
@@ -300,10 +307,79 @@ brushsweep(raw: ref Shape, work: ref Work): array of Node
         return nil;
     }
     if (!clipped && raw.width >= 4) {
-        nodes := brushforward(path, raw.width, math, work);
+        fit := 0.0;
+        if (raw.author == BrushCurves) {
+            fit = tolerance;
+        }
+        nodes := brushforward(path, raw.width, fit, math, work);
         if (nodes != nil) {
             return nodes;
         }
     }
     return brushunion(path, raw.width, clipped, math, work);
+}
+
+
+# EN: Bound centreline deviation in page units based on the nib diameter.
+# Smaller brushes keep fine changes, broad brushes discard pointer jitter.
+# RU: Ограничить отклонение осевой линии в единицах листа по диаметру кисти.
+# Узкая кисть сохраняет мелкие детали, широкая сглаживает дрожание указателя.
+brushtolerance(width: int): real
+{
+    tolerance := real width/3.0;
+    if (tolerance < 1.0) {
+        return 1.0;
+    }
+    if (tolerance > 3.0) {
+        return 3.0;
+    }
+    return tolerance;
+}
+
+
+# EN: Keep an overlapping round vector footprint when the intersection graph
+# refuses a sweep. Every capsule has the same winding and contributes fill.
+# Budget the result against the complete document, with a second simplification
+# only if necessary. Return nil when faithful geometry exceeds the budget.
+# RU: Сохранить составную векторную заливку при отказе графа пересечений.
+# Капсулы обходятся в одном направлении, их перекрытие остаётся залитым.
+# Учитывать лимит всего документа. При необходимости повторить упрощение.
+brushpieces(raw: ref Shape, budget: int, work: ref Work): array of Node
+{
+    if (budget < 8) {
+        return nil;
+    }
+    spine := ref BrushSpine(array[budget/8+1] of Point, 1);
+    spine.points[0] = Point(raw.nodes[0].x, raw.nodes[0].y);
+    tolerance := brushtolerance(raw.width);
+    brushsimplify(raw.nodes, spine, tolerance, work);
+    if (spine.count < 0) {
+        spine.count = 1;
+        brushsimplify(raw.nodes, spine, 2.0*tolerance, work);
+    }
+    if (spine.count < 0) {
+        return nil;
+    }
+    nodes := array[budget] of Node;
+    count := 0;
+    last := spine.count-1;
+    if (last == 0) {
+        last = 1;
+        spine.points[1] = spine.points[0];
+    }
+    for (i := 0; i < last; i++) {
+        checkwork(work);
+        a := spine.points[i];
+        b := spine.points[i+1];
+        piece := brushroundclip(a, b, raw.width, 1);
+        if (raw.width == 1) {
+            piece = brushthin(a, b);
+        }
+        if (piece == nil || count+len piece > budget) {
+            return nil;
+        }
+        nodes[count:] = piece;
+        count += len piece;
+    }
+    return nodes[:count];
 }

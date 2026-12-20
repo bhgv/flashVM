@@ -5,6 +5,19 @@
 InkMotionWindowMs: con 40; # Minimum elapsed time for an interior brush anchor.
 
 
+# EN: Check whether this owner's brush preview still awaits a valid fill.
+# RU: Проверить, остался ли у владельца мазок без готовой заливки.
+pendingbrush(doc: ref Idevector->Document): int
+{
+    for (i := 0; i < len doc.shapes; i++) {
+        if (doc.shapes[i].author == Idevector->BrushCurves) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 # EN: Decode a fixed field of lowercase ASCII hex; -1 means malformed data.
 # RU: Прочитать поле строчных шестнадцатеричных цифр ASCII. Ошибка даёт -1.
 inkhex(bytes: array of byte, start, width: int): int

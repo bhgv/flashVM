@@ -233,11 +233,12 @@ of the same stopped object. Ctrl+C copies the displayed Watch.
 
 Brush previews reuse the paired desktop's pane damage and round stamp.
 The visible trace survives release while the document owner accepts the
-stroke. The final path is built from sampled coordinates. The vector
-worker adds a knot where the stroke leaves the chord tolerance, then
-combines compatible fills on the current drawing layer. Separate colors
-can cut each other into selectable regions. With unsupported paint or an
-ambiguous intersection, the new stroke remains a separate vector path.
+stroke. Brush saves a closed fill and Pen saves an open stroke. The brush
+worker reduces sampled positions within a diameter-dependent tolerance
+and fits Bézier curves to smooth boundaries. It combines compatible fills
+on the current drawing layer. Separate colors can cut each other into
+selectable regions. A difficult intersection may leave a compound fill
+of overlapping rounded contours.
 Dragging the middle of a segment with the Selection arrow bends it with
 both endpoints fixed. Use Nodes to move anchors or individual handles.
 

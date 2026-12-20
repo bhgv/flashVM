@@ -50,6 +50,39 @@ brushpoints(doc: ref Document, packed: array of int, deferred: int): int
 }
 
 
+# EN: Commit the new brush shape as fill-only. If the Boolean operation
+# refuses a merge, keep the same opaque vector footprint on this exposure.
+# If an exact sweep exceeds its budget, use bounded round vector pieces.
+# RU: Записать мазок как заливку без обводки. При отказе объединения
+# сохранить тот же векторный отпечаток в текущем кадре. При отказе
+# точного построения использовать ограниченные круглые части мазка.
+brushvectorfill(doc: ref Document, raw: ref Shape, exact: array of Node): int
+{
+    budget := MaxTotal;
+    for (i := 0; i < len doc.shapes-1; i++) {
+        budget -= len doc.shapes[i].nodes;
+    }
+    if (budget > MaxNodes) {
+        budget = MaxNodes;
+    }
+    if (exact == nil || len exact > budget) {
+        exact = brushpieces(raw, budget, doc.work);
+    }
+    if (exact == nil) {
+        return Limit;
+    }
+    outlined := ref Shape(raw.color, 0, 1, exact, nil, 0, nil, "", nil, nil);
+    status := brushjoincurves(doc, outlined);
+    if (status != Ok) {
+        status = brushcarve(doc, outlined);
+    }
+    if (status != Ok) {
+        status = brushseparate(doc, outlined);
+    }
+    return status;
+}
+
+
 # EN: Cut the fresh outline out of neighboring opaque fills of another color.
 # Preserve their order and original curves outside the intersections. If a
 # candidate needs a combined color merge or another paint model, keep the old

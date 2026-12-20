@@ -174,6 +174,26 @@ cutpair(a, b: CutCurve, i, j: int, search: ref CutSearch)
 }
 
 
+# EN: Prove that adjacent segments can only meet at their shared endpoint.
+# A line through the join separates their control polygons.
+# RU: Доказать, что соседние сегменты встречаются лишь в общем узле.
+# Прямая через узел разделяет управляющие многоугольники.
+cutseparatejoin(before, after: CutCurve): int
+{
+    pivot := before.d;
+    if (pivot.x != after.a.x || pivot.y != after.a.y) {
+        return 0;
+    }
+    axis := cutsub(after.d, before.a);
+    return cutdot(cutsub(before.a, pivot), axis) < 0.0 &&
+        cutdot(cutsub(before.b, pivot), axis) <= 0.0 &&
+        cutdot(cutsub(before.c, pivot), axis) <= 0.0 &&
+        cutdot(cutsub(after.b, pivot), axis) >= 0.0 &&
+        cutdot(cutsub(after.c, pivot), axis) >= 0.0 &&
+        cutdot(cutsub(after.d, pivot), axis) > 0.0;
+}
+
+
 # EN: Check whether a contour is eligible for the simple-path boolean.
 # Projection monotonicity excludes a loop within one cubic. Trim the shared
 # endpoints of adjacent edges before testing for a crossing elsewhere.
@@ -181,20 +201,34 @@ cutpair(a, b: CutCurve, i, j: int, search: ref CutSearch)
 # кривой. Общие концы соседей отрезаются перед поиском других пересечений.
 cutsimple(edges: array of CutCurve, search: ref CutSearch): int
 {
+    bounds := array[len edges] of CutBox;
     for (i := 0; i < len edges; i++) {
+        bounds[i] = cutbounds(edges[i]);
+    }
+    for (i = 0; i < len edges; i++) {
+        checkwork(search.work);
         a := edges[i];
         direction := cutsub(a.d, a.a);
         if (!cutprojection(a, direction)) {
             return 0;
         }
         for (j := i+1; j < len edges; j++) {
+            if (cutapart(bounds[i], bounds[j])) {
+                continue;
+            }
             first := a;
             second := edges[j];
             if (j == i+1) {
+                if (cutseparatejoin(first, second)) {
+                    continue;
+                }
                 first = cutslice(first, 0.0, 0.9999);
                 second = cutslice(second, 0.0001, 1.0);
             }
             if (i == 0 && j == len edges-1) {
+                if (cutseparatejoin(second, first)) {
+                    continue;
+                }
                 first = cutslice(first, 0.0001, 1.0);
                 second = cutslice(second, 0.0, 0.9999);
             }

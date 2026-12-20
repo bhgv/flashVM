@@ -1,3 +1,7 @@
+# Copyright (c) 2026 bhgv
+# EN: Verify deferred paint, editable geometry and merge operations.
+# RU: Проверять отложенное рисование, редактируемую геометрию и объединение.
+
 implement IdepaintTest;
 include "sys.m";
 include "idevector.m";
@@ -323,6 +327,60 @@ mergemany()
 }
 
 
+# EN: Commit AS3 pointer samples and inspect the editable saved fill.
+# RU: Записать отсчёты указателя AS3 и проверить сохранённую заливку.
+filledstroke(points: array of int, width, budget: int): ref Idevector->Document
+{
+    doc := v->create();
+    doc.width = width;
+    require(v->brushpoints(doc, points, 1) == v->Ok && v->refine(doc) == v->Ok,
+        "commit AS3 brush gesture");
+    require(len doc.shapes == 1, "one editable brush shape");
+    shape := doc.shapes[0];
+    require(shape.width == 0 && shape.fill && shape.area == nil && shape.author == 0,
+        "brush publishes a vector fill with no outline stroke");
+    moves := 0;
+    closes := 0;
+    for (i := 0; i < len shape.nodes; i++) {
+        moves += shape.nodes[i].verb == v->Move;
+        closes += shape.nodes[i].verb == v->Close;
+    }
+    require(moves == closes && closes > 0, "every brush contour closes");
+    sys->print("AS3 brush diameter %d, %d samples, %d commands\n", width, len points, len shape.nodes);
+    require(len shape.nodes <= budget, "smooth brush geometry has a bounded anchor count");
+    saved := v->svg(doc);
+    (status, copy) := v->parse(saved);
+    require(status == v->Ok && v->svg(copy) == saved, "closed fill survives SVG round trip");
+    doc.tool = v->Select;
+    doc.pickradius = 0.0;
+    return doc;
+}
+
+
+# EN: Exercise short, ordinary curved, narrow and sharply reversing strokes.
+# RU: Проверить короткий, обычный плавный, тонкий и обратный мазок.
+brushsamples()
+{
+    filledstroke(array[] of {100+1001*100, 103+1001*102}, 8, 8);
+    points := array[161] of int;
+    for (i := 0; i < len points; i++) {
+        x := 100+2*i;
+        bend := i-80;
+        y := 100+bend*bend/80+i%3-1;
+        points[i] = x+1001*y;
+    }
+    doc := filledstroke(points, 20, 24);
+    require(atpoint(doc, 260, 100) >= 0 && atpoint(doc, 260, 150) < 0, "arc keeps the brush footprint");
+    filledstroke(points, 8, 36);
+    filledstroke(array[] of {100+1001*100, 220+1001*230, 250+1001*245}, 1, 16);
+    points = array[] of {70+1001*110, 150+1001*180, 95+1001*131, 146+1001*178, 210+1001*115};
+    doc = filledstroke(points, 8, 40);
+    require(atpoint(doc, 136, 168) >= 0 && atpoint(doc, 50, 150) < 0, "repeated ink stays filled");
+    points = array[] of {0+1001*65, 5+1001*100, 0+1001*160};
+    filledstroke(points, 8, 20);
+}
+
+
 # Verify distinct tools, delayed smoothing, compound holes, same-colour union,
 # immutable history and processing of multiple queued raw gestures in one snapshot.
 init()
@@ -402,6 +460,7 @@ init()
     require(v->defer(bounded, 2, 999, 599) == v->Limit && bounded.used == 0 &&
             len bounded.shapes == 1 && len bounded.shapes[0].nodes == v->MaxNodes &&
             bounded.nundo == 1, "capacity preserves the visible trace as one raw history unit");
+    brushsamples();
     mergecut();
     mergehole();
     mergeoutlined();
