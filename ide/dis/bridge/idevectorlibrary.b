@@ -2,25 +2,34 @@
 # EN: Read and merge detached MovieClip timeline and key artwork drafts.
 # RU: Читать и объединять отдельные черновики таймлайнов и графики ключей MovieClip.
 
-# EN: Copy only definition type, stable slot and linkage to the catalog.
-# RU: Передать в каталог только тип, постоянный слот и имя связи.
+# EN: Copy catalog headers. Skip the encoded bitmap data without allocating copies.
+# RU: Скопировать заголовки каталога, пропуская кодированные растры без копирования.
 scenelibrary(doc: ref Document): string
 {
     sys := load Sys Sys->PATH;
     catalog := "";
-    (unused, rows) := sys->tokenize(doc.scene, "\n");
-    for (; rows != nil; rows = tl rows) {
-        row := hd rows;
-        if (row[0] == 'C' || row[0] == 'T') {
-            words := sceneitems(sys, row, "|", 7);
+    bitmaps := "";
+    rows := doc.scene;
+    for (at := 0; at < len rows;) {
+        end := librarylineend(rows, at);
+        if (rows[at] == 'B') {
+            bar := at + 2;
+            for (field := 0; field < 2; field++) {
+                while (rows[bar++] != '|') {
+                }
+            }
+            bitmaps += rows[at:bar-1] + "\n";
+        } else if (rows[at] == 'C' || rows[at] == 'T') {
+            words := sceneitems(sys, rows[at:end-1], "|", 7);
             linkage := 3;
-            if (row[0] == 'T') {
+            if (rows[at] == 'T') {
                 linkage = 4;
             }
             catalog += words[0] + "|" + words[1] + "|" + words[linkage] + "\n";
         }
+        at = end;
     }
-    return catalog;
+    return catalog + bitmaps;
 }
 
 # EN: Find the first root track, skipping ordered child definitions.

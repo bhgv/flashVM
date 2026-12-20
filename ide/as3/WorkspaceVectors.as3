@@ -208,22 +208,35 @@ package desktop {
             var context:String = this.libraryTarget(slot);
             var definition:Number = 0;
             var preview:String = "";
+            var wire:String = header == null ? "" : header[4];
+            var layer:Number = wire.indexOf("|");
+            var canPlace:Boolean = layer >= 0 && wire.charAt(0) != "T" &&
+                wire.charAt(layer + 1) == "v" && wire.charAt(layer + 2) != "l";
+            var suffix:String = canPlace ? wire.substr(1, 8) + wire.substr(layer + 16).split("|")[0] : "";
+            var place:String = "";
+            var mode:Number = header == null ? 0 : header[5];
             for (var i:Number = 0; i < entries.length - 1; i = i + 1) {
-                if (i == 8) {
-                    pages.push([russian ? "Клипы 1–8" : "Clips 1–8", result, 0, 0, 1, false]);
-                    result = [];
-                }
                 fields = entries[i].split("|");
                 if (fields[0] == "L") {
                     continue;
                 }
+                if (result.length == 8 && pages.length == 0) {
+                    pages.push([russian ? "Клипы 1–8" : "Clips 1–8", result, 0, 0, 1, false]);
+                    result = [];
+                }
                 definition = Number(fields[1]);
                 preview = "library@" + SourceExchange.word(definition) + context;
-                target = preview;
-                if (fields[0] == "C") {
+                place = "library@" + SourceExchange.word(64 + definition) + context + suffix;
+                target = [];
+                if (mode == 0 && fields[0] == "T") {
+                    target = preview;
+                } else if (mode == 0 && fields[0] == "C") {
                     target = [[russian ? "Просмотр" : "Preview", preview, 0, 0, 1, false],
                         [russian ? "Править графику" : "Edit Artwork",
-                            "library@" + SourceExchange.word(32 + definition) + context, 1, 0, 1, false]];
+                            "library@" + SourceExchange.word(32 + definition) + context, 1, 0, 1, false],
+                        [russian ? "Разместить" : "Place", place, 2, 0, 1, suffix == ""]];
+                } else {
+                    target = [[russian ? "Разместить" : "Place", place, 0, 0, 1, suffix == ""]];
                 }
                 result.push([fields[2], target, result.length, 0, 1, false]);
             }

@@ -66,6 +66,19 @@ openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
     operation := panes->ReadLibraryClip;
     target := action;
     name := "";
+    if (action > 64 && action <= 64 + Idevector->SceneSlots) {
+        (valid, frame) := codec->parseword(bytes, 24);
+        if (!valid || len bytes < 33 || len bytes > 32 + Idevector->MaxObjectId) {
+            return;
+        }
+        result := panecall(scene, panes->VectorControl, "", ref Uibridge->Message(codec->Request, 0,
+            panes->PlaceLibraryAsset, revision, action - 64, frame, event.text[32:]));
+        if (result.status != Idecore->Ok) {
+            objectnote(desktop, frametext(desktop, "Select a visible unlocked layer and pause playback.",
+                "Выберите видимый незаблокированный слой и остановите просмотр."), 0);
+        }
+        return;
+    }
     if (action == 17 && (draft == nil || draft.mode == 1)) {
         (valid, frame) := codec->parseword(bytes, 24);
         if (!valid || len bytes < 33 || len bytes > 32 + Idevector->MaxObjectId) {

@@ -2,6 +2,15 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Library placement in v0.2440
+
+The [scene panel](LIBRARY-PLACE.md) places an existing bitmap or MovieClip
+in the active layer and exposure. The [AS2 command](../as2/desktop-paired-svg-library-place.as)
+supplies the placement defaults. The installed SDL test checks placement,
+Undo, Redo and saved metadata. The owner model tests placing a bitmap on a
+held frame inside a detached clip, merging the draft and rejecting stale
+frame and layer choices.
+
 ## Playback start in v0.2438
 
 The [RV64 job for v0.2433](https://github.com/bhgv/flashVM/actions/runs/50647787514/job/156282208014)

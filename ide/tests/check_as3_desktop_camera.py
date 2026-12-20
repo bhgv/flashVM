@@ -125,7 +125,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source") or paused_input(
+        shifted = scenario in ("chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
@@ -150,6 +150,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 showed adjacent vector and nested bitmap with transparent edges over an opaque backdrop",
                     "PASS AS3 hid only the adjacent artwork while playing",
                     "PASS AS3 restored onion skin when playback reached the last frame", expected[-1]]
+    if scenario == "library-place":
+        expected = ["PASS AS3 placed a library bitmap and replayed its history", expected[-1]]
     if scenario == "frame-source":
         expected = ["PASS AS3 tested the edited AS2 frame", "PASS AS3 saved the edited frame through the right shelf",
                     expected[-1]]
@@ -241,6 +243,15 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
             raise RuntimeError(f"{mode} onion replay changed the source file")
         print(f"PASS {mode} AS3 onion skin with adjacent vector, nested bitmap and playback", flush=True)
         return
+    if scenario == "library-place":
+        placement = "P|~|1|0|0|1|~|M 70 70 L 134 70 L 134 134 L 70 134 Z \n"
+        wanted = MIXED_KEYS.replace("L|Actor|1", placement + "L|Actor|1", 1).replace("E|3\n", placement + "E|3\n", 1)
+        expected_rows = ElementTree.fromstring(wanted).find("{*}metadata")
+        actual = ElementTree.parse(work / "Placed.svg").getroot().find("{*}metadata")
+        if actual is None or actual.text != expected_rows.text or (work / filename).read_bytes() != MIXED_KEYS.encode():
+            raise RuntimeError(f"{mode} library placement changed unrelated rows or the source SVG")
+        print(f"PASS {mode} AS3 library placement, Undo, Redo and saved SVG", flush=True)
+        return
     if scenario == "frame-source":
         wanted = MIXED_KEYS.replace("S|3|", "S|1|" + b'trace("FRAME_PROOF");stop();'.hex() + "\nS|3|")
         if (work / "Edited.svg").read_bytes() != wanted.encode() or (work / filename).read_bytes() != MIXED_KEYS.encode():
@@ -314,7 +325,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "chrome", "scene", "ink", "pen", "selection", "drawing", "outline",
-                                              "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place"),
                         default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
@@ -346,14 +357,15 @@ def main():
             elif args.scenario == "source-flow":
                 (work / "Draft.as3").write_text(LONG_DRAFT, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
-            elif args.scenario in ("mixed-keys", "timing", "frame-source"):
+            elif args.scenario in ("mixed-keys", "timing", "frame-source", "library-place"):
                 if args.scenario == "frame-source":
                     (work / "Draft.as2").write_bytes('trace("Загрузка");\n'.encode())
                     (work / "Recovered.as2").unlink(missing_ok=True)
                     (work / "Script.swf").unlink(missing_ok=True)
-                if args.scenario in ("timing", "frame-source"):
+                if args.scenario in ("timing", "frame-source", "library-place"):
                     (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
                 (work / "Scene.svg").write_bytes(MIXED_KEYS.encode())
+                (work / "Placed.svg").unlink(missing_ok=True)
                 (work / "Edited.svg").unlink(missing_ok=True)
                 (work / "Timed.swf").unlink(missing_ok=True)
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)

@@ -28,4 +28,5 @@
     <command label="Save AS2" label_ru="Сохранить AS2" action="frame-save" />
     <command label="Clear AS2" label_ru="Очистить AS2" action="frame-clear" />
   </menu>
+  <command label="Clips" label_ru="Клипы" action="library" />
 </shelf>

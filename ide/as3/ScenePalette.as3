@@ -85,7 +85,6 @@ package desktop {
             output.close();
         }
 
-
         // EN: Position beside the editor once, trying left and below before the staggered fallback.
         // RU: Один раз поставить у окна справа, слева, снизу или каскадом.
         public function place(pane:*, plane:*, revision:Number, wire:String, library:String, mode:Number):void {
@@ -124,7 +123,6 @@ package desktop {
             }
         }
 
-
         // EN/RU: Refresh localized controls / обновить перевод команд.
         public function language(value:Boolean):void {
             var timeline:* = this.timeline;
@@ -142,14 +140,12 @@ package desktop {
             this.visible = this.painted != "" && (!value || this.dockOpen);
         }
 
-
         // EN: Toggle the wide editor's local scene palette without a document request.
         // RU: Показать или скрыть панель сцены широкого окна локально.
         public function toggleDock():void {
             this.dockOpen = !this.dockOpen;
             this.setDocked(this.docked);
         }
-
 
         // EN: Retain at most one accepted projection, ignoring superseded replies.
         // RU: Держать один принятый запрос и отбрасывать устаревшие ответы.
@@ -177,7 +173,6 @@ package desktop {
             }
             return false;
         }
-
 
         // EN: Keep frame delivery alive until publication.
         // RU: Продолжать такты до публикации.
@@ -289,9 +284,12 @@ package desktop {
                 }
                 for (i = 0; i < clips.length - 1; i = i + 1) {
                     fields = clips[i].split("|");
-                    this.label(fields[2], 10, 53 + i * 22, 185, 0x213948);
-                    this.button("Preview", 200, 51 + i * 22, 95, 200 + Number(fields[1]), false);
-                    if (fields[0] == "C") {
+                    this.label(fields[2], 10, 53 + i * 22, 98, 0x213948);
+                    this.button("Place", 110, 51 + i * 22, 87, 264 + Number(fields[1]), false);
+                    if (this.mode == 0 && fields[0] != "B") {
+                        this.button("Preview", 200, 51 + i * 22, 95, 200 + Number(fields[1]), false);
+                    }
+                    if (this.mode == 0 && fields[0] == "C") {
                         this.button("Edit artwork", 298, 51 + i * 22, 101, 232 + Number(fields[1]), false);
                     }
                 }
@@ -482,7 +480,7 @@ package desktop {
                         return "";
                     }
                     if (code >= 200) {
-                        if (code == 217) {
+                        if (code == 217 || code > 264) {
                             if (layer < 0 || wire.charAt(layer + 2) == "l") {
                                 return "";
                             }

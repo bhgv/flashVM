@@ -121,7 +121,8 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             (request.operation == SyncSource && (mode != 3 || request.event == nil || request.event.code != 2)))) {
             status = Idecore->Conflict;
         } else if (request.operation == VectorControl && request.event != nil &&
-            request.event.code >= ReadLibraryClip && request.event.code <= ApplyStaticArtwork) {
+            (request.event.code >= ReadLibraryClip && request.event.code <= ApplyStaticArtwork ||
+                request.event.code == PlaceLibraryAsset)) {
             (status, transfer) = librarycontrol(cursor, vector, doc, request, sys);
         } else if (request.operation == SyncSource) {
             # EN/RU: Validate a frozen drawing or refreshed preview / Проверить снимок рисунка или просмотра.
@@ -468,7 +469,6 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         }
     }
 }
-
 # EN: Translate a model status into the pane contract.
 # RU: Перевести код модели в код ответа окна.
 vectorstatus(status: int): int

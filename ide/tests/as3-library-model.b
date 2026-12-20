@@ -29,6 +29,67 @@ control(owner: chan of Idedeskpane->Request, code, revision, frame: int, value: 
         Uibridge->Request, 0, code, revision, frame, 0, value));
 }
 
+# EN: Place a library entry through the revision and exposure checked pane command.
+# RU: Разместить запись командой окна с проверкой ревизии и экспозиции.
+placeasset(owner: chan of Idedeskpane->Request, rev, slot, frame: int, layer: string): Idedeskpane->Reply
+{
+    return snapshot(owner, Idedeskpane->VectorControl, "", ref Uibridge->Message(Uibridge->Request, 0,
+        Idedeskpane->PlaceLibraryAsset, rev, slot, frame, layer));
+}
+
+# EN: Duplicate a held child key with an added raster, then merge and undo.
+# RU: Скопировать удерживаемый ключ клипа с растром, затем применить и отменить.
+checkplacement(vector: Idevector, panes: Idedeskpane, doc: ref Idevector->Document, draft: string)
+{
+    root := panes->start(panes->Vector, "", doc.project);
+    rev := snapshot(root, panes->Snapshot, "paired-as3", nil).revision;
+    applied := placeasset(root, rev, 2, 1, "Back");
+    if (applied.status != Idecore->Ok || applied.revision != rev+1 ||
+        placeasset(root, rev, 5, 1, "Back").status != Idecore->Conflict) {
+        raise "fail: root library placement revision";
+    }
+    control(root, 5, rev+1, 0, "");
+    if (snapshot(root, panes->FetchSource, "", nil).transfer != doc.project) {
+        raise "fail: root placement Undo";
+    }
+    snapshot(root, panes->Shutdown, "", nil);
+    child := panes->startlibrary(draft, 1, nil, 0);
+    rev = snapshot(child, panes->Snapshot, "paired-as3", nil).revision;
+    control(child, panes->SceneLast, rev, 0, "");
+    if (placeasset(child, rev, 6, 1, "PulseArt").status != Idecore->Conflict ||
+        placeasset(child, rev, 6, 4, "Back").status != Idecore->Conflict ||
+        placeasset(child, rev, 2, 4, "PulseArt").status != Idecore->Invalid) {
+        raise "fail: stale frame, layer or recursive placement";
+    }
+    applied = placeasset(child, rev, 6, 4, "PulseArt");
+    (nil, page) := vector->parse(draft);
+    sys := load Sys Sys->PATH;
+    (nil, catalog) := sys->tokenize(vector->scenelibrary(page), "|");
+    if (catalog == nil) {
+        if (applied.status != Idecore->Invalid) {
+            raise "fail: placed missing bitmap";
+        }
+    } else {
+        edited := snapshot(child, panes->FetchSource, "", nil);
+        (project, rows) := vector->librarycommit(doc, 2, edited.transfer);
+        marker := "K|4\n";
+        found := 0;
+        for (i := 1; i+len marker <= len rows; i++) {
+            if (rows[i-1] == '\n' && rows[i:i+len marker] == marker) {
+                found++;
+            }
+        }
+        if (applied.status != Idecore->Ok || applied.revision != rev+1 || project == "" || found != 1) {
+            raise "fail: placed bitmap in a new child key";
+        }
+        control(child, 5, rev+1, 0, "");
+        if (snapshot(child, panes->FetchSource, "", nil).transfer != draft) {
+            raise "fail: bitmap placement Undo";
+        }
+    }
+    snapshot(child, panes->Shutdown, "", nil);
+}
+
 # EN: A slow AS3 client may ask for the first snapshot several ticks after
 # Play. It must still receive the chosen exposure with onion skin suppressed.
 # RU: Медленный клиент AS3 может запросить снимок спустя несколько тактов
@@ -229,8 +290,9 @@ init()
     }
     source := string bytes[:count];
     (status, doc) := vector->parse(source);
-    if (status != vector->Ok || vector->scenelibrary(doc) !=
-        "T|2|pulse_link\nT|3|holder_link\nT|4|unused_link\nC|5|static_link\n") {
+    catalog := vector->scenelibrary(doc);
+    normal := "T|2|pulse_link\nT|3|holder_link\nT|4|unused_link\nC|5|static_link\n";
+    if (status != vector->Ok || (catalog != normal && catalog != normal + "B|6|Pixels\n")) {
         raise "fail: placed and unplaced definitions";
     }
     (name, preview, kind) := vector->librarydraft(doc, 5);
@@ -272,6 +334,7 @@ init()
     checkplaystart(panes, doc);
     checktiming(vector, panes, doc, draft);
     checkframesource(vector, panes, doc, draft);
+    checkplacement(vector, panes, doc, draft);
     owner := panes->start(panes->Vector, "", source);
     timeline := panes->startlibrary(draft, 1, nil, 0);
     if (owner == nil || timeline == nil) {

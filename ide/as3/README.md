@@ -439,6 +439,8 @@ rotation of matching named instances. Shape tween sampling interpolates
 matching path commands directly. It resamples corresponding open or closed
 subpaths by distance when their command types or counts differ. The current
 shape holds until the next key if subpath counts or closure differ.
+[Place a library asset](LIBRARY-PLACE.md) on the current key from **Library**.
+
 For scenes with a library, edit contours through **Edit Key Artwork**.
 Scenes with unsupported content show their embedded SVG cover.
 

@@ -50,7 +50,7 @@ static void advance(SDL_Renderer *renderer)
     }
     else if (phase == 10 && pixel(renderer, 938, 253) == 0x252b2e)
     {
-        click(880, 253);
+        click(779, 253);
     }
     else if (phase == 11 && pixel(renderer, 938, 253) != 0x252b2e && pixel(renderer, 488, 456) == 0xbfd9e8)
     {
