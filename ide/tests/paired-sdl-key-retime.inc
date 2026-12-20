@@ -27,10 +27,12 @@ enum KeyRetimeStep {
 
 static enum KeyRetimeStep key_retime_step; /* Current visible acceptance checkpoint. */
 
-#define RETIME_ACTOR_Y 166       /* Centre of the Actor row. */
-#define RETIME_BACKDROP_Y 185    /* Centre of the Backdrop row. */
-#define RETIME_ACTOR_EDGE 159    /* Inside the Actor row's two-pixel outline. */
-#define RETIME_BACKDROP_EDGE 178 /* Inside the Backdrop row's outline. */
+/* EN: Track the measured Scene palette when the desktop moves its top edge.
+ * RU: Считать координаты от видимого верха палитры Scene при смене раскладки. */
+#define RETIME_ACTOR_Y (scene_top + 95)              /* EN/RU: Actor row / строка Actor. */
+#define RETIME_BACKDROP_Y (RETIME_ACTOR_Y + 19)      /* EN/RU: Next row / следующая строка. */
+#define RETIME_ACTOR_EDGE (RETIME_ACTOR_Y - 8)       /* EN/RU: Drag outline / контур переноса. */
+#define RETIME_BACKDROP_EDGE (RETIME_BACKDROP_Y - 8) /* EN/RU: Drag outline / контур переноса. */
 #define RETIME_KEY 0x424c51      /* Filled key pixel in the centre of a cell. */
 #define RETIME_CURSOR 0xffca6d   /* Active layer's cell at the playhead. */
 #define RETIME_ALLOWED 0x188162  /* Outline of a permissible destination. */
@@ -64,10 +66,10 @@ static void inspect_scene_key_retime(SDL_Renderer *renderer)
     {
     case KEY_START:
         key_retime_step = KEY_GRID;
-        click(630, 109);
+        click(630, scene_top + 34);
         break;
     case KEY_GRID:
-        if (at_eight == RETIME_KEY && ink_pixel(renderer, 660, 114) == RETIME_CURSOR)
+        if (at_eight == RETIME_KEY && ink_pixel(renderer, 660, scene_top + 39) == RETIME_CURSOR)
         {
             key_retime_step = KEY_MOVE;
             hold_retime_key(745, 791, RETIME_ACTOR_Y);
@@ -83,7 +85,7 @@ static void inspect_scene_key_retime(SDL_Renderer *renderer)
         }
         break;
     case KEY_MOVED:
-        if (at_eight != RETIME_KEY && at_ten == RETIME_KEY && ink_pixel(renderer, 784, 162) == RETIME_CURSOR)
+        if (at_eight != RETIME_KEY && at_ten == RETIME_KEY && ink_pixel(renderer, 784, RETIME_ACTOR_Y - 4) == RETIME_CURSOR)
         {
             key_retime_step = KEY_COLLISION;
             hold_retime_key(791, 584, RETIME_ACTOR_Y);
@@ -137,7 +139,7 @@ static void inspect_scene_key_retime(SDL_Renderer *renderer)
         }
         break;
     case KEY_COPIED:
-        if (at_fourteen == RETIME_KEY && ink_pixel(renderer, 600, 162) == RETIME_CURSOR)
+        if (at_fourteen == RETIME_KEY && ink_pixel(renderer, 600, RETIME_ACTOR_Y - 4) == RETIME_CURSOR)
         {
             key_retime_step = KEY_UNDO;
             shortcut(SDLK_z);
@@ -145,14 +147,14 @@ static void inspect_scene_key_retime(SDL_Renderer *renderer)
         }
         break;
     case KEY_UNDO:
-        if (at_ten == RETIME_KEY && ink_pixel(renderer, 784, 162) == RETIME_CURSOR)
+        if (at_ten == RETIME_KEY && ink_pixel(renderer, 784, RETIME_ACTOR_Y - 4) == RETIME_CURSOR)
         {
             key_retime_step = KEY_REDO;
             shortcut(SDLK_y);
         }
         break;
     case KEY_REDO:
-        if (at_fourteen == RETIME_KEY && ink_pixel(renderer, 600, 162) == RETIME_CURSOR)
+        if (at_fourteen == RETIME_KEY && ink_pixel(renderer, 600, RETIME_ACTOR_Y - 4) == RETIME_CURSOR)
         {
             key_retime_step = KEY_PAGE_LEFT;
             hold_retime_key(607, 566, RETIME_ACTOR_Y);
@@ -168,14 +170,14 @@ static void inspect_scene_key_retime(SDL_Renderer *renderer)
         }
         break;
     case KEY_MOVED_LEFT:
-        if (ink_pixel(renderer, 653, RETIME_ACTOR_Y) == RETIME_KEY && ink_pixel(renderer, 646, 162) == RETIME_CURSOR)
+        if (ink_pixel(renderer, 653, RETIME_ACTOR_Y) == RETIME_KEY && ink_pixel(renderer, 646, RETIME_ACTOR_Y - 4) == RETIME_CURSOR)
         {
             key_retime_step = KEY_BLANK_MOVED;
             drag(699, RETIME_BACKDROP_Y, 722, RETIME_BACKDROP_Y);
         }
         break;
     case KEY_BLANK_MOVED:
-        if (ink_pixel(renderer, 716, 181) == RETIME_CURSOR)
+        if (ink_pixel(renderer, 716, RETIME_BACKDROP_Y - 4) == RETIME_CURSOR)
         {
             key_retime_step = KEY_FIRST;
             hold_retime_key(584, 630, RETIME_BACKDROP_Y);
