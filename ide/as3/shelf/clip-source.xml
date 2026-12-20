@@ -2,6 +2,7 @@
   <command label="Apply" label_ru="Прим." action="save" />
   <command label="Scene" label_ru="Сцена" action="object-parent" />
   <menu label="File" label_ru="Файл">
+    <command label="Apply and test" label_ru="Применить и проверить" action="script-test" />
     <command label="Close" label_ru="Закрыть" action="close" />
   </menu>
   <menu label="Edit" label_ru="Правка">

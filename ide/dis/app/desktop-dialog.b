@@ -38,7 +38,7 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
         }
     }
     if (desktop.modal != 0) {
-        if (((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->MinimumModal) ||
+        if (((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->FrameExportModal) ||
             desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal ||
             desktop.modal == desk->SceneExportModal) &&
             handlevectorfield(desktop, event)) {
@@ -194,6 +194,8 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
         desktop.modal = desktop.desk->BoundsModal + operation - panes->ReadBounds;
     } else if (operation >= panes->ReadFrameLabel && operation <= panes->ReadFrameMinimum) {
         desktop.modal = desktop.desk->LabelModal + operation - panes->ReadFrameLabel;
+    } else if (operation == panes->ImportFrameSource || operation == panes->ExportFrameSource) {
+        desktop.modal = desktop.desk->FrameImportModal + operation - panes->ImportFrameSource;
     } else if (operation == panes->ReadLayerName) {
         desktop.modal = desktop.desk->LayerNameModal;
     } else if (operation == panes->ReadSceneDestination) {
@@ -228,8 +230,9 @@ handlevectorfield(desktop: ref DesktopState, event: ref Uibridge->Message): int
     }
     if (event.kind == codec->Request && event.code == desk->FieldValue &&
         event.flags == desktop.fileticket && event.first == 0 && event.second == 0) {
-        if (desktop.modal == desk->SceneExportModal) {
-            problem := exportscenefile(desktop, event.text);
+        if (desktop.modal == desk->SceneExportModal || desktop.modal == desk->FrameImportModal ||
+            desktop.modal == desk->FrameExportModal) {
+            problem := vectorfilefield(desktop, event.text);
             if (problem == "") {
                 desktop.modal = 0;
                 desktop.refresh = 1;

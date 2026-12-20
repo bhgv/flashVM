@@ -151,7 +151,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             (status, transfer) = objectscriptcontrol(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil &&
             (request.event.code == CreateTimeline || (request.event.code >= SceneKeyMotion && request.event.code <= SceneKeyShape) ||
-             (request.event.code >= ReadFrameLabel && request.event.code <= ApplyFrameMinimum) ||
+             (request.event.code >= ReadFrameLabel && request.event.code <= ApplyFrameSource) ||
              (request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
              (request.event.code >= SceneOnion && request.event.code <= ReadScenePlan))) {
             (status, transfer, rangefirst) = scenerequest(cursor, vector, doc, request.event, sys);

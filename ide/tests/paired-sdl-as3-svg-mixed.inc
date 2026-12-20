@@ -37,7 +37,7 @@ static void advance_mixed(SDL_Renderer *renderer)
             }
             if (focus == 1)
             {
-                if (pixel(renderer, 955, 294) != 0x252b2e)
+                if (!desktop_zoom_pair(renderer))
                 {
                     return;
                 }
@@ -57,7 +57,7 @@ static void advance_mixed(SDL_Renderer *renderer)
             }
             if (shelf == 0)
             {
-                if (pixel(renderer, 955, 294) == 0x252b2e)
+                if (desktop_zoom_pair(renderer))
                 {
                     return;
                 }

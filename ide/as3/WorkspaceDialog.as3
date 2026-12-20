@@ -105,7 +105,7 @@ package desktop {
             }
             var mode:Number = Math.floor(value / 65536) % 4;
             if (mode == 3) {
-                if (value >= 16777216 && value < 134217728) {
+                if (value >= 16777216 && value < 167772160) {
                     return 8 + Math.floor(value / 16777216);
                 }
                 if ((value & 8388608) != 0) {
@@ -137,8 +137,9 @@ package desktop {
                 mode == 8 ? "Export SWF" : mode == 9 ? "SVG bounds" :
                 mode == 10 ? "Union" : mode == 11 ? "Subtract" :
                 mode == 12 ? "Intersect" : mode == 13 ? "Frame label" :
-                mode == 14 ? "Frame rate" : mode == 15 ? "Minimum frames" : "Open workspace file";
-            var action:String = mode == 2 ? "Save" : mode == 3 ? "Find" :
+                mode == 14 ? "Frame rate" : mode == 15 ? "Minimum frames" :
+                mode == 16 ? "Load frame AS2" : mode == 17 ? "Save frame AS2" : "Open workspace file";
+            var action:String = mode == 16 ? "Load" : mode == 17 ? "Save" : mode == 2 ? "Save" : mode == 3 ? "Find" :
                 mode == 4 ? "Next" : mode == 5 ? "Replace" : mode == 8 ? "Export" : mode >= 6 ? "Apply" : "Open";
             var align:* = ["left", "center", "right", "top", "middle", "bottom"];
             var axes:* = ["X", "Y", "W", "H", "dX", "dY"];
@@ -167,6 +168,8 @@ package desktop {
                 mode == 8 ? "Choose a new .swf file in the workspace." :
                 this.choice >= 150 ? "Enter an integer in SVG units." :
                 this.choice >= 140 ? "Click more fills or enter numbers, e.g. 2,3." :
+                mode == 16 ? "Enter the path to a UTF-8 file (1–8192 bytes). The compiler checks it before replacing the script." :
+                mode == 17 ? "Enter a new workspace path for the applied frame script." :
                 mode == 13 ? "Unique name, up to 64 characters. Start with A-Z, a-z or _. Clear to remove." :
                 mode == 14 ? "1 to 60 frames per second. Clips use the stage rate." :
                 mode == 15 ? "0 to 120 frames. Use 0 for automatic length." :
@@ -196,6 +199,12 @@ package desktop {
         // EN: Explain the vector prompt without translating document input.
         // RU: Пояснить запрос графического редактора без перевода значений документа.
         private function vectorHint(mode:Number):String {
+            if (mode == 16) {
+                return "Путь к файлу UTF-8 (1–8192 байта). Перед заменой скрипта код проверит компилятор.";
+            }
+            if (mode == 17) {
+                return "Укажите новый файл в рабочей папке для применённого кода кадра.";
+            }
             if (mode == 13) {
                 return "Уникальное имя до 64 знаков. Начните с A-Z, a-z или _. Очистите для удаления.";
             }

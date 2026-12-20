@@ -62,7 +62,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
     switch (step)
     {
     case 0:
-        if (area < 120 || !center || pixel(renderer, 955, 294) == 0x252b2e)
+        if (area < 120 || !center || desktop_zoom_pair(renderer))
         {
             return;
         }
@@ -71,14 +71,13 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
         workspace_click(967, 223);
         break;
     case 1:
-        if (grid == 0 && pixel(renderer, 955, 294) != 0x252b2e)
+        if (grid == 0 && !desktop_zoom_pair(renderer))
         {
             return;
         }
         if (grid == 0)
         {
-            if (pixel(renderer, 957, 294) != 0x252b2e || pixel(renderer, 981, 294) != 0x252b2e ||
-                pixel(renderer, 969, 294) == 0x252b2e || !workspace_scale_sample(renderer, scale_sample))
+            if (!workspace_scale_sample(renderer, scale_sample))
             {
                 return;
             }
@@ -206,7 +205,7 @@ static void advance_workspace_shelf(SDL_Renderer *renderer)
         workspace_click(962, 222);
         break;
     case 13:
-        if (pixel(renderer, 955, 294) != 0x252b2e)
+        if (!desktop_zoom_pair(renderer))
         {
             return;
         }

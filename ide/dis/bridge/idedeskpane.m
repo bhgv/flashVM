@@ -50,6 +50,8 @@ Idedeskpane: module
     SceneKeyMotion, SceneKeyStop, SceneKeyShape: con iota + 107; # Toggle flags on the selected key / переключить флаг выбранного ключа.
     ReadFrameLabel, ReadFrameRate, ReadFrameMinimum: con iota + 160; # Timeline prompts / поля таймлайна.
     ApplyFrameLabel, ApplyFrameRate, ApplyFrameMinimum: con iota + 163; # Bound edits / привязанные правки.
+    ReadFrameSource, ImportFrameSource, ExportFrameSource: con iota + 166; # Frame AS2 / код кадра.
+    ClearFrameSource, ApplyFrameSource: con iota + 169; # Clear or replace / удалить или заменить.
     DrawFillColor, DrawStrokeColor, DrawBrushMode, DrawSwapColors, DrawDefaultColors, DrawBrushTip: con iota + 220; # RGB or brush setting in event.first.
     TransformSelection, TransformDuplicate: con iota + 226; # Mode in id, two biased hundredth values in first/second.
     CreateTimeline: con 105; # Promote editable SVG / создать сцену из рисунка.

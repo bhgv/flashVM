@@ -2,6 +2,14 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Frame scripts in v0.2437
+
+The [frame editor](FRAME-EDIT.md) follows the [AS2 binding](../as2/desktop-paired-svg-frame-editor.as).
+The [installed replay](../tests/paired-sdl-as3-frame-source.c) loads and recovers
+a UTF-8 file, edits the focused draft, runs it in Test Movie, saves SVG and exports
+SWF 8. The [owner test](../tests/as3-library-model.b) covers playhead movement,
+conflicting edits, clearing, undo and merging a nested timeline.
+
 ## Timeline fields in v0.2436
 
 The **Frame** shelf menu follows AS2 [labels](../as2/desktop-paired-svg-frame-labels.as)
@@ -10,7 +18,7 @@ MovieClips have separate labels and minimum lengths. The stage sets the rate.
 The [installed replay](../tests/paired-sdl-as3-timing.c) edits both timelines,
 applies a clip and saves SVG. The [verifier](../tests/check_as3_desktop_camera.py)
 compares all SVG bytes and checks the frame counts and labels in the exported
-SWF 9. Editing the AS2 script of an individual frame remains separate work.
+SWF 9.
 
 ## Window edges and the right shelf in v0.2435
 

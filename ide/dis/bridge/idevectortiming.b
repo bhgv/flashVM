@@ -34,54 +34,49 @@ timingrow(rate, minimum, explicit: int): string
 }
 
 
-# EN: Split a checked timeline or library prefix after timing at offset at.
-# Retain exact script rows for the clip merge and return the first definition offset.
-# RU: Разделить проверенный таймлайн или префикс после строки темпа с позиции at.
-# Для слияния клипа вернуть начало определений и точные строки кода.
-movieheader(rows: string, at: int): (int, string)
+# EN: Skip labels and frame scripts in checked rows after timing, before definitions.
+# RU: Пропустить метки и скрипты проверенного таймлайна между темпом и определениями.
+movieheader(rows: string, at: int): int
 {
-    scripts := "";
     while (at < len rows && (rows[at] == 'S' || rows[at] == 'N')) {
-        end := librarylineend(rows, at);
-        if (rows[at] == 'S') {
-            scripts += rows[at:end];
-        }
-        at = end;
+        at = librarylineend(rows, at);
     }
-    return (at, scripts);
+    return at;
 }
 
 
-# EN: Insert, replace or remove one label at frame in checked rows, stopping before
-# the first library definition. The SVG parser checks uniqueness before publication.
-# RU: Вставить, заменить или удалить метку кадра в проверенных строках до начала
-# библиотеки. Парсер SVG проверит уникальность до публикации.
-movielabel(rows: string, frame: int, name: string): string
+# EN: Locate one S or N row in the checked timeline. Return its start, the
+# next offset and the old payload. Missing rows use a zero-width insertion point.
+# RU: Найти строку S или N в проверенном таймлайне. Вернуть начало, смещение
+# следующей строки и прежние данные. Для новой строки границы совпадают.
+movierange(rows: string, frame, kind: int): (int, int, string)
 {
-    first := 0;
-    tail := 0;
-    while (first < len rows && (rows[first] == 'M' || rows[first] == 'S' || rows[first] == 'N')) {
-        end := librarylineend(rows, first);
-        if (rows[first] == 'N') {
-            bar := first + 2;
+    at := 0;
+    insert := -1;
+    while (at < len rows && (rows[at] == 'M' || rows[at] == 'S' || rows[at] == 'N')) {
+        end := librarylineend(rows, at);
+        if (rows[at] == kind) {
+            bar := at + 2;
             while (rows[bar] != '|') {
                 bar++;
             }
-            number := int rows[first+2:bar];
-            if (number >= frame) {
-                if (number == frame) {
-                    tail = end;
-                }
+            number := int rows[at+2:bar];
+            if (number == frame) {
+                return (at, end, rows[bar+1:end-1]);
+            }
+            if (number > frame) {
                 break;
             }
+            insert = -1;
+        } else if (kind == 'S' && rows[at] == 'N' && insert < 0) {
+            insert = at;
         }
-        first = tail = end;
+        at = end;
     }
-    row := "";
-    if (name != "") {
-        row = "N|" + string frame + "|" + name + "\n";
+    if (insert >= 0) {
+        at = insert;
     }
-    return rows[:first] + row + rows[tail:];
+    return (at, at, "");
 }
 
 
@@ -92,18 +87,27 @@ movielabel(rows: string, frame: int, name: string): string
 moviefield(doc: ref Document, frame, field, write: int, text: string): (string, string, string)
 {
     rows := doc.scene;
-    if (rows == "" || frame < 1 || frame > SceneFrames || field < FrameLabel || field > FrameMinimum) {
+    if (rows == "" || frame < 1 || frame > SceneFrames || field < FrameLabel || field > FrameScript) {
         return ("", "", "");
     }
-    if (field == FrameLabel) {
-        if (!write) {
-            (nil, label, nil) := mixedexposure(doc, frame);
-            return (label, doc.project, rows);
+    if (field == FrameLabel || field == FrameScript) {
+        kind := 'N';
+        if (field == FrameScript) {
+            kind = 'S';
         }
-        if (text != "" && !validobjectid(text)) {
-            return ("", "", "");
+        (first, tail, old) := movierange(rows, frame, kind);
+        if (!write || text == old) {
+            return (old, doc.project, rows);
         }
-        rows = movielabel(rows, frame, text);
+        row := "";
+        if (text != "") {
+            if ((kind == 'N' && !validobjectid(text)) || (kind == 'S' && !sceneaction(text))) {
+                return ("", "", "");
+            }
+            row[0] = kind;
+            row += "|" + string frame + "|" + text + "\n";
+        }
+        rows = rows[:first] + row + rows[tail:];
     } else {
         (rate, minimum, after) := movietiming(rows);
         value := rate;

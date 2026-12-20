@@ -20,7 +20,8 @@ Idedesktop: module
     DesktopAppearanceView: con 65605; # Theme and editor size receipt / ответ о теме и кегле.
     BoundsModal, UnionModal, DifferenceModal, IntersectionModal: con iota + 65610; # Geometry / геометрия.
     LabelModal, RateModal, MinimumModal: con iota + 65614; # Timeline / таймлайн.
-    VectorField: con 1<<24; # 1..4 geometry, 5..7 timeline / геометрия и таймлайн.
+    FrameImportModal, FrameExportModal: con iota + 65617; # AS2 file / файл AS2.
+    VectorField: con 1<<24; # 1..4 geometry, 5..9 timeline / геометрия и таймлайн.
     SceneExportField: con 1<<23; # FieldValue first-word flag for a SWF destination.
     LayerNameField: con 1<<22; # FieldValue first-word flag for a layer name prompt.
     ChromeLabels: con 65583; # Flags=0 for publication or request ticket for preference receipt; first=start, second=language.

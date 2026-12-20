@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2436**. [Русская версия](README.ru.md).
+Development version **0.2437**. [Русская версия](README.ru.md).
 
 [Completion plan for SWF 9, AVM2 and the AS3 toolchain](flashVM/doc/SWF9_COMPLETION.md#remaining-work-in-order)
 
@@ -23,7 +23,7 @@ Development version **0.2436**. [Русская версия](README.ru.md).
 Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 `--out DIR` if the installation uses a different destination. [Desktop launch](ide/DESKTOP-PAIRED.md)
 
-[AS3 timeline fields](ide/as3/README.md) · [Frame label](ide/as3/FRAME-LABEL.md) · [Frame rate](ide/as3/FRAME-RATE.md) · [Minimum frames](ide/as3/FRAME-MINIMUM.md)
+[AS3 timeline fields](ide/as3/README.md) · [Frame label](ide/as3/FRAME-LABEL.md) · [Frame rate](ide/as3/FRAME-RATE.md) · [Minimum frames](ide/as3/FRAME-MINIMUM.md) · [Frame scripts](ide/as3/FRAME-EDIT.md)
 
 [Local drawing and same-color fills](ide/DESKTOP-PAIRED.md#local-brush-and-pen-preview)
 

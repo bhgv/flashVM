@@ -188,6 +188,7 @@ include "idedeskpane-build.b";
 include "idedeskpane-vector.b";
 include "idedeskpane-paint.b";
 include "idedeskpane-scene.b";
+include "idedeskpane-framesource.b";
 include "idedeskpane-onion.b";
 include "idedeskpane-object.b";
 include "idedeskpane-library.b";

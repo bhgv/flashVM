@@ -28,7 +28,7 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
         if (draft != nil && desktop.windows[draft.parentslot-1] == draft.parent) {
             focusobjectdraft(desktop, draft.parentslot);
         } else {
-            objectnote(desktop, "The original scene has been closed.", 0);
+            objectnote(desktop, frametext(desktop, "The original scene has been closed.", "Исходная сцена закрыта."), 0);
         }
         return;
     }
@@ -73,7 +73,19 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
         objectnote(desktop, message, 0);
         return;
     }
-    (unused, fields) := desktop.sys->tokenize(info.transfer, "|");
+    registerscript(desktop, parent, profile, info.transfer);
+}
+
+
+# EN: Open a checked script descriptor for parent in the ordinary dialect editor.
+# Clip zero binds serial to a frame. A stale draft never hides a newer source.
+# RU: Открыть проверенный скрипт родителя в штатном редакторе диалекта.
+# Для нулевого клипа serial хранит кадр. Старый черновик не скрывает новый код.
+registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: string)
+{
+    scene := desktop.windows[parent-1];
+    panes := desktop.panes;
+    (unused, fields) := desktop.sys->tokenize(descriptor, "|");
     epoch := int hd fields;
     fields = tl fields;
     clip := int hd fields;
@@ -81,11 +93,14 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
     serial := int hd fields;
     name := hd tl fields;
     saved := hd tl tl fields;
+    if (!clip && desktop.lessonlanguage) {
+        name = "Кадр " + string serial;
+    }
     free := -1;
     for (i := 0; i < len desktop.windows; i++) {
         entry := objectdraft(desktop, i+1);
         if (entry != nil && entry.parent == scene && entry.epoch == epoch && entry.clip == clip &&
-            entry.serial == serial && entry.profile == profile) {
+            entry.serial == serial && entry.profile == profile && entry.base == saved) {
             focusobjectdraft(desktop, i+1);
             return;
         }
@@ -94,26 +109,33 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
         }
     }
     if (free < 0) {
-        objectnote(desktop, "Desktop window limit reached.", 0);
+        objectnote(desktop, frametext(desktop, "Desktop window limit reached.", "Достигнут предел числа окон."), 0);
         return;
     }
     initial := "";
     if (saved != "~") {
         initial = string as3unhex(saved);
+        if (runhex(array of byte initial) != saved) {
+            objectnote(desktop, frametext(desktop, "Invalid UTF-8 source.", "Неверная кодировка UTF-8."), 0);
+            return;
+        }
     }
     owner := panes->startnotified(panes->Editor, "", initial, desktop.notices, free+1);
     if (owner == nil) {
-        objectnote(desktop, "Cannot start the MovieClip script editor.", 0);
+        objectnote(desktop, frametext(desktop, "Cannot start the script editor.", "Не удалось открыть редактор кода."), 0);
         return;
     }
     registered := mdicall(desktop.membership, desktop.mdirevision, Idemdi->Register, free+1, 3);
     if (registered.status != Idemdi->Ok) {
         panecall(owner, panes->Shutdown, "", nil);
-        objectnote(desktop, "Cannot register the MovieClip script editor.", 0);
+        objectnote(desktop, frametext(desktop, "Cannot register the script editor.", "Не удалось зарегистрировать редактор кода."), 0);
         return;
     }
     desktop.mdirevision = registered.revision;
-    desktop.draftnames[free] = name + " AS" + string profile + ".as" + string profile;
+    if (clip) {
+        name += " AS" + string profile;
+    }
+    desktop.draftnames[free] = name + ".as" + string profile;
     desktop.families[free] = 3;
     desktop.windows[free] = owner;
     desktop.objectdrafts[free] = ref ObjectDraft(owner, scene, parent, epoch, clip, serial, profile, saved);
@@ -132,11 +154,11 @@ focusobjectdraft(desktop: ref DesktopState, slot: int)
 
 # EN: Validate the flushed editor buffer before changing the scene and marking the draft saved.
 # RU: Проверить опубликованный буфер до правки сцены и подтверждения записи редактору.
-saveobjectscript(desktop: ref DesktopState, slot, revision: int)
+saveobjectscript(desktop: ref DesktopState, slot, revision, test: int)
 {
     draft := objectdraft(desktop, slot);
     if (draft == nil || desktop.windows[draft.parentslot-1] != draft.parent) {
-        objectnote(desktop, "The original scene has been closed.", 0);
+        objectnote(desktop, frametext(desktop, "The original scene has been closed.", "Исходная сцена закрыта."), 0);
         return;
     }
     panes := desktop.panes;
@@ -144,46 +166,44 @@ saveobjectscript(desktop: ref DesktopState, slot, revision: int)
     if (source.status != Idecore->Ok || source.revision != revision) {
         return;
     }
-    bytes := array of byte source.transfer;
-    if (len bytes > FrameSourceLimit) {
-        objectnote(desktop, "MovieClip source exceeds 8192 UTF-8 bytes.", 0);
+    (encoded, line, error) := checkscripttext(desktop, source.transfer, draft.profile);
+    if (error != "") {
+        if (line > 0) {
+            panecall(draft.editor, panes->MarkDiagnostic, "", ref Uibridge->Message(Uibridge->Request,
+                0, line, revision, -1, 0, error));
+        }
+        objectnote(desktop, error, 0);
         return;
     }
-    encoded := "~";
-    if (len bytes > 0) {
-        encoded = runhex(bytes);
-        mode := FrameCompileHex;
-        if (draft.profile == 1) {
-            mode = FrameCompileAS1;
-        } else if (draft.profile == 3) {
-            mode = FrameCheckAS3;
-        }
-        native := load Fircompiler Fircompiler->PATH;
-        request := array of byte (" " + encoded + "\n");
-        request[0] = byte mode;
-        (result, unused) := compileframe(native, request, array[1] of FrameCompile, 0);
-        if (result[0] != byte 0) {
-            error := string result[3:];
-            line := (int result[1] << 8) | int result[2];
-            if (line > 0) {
-                panecall(draft.editor, panes->MarkDiagnostic, "", ref Uibridge->Message(Uibridge->Request,
-                    0, line, revision, -1, 0, error));
-            }
-            objectnote(desktop, error, 0);
-            return;
-        }
+    operation := panes->ApplyObjectScript;
+    if (!draft.clip) {
+        operation = panes->ApplyFrameSource;
     }
     result := panecall(draft.parent, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request,
-        0, panes->ApplyObjectScript, draft.epoch, draft.clip, draft.serial,
+        0, operation, draft.epoch, draft.clip, draft.serial,
         string draft.profile + "|" + draft.base + "|" + encoded));
     if (result.status != Idecore->Ok) {
-        objectnote(desktop, "The scene or script has changed. Reopen the object's editor.", 0);
+        objectnote(desktop, frametext(desktop, "Scene or source changed. Reopen the script.",
+            "Сцена или код изменились. Откройте скрипт заново."), 0);
         return;
     }
     draft.base = encoded;
     panecall(draft.editor, panes->AcceptBoundSource, "",
         ref Uibridge->Message(Uibridge->Request, 0, 0, revision, 0, 0, ""));
-    objectnote(desktop, "AS" + string draft.profile + " applied. Save the SVG to write it to disk.", 1);
+    notice := frametext(desktop, "AS" + string draft.profile + " applied. Save the SVG to write it to disk.",
+        "Код AS" + string draft.profile + " применён. Сохраните SVG.");
+    if (!draft.clip) {
+        notice = framesaved(desktop, draft.parentslot, draft.serial);
+    }
+    if (test) {
+        (movie, problem) := linkcurrentvector(desktop, draft.parentslot, result.revision, draft.profile == 3);
+        if (movie == nil) {
+            objectnote(desktop, problem, 0);
+            return;
+        }
+        publishrun(desktop, 2, 0, result.path, "", nil, movie);
+    }
+    objectnote(desktop, notice, 1);
 }
 
 objectnote(desktop: ref DesktopState, note: string, accepted: int)

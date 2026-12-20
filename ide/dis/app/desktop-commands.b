@@ -182,6 +182,9 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         }
         desktop.control = 0;
         desktop.shift = 0;
+    } else if (command.action == Idetools->ApplyScriptTest) {
+        current := panecall(windows[desktop.active-1], panes->Snapshot, "", nil);
+        saveobjectscript(desktop, desktop.active, current.revision, 1);
     } else if (command.action == desk->OpenFile && desktop.startpage) {
         desktop.modal = desk->OpenFile;
         desktop.filetarget = 0;
@@ -201,7 +204,7 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
                 savelibrary(desktop, bound);
             }
         } else if (objectdraft(desktop, command.filecommand) != nil && command.action != desk->OpenFile) {
-            saveobjectscript(desktop, command.filecommand, current.revision);
+            saveobjectscript(desktop, command.filecommand, current.revision, 0);
         } else if (current.kind == panes->Editor || current.kind == panes->Vector) {
             if (command.action == desk->SaveFile && current.path != "" && !desktop.shift) {
                 result := panecall(windows[command.filecommand - 1], panes->Save, "", nil);

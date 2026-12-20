@@ -165,10 +165,10 @@ librarydraft(doc: ref Document, slot: int): (string, string, int)
 }
 
 
-# EN: Merge the draft layers, duration and labels into slot of doc. Refuse changed
-# dependencies, frame scripts or rate. Return the checked project and rows or two empty strings.
-# RU: Объединить слои, длину и метки черновика со слотом документа. Отклонить правку
-# зависимостей, кода кадров или частоты. Вернуть проект и строки либо две пустые строки.
+# EN: Merge the draft layers, duration, labels and frame scripts into slot of doc. Refuse changed
+# dependencies or rate. Return the checked project and rows or two empty strings.
+# RU: Объединить слои, длину, метки и скрипты кадров черновика со слотом документа. Отклонить правку
+# зависимостей или частоты. Вернуть проект и строки либо две пустые строки.
 librarycommit(doc: ref Document, slot: int, source: string): (string, string)
 {
     sys := load Sys Sys->PATH;
@@ -183,10 +183,10 @@ librarycommit(doc: ref Document, slot: int, source: string): (string, string)
     (inherited, nil, nil) := movietiming(doc.scene);
     (nil, original, oldstart) := movietiming(prefix);
     (rate, minimum, newstart) := movietiming(draft.scene);
-    (oldend, scripts) := movieheader(prefix, oldstart);
-    (newend, updated) := movieheader(draft.scene, newstart);
+    oldend := movieheader(prefix, oldstart);
+    newend := movieheader(draft.scene, newstart);
     layer := rootlayerstart(draft.scene);
-    if (rate != inherited || scripts != updated || layer < newend ||
+    if (rate != inherited || layer < newend ||
         draft.scene[newend:layer] != prefix[oldend:]) {
         return ("", "");
     }

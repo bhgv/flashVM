@@ -65,6 +65,9 @@ sceneviewmode(cursor: ref SceneCursor, format: string): int
 scenerequest(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
     event: ref Uibridge->Message, sys: Sys): (int, string, int)
 {
+    if (event.code >= ReadFrameSource && event.code <= ApplyFrameSource) {
+        return framesourcecontrol(cursor, vector, doc, event, sys);
+    }
     if (event.code >= ReadFrameLabel && event.code <= ApplyFrameMinimum) {
         return framecontrol(cursor, vector, doc, event);
     }

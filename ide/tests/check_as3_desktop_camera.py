@@ -125,7 +125,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing") or paused_input(
+        shifted = scenario in ("chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
@@ -147,6 +147,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 showed adjacent vector and nested bitmap with transparent edges over an opaque backdrop",
                     "PASS AS3 hid only the adjacent artwork while playing",
                     "PASS AS3 restored onion skin when playback reached the last frame", expected[-1]]
+    if scenario == "frame-source":
+        expected = ["PASS AS3 tested the edited AS2 frame", "PASS AS3 saved the edited frame through the right shelf",
+                    expected[-1]]
     if scenario == "timing":
         expected = ["PASS AS3 saved timeline fields through the right shelf", expected[-1]]
     if scenario == "mixed-keys":
@@ -235,6 +238,28 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
             raise RuntimeError(f"{mode} onion replay changed the source file")
         print(f"PASS {mode} AS3 onion skin with adjacent vector, nested bitmap and playback", flush=True)
         return
+    if scenario == "frame-source":
+        wanted = MIXED_KEYS.replace("S|3|", "S|1|" + b'trace("FRAME_PROOF");stop();'.hex() + "\nS|3|")
+        if (work / "Edited.svg").read_bytes() != wanted.encode() or (work / filename).read_bytes() != MIXED_KEYS.encode():
+            raise RuntimeError(f"{mode} frame edit changed unrelated scene data")
+        for path in ("Draft.as2", "Recovered.as2"):
+            if (work / path).read_bytes() != 'trace("Загрузка");\n'.encode():
+                raise RuntimeError(f"{mode} frame file round trip changed {path}")
+        _, movie, offset = read_movie(work / "Script.swf", 8)
+        frame = 1
+        actions = []
+        labels = []
+        for tag, payload in records(movie, offset):
+            if tag == 1:
+                frame += 1
+            elif tag == 12:
+                actions.append((frame, b"FRAME_PROOF" in payload, b"stop\0" in payload))
+            elif tag == 43:
+                labels.append((frame, payload))
+        if frame != 9 or actions != [(1, True, True), (3, False, True)] or labels != [(3, b"Arrival\0")]:
+            raise RuntimeError(f"{mode} SWF 8 changed frame actions or label")
+        print(f"PASS {mode} AS3 loaded and saved AS2, tested the edit, preserved SVG and exported SWF 8", flush=True)
+        return
     if scenario == "timing":
         wanted = MIXED_KEYS.replace("M|4|8", "M|24|17").replace("N|3|Arrival", "N|1|Launch\nN|3|Arrival")
         wanted = wanted.replace("L|Child|1", "M|12|6\nN|1|Inside\nL|Child|1")
@@ -286,7 +311,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "chrome", "scene", "ink", "pen", "selection", "drawing", "outline",
-                                              "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source"),
                         default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
@@ -318,8 +343,12 @@ def main():
             elif args.scenario == "source-flow":
                 (work / "Draft.as3").write_text(LONG_DRAFT, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
-            elif args.scenario in ("mixed-keys", "timing"):
-                if args.scenario == "timing":
+            elif args.scenario in ("mixed-keys", "timing", "frame-source"):
+                if args.scenario == "frame-source":
+                    (work / "Draft.as2").write_bytes('trace("Загрузка");\n'.encode())
+                    (work / "Recovered.as2").unlink(missing_ok=True)
+                    (work / "Script.swf").unlink(missing_ok=True)
+                if args.scenario in ("timing", "frame-source"):
                     (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
                 (work / "Scene.svg").write_bytes(MIXED_KEYS.encode())
                 (work / "Edited.svg").unlink(missing_ok=True)

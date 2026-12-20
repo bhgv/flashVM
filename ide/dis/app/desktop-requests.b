@@ -280,7 +280,9 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             (valid, slot) := codec->parseword(array of byte event.text, 0);
             if (valid && slot == desktop.active && slot >= 1 && slot <= len windows &&
                 windows[slot - 1] != nil && desktop.shown[slot - 1].kind == panes->Vector) {
-                if (event.second == panes->DeleteVectorSelection ||
+                if (event.second >= panes->ReadFrameSource && event.second <= panes->ClearFrameSource) {
+                    framesourcecommand(desktop, slot, event.second);
+                } else if (event.second == panes->DeleteVectorSelection ||
                     (event.second >= panes->SceneKeyMotion && event.second <= panes->SceneKeyShape)) {
                     revision := desktop.shown[slot - 1].revision;
                     panecall(windows[slot - 1], panes->VectorControl, "",
@@ -396,7 +398,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
              (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
              (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal) ||
              (event.second >= Idetools->RunBuffer && event.second <= Idetools->DebugBuffer) ||
-             event.second == Idetools->UseLimbo ||
+             event.second == Idetools->UseLimbo || event.second == Idetools->ApplyScriptTest ||
              event.second == Idetools->NewLimboApplication || event.second == Idetools->NewAS3Application ||
              event.second == Idetools->DebugRestart || event.second == Idetools->DebugStop ||
              event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport ||

@@ -413,6 +413,10 @@ per second on the root scene. Clips inherit this rate. [**Minimum frames**](FRAM
 accepts 0–120. Set 0 for automatic length. For example, with a last key
 at frame 8 and a label at frame 10, a minimum of 6 still plays 10 frames.
 
+**Frame actions on the right shelf**
+
+[Edit AS2](FRAME-EDIT.md) · [Load AS2](FRAME-LOAD.md) · [Save AS2](FRAME-SAVE.md) · [Clear AS2](FRAME-CLEAR.md) · [Apply and test](SCRIPT-TEST.md)
+
 Use **Edit → Undo** or **Redo** for each change. In a clip, choose
 **Clip → Apply Timeline**, return to the original scene and save its SVG.
 If the parent changed, the draft stays separate to protect newer edits.

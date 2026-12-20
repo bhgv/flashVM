@@ -29,6 +29,69 @@ control(owner: chan of Idedeskpane->Request, code, revision, frame: int, value: 
         Uibridge->Request, 0, code, revision, frame, 0, value));
 }
 
+# EN: Apply an editor draft against its original document, frame and source.
+# RU: Применить черновик с проверкой исходного документа, кадра и кода.
+applyframe(owner: chan of Idedeskpane->Request, epoch, frame: int, text: string): Idedeskpane->Reply
+{
+    return snapshot(owner, Idedeskpane->VectorControl, "", ref Uibridge->Message(
+        Uibridge->Request, 0, Idedeskpane->ApplyFrameSource, epoch, 0, frame, text));
+}
+
+
+# EN: Moving the playhead must not retarget a draft. Only the bound frame in
+# clip 2 may change and Undo must restore the exact script before publication.
+# RU: Перемотка не меняет адрес черновика. Меняется только нужный кадр клипа 2.
+# Отмена перед публикацией обязана вернуть точный исходник.
+checkframesource(vector: Idevector, panes: Idedeskpane, doc: ref Idevector->Document, draft: string)
+{
+    child := panes->startlibrary(draft, 1, nil, 0);
+    rev := snapshot(child, panes->Snapshot, "paired-as3", nil).revision;
+    info := control(child, panes->ReadFrameSource, rev, 0, "");
+    epoch := int info.transfer;
+    if (info.status != Idecore->Ok || info.transfer != string epoch + "|0|1|Frame 1|~") {
+        raise "fail: detached frame descriptor";
+    }
+    control(child, panes->SceneNext, rev, 0, "");
+    stop := "73746f7028293b";
+    add := "2|~|" + stop;
+    wrong := applyframe(child, epoch+1, 1, add);
+    malformed := applyframe(child, epoch, 1, "2|~|1z");
+    if (wrong.status != Idecore->Conflict || malformed.status != Idecore->Invalid || malformed.revision != rev) {
+        raise "fail: stale document or malformed frame source";
+    }
+    applied := applyframe(child, epoch, 1, add);
+    current := control(child, panes->ReadFrameSource, rev+1, 0, "");
+    if (applied.status != Idecore->Ok || applied.revision != rev+1 ||
+        current.transfer != string epoch + "|0|2|Frame 2|~") {
+        raise "fail: script followed the playhead";
+    }
+    stale := applyframe(child, epoch, 1, add);
+    same := applyframe(child, epoch, 1, "2|" + stop + "|" + stop);
+    if (stale.status != Idecore->Conflict || same.status != Idecore->Ok || same.revision != rev+1) {
+        raise "fail: stale or unchanged frame publication";
+    }
+    control(child, panes->SceneFirst, rev+1, 0, "");
+    removed := control(child, panes->ClearFrameSource, rev+1, 0, "");
+    missing := control(child, panes->ExportFrameSource, rev+2, 0, "");
+    if (removed.revision != rev+2 || missing.status != Idecore->Invalid) {
+        raise "fail: removed frame still available";
+    }
+    control(child, 5, rev+2, 0, "");
+    edited := snapshot(child, panes->FetchSource, "", nil);
+    (project, rows) := vector->librarycommit(doc, 2, edited.transfer);
+    marker := "M|12|4\nL|PulseArt";
+    at := 0;
+    while (at+len marker <= len doc.scene && doc.scene[at:at+len marker] != marker) {
+        at++;
+    }
+    if (project == "" || at+len marker > len doc.scene ||
+        rows != doc.scene[:at] + "M|12|4\nS|1|" + stop + "\nL|PulseArt" + doc.scene[at+len marker:]) {
+        raise "fail: frame publication changed another row";
+    }
+    snapshot(child, panes->Shutdown, "", nil);
+}
+
+
 
 # EN: Exercise scene and detached clip owners from the same checked SVG. Compare
 # exact rows after applying the clip and reject stale edits without moving history.
@@ -181,6 +244,7 @@ init()
     snapshot(stillviewer, panes->Shutdown, "", nil);
     (nil, draft, nil) := vector->librarydraft(doc, 2);
     checktiming(vector, panes, doc, draft);
+    checkframesource(vector, panes, doc, draft);
     owner := panes->start(panes->Vector, "", source);
     timeline := panes->startlibrary(draft, 1, nil, 0);
     if (owner == nil || timeline == nil) {

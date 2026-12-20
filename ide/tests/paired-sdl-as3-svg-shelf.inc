@@ -82,3 +82,12 @@ static int shelf_color(SDL_Renderer *renderer, unsigned int color)
     }
     return 0;
 }
+
+
+/* EN: Distinguish the desktop zoom pair from the scene's full-width Frame button.
+ * RU: Отличить пару кнопок масштаба стола от широкой кнопки «Кадр» в сцене. */
+static int desktop_zoom_pair(SDL_Renderer *renderer)
+{
+    return pixel(renderer, 957, 294) == 0x252b2e && pixel(renderer, 981, 294) == 0x252b2e &&
+           pixel(renderer, 969, 294) != 0x252b2e;
+}

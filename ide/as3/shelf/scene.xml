@@ -44,5 +44,9 @@
     <command label="Frame label" label_ru="Метка кадра" action="frame-label" />
     <command label="Frame rate" label_ru="Частота кадров" action="frame-rate" />
     <command label="Minimum frames" label_ru="Минимум кадров" action="frame-minimum" />
+    <command label="Edit AS2" label_ru="Править AS2" action="frame-edit" />
+    <command label="Load AS2" label_ru="Загрузить AS2" action="frame-load" />
+    <command label="Save AS2" label_ru="Сохранить AS2" action="frame-save" />
+    <command label="Clear AS2" label_ru="Очистить AS2" action="frame-clear" />
   </menu>
 </shelf>

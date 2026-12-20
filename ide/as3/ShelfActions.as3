@@ -19,7 +19,7 @@ package desktop {
                 ["breakpoint", 43], ["clear-breakpoint", 44], ["profile", 46],
                 ["diagnostic", 47], ["console", 48], ["terminal", 49], ["watch", 50],
                 ["transport", 51], ["step-out", 54], ["run", 62], ["compile", 63],
-                ["debug", 64], ["stop-debug", 72], ["new-limbo-app", 73], ["new-as3-app", 74]
+                ["debug", 64], ["stop-debug", 72], ["new-limbo-app", 73], ["new-as3-app", 74], ["script-test", 75]
             ];
         }
 
@@ -48,12 +48,15 @@ package desktop {
         public function scene(name:String, ticket:String, slot:Number):String {
             var operations:* = ["path-bounds", "path-union", "path-difference", "path-intersection"];
             var fields:* = ["frame-label", "frame-rate", "frame-minimum"];
+            var scripts:* = ["frame-edit", "frame-load", "frame-save", "frame-clear"];
             var keyOptions:* = ["key-motion", "key-stop", "key-shape"];
             var code:Number = 0;
             if (operations.indexOf(name) >= 0) {
                 code = 97 + operations.indexOf(name);
             } else if (fields.indexOf(name) >= 0) {
                 code = 160 + fields.indexOf(name);
+            } else if (scripts.indexOf(name) >= 0) {
+                code = 166 + scripts.indexOf(name);
             } else if (keyOptions.indexOf(name) >= 0) {
                 code = 107 + keyOptions.indexOf(name);
             } else if (name == "delete-selection") {

@@ -37,6 +37,7 @@ Idetools: module
     DebugContinueAll: con 56; # Resume the Flash timeline and current workers.
     DebugFinish: con 54; # Leave the current call from Attached Movie.
     DebugRestart: con 71; # Restart the IDE-owned debug target.
+    ApplyScriptTest: con 75; # Apply and preview a script / применить скрипт и показать ролик.
     DebugStop: con 72; # End an IDE-owned run or detach from an external target.
     NewLimboApplication, NewAS3Application: con iota + 73; # Open an editable, runnable application draft.
     identity: fn(index: int): int; # Stable MovieClip ID for one toolbar ordinal.

@@ -22,7 +22,7 @@ package desktop {
         private var writeFailed:Boolean = false; // EN/RU: Upload refused / отказ принять правки.
         private var wrote:Boolean = false; // EN/RU: A command's barrier wrote at least one source / правки опубликованы перед командой.
         private var selection:Number = 0; // EN/RU: Slot whose caret must also be copied / окно, чей курсор нужно передать.
-        private var restoreFocus:String = ""; // EN/RU: Editor generation to refocus after search / редактор для возврата фокуса.
+        private var restoreFocus:String = ""; // EN/RU: Pending keyboard focus by identity / получатель фокуса по привязке.
         public var search:* = new ProjectSearch(); // EN/RU: Cross-file cursor / межфайловый поиск.
         public var vectors:*; // EN/RU: Vector pane owners and staged geometry / владельцы окон и подготовленная геометрия.
 
@@ -197,6 +197,11 @@ package desktop {
                     if (buffer == null) {
                         buffer = kind == "t" ? new WorkspaceTerminal(identity) : new WorkspaceSource(identity);
                         buffers[slot] = buffer;
+                        // EN: Focus a newly opened script only after its first source reply.
+                        // RU: Передать фокус новому скрипту только после получения исходника.
+                        if (bound[slot] && slot == layout.activeSlot) {
+                            this.restoreFocus = identity;
+                        }
                     }
                     if (kind != "t") {
                         buffer.documentPath = key.substr(27);
