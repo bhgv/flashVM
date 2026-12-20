@@ -4,7 +4,7 @@
  */
 package desktop {
     import flash.display.Sprite;
-    import flash.geom.Rectangle;
+    import flashvm.StyxTerminal;
 
     public final class WorkspaceLayout {
         public var paneLayer:*; // EN/RU: Window root layer / слой корневых окон.
@@ -19,6 +19,8 @@ package desktop {
         private var taskDetails:*; // EN/RU: Copied title, extent and dock state / копии заголовка, размера и состояния.
         private var tablePlane:*; // EN/RU: Transformed table roots / преобразуемые корни стола.
         private var pinned:*; // EN/RU: Maximized viewport roots / развёрнутые окна области просмотра.
+        public var atlas:*; // EN/RU: Clickable map / интерактивная карта.
+        private var cards:*; // EN/RU: Task strip / полоса задач.
         private var camera:*; // EN/RU: Physical scroll, scale percent and signed pan / прокрутка, масштаб в процентах и знаковый сдвиг.
 
 
@@ -28,8 +30,7 @@ package desktop {
             var paneLayer:* = new Sprite();
             paneLayer.mouseEnabled = false;
             paneLayer.x = 80;
-            paneLayer.y = 40;
-            paneLayer.scrollRect = new Rectangle(0, 0, 860, 560);
+            paneLayer.y = 0;
             this.paneLayer = paneLayer;
             this.tablePlane = new Sprite();
             this.pinned = new Sprite();
@@ -39,9 +40,18 @@ package desktop {
             pinned.mouseEnabled = false;
             paneLayer.addChild(tablePlane);
             paneLayer.addChild(pinned);
+            this.atlas = new DesktopAtlas();
             this.viewport(0, 100, 0);
             var shelf:* = new Sprite();
             shelf.mouseEnabled = false;
+            var glass:* = new Sprite();
+            DesktopSkin.rails(glass.graphics);
+            shelf.addChild(glass);
+            var strip:* = new Sprite();
+            strip.mouseEnabled = false;
+            shelf.addChild(strip);
+            this.cards = strip;
+            shelf.addChild(this.atlas);
             this.shelf = shelf;
             this.panes = {};
             this.buttons = {};
@@ -53,6 +63,14 @@ package desktop {
         }
 
 
+        // EN: Decode the physical table size from BeginView before projecting the map.
+        // RU: Прочитать размеры стола из BeginView до расчёта карты.
+        public function dimensions(wire:*):void {
+            var atlas:* = this.atlas;
+            atlas.size(VectorDrawing.word(wire, 37), VectorDrawing.word(wire, 45));
+        }
+
+
         // EN: Apply the committed physical scroll, scale percent and signed pan.
         // RU: Применить подтверждённую прокрутку, масштаб в процентах и горизонтальный сдвиг.
         public function viewport(scroll:Number, zoom:Number, pan:Number):void {
@@ -60,6 +78,8 @@ package desktop {
             var pinned:* = this.pinned;
             var scale:Number = zoom / 100;
             pan = this.signed(pan);
+            var atlas:* = this.atlas;
+            atlas.view(scroll, zoom, pan);
             this.camera = [scroll, zoom, pan];
             tablePlane.x = 4 - 84 * scale + pan;
             tablePlane.y = -40 * scale - scroll;
@@ -67,6 +87,57 @@ package desktop {
             tablePlane.scaleY = scale;
             pinned.x = -80;
             pinned.y = -40;
+        }
+
+
+        // EN: Mark the same painter ranges as the paired AS2 table and indicator.
+        // RU: Пометить те же диапазоны рисования, что у стола и рамки в AS2.
+        public function bind():void {
+            var port:* = StyxTerminal;
+            var atlas:* = this.atlas;
+            if (port != null && port.bindCamera != null) {
+                port.bindCamera(this.tablePlane, atlas.frame);
+            }
+        }
+
+
+        // EN: Keep tile bounds current during title zoom and local size previews.
+        // RU: Обновлять границы плиток при масштабе окна и предпросмотре размера.
+        public static function mark(pane:*, key:Number, w:Number, h:Number):void {
+            var port:* = StyxTerminal;
+            if (port != null && port.markCameraPane != null) {
+                port.markCameraPane(pane, key, w, h);
+            }
+        }
+
+
+        // EN: Send the absolute stage origin while keeping hit geometry current.
+        // RU: Передать начало слоя на сцене и сразу обновить геометрию ввода.
+        public function translate(scroll:Number, zoom:Number, pan:Number):void {
+            var port:* = StyxTerminal;
+            var atlas:* = this.atlas;
+            var plane:* = this.tablePlane;
+            var old:* = this.camera;
+            if (old[0] == scroll && old[1] == zoom && old[2] == pan) {
+                if (port != null && port.publishCamera != null) {
+                    port.publishCamera(80 + plane.x, plane.y, null);
+                }
+                return;
+            }
+            this.viewport(scroll, zoom, pan);
+            if (port != null && port.publishCamera != null) {
+                port.publishCamera(80 + plane.x, plane.y, atlas.frame);
+            }
+        }
+
+
+        // EN: Adopt the last translation on release or after the wheel quiet interval.
+        // RU: Принять последний сдвиг при отпускании или после затихания колеса.
+        public function settle():void {
+            var port:* = StyxTerminal;
+            if (port != null && port.finishCamera != null) {
+                port.finishCamera();
+            }
         }
 
 
@@ -93,7 +164,12 @@ package desktop {
                 return false;
             }
             var camera:* = this.camera;
-            this.viewport(VectorDrawing.word(wire, 53), camera[1], VectorDrawing.word(wire, 61));
+            var y:Number = VectorDrawing.word(wire, 53);
+            var x:Number = this.signed(VectorDrawing.word(wire, 61));
+            if (camera[0] != y || camera[2] != x) {
+                this.translate(y, camera[1], x);
+                this.settle();
+            }
             return true;
         }
 
@@ -101,23 +177,7 @@ package desktop {
         // EN: Paint the fixed background behind both desktop planes.
         // RU: Нарисовать неподвижный фон под обоими слоями рабочего стола.
         public static function paintShell(shell:*, theme:Number):void {
-            var ink:Boolean = theme == 1;
-            var border:Number = ink ? 0x616d80 : 0x405368;
-            shell.graphics.clear();
-            WorkspaceLayout.fill(shell, ink ? 0x10141b : 0x192331, 0, 0, 1000, 600);
-            WorkspaceLayout.fill(shell, ink ? 0x1a212d : 0x26374a, 0, 0, 1000, 40);
-            WorkspaceLayout.fill(shell, ink ? 0x171d28 : 0x202e40, 0, 40, 80, 560);
-            WorkspaceLayout.fill(shell, border, 0, 39, 1000, 1);
-            WorkspaceLayout.fill(shell, border, 79, 40, 1, 560);
-        }
-
-
-        // EN: Draw one solid rectangle in shell pixels.
-        // RU: Нарисовать прямоугольник в пикселях оболочки.
-        private static function fill(shell:*, color:Number, x:Number, y:Number, width:Number, height:Number):void {
-            shell.graphics.beginFill(color);
-            shell.graphics.drawRect(x, y, width, height);
-            shell.graphics.endFill();
+            DesktopSkin.desk(shell, theme);
         }
 
 
@@ -141,7 +201,7 @@ package desktop {
         // EN: Return the displayed rank of a shelf button, or -1 for any other control.
         // RU: Вернуть видимую позицию карточки или -1 для любого другого контрола.
         public function cardRank(button:*):Number {
-            var shelf:* = this.shelf;
+            var shelf:* = this.cards;
             return button != null && button.parent == shelf ? shelf.getChildIndex(button) : -1;
         }
 
@@ -149,7 +209,7 @@ package desktop {
         // EN: Reposition a borrowed shelf button locally while keeping its slot and thumbnail.
         // RU: Переставить заимствованную карточку локально, сохранив слот и миниатюру.
         public function placeCard(button:*, rank:Number):void {
-            var shelf:* = this.shelf;
+            var shelf:* = this.cards;
             var card:* = null;
             if (shelf.getChildIndex(button) == rank) {
                 return;
@@ -157,7 +217,7 @@ package desktop {
             shelf.setChildIndex(button, rank);
             for (var index:Number = 0; index < shelf.numChildren; index = index + 1) {
                 card = shelf.getChildAt(index);
-                card.y = 152 + index * 31;
+                card.y = 8 + index * 72;
             }
         }
 
@@ -165,15 +225,15 @@ package desktop {
         // EN: Resolve a stage y to the nearest row and clip it to the retained shelf.
         // RU: Найти ближайший к координате y ряд в пределах удерживаемой полки.
         public function dragRank(y:Number):Number {
-            var shelf:* = this.shelf;
-            return Math.max(0, Math.min(shelf.numChildren - 1, Math.round((y - 166) / 31)));
+            var shelf:* = this.cards;
+            return Math.max(0, Math.min(shelf.numChildren - 1, Math.round((y - 38) / 72)));
         }
 
 
         // EN: Return the stable slot of the button displaced by the completed drag.
         // RU: Вернуть устойчивый слот карточки, сдвинутой завершённым жестом.
         public function displacedSlot(previous:Number, rank:Number):Number {
-            var shelf:* = this.shelf;
+            var shelf:* = this.cards;
             return this.shelfSlot(shelf.getChildAt(rank + (rank > previous ? -1 : 1)));
         }
 
@@ -183,8 +243,11 @@ package desktop {
         public function shelfImage(slot:Number, image:*):void {
             var buttons:* = this.buttons;
             var button:* = buttons[slot];
+            var roots:* = this.paneRoots;
+            var atlas:* = this.atlas;
             if (button != null) {
                 button.thumbnail(image);
+                atlas.card(slot, roots[slot], image);
             }
         }
 
@@ -284,6 +347,8 @@ package desktop {
             pane.manual = Math.floor(style / 536870912) % 2 == 1;
             panes[slot] = pane;
             roots[slot] = grouped ? group : pane;
+            var atlas:* = this.atlas;
+            atlas.card(slot, roots[slot], null);
             if (grouped) {
                 group.addPane(pane);
             } else {
@@ -330,9 +395,10 @@ package desktop {
         // EN: Show the Limbo shelf card in its published order, using a compact row to fit all slots.
         // RU: Показать карточку Limbo в опубликованном порядке. Компактные строки вмещают все окна.
         private function addShortcut(slot:Number, caption:String, active:Boolean):void {
-            var shelf:* = this.shelf;
+            var shelf:* = this.cards;
             var buttons:* = this.buttons;
-            var button:* = new ToolbarButton(caption, 152 + shelf.numChildren * 31);
+            var button:* = new ToolbarButton(caption, 8 + shelf.numChildren * 72);
+            button.asCard();
             button.showSelection(active);
             shelf.addChild(button);
             buttons[slot] = button;

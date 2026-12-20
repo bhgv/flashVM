@@ -21,9 +21,9 @@ object bitmaps remain cached. Raster workers never access a VM/document object.
 ## Overview geometry and ownership
 
 `Ideatlas` is a separate pure Limbo module. The table is seven logical pages,
-each `height - 48` pixels tall before camera zoom. Normal window geometry is
+each `height` pixels tall before camera zoom. Normal window geometry is
 bounded vertically to that strip; physical scroll is clamped to
-`max(0, 7 * (height - 48) * zoom / 100 - (height - 48))`.
+`max(0, 7 * height * zoom / 100 - height)`.
 
 The overview is fixed at the bottom of the right shelf with an eight-pixel margin.
 Its width is 44 pixels. Height follows the full strip aspect ratio, capped at half

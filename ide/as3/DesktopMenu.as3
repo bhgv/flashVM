@@ -22,12 +22,11 @@ package desktop {
         private var objects:*; // EN/RU: Object script popup / меню скриптов объекта.
         private var section:String = ""; // EN/RU: Open left rail section / открытый раздел левой панели.
 
-
         // EN: Create the hidden menu and its stock file actions.
         // RU: Создать скрытое меню и его штатные файловые команды.
         public function DesktopMenu() {
             super();
-            this.x = 80;
+            this.x = 782;
             this.mouseEnabled = false;
             this.visible = false;
             this.welcome = new DesktopWelcome();
@@ -61,7 +60,6 @@ package desktop {
                              "0000002e", "00000033", "tutorials"];
         }
 
-
         // EN: Hide debugger actions while the main shelf spans both columns.
         // RU: Скрыть команды отладки, пока основное меню занимает обе колонки.
         public function expanded():Boolean {
@@ -71,7 +69,10 @@ package desktop {
 
         // EN: Attach the cold-start card below menus and modal controls on the shell.
         // RU: Установить карточку запуска под меню и модальными контролами оболочки.
-        public function install(parent:*):void {
+        public function install(parent:*, rail:*):void {
+            DesktopSkin.actions(parent, rail);
+            var controls:* = this.shelf;
+            controls.generalHelp = rail[2];
             parent.addChild(this.welcome);
             parent.addChild(this.tutorial);
             parent.addChild(this);
@@ -80,7 +81,6 @@ package desktop {
             parent.addChild(objects);
             objects.installNotice(parent);
         }
-
 
         // EN: Install labels without accepting a path from the display heap.
         // RU: Принять подписи без передачи пути из кучи отображения.
@@ -200,6 +200,7 @@ package desktop {
         private function addItem(caption:String, y:Number):ToolbarButton {
             var button:* = new ToolbarButton(caption, y);
             button.x = 2;
+            button.setWidth(152);
             button.visible = false;
             this.addChild(button);
             return button;
@@ -258,8 +259,7 @@ package desktop {
                 profile = sources.hasTerminal(slot) || tools.canAttach() ? "terminal" : "inspector";
             }
             shelf.show(profile);
-            var camera:* = layout.tableCamera();
-            shelf.camera(camera[1]);
+            shelf.camera(layout.tableCamera()[1]);
             if (this.visible) {
                 this.showActions(this.section, enabled, slot > 0, source || vector, source || slot == 2,
                     sources.canDebug(slot), tools.canAttach());
@@ -274,7 +274,7 @@ package desktop {
             if (!wasOpen) {
                 this.trigger = button;
                 this.section = section;
-                this.y = button.y;
+                this.y = Math.min(button.y, section == "build" ? 280 : 420);
                 button.showSelection(true);
                 this.visible = true;
             }

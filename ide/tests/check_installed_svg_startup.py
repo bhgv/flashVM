@@ -60,6 +60,9 @@ def check_launch(args, work, assets, mode):
     }
     for key in ("FVM_INSTALLED_BURST", "FVM_INSTALLED_GESTURES", "FVM_INSTALLED_TIMING", "FVM_PAIRED_FRAME_TIMING"):
         environment.pop(key, None)
+    environment.pop("FVM_INSTALLED_AS3", None)
+    if assets == args.as3:
+        environment["FVM_INSTALLED_AS3"] = "1"
     if args.measure:
         environment["FVM_INSTALLED_TIMING"] = "1"
         environment["FVM_PAIRED_FRAME_TIMING"] = "1"

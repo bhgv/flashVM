@@ -19,6 +19,8 @@ on:
             - 'ide/build_as3_view.py'
             - 'ide/tests/check_inspector_shelf.py'
             - 'ide/tests/check_desktop_packages.sh'
+            - 'ide/tests/check_as3_desktop_camera.py'
+            - 'ide/tests/paired-sdl-as3-camera.c'
             - 'ide/tests/check_installed_svg_startup.py'
             - 'ide/tests/test_installed_timing.py'
             - 'ide/tests/paired-sdl-installed-*'

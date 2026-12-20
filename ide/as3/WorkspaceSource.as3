@@ -258,7 +258,7 @@ package desktop {
         // EN: Remove previous runs once when a new text snapshot is shown.
         // RU: Один раз сбросить старую подсветку при показе нового снимка.
         private function clearColors(input:*, text:*):void {
-            input.textColor = 0xb7dcce;
+            input.textColor = 0x143126;
             this.paintedText = text;
             this.ranges = [];
         }
@@ -273,7 +273,7 @@ package desktop {
             var pending:* = this.ranges;
             var wire:* = null;
             var style:* = null;
-            var colors:* = [0, 0, 0x82bded, 0xf2ad78, 0xd5a7f2, 0x8899af];
+            var colors:* = [0, 0, 0x165ca4, 0xa94410, 0x753a91, 0x526275];
             var offset:Number = 0;
             var middle:Number = 0;
             if (!editable || !this.completionCurrent(input)) {
@@ -435,7 +435,7 @@ package desktop {
             }
             if (field == null) {
                 field = new TextField();
-                field.textColor = 0xb7dcce;
+                field.textColor = 0x143126;
                 field.multiline = true;
                 field.selectable = true;
                 field.addEventListener("textInput", this.suppressCompletionNewline);

@@ -90,7 +90,9 @@ if(DVM_DESKTOP_BYTECODE)
             COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_as3_view.py" "${as3_desktop_movie}"
                 --disvm "$<TARGET_FILE:disvm>"
             DEPENDS disvm "${CMAKE_CURRENT_BINARY_DIR}/desktop-as3-build.dis"
-                "${root}/ide/build_as3_view.py" ${as3_desktop_sources} VERBATIM)
+                "${root}/ide/build_as3_view.py" "${root}/ide/build_tutorials.py"
+                "${root}/ide/assets/fvm-welcome.svg"
+                "${root}/ide/as2/desktop-paired-svg-toolbar-icons.as" ${as3_desktop_sources} VERBATIM)
         add_custom_target(disvm_desktop_as3_movie ALL DEPENDS "${as3_desktop_movie}")
         add_dependencies(disvm_desktop_paired disvm_desktop_as3_movie)
     endif()

@@ -1,0 +1,139 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Adapt stage input to the paired desktop's revision and camera protocol.
+ * RU: Согласовать ввод сцены с протоколом ревизий и камеры парного рабочего стола.
+ */
+
+
+/* EN: Reserve a new revision for this stage. Zero denotes the unversioned player.
+ * RU: Выдать номер кадра сцены. Ноль оставлен для плеера без ревизий. */
+static void stage_revision(FVM_PairedView *view, FVM_Value *revision)
+{
+    if (view->stage_revision == PAIRED_FRAME_REVISION_MAX)
+    {
+        view->stage_revision = 0;
+    }
+    fvm_value_number(revision, ++view->stage_revision);
+}
+
+
+/* EN: Tag the moving subtree and fixed outline before recording the first ordinary frame.
+ * RU: Пометить подвижное поддерево и рамку до записи первого обычного кадра. */
+static FVM_Result bind_stage_camera(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_PairedView *view = state;
+    (void)receiver;
+    if (count != 2 || args[0].type != FVM_VALUE_OBJECT || args[1].type != FVM_VALUE_OBJECT ||
+        args[0].object == args[1].object)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (input_number(c, args[0].object, "_dragRasterKey", FVM_DESKTOP_RASTER_WINDOWS) != FVM_OK ||
+        input_number(c, args[1].object, "_dragRasterKey", FVM_DESKTOP_RASTER_INDICATOR) != FVM_OK)
+    {
+        return FVM_ERROR;
+    }
+    /* EN: A replacement scene supersedes an unfinished translation.
+     * RU: Новая сцена отменяет незавершённое перемещение прежней. */
+    if (view->camera_revision)
+    {
+        view->camera_settling = 1;
+    }
+    view->stage_bound = 1;
+    view->painted = 0;
+    fvm_value_boolean(out, 1);
+    return FVM_OK;
+}
+
+
+/* EN: Record complete top-level pane bounds. Group children share their owner's tile.
+ * RU: Записать границы корневых окон. Дочерние вкладки входят в плитку группы. */
+static FVM_Result mark_stage_pane(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    (void)receiver;
+    (void)state;
+    if (count != 4 || args[0].type != FVM_VALUE_OBJECT || !valid_frame_revision(args + 1) ||
+        args[1].number < 1 || args[1].number > FVM_DESKTOP_RASTER_MAX_KEY ||
+        !valid_frame_revision(args + 2) || args[2].number > 2048 ||
+        !valid_frame_revision(args + 3) || args[3].number > 2048)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (fvm_object_set(c, args->object, "_dragRasterKey", args + 1) != FVM_OK ||
+        fvm_object_set(c, args->object, "_dragRasterWidth", args + 2) != FVM_OK ||
+        fvm_object_set(c, args->object, "_dragRasterHeight", args + 3) != FVM_OK)
+    {
+        return FVM_ERROR;
+    }
+    fvm_value_boolean(out, 1);
+    return FVM_OK;
+}
+
+
+/* EN: Forward a translation or release to the same owner queue used by hostInput.
+ * RU: Передать сдвиг или отпускание в общую с hostInput очередь владельца. */
+static FVM_Result move_stage_camera(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_PairedView *view = state;
+    FVM_Value host, words[4];
+    (void)receiver;
+    if (!view->stage_bound || !input_revision(c, "frameRevision") ||
+        fvm_get_global(c, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT)
+    {
+        fvm_value_boolean(out, 0);
+        return FVM_OK;
+    }
+    view->stage_motion = 1;
+    /* EN: Null outline means a clamped step. No worker job or new revision.
+     * RU: Пустая рамка означает упор в границу. Не выдавать работу и ревизию. */
+    if (count == 3 && args[2].type == FVM_VALUE_NULL)
+    {
+        fvm_value_boolean(out, 1);
+        return FVM_OK;
+    }
+    stage_revision(view, words);
+    if (!count)
+    {
+        return finish_camera(c, host.object, 1, words, out, state);
+    }
+    if (count != 3)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    memcpy(words + 1, args, 3 * sizeof(*args));
+    return publish_camera(c, host.object, 4, words, out, state);
+}
+
+
+/* EN: Preserve ordinary stage invalidations. During motion publish_frame defers them to release.
+ * RU: Сохранить изменения сцены. Во время движения publish_frame отложит их до отпускания. */
+static int stage_publication(FVM_PairedView *view, FVM_Context *c, int input)
+{
+    FVM_Value host, revision, result;
+    int changed = !view->painted || (input && !view->stage_motion);
+    view->stage_motion = 0;
+    if (!view->stage_bound || !changed)
+    {
+        return 1;
+    }
+    stage_revision(view, &revision);
+    view->painted = 1;
+    return fvm_get_global(c, "hostInput", &host) == FVM_OK && host.type == FVM_VALUE_OBJECT &&
+        publish_frame(c, host.object, 1, &revision, &result, view) == FVM_OK;
+}
+
+
+/* EN: Expose the paired camera only with the detached raster worker.
+ * RU: Открыть парную камеру только при наличии отдельного потока растеризации. */
+static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_PairedView *view)
+{
+    if (fvm_object_define_method_rooted(c, port, "markCameraPane", mark_stage_pane, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "bindCamera", bind_stage_camera, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "publishCamera", move_stage_camera, view, NULL) != FVM_OK)
+    {
+        return FVM_ERROR;
+    }
+    return fvm_object_define_method_rooted(c, port, "finishCamera", move_stage_camera, view, NULL);
+}

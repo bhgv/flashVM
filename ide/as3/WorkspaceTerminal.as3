@@ -29,7 +29,7 @@ package desktop {
             var output:* = new TextField();
             output.multiline = true;
             output.wordWrap = true;
-            output.textColor = 0xd4e8e4;
+            output.textColor = 0x19352d;
             output.mouseEnabled = false;
             output.selectable = false;
             this.output = output;

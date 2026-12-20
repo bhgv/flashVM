@@ -4,6 +4,7 @@
  */
 package desktop {
     import flash.geom.Point;
+    import flashvm.StyxTerminal;
 
     public final class WheelPreview {
         private var slot:Number = 0; // EN/RU: Window awaiting a receipt / окно в ожидании ответа.
@@ -15,6 +16,93 @@ package desktop {
         private var anchorY:Number = 0; // EN/RU: Original hit Y / исходный Y.
         private var deferred:* = null; // EN/RU: Next independent gesture / следующий независимый жест.
         private var original:* = null; // EN/RU: Committed pane and dimensions / подтверждённое окно и размер.
+
+
+        private var scrolling:* = null; // EN/RU: Retained table while awaiting receipt / стол до подтверждения.
+        private var targetY:Number = 0; // EN/RU: Latest local scroll / последняя местная позиция.
+        private var moved:Boolean = false; // EN/RU: Unsent local movement / неотправленный локальный сдвиг.
+        private var due:Number = 0; // EN/RU: Last wheel step plus 90 ms / 90 мс после последнего шага.
+        private var issuedY:Number = 0; // EN/RU: Outstanding position / отправленная позиция.
+
+
+        // EN: Send one absolute camera position. Its receipt updates no document metadata.
+        // RU: Передать абсолютную позицию камеры без повторной пересылки документов.
+        private function position(ticket:String, camera:*):String {
+            this.issuedY = this.targetY;
+            return "fvd1:00000001000000010001002e" + ticket + "00000004" +
+                SourceExchange.word(this.targetY) + SourceExchange.word(camera[2]);
+        }
+
+
+        // EN: Apply a wheel burst to the retained plane immediately. Merge subsequent deltas
+        // until Dis acknowledges the outstanding ticket, keeping other pending input intact.
+        // RU: Сразу переместить слой. До подтверждения билета объединять следующие шаги
+        // колеса, не заменяя ожидающие команды других владельцев.
+        public function scroll(ticket:String, layout:*, delta:Number, busy:Boolean, pending:String):String {
+            if (delta == 0 || (busy && this.scrolling != layout)) {
+                return pending;
+            }
+            var camera:* = layout.tableCamera();
+            var atlas:* = layout.atlas;
+            var y:Number = Math.max(0, Math.min(atlas.limit(camera[1]), camera[0] - Math.round(delta * 40 / 3)));
+            var port:* = StyxTerminal;
+            layout.translate(y, camera[1], camera[2]);
+            this.due = port.moviePreviewClock() + 90;
+            if (y == camera[0]) {
+                return pending;
+            }
+            this.moved = true;
+            this.scrolling = layout;
+            this.targetY = y;
+            return busy ? pending : "camera";
+        }
+
+
+        // EN: Arm the existing owner deadline. Preserve a redraw or an earlier wakeup.
+        // RU: Использовать таймер владельца, сохраняя перерисовку и более раннее пробуждение.
+        public function delay(port:*, pending:String, next:*):* {
+            if (next === true || (!this.moved && pending != "camera")) {
+                return next;
+            }
+            var left:Number = Math.max(0, Math.ceil(this.due - port.moviePreviewClock()));
+            var layout:* = this.scrolling;
+            if (left == 0 && pending != "camera") {
+                if (this.due > 0) {
+                    layout.settle();
+                    this.due = 0;
+                }
+                return next;
+            }
+            return next < 0 ? left : Math.min(next, left);
+        }
+
+
+        // EN: An older receipt advances the ticket without undoing a later local gesture.
+        // RU: Старый ответ меняет билет без отката более позднего локального жеста.
+        public function acknowledge(layout:*, wire:*):Boolean {
+            if (this.scrolling == layout && this.moved && wire.length == 69 &&
+                VectorDrawing.word(wire, 53) == this.issuedY) {
+                return true;
+            }
+            this.moved = false;
+            return layout.acknowledgeViewport(wire);
+        }
+
+
+        // EN: Settle and send one absolute viewport after the AS2 wheel quiet interval.
+        // RU: Принять сдвиг и отправить одну позицию после паузы колеса как в AS2.
+        public function flush(port:*, ticket:String, layout:*):String {
+            if (port.moviePreviewClock() < this.due) {
+                return "camera";
+            }
+            if (this.due > 0) {
+                layout.settle();
+                this.due = 0;
+            }
+            this.moved = false;
+            var frame:String = this.position(ticket, layout.tableCamera());
+            return port.send(frame) ? "" : frame;
+        }
 
 
         // EN: Recognize the 960 and 1000 pixel grids by both exact integer extents.
@@ -45,9 +133,11 @@ package desktop {
             var burst:Number = step * Math.max(1, Math.min(16, Math.floor(Math.abs(event.delta) / 3)));
             var zoom:Number = 0;
             var identity:String = "";
+            var local:* = pane == null ? null : pane.globalToLocal(new Point(event.stageX, event.stageY));
+            var header:Boolean = local != null && local.y >= 0 && local.y < 24;
             if (busy) {
                 if (this.slot != 0 && this.deferred == null) {
-                    if (event.ctrlKey && pane != null && pane.slot == this.slot) {
+                    if (event.ctrlKey && header && pane.slot == this.slot) {
                         this.desired = Math.min(180, Math.max(50, this.desired + burst));
                         this.paint(pane, vectors);
                     } else {
@@ -56,7 +146,7 @@ package desktop {
                 }
                 return pending;
             }
-            if (!event.ctrlKey || pane == null || pane.slot != layout.activeSlot) {
+            if (!event.ctrlKey || !header || pane.slot != layout.activeSlot) {
                 return request;
             }
             identity = vectors.shelfIdentity(pane.slot, true);
@@ -86,6 +176,15 @@ package desktop {
             var step:Number = 0;
             var modal:* = layout.confirmation;
             var point:* = null;
+            if (this.scrolling != null) {
+                if (layout == this.scrolling && file == "" && !modal.visible &&
+                    this.moved) {
+                    return "camera";
+                }
+                this.moved = false;
+                this.scrolling = null;
+                return "";
+            }
             if (this.slot == 0) {
                 return "";
             }

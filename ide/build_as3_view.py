@@ -4,9 +4,32 @@
 """
 import argparse
 from pathlib import Path
+import re
 import shutil
 import subprocess
+import xml.etree.ElementTree as ET
 from tempfile import TemporaryDirectory
+
+from build_tutorials import SVG, path_commands
+
+
+# EN: Pack the same original monogram as AS2 into the temporary AS3 project.
+# RU: Упаковать исходный вензель AS2 во временный проект AS3.
+def desktop_art(path, output):
+    svg = ET.parse(path).getroot()
+    paths = [path_commands(item.attrib["d"], 1190) for item in svg.findall(SVG + "path")]
+    if not paths or svg.get("viewBox") != "0 0 1190 370":
+        raise ValueError(f"invalid welcome artwork: {path}")
+    data = ",".join(paths)
+    chunks = [data[i:i + 180] for i in range(0, len(data), 180)]
+    toolbar = path.parent.parent / "as2" / "desktop-paired-svg-toolbar-icons.as"
+    icons = dict(re.findall(r'desktopSVGToolIcons\[(\d+)\] = "([0-9,|]+)";', toolbar.read_text(encoding="utf-8")))
+    commands = (1, 16, 2, 3, 4, 17, 18, 19, 15, 7, 8)
+    glyphs = "".join(f'if (key == {key}) {{ return "{icons[str(key)]}"; }}' for key in commands)
+    output.write_text(
+        "package desktop { public final class DesktopArt { public static function points():String {"
+        + 'return "' + '" + "'.join(chunks) + '"; }'
+        + 'public static function icon(key:Number):String {' + glyphs + 'return ""; } } }', encoding="utf-8")
 
 
 # EN: Compile staged AS3 and scene snapshots, then publish only a successful movie.
@@ -35,8 +58,9 @@ def main():
                      "MovieTasks.as3", "AttachedInspector.as3", "WorkspaceVectors.as3", "WorkspaceVector.as3",
                      "VectorDrawing.as3", "VectorInk.as3", "ShelfPreviews.as3", "VectorTools.as3", "VectorTimeline.as3",
                      "DisWatch.as3", "DisWatchData.as3", "VectorEditPreview.as3",
-                     "RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3", "WorkspaceCrashReport.as3", "CrashSource.as3", "InspectorShelf.as3", "WatchValueFormat.as3", "VectorGuides.as3", "VectorGeometry.as3", "VectorBoolean.as3", "WatchPaths.as3", "SourceCondition.as3", "SourceSymbols.as3", "SourceNavigation.as3", "WheelPreview.as3", "ShapePicker.as3", "WatchFormula.as3", "WatchGraph.as3", "ProjectSearch.as3"):
+                     "RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3", "WorkspaceCrashReport.as3", "CrashSource.as3", "InspectorShelf.as3", "WatchValueFormat.as3", "VectorGuides.as3", "VectorGeometry.as3", "VectorBoolean.as3", "WatchPaths.as3", "SourceCondition.as3", "SourceSymbols.as3", "SourceNavigation.as3", "WheelPreview.as3", "ShapePicker.as3", "WatchFormula.as3", "WatchGraph.as3", "ProjectSearch.as3", "DesktopAtlas.as3", "DesktopSkin.as3"):
             shutil.copyfile(sources / name, work / name)
+        desktop_art(sources.parent / "assets/fvm-welcome.svg", work / "DesktopArt.as3")
         shutil.copytree(sources / "shelf", work / "shelf")
         mode = "--no-jit" if args.no_jit else "--jit"
         subprocess.run((runtime, "--native-spawn", mode, compiler), cwd=work, check=True)

@@ -7,6 +7,7 @@ package desktop {
     import flash.text.TextField;
 
     public final class RightShelf extends Sprite {
+        public var generalHelp:*; // EN/RU: Hide duplicate Help on desktop / скрывать повтор справки на столе.
         private var span:Number = 60; // EN/RU: Rail width in stage pixels / ширина полки в пикселях сцены.
         private var parser:*;               // EN/RU: Reusable descriptor reader / постоянный декодер дескрипторов.
         private var xml:String = "";         // EN/RU: Last committed descriptor / последний принятый дескриптор.
@@ -67,6 +68,9 @@ package desktop {
         // RU: Перерисовать фон полки, сохранив текущие виджеты.
         public function theme(theme:Number):void {
             this.graphics.clear();
+            if (this.span == 60) {
+                return;
+            }
             this.graphics.beginFill(theme == 1 ? 0x171d28 : 0x202e40);
             this.graphics.drawRect(0, 0, this.span, 560);
             this.graphics.endFill();
@@ -117,6 +121,10 @@ package desktop {
         // RU: Применить дескриптор при смене фокуса и сохранить совпавшие верхние контролы.
         public function show(profile:String):void {
             this.profile = profile;
+            var help:* = this.generalHelp;
+            if (help != null) {
+                help.visible = !(this.desktop || profile == "desktop");
+            }
             var data:String = ShelfProfiles.description(this.desktop ? "desktop" : profile);
             if (this.xml == data) {
                 return;
@@ -172,6 +180,9 @@ package desktop {
                         control.width = width;
                     } else {
                         control.setWidth(width);
+                        if (rail && this.span == 60) {
+                            control.rail();
+                        }
                     }
                 }
                 if (!entry[5] && old != null && old[0] != entry[0]) {

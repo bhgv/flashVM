@@ -18,6 +18,7 @@ static FVM_Result input_number(FVM_Context *c, FVM_Object *receiver, const char 
 #include "player_view_ink.inc"
 #include "player_view_frame.inc"
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+#include "player_view_avm2_camera.inc"
 #include "player_view_drag_input.inc"
 #else
 /* EN: A renderer without jobs declines native drag capture.
@@ -431,6 +432,12 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         {
             result = fvm_object_define_method_rooted(context, terminal.object, "editorClipboard",
                 editor_clipboard, view, NULL);
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+            if (result == FVM_OK)
+            {
+                result = install_stage_camera(context, terminal.object, view);
+            }
+#endif
             if (result == FVM_OK)
             {
                 result = fvm_player_asset_text_install(context, terminal.object, session);

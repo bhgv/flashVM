@@ -12,6 +12,7 @@ package desktop {
     // RU: Объединить фон и подпись в один объект ввода.
     public final class ToolbarButton extends Sprite {
         private var widthPixels:Number = 60; // EN/RU: Clickable width in stage pixels / ширина кнопки в пикселях.
+        private var role:Number = 0; // EN/RU: Dialog, rail, card, welcome / диалог, полка, окно, приветствие.
         private var selected:Boolean = false; // EN/RU: Open menu / меню открыто.
         private var textLabel:*; // EN/RU: Retained text label / сохранённая подпись.
         private var hovered:Boolean = false; // EN/RU: Pointer over the button / указатель над кнопкой.
@@ -44,6 +45,37 @@ package desktop {
         }
 
 
+        // EN: Present a primary rail button without clipping short captions.
+        // RU: Показать кнопку полки без обрезки коротких подписей.
+        public function rail():void {
+            this.role = 1;
+            this.setWidth(this.widthPixels);
+        }
+
+
+        // EN: Use a full dock thumbnail and a single title line.
+        // RU: Показать эскиз на всю ширину полки и одну строку заголовка.
+        public function asCard():void {
+            this.role = 2;
+            this.x = 6;
+            var label:* = this.textLabel;
+            label.y = 0;
+            label.height = 18;
+            this.setWidth(64);
+        }
+
+
+        // EN: Format a launch action for the compact AS2 grid in stage pixels.
+        // RU: Разместить команду запуска в компактной сетке AS2 в пикселях сцены.
+        public function welcome(w:Number):void {
+            this.role = 3;
+            var label:* = this.textLabel;
+            label.y = 0;
+            label.height = 19;
+            this.setWidth(w);
+        }
+
+
         // EN: Show the copied shelf preview while preserving the original clickable button.
         // RU: Показать копию эскиза в той же кликабельной кнопке.
         public function thumbnail(image:*):void {
@@ -57,12 +89,12 @@ package desktop {
                 this.removeChild(old);
             }
             this.preview = null;
-            label.x = image == null ? 7 : 29;
-            label.width = image == null ? this.widthPixels - 14 : 31;
+            label.x = 3;
+            label.width = 58;
             if (image != null) {
                 picture = new Bitmap(image);
-                picture.x = 5;
-                picture.y = 4;
+                picture.x = 2;
+                picture.y = 18;
                 this.addChild(picture);
                 this.preview = picture;
             }
@@ -73,7 +105,7 @@ package desktop {
         // RU: Задать ширину пункта меню или приветствия с обычной обработкой ввода.
         public function setWidth(value:Number):void {
             var label:* = this.textLabel;
-            var inset:Number = value < 40 ? 3 : 7;
+            var inset:Number = this.role != 0 || value < 40 ? 3 : 7;
             this.widthPixels = value;
             label.x = inset;
             label.width = value - 2 * inset;
@@ -107,6 +139,24 @@ package desktop {
                 color = 0x405e78;
             }
             this.graphics.clear();
+            var label:* = this.textLabel;
+            if (this.role == 1) {
+                DesktopSkin.tool(this.graphics, this.widthPixels, this.selected, this.hovered);
+                label.textColor = this.selected ? 0x202830 : 0xf3f5f6;
+                return;
+            }
+            if (this.role == 2) {
+                DesktopSkin.box(this.graphics, 2, 3, 64, 60, 0, 0.30);
+                DesktopSkin.box(this.graphics, 0, 0, 64, 60, this.selected ? 0x2789dd : 0xbfcacc, 1);
+                DesktopSkin.box(this.graphics, 1, 1, 62, 58, 0xf2f3f1, 1);
+                DesktopSkin.box(this.graphics, 2, 2, 60, 16, this.hovered ? 0x477f99 : 0x6ba3be, 1);
+                return;
+            }
+            if (this.role == 3) {
+                DesktopSkin.box(this.graphics, 0, 0, this.widthPixels, 19, 5399174, 1);
+                DesktopSkin.box(this.graphics, 1, 1, this.widthPixels - 2, 17, this.hovered ? 0x536789 : 3688546, 1);
+                return;
+            }
             this.graphics.beginFill(color);
             this.graphics.drawRect(0, 0, this.widthPixels, 28);
             this.graphics.endFill();

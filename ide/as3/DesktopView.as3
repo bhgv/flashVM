@@ -17,7 +17,6 @@ package {
     import desktop.WorkspaceLayout;
     import desktop.InspectorShelf;
     import desktop.WorkspaceMovie;
-
     // EN/RU: Own the SWF 9 desktop view / владеть представлением рабочего стола SWF 9.
     public class DesktopView extends Sprite {
         private var filesButton:ToolbarButton; // EN/RU: Files menu control / кнопка меню Files.
@@ -50,18 +49,15 @@ package {
             WorkspaceLayout.paintShell(this, 0);
             this.commands = new DesktopCommands(this.requestTool);
             this.addChild(this.commands);
-            this.filesButton = new ToolbarButton("Files", 48);
-            this.buildButton = new ToolbarButton("Build", 80);
-            this.helpButton = new ToolbarButton("Help", 112);
-            this.addChild(this.filesButton);
-            this.addChild(this.buildButton);
-            this.addChild(this.helpButton);
+            this.filesButton = new ToolbarButton("Files", 8);
+            this.buildButton = new ToolbarButton("Build", 335);
+            this.helpButton = new ToolbarButton("Help", 366);
             var layout:* = new WorkspaceLayout();
             this.layout = layout;
             this.addChildAt(layout.paneLayer, 0);
             this.addChildAt(layout.shelf, 1);
             var menu:* = new DesktopMenu();
-            menu.install(this);
+            menu.install(this, [this.filesButton, this.buildButton, this.helpButton]);
             this.popup = menu;
             var dialog:* = new WorkspaceDialog();
             this.dialog = dialog;
@@ -313,14 +309,16 @@ package {
                 }
             }
             var dialog:* = this.dialog;
-            if (this.pending == "geometry") {
+            if (this.pending == "camera") {
+                this.pending = gesture.preview.flush(port, this.ticket, this.layout);
+            } else if (this.pending == "geometry") {
                 this.pending = dialog.pump(port, this.layout, this.sources, this.activeSlot);
             } else if (!gesture.captured() && this.pending != "" && port.send(this.pending)) {
                 this.pending = gesture.nextInk();
             }
             var menu:* = this.popup;
-            return tools.nextTurn(menu.debugRail, this.movie, port, this.fileTicket != "" || confirm.visible || menu.expanded(),
-                dialog.takePreview() || changed || this.redraw, sources.busy() || this.pending != "");
+            return gesture.preview.delay(port, this.pending, tools.nextTurn(menu.debugRail, this.movie, port,
+                this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || this.redraw, sources.busy() || (this.pending != "" && this.pending != "camera")));
         }
         // EN/RU: Route staged replies and dialog refusals / передать части снимка и отказы диалога.
         private function receiveFrame(frame:String):void {
@@ -350,6 +348,7 @@ package {
                 this.stagedMode = 0;
                 this.stagedPath = "";
                 staging = new WorkspaceLayout();
+                staging.dimensions(wire);
                 staging.viewport(Number("0x" + wire.substr(69, 8)), Number("0x" + wire.substr(77, 8)),
                     Number("0x" + wire.substr(85, 8)));
                 this.stagedLayout = staging;
@@ -408,6 +407,7 @@ package {
                 this.addChildAt(staging.paneLayer, 0);
                 this.addChildAt(staging.shelf, 1);
                 this.docking = false;
+                staging.bind();
                 this.redraw = true;
                 sources.commit(staging);
                 menu.document(sources, this.activeSlot);
@@ -422,12 +422,12 @@ package {
                 mode = Number("0x" + wire.substr(45, 8));
                 if (mode > 0) {
                     this.applyFocus(mode);
-                } else if (!current.acknowledgeViewport(wire)) {
+                } else if (!gesture.preview.acknowledge(current, wire)) {
                     this.pending = "fvd1:00000001000000010001002c000000000000000000000000";
                     return;
                 }
-                this.redraw = true;
-                this.releaseCommands(true);
+                this.pending = gesture.finishWheel(this.ticket, current, this.sources, this.fileTicket);
+                this.waiting = this.pending != "";
             } else if (code == "0001002c" && view == this.ticket && wire.length == 53) {
                 this.ticket = wire.substr(37, 8);
                 if (this.docking) {

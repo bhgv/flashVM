@@ -95,6 +95,9 @@ struct FVM_PairedView
     PairedDamage damage[PAIRED_DAMAGE_LIMIT]; /* Pending pane invalidations in publication order. */
     unsigned damage_count;                  /* Occupied entries in the owner FIFO. */
     PairedInk ink;                          /* Native incremental stroke scoped to this view. */
+    unsigned long stage_revision; /* EN/RU: AVM2 sequence / счётчик AVM2. */
+    int stage_bound;               /* EN/RU: Stage opts in / сцена подключена. */
+    int stage_motion;              /* EN/RU: Camera input / ввод камеры. */
     unsigned long camera_revision; /* Latest frame published with only a camera translation. */
     unsigned long camera_from;     /* Frame at the start of this sequence of translations. */
     unsigned long camera_cache_from; /* Camera sequence owning the returned native planes. */
@@ -370,6 +373,12 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         {
             return -1;
         }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        if (!stage_publication(view, context, advanced || before_input != view->seen_input))
+        {
+            return -1;
+        }
+#endif
         revision = input_revision(context, "frameRevision");
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         if (revision)

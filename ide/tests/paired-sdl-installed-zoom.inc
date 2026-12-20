@@ -20,7 +20,7 @@ static void installed_wheel(int direction)
     scroll.wheel.y = direction;
     scroll.wheel.preciseY = (float)direction;
     scroll.wheel.mouseX = 155;
-    scroll.wheel.mouseY = 60;
+    scroll.wheel.mouseY = getenv("FVM_INSTALLED_AS3") ? 20 : 60;
     post(&scroll);
     modifier.type = SDL_KEYUP;
     modifier.key.state = SDL_RELEASED;

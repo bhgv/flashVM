@@ -7,7 +7,10 @@ package desktop {
 
     public final class PaneGesture {
         public var wheelPending:Boolean = false; // EN/RU: Await layout, ignore notices / ждать раскладку, пропускать уведомления.
-        private var preview:* = new WheelPreview(); // EN/RU: Pending vector zoom / ожидающий масштаб графики.
+        public var preview:* = new WheelPreview(); // EN/RU: Pending vector zoom / ожидающий масштаб графики.
+        private var movedTable:Boolean = false; // EN/RU: AS2 four-pixel drag threshold / порог жеста AS2 в четыре пикселя.
+        private var mapDrag:Boolean = false; // EN/RU: Navigate via map / навигация через карту.
+        private var movingAtlas:* = null; // EN/RU: Map during a title drag / карта при переносе окна.
         private var pane:* = null; // EN/RU: Captured pane / захваченное окно.
         private var resize:Boolean; // EN/RU: Dragging the corner / перетаскивание угла.
         private var pressX:Number;
@@ -44,6 +47,13 @@ package desktop {
             if (frame.cancelHit(target) || frame.start(x, y, ticket)) {
                 return;
             }
+            if (target == layout.atlas) {
+                this.tableLayout = layout;
+                this.camera = layout.tableCamera();
+                this.mapDrag = true;
+                this.move(x, y);
+                return;
+            }
             if (target is VectorTimeline && target.grabFrame(ticket, x, y, extend)) {
                 this.keyStrip = target;
                 return;
@@ -78,6 +88,7 @@ package desktop {
                 return;
             }
             this.pane = target;
+            this.movingAtlas = layout.atlas;
             this.resize = corner;
             this.pressX = point.x;
             this.pressY = point.y;
@@ -114,11 +125,14 @@ package desktop {
                 this.card = null;
             }
             if (tableLayout != null) {
-                tableLayout.viewport(camera[0], camera[1], camera[2]);
+                tableLayout.translate(camera[0], camera[1], camera[2]);
+                tableLayout.settle();
                 this.tableLayout = null;
+                this.mapDrag = false;
                 this.camera = null;
             }
             this.pane = null;
+            this.movingAtlas = null;
         }
 
         public function slot():Number {
@@ -130,9 +144,10 @@ package desktop {
         // EN: Capture a drag starting on the empty table, with all coordinates in stage pixels.
         // RU: Захватить жест на свободном столе. Все координаты заданы в пикселях сцены.
         private function beginTable(layout:*, x:Number, y:Number):void {
-            if (!this.captured() && x >= 80 && x < 940 && y >= 40 && y < 600) {
+            if (!this.captured() && x >= 80 && x < 940 && y >= 0 && y < 600) {
                 this.tableLayout = layout;
                 this.camera = layout.tableCamera();
+                this.movedTable = false;
                 this.pressX = x;
                 this.pressY = y;
             }
@@ -150,6 +165,8 @@ package desktop {
             var ink:* = this.ink;
             var tableLayout:* = this.tableLayout;
             var camera:* = this.camera;
+            var center:* = null;
+            var atlas:* = null;
             var card:* = this.card;
             var shelfLayout:* = null;
             var keys:* = this.keyStrip;
@@ -163,12 +180,22 @@ package desktop {
                     this.suppressShelfTap = true;
                 }
                 if (this.suppressShelfTap) {
-                    shelfLayout.placeCard(card[1], shelfLayout.dragRank(card[4] + 14 + (y - this.pressY)));
+                    shelfLayout.placeCard(card[1], shelfLayout.dragRank(card[4] + 30 + (y - this.pressY)));
                 }
                 return;
             }
             if (tableLayout != null) {
-                tableLayout.viewport(Math.max(0, Math.min(26000, camera[0] + Math.round(this.pressY - y))), camera[1],
+                atlas = tableLayout.atlas;
+                if (this.mapDrag) {
+                    center = atlas.center(x, y, camera[1]);
+                    tableLayout.translate(center[0], center[1], center[2]);
+                    return;
+                }
+                this.movedTable = this.movedTable || Math.abs(x - this.pressX) > 4 || Math.abs(y - this.pressY) > 4;
+                if (!this.movedTable) {
+                    return;
+                }
+                tableLayout.translate(Math.max(0, Math.min(atlas.limit(camera[1]), camera[0] + Math.round(this.pressY - y))), camera[1],
                     Math.max(-4096, Math.min(4096, camera[2] + Math.round(x - this.pressX))));
                 return;
             }
@@ -193,11 +220,13 @@ package desktop {
                 target.previewSize(Math.max(220, Math.min(2048, Math.round(this.wide + dx))),
                                    Math.max(140, Math.min(2048, Math.round(this.high + dy))));
             } else {
-                near = plane.globalToLocal(new Point(84, 40));
+                near = plane.globalToLocal(new Point(84, 0));
                 far = plane.globalToLocal(new Point(900, 564));
                 target.x = Math.max(-2048, Math.min(2048, Math.max(near.x, Math.min(far.x, this.left + dx))));
                 target.y = Math.max(40, Math.min(14140, Math.max(near.y, Math.min(far.y, this.top + dy))));
             }
+            var mini:* = this.movingAtlas;
+            mini.place(target.slot, target);
         }
 
         // EN: Finish a stroke or pane gesture. A title released over the shelf keeps its pre-drag position.
@@ -230,7 +259,9 @@ package desktop {
             if (tableLayout != null) {
                 this.move(x, y);
                 after = tableLayout.tableCamera();
+                tableLayout.settle();
                 this.tableLayout = null;
+                this.mapDrag = false;
                 this.camera = null;
                 if (before[0] != after[0] || before[2] != after[2]) {
                     message = "fvd1:00000001000000010001002e" + ticket + "00000004" +
@@ -242,7 +273,7 @@ package desktop {
                 message = ink.release(x, y);
                 return message == "" ? null : [message, false];
             }
-            if (target is DesktopPane && !this.resize && x >= 0 && x < 80 && y >= 40 && y < 600) {
+            if (target is DesktopPane && !this.resize && x >= 0 && x < 80 && y >= 0 && y < 600) {
                 target.x = this.left;
                 target.y = this.top;
                 sources.captureDock(target.slot);
@@ -273,12 +304,12 @@ package desktop {
         private function finishCard(ticket:String, x:Number, y:Number, card:*):String {
             var layout:* = card[0];
             var rank:Number = layout.cardRank(card[1]);
-            if (x >= 105 && x < 940 && y >= 40 && y < 600) {
+            if (x >= 105 && x < 940 && y >= 0 && y < 600) {
                 layout.placeCard(card[1], card[2]);
                 this.suppressShelfTap = true;
                 return this.restoreRequest(ticket, card[3]);
             }
-            if (x >= 0 && x < 80 && y >= 152 && y < 600 && rank != card[2]) {
+            if (x >= 0 && x < 80 && y >= 0 && y < 600 && rank != card[2]) {
                 return "fvd1:00000001000000010001002e" + ticket + "0000000a" +
                     this.word(card[3]) + this.word(layout.displacedSlot(card[2], rank));
             }
@@ -320,10 +351,12 @@ package desktop {
         // EN: Roll back pointer previews after the host cancels a provisional press.
         // RU: Отменить предпросмотр после отмены пробного нажатия хостом.
         public function cancelPointer(event:*):void {
+            var atlas:* = this.movingAtlas;
             var target:* = this.pane;
             if (target != null) {
                 target.x = this.left;
                 target.y = this.top;
+                atlas.place(target.slot, target);
                 if (this.resize) {
                     target.previewSize(this.wide, this.high);
                 }
@@ -413,6 +446,11 @@ package desktop {
             var target:* = event.target;
             var request:String = "";
             if (target == view || target is DesktopPane) {
+                if (!event.ctrlKey && event.stageX >= 80 && event.stageX < 940) {
+                    request = preview.scroll(ticket, layout, event.delta, busy, pending);
+                    this.wheelPending = this.wheelPending || (!busy && request != "");
+                    return request;
+                }
                 request = this.wheel(ticket, event.stageX, event.stageY, event.delta, event.ctrlKey);
                 if (request != "") {
                     this.wheelPending = this.wheelPending || !busy;
@@ -436,7 +474,7 @@ package desktop {
         // EN: Encode a wheel burst at stage coordinates for Limbo. Ctrl requests one zoom step.
         // RU: Закодировать порцию прокрутки в координатах сцены. Ctrl задаёт один шаг масштаба.
         public function wheel(ticket:String, x:Number, y:Number, delta:Number, zoom:Boolean):String {
-            if (x < 80 || x >= 940 || y < 40 || y >= 600 || delta == 0) {
+            if (x < 80 || x >= 940 || y < 0 || y >= 600 || delta == 0) {
                 return "";
             }
             var steps:Number = Math.max(1, Math.min(16, Math.floor(Math.abs(delta) / 3)));
@@ -446,7 +484,7 @@ package desktop {
                 code = code + 4;
             }
             return "fvd1:000000010000000100010024" + ticket + this.word(Math.floor(x)) +
-                this.word(Math.floor(y) - 40) + this.word(phase) + this.word(code) + "0000000000000000";
+                this.word(Math.floor(y)) + this.word(phase) + this.word(code) + "0000000000000000";
         }
 
         // EN: Encode one 32-bit wire word, including negative geometry.

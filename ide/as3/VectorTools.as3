@@ -31,9 +31,6 @@ package desktop {
         // RU: Разместить инструменты штриха или кнопки фигур на отдельных полях окна.
         public function VectorTools(figures:Boolean) {
             super();
-            var finish:* = null;
-            var selection:* = null;
-            var nodes:* = null;
             var names:* = ["Break", "Join", "Line", "Curve", "Cusp", "Smooth", "Sym."];
             var buttons:* = this.nodeButtons;
             var format:* = new TextFormat();
@@ -44,21 +41,6 @@ package desktop {
             this.y = 31;
             this.mouseChildren = false;
             if (figures) {
-                this.addChild(this.caption("R", 7, 0));
-                this.addChild(this.caption("E", 7, 24));
-                this.addChild(this.caption("L", 7, 48));
-                finish = this.caption("End", 0, 72);
-                finish.width = 25;
-                this.addChild(finish);
-                selection = this.caption("S", 0, 93);
-                selection.height = 15;
-                this.addChild(selection);
-                nodes = this.caption("N", 13, 93);
-                nodes.height = 15;
-                this.addChild(nodes);
-                this.addChild(this.caption("F", 7, 111));
-                this.addChild(this.caption("+", 1, 135));
-                this.addChild(this.caption("-", 13, 135));
                 format.size = 8;
                 for (index = 0; index < names.length; index = index + 1) {
                     label = this.caption(names[index], 0, 159 + 18 * index);
@@ -72,10 +54,6 @@ package desktop {
                 this.addOpacityRows();
                 return;
             }
-            this.addChild(this.caption("B", 7, 0));
-            this.addChild(this.caption("P", 7, 24));
-            this.addChild(this.caption("-", 1, 44));
-            this.addChild(this.caption("+", 13, 44));
             label = this.caption("Edit", 0, 109);
             label.width = 25;
             this.addChild(label);
@@ -88,7 +66,7 @@ package desktop {
         private function caption(text:String, left:Number, top:Number):* {
             var label:* = new TextField();
             label.text = text;
-            label.textColor = 0xe9eff5;
+            label.textColor = 0x1c3345;
             label.x = left;
             label.y = top;
             label.width = 16;
@@ -146,8 +124,8 @@ package desktop {
                     top = 159 + row * 38;
                     value.text = (row == 0 ? "F " : "S ") + String(amount);
                     value.setTextFormat(format);
-                    this.paintRect(0x324b61, 0, top + 16, 12, 16);
-                    this.paintRect(0x324b61, 13, top + 16, 12, 16);
+                    this.paintRect(0xdce5e8, 0, top + 16, 12, 16);
+                    this.paintRect(0xdce5e8, 13, top + 16, 12, 16);
                 }
             }
         }
@@ -173,44 +151,46 @@ package desktop {
             var button:* = null;
             this.graphics.clear();
             if (this.figures) {
-                this.paintRect(tool == 2 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
-                this.paintRect(tool == 3 ? 0x366e74 : 0x324b61, 0, 24, 25, 21);
-                this.paintRect(tool == 4 ? 0x366e74 : 0x324b61, 0, 48, 25, 21);
-                this.paintRect(openLine ? 0x324b61 : 0x26374a, 0, 72, 25, 21);
-                this.paintRect(tool == 6 ? 0x366e74 : 0x324b61, 0, 96, 12, 12);
-                this.paintRect(tool == 7 ? 0x366e74 : 0x324b61, 13, 96, 12, 12);
-                this.paintRect(filled ? 0x366e74 : 0x324b61, 0, 111, 25, 21);
-                this.paintRect(tool == 7 ? 0x324b61 : 0x26374a, 0, 135, 12, 21);
-                this.paintRect(tool == 7 ? 0x324b61 : 0x26374a, 13, 135, 12, 21);
+                this.paintRect(tool == 2 ? 0x8acbff : 0xdce5e8, 0, 0, 25, 21);
+                this.paintRect(tool == 3 ? 0x8acbff : 0xdce5e8, 0, 24, 25, 21);
+                this.paintRect(tool == 4 ? 0x8acbff : 0xdce5e8, 0, 48, 25, 21);
+                this.paintRect(openLine ? 0xdce5e8 : 0xb6c1c6, 0, 72, 25, 21);
+                this.paintRect(tool == 6 ? 0x8acbff : 0xdce5e8, 0, 96, 12, 12);
+                this.paintRect(tool == 7 ? 0x8acbff : 0xdce5e8, 13, 96, 12, 12);
+                this.paintRect(filled ? 0x8acbff : 0xdce5e8, 0, 111, 25, 21);
+                this.paintRect(tool == 7 ? 0xdce5e8 : 0xb6c1c6, 0, 135, 12, 21);
+                this.paintRect(tool == 7 ? 0xdce5e8 : 0xb6c1c6, 13, 135, 12, 21);
                 for (node = 0; node < buttons.length; node = node + 1) {
                     button = buttons[node];
                     button.visible = nodeMode;
                     if (nodeMode) {
-                        this.paintRect(0x324b61, 0, 159 + 18 * node, 25, 16);
+                        this.paintRect(0xdce5e8, 0, 159 + 18 * node, 25, 16);
                     }
                 }
                 this.showOpacity(opacity);
+                DesktopSkin.tools(this.graphics, true);
                 return;
             }
             var edit:* = this.appearanceButton;
             edit.visible = tool == 6 && opacity.length == 4;
             if (edit.visible) {
-                this.paintRect(0x324b61, 0, 109, 25, 21);
+                this.paintRect(0xdce5e8, 0, 109, 25, 21);
             }
-            this.paintRect(tool == 1 ? 0x366e74 : 0x324b61, 0, 0, 25, 21);
-            this.paintRect(tool == 5 ? 0x366e74 : 0x324b61, 0, 24, 25, 21);
-            this.paintRect(0x324b61, 0, 48, 12, 13);
-            this.paintRect(0x324b61, 13, 48, 12, 13);
-            this.paintRect(0xe9eff5, 0, 63, Math.min(25, width), 2);
+            this.paintRect(tool == 1 ? 0x8acbff : 0xdce5e8, 0, 0, 25, 21);
+            this.paintRect(tool == 5 ? 0x8acbff : 0xdce5e8, 0, 24, 25, 21);
+            this.paintRect(0xdce5e8, 0, 48, 12, 13);
+            this.paintRect(0xdce5e8, 13, 48, 12, 13);
+            this.paintRect(0x1c3345, 0, 63, Math.min(25, width), 2);
             var palette:* = this.palette;
             var left:Number = 0;
             var top:Number = 0;
             for (var index:Number = 0; index < palette.length; index = index + 1) {
                 left = index % 2 * 13;
                 top = 70 + 12 * Math.floor(index / 2);
-                this.paintRect(palette[index] == color ? 0xe9eff5 : 0x324b61, left, top, 12, 10);
+                this.paintRect(palette[index] == color ? 0x1c3345 : 0xdce5e8, left, top, 12, 10);
                 this.paintRect(palette[index], left + 1, top + 1, 10, 8);
             }
+            DesktopSkin.tools(this.graphics, false);
         }
 
 
@@ -243,7 +223,7 @@ package desktop {
         public static function frameRequest(ticket:String, slot:Number, x:Number, y:Number,
                                             revision:Number, from:Number, target:Number, mode:Number):String {
             return "fvd1:000000010000000100010042" + ticket + SourceExchange.word(Math.floor(x)) +
-                SourceExchange.word(Math.floor(y) - 40) + SourceExchange.word(slot) +
+                SourceExchange.word(Math.floor(y)) + SourceExchange.word(slot) +
                 SourceExchange.word(revision) + SourceExchange.word(from) +
                 SourceExchange.word(target) + SourceExchange.word(mode);
         }
@@ -253,7 +233,7 @@ package desktop {
         // RU: Закодировать проверенное попадание для билета сцены и слота окна.
         public static function controlRequest(ticket:String, slot:Number, x:Number, y:Number, command:Number):String {
             return "fvd1:000000010000000100010024" + ticket + SourceExchange.word(Math.floor(x)) +
-                SourceExchange.word(Math.floor(y) - 40) + "0000000100000001" +
+                SourceExchange.word(Math.floor(y)) + "0000000100000001" +
                 SourceExchange.word(slot) + SourceExchange.word(-command - 1);
         }
 

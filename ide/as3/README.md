@@ -10,7 +10,7 @@ debugger. Each reply must match the paused task and cursor. The inspector
 keeps at most 512 fields. A question mark indicates unavailable data or
 an invalid expression. **Object links** traverses the loaded graph.
 
-`DesktopView.as3` draws the shell and left rail in SWF 9.
+`DesktopView.as3` draws the shell and both rails in SWF 9.
 `ToolbarButton.as3` draws and highlights the **Files**, **Build** and
 **Help** buttons. Click to open or switch a menu. Click the selected
 button again or click the desktop background to dismiss it. The labels use
@@ -39,10 +39,22 @@ Drag empty table space to pan the windows together. Escape cancels the drag
 and release commits the camera position. Roll the mouse wheel over the table
 background or a window frame to scroll
 the table. Hold Ctrl and roll the wheel over the empty table to zoom the
-workspace, or over the frame of an ordinary window to zoom that window.
+workspace, or over the title of an ordinary window to zoom that window.
 Pinch with two contacts to zoom from the same surfaces on a touch device.
-The confirmed viewport clips the windows at the table boundary and keeps
-the menus and shelf in place.
+
+Use the seven-page map at the bottom of the right rail to jump to a location
+or drag the yellow outline. Both rails stay fixed. A background drag starts
+after four pixels of travel. Inside FlashVM the [camera](WorkspaceLayout.as3)
+shifts cached pixels and paints exposed strips with the
+[shared AS2 and AS3 renderer](../../flashVM/src/styxrpc/player_view_camera.inc).
+After 90 ms of wheel inactivity, the view sends one absolute position and
+the scene ticket to Dis. Further scrolling can proceed during the round trip.
+New geometry or an incomplete cache may require another scene capture.
+The [Linux replay](../tests/check_as3_desktop_camera.py) checks motion with Dis
+paused and navigation via the map. Run
+`python3 ide/tests/check_as3_desktop_camera.py out` after installing the VMs and IDE.
+
+
 From a source field, Ctrl+G joins its document to the MDI group for its source
 family. Drag the group title to move it and use the bottom-right grip to
 resize the container. The square maximizes the group or restores its previous

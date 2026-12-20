@@ -127,6 +127,10 @@ static int take_camera(FVM_PairedView *view, FVM_Context *context, PairedRasterF
         return 0;
     }
     paired_frame_finish(frame->capture_ms);
+    if (view->trace_frames)
+    {
+        fprintf(stderr, "FVM_PAIRED_CAMERA %s %.0f %.0f\n", adopt ? "settle" : "move", frame->camera_x, frame->camera_y);
+    }
     if (adopt)
     {
         FVM_Value host, empty;

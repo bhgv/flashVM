@@ -18,33 +18,72 @@ package desktop {
         // RU: Создать карточку запуска со строками из проверенного представления.
         public function DesktopWelcome() {
             super();
-            this.x = 322;
-            this.y = 138;
+            this.x = 340;
             this.visible = false;
-            this.graphics.beginFill(0x405368);
-            this.graphics.drawRect(0, 0, 318, 388);
-            this.graphics.endFill();
-            this.graphics.beginFill(0x293d53);
-            this.graphics.drawRect(1, 1, 316, 386);
-            this.graphics.endFill();
-            this.addChild(this.heading("Dis IDE", 15));
-            this.close = this.action("×", 274, 12, 32);
-            this.choices = [this.action("Open", 16, 54, 82), this.action("New SVG", 106, 54, 98),
-                this.action("Help", 212, 54, 82), this.action("New AS1", 16, 90, 82),
-                this.action("New AS2", 106, 90, 98), this.action("New AS3", 212, 90, 82),
-                this.action("New Limbo", 16, 126, 112), this.action("Tutorials", 136, 126, 102)];
+            this.close = this.action("×", 299, 1, 20);
+            this.choices = [this.action("Open", 211, 99, 100), this.action("Create SVG", 108, 99, 100),
+                this.action("Help", 5, 121, 100), this.action("Create AS1", 5, 77, 100),
+                this.action("Create AS2", 108, 77, 100), this.action("Create AS3", 211, 77, 100),
+                this.action("Create Limbo", 5, 99, 100), this.action("Tutorials", 108, 121, 100)];
+            var mark:* = new Sprite();
+            mark.mouseEnabled = false;
+            this.addChild(mark);
+            this.logo(mark.graphics);
+            var signature:* = this.heading("bhgv", 40);
+            signature.x = 233;
+            signature.width = 52;
+            this.addChild(signature);
             this.codes = ["00000001", "00000011", "00000006", "0000001d", "0000001e", "0000001f", "0000001c", "tutorials"];
-            var title:* = this.heading("Recently saved", 164);
+            var title:* = this.heading("Recently saved", 142);
             this.addChild(title);
             this.recentTitle = title;
             var rows:* = [];
             var row:* = null;
             for (var index:Number = 0; index < 5; index = index + 1) {
-                row = this.action("", 16, 192 + index * 34, 286);
+                row = this.action("", 5, 161 + index * 19, 310);
                 row.visible = false;
                 rows.push(row);
             }
             this.recent = rows;
+            this.backdrop(0);
+        }
+
+
+        // EN: Fit the AS2 artwork to its original box on the welcome card.
+        // RU: Вписать исходный вензель AS2 в его область на карточке запуска.
+        private function logo(ink:*):void {
+            var path:String = DesktopArt.points();
+            var points:* = path.split(",");
+            var startX:Number = 0;
+            var startY:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            ink.lineStyle(0.65, 0xffffff);
+            for (var i:Number = 0; i < points.length; i = i + 3) {
+                x = 48 + Number(points[i + 1]) * 179 / 1190;
+                y = 20 + Number(points[i + 2]) * 179 / 1190;
+                if (points[i] == "0") {
+                    startX = x;
+                    startY = y;
+                    ink.moveTo(x, y);
+                } else if (points[i] == "4") {
+                    ink.lineTo(startX, startY);
+                } else {
+                    ink.lineTo(x, y);
+                }
+            }
+        }
+
+
+        // EN: Center the card, reserving room only for actual recent files.
+        // RU: Центрировать карточку, оставив место только для доступных недавних файлов.
+        private function backdrop(count:Number):void {
+            var h:Number = 147 + (count > 0 ? 19 + 19 * count : 0);
+            this.y = Math.floor((600 - h) / 2);
+            this.graphics.clear();
+            DesktopSkin.box(this.graphics, 0, 0, 320, h, 5399174, 1);
+            DesktopSkin.box(this.graphics, 1, 1, 318, h - 2, 1647409, 1);
+            DesktopSkin.box(this.graphics, 1, 1, 318, 19, 3688546, 1);
         }
 
 
@@ -69,7 +108,7 @@ package desktop {
         private function action(text:String, x:Number, y:Number, width:Number):* {
             var button:* = new ToolbarButton(text, y);
             button.x = x;
-            button.setWidth(width);
+            button.welcome(width);
             this.addChild(button);
             return button;
         }
@@ -80,7 +119,7 @@ package desktop {
         public function language(russian:Boolean):void {
             var labels:* = russian ? ["Открыть", "Новый SVG", "Справка", "Новый AS1", "Новый AS2",
                 "Новый AS3", "Новый Limbo", "Уроки"] :
-                ["Open", "New SVG", "Help", "New AS1", "New AS2", "New AS3", "New Limbo", "Tutorials"];
+                ["Open", "Create SVG", "Help", "Create AS1", "Create AS2", "Create AS3", "Create Limbo", "Tutorials"];
             var choices:* = this.choices;
             var heading:* = this.recentTitle;
             var choice:* = null;
@@ -100,15 +139,19 @@ package desktop {
             var title:* = this.recentTitle;
             var row:* = null;
             var caption:String = "";
-            var filled:Boolean = false;
+            var count:Number = 0;
             for (var index:Number = 0; index < rows.length; index = index + 1) {
                 caption = index < labels.length ? labels[index] : "";
                 row = rows[index];
                 row.setCaption(caption);
                 row.visible = caption != "" && caption != (index + 1) + ": (empty)";
-                filled = filled || row.visible;
+                if (row.visible) {
+                    row.y = 161 + 19 * count;
+                    count = count + 1;
+                }
             }
-            title.visible = filled;
+            title.visible = count > 0;
+            this.backdrop(count);
         }
 
 

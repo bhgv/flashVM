@@ -1,0 +1,136 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Project the seven-page table, window thumbnails and camera onto the right rail.
+ * RU: Показать семь страниц стола, эскизы окон и рамку камеры на правой полке.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.display.Bitmap;
+    import flash.geom.Rectangle;
+
+
+    // EN: Keep the frame separate from the copied window images during a gesture.
+    // RU: При движении камеры перемещать рамку отдельно от копий изображений окон.
+    public final class DesktopAtlas extends Sprite {
+        private var cards:* = {}; // EN/RU: Window images by slot / изображения по номеру окна.
+        public var frame:*; // EN/RU: Visible area / видимая область.
+        private var sheet:*; // EN/RU: Clipped table / обрезанное полотно.
+        private var wide:Number = 816; // EN/RU: Logical page width / ширина страницы.
+        private var high:Number = 640; // EN/RU: Logical page height / высота страницы.
+
+
+        // EN: Anchor a fixed map below the contextual controls.
+        // RU: Закрепить карту под кнопками текущего профиля.
+        public function DesktopAtlas() {
+            super();
+            this.x = 948;
+            this.y = 400;
+            this.mouseChildren = false;
+            this.graphics.beginFill(0x899397);
+            this.graphics.drawRect(0, 0, 44, 192);
+            this.graphics.endFill();
+            this.graphics.beginFill(0x444c58);
+            this.graphics.drawRect(1, 1, 42, 190);
+            this.graphics.endFill();
+            var plane:* = new Sprite();
+            plane.x = 2;
+            plane.y = 2;
+            plane.scrollRect = new Rectangle(0, 0, 40, 188);
+            this.addChild(plane);
+            this.sheet = plane;
+            this.frame = new Sprite();
+            this.addChild(this.frame);
+        }
+
+
+        // EN: Use the layout owner's logical page size for both projection and picking.
+        // RU: Для проекции и нажатий использовать размеры страницы владельца раскладки.
+        public function size(w:Number, h:Number):void {
+            if (w > 144 && h > 0) {
+                this.wide = w - 144;
+                this.high = h;
+            }
+        }
+
+
+        // EN: Bound the physical scroll at the end of the seventh page for a percent zoom.
+        // RU: Ограничить прокрутку концом седьмой страницы с учётом масштаба в процентах.
+        public function limit(zoom:Number):Number {
+            return Math.max(0, Math.floor(7 * this.high * zoom / 100) - this.high);
+        }
+
+
+        // EN: Convert a stage point to a clamped physical camera position at zoom percent.
+        // RU: Преобразовать точку сцены в положение камеры при масштабе zoom процентов.
+        public function center(x:Number, y:Number, zoom:Number):* {
+            var scale:Number = zoom / 100;
+            var left:Number = (x - this.x - 2) * this.wide * scale / 40 - this.wide / 2;
+            var top:Number = (y - this.y - 2) * this.high * 7 * scale / 188 - this.high / 2;
+            return [Math.floor(Math.max(0, Math.min(this.limit(zoom), top))), zoom,
+                -Math.floor(Math.max(0, Math.min(this.wide * (scale - 1), left)))];
+        }
+
+
+        // EN: Move the yellow outline from physical scroll, percent zoom and signed pan.
+        // RU: Сместить жёлтую рамку по прокрутке, масштабу и знаковому сдвигу.
+        public function view(scroll:Number, zoom:Number, pan:Number):void {
+            var frame:* = this.frame;
+            var scale:Number = zoom / 100;
+            var x:Number = Math.max(0, Math.floor(-pan * 40 / (this.wide * scale)));
+            var y:Number = Math.floor(scroll * 188 / (this.high * 7 * scale));
+            var right:Number = Math.min(40, Math.ceil((this.wide - pan) * 40 / (this.wide * scale)));
+            var bottom:Number = Math.min(188, Math.ceil((scroll + this.high) * 188 / (this.high * 7 * scale)));
+            frame.graphics.clear();
+            if (right > x && bottom > y) {
+                frame.graphics.lineStyle(1.5, 0xffea56);
+                frame.graphics.drawRect(x + 2, y + 2, right - x, bottom - y);
+            }
+        }
+
+
+        // EN: Add a copied image for one visible pane or its group. Docked panes have no root.
+        // RU: Добавить эскиз видимого окна или группы. У свёрнутого окна нет корня.
+        public function card(slot:Number, root:*, image:*):void {
+            var cards:* = this.cards;
+            var plane:* = this.sheet;
+            var old:* = cards[slot];
+            if (old != null) {
+                plane.removeChild(old);
+                cards[slot] = null;
+            }
+            if (root == null || root.maximized) {
+                return;
+            }
+            var tile:* = new Sprite();
+            var w:Number = Math.max(1, Math.floor(root.paneWidth() * 40 / this.wide));
+            var h:Number = Math.max(1, Math.floor(root.paneHeight() * 188 / (this.high * 7)));
+            tile.graphics.beginFill(0xf2f2f1);
+            tile.graphics.drawRect(0, 0, w, h);
+            tile.graphics.endFill();
+            tile.graphics.beginFill(0x6ba3be);
+            tile.graphics.drawRect(0, 0, w, 1);
+            tile.graphics.endFill();
+            var copy:* = null;
+            if (image != null) {
+                copy = new Bitmap(image);
+                copy.scaleX = w / image.width;
+                copy.scaleY = h / image.height;
+                tile.addChild(copy);
+            }
+            plane.addChild(tile);
+            cards[slot] = tile;
+            this.place(slot, root);
+        }
+
+
+        // EN: Move one retained tile following a local title drag.
+        // RU: Сдвинуть эскиз окна вслед за перетаскиванием заголовка.
+        public function place(slot:Number, root:*):void {
+            var cards:* = this.cards;
+            var tile:* = cards[slot];
+            if (tile != null) {
+                tile.x = Math.floor((root.x - 84) * 40 / this.wide);
+                tile.y = Math.floor((root.y - 40) * 188 / (this.high * 7));
+            }
+        }
+    }
+}

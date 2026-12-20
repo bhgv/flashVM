@@ -6,6 +6,7 @@ package desktop {
     import flash.geom.Point;
     import flash.display.Sprite;
     import flash.text.TextField;
+    import flash.text.TextFormat;
 
     // EN: Hold the native hit target, extent and stable slot of a visible pane.
     // RU: Хранить область попадания, размер и устойчивый номер видимого окна.
@@ -40,13 +41,17 @@ package desktop {
             var label:* = new TextField();
             var caption:* = text;
             label.text = text;
-            label.textColor = 0xe9eff5;
+            label.textColor = 0x142737;
             label.multiline = true;
             if (key == 2) {
                 label.wordWrap = true;
-                label.textColor = caption.indexOf("Build status=0 stage=0") >= 0 ? 0xa4e4b7 :
-                    caption.indexOf("Build status=") >= 0 ? 0xf0af9a : 0xe9eff5;
+                label.textColor = caption.indexOf("Build status=0 stage=0") >= 0 ? 0x15642d :
+                    caption.indexOf("Build status=") >= 0 ? 0x8e2912 : 0x142737;
             }
+            var title:* = new TextFormat();
+            var end:Number = caption.indexOf("\n");
+            title.color = 0xffffff;
+            label.setTextFormat(title, 0, end < 0 ? caption.length : end);
             label.width = Math.max(0, width - 56);
             label.height = height - 8;
             label.x = 6;
@@ -63,17 +68,12 @@ package desktop {
         // RU: Перерисовать заголовок по подтверждённому фокусу.
         public function highlight(active:Boolean):void {
             this.active = active;
-            var titleColor:Number = active ? 0x4b657d : 0x3d5369;
             this.graphics.clear();
-            this.graphics.beginFill(0x26374a);
-            this.graphics.drawRect(0, 0, this.wide, this.high);
-            this.graphics.endFill();
-            this.graphics.beginFill(titleColor);
-            this.graphics.drawRect(0, 0, this.wide, 24);
-            this.graphics.endFill();
+            DesktopSkin.pane(this.graphics, this.wide, this.high, active);
             if (this.grouped) {
                 return;
             }
+            WorkspaceLayout.mark(this, this.slot, this.wide, this.high);
             this.graphics.beginFill(0xc8d7e5);
             this.graphics.drawRect(this.wide - 13, 7, 8, 2);
             this.graphics.drawRect(this.wide - 13, 15, 8, 2);

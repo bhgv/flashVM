@@ -41,10 +41,10 @@ package desktop {
                 entry[3] == width && entry[4] == height && this.same(entry[5], state)) {
                 return false;
             }
-            var scale:Number = Math.min(23 / width, 20 / height);
-            var left:Number = (23 - width * scale) / 2;
-            var top:Number = (20 - height * scale) / 2;
-            var image:* = new BitmapData(23, 20, false, 0x26374a);
+            var scale:Number = Math.min(60 / width, 40 / height);
+            var left:Number = (60 - width * scale) / 2;
+            var top:Number = (40 - height * scale) / 2;
+            var image:* = new BitmapData(60, 40, false, 0xf2f3f1);
             image.draw(pane, new Matrix(scale, 0, 0, scale, left, top));
             entries[slot] = [identity, image, epoch, width, height, state];
             layout.shelfImage(slot, image);

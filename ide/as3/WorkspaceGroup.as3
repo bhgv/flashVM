@@ -97,13 +97,9 @@ package desktop {
             var cell:Number = tabs.length == 0 ? 0 : Math.floor((wide - 16) / tabs.length);
             this.wide = wide;
             this.high = high;
+            WorkspaceLayout.mark(this, this.rootKey, wide, high);
             this.graphics.clear();
-            this.graphics.beginFill(0x26374a);
-            this.graphics.drawRect(0, 0, wide, high);
-            this.graphics.endFill();
-            this.graphics.beginFill(0x314758);
-            this.graphics.drawRect(0, 0, wide, 27);
-            this.graphics.endFill();
+            DesktopSkin.pane(this.graphics, wide, high, true);
             this.graphics.beginFill(0xc8d7e5);
             this.graphics.drawRect(wide - 13, 7, 8, 2);
             this.graphics.drawRect(wide - 13, 15, 8, 2);
