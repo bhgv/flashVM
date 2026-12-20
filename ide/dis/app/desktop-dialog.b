@@ -164,6 +164,16 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
 {
     codec := desktop.codec;
     panes := desktop.panes;
+    # EN: Keep the ordinary revision and selection binding for the six numeric and alignment controls.
+    # RU: Сохранить привязку к выделению и ревизии для ввода чисел и выравнивания.
+    field := "";
+    if (operation >= 140 && operation <= 145) {
+        field = "|" + string operation;
+        operation = panes->ReadUnion;
+    } else if (operation >= 150 && operation <= 155) {
+        field = "|" + string operation;
+        operation = panes->ReadBounds;
+    }
     as3 := operation == panes->ExportSceneAS3;
     if (as3) {
         operation = panes->ReadSceneDestination;
@@ -174,7 +184,7 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
         return;
     }
     desktop.field = desktop.fields->create();
-    path := result.transfer;
+    path := result.transfer + field;
     if (as3) {
         path = "/scene-as3.swf";
     }

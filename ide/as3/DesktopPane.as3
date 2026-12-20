@@ -117,6 +117,15 @@ package desktop {
         }
 
 
+        // EN: Use the document title without the tool summary.
+        // RU: Получить имя документа без сводки инструментов.
+        public function documentTitle():String {
+            var field:* = this.titleField;
+            var caption:* = field.text;
+            return caption.split("\n")[0].split(" | ")[0];
+        }
+
+
         // EN: Copy the acknowledged read-only profiler or transport report on a clipboard shortcut.
         // RU: Скопировать подтверждённый отчёт профилировщика или транспорта по клавише буфера.
         public function copyReport(port:*):Boolean {

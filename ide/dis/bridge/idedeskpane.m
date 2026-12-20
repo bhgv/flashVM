@@ -46,6 +46,8 @@ Idedeskpane: module
     ReadStaticArtwork, ApplyStaticArtwork: con iota + 95; # Static clip graphic draft / графика статического клипа.
     ReadBounds, ReadUnion, ReadDifference, ReadIntersection: con iota + 97; # Selected path / выделенный контур.
     ApplyBounds, ApplyUnion, ApplyDifference, ApplyIntersection: con iota + 101; # One edit / одна правка.
+    CreateTimeline: con 105; # Promote editable SVG / создать сцену из рисунка.
+    StrokePath: con 5; # Completed cubic pen / готовый контур пера.
     StrokePivot: con 4; # Press, release and rotation origin / нажатие, отпускание и центр поворота.
     StrokePoints: con 0; # Five hex digits per logical point.
     StrokeTimed: con 1; # Appends six digits of elapsed time.

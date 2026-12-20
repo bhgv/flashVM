@@ -54,7 +54,7 @@ package desktop {
                 this.move(x, y);
                 return;
             }
-            if (target is VectorTimeline && target.grabFrame(ticket, x, y, extend)) {
+            if ((target is VectorTimeline || target is ScenePalette) && target.grabFrame(ticket, x, y, extend)) {
                 this.keyStrip = target;
                 return;
             }
@@ -400,7 +400,9 @@ package desktop {
                 }
                 return message == "" ? null : [message, false];
             }
-            if (pane is VectorTools || pane is VectorTimeline) {
+            if (pane is VectorTools) {
+                message = pane.request(ticket, x, y, event.ctrlKey, event.shiftKey, this.ink);
+            } else if (pane is VectorTimeline || pane is ScenePalette) {
                 message = pane.request(ticket, x, y, event.ctrlKey, event.shiftKey);
             } else if (pane is DesktopPane || pane is WorkspaceGroup) {
                 action = pane.titleControl(x, y);

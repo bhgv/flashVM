@@ -141,6 +141,7 @@ Idevector: module
     paste: fn(doc: ref Document, text: string): int;
     brushfit: fn(points: array of Point, width, height: int): array of Node;
     # Adopt one checked FlashVM capsule. Conflict delegates overlap to the paint model.
+    penpath: fn(doc: ref Document, path: string): int; # One path per Undo / один контур на отмену.
     brushoutline: fn(doc: ref Document, path: string, deferred: int): int;
     # Allocate a clean empty document and private history. No I/O or channel operation.
     create: fn(): ref Document;
@@ -183,6 +184,7 @@ Idevector: module
     # EN/RU: Replace one checked source in the complete SVG / заменить один исходник в полном SVG.
     sceneclipreplace: fn(doc: ref Document, slot, serial, profile: int, before, after: string): (string, string);
     # EN/RU: Wrap a selected standalone shape as a MovieClip / обернуть выделенную фигуру в MovieClip.
+    flatrows: fn(doc: ref Document): string; # Editable layer source / источник слоя.
     sceneclipmake: fn(doc: ref Document, x, y: int): (string, string);
     # EN/RU: Wrap a visible path inside a placed MovieClip / обернуть видимый контур внутри клипа.
     scenenestclip: fn(doc: ref Document, frame, x, y: int): (string, string);

@@ -6,6 +6,7 @@ package desktop {
     import flash.display.Sprite;
     import flash.geom.Point;
     import flash.text.TextField;
+    import flash.text.TextFormat;
 
 
     public final class VectorTimeline extends Sprite {
@@ -38,8 +39,8 @@ package desktop {
         // RU: Создать подписи у владельца просмотра и принимать нажатия самим контролом.
         public function VectorTimeline() {
             super();
-            this.x = 5;
-            this.y = 25;
+            this.y = 48;
+            this.x = 18;
             this.mouseChildren = false;
             this.addChild(this.caption("<", 7, 18));
             this.addChild(this.caption(">", 33, 18));
@@ -50,7 +51,7 @@ package desktop {
             this.addChild(this.nextLayer);
             this.layerButton = this.caption("", 197, 50);
             this.addChild(this.layerButton);
-            this.readout = this.caption("", 250, 230);
+            this.readout = this.caption("", 250, 125);
             this.addChild(this.readout);
             this.rowCaption("Key", 3, 35);
             this.rowCaption("Blank", 40, 47);
@@ -59,8 +60,8 @@ package desktop {
             this.rowCaption("+Layer", 196, 52);
             this.rowCaption("Up", 250, 30);
             this.rowCaption("Down", 282, 41);
-            var rename:* = this.caption("Rename layer", 3, 82);
-            var remove:* = this.caption("Delete layer", 87, 77);
+            var rename:* = this.caption("Rename", 3, 82);
+            var remove:* = this.caption("Delete", 87, 77);
             rename.y = 44;
             remove.y = 44;
             var exportButton:* = this.caption("Export SWF", 166, 80);
@@ -108,8 +109,11 @@ package desktop {
             field.x = left;
             field.width = width;
             field.height = 20;
-            field.textColor = 0xe9eff5;
+            field.textColor = left == 250 && width == 125 ? 0x213948 : 0xe9eff5;
             field.text = value;
+            var format:* = new TextFormat();
+            format.size = 10;
+            field.setTextFormat(format);
             field.mouseEnabled = false;
             field.selectable = false;
             return field;
@@ -169,14 +173,8 @@ package desktop {
             this.graphics.clear();
             this.button(0, 0, 25, this.frame > 1);
             this.button(26, 0, 25, this.frame < this.extent);
-            this.graphics.beginFill(this.playing ? 0x366e74 :
-                this.extent > 1 ? 0x324b61 : 0x26374a);
-            this.graphics.drawRect(52, 0, 44, 20);
-            this.graphics.endFill();
-            this.graphics.beginFill(wire.charAt(0) == "u" ? 0x366e74 :
-                this.extent > 1 ? 0x324b61 : 0x26374a);
-            this.graphics.drawRect(98, 0, 45, 20);
-            this.graphics.endFill();
+            DesktopSkin.box(this.graphics, 52, 0, 44, 20, this.playing ? 0x366e74 : this.extent > 1 ? 0x324b61 : 0x26374a, 1);
+            DesktopSkin.box(this.graphics, 98, 0, 45, 20, wire.charAt(0) == "u" ? 0x366e74 : this.extent > 1 ? 0x324b61 : 0x26374a, 1);
             if (this.hasLayer) {
                 this.graphics.beginFill(0x324b61);
                 this.graphics.drawRect(145, 0, 48, 20);
@@ -378,7 +376,7 @@ package desktop {
             } else if (drag[5]) {
                 return "";
             }
-            return VectorTools.frameRequest(ticket, this.slot, x, y, drag[1], from, target, mode);
+            return ScenePalette.frameRequest(ticket, this.slot, drag[1], from, target, mode);
         }
 
 
@@ -400,23 +398,23 @@ package desktop {
         // RU: Передать команды сцены и выбранного слоя из третьего ряда.
         private function sceneRequest(ticket:String, x:Number, y:Number, localX:Number):String {
             if (localX >= 309 && localX < 334 && this.frame > 1) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 57);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, 57);
             }
             if (localX >= 336 && localX < 361 && this.frame < this.extent) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 58);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, 58);
             }
             if (this.rootScene && localX >= 245 && localX < 307 && this.extent > 0) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 84);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, 84);
             }
             if (this.rootScene && localX >= 163 && localX < 243 && this.extent > 0) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 82);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, 82);
             }
             if (localX >= 0 && this.hasLayer && this.keyState != "l") {
                 if (localX < 82) {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 76);
+                    return ScenePalette.command(ticket, this.slot, this.paintedRevision, 76);
                 }
                 if (localX >= 84 && localX < 161 && (this.layerFlags & 3) != 0) {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 78);
+                    return ScenePalette.command(ticket, this.slot, this.paintedRevision, 78);
                 }
             }
             return "";
@@ -428,35 +426,35 @@ package desktop {
             var control:* = this;
             var at:* = control.globalToLocal(new Point(x, y));
             if (this.rootScene && at.y >= 66 && at.y < 86 && at.x >= 241 && at.x < 307 && !ctrl && !shift && this.extent > 0) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 85);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, 85);
             }
             if (at.y >= 44 && at.y < 64 && at.x >= 163 && at.x < 243 && !ctrl && shift && this.extent > 0) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 86);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, 86);
             }
             if (at.y >= 44 && at.y < 64 && !ctrl && !shift) {
                 return this.sceneRequest(ticket, x, y, at.x);
             }
             if (at.y >= 22 && at.y < 42 && at.x >= 0 && at.x < 320 && !ctrl && !shift) {
                 if (at.x >= 279 && (this.layerFlags & 1) != 0) {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 71);
+                    return ScenePalette.command(ticket, this.slot, this.paintedRevision, 71);
                 }
                 if (at.x >= 247 && at.x < 277 && (this.layerFlags & 2) != 0) {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 70);
+                    return ScenePalette.command(ticket, this.slot, this.paintedRevision, 70);
                 }
                 if (at.x >= 193 && at.x < 245 && (this.layerFlags & 4) != 0) {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 69);
+                    return ScenePalette.command(ticket, this.slot, this.paintedRevision, 69);
                 }
                 if (at.x >= 140 && at.x < 191 && this.hasLayer) {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 68);
+                    return ScenePalette.command(ticket, this.slot, this.paintedRevision, 68);
                 }
                 if (at.x >= 86 && at.x < 138 && this.keyState == "k") {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 67);
+                    return ScenePalette.command(ticket, this.slot, this.paintedRevision, 67);
                 }
                 if (at.x >= 37 && at.x < 84 && this.hasLayer && this.keyState != "l") {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 66);
+                    return ScenePalette.command(ticket, this.slot, this.paintedRevision, 66);
                 }
                 if (at.x < 35 && this.keyState == "h") {
-                    return VectorTools.controlRequest(ticket, this.slot, x, y, 65);
+                    return ScenePalette.command(ticket, this.slot, this.paintedRevision, 65);
                 }
             }
             if (at.y < 0 || at.y >= 20 || at.x < 0 || at.x >= 245) {
@@ -465,34 +463,34 @@ package desktop {
             if (shift) {
                 if (this.keyState == "k" || (ctrl && this.keyState == "f")) {
                     if (at.x < 25 && this.frame > 2) {
-                        return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 74 : 72);
+                        return ScenePalette.command(ticket, this.slot, this.paintedRevision, ctrl ? 74 : 72);
                     }
                     if (at.x >= 26 && at.x < 51 && this.frame < this.extent) {
-                        return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 75 : 73);
+                        return ScenePalette.command(ticket, this.slot, this.paintedRevision, ctrl ? 75 : 73);
                     }
                 }
                 return "";
             }
             if (at.x < 25 && this.frame > 1) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 57 : 55);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, ctrl ? 57 : 55);
             }
             if (at.x >= 26 && at.x < 51 && this.frame < this.extent) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, ctrl ? 58 : 56);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, ctrl ? 58 : 56);
             }
             if (at.x >= 195 && at.x < 245 && this.hasLayer && !ctrl) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 64);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, 64);
             }
             if (at.x >= 145 && at.x < 193 && this.hasLayer && !ctrl) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 63);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, 63);
             }
             if (at.x >= 98 && at.x < 143 && this.extent > 1 && !ctrl) {
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 62);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, 62);
             }
             if (at.x >= 52 && at.x < 96 && this.extent > 1 && !ctrl) {
                 if (this.playing) {
-                    return VectorTools.frameRequest(ticket, this.slot, x, y, this.paintedRevision, 0, this.frame, 2);
+                    return ScenePalette.frameRequest(ticket, this.slot, this.paintedRevision, 0, this.frame, 2);
                 }
-                return VectorTools.controlRequest(ticket, this.slot, x, y, 59);
+                return ScenePalette.command(ticket, this.slot, this.paintedRevision, 59);
             }
             return "";
         }

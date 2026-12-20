@@ -24,6 +24,7 @@ package desktop {
         private var picker:* = new ShapePicker(); // EN/RU: Temporary fill outlines / временные обводки заливок.
         private var swap:*; // EN/RU: Move the dialog aside / переместить диалог.
         private var job:* = null; // EN/RU: AS3 geometry worker / поток геометрии AS3.
+        private var choice:Number = 0; // EN/RU: Objects field or alignment / поле или выравнивание.
         private var binding:*; // EN/RU: Shape, revision and count / контур, ревизия и число фигур.
         private var heading:*; // EN/RU: File operation label / заголовок файловой операции.
         public var pathInput:*; // EN/RU: Input path field / поле ввода пути.
@@ -137,17 +138,33 @@ package desktop {
                 mode == 12 ? "Intersect" : "Open workspace file";
             accept.setCaption(mode == 2 ? "Save" : mode == 3 ? "Find" :
                 mode == 4 ? "Next" : mode == 5 ? "Replace" : mode == 8 ? "Export" : mode >= 6 ? "Apply" : "Open");
+            var align:* = ["left", "center", "right", "top", "middle", "bottom"];
+            var axes:* = ["X", "Y", "W", "H", "dX", "dY"];
+            var box:* = null;
+            this.choice = 0;
             var description:* = initial;
             var fields:* = null;
             if (mode >= 9) {
                 fields = description.split("|");
                 this.binding = fields;
                 initial = mode == 9 ? fields[3] : "";
+                if (fields.length == 5) {
+                    this.choice = Number(fields[4]);
+                    if (mode == 9) {
+                        box = fields[3].split(",");
+                        title.text = "SVG " + axes[this.choice - 150];
+                        initial = this.choice >= 154 ? "0" : box[this.choice - 150];
+                    } else {
+                        title.text = "Align " + align[this.choice - 140];
+                    }
+                }
             }
             path.text = initial;
             note.text = mode == 6 ? "Fill, stroke, width, fill %, stroke %, gradient end. Use - for no color." :
                 mode == 7 ? "Begin with a letter or underscore. Use a unique name within this scene." :
                 mode == 8 ? "Choose a new .swf file in the workspace." :
+                this.choice >= 150 ? "Enter an integer in SVG units." :
+                this.choice >= 140 ? "Click more fills or enter numbers, e.g. 2,3." :
                 mode == 9 ? "X, Y, W, H in SVG units. Include curve controls." :
                 mode >= 10 ? "Click fills to toggle or type 2,3. Count from the back. Subtract from the backmost." : "";
             if (mode >= 3) {
@@ -189,8 +206,23 @@ package desktop {
             }
             var fields:* = this.binding;
             var vectors:* = sources.vectors;
-            if (this.mode >= 9) {
-                this.job = new VectorGeometry(ticket, vectors, slot, this.mode, fields, input.text);
+            var text:String = input.text;
+            var box:* = null;
+            var axis:Number = this.choice - 150;
+            var mode:Number = this.mode;
+            if (mode >= 9) {
+                if (axis >= 0) {
+                    box = fields[3].split(",");
+                    if (axis >= 4) {
+                        axis = axis - 4;
+                        text = String(Number(box[axis]) + Number(text));
+                    }
+                    box[axis] = text;
+                    text = box.join(",");
+                } else if (this.choice >= 140) {
+                    mode = 13 + this.choice - 140;
+                }
+                this.job = new VectorGeometry(ticket, vectors, slot, mode, fields, text);
                 return "geometry";
             }
             return "fvd1:000000010000000100010036" + ticket +
@@ -207,7 +239,7 @@ package desktop {
             var panes:* = layout.panes;
             var vectors:* = sources.vectors;
             var picker:* = this.picker;
-            if (!ready && job.result != null && panes[slot] != null) {
+            if (this.choice < 140 && !ready && job.result != null && panes[slot] != null) {
                 this.repaint = picker.preview(vectors.drawing(panes[slot]), this.binding, job.result);
             }
             if (pending == "") {

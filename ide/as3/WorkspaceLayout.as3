@@ -18,10 +18,31 @@ package desktop {
         private var paneRoots:*; // EN/RU: Root display object for a visible slot / корневой объект видимого окна.
         private var taskDetails:*; // EN/RU: Copied title, extent and dock state / копии заголовка, размера и состояния.
         private var tablePlane:*; // EN/RU: Transformed table roots / преобразуемые корни стола.
+        public var floating:* = new Sprite(); // EN/RU: Screen-space palettes / экранные палитры.
         private var pinned:*; // EN/RU: Maximized viewport roots / развёрнутые окна области просмотра.
         public var atlas:*; // EN/RU: Clickable map / интерактивная карта.
         private var cards:*; // EN/RU: Task strip / полоса задач.
         private var camera:*; // EN/RU: Physical scroll, scale percent and signed pan / прокрутка, масштаб в процентах и знаковый сдвиг.
+
+
+        public var railOffset:Number = 0; // EN/RU: Current shelf translation / сдвиг полки.
+
+
+        // EN: Reserve the visible rail area independently of the workspace scale.
+        // RU: Учитывать видимую высоту полки независимо от масштаба стола.
+        public function railLimit():Number {
+            var cards:* = this.cards;
+            return Math.max(0, cards.numChildren * 72 - 600);
+        }
+
+
+        // EN: Move the card strip only.
+        // RU: Перемещать только полосу эскизов.
+        public function moveRail(offset:Number):void {
+            var cards:* = this.cards;
+            this.railOffset = offset;
+            cards.y = -offset;
+        }
 
 
         // EN: Prepare empty layers for one unpublished snapshot.
@@ -40,6 +61,9 @@ package desktop {
             pinned.mouseEnabled = false;
             paneLayer.addChild(tablePlane);
             paneLayer.addChild(pinned);
+            var floating:* = this.floating;
+            floating.mouseEnabled = false;
+            paneLayer.addChild(floating);
             this.atlas = new DesktopAtlas();
             this.viewport(0, 100, 0);
             var shelf:* = new Sprite();

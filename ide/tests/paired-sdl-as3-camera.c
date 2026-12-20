@@ -86,8 +86,8 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static int phase; /* Last posted gesture / Последний отправленный жест. */
     static unsigned card, rail; /* Fixed shelf samples / Точки неподвижных полок. */
     const unsigned orange = 0xe18437;
-    const unsigned center = pixel(renderer, 240, 110);
-    const unsigned above = pixel(renderer, 240, 40);
+    const unsigned center = pixel(renderer, 240, 138);
+    const unsigned above = pixel(renderer, 240, 74);
     const unsigned card_now = pixel(renderer, 32, 44);
     const unsigned rail_now = pixel(renderer, 967, 30);
     int ready = 0;

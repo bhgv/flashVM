@@ -387,3 +387,83 @@ handledkeydrop(desktop: ref DesktopState, event: ref Uibridge->Message)
     panecall(desktop.windows[slot-1], panes->VectorControl, "",
         ref Uibridge->Message(codec->Request, 0, panes->SceneKeyMove + mode, revision, source, target, ""));
 }
+
+
+# EN: A floating control is addressed to its owner, never to the pane underneath it.
+# RU: Адресовать команду плавающей панели владельцу, а не окну под ней.
+palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
+{
+    codec := desktop.codec;
+    panes := desktop.panes;
+    desk := desktop.desk;
+    data := array of byte event.text;
+    op := event.second;
+    frames := op >= panes->SceneKeyMove && op <= panes->SceneSeek;
+    if (event.flags != desktop.view.ticket || len data != 16 + frames*16 ||
+        desktop.drawing || desktop.modal || desktop.closing) {
+        return;
+    }
+    (slotok, slot) := codec->parseword(data, 0);
+    (revisionok, revision) := codec->parseword(data, 8);
+    if (!slotok || !revisionok || slot < 1 || slot > len desktop.windows ||
+        desktop.windows[slot-1] == nil || desktop.shown[slot-1].kind != panes->Vector ||
+        desktop.shown[slot-1].revision != revision) {
+        return;
+    }
+    source := 0;
+    target := 0;
+    row := 0;
+    if (frames) {
+        (a, first) := codec->parseword(data, 16);
+        (b, last) := codec->parseword(data, 24);
+        if (!a || !b) {
+            return;
+        }
+        source = first;
+        target = last;
+    } else if (op >= 110 && op <= 137 && op % 10 < 8) {
+        row = 1 + op % 10;
+        if (op < 120) {
+            op = panes->SceneLayerNext;
+        } else if (op < 130) {
+            op = panes->SceneLayerVisibility;
+        } else {
+            op = panes->SceneLayerLock;
+        }
+    } else if (!((op >= 1 && op <= 19) || (op >= 24 && op <= panes->ReadAppearance) ||
+        (op >= panes->SceneOnion && op <= panes->ReadLayerName) || op == panes->SceneLayerDelete ||
+        op == panes->ReadSceneDestination || (op >= panes->PreviewScene && op <= panes->ExportSceneAS3) ||
+        (op >= panes->ReadBounds && op <= panes->ReadIntersection) ||
+        (op >= 140 && op <= 145) || (op >= 150 && op <= 155) || op == panes->CreateTimeline)) {
+        return;
+    }
+    if (desktop.active != slot) {
+        desktop.request.operation = desk->Activate;
+        desktop.request.ticket = event.flags;
+        desktop.request.window = slot;
+        next := deskcall(desktop.layout, desktop.request);
+        if (next.status != desk->Ok) {
+            return;
+        }
+        panefocuslost(desktop.windows[desktop.active-1], panes, codec);
+        desktop.active = slot;
+        desktop.view = next;
+    }
+    if (op == panes->ReadLayerName || op == panes->ReadAppearance ||
+        (op >= panes->ReadBounds && op <= panes->ReadIntersection) || op >= 140) {
+        beginvectorfield(desktop, slot, op);
+    } else if (op == panes->ReadSceneDestination || op == panes->ExportSceneAS3 ||
+        op == panes->PreviewScene || op == panes->PreviewSceneAS3) {
+        if (librarydraftstate(desktop, slot) == nil) {
+            if (op == panes->PreviewScene || op == panes->PreviewSceneAS3) {
+                previewswfscene(desktop, slot, op == panes->PreviewSceneAS3);
+            } else {
+                beginvectorfield(desktop, slot, op);
+            }
+        }
+    } else {
+        panecall(desktop.windows[slot-1], panes->VectorControl, "",
+            ref Uibridge->Message(codec->Request, row, op, revision, source, target, ""));
+    }
+    desktop.refresh = 1;
+}

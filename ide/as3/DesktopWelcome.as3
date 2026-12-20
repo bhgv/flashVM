@@ -52,7 +52,7 @@ package desktop {
         // EN: Fit the AS2 artwork to its original box on the welcome card.
         // RU: Вписать исходный вензель AS2 в его область на карточке запуска.
         private function logo(ink:*):void {
-            var path:String = DesktopArt.points();
+            var path:String = DesktopSkin.points();
             var points:* = path.split(",");
             var startX:Number = 0;
             var startY:Number = 0;

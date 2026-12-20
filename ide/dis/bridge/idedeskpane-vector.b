@@ -146,13 +146,18 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             !mode && request.event.code >= ReadObjectScript && request.event.code <= MakeObjectClip) {
             (status, transfer) = objectscriptcontrol(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil &&
-            ((request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
+            (request.event.code == CreateTimeline || (request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
              (request.event.code >= SceneOnion && request.event.code <= ReadScenePlan))) {
             (status, transfer, rangefirst) = scenerequest(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil &&
             (request.event.code == ReadAppearance || request.event.code == ApplyAppearance ||
              (request.event.code >= ReadBounds && request.event.code <= ApplyIntersection))) {
             (status, transfer) = vectorappearancecontrol(vector, doc, request.event);
+        } else if (request.operation == VectorControl && request.event != nil &&
+            (request.event.code == 5 || request.event.code == 6) &&
+            request.event.flags == doc.revision && request.event.kind == Uibridge->Request) {
+            vector->finish(doc);
+            vectorhistory(cursor, vector, doc, request.event.code == 6);
         } else if (doc.project != "" && (request.operation == DrawStroke || request.operation == Draw ||
             request.operation == VectorControl || request.operation == PasteSelection || request.operation == CutSelection)) {
             status = Idecore->Conflict;

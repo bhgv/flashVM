@@ -131,6 +131,9 @@ applygeometry(doc: ref Document, operation: int, text: string): int
         }
         source = doc.shapes[first];
     }
+    if (operation == Unite && text[8] == 'A') {
+        return alignpaths(doc, codec, mask, text);
+    }
     reader := ref Reader("", 0, 0);
     nodes: array of Node;
     if (text[8:] != "-") {
@@ -200,4 +203,51 @@ applygeometry(doc: ref Document, operation: int, text: string): int
         return Limit;
     }
     return vectorreplace(doc, updated, target);
+}
+
+
+# EN: Validate the worker's translations and commit all selected contours in one step.
+# RU: Проверить сдвиги от потока и применить ко всем выбранным контурам за один шаг.
+alignpaths(doc: ref Document, codec: Uibridge, mask: int, text: string): int
+{
+    if (len text < 26 || (text[9] != '0' && text[9] != '1')) {
+        return Invalid;
+    }
+    vertical := text[9] == '1';
+    data := array of byte text;
+    at := 10;
+    moved := 0;
+    shapes := array[len doc.shapes] of ref Shape;
+    shapes[0:] = doc.shapes;
+    for (i := 0; i < len shapes; i++) {
+        if (!(mask & (1 << i))) {
+            continue;
+        }
+        if (at + 8 > len data) {
+            return Invalid;
+        }
+        (ok, amount) := codec->parseword(data, at);
+        if (!ok || amount < 1000 || amount > 19000) {
+            return Invalid;
+        }
+        at += 8;
+        dx := (amount - 10000) * !vertical;
+        dy := (amount - 10000) * vertical;
+        art := shapes[i];
+        (x, y, right, bottom) := editbounds(art);
+        if (x + dx < -4000 || y + dy < -2400 || right + dx > 5000 || bottom + dy > 3000) {
+            return Invalid;
+        }
+        if (dx || dy) {
+            shapes[i] = scrubtransform(art, SvgMatrix(1.0, 0.0, 0.0, 1.0, real dx, real dy), art.objectid);
+            moved = 1;
+        }
+    }
+    if (at != len data) {
+        return Invalid;
+    }
+    if (!moved) {
+        return Ok;
+    }
+    return vectorreplace(doc, shapes, doc.edit.selected);
 }

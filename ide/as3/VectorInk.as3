@@ -7,7 +7,9 @@ package desktop {
     import flash.geom.Point;
 
     public final class VectorInk {
+        private var pen:* = null; // EN/RU: Draft path / черновик контура.
         private var guides:* = null; // EN/RU: Current pane overlay / вспомогательный слой окна.
+        private var scrolling:Boolean = false; // EN/RU: Paper scroll / сдвиг листа.
         private var placing:Boolean = false; // EN/RU: Local guide drag / локальный жест направляющей.
         private var pivot:* = null; // EN/RU: Rotation centre for this gesture / центр текущего поворота.
         private var paths:* = null; // EN/RU: Committed transform owner / владелец подтверждённого преобразования.
@@ -40,7 +42,8 @@ package desktop {
                 return false;
             }
             var cursor:* = paths.globalToLocal(new Point(x, y));
-            var anchor:* = owner[8];
+            var pen:* = owner[12];
+            var anchor:* = pen.active ? null : owner[8];
             var preview:* = new Sprite();
             var ink:* = preview.graphics;
             this.slot = owner[0];
@@ -61,7 +64,15 @@ package desktop {
             var plan:* = null;
             var pivot:* = guides.pivot;
             this.guides = guides;
-            this.placing = guides.begin(this.startX, this.startY, owner[11], this.tool);
+            this.scrolling = guides.grab(at.x, at.y);
+            this.placing = this.scrolling || guides.begin(cursor.x, cursor.y, owner[11], this.tool);
+            if (!this.placing && owner[13]) {
+                this.preview = null;
+                this.paths = null;
+                this.samples = null;
+                this.guides = null;
+                return false;
+            }
             if (!this.placing && anchor == null && this.tool >= 2 && this.tool <= 4) {
                 point = guides.resolve(this.startX, this.startY);
                 this.startX = point[0];
@@ -70,6 +81,12 @@ package desktop {
             preview.mouseEnabled = false;
             paths.addChild(preview);
             if (this.placing) {
+                this.move(x, y);
+                return true;
+            }
+            if (pen.active) {
+                this.pen = pen;
+                pen.begin(this.startX, this.startY, paths.scaleX);
                 this.move(x, y);
                 return true;
             }
@@ -102,6 +119,11 @@ package desktop {
             }
             var boundary:* = viewport.scrollRect;
             var at:* = viewport.globalToLocal(new Point(x, y));
+            var overlay:* = this.guides;
+            if (this.scrolling) {
+                overlay.scroll(at.x, at.y);
+                return;
+            }
             if (at.x < 0 || at.y < 0 || at.x >= boundary.width || at.y >= boundary.height) {
                 return;
             }
@@ -129,6 +151,11 @@ package desktop {
                 point = guides.resolve(px + dx, py + dy);
                 px = Math.max(0, Math.min(1000, point[0] - dx));
                 py = Math.max(0, Math.min(600, point[1] - dy));
+            }
+            var pen:* = this.pen;
+            if (pen != null) {
+                pen.move(px, py);
+                return;
             }
             var word:* = SourceExchange.word(px + 1001 * py);
             var sample:String = word.substr(3);
@@ -190,6 +217,12 @@ package desktop {
             }
             this.pivot = null;
             this.placing = false;
+            var pen:* = this.pen;
+            if (pen != null) {
+                pen.cancel();
+                this.pen = null;
+            }
+            this.scrolling = false;
             this.guides = null;
             this.paths = null;
             this.preview = null;
@@ -215,6 +248,14 @@ package desktop {
                 this.cancel();
                 return "";
             }
+            var pen:* = this.pen;
+            var path:String = "";
+            if (pen != null) {
+                path = pen.release();
+                this.pen = null;
+                this.cancel();
+                return this.pathParts(path);
+            }
             if (pivot != null) {
                 packed = SourceExchange.word(pivot[0] + 1001 * pivot[1]);
                 samples.push(packed.substr(3));
@@ -233,6 +274,28 @@ package desktop {
                 first = first + 190;
             }
             this.cancel();
+            this.parts = parts;
+            return this.next();
+        }
+
+
+        // EN: Finish from the visible checkmark using its current owner and ticket.
+        // RU: Завершить по галочке с текущим окном и билетом.
+        public function pathData(ticket:String, slot:Number, revision:Number, x:Number, y:Number, data:String):String {
+            this.head = "fvd1:00000001000000010001002a" + ticket + SourceExchange.word(Math.floor(x)) +
+                SourceExchange.word(Math.floor(y)) + SourceExchange.word(slot) + SourceExchange.word(revision);
+            return this.pathParts(data);
+        }
+
+
+        // EN: Reuse the ordered stroke queue for a single finished contour.
+        // RU: Использовать очередь штрихов для одного готового контура.
+        private function pathParts(data:String):String {
+            var parts:* = [];
+            for (var start:Number = 0; start < data.length; start = start + 950) {
+                parts.push(this.head + SourceExchange.word(start) + SourceExchange.word(data.length) +
+                    "q" + data.substr(start, 950));
+            }
             this.parts = parts;
             return this.next();
         }

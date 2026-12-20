@@ -24,6 +24,33 @@ package desktop {
         private var desktop:Boolean = false; // EN/RU: Explicit desktop target / явно выбранный рабочий стол.
         private var zoom:Number = 100;      // EN/RU: Acknowledged viewport percent / подтверждённый масштаб.
 
+        public var railOffset:Number = 0; // EN/RU: Current shelf translation / сдвиг полки.
+
+
+        // EN: Reserve the visible rail area independently of the workspace scale.
+        // RU: Учитывать видимую высоту полки независимо от масштаба стола.
+        public function railLimit():Number {
+            var rows:* = this.rows;
+            return rows.length == 0 ? 0 : Math.max(0, (rows[rows.length - 1][2] + 1) * 32 - 288);
+        }
+
+
+        // EN: Reposition the current buttons without rebuilding the descriptor or moving the map.
+        // RU: Сместить кнопки без пересборки описания и без перемещения карты.
+        public function moveRail(offset:Number):void {
+            var controls:* = this.controls;
+            var rows:* = this.rows;
+            var item:* = null;
+            this.railOffset = offset;
+            this.dismiss();
+            for (var i:Number = 0; i < controls.length; i = i + 1) {
+                item = controls[i];
+                item.y = 8 + rows[i][2] * 32 - offset;
+                item.visible = item.y >= 0 && item.y <= 268;
+            }
+        }
+
+
         // EN: Reserve the native right rail at x=940, alongside the table clip.
         // RU: Занять штатную правую полку на x=940 рядом с областью рабочего стола.
         public function RightShelf() {
@@ -136,6 +163,7 @@ package desktop {
             this.xml = data;
             this.rows = next == null ? [] : next;
             this.reconcile(this, earlier, this.rows, this.controls, true);
+            this.moveRail(0);
         }
 
         // EN: Reuse matching control kinds, independently updating their geometry and label.

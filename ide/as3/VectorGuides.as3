@@ -5,6 +5,7 @@
 package desktop {
     import flash.display.Sprite;
     import flash.text.TextField;
+    import flash.text.TextFormat;
 
 
     // EN: All stored positions use document units. The overlay never enters SVG history.
@@ -13,7 +14,10 @@ package desktop {
         private var marker:*; // EN/RU: Reusable moving crosshair / подвижное перекрестие.
         private var paths:*; // EN/RU: Committed transform / подтверждённое преобразование.
         private var view:*; // EN/RU: Clipping viewport / область просмотра.
-        private var rulers:Boolean = false; // EN/RU: Scale visibility / видимость шкал.
+        private var bars:* = []; // EN/RU: Scroll geometry / размеры бегунков.
+        private var camera:* = null; // EN/RU: Local paper center / центр листа.
+        private var capture:* = null; // EN/RU: Thumb grab / захват бегунка.
+        private var rulers:Boolean = true; // EN/RU: Scale visibility / видимость шкал.
         private var snap:Boolean = false; // EN/RU: Guide attraction / привязка к линиям.
         private var nodes:Boolean = false; // EN/RU: Anchor attraction / привязка к узлам.
         private var indexed:* = null; // EN/RU: Last indexed immutable snapshot / снимок индекса привязки.
@@ -50,6 +54,12 @@ package desktop {
             this.view = view;
             this.paths = paths;
             this.visible = enabled;
+            var center:* = this.camera;
+            var clip:* = view.scrollRect;
+            if (center != null) {
+                paths.x = 18 + (clip.width - 28) / 2 - center[0] * paths.scaleX;
+                paths.y = 13 + (clip.height - 23) / 2 - center[1] * paths.scaleY;
+            }
             this.paint();
         }
 
@@ -80,6 +90,61 @@ package desktop {
         }
 
 
+        // EN: Project construction switches onto the Objects tab.
+        // RU: Показать состояния разметки на вкладке Objects.
+        public function option(index:Number):Boolean {
+            return index == 0 ? this.snap : index == 1 ? this.nodes : index == 2 && this.action == "origin";
+        }
+
+
+        // EN: AS2 thumb size, travel, offset and document span.
+        // RU: Размер, ход, смещение и диапазон бегунка AS2.
+        private function bar(vertical:Boolean, length:Number, center:Number, scale:Number):* {
+            var total:Number = vertical ? 5400 : 9000;
+            var visible:Number = Math.min(total, length / scale);
+            var thumb:Number = Math.min(length, Math.max(12, Math.round(length * visible / total)));
+            var travel:Number = length - thumb;
+            var start:Number = visible / 2 - (vertical ? 2400 : 4000);
+            var fraction:Number = (center - start) / Math.max(1, total - visible);
+            return [thumb, travel, Math.round(travel * Math.max(0, Math.min(1, fraction))), start, total - visible, center];
+        }
+
+
+        // EN: Grab at the pressed offset or center the thumb on a track click.
+        // RU: Сохранить смещение захвата или центрировать бегунок по щелчку на дорожке.
+        public function grab(x:Number, y:Number):Boolean {
+            var view:* = this.view;
+            var clip:* = view.scrollRect;
+            var vertical:Boolean = x >= clip.width - 10;
+            var bars:* = this.bars;
+            var info:* = bars[vertical ? 1 : 0];
+            var point:Number = vertical ? y - 13 : x - 18;
+            if (!vertical && y < clip.height - 10) {
+                return false;
+            }
+            var offset:Number = point - info[2];
+            this.capture = [vertical, offset < 0 || offset > info[0] ? info[0] / 2 : offset, [bars[0][5], bars[1][5]]];
+            return true;
+        }
+
+
+        // EN: Move the paper and both scales together, without a document transaction.
+        // RU: Двигать лист и шкалы вместе без транзакции документа.
+        public function scroll(x:Number, y:Number):void {
+            var drag:* = this.capture;
+            var bars:* = this.bars;
+            var axis:Number = drag[0] ? 1 : 0;
+            var info:* = bars[axis];
+            var point:Number = axis == 1 ? y - 13 : x - 18;
+            var center:* = [bars[0][5], bars[1][5]];
+            if (info[1] > 0) {
+                center[axis] = info[3] + info[4] * Math.max(0, Math.min(1, (point - drag[1]) / info[1]));
+                this.camera = center;
+                this.place(this.view, this.paths, true);
+            }
+        }
+
+
         // EN: Arm a local drag from a menu, ruler, ruler corner, or the visible pivot.
         // RU: Начать локальный жест из меню, с линейки, их угла или видимого центра.
         public function begin(x:Number, y:Number, wire:*, tool:Number):Boolean {
@@ -87,8 +152,8 @@ package desktop {
             var pivot:* = this.pivot;
             var px:Number = paths.x + x * paths.scaleX;
             var py:Number = paths.y + y * paths.scaleY;
-            if (this.action == "" && this.rulers && (px < 14 || py < 14)) {
-                this.action = px < 14 ? (py < 14 ? "origin" : "x") : "y";
+            if (this.action == "" && this.rulers && (px < 18 || py < 13)) {
+                this.action = px < 18 ? (py < 13 ? "origin" : "x") : "y";
             }
             if (this.action == "" && tool == 6 && pivot != null &&
                 Math.abs(x - pivot[0]) * paths.scaleX < 5 && Math.abs(y - pivot[1]) * paths.scaleY < 5) {
@@ -222,6 +287,15 @@ package desktop {
             var ys:* = this.horizontal;
             var ix:Number = -1;
             var iy:Number = -1;
+            var drag:* = this.capture;
+            if (drag != null) {
+                this.capture = null;
+                if (!commit) {
+                    this.camera = drag[2];
+                    this.place(this.view, this.paths, true);
+                }
+                return;
+            }
             if (!this.dragging) {
                 return;
             }
@@ -255,6 +329,7 @@ package desktop {
         // EN: Place a small readout in viewport pixels, independent of document zoom.
         // RU: Разместить небольшую подпись в пикселях окна независимо от масштаба документа.
         private function label(value:String, x:Number, y:Number, width:Number):void {
+            var style:* = new TextFormat();
             var field:* = new TextField();
             field.x = x;
             field.y = y;
@@ -263,7 +338,33 @@ package desktop {
             field.textColor = 0x16465b;
             field.text = value;
             field.selectable = false;
+            style.size = width > 50 ? 10 : 7;
+            field.setTextFormat(style);
             this.addChild(field);
+        }
+
+
+        // EN: AS2 ruler axis. Only visit visible tenths, including those before the custom zero.
+        // RU: Шкала AS2. Обходить видимые деления, включая отрицательные от нового нуля.
+        private function axis(vertical:Boolean, extent:Number, start:Number, scale:Number):void {
+            var zero:Number = vertical ? this.originY : this.originX;
+            var unit:Number = Math.max(1, Math.ceil((vertical ? 40 : 50) / (scale * 10)));
+            var mark:Number = Math.ceil((start - zero) / unit);
+            var pixel:Number = Math.round((mark * unit + zero - start) * scale);
+            var depth:Number = 0;
+            while (pixel < extent) {
+                depth = mark % 10 == 0 ? 7 : mark % 5 == 0 ? 4 : 2;
+                if (vertical) {
+                    DesktopSkin.box(this.graphics, 18 - depth, 13 + pixel, depth, 1, 6909803, 1);
+                } else {
+                    DesktopSkin.box(this.graphics, 18 + pixel, 13 - depth, 1, depth, 6909803, 1);
+                }
+                if (depth == 7 && pixel + (vertical ? 10 : 24) < extent) {
+                    this.label(String(mark * unit), vertical ? 0 : 20 + pixel, vertical ? 13 + pixel : 0, vertical ? 18 : 26);
+                }
+                mark = mark + 1;
+                pixel = Math.round((mark * unit + zero - start) * scale);
+            }
         }
 
 
@@ -281,7 +382,6 @@ package desktop {
             var x:Number = 0;
             var y:Number = 0;
             var i:Number = 0;
-            var interval:Number = scale < 0.3 ? 200 : scale < 0.7 ? 100 : 50;
             var status:String = (this.snap ? "Guides " : "") + (this.nodes ? "Nodes " : "") + this.action;
             ink.clear();
             while (this.numChildren > 0) {
@@ -290,21 +390,16 @@ package desktop {
             if (!this.visible || clip == null) {
                 return;
             }
+            var w:Number = clip.width - 28;
+            var h:Number = clip.height - 23;
+            var across:* = this.bar(false, w, (18 + w / 2 - paths.x) / scale, scale);
+            var down:* = this.bar(true, h, (13 + h / 2 - paths.y) / scale, scale);
+            this.bars = [across, down];
             if (this.rulers) {
-                ink.beginFill(0xc9e3ed);
-                ink.drawRect(0, 0, clip.width, 14);
-                ink.drawRect(0, 0, 14, clip.height);
-                ink.endFill();
-                for (i = -1000; i <= 1000; i = i + interval) {
-                    x = paths.x + (this.originX + i) * scale;
-                    y = paths.y + (this.originY + i) * scale;
-                    if (x >= 14 && x < clip.width) {
-                        this.label(String(i), x, -2, 45);
-                    }
-                    if (y >= 14 && y < clip.height) {
-                        this.label(String(i), 0, y - 7, 45);
-                    }
-                }
+                DesktopSkin.box(ink, 0, 0, clip.width, 13, 0xdbe3e4, 1);
+                DesktopSkin.box(ink, 0, 13, 18, clip.height - 13, 0xdbe3e4, 1);
+                this.axis(false, w, (18 - paths.x) / scale, scale);
+                this.axis(true, h, (13 - paths.y) / scale, scale);
             }
             ink.beginFill(0x10a9bf);
             for (i = 0; i < xs.length; i = i + 1) {
@@ -322,8 +417,16 @@ package desktop {
                 ink.drawRect(x - 1, y - 6, 2, 13);
                 ink.endFill();
             }
+            DesktopSkin.box(ink, 18, 13 + h, w + 10, 10, 14214375, 1);
+            DesktopSkin.box(ink, 18 + w, 13, 10, h, 14214375, 1);
+            if (across[1] > 0) {
+                DesktopSkin.box(ink, 19 + across[2], 14 + h, across[0] - 2, 8, 8822952, 1);
+            }
+            if (down[1] > 0) {
+                DesktopSkin.box(ink, 19 + w, 14 + down[2], 8, down[0] - 2, 8822952, 1);
+            }
             if (status != "") {
-                this.label(status, 18, clip.height - 19, 180);
+                this.label(status, 18, clip.height - 29, 180);
             }
         }
     }

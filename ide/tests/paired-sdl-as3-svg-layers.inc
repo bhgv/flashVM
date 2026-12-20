@@ -65,7 +65,7 @@ static void advance_layers(SDL_Renderer *renderer)
                 return;
             }
             puts("PASS AS3 reopened the saved layer visibility");
-            click(25, 61);
+            click(967, 20);
             saving = 1;
             step = 3;
             break;
@@ -117,7 +117,7 @@ static void advance_layers(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 toggled layer visibility and verified Undo and Redo");
-        click(25, 61);
+        click(967, 20);
         saving = 1;
         step = 0;
         break;

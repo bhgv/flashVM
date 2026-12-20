@@ -93,7 +93,7 @@ package {
         // EN/RU: Scroll or zoom from desktop or window chrome / прокрутить или масштабировать стол с фона или рамки.
         private function scrollTable(event:MouseEvent):void {
             var gesture:* = this.gesture;
-            if (gesture.acceptsWheel(this.fileTicket, this.ticket, this.confirmation)) {
+            if (gesture.acceptsWheel(this.fileTicket, this.ticket, this.confirmation) && !gesture.preview.rail(event, this.layout, this.popup)) {
                 this.pending = gesture.scroll(this.ticket, event, this, this.layout, this.sources, this.waiting, this.pending);
                 this.waiting = this.waiting || this.pending != "";
             }
@@ -288,10 +288,10 @@ package {
             var gesture:* = this.gesture;
             var confirm:* = this.confirmation;
             var changed:Boolean = sources.update(this.activeSlot, !this.waiting && this.fileTicket == "" && !confirm.visible);
-            var tools:* = this.commands;
+            changed = gesture.preview.turn() || changed;
             var result:Number = 0;
-            var close:Number = tools.afterReceipts(this.waiting || this.ticket == "" || this.stagedLayout != null,
-                this.fileTicket != "", confirm.visible);
+            var tools:* = this.commands;
+            var close:Number = tools.afterReceipts(this.waiting || this.ticket == "" || this.stagedLayout != null, this.fileTicket != "", confirm.visible);
             if (close == 1) {
                 this.finishDialog(false);
             } else if (close == 2) {

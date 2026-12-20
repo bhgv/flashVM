@@ -1,0 +1,146 @@
+/* Copyright (c) 2026 bhgv
+ * EN: AS2 path pen. A press adds an anchor, a drag defines its outgoing control.
+ * RU: Перо контуров AS2. Нажатие задаёт опору, протяжка задаёт исходящую ручку.
+ */
+package desktop {
+    import flash.display.Sprite;
+
+
+    // EN: Keep the draft in FlashVM until closing or finishing one path.
+    // RU: Хранить черновик во FlashVM до замыкания или завершения контура.
+    public final class VectorPath extends Sprite {
+        public var active:Boolean = false; // EN/RU: Armed pen / выбранное перо.
+        private var anchors:* = []; // EN/RU: Anchor and handle pairs / опоры и ручки.
+        private var current:*; // EN/RU: Pending pair / текущая пара.
+        private var closing:Boolean; // EN/RU: Near the first anchor / около начала.
+        private var revision:Number = -1; // EN/RU: Draft base / основа правки.
+        private var color:Number; // EN/RU: Preview color / цвет линии.
+        private var weight:Number; // EN/RU: Document width / толщина линии.
+
+
+        // EN: Invalidate the draft on replacement, leaving layout changes alone.
+        // RU: Сбрасывать набросок при смене ревизии, сохраняя при переразметке.
+        public function bind(paths:*, revision:Number, color:Number, weight:Number):void {
+            if (this.revision != revision) {
+                this.reset();
+            }
+            this.revision = revision;
+            this.color = color;
+            this.weight = weight;
+            this.mouseEnabled = false;
+            paths.addChild(this);
+        }
+
+
+        // EN: Release unpublished geometry.
+        // RU: Удалить неподтверждённую геометрию.
+        public function reset():void {
+            this.anchors = [];
+            this.current = null;
+            this.closing = false;
+            this.graphics.clear();
+        }
+
+
+        // EN: Match the original Manhattan closure test in logical units.
+        // RU: Проверить замыкание по сумме расстояний вдоль осей как в оригинале.
+        public function begin(x:Number, y:Number, scale:Number):void {
+            var points:* = this.anchors;
+            var first:* = points[0];
+            this.closing = points.length > 2 && (Math.abs(x - first[0]) + Math.abs(y - first[1])) * scale <= 6;
+            this.current = [x, y, x, y];
+        }
+
+
+        // EN: Mirror the following handle about its anchor. Preview the same cubic that will be saved.
+        // RU: Отразить следующую ручку относительно опоры. Показывать ту же кривую, что попадёт в файл.
+        private function render(commit:Boolean):String {
+            var points:* = this.anchors;
+            var now:* = this.current;
+            var ink:* = this.graphics;
+            var end:Number = points.length + (now != null || this.closing ? 1 : 0);
+            var prior:* = null;
+            var next:* = points.length > 0 ? points[0] : now;
+            var data:String = "";
+            var cx:Number = 0;
+            var cy:Number = 0;
+            ink.clear();
+            if (next == null) {
+                return "";
+            }
+            ink.lineStyle(this.weight, this.color, 0.8);
+            ink.moveTo(next[0], next[1]);
+            if (commit) {
+                data = "M " + next[0] + " " + next[1];
+            }
+            for (var i:Number = 1; i < end; i = i + 1) {
+                prior = points[i - 1];
+                next = i < points.length ? points[i] : this.closing ? points[0] : now;
+                cx = 2 * next[0] - next[2];
+                cy = 2 * next[1] - next[3];
+                if (prior[2] == prior[0] && prior[3] == prior[1] && cx == next[0] && cy == next[1]) {
+                    ink.lineTo(next[0], next[1]);
+                    if (commit) {
+                        data = data + " L " + next[0] + " " + next[1];
+                    }
+                } else {
+                    VectorDrawing.strokeCubic(ink, prior[0], prior[1], next[0], next[1], [prior[2], prior[3], cx, cy]);
+                    if (commit) {
+                        data = data + " C " + prior[2] + " " + prior[3] + " " + cx + " " + cy + " " + next[0] + " " + next[1];
+                    }
+                }
+            }
+            if (!commit) {
+                ink.lineStyle(2, 0x2267d2);
+                ink.moveTo(next[0], next[1]);
+                ink.lineTo(next[2], next[3]);
+                ink.drawRect(next[0] - 5, next[1] - 5, 10, 10);
+            }
+            return this.closing ? data + " Z" : data;
+        }
+
+
+        // EN: Update the live handle without a transport request.
+        // RU: Обновить ручку без обращения к транспорту.
+        public function move(x:Number, y:Number):void {
+            var now:* = this.current;
+            now[2] = x;
+            now[3] = y;
+            this.render(false);
+        }
+
+
+        // EN: Accept an anchor or close against the first one.
+        // RU: Принять опору либо замкнуть по первой точке.
+        public function release():String {
+            var points:* = this.anchors;
+            if (this.closing) {
+                return this.finish();
+            }
+            if (points.length < 4094) {
+                points.push(this.current);
+            }
+            this.cancel();
+            return "";
+        }
+
+
+        // EN: Roll back just the in-progress press.
+        // RU: Отменить только текущее нажатие.
+        public function cancel():void {
+            this.current = null;
+            this.closing = false;
+            this.render(false);
+        }
+
+
+        // EN: Freeze one SVG path for the existing fragment queue.
+        // RU: Передать один контур SVG штатной очереди фрагментов.
+        public function finish():String {
+            var points:* = this.anchors;
+            var data:String = points.length > 1 ? this.render(true) : "";
+            this.reset();
+            return data;
+        }
+    }
+}

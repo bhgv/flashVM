@@ -121,7 +121,7 @@ package desktop {
             var panes:* = layout.panes;
             var vectors:* = this.vectors;
             var previews:* = this.previews;
-            vectors.commit(panes);
+            vectors.commit(panes, layout.floating);
             var headers:* = this.staged;
             var buffers:* = this.buffers;
             var retired:* = this.retiring;

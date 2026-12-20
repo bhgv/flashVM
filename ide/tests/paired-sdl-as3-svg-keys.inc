@@ -54,7 +54,7 @@ static void advance_keys(SDL_Renderer *renderer)
                 return;
             }
             puts("PASS AS3 reopened the saved blank exposure");
-            click(25, 61);
+            click(967, 20);
             saving = 1;
             step = 3;
             break;
@@ -146,7 +146,7 @@ static void advance_keys(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 moved and duplicated a key while its frame label stayed at frame three");
-        click(25, 61);
+        click(967, 20);
         saving = 1;
         step = 0;
         break;
@@ -366,7 +366,7 @@ static void advance_key_drag(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 last and first frame buttons");
-        click(25, 61);
+        click(967, 20);
         saving = 1;
         step = 0;
         break;
@@ -376,7 +376,7 @@ static void advance_key_drag(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 reopened the dragged key exposures");
-        click(25, 61);
+        click(967, 20);
         saving = 1;
         step = 3;
         break;

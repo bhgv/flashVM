@@ -48,6 +48,9 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
 scenerequest(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
     event: ref Uibridge->Message, sys: Sys): (int, string, int)
 {
+    if (doc.scene == "") {
+        return flatcommand(cursor, vector, doc, event);
+    }
     if (event.code == ReadSceneDestination || event.code == ReadScenePlan) {
         if (event.kind != Uibridge->Request || event.flags != doc.revision || event.text != "" ||
             doc.scene == "" || cursor.document != doc || event.second != 0 ||
@@ -105,6 +108,15 @@ scrubscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
     }
     if (event.code == SceneLayerNext || event.code == SceneLayerVisibility || event.code == SceneLayerDelete ||
         (event.code >= SceneLayerLock && event.code <= SceneLayerDown)) {
+        if (event.id > 0) {
+            if (cursor.layers == nil || event.id > len cursor.layers.names) {
+                return Idecore->Conflict;
+            }
+            cursor.layers.selected = event.id - 1;
+            if (event.code == SceneLayerNext) {
+                return Idecore->Ok;
+            }
+        }
         return layercommand(cursor, vector, doc, event.code);
     }
     if (event.code == SceneOnion && cursor.extent > 1) {
@@ -307,4 +319,71 @@ onionexposures(vector: Idevector, doc: ref Idevector->Document, frame: int,
     onioncopy(combined[len previous:len previous + len next], next, 16r148dac);
     combined[len previous + len next:] = current;
     return combined;
+}
+
+
+# EN: Promote on the first committed edit only. Validate the whole replacement before recording Undo.
+# RU: Создать сцену при первой правке. Проверить всю замену до записи истории.
+flatcommand(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    event: ref Uibridge->Message): (int, string, int)
+{
+    if (cursor.mode || doc.project != "" || event.flags != doc.revision || event.kind != Uibridge->Request ||
+        cursor.document != doc || event.first || event.second || doc.revision == Sys->Maxint || event.id > 1) {
+        return (Idecore->Conflict, "", 0);
+    }
+    name := "Layer_1";
+    flags := "1";
+    tail := "";
+    case event.code {
+    ReadLayerName =>
+        return (Idecore->Ok, name, 0);
+    ApplyLayerName =>
+        if (!validlayername(event.text)) {
+            return (Idecore->Invalid, "", 0);
+        }
+        if (event.text == name) {
+            return (Idecore->Ok, "", 0);
+        }
+        name = event.text;
+    SceneLayerVisibility =>
+        flags = "0";
+    SceneLayerLock =>
+        flags = "1|1";
+    SceneLayerAdd =>
+        tail = "L|Layer_2|1\nK|1\n";
+    CreateTimeline =>
+        tail = "";
+    * =>
+        return (Idecore->Conflict, "", 0);
+    }
+    paths := vector->flatrows(doc);
+    if (paths == "") {
+        return (Idecore->Conflict, "", 0);
+    }
+    rows := "M|12|12\nL|" + name + "|" + flags + "\n" + paths + tail;
+    page := *doc;
+    page.scene = rows;
+    (extent, label, art) := vector->sceneexposure(ref page, 1);
+    layers := scenelayers(ref page, vector, 0);
+    if (!extent || layers == nil) {
+        return (Idecore->Invalid, "", 0);
+    }
+    page.shapes = art;
+    page.presentation = nil;
+    project := vector->scenewithcover(rows, vector->svg(ref page));
+    if (project == "") {
+        return (Idecore->Invalid, "", 0);
+    }
+    recordobject(cursor, doc);
+    doc.project = layers.source = project;
+    doc.scene = rows;
+    doc.shapes = art;
+    doc.presentation = nil;
+    doc.revision++;
+    cursor.layers = layers;
+    layers.selected = len layers.names - 1;
+    cursor.frame = 1;
+    cursor.extent = extent;
+    cursor.label = label;
+    return (Idecore->Ok, "", 0);
 }

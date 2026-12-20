@@ -64,4 +64,5 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 ide/tests/check_installed_sv
 # RU: Проверка с остановкой и продолжением управляет нативным дочерним Dis вне QEMU.
 if [[ "$arch" != riscv64 ]]; then
     python3 ide/tests/check_as3_desktop_camera.py "$out"
+    python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario scene
 fi

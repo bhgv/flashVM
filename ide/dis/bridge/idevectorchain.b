@@ -123,3 +123,34 @@ chainwire(doc: ref Document): string
     preview.shapes[len preview.shapes - 1] = ref Shape(doc.color, 1, 0, nodes, nil, 0, nil, "", nil, nil);
     return wire(preview);
 }
+
+
+# EN: Admit one complete path pen draft as a single editable history entry.
+# RU: Принять один готовый контур пера как одну редактируемую запись истории.
+penpath(doc: ref Document, path: string): int
+{
+    if (doc == nil || doc.project != "" || len doc.points || doc.revision == 2147483647 ||
+        len doc.shapes >= MaxShapes || len path > 32*MaxNodes) {
+        return Invalid;
+    }
+    reader := ref Reader(path, 0, 0);
+    nodes := pathdata(path, reader);
+    if (reader.bad || len nodes < 2 || nodes[0].verb != Move) {
+        return Invalid;
+    }
+    total := len nodes;
+    for (i := 0; i < len doc.shapes; i++) {
+        total += len doc.shapes[i].nodes;
+    }
+    if (total > MaxTotal) {
+        return Limit;
+    }
+    closed := nodes[len nodes-1].verb == Close;
+    result := array[len doc.shapes + 1] of ref Shape;
+    if (len doc.shapes) {
+        result[0:] = doc.shapes;
+    }
+    result[len doc.shapes] = ref Shape(doc.color, doc.width, closed && doc.fill, nodes, nil, 0, nil, "", nil, nil);
+    finish(doc);
+    return vectorreplace(doc, result, -1);
+}

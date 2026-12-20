@@ -74,7 +74,8 @@ static int installed_burst(int area)
     }
     else if (phase == 1)
     {
-        if (area < initial * 17 / 10 || area > initial * 19 / 10)
+        /* EN/RU: 285 to 395 px of paper after fixed gutters / 285 до 395 пикселей после вычета полей. */
+        if (area < initial * 189 / 100 || area > initial * 195 / 100)
         {
             return 0;
         }

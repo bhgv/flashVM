@@ -66,7 +66,7 @@ openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
     operation := panes->ReadLibraryClip;
     target := action;
     name := "";
-    if (action == 17 && draft != nil && draft.mode == 1) {
+    if (action == 17 && (draft == nil || draft.mode == 1)) {
         (valid, frame) := codec->parseword(bytes, 24);
         if (!valid || len bytes < 33 || len bytes > 32 + Idevector->MaxObjectId) {
             return;
@@ -200,6 +200,9 @@ savelibrary(desktop: ref DesktopState, draft: ref LibraryDraft)
     message := "Timeline applied. Save the original SVG to write it to disk.";
     if (draft.mode == 2) {
         message = "Artwork applied. Apply the timeline to update the original scene.";
+        if (librarydraftstate(desktop, draft.parentslot) == nil) {
+            message = "Artwork applied. Save the original SVG to write it to disk.";
+        }
     } else if (draft.mode == 4) {
         message = "Artwork applied. Save the original SVG to write it to disk.";
     }

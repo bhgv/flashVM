@@ -21,7 +21,11 @@ package desktop {
         private var tools:*; // EN/RU: Document tool controls / инструменты документа.
         private var figures:*; // EN/RU: Figure controls in the right gutter / фигуры на правом поле.
         private var mode:Number = 0; // EN/RU: Bound vector editor role / роль привязанного окна.
-        private var timeline:*; // EN/RU: Confirmed scene exposure controls / контролы экспозиции сцены.
+        public var floating:*; // EN/RU: Palette plane / слой палитр.
+        public var library:String = ""; // EN/RU: Clip catalog / каталог клипов.
+        private var properties:*; // EN/RU: Top strip / верхний ряд.
+        private var palette:*; // EN/RU: Resident scene companion / постоянное окно сцены.
+        private var pen:* = new VectorPath(); // EN/RU: Path pen / перо контуров.
         private var guides:* = new VectorGuides(); // EN/RU: Window-local construction aids / направляющие окна.
         private var paths:*; // EN/RU: Vector draw commands owned by the UI / контуры владельца UI.
         private var requested:* = null; // EN/RU: Latest copied geometry / последняя копия геометрии.
@@ -32,6 +36,7 @@ package desktop {
         private var requestedPaint:String = ""; // EN/RU: Paint metadata for the candidate / оформление ожидающей геометрии.
         private var drawnPaint:String = ""; // EN/RU: Paint metadata applied with the accepted geometry / оформление принятой геометрии.
         private var requestedOpacity:String = ""; // EN/RU: Candidate selection opacity / прозрачность ожидающего выделения.
+        private var bounds:String = ""; // EN/RU: Selected hull / рамка выделения.
         private var drawnOpacity:String = ""; // EN/RU: Accepted selection opacity / прозрачность принятого выделения.
         private var requestedTimeline:String = ""; // EN/RU: Candidate cursor and label / ожидающий курсор и метка.
         private var drawnTimeline:String = ""; // EN/RU: Accepted cursor and label / принятый курсор и метка.
@@ -61,9 +66,10 @@ package desktop {
             viewport.addChild(this.paths);
             viewport.addChild(this.guides);
             this.viewport = viewport;
-            this.tools = new VectorTools(false);
-            this.figures = new VectorTools(true);
-            this.timeline = new VectorTimeline();
+            this.tools = new VectorTools(0, this.guides, this.pen);
+            this.figures = new VectorTools(1, this.guides, this.pen);
+            this.properties = new VectorTools(2, this.guides, this.pen);
+            this.palette = new ScenePalette(identity);
             this.inbox = input;
             this.outbox = output;
             this.edits = new Channel("local", 1);
@@ -86,7 +92,7 @@ package desktop {
                 } else {
                     valid = VectorRasters.valid(geometry);
                     retained = valid ? VectorRasters.geometry(geometry) : "";
-                    output.send(valid);
+                    output.send(valid ? "v" + VectorGeometry.selection(retained) : "!");
                 }
                 geometry = input.recv();
             }
@@ -102,6 +108,7 @@ package desktop {
             var tools:* = this.tools;
             var figures:* = this.figures;
             var oldPane:* = viewport.parent;
+            var palette:* = this.palette;
             this.pane = pane;
             this.mode = mode;
             if (geometry != null) {
@@ -114,19 +121,17 @@ package desktop {
             if (pane != null && this.drawn != null) {
                 this.show(pane);
             } else if (oldPane != null) {
+                palette.detach();
                 oldPane.removeChild(viewport);
-                if (tools.parent == oldPane) {
-                    oldPane.removeChild(tools);
-                    oldPane.removeChild(figures);
-                } else {
-                    oldPane.removeChild(this.timeline);
-                }
+                oldPane.removeChild(tools);
+                oldPane.removeChild(figures);
+                oldPane.removeChild(this.properties);
             }
         }
 
 
-        // EN: Refit the published paths and controls without another geometry transfer.
-        // RU: Вписать опубликованные пути и инструменты без повторной передачи геометрии.
+        // EN: Reflow the committed geometry at the preview size.
+        // RU: Пересчитать разметку подтверждённого рисунка при изменении размера.
         public function previewZoom(pane:*, width:Number, height:Number):void {
             if (pane == this.pane && (pane.paneWidth() != width || pane.paneHeight() != height)) {
                 pane.previewSize(width, height);
@@ -143,49 +148,42 @@ package desktop {
             var figures:* = this.figures;
             var tool:Number = VectorDrawing.word(this.geometry, 0) % 65536;
             var color:Number = VectorDrawing.word(this.geometry, 8);
-            var width:Number = VectorDrawing.word(this.geometry, 16);
-            var style:Number = VectorDrawing.word(this.geometry, 24);
-            var timeline:* = this.timeline;
-            var scene:String = this.drawnTimeline;
-            VectorDrawing.viewport(this.geometry, this.paths, pane, viewport, scene == "" ? 0 : 86);
+            var fill:Boolean = (VectorDrawing.word(this.geometry, 24) & 1) != 0;
+            var palette:* = this.palette;
+            var properties:* = this.properties;
+            var scene:Boolean = this.drawnTimeline != "";
+            VectorDrawing.viewport(this.geometry, this.paths, pane, viewport);
             var guides:* = this.guides;
-            guides.place(viewport, this.paths, scene == "");
+            guides.place(viewport, this.paths, true);
+            var pen:* = this.pen;
+            pen.bind(this.paths, this.drawnRevision, color, VectorDrawing.word(this.geometry, 16));
             pane.addChild(viewport);
-            if (scene != "") {
-                if (tools.parent == pane) {
-                    pane.removeChild(tools);
-                    pane.removeChild(figures);
-                }
-                // EN: Keep the outer controls inside the pane hit box at smaller widths.
-                // RU: В узком окне оставить крайние кнопки в области приёма нажатий.
-                timeline.scaleX = Math.min(1, Math.max(1, pane.paneWidth() - 10) / 362);
-                timeline.show(pane.slot, this.drawnRevision, scene, this.mode == 0);
-                pane.addChild(timeline);
-                return;
-            }
-            if (timeline.parent == pane) {
-                pane.removeChild(timeline);
-            }
-            tools.show(pane.slot, tool, color, width, false, false, this.drawnOpacity);
-            figures.x = pane.paneWidth() - 29;
-            figures.scrollRect = new Rectangle(0, 0, 25, Math.max(0, pane.paneHeight() - figures.y));
-            figures.show(pane.slot, tool, color, width, (style & 2) != 0, (style & 1) != 0, this.drawnOpacity);
+            palette.guides = guides;
+            palette.bounds = this.bounds;
+            palette.opacity = this.drawnOpacity;
+            properties.bounds = this.bounds;
+            properties.paletteOwner = palette;
+            tools.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene);
+            figures.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene);
+            properties.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene);
             pane.addChild(tools);
             pane.addChild(figures);
+            pane.addChild(properties);
+            palette.place(pane, this.floating, this.drawnRevision, this.drawnTimeline, this.library, this.mode);
         }
 
 
-        // EN: Lend the published draw transform, style and revision while the pane is current.
-        // RU: Передать преобразование, стиль и ревизию, пока окно остаётся текущим.
+        // EN: Supply a confirmed editable path surface.
+        // RU: Передать подтверждённую поверхность редактирования контуров.
         public function drawing(pane:*):* {
             var wire:* = this.drawn;
             var tool:Number = wire == null ? 0 : VectorDrawing.word(this.geometry, 0) % 65536;
-            if (pane != this.pane || this.drawnTimeline != "" || wire != this.requested || tool < 1 || tool > 7) {
+            if (pane != this.pane || wire != this.requested || tool < 1 || tool > 7) {
                 return null;
             }
             return [pane.slot, this.viewport, this.paths, this.revision,
                 VectorDrawing.word(this.geometry, 8), VectorDrawing.word(this.geometry, 16), tool, VectorDrawing.word(this.geometry, 24) & 1,
-                tool == 4 ? VectorDrawing.lineAnchor(this.geometry) : null, wire, this.guides, this.geometry];
+                tool == 4 ? VectorDrawing.lineAnchor(this.geometry) : null, wire, this.guides, this.geometry, this.pen, this.drawnTimeline != ""];
         }
 
 
@@ -205,7 +203,7 @@ package desktop {
         // RU: Применить команду полки к вспомогательному слою только этого окна.
         public function measure(action:String):void {
             var guides:* = this.guides;
-            if (this.drawnTimeline == "" && this.pane != null) {
+            if (this.pane != null) {
                 guides.choose(action);
             }
         }
@@ -238,13 +236,16 @@ package desktop {
         public function turn():Boolean {
             var out:* = this.outbox;
             var input:* = this.inbox;
-            var changed:Boolean = false;
+            var palette:* = this.palette;
+            var changed:Boolean = palette.turn();
             var pane:* = this.pane;
             var rasters:* = this.rasters;
             var raw:* = null;
             if (this.flight != null && out.pending() != 0) {
-                if (out.recv(1)) {
+                raw = out.recv(1);
+                if (raw != null && raw != "!") {
                     if (this.flight == this.requested) {
+                        this.bounds = raw.substr(1);
                         this.cached = true;
                         this.drawn = this.flight;
                         this.drawnRevision = this.revision;
@@ -269,7 +270,7 @@ package desktop {
                 this.rejected = this.requested;
                 this.flight = null;
             }
-            if (this.flight == null && this.pending() && input.send(this.requested, 1)) {
+            if (this.flight == null && this.requested != null && this.needsGeometry() && input.send(this.requested, 1)) {
                 this.cached = false;
                 this.flight = this.requested;
             }
@@ -280,9 +281,17 @@ package desktop {
         // EN: Keep delivering ticks while a specific snapshot still awaits a result.
         // RU: Сохранять такты, пока конкретный снимок ожидает результат.
         public function pending():Boolean {
+            var palette:* = this.palette;
+            return palette.pending() || this.needsGeometry();
+        }
+
+
+        // EN: Separate palette replies from geometry scheduling.
+        // RU: Отделить ответы палитры от запуска проверки геометрии.
+        private function needsGeometry():Boolean {
             return this.flight != null ||
                 (this.requested != null && this.requested != this.rejected &&
-                    (!this.cached || this.requested != this.drawn || this.requestedPaint != this.drawnPaint ||
+                    (!this.cached || this.drawnRevision != this.revision || this.requested != this.drawn || this.requestedPaint != this.drawnPaint ||
                         this.requestedOpacity != this.drawnOpacity || this.requestedTimeline != this.drawnTimeline));
         }
 
@@ -297,6 +306,8 @@ package desktop {
         // RU: Завершить поток после единственной принятой проверки.
         public function closeWorker():void {
             var input:* = this.inbox;
+            var palette:* = this.palette;
+            palette.closeWorker();
             input.send("", 1);
             this.place(null, null, this.revision, "", "", "", this.mode);
         }
@@ -307,7 +318,8 @@ package desktop {
         public function retired():Boolean {
             var worker:* = this.worker;
             var status:* = worker.poll();
-            return status.done;
+            var palette:* = this.palette;
+            return status.done && palette.retired();
         }
     }
 }

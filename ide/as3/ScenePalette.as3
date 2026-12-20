@@ -1,0 +1,472 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Screen-space Scene companion for one SVG owner.
+ * RU: Экранная палитра Scene одного окна SVG.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+    import flashvm.Channel;
+
+
+    // EN: The worker projects copied rows. Only the timeline touches display objects.
+    // RU: Поток готовит строки из копии. Объекты отображения меняет только таймлайн.
+    public final class ScenePalette extends Sprite {
+        public var guides:*; // EN/RU: Local guides / локальные направляющие.
+        public var bounds:String = ""; // EN/RU: Selection numbers / числа выделения.
+        public var opacity:String = ""; // EN/RU: Selected paint / оформление выделения.
+        private var identity:String; // EN/RU: Open generation / поколение документа.
+        private var slot:Number; // EN/RU: Document owner / окно документа.
+        private var revision:Number; // EN/RU: Visible version / видимая версия.
+        private var mode:Number; // EN/RU: Root or bound / корень или вложение.
+        private var title:String; // EN/RU: Document name / имя документа.
+        private var wire:String; // EN/RU: Current exposure / экспозиция.
+        private var timeline:* = new VectorTimeline(); // EN/RU: Key strip / сетка кадров.
+        private var tab:Number = 0; // EN/RU: Local page / локальная вкладка.
+        private var positioned:Boolean = false; // EN/RU: Initial placement / начальное положение.
+        private var drag:* = null; // EN/RU: Screen capture / захват заголовка.
+        private var hits:* = []; // EN/RU: Active controls / активные кнопки.
+        private var inbox:*; // EN/RU: One snapshot plus stop / снимок и остановка.
+        private var outbox:*; // EN/RU: One result / один ответ.
+        private var worker:*; // EN/RU: Resident projection / поток проекции.
+        private var requested:String = ""; // EN/RU: Latest projection input / последний запрос.
+        private var flight:String = ""; // EN/RU: Accepted job / принятая работа.
+        private var painted:String = ""; // EN/RU: Applied snapshot / готовый снимок.
+        private var rows:*; // EN/RU: Layers and clips / слои и клипы.
+
+
+        // EN: Keep the worker across layout changes, including docking.
+        // RU: Сохранять поток при смене раскладки и сворачивании.
+        public function ScenePalette(identity:String) {
+            super();
+            this.identity = identity;
+            this.inbox = new Channel("local", 2);
+            this.outbox = new Channel("local", 1);
+            this.worker = ScenePalette.project(this.inbox, this.outbox);
+            this.visible = false;
+        }
+
+
+        // EN: Normalize selected layer, lock bits and library rows without borrowing the display heap.
+        // RU: Собрать выделение, блокировки и каталог без доступа к объектам отображения.
+        public static asinc function project(input:*, output:*):void {
+            var job:* = input.recv();
+            var items:* = null;
+            var fields:* = null;
+            var layer:String = "";
+            var layers:String = "";
+            var clips:String = "";
+            var i:Number = 0;
+            while (job != null && job != "") {
+                items = job.split("\n");
+                fields = items[1].split("|");
+                layer = fields.length > 1 ? fields[1] : "";
+                layers = "";
+                clips = "";
+                for (i = 2; i < items.length; i = i + 1) {
+                    fields = items[i].split("|");
+                    if (fields[0] == "L") {
+                        layers = layers + (fields[1] == layer.substr(15) ? "*" : "-") +
+                            (fields[2] == "1" ? "v" : "h") + (fields[3] == "1" ? "l" : "u") + fields[1] + "\n";
+                    } else if (fields.length >= 3) {
+                        clips = clips + items[i] + "\n";
+                    }
+                }
+                if (layers == "" && layer != "") {
+                    layers = "*" + layer.substr(0, 2) + layer.substr(15) + "\n";
+                }
+                if (items[1] == "") {
+                    layers = "*vuLayer_1\n";
+                }
+                output.send(layers + "\t" + clips);
+                job = input.recv();
+            }
+            output.close();
+        }
+
+
+        // EN: Position beside the editor once, trying left and below before the staggered fallback.
+        // RU: Один раз поставить у окна справа, слева, снизу или каскадом.
+        public function place(pane:*, plane:*, revision:Number, wire:String, library:String, mode:Number):void {
+            var start:* = plane.globalToLocal(pane.localToGlobal(new Point(0, 0)));
+            var end:* = plane.globalToLocal(pane.localToGlobal(new Point(pane.paneWidth(), pane.paneHeight())));
+            this.slot = pane.slot;
+            this.title = pane.documentTitle();
+            this.revision = revision;
+            this.wire = wire;
+            this.mode = mode;
+            if (!this.positioned) {
+                this.x = Math.round(end.x + 8);
+                this.y = Math.round(start.y);
+                if (this.x + 408 > 858) {
+                    this.x = Math.round(start.x - 416);
+                    if (this.x < 2) {
+                        this.x = Math.round(start.x);
+                        this.y = Math.round(end.y + 8);
+                        if (this.y + 130 > 600) {
+                            this.x = 448 - 12 * (this.slot - 1);
+                            this.y = 52 + 18 * (this.slot - 1);
+                        }
+                    }
+                }
+                this.positioned = true;
+            }
+            plane.addChild(this);
+            this.requested = revision + "/" + mode + "/" + this.bounds + "/" + this.opacity + "/" + this.title + "\n" + wire + "\n" + library;
+            this.visible = this.painted != "";
+            this.mouseChildren = this.requested == this.painted;
+            if (this.tab == 1 && wire != "" && this.pending()) {
+                // EN: Publish keys on the geometry tick. A late catalog reply must never reset a drag.
+                // RU: Публиковать сетку в такт с рисунком. Ответ каталога не должен прерывать жест.
+                this.paint();
+                this.mouseChildren = true;
+            }
+        }
+
+
+        // EN: Retain at most one accepted projection, ignoring superseded replies.
+        // RU: Держать один принятый запрос и отбрасывать устаревшие ответы.
+        public function turn():Boolean {
+            var input:* = this.inbox;
+            var output:* = this.outbox;
+            var result:* = null;
+            if (this.flight != "" && output.pending() != 0) {
+                result = output.recv(1);
+                if (this.flight == this.requested && result != null) {
+                    this.rows = result.split("\t");
+                    this.painted = this.flight;
+                    this.flight = "";
+                    if (this.tab != 1 || this.wire == "") {
+                        this.paint();
+                    }
+                    this.visible = true;
+                    this.mouseChildren = true;
+                    return true;
+                }
+                this.flight = "";
+            }
+            if (this.flight == "" && this.requested != this.painted && input.send(this.requested, 1)) {
+                this.flight = this.requested;
+            }
+            return false;
+        }
+
+
+        // EN: Keep frame delivery alive until publication.
+        // RU: Продолжать такты до публикации.
+        public function pending():Boolean {
+            return this.flight != "" || this.requested != this.painted;
+        }
+
+
+        // EN: Dock without destroying state.
+        // RU: Свернуть без потери состояния.
+        public function detach():void {
+            var self:* = this;
+            var plane:* = self.parent;
+            if (plane != null) {
+                plane.removeChild(this);
+            }
+        }
+
+
+        // EN: Stop in FIFO order.
+        // RU: Завершить в порядке очереди.
+        public function closeWorker():void {
+            var input:* = this.inbox;
+            input.send("", 1);
+        }
+
+
+        // EN: Wait for acknowledgement before reclamation.
+        // RU: Дождаться подтверждения перед освобождением.
+        public function retired():Boolean {
+            var worker:* = this.worker;
+            var status:* = worker.poll();
+            return status.done;
+        }
+
+
+        // EN: Labels pass pointer hits to the panel.
+        // RU: Подписи передают нажатия панели.
+        private function label(text:String, x:Number, y:Number, w:Number, rgb:Number):void {
+            var field:* = new TextField();
+            var format:* = new TextFormat();
+            format.size = 10;
+            field.mouseEnabled = false;
+            field.selectable = false;
+            field.x = x;
+            field.y = y;
+            field.width = w;
+            field.height = 17;
+            field.textColor = rgb;
+            field.text = text;
+            field.setTextFormat(format);
+            this.addChild(field);
+        }
+
+
+        // EN: Register only visible controls.
+        // RU: Регистрировать только видимые кнопки.
+        private function button(name:String, x:Number, y:Number, w:Number, code:Number, active:Boolean):void {
+            var hits:* = this.hits;
+            var g:* = this.graphics;
+            DesktopSkin.box(g, x, y, w, 19, active ? 0xb97e30 : 0x596669, 1);
+            DesktopSkin.box(g, x + 1, y + 1, w - 2, 17, active ? 0xffcb71 : 0x242b2f, 1);
+            g.beginFill(0xffffff, 0.16);
+            g.moveTo(x + 1, y + 1);
+            g.lineTo(x + w - 1, y + 1);
+            g.lineTo(x + w - 1, y + 5);
+            g.lineTo(x + 1, y + 15);
+            g.lineTo(x + 1, y + 1);
+            g.endFill();
+            this.label(name, x + 3, y + 2, w - 4, active ? 0x28252a : 0xffffff);
+            if (code != 0) {
+                hits.push([x, y, w, code]);
+            }
+        }
+
+
+        // EN: Lay out the active tab independently of the size and zoom of the art.
+        // RU: Разместить активную вкладку независимо от размера и масштаба холста.
+        private function paint():void {
+            var rows:* = this.rows;
+            var layers:* = rows[0].split("\n");
+            var clips:* = rows[1].split("\n");
+            var names:* = ["Layers", "Timeline", "Library", "Movie"];
+            var timeline:* = this.timeline;
+            var high:Number = this.tab == 4 ? 170 : this.tab == 1 ? 145 : this.tab == 2 ? Math.max(130, 60 + (clips.length - 1) * 22) :
+                this.tab == 0 ? 110 + (layers.length - 1) * 20 : 130;
+            var i:Number = 0;
+            var fields:* = null;
+            this.hits = [];
+            while (this.numChildren > 0) {
+                this.removeChildAt(this.numChildren - 1);
+            }
+            this.graphics.clear();
+            DesktopSkin.pane(this.graphics, 408, high + 4, true);
+            this.label("Scene · " + this.title, 11, 5, 385, 0xffffff);
+            for (i = 0; i < 4; i = i + 1) {
+                this.button(names[i], 5 + i * 99, 27, 96, -1 - i, i == this.tab);
+            }
+            if (this.tab == 4) {
+                this.paintObjects();
+            } else if (this.tab == 0) {
+                this.layers(layers);
+            } else if (this.tab == 1 && this.wire != "") {
+                timeline.show(this.slot, this.revision, this.wire, this.mode == 0);
+                this.addChild(timeline);
+            } else if (this.tab == 2) {
+                if (clips.length == 1) {
+                    this.label("No clips", 10, 55, 390, 0x213948);
+                }
+                for (i = 0; i < clips.length - 1; i = i + 1) {
+                    fields = clips[i].split("|");
+                    this.label(fields[2], 10, 53 + i * 22, 185, 0x213948);
+                    this.button("Preview", 200, 51 + i * 22, 95, 200 + Number(fields[1]), false);
+                    if (fields[0] == "C") {
+                        this.button("Edit artwork", 298, 51 + i * 22, 101, 232 + Number(fields[1]), false);
+                    }
+                }
+            } else if (this.wire == "") {
+                this.button("Create timeline", 6, 54, 140, 105, false);
+            } else if (this.mode == 0) {
+                this.button("Test SWF 8", 6, 54, 192, 84, false);
+                this.button("Export SWF 8", 201, 54, 196, 82, false);
+                this.button("Test SWF 9 / AS3", 6, 76, 192, 85, false);
+                this.button("Export SWF 9 / AS3", 201, 76, 196, 86, false);
+            } else {
+                this.label("Export from the root scene", 10, 55, 390, 0x213948);
+            }
+        }
+
+
+        // EN: Show layer selection, per-row visibility and locking, and structural edits.
+        // RU: Показать выбор, видимость и блокировку слоёв и операции со структурой.
+        private function layers(rows:*):void {
+            var names:* = ["Add", "Rename", "Front", "Back", "Delete", "Objects"];
+            var codes:* = [69, 76, 70, 71, 78, -5];
+            var hits:* = this.hits;
+            var row:String = "";
+            var y:Number = 68;
+            var i:Number = 0;
+            if (rows.length == 1) {
+                this.label("Scene preview", 10, 54, 390, 0x213948);
+                return;
+            }
+            this.label("Layer", 11, 51, 238, 0x213948);
+            this.label("Visible", 255, 51, 70, 0x213948);
+            this.label("Lock", 330, 51, 70, 0x213948);
+            for (i = 0; i < rows.length - 1; i = i + 1) {
+                row = rows[i];
+                if (row.charAt(0) == "*") {
+                    DesktopSkin.box(this.graphics, 5, y, 393, 21, 0xbfd9e8, 1);
+                    DesktopSkin.box(this.graphics, 5, y, 3, 21, 0x2557bd, 1);
+                }
+                this.label(row.substr(3), 11, y + 3, 237, 0x213948);
+                hits.push([5, y, 244, 110 + i]);
+                this.button(row.charAt(1) == "v" ? "Shown" : "Hidden", 250, y + 1, 73, 120 + i, row.charAt(1) == "v");
+                this.button(row.charAt(2) == "l" ? "Locked" : "Unlocked", 325, y + 1, 73, 130 + i, row.charAt(2) == "l");
+                y = y + 20;
+            }
+            for (i = 0; i < names.length; i = i + 1) {
+                this.button(names[i], 5 + i * 66, y + 2, 64, codes[i], false);
+            }
+            if (this.wire != "" && this.mode <= 1) {
+                this.button("Edit key artwork", 5, y + 23, 144, 217, false);
+            }
+        }
+
+
+        // EN: The overlapping squares and the Objects button share this page.
+        // RU: Значок перекрытых рамок и кнопка Objects открывают одну страницу.
+        public function objects():void {
+            this.tab = 4;
+            if (this.rows != null) {
+                this.paint();
+            }
+        }
+
+
+        // EN: Mirror the AS2 object rows and keep opacity edits visible beside them.
+        // RU: Повторить ряды объектов AS2 и сохранить доступ к прозрачности.
+        private function paintObjects():void {
+            var paint:* = ["Style", "Union", "Subtract", "Intersect"];
+            var alignment:* = ["Left", "Center", "Right", "Top", "Middle", "Bottom"];
+            var names:* = ["X", "Y", "dX", "dY", "W", "H"];
+            var actions:* = ["Snap guides", "Snap nodes", "Set zero", "Clear guides"];
+            var values:String = this.bounds;
+            var fields:* = values.split(",");
+            var opacity:String = this.opacity;
+            var codes:* = [150, 151, 154, 155, 152, 153];
+            var guides:* = this.guides;
+            var i:Number = 0;
+            var amount:Number = 0;
+            var value:String = "";
+            for (i = 0; i < 4; i = i + 1) {
+                this.button(paint[i], 5 + i * 99, 48, 96, i == 0 ? 60 : 97 + i, false);
+                this.button(actions[i], 5 + i * 99, 111, 96, 160 + i, guides.option(i));
+            }
+            for (i = 0; i < 6; i = i + 1) {
+                this.button(alignment[i], 5 + i * 66, 69, 64, 140 + i, false);
+                value = values == "" ? "-" : codes[i] >= 154 ? "0" : fields[codes[i] - 150];
+                this.button(names[i] + " " + value, 5 + i * 66, 90, 64, codes[i], false);
+            }
+            for (i = 0; i < 2; i = i + 1) {
+                amount = Number("0x" + opacity.substr(i * 2, 2));
+                if (opacity.length == 4 && amount <= 100) {
+                    this.label((i == 0 ? "Fill " : "Stroke ") + amount + "%", 8 + 198 * i, 137, 95, 0x213948);
+                    this.button("-", 105 + i * 198, 134, 45, 33 + i * 2, false);
+                    this.button("+", 152 + i * 198, 134, 45, 34 + i * 2, false);
+                }
+            }
+        }
+
+
+        // EN: Share the stage capture used by key dragging. Only the title moves the palette.
+        // RU: Использовать захват сцены как при перетаскивании ключа. Перемещать за заголовок.
+        public function grabFrame(ticket:String, x:Number, y:Number, copy:Boolean):Boolean {
+            var panel:* = this;
+            var at:* = panel.globalToLocal(new Point(x, y));
+            var self:* = this;
+            var plane:* = self.parent;
+            if (at.y >= 24) {
+                return false;
+            }
+            plane.setChildIndex(panel, plane.numChildren - 1);
+            this.drag = [x, y, this.x, this.y];
+            return true;
+        }
+
+
+        // EN: Move in viewport pixels.
+        // RU: Перемещать в пикселях экрана.
+        public function moveFrame(x:Number, y:Number):void {
+            var drag:* = this.drag;
+            this.x = Math.max(0, Math.min(452, Math.round(drag[2] + x - drag[0])));
+            this.y = Math.max(0, Math.min(576, Math.round(drag[3] + y - drag[1])));
+        }
+
+
+        // EN: Cancel a title drag.
+        // RU: Отменить перемещение.
+        public function clearFrame():void {
+            var drag:* = this.drag;
+            this.x = drag[2];
+            this.y = drag[3];
+            this.drag = null;
+        }
+
+
+        // EN: Keep the final local position without a layout request.
+        // RU: Сохранить положение без запроса раскладки.
+        public function releaseFrame(ticket:String, x:Number, y:Number):String {
+            this.moveFrame(x, y);
+            this.drag = null;
+            return "";
+        }
+
+
+        // EN: Bind edits to the document, independent of the window beneath the palette.
+        // RU: Привязать правки к документу независимо от окна под палитрой.
+        public static function command(ticket:String, slot:Number, revision:Number, code:Number):String {
+            return "fvd1:00000001000000010001002e" + ticket + "0000000b" + SourceExchange.word(code) +
+                SourceExchange.word(slot) + SourceExchange.word(revision);
+        }
+
+
+        // EN: Attach a source and destination for move, copy or seek.
+        // RU: Указать исходный и конечный кадры перемещения, копирования или перехода.
+        public static function frameRequest(ticket:String, slot:Number, revision:Number, from:Number, target:Number, mode:Number):String {
+            return ScenePalette.command(ticket, slot, revision, 79 + mode) + SourceExchange.word(from) + SourceExchange.word(target);
+        }
+
+
+        // EN: Handle tabs locally, reuse the existing bound artwork and clip requests.
+        // RU: Переключать вкладки локально и использовать штатные запросы клипов и рисунков.
+        public function request(ticket:String, x:Number, y:Number, ctrl:Boolean, shift:Boolean):String {
+            var panel:* = this;
+            var at:* = panel.globalToLocal(new Point(x, y));
+            var hits:* = this.hits;
+            var hit:* = null;
+            var code:Number = 0;
+            var suffix:String = "";
+            var guides:* = this.guides;
+            var options:* = ["guide-snap", "guide-nodes", "guide-origin", "guide-clear"];
+            if (this.painted != this.requested) {
+                return "";
+            }
+            var wire:String = this.wire;
+            var layer:Number = wire.indexOf("|");
+            for (var i:Number = 0; i < hits.length; i = i + 1) {
+                hit = hits[i];
+                if (at.x >= hit[0] && at.x < hit[0] + hit[2] && at.y >= hit[1] && at.y < hit[1] + 19) {
+                    code = hit[3];
+                    if (code < 0) {
+                        this.tab = -code - 1;
+                        this.paint();
+                        return "";
+                    }
+                    if (code >= 160 && code <= 163) {
+                        guides.choose(options[code - 160]);
+                        this.paint();
+                        return "";
+                    }
+                    if (code >= 200) {
+                        if (code == 217) {
+                            if (layer < 0 || wire.charAt(layer + 2) == "l") {
+                                return "";
+                            }
+                            suffix = wire.substr(1, 8) + wire.substr(layer + 16).split("|")[0];
+                        }
+                        return "fvd1:00000001000000010001002e" + ticket + "0000000f" + SourceExchange.word(code - 200) +
+                            SourceExchange.word(this.slot) + this.identity + SourceExchange.word(this.revision) + suffix;
+                    }
+                    return ScenePalette.command(ticket, this.slot, this.revision, code);
+                }
+            }
+            return "";
+        }
+    }
+}

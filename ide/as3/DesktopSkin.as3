@@ -87,8 +87,8 @@ package desktop {
 
         // EN: Center the AS2 command strokes in their original twelve-unit grid.
         // RU: Центрировать штрихи команды AS2 по исходной сетке в двенадцать единиц.
-        private static function icon(g:*, key:Number, x:Number, y:Number, w:Number, h:Number):void {
-            var definition:String = DesktopArt.icon(key);
+        public static function icon(g:*, key:Number, x:Number, y:Number, w:Number, h:Number):void {
+            var definition:String = DesktopSkin.glyph(key);
             var lines:* = definition.split("|");
             var size:Number = Math.min(15, Math.min(w, h) - 4);
             var left:Number = x + (w - size) / 2;
@@ -101,29 +101,6 @@ package desktop {
                 for (at = 2; at < points.length; at = at + 2) {
                     g.lineTo(left + points[at] * size / 12, top + points[at + 1] * size / 12);
                 }
-            }
-        }
-
-
-        // EN: Match each existing hit rectangle to its VectorControl command.
-        // RU: Совместить область каждой кнопки с её командой VectorControl.
-        public static function tools(g:*, figures:Boolean):void {
-            g.lineStyle(1, 2437954);
-            if (figures) {
-                DesktopSkin.icon(g, 2, 0, 0, 25, 21);
-                DesktopSkin.icon(g, 3, 0, 24, 25, 21);
-                DesktopSkin.icon(g, 4, 0, 48, 25, 21);
-                DesktopSkin.icon(g, 17, 0, 72, 25, 21);
-                DesktopSkin.icon(g, 18, 0, 96, 12, 12);
-                DesktopSkin.icon(g, 19, 13, 96, 12, 12);
-                DesktopSkin.icon(g, 15, 0, 111, 25, 21);
-                DesktopSkin.icon(g, 8, 0, 135, 12, 21);
-                DesktopSkin.icon(g, 7, 13, 135, 12, 21);
-            } else {
-                DesktopSkin.icon(g, 1, 0, 0, 25, 21);
-                DesktopSkin.icon(g, 16, 0, 24, 25, 21);
-                DesktopSkin.icon(g, 7, 0, 48, 12, 13);
-                DesktopSkin.icon(g, 8, 13, 48, 12, 13);
             }
         }
     }

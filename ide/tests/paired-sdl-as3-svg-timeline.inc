@@ -8,31 +8,16 @@
  * RU: Найти неактивную предыдущую и активную следующую кнопки полосы сцены. */
 static int timeline_buttons(SDL_Renderer *renderer, SDL_Point *buttons)
 {
-    enum { Width = 260, Height = 110, Stride = Width * 3 };
-    const SDL_Rect region = {81, 65, Width, Height};
-    unsigned char pixels[Height * Stride];
-    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Stride) != 0)
+    if (pixel(renderer, 555, 51) == 0xffcb71)
     {
+        click(620, 43);
         return 0;
     }
-    for (int y = 0; y + 6 < Height; ++y)
-    {
-        for (int x = 0; x + 48 < Width; ++x)
-        {
-            const unsigned char *left = pixels + y * Stride + x * 3;
-            const unsigned char *right = left + 26 * 3;
-            const unsigned char *bottom = left + 6 * Stride;
-            if (left[0] == 0x26 && left[1] == 0x37 && left[2] == 0x4a &&
-                right[0] == 0x32 && right[1] == 0x4b && right[2] == 0x61 &&
-                memcmp(left, bottom, 3) == 0)
-            {
-                buttons->x = region.x + x + 3;
-                buttons->y = region.y + y + 3;
-                return 1;
-            }
-        }
-    }
-    return 0;
+    buttons->x = 497;
+    buttons->y = 59;
+    return pixel(renderer, 650, 51) == 0xffcb71 &&
+        pixel(renderer, buttons->x, buttons->y) == 0x26374a &&
+        pixel(renderer, buttons->x + 26, buttons->y) == 0x324b61;
 }
 
 
@@ -174,14 +159,14 @@ static void advance_timeline(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 restarted and paused the held SVG exposures");
-        click(25, 61);
+        click(967, 20);
         break;
     case 13:
-        if (pixel(renderer, 85, 125) != 0x30445b)
+        if (pixel(renderer, 787, 76) != 0x30445b)
         {
             return;
         }
-        click(110, 125);
+        click(817, 84);
         break;
     case 14:
         if (pixel(renderer, 660, 283) != 0x293d53)
@@ -195,14 +180,14 @@ static void advance_timeline(SDL_Renderer *renderer)
         {
             return;
         }
-        click(25, 61);
+        click(967, 20);
         break;
     case 16:
-        if (pixel(renderer, 85, 187) != 0x30445b)
+        if (pixel(renderer, 787, 138) != 0x30445b)
         {
             return;
         }
-        click(110, 187);
+        click(817, 145);
         break;
     default:
         return;
@@ -249,7 +234,7 @@ static void advance_scene_export(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 exported a new SWF after refusing to overwrite the previous file");
-        click(25, 61);
+        click(967, 20);
         quitting = 1;
         step = 3;
         break;
@@ -335,7 +320,7 @@ static void advance_nested(SDL_Renderer *renderer)
         }
         else
         {
-            click(25, 61);
+            click(967, 20);
             saving = 1;
             step = 0;
         }
@@ -437,7 +422,7 @@ static void advance_tweens(SDL_Renderer *renderer)
         }
         else
         {
-            click(25, 61);
+            click(967, 20);
             saving = 1;
             step = 0;
         }

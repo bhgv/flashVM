@@ -231,7 +231,7 @@ of the same stopped object. Ctrl+C copies the displayed Watch.
 
 ### Shape and guide controls
 
-In a flat SVG or an artwork draft, choose **S**, select a path and open
+In a flat SVG or an artwork draft, choose the arrow, select a path and open
 **Shape** on the right. **X, Y, width, height** takes four integer SVG units,
 such as `80,70,410,220`. The rectangle includes curve controls. A flat axis
 must stay flat. Positions must stay within the pasteboard from −4000 to
@@ -260,24 +260,29 @@ renders the straight, quadratic and cubic outlines supplied by Limbo.
 Imported native SVG paint carries separate fill and stroke opacity, stroke
 color and two-stop horizontal gradients. The paint survives Save As and
 reopening the saved file.
-Use **B** for Brush or **P** for Pen. The swatches set the stroke color.
-The **−** and **+** controls change its width. The gutter shows the
-confirmed color and width. Use **R** or **E** on the right, then drag
-between opposite corners to draw a rectangle or ellipse. **F** toggles the
-fill for new closed figures. Use **L** for a
-polyline. Each drag adds a segment at its previous endpoint. **End** starts
-a separate path on the next drag. Use **S** to select a figure and move it,
-or **N** to drag an individual node or curve handle. In Nodes mode, use
-the **+** and **−** buttons on the right to split the following edge or
-delete the selected anchor. Ctrl-click adds or removes an anchor from
-the selection. The remaining buttons in the gutter break and join paths,
-convert a selected span between a line and a curve, and set cusp, smooth
-or symmetric tangents. In Selection mode use the **F** and **S** opacity
-rows beside the selected figure. Each **−** or **+** changes the displayed
-percentage by ten points and creates one history entry when the value
-changes. Click a palette swatch for the selected fill, Shift-click for
-the stroke and Ctrl-click for the gradient endpoint. Ctrl-click the same
-endpoint swatch again to restore a solid fill. Use **Edit** below the palette
+
+Drag **Scene** by its title. The palette stays on screen as you pan the
+desktop. Switch between **Layers**, **Timeline**, **Library** and **Movie**.
+A flat SVG stays flat on open. **Create timeline** or the first layer
+edit starts a 12-frame scene at 12 fps. Undo restores the original artwork.
+To draw on an unlocked key, use **Layers → Edit key artwork** and commit
+the draft with **Key → Apply Artwork**.
+
+The left column contains Select, Nodes, Brush, Pen, Rectangle, Ellipse,
+Polyline, Undo, Redo, width −/+, Fill and Finish. Drag between opposite
+corners to draw a rectangle or ellipse. In Nodes mode, use the row above
+the rulers to edit segments and tangents. Ctrl-click toggles an anchor.
+Use the path icon below the swatches for a path with multiple anchors.
+Click to add a corner or drag to set handles. Click the first point to
+close or the check mark to finish an open path. The preview stays local
+and a completed path creates one undo entry.
+
+Select a path to see its **X/Y/W/H** in SVG coordinates. **Layers → Objects**
+also offers relative movement, alignment, guide controls and opacity.
+Choose additional filled paths for alignment as for boolean operations.
+Click a swatch for the selected fill, Shift-click for the stroke and
+Ctrl-click for the gradient endpoint. Ctrl-click the same endpoint again
+to restore a solid fill. Use **Style** in **Objects**
 to enter fill, stroke, width, fill opacity, stroke opacity and gradient
 endpoint as comma-separated values. Colors use `#RRGGBB` or `-` for no
 paint. Width is 1–32 with a stroke and 0 without it. Opacity is 0–100
@@ -292,7 +297,7 @@ Escape cancels the gesture.
 Press Ctrl+Z or
 Ctrl+Y to move through history, and use **Save** or **Save As** to write
 the SVG. Reopening the file uses a new owner and renders the stored paths.
-For a root vector scene with held keys, the strip above the canvas shows
+In a root vector scene, **Scene → Timeline** shows
 the current frame, total frame count and label. Use the arrow buttons to
 view adjacent exposures. Use **|<** or **>|** to jump to the first or last
 frame. Ctrl-clicking an arrow has the same effect.

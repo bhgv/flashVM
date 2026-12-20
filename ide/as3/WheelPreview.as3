@@ -4,6 +4,7 @@
  */
 package desktop {
     import flash.geom.Point;
+    import flashvm.Channel;
     import flashvm.StyxTerminal;
 
     public final class WheelPreview {
@@ -25,6 +26,125 @@ package desktop {
         private var issuedY:Number = 0; // EN/RU: Outstanding position / отправленная позиция.
 
 
+        private var lanes:* = []; // EN/RU: Table, task rail and menu rail / стол и две полки.
+
+
+        // EN: Keep desktop lanes for the life of this movie, independent of replacement layouts.
+        // RU: Сохранять потоки до выгрузки фильма независимо от замены раскладки.
+        public function WheelPreview() {
+            var lanes:* = this.lanes;
+            var input:* = null;
+            var output:* = null;
+            for (var i:Number = 0; i < 3; i = i + 1) {
+                input = new Channel("local", 1);
+                output = new Channel("local", 1);
+                lanes.push([input, output, WheelPreview.reduce(input, output), null, false, [], 0, 0]);
+            }
+        }
+
+
+        // EN: Clamp each step in order, preserving reversals at both bounds as in the AS2 chrome worker.
+        // RU: Ограничивать каждый шаг по порядку, сохраняя развороты на границах как в потоке AS2.
+        public static asinc function reduce(input:*, output:*):void {
+            var message:* = input.recv();
+            var parts:* = null;
+            var position:Number = 0;
+            var limit:Number = 0;
+            var index:Number = 0;
+            while (message != null && message != "") {
+                parts = message.split(",");
+                position = Number(parts[0]);
+                limit = Number(parts[1]);
+                for (index = 2; index < parts.length; index = index + 1) {
+                    position = Math.max(0, Math.min(limit, position + Number(parts[index])));
+                }
+                output.send(position);
+                message = input.recv();
+            }
+            output.close();
+        }
+
+
+        // EN: Admit one copied batch per lane. Never block the display thread on a worker.
+        // RU: Принимать по одному пакету на поток без блокировки отображения.
+        private function offer(lane:*, owner:*, position:Number, limit:Number, delta:Number):void {
+            var queue:* = lane[5];
+            if (owner != lane[3] || limit != lane[7]) {
+                lane[3] = owner;
+                lane[6] = position;
+                lane[7] = limit;
+                queue = [];
+                lane[5] = queue;
+                if (lane[4]) {
+                    lane[4] = 2;
+                }
+            }
+            if (delta != 0) {
+                queue.push(delta);
+            }
+            var input:* = lane[0];
+            if (!lane[4] && queue.length > 0 && input.send(lane[6] + "," + limit + "," + queue.join(","), 1)) {
+                lane[4] = 1;
+                lane[5] = [];
+            }
+        }
+
+
+        // EN: Shelf movement stays local and does not steal table zoom or move the minimap.
+        // RU: Прокрутка полок остаётся локальной и не меняет масштаб стола или миникарту.
+        public function rail(event:*, layout:*, menu:*):Boolean {
+            if (event.ctrlKey || (event.stageX >= 80 && event.stageX < 940)) {
+                return false;
+            }
+            var lanes:* = this.lanes;
+            var left:Boolean = event.stageX < 80;
+            var owner:* = left ? layout : menu.shelf;
+            var limit:Number = owner.railLimit();
+            if (limit > 0) {
+                this.offer(lanes[left ? 1 : 2], owner, owner.railOffset, limit, -Math.round(event.delta * 32 / 3));
+            }
+            return true;
+        }
+
+
+        // EN: Apply only the current lane result on a movie tick. Stale layouts cannot move a new plane.
+        // RU: Применять свежий результат на такте фильма. Старая раскладка не сдвигает новый слой.
+        public function turn():Boolean {
+            var lanes:* = this.lanes;
+            var lane:* = null;
+            var owner:* = null;
+            var output:* = null;
+            var value:Number = 0;
+            var camera:* = null;
+            var changed:Boolean = false;
+            for (var i:Number = 0; i < lanes.length; i = i + 1) {
+                lane = lanes[i];
+                output = lane[1];
+                if (lane[4] && output.pending() != 0) {
+                    owner = lane[3];
+                    value = output.recv(1);
+                    if (lane[4] == 1) {
+                        lane[6] = value;
+                        if (i == 0 && owner == this.scrolling) {
+                            camera = owner.tableCamera();
+                            this.targetY = value;
+                            owner.translate(value, camera[1], camera[2]);
+                        } else if (i > 0 && owner.railLimit() == lane[7]) {
+                            owner.moveRail(value);
+                            changed = true;
+                        }
+                    }
+                    lane[4] = 0;
+                    this.offer(lane, owner, lane[6], lane[7], 0);
+                    if (!lane[4]) {
+                        lane[3] = null;
+                    }
+                }
+            }
+            return changed;
+        }
+
+
         // EN: Send one absolute camera position. Its receipt updates no document metadata.
         // RU: Передать абсолютную позицию камеры без повторной пересылки документов.
         private function position(ticket:String, camera:*):String {
@@ -44,16 +164,25 @@ package desktop {
             }
             var camera:* = layout.tableCamera();
             var atlas:* = layout.atlas;
-            var y:Number = Math.max(0, Math.min(atlas.limit(camera[1]), camera[0] - Math.round(delta * 40 / 3)));
+            var lanes:* = this.lanes;
+            var lane:* = lanes[0];
+            var limit:Number = atlas.limit(camera[1]);
+            var step:Number = -Math.round(delta * 40 / 3);
             var port:* = StyxTerminal;
-            layout.translate(y, camera[1], camera[2]);
-            this.due = port.moviePreviewClock() + 90;
-            if (y == camera[0]) {
-                return pending;
+            if (!lane[4] && !this.moved) {
+                // EN: Keep the first native blit synchronous. Subsequent samples run on the table lane.
+                // RU: Первый сдвиг показывать сразу, серию обрабатывать в потоке стола.
+                this.targetY = Math.max(0, Math.min(limit, camera[0] + step));
+                if (this.targetY == camera[0]) {
+                    return pending;
+                }
+                layout.translate(this.targetY, camera[1], camera[2]);
+            } else {
+                this.offer(lane, layout, camera[0], limit, step);
             }
+            this.due = port.moviePreviewClock() + 90;
             this.moved = true;
             this.scrolling = layout;
-            this.targetY = y;
             return busy ? pending : "camera";
         }
 
@@ -61,6 +190,10 @@ package desktop {
         // EN: Arm the existing owner deadline. Preserve a redraw or an earlier wakeup.
         // RU: Использовать таймер владельца, сохраняя перерисовку и более раннее пробуждение.
         public function delay(port:*, pending:String, next:*):* {
+            var lanes:* = this.lanes;
+            if (next !== true && (lanes[0][4] || lanes[1][4] || lanes[2][4])) {
+                return next < 0 ? 1 : Math.min(next, 1);
+            }
             if (next === true || (!this.moved && pending != "camera")) {
                 return next;
             }
@@ -92,7 +225,8 @@ package desktop {
         // EN: Settle and send one absolute viewport after the AS2 wheel quiet interval.
         // RU: Принять сдвиг и отправить одну позицию после паузы колеса как в AS2.
         public function flush(port:*, ticket:String, layout:*):String {
-            if (port.moviePreviewClock() < this.due) {
+            var lanes:* = this.lanes;
+            if (lanes[0][4] || port.moviePreviewClock() < this.due) {
                 return "camera";
             }
             if (this.due > 0) {

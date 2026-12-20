@@ -16,7 +16,7 @@ package desktop {
         private var commands:*; // EN/RU: Limbo tool code for each action / код инструмента Limbo для каждой команды.
         private var selection:Number = -1; // EN/RU: Keyboard row or none / строка клавиатуры или нет.
         public var debugRail:*; // EN/RU: Adjacent debugger controls / кнопки отладчика рядом с полкой.
-        private var shelf:*; // EN/RU: Contextual right shelf / контекстная правая полка.
+        public var shelf:*; // EN/RU: Contextual right shelf / контекстная правая полка.
         private var bindings:*; // EN/RU: Descriptor-to-command bindings / привязки дескрипторов к командам.
         private var trigger:* = null; // EN/RU: Selected left rail button / выбранная кнопка левой панели.
         private var objects:*; // EN/RU: Object script popup / меню скриптов объекта.

@@ -39,7 +39,7 @@ static void advance_layerstructure(SDL_Renderer *renderer)
                 return;
             }
             puts("PASS AS3 reopened the reordered scene");
-            click(25, 61);
+            click(967, 20);
             saving = 1;
             step = 3;
             break;
@@ -168,7 +168,7 @@ static void advance_layerstructure(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 rejected a duplicate layer name, renamed the layer and checked deletion history");
-        click(25, 61);
+        click(967, 20);
         saving = 1;
         step = 0;
         break;

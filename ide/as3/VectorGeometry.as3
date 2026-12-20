@@ -140,9 +140,75 @@ package desktop {
                 mask = 0;
                 result = VectorGeometry.transform(paths[0], fields);
             } else if (paths.length > 1) {
-                result = VectorBoolean.combine(paths, mode - 10);
+                result = mode >= 13 ? VectorGeometry.align(paths, mode - 13) : VectorBoolean.combine(paths, mode - 10);
             }
             return result == "" ? "" : SourceExchange.word(mask) + result;
+        }
+
+
+        // EN: Project the confirmed selection frame from the last overlay on the document worker.
+        // RU: Получить подтверждённую рамку выделения из последнего слоя в потоке документа.
+        public static function selection(wire:*):String {
+            var header:Number = VectorDrawing.word(wire, 0);
+            if (header % 65536 != 6) {
+                return "";
+            }
+            wire = VectorDrawing.pages(wire);
+            var stride:Number = (header & 131072) != 0 ? 56 : 40;
+            var at:Number = (header & 65536) != 0 ? 72 : 48;
+            var count:Number = VectorDrawing.word(wire, at);
+            at = at + 8;
+            for (var i:Number = 1; i < count; i = i + 1) {
+                at = at + 32 + stride * VectorDrawing.word(wire, at + 24);
+            }
+            if (count < 2 || VectorDrawing.word(wire, at) != 0x1687df || VectorDrawing.word(wire, at + 24) < 30) {
+                return "";
+            }
+            at = at + 32 + stride * (VectorDrawing.word(wire, at + 24) - 30);
+            var x:Number = VectorDrawing.coordinate(wire, at + 8);
+            var y:Number = VectorDrawing.coordinate(wire, at + 16);
+            return x + "," + y + "," + (VectorDrawing.coordinate(wire, at + 2 * stride + 8) - x) + "," +
+                (VectorDrawing.coordinate(wire, at + 2 * stride + 16) - y);
+        }
+
+
+        // EN: Align hulls along their common bounds using the same six AS2 modes.
+        // RU: Выровнять рамки по общим границам шестью способами AS2.
+        private static function align(paths:*, mode:Number):String {
+            var axis:Number = Math.floor(mode / 3);
+            var edge:Number = mode % 3;
+            var boxes:* = [];
+            var nodes:* = null;
+            var node:* = null;
+            var low:Number = 5000;
+            var high:Number = -4000;
+            var left:Number = 0;
+            var right:Number = 0;
+            var i:Number = 0;
+            var j:Number = 0;
+            var k:Number = 0;
+            var data:String = "A" + axis;
+            for (i = 0; i < paths.length; i = i + 1) {
+                nodes = paths[i];
+                left = 5000;
+                right = -4000;
+                for (j = 0; j < nodes.length; j = j + 1) {
+                    node = nodes[j];
+                    for (k = 1 + axis; k < node.length; k = k + 2) {
+                        left = Math.min(left, node[k]);
+                        right = Math.max(right, node[k]);
+                    }
+                }
+                low = Math.min(low, left);
+                high = Math.max(high, right);
+                boxes.push([left, right]);
+            }
+            for (i = 0; i < boxes.length; i = i + 1) {
+                left = low - boxes[i][0];
+                right = high - boxes[i][1];
+                data = data + SourceExchange.word(10000 + Math.round(left + edge * (right - left) / 2));
+            }
+            return data;
         }
 
 

@@ -45,7 +45,7 @@ librarycontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         return (Idecore->Ok, "");
     }
     layers := cursor.layers;
-    if (cursor.mode != 1 || layers == nil) {
+    if ((cursor.mode != 0 && cursor.mode != 1) || layers == nil) {
         return (Idecore->Conflict, "");
     }
     frame := event.first;
@@ -92,6 +92,18 @@ vectorpresentation(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
     prefix := "";
     if (!cursor.mode && doc.scene != "") {
         catalog := vector->scenelibrary(doc);
+        layers := cursor.layers;
+        if (layers != nil && len layers.names > 1) {
+            starts := layerstarts(doc.scene, len layers.names);
+            for (i := 0; i < len layers.names; i++) {
+                at := starts[i];
+                end := at + 4 + len layers.names[i];
+                if (doc.scene[end] == '|') {
+                    end += 2;
+                }
+                catalog += doc.scene[at:end] + "\n";
+            }
+        }
         prefix = "b" + codec->hexword(len catalog) + catalog;
     }
     return prefix + scenedeclaration(codec, cursor) + paint;

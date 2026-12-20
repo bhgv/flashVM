@@ -272,6 +272,10 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             desktop.refresh = 1;
             return 1;
         }
+        if (event.first == desk->ChromeScene && len event.text != 8) {
+            palettecommand(desktop, event);
+            return 1;
+        }
         if (event.first == desk->ChromeScene && len event.text == 8) {
             (valid, slot) := codec->parseword(array of byte event.text, 0);
             if (valid && slot == desktop.active && slot >= 1 && slot <= len windows &&

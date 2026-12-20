@@ -2,6 +2,15 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## SVG workspace in v0.2422
+
+The floating Scene palette, rulers and tools use the AS2 layout. Each
+document has a local Scene worker. The desktop and its two rails handle
+wheel bursts in three resident AS3 workers. The installed SDL replay checks
+local navigation while Dis is stopped. Key artwork still opens in a bound
+draft. Compare [the rendered layouts and remaining differences](PARITY.ru.md)
+before accepting visual parity. Physical input still needs a device run.
+
 ## Starting point
 
 Since v0.2307, **Files → Open** goes from an AS3 click to the Limbo dialog

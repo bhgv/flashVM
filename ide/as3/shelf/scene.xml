@@ -11,6 +11,7 @@
     <command label="Export SWF 9 (AS3)…" label_ru="Экспорт SWF 9 (AS3)…" action="export-swf-9" />
   </menu>
   <menu label="Edit" label_ru="Правка">
+    <command label="Edit Key Artwork" label_ru="Править графику ключа" action="key-artwork" />
     <command label="Undo" label_ru="Отменить" action="undo" />
     <command label="Redo" label_ru="Повторить" action="redo" />
     <menu label="Scripts" label_ru="Скрипты">

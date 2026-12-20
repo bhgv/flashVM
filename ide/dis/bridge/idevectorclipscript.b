@@ -363,3 +363,24 @@ clipstyle(sys: Sys, art: ref Shape): string
     geometry := svggeometry(art);
     return sys->sprint("%d|%d|%d|%s|%s", art.color, art.width, art.fill, style, geometry[:len geometry-1]);
 }
+
+
+# EN: Use the same lossless path encoding as clip creation without replacing any shape.
+# RU: Сохранить контуры как при создании клипа, не заменяя ни одной фигуры.
+flatrows(doc: ref Document): string
+{
+    if (doc.project != "" || len doc.points || len doc.chain) {
+        return "";
+    }
+    sys := load Sys Sys->PATH;
+    rows := "";
+    for (i := 0; i < len doc.shapes; i++) {
+        art := doc.shapes[i];
+        name := art.objectid;
+        if (name == "") {
+            name = "~";
+        }
+        rows += "P|" + name + "|0|" + clipstyle(sys, art) + "\n";
+    }
+    return "K|1\n" + rows;
+}

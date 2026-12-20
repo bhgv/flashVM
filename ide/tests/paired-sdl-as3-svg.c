@@ -14,8 +14,8 @@ static int step; /* Number of admitted replay transitions. */
  * RU: Посчитать пиксели заданной заливки на холсте вне рамок окон. */
 static unsigned int fill_area(SDL_Renderer *renderer, unsigned int color)
 {
-    enum { Width = 840, Height = 470 };
-    const SDL_Rect region = {81, 65, Width, Height};
+    enum { Width = 285, Height = 182 };
+    const SDL_Rect region = {137, 64, Width, Height};
     static unsigned char pixels[Width * Height * 3]; /* Owner-thread canvas readback. */
     unsigned int matches = 0;
     if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)

@@ -200,10 +200,22 @@ vectorhistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Do
 {
     layers := cursor.layers;
     if (layers == nil) {
-        if (!objecthistory(cursor, vector, doc, redo)) {
+        if (objecthistory(cursor, vector, doc, redo)) {
+            if (doc.scene != "" && cursor.extent) {
+                cursor.layers = scenelayers(doc, vector, cursor.mode == 1);
+            }
+        } else {
             vector->history(doc, redo);
         }
         return;
+    }
+    if (!redo && !layers.nundo && cursor.scripts != nil && cursor.scripts.nundo > 0) {
+        stopscene(cursor);
+        cursor.frame = 1;
+        if (objecthistory(cursor, vector, doc, 0)) {
+            cursor.layers = nil;
+            return;
+        }
     }
     old := doc.scene[layers.offset:];
     if (redo) {

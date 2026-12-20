@@ -92,14 +92,14 @@ static void advance_paint(SDL_Renderer *renderer)
         {
             puts("PASS AS3 rendered independent SVG alpha and a linear gradient");
         }
-        click(25, 61);
+        click(967, 20);
         break;
     case 1:
-        if (pixel(renderer, 85, 125) != 0x30445b)
+        if (pixel(renderer, 787, 76) != 0x30445b)
         {
             return;
         }
-        click(110, 125);
+        click(817, 84);
         break;
     case 2:
         if (pixel(renderer, 660, 283) != 0x293d53)
@@ -113,14 +113,14 @@ static void advance_paint(SDL_Renderer *renderer)
         {
             return;
         }
-        click(25, 61);
+        click(967, 20);
         break;
     case 4:
-        if (pixel(renderer, 85, 187) != 0x30445b)
+        if (pixel(renderer, 787, 138) != 0x30445b)
         {
             return;
         }
-        click(110, 187);
+        click(817, 145);
         break;
     default:
         return;
@@ -208,7 +208,7 @@ static void advance_opacity(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 cut and pasted the styled SVG path through the session clipboard");
-        click(25, 61);
+        click(967, 20);
         saving = 1;
         step = 0;
         break;

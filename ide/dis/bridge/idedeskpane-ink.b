@@ -67,6 +67,9 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
 {
     e := request.event;
     bytes := array of byte request.text;
+    if (e != nil && e.kind == Uibridge->Request && e.flags == doc.revision && e.first == StrokePath) {
+        return vectorstatus(vector->penpath(doc, request.text));
+    }
     endpoints := doc.tool == Idevector->Rectangle || doc.tool == Idevector->Ellipse ||
         doc.tool == Idevector->Line || doc.tool == Idevector->Select || doc.tool == Idevector->Nodes;
     if (e == nil || e.kind != Uibridge->Request || e.flags != doc.revision || len doc.points != 0 ||

@@ -152,30 +152,29 @@ package desktop {
 
         // EN: Repaint a retained path set at its fitted dimensions and copied camera position.
         // RU: Перерисовать контуры под размер окна и скопированную позицию камеры.
-        public static function viewport(wire:*, paths:*, pane:*, viewport:*, banner:Number):void {
+        public static function viewport(wire:*, paths:*, pane:*, viewport:*):void {
             var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
             var camera:Boolean = (flags & 1) != 0;
             var width:Number = pane.paneWidth();
-            var gutter:Number = Math.max(2, Math.min(34, Math.floor(width / 4)));
-            var scale:Number = Math.max(0.001, Math.min((width - 2 * gutter - 4) / 1000,
-                (pane.paneHeight() - 32 - banner) / 600));
-            var wide:Number = Math.max(1, Math.floor(1000 * scale));
-            var high:Number = Math.max(1, Math.floor(600 * scale));
+            var wrap:Number = width < 338 ? 19 : 0;
+            var wide:Number = Math.max(1, width - 87);
+            var high:Number = Math.max(1, pane.paneHeight() - 70 - wrap);
+            var scale:Number = Math.max(0.001, Math.min(wide / 1000, high / 600));
             var zoom:Number = camera ? VectorDrawing.word(wire, 48) / 100 : 1;
             var centerX:Number = camera ? VectorDrawing.word(wire, 56) : 500;
             var centerY:Number = camera ? VectorDrawing.word(wire, 64) : 300;
             var background:* = viewport.graphics;
-            viewport.x = Math.floor((width - wide) / 2);
-            viewport.y = 28 + banner;
-            viewport.scrollRect = new Rectangle(0, 0, wide, high);
+            viewport.x = 23;
+            viewport.y = 43 + wrap;
+            viewport.scrollRect = new Rectangle(0, 0, wide + 28, high + 23);
             background.clear();
             background.beginFill(0xffffff);
-            background.drawRect(0, 0, wide, high);
+            background.drawRect(0, 0, wide + 28, high + 23);
             background.endFill();
             paths.scaleX = scale * zoom;
             paths.scaleY = scale * zoom;
-            paths.x = (wide / 2) - centerX * paths.scaleX;
-            paths.y = (high / 2) - centerY * paths.scaleY;
+            paths.x = 18 + (wide / 2) - centerX * paths.scaleX;
+            paths.y = 13 + (high / 2) - centerY * paths.scaleY;
         }
 
 
