@@ -3,11 +3,16 @@
  * RU: Запросить переход на потоке исходника и принять только актуальный результат.
  */
 package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+    import flashvm.Channel;
 
 
     // EN: One instance belongs to a single live editor generation.
     // RU: Один экземпляр принадлежит одному поколению редактора.
-    public final class SourceNavigation {
+    public final class SourceNavigation extends Sprite {
         private var indexed:* = null; // EN/RU: Last text sent to this worker / последняя переданная копия текста.
         private var command:String = ""; // EN/RU: Deferred shelf command / ожидающая команда полки.
         private var snapshot:* = null; // EN/RU: Exact draft for this request / точный черновик запроса.
@@ -17,107 +22,109 @@ package desktop {
         private var history:* = []; // EN/RU: Saved positions in this draft / позиции этого черновика.
         private var active:Boolean = false; // EN/RU: One worker reply pending / ожидается ответ потока.
 
+        private var inbox:*; // EN/RU: Local requests / локальные запросы.
+        private var outbox:*; // EN/RU: Local replies / локальные ответы.
+        private var task:*; // EN/RU: Resident index worker / поток индекса.
+        private var field:*; // EN/RU: Current source field / поле исходника.
+        private var query:*; // EN/RU: Filter input / поле фильтра.
+        private var rows:* = []; // EN/RU: Accepted visible declaration rows / принятые строки объявлений.
+        private var filterText:String = ""; // EN/RU: Most recent input / последний ввод.
+        private var listed:*; // EN/RU: Draft for the visible rows / черновик списка.
+        private var shown:String = ""; // EN/RU: Query for the visible rows / запрос показанного списка.
+        private var requested:*; // EN/RU: Draft and query under inspection / проверяемый черновик и запрос.
+        private var count:Number = 0; // EN/RU: Filtered declaration count / число строк под фильтром.
+        private var first:Number = 0; // EN/RU: First visible declaration / первое показанное объявление.
+        private var step:Number = 1; // EN/RU: Rows fitting the pane / число вмещаемых строк.
+        private var filter:Number = 0; // EN/RU: All/functions/types/values / все, функции, типы, значения.
+        private var profile:Number = 0; // EN/RU: Parser language / язык разбора.
+        private var panelWidth:Number = 0; // EN/RU: Current dock width / текущая ширина.
+        private var panelHeight:Number = 0; // EN/RU: Current dock height / текущая высота.
+        private var drawn:String = ""; // EN/RU: Last layout and content / последняя разметка и содержимое.
+        private var opened:Boolean = false; // EN/RU: Retained document preference / состояние панели документа.
+        private var focusQuery:Boolean = false; // EN/RU: Explicit request for input focus / запрос фокуса фильтра.
+        private var editable:Boolean = false; // EN/RU: Currently active source / активный исходник.
+        private var russian:Boolean = false; // EN/RU: Confirmed interface locale / язык интерфейса.
 
-        // EN: Read a single directive or selected path and resolve it against the displayed VFS document.
-        // RU: Разобрать директиву либо выделенный путь относительно показанного документа VFS.
-        public static function link(field:*, document:*):String {
-            if (field == null) {
-                return "";
-            }
-            var text:* = field.text;
-            var first:Number = field.selectionBeginIndex;
-            var last:Number = field.selectionEndIndex;
-            var selected:Boolean = first != last;
-            if (!selected) {
-                last = text.indexOf("\n", first);
-                last = last < 0 ? text.length : last;
-                first = first == 0 ? 0 : text.lastIndexOf("\n", first - 1) + 1;
-            }
-            if (last - first > 512) {
-                return "";
-            }
-            return SourceNavigation.directive(text.substring(first, last), document, selected);
+
+        // EN: Keep the query resident while the result rows and panes are replaced.
+        // RU: Сохранять поле фильтра при смене строк и снимков окна.
+        public function SourceNavigation() {
+            super();
+            var query:* = new TextField();
+            query.type = "input";
+            query.background = true;
+            query.backgroundColor = 0xffffff;
+            query.textColor = 0x162b3b;
+            query.maxChars = 64;
+            query.x = 5;
+            query.y = 25;
+            query.height = 21;
+            this.query = query;
+            this.addChild(query);
+            this.addEventListener("click", this.click);
+            this.visible = false;
         }
 
 
-        // EN: Share path rules between direct navigation and the linked-file worker.
-        // RU: Общие правила пути для перехода и потока поиска по связанным файлам.
-        public static function directive(line:*, document:*, selected:Boolean):String {
-            var value:* = SourceNavigation.trim(line);
-            var quote:String = "";
-            var at:Number = 0;
-            var imported:Boolean = value.indexOf("import ") == 0;
-            if (imported) {
-                at = value.indexOf(";");
-                value = SourceNavigation.trim(value.substring(7, at < 0 ? value.length : at));
-                if (value.indexOf("*") >= 0 || value.length == 0) {
-                    return "";
-                }
-                value = "/" + value.split(".").join("/") + ".as";
-            } else {
-                if (value.indexOf("#include") == 0) {
-                    value = value.substr(1);
-                }
-                if (value.indexOf("include") == 0 && value.length > 7) {
-                    value = SourceNavigation.trim(value.substr(7));
-                } else if (!selected) {
-                    return "";
-                }
-                quote = value.charAt(0);
-                if (quote == "\"" || quote == "'") {
-                    at = value.indexOf(quote, 1);
-                    if (at < 2) {
-                        return "";
-                    }
-                    value = value.substring(1, at);
-                } else if (!selected) {
-                    return "";
-                }
+        // EN: Set the lexical language from the owner's document kind.
+        // RU: Установить язык разбора по типу исходника владельца.
+        public function language(profile:Number):void {
+            if (this.profile != profile) {
+                this.profile = profile;
+                this.command = "";
+                this.snapshot = null;
+                this.shown = "";
             }
-            return SourceNavigation.resolve(document, value);
         }
 
 
-        // EN: Remove horizontal padding and a trailing carriage return.
-        // RU: Удалить горизонтальные отступы и завершающий возврат каретки.
-        private static function trim(text:*):String {
-            var first:Number = 0;
-            var end:Number = text.length;
-            while (first < end && text.charCodeAt(first) <= 32) {
-                first = first + 1;
+        // EN: Start a per-document local FIFO on first use; the worker never calls Dis.
+        // RU: Запустить локальные очереди документа при первом запросе. Поток не обращается к Dis.
+        private function send(job:String):Boolean {
+            var inbox:* = null;
+            var outbox:* = null;
+            if (this.task == null) {
+                inbox = new Channel("local", 2);
+                outbox = new Channel("local", 1);
+                this.inbox = inbox;
+                this.outbox = outbox;
+                this.task = SourceSymbols.run(inbox, outbox);
             }
-            while (end > first && text.charCodeAt(end - 1) <= 32) {
-                end = end - 1;
-            }
-            return text.substring(first, end);
+            var queue:* = this.inbox;
+            return queue.send(job, 1);
         }
 
 
-        // EN: Collapse relative segments before using the ordinary bounded workspace Open command.
-        // RU: Свернуть относительные части пути до штатной ограниченной команды открытия файла.
-        private static function resolve(document:*, value:*):String {
-            if (value == "" || value.indexOf("\n") >= 0 || value.indexOf("\r") >= 0 || value.indexOf("\t") >= 0) {
-                return "";
+        // EN: Retire the local worker after the at most one outstanding copied query.
+        // RU: Завершить локальный поток после единственного возможного запроса.
+        public function retire():void {
+            var queue:* = this.inbox;
+            if (queue != null) {
+                queue.send("", 1);
             }
-            if (value.charAt(0) != "/") {
-                value = document.substr(0, document.lastIndexOf("/") + 1) + value;
+        }
+
+
+        // EN: Drain a final reply and observe the isolated worker's exit.
+        // RU: Прочитать последний ответ и проверить завершение изолированного потока.
+        public function retired():Boolean {
+            var task:* = this.task;
+            var queue:* = this.outbox;
+            if (task == null) {
+                return true;
             }
-            var segments:* = value.split("/");
-            var parts:* = [];
-            var item:String = "";
-            for (var i:Number = 0; i < segments.length; i = i + 1) {
-                item = segments[i];
-                if (item == "..") {
-                    if (parts.length == 0) {
-                        return "";
-                    }
-                    parts.pop();
-                } else if (item != "." && item != "") {
-                    parts.push(item);
-                }
+            if (queue.pending() != 0) {
+                queue.recv(1);
             }
-            value = "/" + parts.join("/");
-            return parts.length == 0 || value.length > 256 ? "" : value;
+            var state:* = task.poll();
+            return state.done;
+        }
+
+
+        // EN: Keep owner polling only while a local command or reply is pending.
+        // RU: Продолжать опрос владельца, пока ожидается локальная команда или ответ.
+        public function pending():Boolean {
+            return this.command != "" || this.active || this.requested != null;
         }
 
 
@@ -126,7 +133,19 @@ package desktop {
         public function request(field:*, action:String):void {
             var history:* = this.history;
             var saved:* = null;
-            if (field == null || this.active) {
+            if (field == null || this.profile == 0) {
+                return;
+            }
+            if (action == "symbols-outline") {
+                if (this.opened) {
+                    this.closePanel(field);
+                } else {
+                    this.opened = true;
+                    this.focusQuery = true;
+                }
+                return;
+            }
+            if (this.active) {
                 return;
             }
             if (field.text != this.snapshot) {
@@ -155,12 +174,12 @@ package desktop {
 
         // EN: Submit the frozen text only when the resident worker is free.
         // RU: Передать снимок текста только свободному потоку редактора.
-        public function offer(worker:*, field:*, profile:Number):Boolean {
+        private function offer(field:*):Boolean {
             if (this.command == "" || this.active) {
                 return false;
             }
             if (this.status(field) == "" && this.command != "" &&
-                worker.offer("n" + this.command + profile + SourceExchange.word(this.start) +
+                this.send("n" + this.command + this.profile + SourceExchange.word(this.start) +
                     (this.snapshot == this.indexed ? "=" : "+" + this.snapshot))) {
                 this.indexed = this.snapshot;
                 this.active = true;
@@ -187,7 +206,7 @@ package desktop {
 
         // EN: Reject stale replies and retain a bounded reverse trail of accepted locations.
         // RU: Отклонить устаревшие ответы и сохранить ограниченную историю подтверждённых переходов.
-        public function receive(field:*, reply:*):String {
+        private function receive(field:*, reply:*):String {
             var history:* = this.history;
             this.active = false;
             if (this.snapshot != field.text || this.start != field.selectionBeginIndex ||
@@ -224,6 +243,257 @@ package desktop {
                 this.note = "";
             }
             return this.note;
+        }
+
+
+        // EN: Reserve space beside the source rather than covering its text.
+        // RU: Выделить место рядом с исходником, сохранив видимость текста.
+        public function reserve(pane:*):Number {
+            return !this.opened || this.profile == 0 || pane.paneHeight() < 136 ? 0 :
+                Math.min(216, Math.floor(pane.paneWidth() * 0.44));
+        }
+
+
+        // EN: Identify the current page; name edits reset to its first page.
+        // RU: Идентифицировать текущую страницу. Изменение запроса возвращает на первую.
+        private function pageHeader(query:String):String {
+            return "o" + this.profile + this.filter + SourceExchange.word(this.first) +
+                SourceExchange.word(this.step) + SourceExchange.word(query.length) + query;
+        }
+
+
+        // EN: Drain one worker reply, match it to the live draft and stage the latest requested page.
+        // RU: Прочитать ответ, сверить живой черновик и поставить в очередь актуальную страницу.
+        public function update(pane:*, field:*, editable:Boolean, russian:Boolean):Boolean {
+            this.field = field;
+            this.editable = editable;
+            this.russian = russian;
+            var query:* = this.query;
+            var queue:* = this.outbox;
+            var text:* = field.text;
+            var reply:* = null;
+            var requested:* = this.requested;
+            var changed:Boolean = false;
+            var width:Number = this.reserve(pane);
+            var height:Number = Math.max(111, pane.paneHeight() - 57);
+            var capacity:Number = Math.max(1, Math.min(24, Math.floor((height - 93) / 18)));
+            if (this.step != capacity || this.panelWidth != width || this.filterText != query.text) {
+                this.first = 0;
+            }
+            this.step = capacity;
+            this.filterText = query.text;
+            var header:String = this.pageHeader(query.text);
+            if (queue != null && queue.pending() != 0) {
+                reply = queue.recv(1);
+                if (this.active) {
+                    changed = this.receive(field, reply) == "read";
+                } else if (requested != null) {
+                    this.requested = null;
+                    if (requested[0] == text && requested[1] == header && reply.length >= 16) {
+                        this.acceptPage(text, query.text, reply);
+                        header = this.shown;
+                        changed = true;
+                    }
+                }
+            }
+            if (editable && this.requested == null && !this.active && !this.offer(field) && width > 0 &&
+                field.length <= 131072 && (this.listed != text || this.shown != header) &&
+                this.send(header + (this.indexed == text ? "=" : "+" + text))) {
+                this.indexed = text;
+                this.requested = [text, header];
+            }
+            if (this.visible != (width > 0)) {
+                this.visible = width > 0;
+                changed = true;
+            }
+            if (width == 0) {
+                return changed;
+            }
+            var panel:* = this;
+            var screen:* = field.stage;
+            if (panel.parent != pane) {
+                pane.addChild(this);
+                changed = true;
+            }
+            this.x = pane.paneWidth() - width - 7;
+            this.y = 25;
+            this.panelWidth = width;
+            this.panelHeight = height;
+            query.width = width - 10;
+            query.type = editable ? "input" : "dynamic";
+            if (editable && this.focusQuery && screen != null) {
+                screen.focus = query;
+                this.focusQuery = false;
+            }
+            var valid:Boolean = this.listed == text && this.shown == header;
+            return this.paint(width, height, valid, field.length > 131072) || changed;
+        }
+
+
+        // EN: Accept worker offsets only for the exact copied draft and page.
+        // RU: Принять смещения потока только для совпавшего черновика и страницы.
+        private function acceptPage(text:*, query:String, reply:*):void {
+            this.count = Number("0x" + reply.substr(0, 8));
+            this.first = Number("0x" + reply.substr(8, 8));
+            this.rows = reply.length == 16 ? [] : reply.substr(17).split("\n");
+            this.shown = this.pageHeader(query);
+            this.listed = text;
+            this.drawn = "";
+        }
+
+
+        // EN: Paint one nonselectable label over its hit region.
+        // RU: Нарисовать подпись без перехвата нажатия кнопки.
+        private function tile(label:String, x:Number, y:Number, w:Number, h:Number, color:Number):void {
+            DesktopSkin.box(this.graphics, x, y, w, h, color, 1);
+            var text:* = new TextField();
+            var format:* = new TextFormat();
+            format.size = 10;
+            text.defaultTextFormat = format;
+            text.text = label;
+            text.textColor = 0x142737;
+            text.x = x + 2;
+            text.y = y;
+            text.width = w - 3;
+            text.height = h;
+            text.mouseEnabled = false;
+            text.selectable = false;
+            this.addChild(text);
+        }
+
+
+        // EN: Repaint only when the dock size or accepted results change.
+        // RU: Перерисовывать после смены размера либо подтверждённых результатов.
+        private function paint(width:Number, height:Number, valid:Boolean, limited:Boolean):Boolean {
+            var key:String = width + "/" + height + "/" + valid + "/" + limited + "/" + this.russian + "/" + this.filter;
+            if (key == this.drawn) {
+                return false;
+            }
+            this.drawn = key;
+            var ru:Boolean = this.russian;
+            var labels:* = ru ? ["Все", "Функ.", "Типы", "Имена"] : ["All", "Fns", "Types", "Values"];
+            var rows:* = this.rows;
+            var cell:Number = Math.floor((width - 10) / 4);
+            var i:Number = 0;
+            var line:* = null;
+            var text:String = "";
+            while (this.numChildren > 1) {
+                this.removeChildAt(this.numChildren - 1);
+            }
+            this.graphics.clear();
+            DesktopSkin.box(this.graphics, 0, 0, width, height, 0xdce5ee, 1);
+            this.tile(ru ? "Структура файла" : "Outline", 4, 3, width - 25, 20, 0xdce5ee);
+            this.tile("×", width - 20, 3, 18, 19, 0xf3f6fa);
+            for (i = 0; i < 4; i = i + 1) {
+                this.tile(labels[i], 5 + i * cell, 49, cell - 1, 21, i == this.filter ? 0xaed4f2 : 0xf3f6fa);
+            }
+            if (valid && rows.length > 0) {
+                for (i = 0; i < rows.length; i = i + 1) {
+                    line = rows[i];
+                    text = line.substr(line.indexOf("\t") + 1) + "   " + Number("0x" + line.substr(16, 8));
+                    this.tile(text, 5, 73 + i * 18, width - 10, 18, i % 2 == 0 ? 0xf6f8fc : 0xe9eff5);
+                }
+            } else {
+                text = limited ? (ru ? "Лимит файла" : "File size limit") :
+                    valid ? (ru ? "Совпадений нет" : "No matches") : (ru ? "Поиск…" : "Indexing…");
+                this.tile(text, 5, 73, width - 10, 19, 0xdce5ee);
+            }
+            this.tile("‹", 5, height - 19, 22, 18, valid && this.first > 0 ? 0xf6f8fc : 0xdce5ee);
+            this.tile(valid && this.count > 0 ? (this.first + 1) + "–" +
+                Math.min(this.first + this.step, this.count) + " / " + this.count : "",
+                28, height - 19, width - 56, 18, 0xdce5ee);
+            this.tile("›", width - 27, height - 19, 22, 18,
+                valid && this.first + this.step < this.count ? 0xf6f8fc : 0xdce5ee);
+            return true;
+        }
+
+
+        // EN: Restore source keyboard focus when dismissing the dock.
+        // RU: Вернуть фокус исходнику при закрытии панели.
+        private function closePanel(field:*):void {
+            var screen:* = field.stage;
+            this.opened = false;
+            this.focusQuery = false;
+            if (screen != null && field.type == "input") {
+                screen.focus = field;
+            }
+        }
+
+
+        // EN: Jump from a still-current row and preserve the original editor location.
+        // RU: Перейти по актуальной строке, сохранив исходное положение редактора.
+        private function jump(row:Number, field:*):void {
+            var query:* = this.query;
+            var rows:* = this.rows;
+            var history:* = this.history;
+            if (row < 0 || row >= rows.length || this.listed != field.text || this.shown != this.pageHeader(query.text)) {
+                return;
+            }
+            if (field.text != this.snapshot) {
+                history = [];
+                this.history = history;
+            }
+            this.snapshot = field.text;
+            if (history.length >= 64) {
+                history.shift();
+            }
+            history.push([field.selectionBeginIndex, field.selectionEndIndex, field.scrollV]);
+            var line:* = rows[row];
+            this.select(field, Number("0x" + line.substr(0, 8)), Number("0x" + line.substr(8, 8)),
+                Math.max(1, Number("0x" + line.substr(16, 8)) - 4));
+            this.note = "";
+        }
+
+
+        // EN: Apply a visible filter, page or declaration selection in pane coordinates.
+        // RU: Выбрать видимый фильтр, страницу или объявление в координатах окна.
+        private function click(event:*):void {
+            var query:* = this.query;
+            var field:* = this.field;
+            var panel:* = this;
+            if (!this.editable || event.target == query) {
+                return;
+            }
+            var pt:* = panel.globalToLocal(new Point(event.stageX, event.stageY));
+            var width:Number = this.panelWidth;
+            if (pt.y < 24 && pt.x >= width - 20) {
+                this.closePanel(field);
+            } else if (pt.y >= 49 && pt.y < 70 && pt.x >= 5 && pt.x < width - 5) {
+                this.filter = Math.min(3, Math.floor((pt.x - 5) / Math.floor((width - 10) / 4)));
+                this.first = 0;
+            } else if (pt.y >= this.panelHeight - 19) {
+                if (this.listed == field.text && this.shown == this.pageHeader(query.text)) {
+                    if (pt.x < 28) {
+                        this.first = Math.max(0, this.first - this.step);
+                    } else if (pt.x >= width - 27 && this.first + this.step < this.count) {
+                        this.first = this.first + this.step;
+                    }
+                }
+            } else if (pt.y >= 73) {
+                this.jump(Math.floor((pt.y - 73) / 18), field);
+            }
+        }
+
+
+        // EN: Keep ordinary filter typing local. Enter opens the first row and Escape closes the dock.
+        // RU: Оставить ввод фильтра локальным. Enter открывает первую строку, Escape закрывает полку.
+        public function key(event:*, port:*):Boolean {
+            var query:* = this.query;
+            if (!this.opened || event.target != query) {
+                return false;
+            }
+            if (event.keyCode == 27 || event.keyCode == 13) {
+                if (event.keyCode == 27) {
+                    this.closePanel(this.field);
+                } else {
+                    this.jump(0, this.field);
+                }
+                event.preventDefault();
+            } else if (event.ctrlKey && (event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88) &&
+                port != null && InspectorShelf.clipboard(query, port, event.keyCode)) {
+                event.preventDefault();
+            }
+            return true;
         }
     }
 }

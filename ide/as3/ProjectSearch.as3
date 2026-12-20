@@ -305,7 +305,7 @@ package desktop {
                 for (j = 0; j < lines.length; j = j + 1) {
                     line = lines[j];
                     if (line.length <= 512 && (line.indexOf("include") >= 0 || line.indexOf("import ") >= 0)) {
-                        child = SourceNavigation.directive(line, path, false);
+                        child = SourceSymbols.directive(line, path, false);
                         if (child != "" && !seen[child]) {
                             if (queue.length < 4096) {
                                 seen[child] = true;

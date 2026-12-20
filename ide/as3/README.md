@@ -93,12 +93,22 @@ restores a previous selection and vertical scroll position. Editing the
 draft clears the history of up to 64 jumps. The same menu is available in
 the object script editor.
 
-The AS3 editor worker indexes the requested draft on the first jump.
-Later jumps reuse the index until the text changes. The limit is 131072
+**Symbols → File outline** opens a dock alongside the source. Search by
+name or filter the list to functions, types or values. Click a row to
+select its declaration and scroll to that position. The arrows below the
+list change pages. Enter in the filter opens the first result and Escape
+closes the dock. **Return to position** also applies to outline jumps.
+
+A local FlashVM worker indexes the draft on the first jump or outline query.
+Both use the same index until the text changes. The limit is 131072
 UTF-16 units. The status line shows the match number and line, or a reason
 when navigation is unavailable. The search is lexical and file-local.
 It skips comments and quoted literals. Names in distinct scopes can match,
-and declarations from imported files are outside this index.
+and declarations from imported files are outside this index. The editor
+refreshes visible results after a draft edit. A stale row cannot select text
+in a newer draft. Opening the dock and following a declaration work while
+Dis is paused. See the [SDL replay](../tests/check_as3_desktop_camera.py)
+with `--scenario outline`.
 
 The native window close button uses the same workspace shutdown as
 **Files → Quit**. An open file dialog is cancelled first. Unsaved source

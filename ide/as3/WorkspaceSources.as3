@@ -4,6 +4,8 @@
  */
 package desktop {
     public final class WorkspaceSources {
+        private var russian:Boolean = false; // EN/RU: Confirmed interface locale / подтверждённый язык.
+        private var navigating:Boolean = false; // EN/RU: Local replies pending / ожидаются локальные ответы.
         private var size:Number = 0; // EN/RU: Accepted editor font size / подтверждённый кегль.
         private var bound:*; // EN/RU: Committed editor bindings / подтверждённые привязки редакторов.
         private var staged:*; // EN/RU: Headers from the pending scene / заголовки подготовленной сцены.
@@ -35,6 +37,32 @@ package desktop {
             this.retiring = [];
             this.vectors = new WorkspaceVectors();
             this.previews = new ShelfPreviews();
+        }
+
+
+        // EN: Propagate one acknowledged locale to source docks and vector windows.
+        // RU: Передать подтверждённый язык полкам исходников и графическим окнам.
+        public function locale(russian:Boolean):void {
+            var vectors:* = this.vectors;
+            this.russian = russian;
+            vectors.language(russian);
+        }
+
+
+        // EN: Leave text entry in local inspector fields with their owning controls.
+        // RU: Оставить ввод в полях локальных инспекторов их владельцам.
+        public function controlsKey(slot:Number, event:*, port:*):Boolean {
+            if (VectorTransform.field(event.target)) {
+                return true;
+            }
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            var navigation:* = null;
+            if (buffer is WorkspaceSource) {
+                navigation = buffer.navigation;
+                return navigation.key(event, port);
+            }
+            return false;
         }
 
 
@@ -264,6 +292,7 @@ package desktop {
             var changed:Boolean = vectors.turn();
             var search:* = this.search;
             var paneChanged:Boolean = false;
+            var reserve:Number = 0;
             var slot:Number = 0;
             var index:Number = 0;
             for (index = retired.length - 1; index >= 0; index = index - 1) {
@@ -309,6 +338,7 @@ package desktop {
                     this.flight = buffer;
                 }
             }
+            this.navigating = false;
             if (scene != null) {
                 for (slot = 1; slot <= 8; slot = slot + 1) {
                     pane = scene[slot];
@@ -318,7 +348,13 @@ package desktop {
                         paneChanged = buffer.render(pane, editable && slot == active);
                     } else if (pane != null && buffer != null && buffer.field != null) {
                         paneChanged = buffer.editorSize(this.size);
-                        paneChanged = pane.bindSource(buffer.field, editable && slot == active) || paneChanged;
+                        navigation = buffer.navigation;
+                        reserve = navigation.reserve(pane);
+                        paneChanged = pane.bindSource(buffer.field, editable && slot == active, reserve) || paneChanged;
+                        if (reserve > 0 || navigation.visible || navigation.pending()) {
+                            paneChanged = navigation.update(pane, buffer.field, editable && slot == active, this.russian) || paneChanged;
+                        }
+                        this.navigating = this.navigating || navigation.pending();
                         if (editable && slot == active && buffer.identity == this.restoreFocus && reply == "read") {
                             field = buffer.field;
                             parentStage = field.stage;
@@ -332,7 +368,6 @@ package desktop {
                         note = buffer.diagnostic(frame);
                         paneChanged = buffer.paintAnalysis(editable && slot == active) || paneChanged;
                         suggestion = buffer.completionNote();
-                        navigation = buffer.navigation;
                         if (suggestion == "" && note == "") {
                             suggestion = navigation.status(buffer.field);
                         }
@@ -379,7 +414,7 @@ package desktop {
             if (scan) {
                 return search.prepare(buffers, slot);
             }
-            return buffer is WorkspaceSource ? SourceNavigation.link(buffer.field, buffer.documentPath) : "";
+            return buffer is WorkspaceSource ? SourceSymbols.link(buffer.field, buffer.documentPath) : "";
         }
 
 
@@ -426,7 +461,7 @@ package desktop {
             var retired:* = this.retiring;
             var vectors:* = this.vectors;
             var search:* = this.search;
-            return search.pending || this.flight != null || this.flushing || retired.length != 0 || vectors.pending();
+            return this.navigating || search.pending || this.flight != null || this.flushing || retired.length != 0 || vectors.pending();
         }
     }
 }

@@ -19,6 +19,7 @@ package desktop {
         private var originalTitle:String; // EN/RU: Untranslated caption from Dis / исходный заголовок Dis.
         private var titleField:*; // EN/RU: Window title / заголовок окна.
         private var active:Boolean; // EN/RU: Current focus style / текущий стиль фокуса.
+        private var sourceReserve:Number = 0; // EN/RU: Width reserved for the outline / ширина структуры.
         private var sourceField:* = null; // EN/RU: Retained editor field / сохранённое поле редактора.
         private var terminalOutput:* = null; // EN/RU: Retained terminal transcript / сохранённый журнал терминала.
         private var terminalInput:* = null; // EN/RU: Retained terminal entry / сохранённое поле ввода терминала.
@@ -171,11 +172,11 @@ package desktop {
             var note:* = this.diagnosticField;
             label.height = source == null && this.terminalOutput == null ? height - 8 : 20;
             if (source != null) {
-                source.width = width - 12;
+                source.width = Math.max(1, width - 12 - this.sourceReserve);
                 source.height = height - 36;
             }
             if (note != null) {
-                note.width = width - 12;
+                note.width = Math.max(1, width - 12 - this.sourceReserve);
                 note.y = height - 30;
                 if (note.visible) {
                     source.height = height - 56;
@@ -197,14 +198,14 @@ package desktop {
 
         // EN: Attach the slot's retained TextField. Only the active editor accepts input.
         // RU: Присоединить сохранённый TextField окна. Ввод принимает только активный редактор.
-        public function bindSource(field:*, editable:Boolean):Boolean {
+        public function bindSource(field:*, editable:Boolean, reserve:Number):Boolean {
             var kind:String = editable ? "input" : "dynamic";
-            var changed:Boolean = this.sourceField != field || field.type != kind;
+            var changed:Boolean = this.sourceField != field || field.type != kind || this.sourceReserve != reserve;
             var label:* = this.titleField;
+            var note:* = this.diagnosticField;
             if (this.sourceField != field) {
                 this.sourceField = field;
                 label.height = 20;
-                field.width = this.wide - 12;
                 field.height = this.high - 36;
                 field.x = 6;
                 field.y = 25;
@@ -213,7 +214,14 @@ package desktop {
             if (field.type != kind) {
                 field.type = kind;
             }
-            field.mouseEnabled = editable;
+            this.sourceReserve = reserve;
+            if (changed) {
+                field.width = Math.max(1, this.wide - 12 - reserve);
+                field.mouseEnabled = editable;
+                if (note != null) {
+                    note.width = field.width;
+                }
+            }
             return changed;
         }
 
@@ -283,7 +291,7 @@ package desktop {
                 note = new TextField();
                 note.x = 6;
                 note.y = this.high - 30;
-                note.width = this.wide - 12;
+                note.width = source.width;
                 note.height = 25;
                 note.background = true;
                 note.textColor = 0xffe6d3;

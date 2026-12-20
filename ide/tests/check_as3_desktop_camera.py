@@ -20,6 +20,18 @@ OBJECTS = SCENE.replace("</svg>", '<rect x="700" y="445" width="100" height="120
 # EN/RU: Independent SVG fill and stroke / отдельные заливка и обводка SVG.
 OUTLINED = SCENE.replace('fill="#e18437"', 'fill="#e18437" stroke="#245ac4" stroke-width="8"')
 
+# EN/RU: A paginated source with a UTF-16 prefix / многостраничный исходник с UTF-16.
+SOURCE = ('package demo {\n  public class Outline {\n    private var rocket:String = "🚀";\n'
+          '    // function Ghost():void {}\n'
+          + "".join(f"    public function alpha{i:02d}():void {{}}\n" for i in range(32))
+          + '    public function Choose_71():void {}\n    public function Цель():void {}\n  }\n}\n')
+
+# EN/RU: Exercise the same outline filters for Limbo / те же фильтры для Limbo.
+LIMBO = ('# 🚀\nOutline: type int;\nrocket: string;\n'
+         + "".join(f"alpha{i:02d}: fn();\n" for i in range(32))
+         + 'Choose_71: fn();\nЦель: fn();\n')
+OUTLINE_SOURCES = {"Outline.as3": SOURCE, "Outline.b": LIMBO}
+
 
 # EN: Stop only our Dis process. FlashVM must shift the SVG before Dis can answer.
 # RU: Остановить только запущенный нами Dis. FlashVM должен сдвинуть SVG до ответа Dis.
@@ -54,10 +66,11 @@ def paused_input(process, work, settle=False, timeout=15):
 
 # EN: Require visible transitions and native adoption, not just receipt of SDL events.
 # RU: Проверить видимые переходы и принятие растера помимо доставки событий SDL.
-def replay(out, work, mode, scenario):
+def replay(out, work, mode, scenario, filename="Scene.svg"):
     assets = out / "desktop-ide-as3"
+    document = "/" + filename
     command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
-               mode, "--window", "--", "--at", "/rpc", "--assets", assets, "--document", "/Scene.svg",
+               mode, "--window", "--", "--at", "/rpc", "--assets", assets, "--document", document,
                "--", "--native-spawn", mode, assets / "desktop-paired.dis")
     env = dict(os.environ, LD_PRELOAD=str(work / "camera.so"), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                FVM_PAIRED_FRAME_TIMING="1", FVM_IDE_CRASH_DIR=str(work / "reports"))
@@ -66,7 +79,7 @@ def replay(out, work, mode, scenario):
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
         shifted = scenario in ("selection", "drawing") or paused_input(
-            process, work, settle=scenario in ("ink", "pen"), timeout=60 if scenario == "pen" else 15)
+            process, work, settle=scenario in ("ink", "pen", "outline"), timeout=60 if scenario == "pen" else 15)
         try:
             report, _ = process.communicate(timeout=35)
         except subprocess.TimeoutExpired:
@@ -84,6 +97,8 @@ def replay(out, work, mode, scenario):
     if scenario == "drawing":
         expected = ["PASS independent fill and stroke controls", "PASS wide drawing dock and compact color controls",
                     "PASS relative transform duplicate and toolbar Undo", expected[-1]]
+    if scenario == "outline":
+        expected = ["PASS AS3 outline paged, filtered and followed the live draft with Dis paused", expected[-1]]
     if scenario == "pen":
         expected = [expected[-1]]
         samples = [int(line.split()[4]) for line in lines if line.startswith("AS3 Pen sample ")]
@@ -104,6 +119,11 @@ def replay(out, work, mode, scenario):
         raise RuntimeError(f"{mode} {scenario} replay failed\n{report}")
     if scenario == "drawing":
         print(f"PASS {mode} AS3 compact colors, numeric transform duplicate and visual Undo", flush=True)
+        return
+    if scenario == "outline":
+        if (work / filename).read_bytes() != OUTLINE_SOURCES[filename].encode():
+            raise RuntimeError(f"{mode} outline wrote to the source file")
+        print(f"PASS {mode} AS3 live outline for {filename} with Dis paused", flush=True)
         return
     if scenario == "pen":
         paths = ElementTree.parse(work / "Scene.svg").getroot().findall("{http://www.w3.org/2000/svg}path")
@@ -139,7 +159,8 @@ def replay(out, work, mode, scenario):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--scenario", choices=("camera", "scene", "ink", "pen", "selection", "drawing"), default="camera")
+    parser.add_argument("--scenario", choices=("camera", "scene", "ink", "pen", "selection", "drawing", "outline"),
+                        default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
         work = Path(directory)
@@ -148,9 +169,15 @@ def main():
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", work / "camera.so", "-ldl"],
                        check=True)
         for mode in ("--no-jit", "--jit"):
-            fixture = {"scene": OBJECTS, "selection": OUTLINED}.get(args.scenario, SCENE)
-            (work / "Scene.svg").write_text(fixture, encoding="utf-8")
-            replay(args.out.resolve(), work, mode, args.scenario)
+            if args.scenario == "outline":
+                (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
+                for filename, fixture in OUTLINE_SOURCES.items():
+                    (work / filename).write_text(fixture, encoding="utf-8")
+                    replay(args.out.resolve(), work, mode, args.scenario, filename)
+            else:
+                fixture = {"scene": OBJECTS, "selection": OUTLINED}.get(args.scenario, SCENE)
+                (work / "Scene.svg").write_text(fixture, encoding="utf-8")
+                replay(args.out.resolve(), work, mode, args.scenario)
 
 
 if __name__ == "__main__":

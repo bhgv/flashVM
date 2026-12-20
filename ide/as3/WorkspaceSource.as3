@@ -59,8 +59,10 @@ package desktop {
         // EN: Update the scanner profile assigned by the committed document metadata.
         // RU: Обновить профиль сканера из подтверждённых метаданных исходника.
         public function language(profile:Number):void {
+            var navigation:* = this.navigation;
             if (profile != this.syntaxProfile) {
                 this.syntaxProfile = profile;
+                navigation.language(profile);
                 this.analyzedText = null;
                 this.paintedText = null;
                 this.cancelCompletion();
@@ -98,12 +100,6 @@ package desktop {
             var caret:Number = 0;
             if (input == null || this.base == "" || this.syntaxProfile == 0) {
                 return false;
-            }
-            var navigation:* = this.navigation;
-            if (navigation.offer(worker, input, this.syntaxProfile)) {
-                this.cancelCompletion();
-                this.inspection = "n";
-                return true;
             }
             text = input.text;
             if (this.completionDraft == text && this.candidates == null && input.caretIndex == this.completionCaret) {
@@ -411,11 +407,6 @@ package desktop {
             if (reply == null) {
                 return "";
             }
-            var navigation:* = this.navigation;
-            if (this.inspection == "n") {
-                this.inspection = "";
-                return navigation.receive(field, reply);
-            }
             if (this.inspection != "") {
                 return this.acceptInspection(reply);
             }
@@ -481,6 +472,8 @@ package desktop {
         // RU: Завершить цикл приёма при исчезновении поколения окна.
         public function retire():void {
             var worker:* = this.exchange;
+            var navigation:* = this.navigation;
+            navigation.retire();
             worker.closeWorker();
         }
 
@@ -489,7 +482,8 @@ package desktop {
         // RU: True после выхода отдельного потока.
         public function retired():Boolean {
             var worker:* = this.exchange;
-            return worker.retired();
+            var navigation:* = this.navigation;
+            return navigation.retired() && worker.retired();
         }
     }
 }

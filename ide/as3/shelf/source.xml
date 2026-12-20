@@ -47,5 +47,6 @@
     <command label="Next function" label_ru="Следующая функция" action="symbols-function" />
     <command label="Previous function" label_ru="Предыдущая функция" action="symbols-reverse" />
     <command label="Return to position" label_ru="Вернуться к позиции" action="symbols-history" />
+    <command label="File outline" label_ru="Структура файла" action="symbols-outline" />
   </menu>
 </shelf>

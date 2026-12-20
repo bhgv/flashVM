@@ -13,7 +13,195 @@ package desktop {
         private var tokens:*; // EN/RU: Ordered words with offsets and lines / слова, смещения и строки.
         private var tags:*; // EN/RU: Ordered declarations / объявления по порядку.
         private var names:*; // EN/RU: Per-name declarations and references / объявления и ссылки по имени.
+        private var filtered:* = null; // EN/RU: Last filtered result / последний результат фильтра.
+        private var query:String = ""; // EN/RU: Normalized filter text / нормализованный фильтр.
+        private var kind:Number = 0; // EN/RU: Selected declaration category / категория объявлений.
         private var functions:*; // EN/RU: Function declarations / объявления функций.
+
+
+        // EN: Read a single directive or selected path and resolve it against the displayed VFS document.
+        // RU: Разобрать директиву либо выделенный путь относительно показанного документа VFS.
+        public static function link(field:*, document:*):String {
+            if (field == null) {
+                return "";
+            }
+            var text:* = field.text;
+            var first:Number = field.selectionBeginIndex;
+            var last:Number = field.selectionEndIndex;
+            var selected:Boolean = first != last;
+            if (!selected) {
+                last = text.indexOf("\n", first);
+                last = last < 0 ? text.length : last;
+                first = first == 0 ? 0 : text.lastIndexOf("\n", first - 1) + 1;
+            }
+            if (last - first > 512) {
+                return "";
+            }
+            return SourceSymbols.directive(text.substring(first, last), document, selected);
+        }
+
+
+        // EN: Share path rules between direct navigation and the linked-file worker.
+        // RU: Общие правила пути для перехода и потока поиска по связанным файлам.
+        public static function directive(line:*, document:*, selected:Boolean):String {
+            var value:* = SourceSymbols.trim(line);
+            var quote:String = "";
+            var at:Number = 0;
+            var imported:Boolean = value.indexOf("import ") == 0;
+            if (imported) {
+                at = value.indexOf(";");
+                value = SourceSymbols.trim(value.substring(7, at < 0 ? value.length : at));
+                if (value.indexOf("*") >= 0 || value.length == 0) {
+                    return "";
+                }
+                value = "/" + value.split(".").join("/") + ".as";
+            } else {
+                if (value.indexOf("#include") == 0) {
+                    value = value.substr(1);
+                }
+                if (value.indexOf("include") == 0 && value.length > 7) {
+                    value = SourceSymbols.trim(value.substr(7));
+                } else if (!selected) {
+                    return "";
+                }
+                quote = value.charAt(0);
+                if (quote == "\"" || quote == "'") {
+                    at = value.indexOf(quote, 1);
+                    if (at < 2) {
+                        return "";
+                    }
+                    value = value.substring(1, at);
+                } else if (!selected) {
+                    return "";
+                }
+            }
+            return SourceSymbols.resolve(document, value);
+        }
+
+
+        // EN: Remove horizontal padding and a trailing carriage return.
+        // RU: Удалить горизонтальные отступы и завершающий возврат каретки.
+        private static function trim(text:*):String {
+            var first:Number = 0;
+            var end:Number = text.length;
+            while (first < end && text.charCodeAt(first) <= 32) {
+                first = first + 1;
+            }
+            while (end > first && text.charCodeAt(end - 1) <= 32) {
+                end = end - 1;
+            }
+            return text.substring(first, end);
+        }
+
+
+        // EN: Collapse relative segments before using the ordinary bounded workspace Open command.
+        // RU: Свернуть относительные части пути до штатной ограниченной команды открытия файла.
+        private static function resolve(document:*, value:*):String {
+            if (value == "" || value.indexOf("\n") >= 0 || value.indexOf("\r") >= 0 || value.indexOf("\t") >= 0) {
+                return "";
+            }
+            if (value.charAt(0) != "/") {
+                value = document.substr(0, document.lastIndexOf("/") + 1) + value;
+            }
+            var segments:* = value.split("/");
+            var parts:* = [];
+            var item:String = "";
+            for (var i:Number = 0; i < segments.length; i = i + 1) {
+                item = segments[i];
+                if (item == "..") {
+                    if (parts.length == 0) {
+                        return "";
+                    }
+                    parts.pop();
+                } else if (item != "." && item != "") {
+                    parts.push(item);
+                }
+            }
+            value = "/" + parts.join("/");
+            return parts.length == 0 || value.length > 256 ? "" : value;
+        }
+
+
+        // EN: Reuse the index for an identical draft and language.
+        // RU: Повторно использовать индекс для того же черновика и языка.
+        private function prepare(text:*, profile:Number):void {
+            if (this.draft != text || this.language != profile) {
+                this.language = profile;
+                this.draft = text;
+                this.index(text, profile == 1);
+            }
+        }
+
+
+        // EN: Serve copied navigation and outline queries on this editor's local worker.
+        // RU: Обслужить копии запросов навигации и структуры в локальном потоке редактора.
+        public static asinc function run(inbox:*, outbox:*):void {
+            var index:* = new SourceSymbols();
+            var job:* = inbox.recv();
+            var reply:String = "";
+            while (job != null && job != "") {
+                reply = job.charAt(0) == "o" ? index.outline(job) : index.find(job);
+                outbox.send(reply);
+                job = inbox.recv();
+            }
+            outbox.close();
+        }
+
+
+        // EN: Return one page as total, page start and UTF-16 ranges with lexical labels.
+        // RU: Вернуть страницу: число строк, начало и диапазоны UTF-16 с лексическими подписями.
+        public function outline(job:*):String {
+            var profile:Number = Number(job.charAt(1));
+            var kind:Number = Number(job.charAt(2));
+            var first:Number = Number("0x" + job.substr(3, 8));
+            var count:Number = Number("0x" + job.substr(11, 8));
+            var length:Number = Number("0x" + job.substr(19, 8));
+            var end:Number = 27 + length;
+            var query:* = job.substr(27, length).toLowerCase();
+            var text:* = job.charAt(end) == "=" ? this.draft : job.substr(end + 1);
+            this.prepare(text, profile);
+            if (this.filtered == null || this.query != query || this.kind != kind) {
+                this.filtered = this.matches(query, kind);
+                this.query = query;
+                this.kind = kind;
+            }
+            var matches:* = this.filtered;
+            var last:Number = Math.max(0, Math.ceil(matches.length / count) - 1) * count;
+            first = Math.max(0, Math.min(last, first));
+            var token:* = null;
+            var label:* = null;
+            var rows:* = [SourceExchange.word(matches.length) + SourceExchange.word(first)];
+            for (var i:Number = first; i < Math.min(first + count, matches.length); i = i + 1) {
+                token = matches[i];
+                label = token[0];
+                rows.push(SourceExchange.word(token[1]) + SourceExchange.word(token[1] + label.length) +
+                    SourceExchange.word(token[2]) + token[3] + "\t" + label.substr(0, 100));
+            }
+            return rows.join("\n");
+        }
+
+
+        // EN: Cache one ordered filtered declaration list for page navigation.
+        // RU: Хранить один отфильтрованный список объявлений в исходном порядке для перелистывания.
+        private function matches(query:*, kind:Number):* {
+            var tags:* = this.tags;
+            var result:* = [];
+            var token:* = null;
+            var name:* = null;
+            var role:String = "";
+            var group:Number = 0;
+            for (var i:Number = 0; i < tags.length; i = i + 1) {
+                token = tags[i];
+                name = token[0];
+                role = token[3];
+                group = role == "function" || role == "fn" ? 1 :
+                    role == "class" || role == "interface" || role == "module" || role == "adt" || role == "type" ? 2 : 3;
+                if ((kind == 0 || kind == group) && (query == "" || name.toLowerCase().indexOf(query) >= 0)) {
+                    result.push(token);
+                }
+            }
+            return result;
+        }
 
 
         // EN: Return one ordered match, wrapping at either end. Selection is local to this draft.
@@ -23,11 +211,7 @@ package desktop {
             var profile:Number = Number(job.charAt(2));
             var caret:Number = Number("0x" + job.substr(3, 8));
             var text:* = job.charAt(11) == "=" ? this.draft : job.substr(12);
-            if (this.draft != text || this.language != profile) {
-                this.language = profile;
-                this.draft = text;
-                this.index(text, profile == 1);
-            }
+            this.prepare(text, profile);
             var tokens:* = this.tokens;
             var names:* = this.names;
             var rows:* = this.tags;
@@ -186,10 +370,11 @@ package desktop {
                 second = i + 2 < tokens.length ? tokens[i + 2][0] : "";
                 kind = "";
                 if (limbo) {
-                    if ((depth == 0 && after == "(") || (after == ":" && second == "fn")) {
+                    if ((depth == 0 && after == "(" && token[0] != "fn" && before != ":") ||
+                        (after == ":" && second == "fn")) {
                         kind = "fn";
                     } else if (after == ":") {
-                        kind = second == "module" || second == "adt" || second == "con" ? second : "var";
+                        kind = second == "module" || second == "adt" || second == "type" || second == "con" ? second : "var";
                     }
                 } else if ((before == "function" && after == "(") || before == "class" || before == "interface" ||
                     before == "var" || before == "const") {
@@ -220,6 +405,7 @@ package desktop {
             this.tags = tags;
             this.names = names;
             this.functions = functions;
+            this.filtered = null;
         }
     }
 }

@@ -67,21 +67,13 @@ package desktop {
             var reply:String = "";
             var operation:String = "";
             var analysis:Boolean = false;
-            var index:* = null;
             while (job != null && job != "") {
                 operation = job.substr(0, 1);
-                if (operation == "n") {
-                    if (index == null) {
-                        index = new SourceSymbols();
-                    }
-                    reply = index.find(job);
-                } else {
-                    analysis = operation == "y" || operation == "c";
-                    reply = SourceExchange.exchange(job.substr(0, 41),
-                        operation == "s" || operation == "e" || operation == "m" || operation == "j" || analysis ?
-                            job.substr(41) : null,
-                        analysis ? "/ide-analysis" : "/ide-source");
-                }
+                analysis = operation == "y" || operation == "c";
+                reply = SourceExchange.exchange(job.substr(0, 41),
+                    operation == "s" || operation == "e" || operation == "m" || operation == "j" || analysis ?
+                        job.substr(41) : null,
+                    analysis ? "/ide-analysis" : "/ide-source");
                 outbox.send(reply);
                 job = inbox.recv();
             }

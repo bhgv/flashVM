@@ -2,6 +2,14 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Source outline in v0.2430
+
+The [source outline](README.md#navigate-an-open-draft) ports the AS2
+searchable declaration shelf to AS3. An editor's own FlashVM worker serves
+both its outline and declaration navigation from the exact live draft.
+The SDL replay covers function and type filters, paging, Cyrillic selection,
+return navigation and an unsaved rename while Dis is stopped.
+
 ## Bézier Pen in v0.2429
 
 The AS3 Pen retains the accepted path on the FlashVM display owner and
