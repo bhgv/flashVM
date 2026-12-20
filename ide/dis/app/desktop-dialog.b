@@ -38,7 +38,7 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
         }
     }
     if (desktop.modal != 0) {
-        if (((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->IntersectionModal) ||
+        if (((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->MinimumModal) ||
             desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal ||
             desktop.modal == desk->SceneExportModal) &&
             handlevectorfield(desktop, event)) {
@@ -192,6 +192,8 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
     desktop.modal = desktop.desk->AppearanceModal;
     if (operation >= panes->ReadBounds && operation <= panes->ReadIntersection) {
         desktop.modal = desktop.desk->BoundsModal + operation - panes->ReadBounds;
+    } else if (operation >= panes->ReadFrameLabel && operation <= panes->ReadFrameMinimum) {
+        desktop.modal = desktop.desk->LabelModal + operation - panes->ReadFrameLabel;
     } else if (operation == panes->ReadLayerName) {
         desktop.modal = desktop.desk->LayerNameModal;
     } else if (operation == panes->ReadSceneDestination) {
@@ -245,6 +247,15 @@ handlevectorfield(desktop: ref DesktopState, event: ref Uibridge->Message): int
             invalid = "Choose other filled paths. Check the selection and boundary complexity.";
             if (operation == panes->ApplyBounds) {
                 invalid = "Enter four integers X, Y, W, H inside the SVG workspace. Preserve flat axes.";
+            }
+        } else if (desktop.modal >= desk->LabelModal && desktop.modal <= desk->MinimumModal) {
+            operation = panes->ApplyFrameLabel + desktop.modal - desk->LabelModal;
+            conflict = "The timeline changed. Reopen this field.";
+            invalid = "Use a unique frame label or clear the field.";
+            if (operation == panes->ApplyFrameRate) {
+                invalid = "Enter 1 to 60 FPS.";
+            } else if (operation == panes->ApplyFrameMinimum) {
+                invalid = "Enter 0 to 120 frames.";
             }
         } else if (desktop.modal == desk->LayerNameModal) {
             operation = panes->ApplyLayerName;

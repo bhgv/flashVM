@@ -65,6 +65,9 @@ sceneviewmode(cursor: ref SceneCursor, format: string): int
 scenerequest(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
     event: ref Uibridge->Message, sys: Sys): (int, string, int)
 {
+    if (event.code >= ReadFrameLabel && event.code <= ApplyFrameMinimum) {
+        return framecontrol(cursor, vector, doc, event);
+    }
     if (doc.scene == "") {
         return flatcommand(cursor, vector, doc, event);
     }
@@ -356,4 +359,41 @@ flatcommand(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
     cursor.extent = extent;
     cursor.label = label;
     return (Idecore->Ok, "", 0);
+}
+
+
+# EN: Stop at the visible frame on read. Bind submission to that frame and revision.
+# Only the AS3 owner records a changed, validated SVG in its shared undo stack.
+# RU: Остановиться на видимом кадре при чтении. Привязать ответ к кадру и ревизии.
+# В общую историю владельца AS3 попадает только изменённый и проверенный SVG.
+framecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    event: ref Uibridge->Message): (int, string, int)
+{
+    write := event.code >= ApplyFrameLabel;
+    field := event.code - ReadFrameLabel;
+    if (write) {
+        field = event.code - ApplyFrameLabel;
+    }
+    if (!cursor.mixed || cursor.mode > 1 || !cursor.extent || cursor.document != doc ||
+        (cursor.mode && field == vector->FrameRate) || event.kind != Uibridge->Request ||
+        event.flags != doc.revision || event.second || event.id || doc.revision == Sys->Maxint ||
+        (write && event.first != cursor.frame) || (!write && (event.first || event.text != ""))) {
+        return (Idecore->Conflict, "", 0);
+    }
+    stopscene(cursor);
+    if (!write && field == vector->FrameLabel) {
+        return (Idecore->Ok, cursor.label, cursor.frame);
+    }
+    (value, project, rows) := vector->moviefield(doc, cursor.frame, field, write, event.text);
+    if (project == "") {
+        return (Idecore->Invalid, "", 0);
+    }
+    if (write && rows != doc.scene) {
+        recordobject(cursor, doc);
+        doc.project = project;
+        doc.scene = rows;
+        doc.revision++;
+        refreshobjectscene(cursor, vector, doc, doc.shapes);
+    }
+    return (Idecore->Ok, value, cursor.frame);
 }

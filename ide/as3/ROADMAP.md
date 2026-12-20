@@ -2,6 +2,16 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Timeline fields in v0.2436
+
+The **Frame** shelf menu follows AS2 [labels](../as2/desktop-paired-svg-frame-labels.as)
+and [movie timing](../as2/desktop-paired-svg-movie.as). Root scenes and
+MovieClips have separate labels and minimum lengths. The stage sets the rate.
+The [installed replay](../tests/paired-sdl-as3-timing.c) edits both timelines,
+applies a clip and saves SVG. The [verifier](../tests/check_as3_desktop_camera.py)
+compares all SVG bytes and checks the frame counts and labels in the exported
+SWF 9. Editing the AS2 script of an individual frame remains separate work.
+
 ## Window edges and the right shelf in v0.2435
 
 [DesktopSkin](DesktopSkin.as3) applies the [AS2 chrome](../CHROME-ATLAS.md)

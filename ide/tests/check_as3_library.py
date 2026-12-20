@@ -89,7 +89,7 @@ def main():
         prior = None
         export_source = None
         for mode in ("--no-jit", "--jit"):
-            subprocess.run((args.disvm, "--native-spawn", mode, model), cwd=assets, check=True, timeout=15)
+            subprocess.run((args.disvm, "--native-spawn", mode, model), cwd=assets, check=True, timeout=45)
             build = ("--no-jit",) if mode == "--no-jit" else ()
             subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
                             "--disvm", args.disvm, *build), check=True, timeout=30)

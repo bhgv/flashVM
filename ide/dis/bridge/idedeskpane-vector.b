@@ -151,6 +151,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             (status, transfer) = objectscriptcontrol(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil &&
             (request.event.code == CreateTimeline || (request.event.code >= SceneKeyMotion && request.event.code <= SceneKeyShape) ||
+             (request.event.code >= ReadFrameLabel && request.event.code <= ApplyFrameMinimum) ||
              (request.event.code >= ScenePrevious && request.event.code <= ScenePlay) ||
              (request.event.code >= SceneOnion && request.event.code <= ReadScenePlan))) {
             (status, transfer, rangefirst) = scenerequest(cursor, vector, doc, request.event, sys);
@@ -450,7 +451,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                 native->inkdone(inkack, drawing);
             }
         }
-        if (doc.edit != nil && doc.edit.selected >= 0 && doc.edit.selected < len doc.shapes) {
+        if (doc.scene == "" && doc.edit != nil && doc.edit.selected >= 0 && doc.edit.selected < len doc.shapes) {
             rangefirst = doc.edit.selected;
             rangelast = rangefirst+1;
         }

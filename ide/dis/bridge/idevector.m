@@ -181,6 +181,8 @@ Idevector: module
     selectgesture: fn(doc: ref Document, first, last: Point, whole: int): int; # One released arrow gesture.
     # Return0/1 for undo/redo admission. Gesture-active requests are refused.
     # EN/RU: Immutable library and key drafts / неизменяемые черновики библиотеки и ключей.
+    FrameLabel, FrameRate, FrameMinimum: con iota; # Timeline fields / поля таймлайна.
+    moviefield: fn(doc: ref Document, frame, field, write: int, text: string): (string, string, string);
     scenelibrary: fn(doc: ref Document): string;
     librarydraft: fn(doc: ref Document, slot: int): (string, string, int);
     librarycommit: fn(doc: ref Document, slot: int, source: string): (string, string);

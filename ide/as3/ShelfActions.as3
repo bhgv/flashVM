@@ -47,10 +47,13 @@ package desktop {
         // RU: Передать команду сцены подтверждённому слоту без координат указателя.
         public function scene(name:String, ticket:String, slot:Number):String {
             var operations:* = ["path-bounds", "path-union", "path-difference", "path-intersection"];
+            var fields:* = ["frame-label", "frame-rate", "frame-minimum"];
             var keyOptions:* = ["key-motion", "key-stop", "key-shape"];
             var code:Number = 0;
             if (operations.indexOf(name) >= 0) {
                 code = 97 + operations.indexOf(name);
+            } else if (fields.indexOf(name) >= 0) {
+                code = 160 + fields.indexOf(name);
             } else if (keyOptions.indexOf(name) >= 0) {
                 code = 107 + keyOptions.indexOf(name);
             } else if (name == "delete-selection") {

@@ -115,7 +115,7 @@ refreshobjectscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
     if (cursor.extent > 0) {
         paths = projected;
     }
-    if (cursor.mixed && cursor.mode == 0) {
+    if (cursor.mixed && cursor.mode <= 1) {
         name := "";
         if (cursor.layers != nil) {
             name = cursor.layers.names[cursor.layers.selected];

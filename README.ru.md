@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2435**. [English](README.md).
+Версия разработки **0.2436**. [English](README.md).
 
 [План завершения SWF 9, AVM2 и тулчейна AS3](flashVM/doc/SWF9_COMPLETION.ru.md#порядок-оставшихся-работ)
 
@@ -26,6 +26,8 @@
 
 `./8.sh` запускает установленную IDE из пункта 8. Если при сборке был задан
 другой каталог установки, передайте `--out DIR`. [Запуск рабочего стола](ide/DESKTOP-PAIRED.ru.md)
+
+[Поля таймлайна AS3](ide/as3/README.ru.md) · [Метка кадра](ide/as3/FRAME-LABEL.ru.md) · [Частота кадров](ide/as3/FRAME-RATE.ru.md) · [Минимум кадров](ide/as3/FRAME-MINIMUM.ru.md)
 
 [Локальная кисть и объединение одноцветных заливок](ide/DESKTOP-PAIRED.ru.md#локальный-предпросмотр-кисти-и-пера)
 

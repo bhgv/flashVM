@@ -12,6 +12,7 @@ import time
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
+from check_as3_scene_export import read_movie, records
 from check_installed_svg_startup import SCENE, percentile
 from check_scene_onion import stage as onion_stage
 
@@ -124,7 +125,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys") or paused_input(
+        shifted = scenario in ("chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
@@ -146,6 +147,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 showed adjacent vector and nested bitmap with transparent edges over an opaque backdrop",
                     "PASS AS3 hid only the adjacent artwork while playing",
                     "PASS AS3 restored onion skin when playback reached the last frame", expected[-1]]
+    if scenario == "timing":
+        expected = ["PASS AS3 saved timeline fields through the right shelf", expected[-1]]
     if scenario == "mixed-keys":
         expected = ["PASS AS3 selected and toggled the root Actor layer",
                     "PASS AS3 retimed the Actor key with raster artwork and its Stop flag",
@@ -232,6 +235,29 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
             raise RuntimeError(f"{mode} onion replay changed the source file")
         print(f"PASS {mode} AS3 onion skin with adjacent vector, nested bitmap and playback", flush=True)
         return
+    if scenario == "timing":
+        wanted = MIXED_KEYS.replace("M|4|8", "M|24|17").replace("N|3|Arrival", "N|1|Launch\nN|3|Arrival")
+        wanted = wanted.replace("L|Child|1", "M|12|6\nN|1|Inside\nL|Child|1")
+        if (work / "Edited.svg").read_bytes() != wanted.encode() or (work / filename).read_bytes() != MIXED_KEYS.encode():
+            raise RuntimeError(f"{mode} timing edit changed the cover, library or another frame")
+        _, movie, offset = read_movie(work / "Timed.swf", 17, version=9, fps=24)
+        frame = 1
+        labels = []
+        child = []
+        for tag, payload in records(movie, offset):
+            if tag == 1:
+                frame += 1
+            elif tag == 43:
+                labels.append((frame, payload))
+            elif tag == 39 and payload[:4] == b"\x03\0\x06\0":
+                child = list(records(payload, 4))
+        if (sum(tag == 1 for tag, _ in child) != 6 or
+                [data for tag, data in child if tag == 43] != [b"Inside\0"]):
+            raise RuntimeError(f"{mode} SWF 9 lost clip duration or label")
+        if frame != 18 or labels != [(1, b"Launch\0"), (3, b"Arrival\0")]:
+            raise RuntimeError(f"{mode} SWF 9 lost the timing or labels")
+        print(f"PASS {mode} AS3 edited labels, rate and duration in SVG and exported SWF 9", flush=True)
+        return
     if scenario == "mixed-keys":
         actual = ElementTree.parse(work / "Edited.svg").getroot().find("{*}metadata")
         wanted = ElementTree.fromstring(MIXED_KEYS.replace("K|2|1", "K|3|3")).find("{*}metadata")
@@ -260,7 +286,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "chrome", "scene", "ink", "pen", "selection", "drawing", "outline",
-                                              "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing"),
                         default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
@@ -292,9 +318,12 @@ def main():
             elif args.scenario == "source-flow":
                 (work / "Draft.as3").write_text(LONG_DRAFT, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
-            elif args.scenario == "mixed-keys":
+            elif args.scenario in ("mixed-keys", "timing"):
+                if args.scenario == "timing":
+                    (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
                 (work / "Scene.svg").write_bytes(MIXED_KEYS.encode())
                 (work / "Edited.svg").unlink(missing_ok=True)
+                (work / "Timed.swf").unlink(missing_ok=True)
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
             else:
                 fixture = {"scene": OBJECTS, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)

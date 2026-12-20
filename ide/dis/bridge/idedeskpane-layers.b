@@ -140,7 +140,7 @@ applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         }
     }
     stopscene(cursor);
-    if (cursor.mixed && cursor.mode == 0) {
+    if (cursor.mixed && cursor.mode <= 1) {
         recordobject(cursor, doc);
     }
     doc.project = result;
@@ -202,7 +202,7 @@ layercommand(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
 vectorhistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, redo: int)
 {
     layers := cursor.layers;
-    if (cursor.mixed && cursor.mode == 0) {
+    if (cursor.mixed && cursor.mode <= 1) {
         stopscene(cursor);
         if (!objecthistory(cursor, vector, doc, redo)) {
             vector->history(doc, redo);
@@ -251,7 +251,7 @@ editscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Do
     if (!applyscenerows(cursor, vector, doc, rows)) {
         return Idecore->Invalid;
     }
-    if (cursor.mixed && cursor.mode == 0) {
+    if (cursor.mixed && cursor.mode <= 1) {
         return Idecore->Ok;
     }
     layers := cursor.layers;

@@ -285,7 +285,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
                     revision := desktop.shown[slot - 1].revision;
                     panecall(windows[slot - 1], panes->VectorControl, "",
                         ref Uibridge->Message(codec->Request, 0, event.second, revision, 0, 0, ""));
-                } else if (event.second >= panes->ReadBounds && event.second <= panes->ReadIntersection) {
+                } else if ((event.second >= panes->ReadBounds && event.second <= panes->ReadIntersection) ||
+                    (event.second >= panes->ReadFrameLabel && event.second <= panes->ReadFrameMinimum)) {
                     beginvectorfield(desktop, slot, event.second);
                 } else if (librarydraftstate(desktop, slot) == nil) {
                     if (event.second == panes->ReadSceneDestination || event.second == panes->ExportSceneAS3) {

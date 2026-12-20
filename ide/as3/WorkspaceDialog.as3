@@ -75,7 +75,7 @@ package desktop {
             note.x = 12;
             note.y = 68;
             note.width = 401;
-            note.height = 31;
+            note.height = 39;
             note.multiline = true;
             note.wordWrap = true;
             note.mouseEnabled = false;
@@ -105,7 +105,7 @@ package desktop {
             }
             var mode:Number = Math.floor(value / 65536) % 4;
             if (mode == 3) {
-                if (value >= 16777216 && value < 83886080) {
+                if (value >= 16777216 && value < 134217728) {
                     return 8 + Math.floor(value / 16777216);
                 }
                 if ((value & 8388608) != 0) {
@@ -128,15 +128,16 @@ package desktop {
             var swap:* = this.swap;
             var picker:* = this.picker;
             picker.clear();
-            swap.visible = mode >= 10;
-            this.x = mode >= 10 ? 500 : 250;
+            swap.visible = mode >= 10 && mode <= 12;
+            this.x = swap.visible ? 500 : 250;
             this.mode = mode;
             title.text = mode == 2 ? "Save workspace file" : mode == 3 ? "Find text" :
                 mode == 4 ? "Find text to replace" : mode == 5 ? "Replace with" :
                 mode == 6 ? "SVG appearance" : mode == 7 ? "Rename layer" :
                 mode == 8 ? "Export SWF" : mode == 9 ? "SVG bounds" :
                 mode == 10 ? "Union" : mode == 11 ? "Subtract" :
-                mode == 12 ? "Intersect" : "Open workspace file";
+                mode == 12 ? "Intersect" : mode == 13 ? "Frame label" :
+                mode == 14 ? "Frame rate" : mode == 15 ? "Minimum frames" : "Open workspace file";
             var action:String = mode == 2 ? "Save" : mode == 3 ? "Find" :
                 mode == 4 ? "Next" : mode == 5 ? "Replace" : mode == 8 ? "Export" : mode >= 6 ? "Apply" : "Open";
             var align:* = ["left", "center", "right", "top", "middle", "bottom"];
@@ -145,7 +146,7 @@ package desktop {
             this.choice = 0;
             var description:* = initial;
             var fields:* = null;
-            if (mode >= 9) {
+            if (mode >= 9 && mode <= 12) {
                 fields = description.split("|");
                 this.binding = fields;
                 initial = mode == 9 ? fields[3] : "";
@@ -166,6 +167,9 @@ package desktop {
                 mode == 8 ? "Choose a new .swf file in the workspace." :
                 this.choice >= 150 ? "Enter an integer in SVG units." :
                 this.choice >= 140 ? "Click more fills or enter numbers, e.g. 2,3." :
+                mode == 13 ? "Unique name, up to 64 characters. Start with A-Z, a-z or _. Clear to remove." :
+                mode == 14 ? "1 to 60 frames per second. Clips use the stage rate." :
+                mode == 15 ? "0 to 120 frames. Use 0 for automatic length." :
                 mode == 9 ? "X, Y, W, H in SVG units. Include curve controls." :
                 mode >= 10 ? "Click fills to toggle or type 2,3. Count from the back. Subtract from the backmost." : "";
             if (mode >= 6) {
@@ -176,6 +180,10 @@ package desktop {
             }
             accept.setCaption(DesktopSkin.vectorText(action, this.russian && mode >= 6));
             var cancel:* = this.cancelButton;
+            accept.setWidth(this.russian && mode >= 6 ? 96 : 60);
+            cancel.x = this.russian && mode >= 6 ? 114 : 78;
+            swap.setWidth(this.russian ? 101 : 60);
+            swap.x = this.russian ? 313 : 354;
             cancel.setCaption(DesktopSkin.vectorText("Cancel", this.russian && mode >= 6));
             swap.setCaption(DesktopSkin.vectorText("Move", this.russian && mode >= 6));
             if (mode >= 3) {
@@ -188,6 +196,15 @@ package desktop {
         // EN: Explain the vector prompt without translating document input.
         // RU: Пояснить запрос графического редактора без перевода значений документа.
         private function vectorHint(mode:Number):String {
+            if (mode == 13) {
+                return "Уникальное имя до 64 знаков. Начните с A-Z, a-z или _. Очистите для удаления.";
+            }
+            if (mode == 14) {
+                return "От 1 до 60 кадров/с. Клипы наследуют частоту сцены.";
+            }
+            if (mode == 15) {
+                return "От 0 до 120 кадров. Ноль задаёт автоматическую длину.";
+            }
             if (mode == 6) {
                 return "Заливка, обводка, ширина, непрозрачность в %, конец градиента. Без цвета: -.";
             }
@@ -219,7 +236,7 @@ package desktop {
             var vectors:* = sources.vectors;
             var input:* = this.pathInput;
             menu.dismiss();
-            if (event == null || busy || this.mode < 10) {
+            if (event == null || busy || this.mode < 10 || this.mode > 12) {
                 return;
             }
             if (event.target == this.swap) {
@@ -234,7 +251,7 @@ package desktop {
         // RU: Вернуть ввод с билетом либо Escape, или пустую строку в ожидании ответа.
         public function request(ticket:String, waiting:Boolean, accept:Boolean, sources:*, slot:Number):String {
             var input:* = this.pathInput;
-            if (ticket == "" || waiting || (accept && input.text == "" && this.mode != 5)) {
+            if (ticket == "" || waiting || (accept && input.text == "" && this.mode != 5 && this.mode != 13)) {
                 return "";
             }
             if (!accept) {
@@ -246,7 +263,7 @@ package desktop {
             var box:* = null;
             var axis:Number = this.choice - 150;
             var mode:Number = this.mode;
-            if (mode >= 9) {
+            if (mode >= 9 && mode <= 12) {
                 if (axis >= 0) {
                     box = fields[3].split(",");
                     if (axis >= 4) {
@@ -301,7 +318,7 @@ package desktop {
             var picker:* = this.picker;
             if (code == "00010038") {
                 picker.clear();
-                note.text = wire.substr(53);
+                note.text = DesktopSkin.vectorText(wire.substr(53), this.russian && this.mode >= 13);
                 return false;
             }
             tools.searchResult(wire.substr(53));

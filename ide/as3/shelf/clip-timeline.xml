@@ -20,4 +20,8 @@
   </menu>
   <command label="Tasks" label_ru="Задачи" action="tasks" />
   <command label="Desk" label_ru="Стол" action="desktop" />
+  <menu label="Frame" label_ru="Кадр">
+    <command label="Frame label" label_ru="Метка кадра" action="frame-label" />
+    <command label="Minimum frames" label_ru="Минимум кадров" action="frame-minimum" />
+  </menu>
 </shelf>

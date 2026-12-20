@@ -20,6 +20,111 @@ snapshot(owner: chan of Idedeskpane->Request, operation: int, source: string,
     return <-reply;
 }
 
+
+# EN: Send one synchronous operation bound to a specific revision and frame.
+# RU: Синхронно передать операцию с привязкой к ревизии и номеру кадра.
+control(owner: chan of Idedeskpane->Request, code, revision, frame: int, value: string): Idedeskpane->Reply
+{
+    return snapshot(owner, Idedeskpane->VectorControl, "", ref Uibridge->Message(
+        Uibridge->Request, 0, code, revision, frame, 0, value));
+}
+
+
+# EN: Exercise scene and detached clip owners from the same checked SVG. Compare
+# exact rows after applying the clip and reject stale edits without moving history.
+# RU: Проверить владельцев сцены и клипа из одного SVG. Сверить точные строки
+# после применения клипа и отклонить устаревшие правки без сдвига истории.
+checktiming(vector: Idevector, panes: Idedeskpane, doc: ref Idevector->Document, draft: string)
+{
+    root := panes->start(panes->Vector, "", doc.project);
+    initial := snapshot(root, panes->Snapshot, "paired-as3", nil);
+    rev := initial.revision;
+    label := control(root, panes->ReadFrameLabel, rev, 0, "");
+    if (label.status != Idecore->Ok || label.rangefirst != 1 || label.transfer != "") {
+        raise "fail: root label target";
+    }
+    bad := array[] of {"Green", "2x", "A|B", "x\nM", "а", "_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"};
+    for (i := 0; i < len bad; i++) {
+        rejected := control(root, panes->ApplyFrameLabel, rev, 1, bad[i]);
+        if (rejected.status != Idecore->Invalid || rejected.revision != rev) {
+            raise "fail: invalid or duplicate label";
+        }
+    }
+    numbers := array[] of {"", "0", "61", "01", "aaa", "-1", "1.5", " 4", "99999999999"};
+    for (i = 0; i < len numbers; i++) {
+        rejected := control(root, panes->ApplyFrameRate, rev, 1, numbers[i]);
+        if (rejected.status != Idecore->Invalid || rejected.revision != rev) {
+            raise "fail: invalid rate";
+        }
+    }
+    tooLong := control(root, panes->ApplyFrameMinimum, rev, 1, "121");
+    same := control(root, panes->ApplyFrameRate, rev, 1, "4");
+    if (tooLong.status != Idecore->Invalid || same.status != Idecore->Ok || same.revision != rev) {
+        raise "fail: length limit or no-op";
+    }
+    control(root, panes->SceneNext, rev, 0, "");
+    stale := control(root, panes->ApplyFrameLabel, rev, 1, "Wrong");
+    current := control(root, panes->ReadFrameLabel, rev, 0, "");
+    if (stale.status != Idecore->Conflict || current.rangefirst != 2 || current.transfer != "Green") {
+        raise "fail: label followed stale selection";
+    }
+    removed := control(root, panes->ApplyFrameLabel, rev, 2, "");
+    stale = control(root, panes->ApplyFrameLabel, rev, 2, "Wrong");
+    current = control(root, panes->ReadFrameLabel, rev+1, 0, "");
+    if (removed.revision != rev+1 || stale.status != Idecore->Conflict || current.transfer != "") {
+        raise "fail: remove label or reject stale revision";
+    }
+    control(root, 5, rev+1, 0, "");
+    original := snapshot(root, panes->FetchSource, "", nil);
+    if (original.transfer != doc.project) {
+        raise "fail: undo label deletion";
+    }
+    extended := control(root, panes->ApplyFrameMinimum, original.revision, 2, "120");
+    control(root, panes->SceneLast, extended.revision, 0, "");
+    automatic := control(root, panes->ApplyFrameMinimum, extended.revision, 120, "0");
+    current = control(root, panes->ReadFrameMinimum, automatic.revision, 0, "");
+    if (automatic.status != Idecore->Ok || current.rangefirst >= 120 || current.rangefirst < 2 ||
+        current.transfer != "0") {
+        raise "fail: automatic extent did not clamp the frame";
+    }
+    snapshot(root, panes->Shutdown, "", nil);
+    child := panes->startlibrary(draft, 1, nil, 0);
+    rev = snapshot(child, panes->Snapshot, "paired-as3", nil).revision;
+    (nil, page) := vector->parse(draft);
+    (rate, nil, nil) := vector->moviefield(page, 1, vector->FrameRate, 0, "");
+    denied := control(child, panes->ApplyFrameRate, rev, 1, "60");
+    if (rate != "4" || denied.status != Idecore->Conflict) {
+        raise "fail: inherited movie rate";
+    }
+    named := control(child, panes->ApplyFrameLabel, rev, 1, "Green");
+    longer := control(child, panes->ApplyFrameMinimum, rev+1, 1, "9");
+    hidden := control(child, panes->SceneLayerVisibility, rev+2, 0, "");
+    if (named.revision != rev+1 || longer.revision != rev+2 || hidden.revision != rev+3) {
+        raise "fail: child field and layer history";
+    }
+    control(child, 5, rev+3, 0, "");
+    control(child, 5, rev+4, 0, "");
+    control(child, 6, rev+5, 0, "");
+    edited := snapshot(child, panes->FetchSource, "", nil);
+    (project, rows) := vector->librarycommit(doc, 2, edited.transfer);
+    marker := "M|12|4\nL|PulseArt";
+    at := 0;
+    while (at+len marker <= len doc.scene && doc.scene[at:at+len marker] != marker) {
+        at++;
+    }
+    if (project == "" || at+len marker > len doc.scene ||
+        rows != doc.scene[:at] + "M|12|9\nN|1|Green\nL|PulseArt" + doc.scene[at+len marker:]) {
+        raise "fail: clip timing merge changed another row";
+    }
+    (nil, altered, nil) := vector->moviefield(page, 1, vector->FrameRate, 1, "60");
+    (unexpected, nil) := vector->librarycommit(doc, 2, altered);
+    if (altered == "" || unexpected != "") {
+        raise "fail: accepted forged clip rate";
+    }
+    snapshot(child, panes->Shutdown, "", nil);
+}
+
+
 # EN: Compare independent owners, artwork admission, and two stale writes.
 # RU: Проверить независимых владельцев, правку графики и две устаревшие записи.
 init()
@@ -75,6 +180,7 @@ init()
     }
     snapshot(stillviewer, panes->Shutdown, "", nil);
     (nil, draft, nil) := vector->librarydraft(doc, 2);
+    checktiming(vector, panes, doc, draft);
     owner := panes->start(panes->Vector, "", source);
     timeline := panes->startlibrary(draft, 1, nil, 0);
     if (owner == nil || timeline == nil) {
@@ -117,5 +223,5 @@ init()
     }
     snapshot(timeline, panes->Shutdown, "", nil);
     snapshot(owner, panes->Shutdown, "", nil);
-    sys->print("PASS library catalog, static preview, independent drafts and stale revision fences\n");
+    sys->print("PASS library catalog, clip timing, labels, static preview, independent drafts and stale revision fences\n");
 }

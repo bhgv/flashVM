@@ -404,6 +404,19 @@ shape tweening or a stop for the selected key. Enabling a tween requires
 a following key on the same layer. Retiming carries these settings and
 the bitmap and clip references with the key.
 
+Use **Frame** on the right shelf while editing a timeline. Opening a field
+pauses playback. [**Frame label**](FRAME-LABEL.md) accepts a name unique to this timeline
+(up to 64 characters). Start with an ASCII letter or underscore. Following
+characters may also include digits, dots and hyphens. Clear the field and
+click **Apply** to remove a label. [**Frame rate**](FRAME-RATE.md) sets 1–60 whole frames
+per second on the root scene. Clips inherit this rate. [**Minimum frames**](FRAME-MINIMUM.md)
+accepts 0–120. Set 0 for automatic length. For example, with a last key
+at frame 8 and a label at frame 10, a minimum of 6 still plays 10 frames.
+
+Use **Edit → Undo** or **Redo** for each change. In a clip, choose
+**Clip → Apply Timeline**, return to the original scene and save its SVG.
+If the parent changed, the draft stays separate to protect newer edits.
+
 **Rename layer** accepts a unique name beginning with an ASCII letter
 or underscore. The remaining characters can also include digits, dots
 and hyphens, up to 64 characters total. **Delete layer** removes the

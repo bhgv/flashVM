@@ -31,12 +31,12 @@ def verify_nested_movie(path):
 
 # EN: Read the exact root frame rate and duration from a bounded CWS fixture.
 # RU: Прочитать точную частоту и длительность корневой сцены из кадра CWS.
-def read_movie(path, frames, version=8):
+def read_movie(path, frames, version=8, fps=4):
     packed = path.read_bytes()
     movie = decode_cws(packed, version)
     rect_bits = movie[8] >> 3
     at = 8 + (5 + 4 * rect_bits + 7) // 8
-    if struct.unpack_from("<HH", movie, at) != (4 * 256, frames):
+    if struct.unpack_from("<HH", movie, at) != (fps * 256, frames):
         raise RuntimeError("SWF has the wrong timeline length or frame rate")
     return packed, movie, at + 4
 

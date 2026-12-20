@@ -338,6 +338,7 @@ include "idevectorraster.b";
 include "idevectorclipscript.b";
 include "idevectorclipnest.b";
 include "idevectorlibrary.b";
+include "idevectortiming.b";
 include "idevectortweenpreview.b";
 include "idevectortweenresample.b";
 include "idevectorswlexport.b";

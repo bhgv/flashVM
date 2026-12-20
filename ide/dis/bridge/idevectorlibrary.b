@@ -156,11 +156,19 @@ librarydraft(doc: ref Document, slot: int): (string, string, int)
     if (!mode) {
         return ("", "", 0);
     }
+    if (mode == 1) {
+        (rate, nil, nil) := movietiming(doc.scene);
+        (nil, minimum, after) := movietiming(prefix);
+        prefix = timingrow(rate, minimum, after != 0) + prefix[after:];
+    }
     return (name, librarycover(sys, prefix + doc.scene[first:last]), mode);
 }
 
-# EN: Replace only editable layers and retain clip registration, scripts and siblings.
-# RU: Заменить лишь редактируемые слои, сохранив рамку, код и соседние клипы.
+
+# EN: Merge the draft layers, duration and labels into slot of doc. Refuse changed
+# dependencies, frame scripts or rate. Return the checked project and rows or two empty strings.
+# RU: Объединить слои, длину и метки черновика со слотом документа. Отклонить правку
+# зависимостей, кода кадров или частоты. Вернуть проект и строки либо две пустые строки.
 librarycommit(doc: ref Document, slot: int, source: string): (string, string)
 {
     sys := load Sys Sys->PATH;
@@ -169,10 +177,25 @@ librarycommit(doc: ref Document, slot: int, source: string): (string, string)
         return ("", "");
     }
     (status, draft) := parse(source);
-    if (status != Ok || rootlayerstart(draft.scene) != len prefix || draft.scene[:len prefix] != prefix) {
+    if (status != Ok || draft.scene == "") {
         return ("", "");
     }
-    body := draft.scene[len prefix:];
+    (inherited, nil, nil) := movietiming(doc.scene);
+    (nil, original, oldstart) := movietiming(prefix);
+    (rate, minimum, newstart) := movietiming(draft.scene);
+    (oldend, scripts) := movieheader(prefix, oldstart);
+    (newend, updated) := movieheader(draft.scene, newstart);
+    layer := rootlayerstart(draft.scene);
+    if (rate != inherited || scripts != updated || layer < newend ||
+        draft.scene[newend:layer] != prefix[oldend:]) {
+        return ("", "");
+    }
+    first -= oldend;
+    header := prefix[:oldstart];
+    if (minimum != original) {
+        header = timingrow(SceneDefaultFps, minimum, 0);
+    }
+    body := header + draft.scene[newstart:newend] + draft.scene[layer:];
     if (body[len body-1] != '\n') {
         body += "\n";
     }

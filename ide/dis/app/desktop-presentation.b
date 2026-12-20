@@ -278,14 +278,14 @@ presentdesktop(desktop: ref DesktopState)
                     filemode = 1;
                 } else if (desktop.modal == desk->SaveFile) {
                     filemode = 2;
-                } else if ((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->IntersectionModal) ||
+                } else if ((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->MinimumModal) ||
                     desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal ||
                     desktop.modal == desk->SceneExportModal) {
                     filemode = 3;
                 }
                 layerflag := 0;
-                if (desktop.modal >= desk->BoundsModal && desktop.modal <= desk->IntersectionModal) {
-                    layerflag = desk->GeometryField * (1 + desktop.modal - desk->BoundsModal);
+                if (desktop.modal >= desk->BoundsModal && desktop.modal <= desk->MinimumModal) {
+                    layerflag = desk->VectorField * (1 + desktop.modal - desk->BoundsModal);
                 }
                 if (desktop.modal == desk->LayerNameModal) {
                     layerflag = desk->LayerNameField;
