@@ -134,12 +134,12 @@ package {
                     return;
                 }
             }
-            if (event.type == "click") {
-                this.activate(pane, true);
+            if (event.type == "click" || (event.type == "doubleClick" && this.fileTicket != "" && pane is DesktopPane)) {
+                this.activate(pane, event);
             }
         }
         // EN/RU: Activate a borrowed control / передать нажатие заимствованному контролу.
-        private function activate(target:*, pointer:Boolean):void {
+        private function activate(target:*, pointer:*):void {
             var layout:* = this.layout;
             var gesture:* = this.gesture;
             var menu:* = this.popup;
@@ -156,7 +156,7 @@ package {
             } else if (target == dialog.cancelButton) {
                 this.finishDialog(false);
             } else if (this.fileTicket != "") {
-                menu.dismiss();
+                dialog.pointer(pointer, this.waiting, layout, this.sources, menu);
             } else if (docked != 0 && !this.waiting && this.ticket != "" && (!pointer || gesture.allowsShelfTap())) {
                 this.pending = gesture.restoreRequest(this.ticket, docked);
                 this.waiting = true;
@@ -270,7 +270,7 @@ package {
                 } else if (event.keyCode == 27) {
                     menu.dismiss();
                 } else if (event.keyCode == 13 || event.keyCode == 32) {
-                    this.activate(event.target, false);
+                    this.activate(event.target, null);
                 }
             }
         }
@@ -314,13 +314,13 @@ package {
             }
             var dialog:* = this.dialog;
             if (this.pending == "geometry") {
-                this.pending = dialog.pump(port);
+                this.pending = dialog.pump(port, this.layout, this.sources, this.activeSlot);
             } else if (!gesture.captured() && this.pending != "" && port.send(this.pending)) {
                 this.pending = gesture.nextInk();
             }
             var menu:* = this.popup;
             return tools.nextTurn(menu.debugRail, this.movie, port, this.fileTicket != "" || confirm.visible || menu.expanded(),
-                changed || this.redraw, sources.busy() || this.pending != "");
+                dialog.takePreview() || changed || this.redraw, sources.busy() || this.pending != "");
         }
         // EN/RU: Route staged replies and dialog refusals / передать части снимка и отказы диалога.
         private function receiveFrame(frame:String):void {

@@ -8,6 +8,7 @@ package desktop {
     import flash.text.TextFormat;
 
     public final class WorkspaceSource {
+        public var documentPath:String = ""; // EN/RU: Committed VFS path / путь файла в VFS.
         public var navigation:* = new SourceNavigation(); // EN/RU: Symbol cursor / переходы по именам.
         public var identity:String; // EN/RU: Slot and generation words / слова номера и поколения.
         public var observed:String = ""; // EN/RU: Last advertised revision / последняя опубликованная ревизия.

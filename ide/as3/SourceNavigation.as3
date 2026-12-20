@@ -18,6 +18,104 @@ package desktop {
         private var active:Boolean = false; // EN/RU: One worker reply pending / ожидается ответ потока.
 
 
+        // EN: Read a single directive or selected path and resolve it against the displayed VFS document.
+        // RU: Разобрать директиву либо выделенный путь относительно показанного документа VFS.
+        public static function link(field:*, document:*):String {
+            if (field == null) {
+                return "";
+            }
+            var text:* = field.text;
+            var first:Number = field.selectionBeginIndex;
+            var last:Number = field.selectionEndIndex;
+            var selected:Boolean = first != last;
+            var value:* = "";
+            var quote:String = "";
+            var at:Number = 0;
+            var imported:Boolean = false;
+            if (!selected) {
+                last = text.indexOf("\n", first);
+                last = last < 0 ? text.length : last;
+                first = first == 0 ? 0 : text.lastIndexOf("\n", first - 1) + 1;
+            }
+            if (last - first > 512) {
+                return "";
+            }
+            value = SourceNavigation.trim(text.substring(first, last));
+            imported = value.indexOf("import ") == 0;
+            if (imported) {
+                at = value.indexOf(";");
+                value = SourceNavigation.trim(value.substring(7, at < 0 ? value.length : at));
+                if (value.indexOf("*") >= 0 || value.length == 0) {
+                    return "";
+                }
+                value = "/" + value.split(".").join("/") + ".as";
+            } else {
+                if (value.indexOf("#include") == 0) {
+                    value = value.substr(1);
+                }
+                if (value.indexOf("include") == 0 && value.length > 7) {
+                    value = SourceNavigation.trim(value.substr(7));
+                } else if (!selected) {
+                    return "";
+                }
+                quote = value.charAt(0);
+                if (quote == "\"" || quote == "'") {
+                    at = value.indexOf(quote, 1);
+                    if (at < 2) {
+                        return "";
+                    }
+                    value = value.substring(1, at);
+                } else if (!selected) {
+                    return "";
+                }
+            }
+            return SourceNavigation.resolve(document, value);
+        }
+
+
+        // EN: Remove horizontal padding and a trailing carriage return.
+        // RU: Удалить горизонтальные отступы и завершающий возврат каретки.
+        private static function trim(text:*):String {
+            var first:Number = 0;
+            var end:Number = text.length;
+            while (first < end && text.charCodeAt(first) <= 32) {
+                first = first + 1;
+            }
+            while (end > first && text.charCodeAt(end - 1) <= 32) {
+                end = end - 1;
+            }
+            return text.substring(first, end);
+        }
+
+
+        // EN: Collapse relative segments before using the ordinary bounded workspace Open command.
+        // RU: Свернуть относительные части пути до штатной ограниченной команды открытия файла.
+        private static function resolve(document:*, value:*):String {
+            if (value == "" || value.indexOf("\n") >= 0 || value.indexOf("\r") >= 0 || value.indexOf("\t") >= 0) {
+                return "";
+            }
+            if (value.charAt(0) != "/") {
+                value = document.substr(0, document.lastIndexOf("/") + 1) + value;
+            }
+            var segments:* = value.split("/");
+            var parts:* = [];
+            var item:String = "";
+            for (var i:Number = 0; i < segments.length; i = i + 1) {
+                item = segments[i];
+                if (item == "..") {
+                    if (parts.length == 0) {
+                        return "";
+                    }
+                    parts.pop();
+                } else if (item != "." && item != "") {
+                    parts.push(item);
+                }
+            }
+            value = "/" + parts.join("/");
+            return parts.length == 0 || value.length > 256 ? "" : value;
+        }
+
+
         // EN: Record a request against the live selection. A draft edit invalidates all saved offsets.
         // RU: Привязать запрос к текущему выделению. Изменение текста отменяет все сохранённые смещения.
         public function request(field:*, action:String):void {

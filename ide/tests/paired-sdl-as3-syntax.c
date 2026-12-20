@@ -163,17 +163,52 @@ static void advance(SDL_Renderer *renderer)
         {
             return;
         }
-        type_text("foundUse");
+        type_text("foundUse\n");
+        type_text("include \"./parts/../other.as3\";");
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
         break;
     case 12:
-        if (suggestion || stat("lexical.as3", &saved_file) != 0 || saved_file.st_size < 55)
+        if (suggestion || stat("lexical.as3", &saved_file) != 0 || saved_file.st_size != 105)
         {
             return;
         }
-        click(25, 61);
+        click(961, 61);
         break;
     case 13:
+        if (pixel(renderer, 668, 52) != 0x293d53)
+        {
+            click(961, 61);
+            return;
+        }
+        click(772, 159);
+        break;
+    case 14:
+        if (!title(renderer, 0x4b657d, &x, &y) || y < 300 || !source_visible(renderer, x, y))
+        {
+            return;
+        }
+        click(x + 24, y + 28);
+        select_all();
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 15:
+        if (!selected_word("var included:int = 1;"))
+        {
+            select_all();
+            return;
+        }
+        type_text("var included:int = 35;");
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        break;
+    case 16:
+        if (stat("other.as3", &saved_file) != 0 || saved_file.st_size != 22)
+        {
+            return;
+        }
+        puts("PASS AS3 opened the included source in a separate editor");
+        click(25, 61);
+        break;
+    case 17:
         if (pixel(renderer, 85, 187) != 0x30445b || pixel(renderer, 225, 58) != 0x293d53)
         {
             return;
@@ -183,7 +218,6 @@ static void advance(SDL_Renderer *renderer)
     default:
         return;
     }
-    fflush(stdout);
     ++step;
 }
 

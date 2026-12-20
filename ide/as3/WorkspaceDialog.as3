@@ -20,6 +20,9 @@ package desktop {
             return closedSearch;
         }
 
+        private var repaint:Boolean = false; // EN/RU: New preview / новый эскиз.
+        private var picker:* = new ShapePicker(); // EN/RU: Temporary fill outlines / временные обводки заливок.
+        private var swap:*; // EN/RU: Move the dialog aside / переместить диалог.
         private var job:* = null; // EN/RU: AS3 geometry worker / поток геометрии AS3.
         private var binding:*; // EN/RU: Shape, revision and count / контур, ревизия и число фигур.
         private var heading:*; // EN/RU: File operation label / заголовок файловой операции.
@@ -83,6 +86,10 @@ package desktop {
             cancel.x = 78;
             this.addChild(cancel);
             this.cancelButton = cancel;
+            var swap:* = new ToolbarButton("Move", 107);
+            swap.x = 354;
+            this.addChild(swap);
+            this.swap = swap;
             this.visible = false;
         }
 
@@ -116,6 +123,11 @@ package desktop {
             var note:* = this.fileProblem;
             var accept:* = this.acceptButton;
             var parentStage:* = this.stage;
+            var swap:* = this.swap;
+            var picker:* = this.picker;
+            picker.clear();
+            swap.visible = mode >= 10;
+            this.x = mode >= 10 ? 500 : 250;
             this.mode = mode;
             title.text = mode == 2 ? "Save workspace file" : mode == 3 ? "Find text" :
                 mode == 4 ? "Find text to replace" : mode == 5 ? "Replace with" :
@@ -130,17 +142,37 @@ package desktop {
             if (mode >= 9) {
                 fields = description.split("|");
                 this.binding = fields;
-                initial = fields[3];
+                initial = mode == 9 ? fields[3] : "";
             }
             path.text = initial;
             note.text = mode == 6 ? "Fill, stroke, width, fill %, stroke %, gradient end. Use - for no color." :
                 mode == 7 ? "Begin with a letter or underscore. Use a unique name within this scene." :
                 mode == 8 ? "Choose a new .swf file in the workspace." :
                 mode == 9 ? "X, Y, W, H in SVG units. Include curve controls." :
-                mode >= 10 ? "Other filled paths, e.g. 2,3. Count from 1 at the back. Subtract from the backmost." : "";
+                mode >= 10 ? "Click fills to toggle or type 2,3. Count from the back. Subtract from the backmost." : "";
             if (mode >= 3) {
                 this.visible = true;
                 parentStage.focus = path;
+            }
+        }
+
+
+        // EN: Toggle local operands by click while the owner holds a geometry ticket.
+        // RU: Менять операнды щелчком во время действия билета геометрии.
+        public function pointer(event:*, busy:Boolean, layout:*, sources:*, menu:*):void {
+            var picker:* = this.picker;
+            var panes:* = layout.panes;
+            var pane:* = panes[layout.activeSlot];
+            var vectors:* = sources.vectors;
+            var input:* = this.pathInput;
+            menu.dismiss();
+            if (event == null || busy || this.mode < 10) {
+                return;
+            }
+            if (event.target == this.swap) {
+                this.x = this.x == 500 ? 84 : 500;
+            } else if (pane != null && event.target == pane) {
+                picker.choose(vectors.drawing(pane), this.binding, input, event.stageX, event.stageY);
             }
         }
 
@@ -168,9 +200,16 @@ package desktop {
 
         // EN: Offer one completed geometry fragment on the credited desktop channel.
         // RU: Передать один готовый фрагмент геометрии по каналу рабочего стола с кредитами.
-        public function pump(port:*):String {
+        public function pump(port:*, layout:*, sources:*, slot:Number):String {
             var job:* = this.job;
+            var ready:Boolean = job.result != null;
             var pending:String = job.pump(port);
+            var panes:* = layout.panes;
+            var vectors:* = sources.vectors;
+            var picker:* = this.picker;
+            if (!ready && job.result != null && panes[slot] != null) {
+                this.repaint = picker.preview(vectors.drawing(panes[slot]), this.binding, job.result);
+            }
             if (pending == "") {
                 this.job = null;
             }
@@ -178,11 +217,22 @@ package desktop {
         }
 
 
+        // EN: Request one frame per completed preview.
+        // RU: Запросить один кадр на каждый готовый эскиз.
+        public function takePreview():Boolean {
+            var changed:Boolean = this.repaint;
+            this.repaint = false;
+            return changed;
+        }
+
+
         // EN: Present a correlated server response and report whether it closes the prompt.
         // RU: Показать согласованный ответ владельца и сообщить, закрывает ли он диалог.
         public function report(code:String, wire:*, tools:*):Boolean {
             var note:* = this.fileProblem;
+            var picker:* = this.picker;
             if (code == "00010038") {
+                picker.clear();
                 note.text = wire.substr(53);
                 return false;
             }

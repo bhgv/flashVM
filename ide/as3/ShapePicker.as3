@@ -1,0 +1,178 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Pick extra Boolean operands from the current immutable SVG in the display owner.
+ * RU: Выбирать дополнительные операнды на текущем неизменяемом SVG в потоке отображения.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+
+
+    // EN: Own only the temporary outline and the last generated input.
+    // RU: Владеть только временной обводкой и последним сформированным вводом.
+    public final class ShapePicker {
+        private var outline:* = null; // EN/RU: Temporary highlight / временная подсветка.
+
+
+        // EN: Retire the borrowed overlay on cancel, acceptance or replacement.
+        // RU: Удалить наложение при отмене, применении или замене.
+        public function clear():void {
+            var outline:* = this.outline;
+            var parent:* = outline == null ? null : outline.parent;
+            if (parent != null) {
+                parent.removeChild(outline);
+            }
+            this.outline = null;
+        }
+
+
+        // EN: Show the worker's absolute path until the owner commits or rejects the edit.
+        // RU: Показать абсолютный путь из рабочего потока до применения или отказа владельца.
+        public function preview(owner:*, binding:*, data:*):Boolean {
+            this.clear();
+            if (owner == null || owner[3] != Number(binding[1]) || data.length <= 9 || data.length > 65536) {
+                return false;
+            }
+            var paths:* = owner[2];
+            var outline:* = new Sprite();
+            var ink:* = outline.graphics;
+            var raw:* = data.substr(8);
+            var fields:* = raw.split(" ");
+            var i:Number = 0;
+            var op:String = "";
+            var x:Number = 0;
+            var y:Number = 0;
+            var mx:Number = 0;
+            var my:Number = 0;
+            var cx:Number = 0;
+            var cy:Number = 0;
+            var controls:* = null;
+            ink.lineStyle(7, 0xda2c8e);
+            while (i < fields.length - 1) {
+                op = fields[i];
+                i = i + 1;
+                if (op == "Z") {
+                    x = mx;
+                    y = my;
+                    ink.lineTo(x, y);
+                } else {
+                    if (op == "Q" || op == "C") {
+                        cx = Number(fields[i]);
+                        cy = Number(fields[i + 1]);
+                        i = i + 2;
+                    }
+                    if (op == "C") {
+                        controls = [cx, cy, Number(fields[i]), Number(fields[i + 1])];
+                        i = i + 2;
+                        VectorDrawing.strokeCubic(ink, x, y, Number(fields[i]), Number(fields[i + 1]), controls);
+                    }
+                    x = Number(fields[i]);
+                    y = Number(fields[i + 1]);
+                    i = i + 2;
+                    if (op == "M") {
+                        mx = x;
+                        my = y;
+                        ink.moveTo(x, y);
+                    } else if (op == "L") {
+                        ink.lineTo(x, y);
+                    } else if (op == "Q") {
+                        ink.curveTo(cx, cy, x, y);
+                    }
+                }
+            }
+            outline.mouseEnabled = false;
+            paths.addChild(outline);
+            this.outline = outline;
+            return true;
+        }
+
+
+        // EN: Resolve a stage click against the bound revision. Ignore clipping, control and base paths.
+        // RU: Проверить щелчок по привязанной ревизии. Исключить область вне листа, рамку и основной контур.
+        public function choose(owner:*, binding:*, input:*, x:Number, y:Number):void {
+            if (owner == null || owner[3] != Number(binding[1])) {
+                return;
+            }
+            var viewport:* = owner[1];
+            var paths:* = owner[2];
+            var clip:* = viewport.scrollRect;
+            var point:* = viewport.globalToLocal(new Point(x, y));
+            if (clip == null || point.x < 0 || point.y < 0 || point.x >= clip.width || point.y >= clip.height) {
+                return;
+            }
+            point = paths.globalToLocal(new Point(x, y));
+            var wire:* = owner[11];
+            var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
+            var stride:Number = (flags & 2) != 0 ? 56 : 40;
+            var start:Number = (flags & 1) != 0 ? 72 : 48;
+            var at:Number = start + 8;
+            var count:Number = Number(binding[2]);
+            var base:Number = Number(binding[0]);
+            var offsets:* = [];
+            var i:Number = 0;
+            var size:Number = 0;
+            var nodes:* = null;
+            if (count < 2 || count > 32 || count > VectorDrawing.word(wire, start)) {
+                return;
+            }
+            for (i = 0; i < count; i = i + 1) {
+                offsets.push(at);
+                at = at + 32 + stride * VectorDrawing.word(wire, at + 24);
+            }
+            for (i = count - 1; i >= 0; i = i - 1) {
+                at = offsets[i];
+                size = VectorDrawing.word(wire, at + 24);
+                if (i != base && size <= 1024 && VectorDrawing.word(wire, at + 16) == 1) {
+                    nodes = VectorGeometry.read(wire, at + 32, size, stride);
+                    if (VectorBoolean.containsPoint(nodes, point.x, point.y)) {
+                        this.toggle(input, owner, offsets, start, stride, base, i);
+                        return;
+                    }
+                }
+            }
+        }
+
+
+        // EN: Rebuild the field and the noninteractive outlines in stacking order from the same set.
+        // RU: Пересобрать поле и неактивные обводки из общего набора по порядку наложения.
+        private function toggle(input:*, owner:*, offsets:*, start:Number,
+                                stride:Number, base:Number, hit:Number):void {
+            var paths:* = owner[2];
+            var raw:* = VectorRasters.geometry(owner[9]);
+            var wire:* = owner[11];
+            var text:* = input.text;
+            var values:* = text.split(",");
+            var selected:* = [];
+            var result:* = [];
+            var i:Number = 0;
+            var index:Number = 0;
+            var at:Number = 0;
+            var size:Number = 0;
+            var fragments:* = [raw.substr(0, start), ""];
+            var outline:* = new Sprite();
+            for (i = 0; i < values.length; i = i + 1) {
+                index = Number(values[i]) - 1;
+                if (index >= 0 && index < offsets.length && index != base) {
+                    selected[index] = true;
+                }
+            }
+            selected[hit] = !selected[hit];
+            this.clear();
+            for (i = 0; i < offsets.length; i = i + 1) {
+                if (selected[i]) {
+                    at = offsets[i];
+                    size = VectorDrawing.word(wire, at + 24);
+                    result.push(i + 1);
+                    fragments.push("00d42d980000000700000000" + raw.substr(at + 24, 8 + size * stride));
+                }
+            }
+            input.text = result.join(",");
+            if (result.length > 0) {
+                fragments[1] = SourceExchange.word(result.length);
+                VectorDrawing.paint(fragments.join(""), outline);
+                outline.mouseEnabled = false;
+                paths.addChild(outline);
+                this.outline = outline;
+            }
+        }
+    }
+}

@@ -133,7 +133,8 @@ def main():
                     markers += ("PASS AS3 read back the edited Dis scalar from Watch",
                                 "PASS AS3 stepped over an increment using the edited Dis scalar")
                     if args.formats:
-                        markers += ("PASS AS3 followed a pinned Dis path and copied its previous scalar",)
+                        markers += ("PASS AS3 recomputed a retained Watch expression",
+                                    "PASS AS3 followed a pinned Dis path and copied its previous scalar")
                 paired_exchange(workspace, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                                 markers, timeout=25)
@@ -166,7 +167,8 @@ def main():
             if args.watch_pages:
                 paired_exchange(workspace, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS AS3 opened the first copied Dis array rows",
+                                ("PASS AS3 traversed incoming and outgoing Watch links",
+                                 "PASS AS3 opened the first copied Dis array rows",
                                  "PASS AS3 appended consecutive pages to the retained Dis array",
                                  "PASS AS3 restored queried Dis array pages at the next retained stop"), timeout=25)
                 if source.read_bytes() != program.encode():

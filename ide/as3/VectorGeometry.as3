@@ -9,7 +9,7 @@ package desktop {
         private var task:*; // EN/RU: Independent AVM2 job / отдельная задача AVM2.
         private var output:*; // EN/RU: Copied result channel / канал копии результата.
         private var header:String; // EN/RU: Original modal ticket / исходный билет диалога.
-        private var result:* = null; // EN/RU: Mask and absolute path / маска и абсолютный путь.
+        public var result:* = null; // EN/RU: Mask and absolute path / маска и абсолютный путь.
         private var at:Number = 0; // EN/RU: Sent ASCII bytes / переданные байты ASCII.
 
 
@@ -148,7 +148,7 @@ package desktop {
 
         // EN: Copy signed endpoints and active controls for one path in drawing order.
         // RU: Скопировать знаковые вершины и активные ручки одного контура в порядке рисования.
-        private static function read(wire:*, at:Number, count:Number, stride:Number):* {
+        public static function read(wire:*, at:Number, count:Number, stride:Number):* {
             var nodes:* = [];
             var node:* = null;
             var verb:Number = 0;

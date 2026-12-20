@@ -34,6 +34,9 @@ package desktop {
                     return SourceExchange.word(entry[1]);
                 }
             }
+            if (name == "source-link") {
+                return name;
+            }
             if (name == "english" || name == "russian") {
                 return "L" + SourceExchange.word(name == "english" ? 0 : 1);
             }

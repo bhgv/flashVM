@@ -207,6 +207,14 @@ package desktop {
         }
 
 
+        // EN: Present the current copied frame in the owning inspector and consume the command.
+        // RU: Показать копию кадра в инспекторе и поглотить команду.
+        public function showLinks(graph:*, host:*):Boolean {
+            graph.open(host, this.fields, this.frame, this.trail, true);
+            return true;
+        }
+
+
         // EN: Capture the displayed scalar's complete name and exact timeline stop for editing.
         // RU: Скопировать полное имя скаляра и точную остановку таймлайна для правки.
         public function editTarget():* {

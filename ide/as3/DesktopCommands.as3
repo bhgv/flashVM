@@ -176,7 +176,13 @@ package desktop {
             var vectors:* = sources.vectors;
             var dis:* = this.disWatch;
             var prompt:* = this.condition;
-            if (code == "apply-condition") {
+            if (code == "source-link") {
+                point = sources.linkedPath(slot);
+                if (point == "") {
+                    this.searchResult("Select a path or put the caret on an include or import line.");
+                    return false;
+                }
+            } else if (code == "apply-condition") {
                 point = prompt.submit(archive);
                 code = "0000002b";
                 if (point == "") {
@@ -464,6 +470,9 @@ package desktop {
             this.action = "";
             this.point = "";
             this.refresh = false;
+            if (code == "source-link") {
+                return "fvd1:00000001000000010001002e" + ticket + "0000000700000000" + point;
+            }
             if (code.charAt(0) == "R") {
                 return "fvd1:00000001000000010001002e" + ticket + "00000008" + code.substr(1);
             }

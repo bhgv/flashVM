@@ -57,7 +57,8 @@ package desktop {
             if (slot >= 1 && slot <= 8 && wire.length >= 93) {
                 target[slot] = "s" + wire.substr(37, 8) + wire.substr(53, 8) + wire.substr(45, 8) +
                     (language == "li" ? "1" : language == "as" ? "2" : "0") +
-                    (language == "as" && wire.charAt(96) == "c" ? "c" : "");
+                    (language == "as" && wire.charAt(96) == "c" ? "c" : "-") +
+                    (wire.indexOf("\n", 93) < 0 ? "" : wire.substr(wire.indexOf("\n", 93) + 1));
             }
         }
 
@@ -152,6 +153,7 @@ package desktop {
                         buffers[slot] = buffer;
                     }
                     if (kind != "t") {
+                        buffer.documentPath = key.substr(27);
                         buffer.observed = key.substr(17, 8);
                         buffer.language(Number(key.substr(25, 1)));
                     }
@@ -357,6 +359,15 @@ package desktop {
             var buffer:* = buffers[slot];
             return buffer is WorkspaceSource && buffer.menuClipboard(code, port);
         }
+
+        // EN: Resolve an explicit editor link using the current draft and committed document path.
+        // RU: Разрешить явную ссылку по текущему черновику и подтверждённому пути документа.
+        public function linkedPath(slot:Number):String {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            return buffer is WorkspaceSource ? SourceNavigation.link(buffer.field, buffer.documentPath) : "";
+        }
+
 
         // EN: Route completion and terminal commands to the acknowledged pane owner.
         // RU: Передать дополнение кода и команды терминала владельцу текущего окна.

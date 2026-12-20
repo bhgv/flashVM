@@ -7,6 +7,7 @@ package desktop {
     import flash.text.TextField;
 
     public final class AttachedInspector extends Sprite {
+        private var graph:* = new WatchGraph(); // EN/RU: Stop-local links / связи текущей остановки.
         private var title:*; // EN/RU: Session heading / заголовок сеанса.
         private var values:*; // EN/RU: Rendered graph rows / отрисованные строки графа.
         private var watch:*; // EN/RU: Shared copied Watch graph / общая копия графа Watch.
@@ -178,6 +179,8 @@ package desktop {
         // EN: Render only the selected task's retained values.
         // RU: Показать удерживаемые значения только выбранной задачи.
         private function paint():void {
+            var graph:* = this.graph;
+            graph.close();
             var title:* = this.title;
             var field:* = this.values;
             var watch:* = this.watch;
@@ -238,7 +241,9 @@ package desktop {
                 return "";
             }
             var action:Number = WatchValueFormat.command(code, event.ctrlKey, event.shiftKey);
-            if (action != 0 && this.token != 0) {
+            if (action == 14 && this.token != 0) {
+                watch.showLinks(this.graph, this);
+            } else if (action != 0 && this.token != 0) {
                 watch.valueCommand(action, port);
                 this.paint();
             } else if (event.ctrlKey && code == 67 && port.editorClipboard != null) {

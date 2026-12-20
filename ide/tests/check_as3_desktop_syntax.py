@@ -14,7 +14,7 @@ from check_as3_desktop_open import ROOT, paired_exchange
 
 # EN/RU: The first keyword follows two full batches of numbers / ключевое слово после двух порций чисел.
 INITIAL = 'probe(' + '1,' * 65 + '2);\nvar seed:int = 3;\ntrace("initial");\n'
-EXPECTED = '// 🚀 var alpine draft\nvar alpha:int = 17;\nvar alpine:int = 5;\nfoundUse'
+EXPECTED = '// 🚀 var alpine draft\nvar alpha:int = 17;\nvar alpine:int = 5;\nfoundUse\ninclude "./parts/../other.as3";'
 
 
 # EN: Rebuild the native presentation, then check saved UTF-8 bytes in both VM modes.
@@ -40,6 +40,8 @@ def main():
             workspace.mkdir()
             source = workspace / "lexical.as3"
             source.write_bytes(INITIAL.encode())
+            linked = workspace / "other.as3"
+            linked.write_bytes(b"var included:int = 1;")
 
             def desktop(connection):
                 return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--",
@@ -54,8 +56,11 @@ def main():
                             ("PASS AS3 colored keyword and number ranges from the generated scanner",
                              "PASS AS3 dropped suggestions after an edit to the source draft",
                              "PASS AS3 inserted the second lexical suggestion in the draft",
-                             "PASS AS3 selected the previous declaration and restored the original one"),
+                             "PASS AS3 selected the previous declaration and restored the original one",
+                             "PASS AS3 opened the included source in a separate editor"),
                             timeout=25)
+            if linked.read_bytes() != b"var included:int = 35;":
+                raise RuntimeError(f"{mode}: linked source did not receive its own edit")
             actual = source.read_bytes()
             if actual != EXPECTED.encode():
                 raise RuntimeError(f"{mode}: wrong completion bytes: {actual!r}")

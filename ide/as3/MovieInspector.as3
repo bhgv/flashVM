@@ -5,8 +5,8 @@
 package desktop {
     import flash.display.Sprite;
     import flash.text.TextField;
-
     public final class MovieInspector extends Sprite {
+        private var graph:* = new WatchGraph(); // EN/RU: Stop-local links / связи текущей остановки.
         private var stack:*; // EN/RU: Stack caption field / список кадров стека.
         private var valueInput:*; // EN/RU: Draft scalar input / поле черновика скаляра.
         private var valueAccepted:Boolean = false; // EN/RU: Guest accepted edit; await its replacement stop / правка принята, ждём новый снимок.
@@ -353,6 +353,9 @@ package desktop {
             }
             var action:Number = WatchValueFormat.command(code, ctrl, shift);
             if (this.visible && this.watchShown) {
+                if (action == 14) {
+                    return watch.showLinks(this.graph, this);
+                }
                 if (action != 0) {
                     watch.valueCommand(action, port);
                     this.paint();
@@ -473,6 +476,8 @@ package desktop {
         // EN: Render only locals from the selected frame of the currently displayed stop.
         // RU: Нарисовать локальные значения выбранного кадра текущей остановки.
         private function paint():void {
+            var graph:* = this.graph;
+            graph.close();
             var frames:* = this.frames;
             var values:* = this.values;
             var stack:* = this.stack;

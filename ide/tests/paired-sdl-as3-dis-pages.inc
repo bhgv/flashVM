@@ -48,6 +48,7 @@ static void page_watch(SDL_Renderer *renderer)
 {
     static int restarted; /* Revisit the array after the restarted program reaches a new entry stop. */
     static uint32_t previous_task_stop; /* Visible stop retained before the first page request. */
+    static int graph; /* EN/RU: Copied link traversal / переход по копии ссылки. */
     const int check_lifecycle = getenv("FVM_RESTART_DURING_WATCH") != NULL;
     if (step < 5)
     {
@@ -77,6 +78,37 @@ static void page_watch(SDL_Renderer *renderer)
             return;
         if (check_lifecycle && pixel(renderer, restarted ? 301 : 194, 543) != 0x30445b)
             return;
+        if (graph == 0)
+        {
+            watch_pin_action(5, SDLK_9, SDL_SCANCODE_9);
+            graph = 1;
+            return;
+        }
+        if (graph == 1 || graph == 2)
+        {
+            if (pixel(renderer, 197, 101) != 0x19354c || pixel(renderer, 207, 138) != 0x30445b)
+            {
+                return;
+            }
+            click(graph == 1 ? 246 : 368, 144);
+            ++graph;
+            return;
+        }
+        if (graph == 3)
+        {
+            if (pixel(renderer, 197, 101) != 0x19354c)
+            {
+                return;
+            }
+            click(540, 339);
+            graph = 4;
+            return;
+        }
+        if (pixel(renderer, 197, 101) == 0x19354c)
+        {
+            return;
+        }
+        puts("PASS AS3 traversed incoming and outgoing Watch links");
         puts("PASS AS3 opened the first copied Dis array rows");
         inspector_action(4, SDLK_PAGEDOWN, SDL_SCANCODE_PAGEDOWN, KMOD_NONE);
         if (check_lifecycle)

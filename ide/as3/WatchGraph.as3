@@ -1,0 +1,166 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Browse incoming and outgoing links of a copied Watch object without touching the live task.
+ * RU: Просматривать входящие и исходящие связи копии Watch без обращения к живой задаче.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+
+    // EN: One temporary graph belongs to one inspector and expires with its snapshot.
+    // RU: Временный граф принадлежит одному инспектору и живёт до замены снимка.
+    public final class WatchGraph extends Sprite {
+        private var links:* = null; // EN/RU: Copied named edges / копии именованных рёбер.
+        private var targets:* = []; // EN/RU: Visible controls and destinations / контролы и цели.
+        private var center:String = ""; // EN/RU: Stop-local identity / номер объекта на остановке.
+        private var offset:Number = 0; // EN/RU: First edge on this page / первое ребро на странице.
+
+
+        // EN: Set up a compact independent panel inside all three inspector sizes.
+        // RU: Подготовить общую компактную панель для трёх размеров инспекторов.
+        public function WatchGraph() {
+            super();
+            this.x = 5;
+            this.y = 31;
+            this.graphics.beginFill(0x19354c);
+            this.graphics.drawRect(0, 0, 396, 264);
+            this.graphics.endFill();
+            this.addEventListener("click", this.clickEdge);
+        }
+
+
+        // EN: Detach on refresh. Never retain a previous task's graph.
+        // RU: Удалить панель при обновлении. Не хранить граф прошлой задачи.
+        public function close():void {
+            var panel:* = this;
+            var owner:* = panel.parent;
+            if (owner != null) {
+                owner.removeChild(this);
+            }
+            this.links = null;
+            this.center = "";
+        }
+
+
+        // EN: Traverse each reachable parent once. Keep distinct field edges, including cycles.
+        // RU: Обойти каждый доступный узел один раз. Сохранить разные поля, включая циклы.
+        public function open(host:*, fields:*, frame:Number, trail:*, movie:Boolean):void {
+            if (trail == null || trail.length == 0) {
+                return;
+            }
+            var level:* = trail[trail.length - 1];
+            var rows:* = fields[level[0]];
+            var selected:* = rows == null ? null : rows[level[movie ? 1 : 2]];
+            var queue:* = ["f" + frame];
+            var seen:* = {};
+            var edges:* = [];
+            var row:* = null;
+            var id:String = "";
+            var index:Number = 0;
+            var j:Number = 0;
+            seen[queue[0]] = true;
+            this.center = selected == null || selected[0] == "-" ? level[0] : selected[0];
+            for (index = 0; index < queue.length && index < 513; index = index + 1) {
+                id = queue[index];
+                rows = fields[id];
+                if (rows != null) {
+                    for (j = 0; j < rows.length; j = j + 1) {
+                        row = rows[j];
+                        if (row[0] != "-") {
+                            edges.push([id, row[0], row[2]]);
+                            if (!seen[row[0]]) {
+                                seen[row[0]] = true;
+                                queue.push(row[0]);
+                            }
+                        }
+                    }
+                }
+            }
+            this.links = edges;
+            this.offset = 0;
+            host.addChild(this);
+            this.render();
+        }
+
+
+        // EN: Bind a visible label to an exact ID or a panel command.
+        // RU: Связать подпись с точным номером объекта или командой панели.
+        private function button(label:String, x:Number, y:Number, width:Number, destination:String):void {
+            var control:* = new ToolbarButton(label, y);
+            var targets:* = this.targets;
+            control.x = x;
+            control.setWidth(width);
+            this.addChild(control);
+            targets.push([control, destination]);
+        }
+
+
+        // EN: Present six incident edges per page, with direction relative to the focused object.
+        // RU: Показать по шесть связей со стрелками относительно выбранного объекта.
+        private function render():void {
+            var edges:* = this.links;
+            var edge:* = null;
+            var title:* = new TextField();
+            var incoming:Boolean = false;
+            var count:Number = 0;
+            var target:String = "";
+            while (this.numChildren > 0) {
+                this.removeChildAt(0);
+            }
+            this.targets = [];
+            for (var i:Number = 0; i < edges.length; i = i + 1) {
+                edge = edges[i];
+                if (edge[0] == this.center || edge[1] == this.center) {
+                    if (count >= this.offset && count < this.offset + 6) {
+                        incoming = edge[1] == this.center;
+                        target = incoming ? edge[0] : edge[1];
+                        this.button((incoming ? "<- " : "-> ") + target + "   " + edge[2],
+                            8, 34 + (count - this.offset) * 32, 380, target);
+                    }
+                    count = count + 1;
+                }
+            }
+            title.text = "Watch   " + this.center + "    Links: " + count;
+            title.x = 8;
+            title.y = 6;
+            title.width = 370;
+            title.height = 24;
+            title.textColor = 0xffffff;
+            title.selectable = false;
+            this.addChild(title);
+            if (this.offset > 0) {
+                this.button("Previous", 8, 229, 96, "previous");
+            }
+            if (this.offset + 6 < count) {
+                this.button("Next", 108, 229, 96, "next");
+            }
+            this.button("Close", 299, 229, 89, "close");
+        }
+
+
+        // EN: Recenter on a copied neighbor or page locally. Consume panel clicks.
+        // RU: Перейти к соседу или странице локально. Поглотить щелчок панели.
+        private function clickEdge(event:*):void {
+            var targets:* = this.targets;
+            var target:String = "";
+            event.stopPropagation();
+            for (var i:Number = 0; i < targets.length; i = i + 1) {
+                if (targets[i][0] == event.target) {
+                    target = targets[i][1];
+                    if (target == "close") {
+                        this.close();
+                        return;
+                    }
+                    if (target == "next" || target == "previous") {
+                        this.offset = this.offset + (target == "next" ? 6 : -6);
+                    } else {
+                        this.center = target;
+                        this.offset = 0;
+                    }
+                    this.render();
+                    return;
+                }
+            }
+        }
+    }
+}

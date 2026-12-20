@@ -323,7 +323,7 @@ SDL dummy. Record physical input and timing independently.
 
 The [inspector shelf](InspectorShelf.as3) shares the keyboard command
 dispatcher with ten XML profiles. The [descriptor check](../tests/check_inspector_shelf.py)
-checks both languages and all 44 action names against the handler table.
+checks both languages and all 49 action names against the handler table.
 Run the Dis, Debug Movie and attachment replays above with
 `--inspector-shelf` to click the controls. Omit the option for keyboard input.
 The replays compare actual Watch data, copied source lines, stopped tasks

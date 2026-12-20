@@ -52,6 +52,12 @@ package desktop {
             if (code == 88 && !shift) {
                 return 11;
             }
+            if (code == 86 && !shift) {
+                return 13;
+            }
+            if (code == 57) {
+                return 14;
+            }
             if (code == 56) {
                 return 12;
             }

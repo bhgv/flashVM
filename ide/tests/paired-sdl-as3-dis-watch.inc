@@ -227,6 +227,8 @@ static void edit_watch(SDL_Renderer *renderer)
         puts("PASS AS3 formatted and copied a Dis scalar and its path");
         watch_value_action(1, SDLK_1, SDL_SCANCODE_1, KMOD_CTRL);
         watch_pin_action(0, SDLK_6, SDL_SCANCODE_6);
+        SDL_SetClipboardText("(count + 1) * 2");
+        watch_pin_action(4, SDLK_v, SDL_SCANCODE_V);
         inspector_action(8, SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
         step = 7;
         break;
@@ -315,12 +317,13 @@ static void edit_watch(SDL_Renderer *renderer)
         puts("PASS AS3 stepped over an increment using the edited Dis scalar");
         if (checked_format)
         {
-            if (watch_row("* count = 100  previous 99") < 0)
+            if (watch_row("* count = 100  previous 99") < 0 || watch_row("= (count + 1) * 2 = 202") < 0)
             {
                 inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
                 return;
             }
             inspector_action(1, SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+            puts("PASS AS3 recomputed a retained Watch expression");
             watch_pin_action(1, SDLK_7, SDL_SCANCODE_7);
             watch_pin_action(2, SDLK_x, SDL_SCANCODE_X);
             /* EN/RU: Repaint after a clipboard-only action / перерисовать после копирования. */

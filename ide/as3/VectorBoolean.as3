@@ -263,6 +263,14 @@ package desktop {
         }
 
 
+        // EN: Hit-test one candidate with exactly the winding rule used for the result.
+        // RU: Проверить попадание в контур по тому же правилу обхода, что у результата.
+        public static function containsPoint(nodes:*, x:Number, y:Number):Boolean {
+            var bands:* = [];
+            return VectorBoolean.sample(nodes, 0, [], bands) && VectorBoolean.inside(bands, 1, 0, x, y);
+        }
+
+
         // EN: Keep an oriented interval only if its two sides differ after composition.
         // RU: Оставить направленный интервал только при различии двух сторон результата.
         private static function boundary(e:*, lo:Number, hi:Number, bands:*, count:Number, op:Number):* {

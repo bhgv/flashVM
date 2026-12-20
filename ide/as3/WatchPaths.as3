@@ -8,6 +8,7 @@ package desktop {
     // EN: One inspector owns only names and scalar copies. Resolve graph IDs anew for every stop.
     // RU: Инспектор хранит только имена и копии скаляров. Номера объектов ищутся заново на каждой остановке.
     public final class WatchPaths {
+        private var formulas:* = {}; // EN/RU: Arithmetic per frame / арифметика по кадрам.
         private var scope:String = ""; // EN/RU: Session and task / сеанс и задача.
         private var stopToken:String = ""; // EN/RU: Active stop token / текущая остановка.
         private var pins:* = []; // EN/RU: Frame, path, stop, current and previous scalar / кадр, путь, остановка, два значения.
@@ -21,6 +22,7 @@ package desktop {
         public function bind(owner:String, token:String):void {
             if (owner != this.scope) {
                 this.scope = owner;
+                this.formulas = {};
                 this.pins = [];
                 this.formats = {};
                 this.cursor = 0;
@@ -181,7 +183,28 @@ package desktop {
                     text = text + "\n";
                 }
             }
+            var formulas:* = this.formulas;
+            var expression:* = formulas["f" + frame];
+            var parser:* = null;
+            if (expression != null) {
+                parser = new WatchFormula();
+                text = text + "= " + expression + " = " + parser.evaluate(expression, frame, fields, movie) + "\n";
+            }
             return text + this.notice;
+        }
+
+
+        // EN: Replace the current frame formula only on explicit Paste and bounded single-line input.
+        // RU: Заменить формулу кадра только при явной вставке одной короткой строки.
+        private function pasteExpression(frame:Number, port:*):void {
+            var formulas:* = this.formulas;
+            var text:* = port == null || port.editorClipboard == null ? null : port.editorClipboard(null);
+            if (!(text is String) || text.length == 0 || text.length > 128 ||
+                text.indexOf("\n") >= 0 || text.indexOf("\r") >= 0 || text.indexOf("\t") >= 0) {
+                this.notice = "Paste a single expression of 1 to 128 characters.";
+                return;
+            }
+            formulas["f" + frame] = text;
         }
 
 
@@ -220,7 +243,10 @@ package desktop {
                     }
                 }
                 this.notice = "No previous scalar for this pin.";
+            } else if (code == 13) {
+                this.pasteExpression(frame, port);
             } else if (code == 12) {
+                this.formulas = {};
                 this.pins = [];
                 this.cursor = 0;
             }

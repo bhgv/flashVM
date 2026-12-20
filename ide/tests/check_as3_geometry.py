@@ -68,8 +68,10 @@ def main():
                     raise RuntimeError(path.read_text())
                 if row == 4 and len(paths[0].get("d")) <= 1920:
                     raise RuntimeError("expected at least three geometry packets")
-                guide, apply = (work / "geometry-ms.txt").read_text().split()
-                print(f"PASS {mode} geometry row {row} saved area {expected}, guide {guide} ms, submit {apply} ms", flush=True)
+                guide, apply, preview = (work / "geometry-ms.txt").read_text().split()
+                if row == 4 and not 0 < int(preview) < int(apply):
+                    raise RuntimeError(f"Missing local preview before commit: {preview}/{apply}")
+                print(f"PASS {mode} geometry row {row} saved area {expected}, guide {guide} ms, preview {preview} ms, submit {apply} ms", flush=True)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ package desktop {
     // EN: Own the local inspector, keyboard focus, and outstanding compare-and-set request.
     // RU: Владеть окном инспектора, фокусом и ожидающим запросом условной записи.
     public final class DisWatch extends Sprite {
+        private var graph:* = new WatchGraph(); // EN/RU: Stop-local links / связи текущей остановки.
         private var data:*; // EN/RU: Last complete Dis graph / последний полный граф Dis.
         private var heading:*; // EN/RU: Frame and command hints / кадр и подсказки команд.
         private var values:*; // EN/RU: Visible rows of the copied graph / видимые строки копии графа.
@@ -194,6 +195,8 @@ package desktop {
         // EN: Render copied values for the active frame or object without consulting the task.
         // RU: Показать копии значений текущего кадра или объекта без обращения к задаче.
         private function paint():void {
+            var graph:* = this.graph;
+            graph.close();
             var data:* = this.data;
             var heading:* = this.heading;
             var values:* = this.values;
@@ -311,6 +314,11 @@ package desktop {
             var row:* = rows == null ? null : rows[level[2]];
             var encoded:String = WatchPaths.path(trail, row, false);
             var next:* = null;
+            var graph:* = this.graph;
+            if (action == 14) {
+                graph.open(this, fields, data.frame, trail, false);
+                return;
+            }
             if (action >= 9) {
                 next = memory.action(action, data.frame, encoded, fields, false, port);
                 if (next != null) {

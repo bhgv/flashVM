@@ -30,10 +30,12 @@ static void advance_geometry(SDL_Renderer *renderer)
     static unsigned char hint[200 * 21 * 3]; /* EN/RU: Initial dialog hint / подсказка диалога. */
     unsigned char note[sizeof(hint)];
     static int refused; /* EN/RU: Invalid edit submitted / отправлена неверная правка. */
+    static Uint32 preview; /* EN/RU: Local outline / локальная обводка. */
     static Uint32 guide; /* EN/RU: First visible guide / первое отображение направляющей. */
     static Uint32 start; /* EN/RU: Gesture injection time / момент ввода. */
     const int row = atoi(getenv("FVM_AS3_GEOMETRY"));
-    const int modal = pixel(renderer, 660, 283) == 0x293d53;
+    static int clicks; /* EN/RU: Repeated operand selection / повторный выбор заливки. */
+    const int modal = pixel(renderer, row % 4 ? 910 : 660, 283) == 0x293d53;
     switch (step)
     {
     case 0:
@@ -108,9 +110,45 @@ static void advance_geometry(SDL_Renderer *renderer)
             return;
         }
         start = SDL_GetTicks();
-        submit_path(row % 4 == 0 ? "80,70,410,220" : "2", 1);
+        if (row % 4 && row != 5)
+        {
+            if (clicks < 3)
+            {
+                if ((clicks == 1 && fill_area(renderer, 0xd42d98) < 70) ||
+                    (clicks == 2 && fill_area(renderer, 0xd42d98) != 0))
+                {
+                    return;
+                }
+                click(right + 12, top + 50 + 10 * clicks);
+                ++clicks;
+                return;
+            }
+            if (fill_area(renderer, 0xd42d98) < 70)
+            {
+                return;
+            }
+            click(540, 264);
+        }
+        else
+        {
+            if (row == 5)
+            {
+                click(560, 194);
+                select_all();
+                type_text("2");
+                click(540, 264);
+            }
+            else
+            {
+                submit_path("80,70,410,220", 1);
+            }
+        }
         break;
     case 8:
+        if (modal && !preview && fill_area(renderer, 0xda2c8e) > 70)
+        {
+            preview = SDL_GetTicks() - start;
+        }
         if (modal || !has_fill(renderer, 0xe18437) ||
             (row % 4 == 0 && pixel(renderer, left + 10, top - 8) != 0xe18437) ||
             (row % 4 != 0 && has_fill(renderer, 0x19bd85)))
@@ -120,7 +158,7 @@ static void advance_geometry(SDL_Renderer *renderer)
         FILE *timing = fopen("geometry-ms.txt", "w");
         if (timing)
         {
-            fprintf(timing, "%u %u\n", guide, SDL_GetTicks() - start);
+            fprintf(timing, "%u %u %u\n", guide, SDL_GetTicks() - start, preview);
             fclose(timing);
         }
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);

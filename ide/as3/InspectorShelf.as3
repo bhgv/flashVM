@@ -77,7 +77,8 @@ package desktop {
                 ["pin-value", 54, true, false],
                 ["follow-pin", 55, true, false],
                 ["copy-previous", 88, true, false],
-                ["clear-pins", 56, true, false]
+                ["clear-pins", 56, true, false],
+                ["watch-graph", 57, true, false]
             ];
         }
 

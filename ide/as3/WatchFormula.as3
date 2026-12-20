@@ -1,0 +1,162 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Evaluate bounded arithmetic on copied numeric Watch fields without running guest code.
+ * RU: Вычислять арифметические выражения на копиях числовых полей Watch без исполнения кода гостя.
+ */
+package desktop {
+
+
+    // EN: One parser is scoped to a single copied frame for the duration of a render.
+    // RU: Парсер работает с копией одного кадра на время отрисовки.
+    public final class WatchFormula {
+        private var source:*; // EN/RU: Bounded expression / ограниченное выражение.
+        private var at:Number = 0; // EN/RU: Next character / следующий символ.
+        private var root:String; // EN/RU: Frame key / ключ кадра.
+        private var fields:*; // EN/RU: Borrowed graph / заимствованный граф.
+        private var movie:Boolean; // EN/RU: Guest row format / формат полей гостя.
+        private var valid:Boolean = true; // EN/RU: Complete numeric result / корректность результата.
+
+
+        // EN: Resolve one expression in the supplied stop, refusing incomplete and nonfinite values.
+        // RU: Вычислить выражение на указанной остановке, отвергая неполные и бесконечные значения.
+        public function evaluate(text:String, frame:Number, fields:*, movie:Boolean):String {
+            this.source = text;
+            this.at = 0;
+            this.root = "f" + frame;
+            this.fields = fields;
+            this.movie = movie;
+            this.valid = true;
+            var result:Number = this.sum(0);
+            this.fields = null;
+            return this.valid && this.peek() == "" && result - result == 0 ? String(result) : "?";
+        }
+
+
+        // EN: Skip spaces and return the next character or an empty string at the end.
+        // RU: Пропустить пробелы и вернуть следующий символ либо пустую строку в конце.
+        private function peek():String {
+            var text:* = this.source;
+            while (text.charAt(this.at) == " ") {
+                this.at = this.at + 1;
+            }
+            return text.charAt(this.at);
+        }
+
+
+        // EN: Parse left-associative addition and subtraction at this nesting depth.
+        // RU: Разобрать сложение и вычитание слева направо на данном уровне скобок.
+        private function sum(depth:Number):Number {
+            var value:Number = this.product(depth);
+            var op:String = this.peek();
+            var right:Number = 0;
+            while (this.valid && (op == "+" || op == "-")) {
+                this.at = this.at + 1;
+                right = this.product(depth);
+                value = op == "+" ? value + right : value - right;
+                op = this.peek();
+            }
+            return value;
+        }
+
+
+        // EN: Resolve higher precedence products, marking division by zero invalid.
+        // RU: Обработать произведения с приоритетом и отметить деление на ноль.
+        private function product(depth:Number):Number {
+            var value:Number = this.atom(depth);
+            var op:String = this.peek();
+            var right:Number = 0;
+            while (this.valid && (op == "*" || op == "/")) {
+                this.at = this.at + 1;
+                right = this.atom(depth);
+                if (op == "/" && right == 0) {
+                    this.valid = false;
+                    return 0;
+                }
+                value = op == "*" ? value * right : value / right;
+                op = this.peek();
+            }
+            return value;
+        }
+
+
+        // EN: Read a signed decimal, parenthesized expression or exact named path.
+        // RU: Прочитать число со знаком, выражение в скобках или точный путь к полю.
+        private function atom(depth:Number):Number {
+            var text:* = this.source;
+            var c:String = this.peek();
+            var start:Number = this.at;
+            var sign:Number = 1;
+            var value:Number = 0;
+            var token:* = "";
+            var separators:* = " +-*/()";
+            if (c == "-" || c == "+") {
+                sign = c == "-" ? -1 : 1;
+                this.at = this.at + 1;
+                c = this.peek();
+                start = this.at;
+            }
+            if (c == "(" && depth < 8) {
+                this.at = this.at + 1;
+                value = this.sum(depth + 1);
+                if (this.peek() != ")") {
+                    this.valid = false;
+                }
+                this.at = this.at + 1;
+                return sign * value;
+            }
+            while (this.at < text.length && separators.indexOf(text.charAt(this.at)) < 0) {
+                this.at = this.at + 1;
+            }
+            if (this.at == start) {
+                this.valid = false;
+                return 0;
+            }
+            token = text.substring(start, this.at);
+            value = Number(token);
+            return sign * (value == value ? value : this.member(token));
+        }
+
+
+        // EN: Follow a unique path through loaded rows. Preserve exact large integers in the ordinary Watch view.
+        // RU: Пройти однозначный путь по загруженным строкам. Большие целые оставить в точном виде в обычном Watch.
+        private function member(token:*):Number {
+            var fields:* = this.fields;
+            var names:* = token.split("[").join(".[").split(".");
+            var parent:String = this.root;
+            var rows:* = null;
+            var row:* = null;
+            var index:Number = 0;
+            var i:Number = 0;
+            var number:Number = 0;
+            for (i = 0; i < names.length; i = i + 1) {
+                rows = fields[parent];
+                row = null;
+                if (rows != null && names[i] != "") {
+                    for (index = 0; index < rows.length; index = index + 1) {
+                        if (rows[index][2] == names[i] && WatchPaths.rowName(rows[index], this.movie) != "") {
+                            if (row != null) {
+                                this.valid = false;
+                                return 0;
+                            }
+                            row = rows[index];
+                        }
+                    }
+                }
+                if (row == null || (i + 1 < names.length && row[0] == "-")) {
+                    this.valid = false;
+                    return 0;
+                }
+                parent = row[0];
+            }
+            if (row == null || parent != "-" || (row[1] != "number" && row[1] != "word" &&
+                row[1] != "big" && row[1] != "byte" && row[1] != "int" && row[1] != "uint")) {
+                this.valid = false;
+                return 0;
+            }
+            number = Number(this.movie ? row[3] : WatchValueFormat.text(row, 10));
+            if (row[1] == "big" && Math.abs(number) > 9007199254740991) {
+                this.valid = false;
+            }
+            return number;
+        }
+    }
+}
