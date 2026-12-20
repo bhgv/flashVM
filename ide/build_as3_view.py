@@ -13,6 +13,38 @@ from tempfile import TemporaryDirectory
 from build_tutorials import SVG, path_commands
 
 
+# EN: Read editable drawing-tool outlines in the skin's twelve-unit grid.
+# RU: Прочитать контуры инструментов в двенадцатиединичной сетке оформления.
+def tool_glyphs(path):
+    root = ET.parse(path).getroot()
+    if root.tag != SVG + "svg" or root.get("viewBox") != "0 0 12 12":
+        raise ValueError(f"invalid tool icon grid: {path}")
+    icons = {}
+    for group in root.findall(SVG + "g"):
+        key = group.attrib["id"].removeprefix("tool-")
+        if not key.isdecimal() or key in icons:
+            raise ValueError(f"invalid or duplicate tool code: {key}")
+        lines = []
+        for element in group.findall(SVG + "path"):
+            tokens = path_commands(element.attrib["d"], 12).split(",")
+            start = None
+            for index in range(0, len(tokens), 3):
+                verb, x, y = tokens[index:index + 3]
+                if verb == "0":
+                    start = (x, y)
+                    lines.append([x, y])
+                elif verb == "1" and start is not None:
+                    lines[-1].extend((x, y))
+                elif verb == "4" and start is not None:
+                    lines[-1].extend(start)
+                else:
+                    raise ValueError(f"tool {key} requires explicit line segments")
+        if not lines or any(len(line) < 4 for line in lines):
+            raise ValueError(f"empty tool contour: {key}")
+        icons[key] = "|".join(",".join(line) for line in lines)
+    return icons
+
+
 # EN: Pack the same original monogram as AS2 into the temporary AS3 project.
 # RU: Упаковать исходный вензель AS2 во временный проект AS3.
 def desktop_art(path, output):
@@ -24,6 +56,7 @@ def desktop_art(path, output):
     chunks = [data[i:i + 180] for i in range(0, len(data), 180)]
     toolbar = path.parent.parent / "as2" / "desktop-paired-svg-toolbar-icons.as"
     icons = dict(re.findall(r'desktopSVGToolIcons\[(\d+)\] = "([0-9,|]+)";', toolbar.read_text(encoding="utf-8")))
+    icons.update(tool_glyphs(path.with_name("vector-tools.svg")))
     commands = sorted(map(int, icons))
     glyphs = "".join(f'if (key == {key}) {{ return "{icons[str(key)]}"; }}' for key in commands)
     # EN: Keep the generated glyphs with their skin within the 64-unit project budget.

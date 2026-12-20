@@ -47,6 +47,7 @@ Idedeskpane: module
     ReadBounds, ReadUnion, ReadDifference, ReadIntersection: con iota + 97; # Selected path / выделенный контур.
     ApplyBounds, ApplyUnion, ApplyDifference, ApplyIntersection: con iota + 101; # One edit / одна правка.
     DeleteVectorSelection: con 106; # Remove selected vector parts / удалить выделенные части.
+    DrawFillColor, DrawStrokeColor, DrawBrushMode, DrawSwapColors, DrawDefaultColors, DrawBrushTip: con iota + 220; # RGB or brush setting in event.first.
     CreateTimeline: con 105; # Promote editable SVG / создать сцену из рисунка.
     StrokeSelect: con 7; # Two AS3 arrow points / две точки стрелки AS3.
     StrokeWhole: con 8; # Double click on the same point / двойной щелчок в той же точке.

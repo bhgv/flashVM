@@ -228,7 +228,9 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             }
         } else if (request.operation == VectorControl) {
             e := request.event;
-            if (e == nil || e.kind != Uibridge->Request || e.code < 1 || e.code > LastSwatch ||
+            if (e != nil && e.code >= DrawFillColor && e.code <= DrawBrushTip) {
+                status = vectorauthorpaint(vector, doc, e);
+            } else if (e == nil || e.kind != Uibridge->Request || e.code < 1 || e.code > LastSwatch ||
                 ((e.code < 21 || e.code > 22) && (e.first != 0 || e.second != 0)) || e.text != "") {
                 status = Idecore->Invalid;
             } else if (e.flags != doc.revision || len doc.points != 0) {

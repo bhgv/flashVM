@@ -271,6 +271,9 @@ brushjoincurves(doc: ref Document, stroke: ref Shape): int
 mergebrush(doc: ref Document, raw: ref Shape): int
 {
     exact: array of Node;
+    if (raw.author == BrushCurves && raw.width > 0 && len raw.paint == 3 && raw.paint[2]) {
+        return brushvectorfill(doc, raw, nil);
+    }
     if (raw.fill && raw.width == 0) {
         exact = raw.nodes;
     } else {

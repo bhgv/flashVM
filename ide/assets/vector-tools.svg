@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 bhgv. Original FlashVM drawing tool glyphs. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" fill="none" stroke="#273344" stroke-width="1">
+  <title>FlashVM drawing tools</title>
+  <g id="tool-18"><title>Select</title><path d="M 2 1 L 10 6 L 6 7 L 7 11 L 5 11 L 4 7 L 2 9 Z"/></g>
+  <g id="tool-19"><title>Nodes</title><path d="M 2 9 L 6 3 L 10 8"/><path d="M 1 8 L 3 8 L 3 10 L 1 10 Z M 5 2 L 7 2 L 7 4 L 5 4 Z M 9 7 L 11 7 L 11 9 L 9 9 Z"/></g>
+  <g id="tool-1"><title>Brush</title><path d="M 5 7 L 9 1 L 11 2 L 7 8 Z M 5 7 L 3 7 L 3 9 L 1 11 L 5 11 L 7 9 L 7 8"/></g>
+  <g id="tool-16"><title>Pencil</title><path d="M 2 8 L 8 2 L 11 5 L 5 11 L 1 11 Z M 7 3 L 10 6 M 2 8 L 5 11"/></g>
+  <g id="tool-34"><title>Bezier pen</title><path d="M 6 1 L 10 7 L 8 10 L 4 10 L 2 7 Z M 6 2 L 6 7 M 5 7 L 7 7 M 4 11 L 8 11"/></g>
+  <g id="tool-2"><title>Rectangle</title><path d="M 1 3 L 11 3 L 11 9 L 1 9 Z"/></g>
+  <g id="tool-3"><title>Ellipse</title><path d="M 1 6 L 2 4 L 4 3 L 8 3 L 10 4 L 11 6 L 10 8 L 8 9 L 4 9 L 2 8 Z"/></g>
+  <g id="tool-4"><title>Polyline</title><path d="M 1 10 L 5 3 L 8 7 L 11 2"/></g>
+  <g id="tool-20"><title>Zoom</title><path d="M 1 4 L 3 2 L 6 2 L 8 4 L 8 7 L 6 9 L 3 9 L 1 7 Z M 8 8 L 11 11"/></g>
+  <g id="tool-23"><title>Fit page</title><path d="M 1 4 L 1 1 L 4 1 M 8 1 L 11 1 L 11 4 M 1 8 L 1 11 L 4 11 M 8 11 L 11 11 L 11 8 M 4 3 L 8 3 L 8 9 L 4 9 Z"/></g>
+  <g id="tool-5"><title>Undo</title><path d="M 5 2 L 1 5 L 5 8 M 2 5 L 8 5 L 10 7 L 10 10"/></g>
+  <g id="tool-6"><title>Redo</title><path d="M 7 2 L 11 5 L 7 8 M 10 5 L 4 5 L 2 7 L 2 10"/></g>
+  <g id="tool-7"><title>Decrease width</title><path d="M 2 6 L 10 6"/></g>
+  <g id="tool-8"><title>Increase width</title><path d="M 2 6 L 10 6 M 6 2 L 6 10"/></g>
+  <g id="tool-15"><title>Fill shapes</title><path d="M 1 7 L 5 2 L 10 6 L 6 11 Z M 2 7 L 8 7 M 10 8 L 11 10 L 10 11"/></g>
+  <g id="tool-17"><title>Finish path</title><path d="M 1 6 L 5 10 L 11 2"/></g>
+</svg>

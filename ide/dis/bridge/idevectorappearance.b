@@ -3,6 +3,35 @@
 # RU: Изменять цвет и прозрачность выделенного контура документа.
 
 
+# EN: Create one owned path using the pane's fill and line colors.
+# RU: Создать контур с текущими цветами заливки и линии окна.
+authorpath(doc: ref Document, width, fill: int, nodes: array of Node): ref Shape
+{
+    color := doc.color;
+    paint: array of int;
+    if (doc.strokeColor >= 0 && width > 0) {
+        if (fill) {
+            paint = array[] of {doc.strokeColor, 100, 100, -1};
+        } else {
+            color = doc.strokeColor;
+        }
+    }
+    return ref Shape(color, width, fill, nodes, nil, 0, nil, "", paint, nil);
+}
+
+
+# EN: Preserve the legacy low bits and pack optional stroke RGB in bits 8–31.
+# RU: Сохранить младшие флаги и упаковать цвет линии в биты 8–31.
+authorflags(doc: ref Document): int
+{
+    flags := doc.fill | ((len doc.chain != 0) << 1) | (doc.brushMode << 2) | (doc.brushTip << 6);
+    if (doc.strokeColor >= 0) {
+        flags |= 32 | (doc.strokeColor << 8);
+    }
+    return flags;
+}
+
+
 # EN: Return a selected immutable shape that is available for an appearance edit.
 # RU: Вернуть неизменяемый выделенный контур, доступный для правки оформления.
 appearanceowner(doc: ref Document): ref Shape

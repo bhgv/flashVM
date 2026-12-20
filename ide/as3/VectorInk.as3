@@ -22,6 +22,8 @@ package desktop {
         private var head:String = ""; // EN/RU: Ticket, press position and pane revision / билет, позиция и ревизия окна.
         private var tool:Number = 0; // EN/RU: Tool captured with the view / инструмент из снимка.
         private var color:Number = 0; // EN/RU: Captured ink color / зафиксированный цвет.
+        private var outline:Number = 0; // EN/RU: Captured line color / зафиксированный цвет линии.
+        private var square:Boolean = false; // EN/RU: Square brush preview / квадратный предпросмотр кисти.
         private var extend:Boolean = false; // EN/RU: Toggle existing node selection / изменить выделение узлов.
         private var filled:Boolean = false; // EN/RU: Captured figure fill / зафиксированная заливка фигуры.
         private var startX:Number = 0; // EN/RU: First logical x coordinate / начальная логическая координата x.
@@ -64,7 +66,9 @@ package desktop {
             this.tool = owner[6];
             this.selectionOwner = this.tool == 6 ? owner[14] : null;
             this.extend = extend && this.tool == 7;
-            this.color = owner[4];
+            this.outline = owner[16];
+            this.square = owner[17];
+            this.color = this.tool == 4 || this.tool == 5 ? this.outline : owner[4];
             this.filled = this.tool != 4 && owner[7] != 0;
             this.startX = anchor == null ? Math.max(0, Math.min(1000, Math.round(cursor.x))) : anchor[0];
             this.startY = anchor == null ? Math.max(0, Math.min(600, Math.round(cursor.y))) : anchor[1];
@@ -147,6 +151,10 @@ package desktop {
             }
             samples.push(packed);
             this.previous = packed;
+            if (this.square) {
+                old = old < 0 ? packed : old;
+                this.squareInk(ink, old, x, y, page[9]);
+            }
             if (old < 0) {
                 old = packed;
                 ink.beginFill(this.color);
@@ -154,7 +162,7 @@ package desktop {
                 ink.endFill();
                 ink.lineStyle(page[9], this.color);
                 ink.moveTo(x, y);
-            } else {
+            } else if (!this.square) {
                 ink.lineTo(x, y);
             }
             var port:* = StyxTerminal;
@@ -169,7 +177,7 @@ package desktop {
             var edges:* = [Math.floor(Math.min(x0, x1) - radius) - 2, Math.floor(Math.min(y0, y1) - radius) - 2,
                 Math.ceil(Math.max(x0, x1) + radius) + 2, Math.ceil(Math.max(y0, y1) + radius) + 2];
             var sweep:* = null;
-            if (radius >= 0.25 && radius <= 128 && Math.abs(page[3] - page[4]) < 0.0001 &&
+            if (!this.square && radius >= 0.25 && radius <= 128 && Math.abs(page[3] - page[4]) < 0.0001 &&
                 edges[0] >= page[5] && edges[1] >= page[6] && edges[2] <= page[7] && edges[3] <= page[8]) {
                 sweep = [this.stroke, this.color, radius, x0, y0, x1, y1];
             }
@@ -177,6 +185,42 @@ package desktop {
             if (sweep == null) {
                 this.stroke = 0;
             }
+        }
+
+
+        // EN: Add the convex sweep between two square nib positions on this owner.
+        // RU: Дорисовать выпуклый проход двух квадратных отпечатков у владельца.
+        private function squareInk(ink:*, old:Number, x:Number, y:Number, size:Number):void {
+            var a:Number = old % 1001;
+            var b:Number = Math.floor(old / 1001);
+            var lo:Number = Math.floor(size / 2);
+            var hi:Number = size - lo;
+            var swap:Number = 0;
+            if (a > x) {
+                swap = a;
+                a = x;
+                x = swap;
+                swap = b;
+                b = y;
+                y = swap;
+            }
+            ink.beginFill(this.color);
+            ink.moveTo(a - lo, b - lo);
+            if (b <= y) {
+                ink.lineTo(a + hi, b - lo);
+            } else {
+                ink.lineTo(x - lo, y - lo);
+            }
+            ink.lineTo(x + hi, y - lo);
+            ink.lineTo(x + hi, y + hi);
+            if (b <= y) {
+                ink.lineTo(x - lo, y + hi);
+            } else {
+                ink.lineTo(a + hi, b + hi);
+            }
+            ink.lineTo(a - lo, b + hi);
+            ink.lineTo(a - lo, b - lo);
+            ink.endFill();
         }
 
 
@@ -263,9 +307,10 @@ package desktop {
             var high:Number = Math.abs(y - this.startY);
             ink.clear();
             if (this.filled) {
+                ink.lineStyle(1, this.outline, 0.65);
                 ink.beginFill(this.color, 0.65);
             } else {
-                ink.lineStyle(1, this.color, 0.65);
+                ink.lineStyle(1, this.outline, 0.65);
             }
             if (this.tool == 2) {
                 ink.drawRect(left, top, wide, high);

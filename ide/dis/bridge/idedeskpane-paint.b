@@ -65,6 +65,66 @@ vectorcolor(index: int): int
 }
 
 
+# EN: Set authoring paint or apply an RGB24 color to the exact selected path.
+# RU: Задать цвет инструмента или применить RGB24 к выбранному контуру.
+vectorauthorpaint(vector: Idevector, doc: ref Idevector->Document, event: ref Uibridge->Message): int
+{
+    if (event.kind != Uibridge->Request || event.flags != doc.revision || len doc.points || event.second || event.text != "") {
+        return Idecore->Conflict;
+    }
+    value := event.first;
+    if (event.code == DrawBrushTip) {
+        if (value != 0 && value != 1) {
+            return Idecore->Invalid;
+        }
+        doc.brushTip = value;
+        return Idecore->Ok;
+    }
+    if (event.code == DrawBrushMode) {
+        if (value < 0 || value > 4) {
+            return Idecore->Invalid;
+        }
+        doc.brushMode = value;
+        return Idecore->Ok;
+    }
+    if (value < 0 || value > 16rffffff) {
+        return Idecore->Invalid;
+    }
+    vector->finish(doc);
+    if (event.code == DrawSwapColors) {
+        if (doc.strokeColor >= 0) {
+            (doc.color, doc.strokeColor) = (doc.strokeColor, doc.color);
+        }
+    } else if (event.code == DrawDefaultColors) {
+        doc.color = 16rffffff;
+        doc.strokeColor = 0;
+    } else {
+        stroke := event.code == DrawStrokeColor;
+        if (vector->selectedpaint(doc) != nil) {
+            return vectorstatus(vector->paintcolor(doc, stroke, value));
+        }
+        if (stroke) {
+            doc.strokeColor = value;
+        } else {
+            if (doc.strokeColor < 0) {
+                doc.strokeColor = doc.color;
+            }
+            doc.color = value;
+            if (doc.tool == vector->Brush && doc.brushMode == 3) {
+                doc.tool = vector->Select;
+                if (vector->selectedpaint(doc) != nil) {
+                    status := vectorstatus(vector->paintcolor(doc, 0, value));
+                    doc.tool = vector->Brush;
+                    return status;
+                }
+                doc.tool = vector->Brush;
+            }
+        }
+    }
+    return Idecore->Ok;
+}
+
+
 # EN: Fence a paint submission by the selected contour and its document revision.
 # RU: Проверить отправку оформления по выделенному контуру и ревизии документа.
 vectorappearancecontrol(vector: Idevector, doc: ref Idevector->Document, event: ref Uibridge->Message): (int, string)

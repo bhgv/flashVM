@@ -229,6 +229,23 @@ task. Ctrl+F12 opens its Watch. Use Ctrl+Up and Ctrl+Down to change copied
 frames, the arrows to browse fields, and Page Down to request further fields
 of the same stopped object. Ctrl+C copies the displayed Watch.
 
+### Drawing workspace
+
+The left rail holds the drawing tools. The top strip shows brush diameter,
+mode and tip, or object coordinates and node tools. The right edge has
+separate fill and stroke chips, an RGB picker, and a column of quick swatches.
+Click a chip to edit a color. Shift-click a quick swatch to apply it to the
+stroke. The picker shows the hexadecimal RGB value and offers per-channel
+sliders and one-unit buttons. A wide pane docks Geometry, Appearance and
+Shape sections. **Scene** opens its floating animation controls.
+
+Choose a round or square brush. **Normal** uses Merge Drawing, **Fills**
+protects strokes, **Behind** protects existing artwork, and **Inside** clips
+to the fill under the initial press. **Selection** applies the fill color
+through the palette to a retained selection. Stroke protection approximates
+curved outlines with vector sweeps. The SVG icon sheet is built into the
+movie by the project toolchain.
+
 ### Brush and Selection
 
 Brush previews reuse the paired desktop's pane damage and round stamp.

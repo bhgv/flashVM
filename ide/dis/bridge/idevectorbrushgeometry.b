@@ -169,3 +169,59 @@ brushthin(a, b: Point): array of Node
         Node(Segment, c.x, c.y, 0, 0, 0, 0), Node(Segment, d.x, d.y, 0, 0, 0, 0),
         Node(Close, 0, 0, 0, 0, 0, 0)};
 }
+
+
+# EN: Return the convex hull of two page-aligned square stamps. Endpoints
+# are copied, and page-clamped sides keep the positive sweep winding.
+# RU: Вернуть выпуклую оболочку двух квадратных отпечатков. Концы
+# копируются, ограничение страницей сохраняет направление обхода.
+brushsquare(a, b: Point, width: int): array of Node
+{
+    if (brushless(b, a)) {
+        (a, b) = (b, a);
+    }
+    lo := width/2;
+    hi := width-lo;
+    ax := brushclamp(a.x-lo, 1000);
+    ay := brushclamp(a.y-lo, 600);
+    ar := brushclamp(a.x+hi, 1000);
+    ab := brushclamp(a.y+hi, 600);
+    bx := brushclamp(b.x-lo, 1000);
+    by := brushclamp(b.y-lo, 600);
+    br := brushclamp(b.x+hi, 1000);
+    bb := brushclamp(b.y+hi, 600);
+    if (ax == ar) {
+        ax--;
+    }
+    if (ay == ab) {
+        ay--;
+    }
+    if (bx == br) {
+        bx--;
+    }
+    if (by == bb) {
+        by--;
+    }
+    points: array of Point;
+    if (a.y <= b.y) {
+        points = array[] of {Point(ax, ay), Point(ar, ay), Point(br, by),
+            Point(br, bb), Point(bx, bb), Point(ax, ab)};
+    } else {
+        points = array[] of {Point(ax, ay), Point(bx, by), Point(br, by),
+            Point(br, bb), Point(ar, ab), Point(ax, ab)};
+    }
+    result := array[7] of Node;
+    count := 0;
+    for (i := 0; i < len points; i++) {
+        p := points[i];
+        if (i == 0 || !brushequal(p, points[i-1])) {
+            verb := Segment;
+            if (i == 0) {
+                verb = Move;
+            }
+            result[count++] = Node(verb, p.x, p.y, 0, 0, 0, 0);
+        }
+    }
+    result[count++] = Node(Close, 0, 0, 0, 0, 0, 0);
+    return result[:count];
+}

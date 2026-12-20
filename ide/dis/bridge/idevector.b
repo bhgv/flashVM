@@ -13,7 +13,7 @@ create(): ref Document
 {
     return ref Document(nil, "", 0, 0, Brush, 16r245ac4, 8, 0, nil, 0,
                         array[16] of array of ref Shape, 0,
-                        array[16] of array of ref Shape, 0, nil, "", 0, nil, 100, Point(500, 300), Brush, nil, nil, 0, 0, 20.0, 0, nil, "", nil);
+                        array[16] of array of ref Shape, 0, nil, "", 0, nil, 100, Point(500, 300), Brush, nil, nil, 0, 0, 20.0, 0, nil, "", nil, -1, 0, 0);
 }
 
 
@@ -87,8 +87,7 @@ draftgeometry(doc: ref Document, points: array of Point, coverage: int): ref Sha
         if (doc.tool == Line) {
             fill = 0; # An open line is always a stroke, regardless of the closed-shape preference.
         }
-        return ref Shape(doc.color, 1, fill,
-                         figure(doc.tool, points[0], points[len points - 1]), nil, 0, nil, "", nil, nil);
+        return authorpath(doc, 1, fill, figure(doc.tool, points[0], points[len points - 1]));
     }
     if (len points == 1) {
         p := points[0];
@@ -125,7 +124,11 @@ draftgeometry(doc: ref Document, points: array of Point, coverage: int): ref Sha
             right = left + 1;
             bottom = top + 1;
         }
-        return ref Shape(doc.color, 0, 1,
+        color := doc.color;
+        if (doc.tool == Pen && doc.strokeColor >= 0) {
+            color = doc.strokeColor;
+        }
+        return ref Shape(color, 0, 1,
             figure(tool, Point(left, top), Point(right, bottom)), area, doc.tool, nil, "", nil, nil);
     }
     nodes := array[len points] of Node;
@@ -133,7 +136,11 @@ draftgeometry(doc: ref Document, points: array of Point, coverage: int): ref Sha
     for (i := 1; i < len points; i++) {
         nodes[i] = Node(Segment, points[i].x, points[i].y, 0, 0, 0, 0);
     }
-    return ref Shape(doc.color, doc.width, 0, nodes, nil, doc.tool, nil, "", nil, nil);
+    color := doc.color;
+    if (doc.tool == Pen && doc.strokeColor >= 0) {
+        color = doc.strokeColor;
+    }
+    return ref Shape(color, doc.width, 0, nodes, nil, doc.tool, nil, "", nil, nil);
 }
 
 

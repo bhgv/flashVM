@@ -65,7 +65,7 @@ def replay(out, work, mode, scenario):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario == "selection" or paused_input(process, work, settle=scenario == "ink")
+        shifted = scenario in ("selection", "drawing") or paused_input(process, work, settle=scenario == "ink")
         try:
             report, _ = process.communicate(timeout=35)
         except subprocess.TimeoutExpired:
@@ -80,6 +80,8 @@ def replay(out, work, mode, scenario):
         expected = [f"AS3 scene phase {index}" for index in range(26)] + [expected[-1]]
     if scenario == "selection":
         expected = [f"AS3 selection phase {index}" for index in range(10)] + [expected[-1]]
+    if scenario == "drawing":
+        expected = ["PASS independent fill and stroke controls", "PASS wide drawing dock and compact color controls", expected[-1]]
     if scenario == "ink":
         expected = ["PASS AS3 saved the brush as a filled SVG path",
                     "PASS AS3 brush remained visible on release and Undo cleared it",
@@ -92,6 +94,9 @@ def replay(out, work, mode, scenario):
     if (not shifted or process.returncode or not all(item in lines for item in expected) or
             (scenario == "camera" and lines.count("FVM_PAIRED_CAMERA settle 0 -80") < 2)):
         raise RuntimeError(f"{mode} {scenario} replay failed\n{report}")
+    if scenario == "drawing":
+        print(f"PASS {mode} AS3 compact palette and wide drawing dock", flush=True)
+        return
     if scenario == "scene":
         if (work / "Scene.svg").read_text(encoding="utf-8") != OBJECTS:
             raise RuntimeError("Scene controls changed the original file")
@@ -116,7 +121,7 @@ def replay(out, work, mode, scenario):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--scenario", choices=("camera", "scene", "ink", "selection"), default="camera")
+    parser.add_argument("--scenario", choices=("camera", "scene", "ink", "selection", "drawing"), default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
         work = Path(directory)

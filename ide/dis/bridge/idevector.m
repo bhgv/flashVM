@@ -137,6 +137,9 @@ Idevector: module
         work: ref Work; # Private fitting cancellation only; never copied into UI owner.
         scene: string; # Exact metadata rows copied by the validated canonical parser.
         selection: ref Selection; # Prepared part selection, invalidated on source replacement.
+        strokeColor: int; # Explicit authoring stroke RGB24, or -1 to inherit the fill color.
+        brushMode: int; # Normal, Fills, Behind, Selection or Inside in that order.
+        brushTip: int; # Zero for round or one for a square aligned with the page.
     };
 
     # Fit one closed contour after release, up to65536 samples and4096 output nodes.

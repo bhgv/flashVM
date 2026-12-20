@@ -64,7 +64,7 @@ lineadvance(doc: ref Document, phase, x, y: int): int
         nodes[len nodes - 1] = Node(Close, 0, 0, 0, 0, 0, 0);
     }
     nodes[count] = Node(Segment, x, y, 0, 0, 0, 0);
-    shape := ref Shape(doc.color, 1, closed && doc.fill, nodes, nil, 0, nil, "", nil, nil);
+    shape := authorpath(doc, 1, closed && doc.fill, nodes);
     extra := len previous == 0;
     shapes := array[len doc.shapes + extra] of ref Shape;
     shapes[0:] = doc.shapes;
@@ -109,6 +109,7 @@ chainwire(doc: ref Document): string
     preview.zoom = doc.zoom;
     preview.center = doc.center;
     preview.color = doc.color;
+    preview.strokeColor = doc.strokeColor;
     preview.width = doc.width;
     preview.fill = doc.fill;
     preview.chain = doc.chain;
@@ -120,7 +121,7 @@ chainwire(doc: ref Document): string
     nodes[0:] = doc.chain;
     last := doc.points[doc.used - 1];
     nodes[len nodes - 1] = Node(Segment, last.x, last.y, 0, 0, 0, 0);
-    preview.shapes[len preview.shapes - 1] = ref Shape(doc.color, 1, 0, nodes, nil, 0, nil, "", nil, nil);
+    preview.shapes[len preview.shapes - 1] = authorpath(doc, 1, 0, nodes);
     return wire(preview);
 }
 
@@ -150,7 +151,7 @@ penpath(doc: ref Document, path: string): int
     if (len doc.shapes) {
         result[0:] = doc.shapes;
     }
-    result[len doc.shapes] = ref Shape(doc.color, doc.width, closed && doc.fill, nodes, nil, 0, nil, "", nil, nil);
+    result[len doc.shapes] = authorpath(doc, doc.width, closed && doc.fill, nodes);
     finish(doc);
     return vectorreplace(doc, result, -1);
 }

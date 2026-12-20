@@ -53,7 +53,7 @@ static Uint32 SDLCALL step(Uint32 delay, void *data)
     case 6: click(280, 250); break;
     case 7: drag(535, 22, 535, 202); break;
     case 8: click(108, 108); break;
-    case 9: click(449, 176); break;
+    case 9: click(449, 85); break;
     case 10:
         click(201, 206);
         click(328, 205);
@@ -113,7 +113,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     case 6: ready = center == orange && pixel(renderer, 280, 250) == 0x86a0a8; break;
     case 7: ready = layer == 0x2557bd && pixel(renderer, 555, 231) == amber; break;
     case 8: ready = pixel(renderer, 102, 110) == selected; break;
-    case 9: ready = pixel(renderer, 448, 182) == selected; break;
+    case 9: ready = pixel(renderer, 448, 80) == selected; break;
     case 10: ready = path == 0x245ac4; break;
     case 11: ready = path == 0xffffff; break;
     case 12: ready = second == 0x2557bd && center == orange; break;

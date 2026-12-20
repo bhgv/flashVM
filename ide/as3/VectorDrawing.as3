@@ -156,8 +156,9 @@ package desktop {
             var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
             var camera:Boolean = (flags & 1) != 0;
             var width:Number = pane.paneWidth();
-            var wrap:Number = width < 338 ? 19 : 0;
-            var wide:Number = Math.max(1, width - 87);
+            var workWidth:Number = width - VectorTools.dockWidth(width);
+            var wrap:Number = workWidth < 338 ? 19 : 0;
+            var wide:Number = Math.max(1, workWidth - 87);
             var high:Number = Math.max(1, pane.paneHeight() - 70 - wrap);
             var scale:Number = Math.max(0.001, Math.min(wide / 1000, high / 600));
             var zoom:Number = camera ? VectorDrawing.word(wire, 48) / 100 : 1;

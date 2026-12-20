@@ -29,6 +29,12 @@ brushpoints(doc: ref Document, packed: array of int, deferred: int): int
     }
     shape := draftgeometry(doc, positions[:count], 0);
     shape.author = BrushCurves;
+    if (count == 1 && doc.brushTip) {
+        shape.nodes = brushsquare(positions[0], positions[0], doc.width);
+    }
+    if (doc.brushMode || doc.brushTip) {
+        shape.paint = array[] of {doc.brushMode, packed[0], doc.brushTip};
+    }
     total := len shape.nodes;
     for (i = 0; i < len doc.shapes; i++) {
         total += len doc.shapes[i].nodes;
@@ -65,11 +71,15 @@ brushvectorfill(doc: ref Document, raw: ref Shape, exact: array of Node): int
     if (budget > MaxNodes) {
         budget = MaxNodes;
     }
-    if (exact == nil || len exact > budget) {
+    square := raw.width > 0 && len raw.paint == 3 && raw.paint[2];
+    if (square || exact == nil || len exact > budget) {
         exact = brushpieces(raw, budget, doc.work);
     }
     if (exact == nil) {
         return Limit;
+    }
+    if (len raw.paint == 3 && raw.paint[0]) {
+        return brushlimitedfill(doc, raw, exact);
     }
     outlined := ref Shape(raw.color, 0, 1, exact, nil, 0, nil, "", nil, nil);
     status := brushjoincurves(doc, outlined);
@@ -80,6 +90,133 @@ brushvectorfill(doc: ref Document, raw: ref Shape, exact: array of Node): int
         status = brushseparate(doc, outlined);
     }
     return status;
+}
+
+
+# EN: Paint on the current exposure using the captured brush mode. Each
+# protected SVG region is clipped geometrically on the private worker.
+# RU: Рисовать на текущем кадре с зафиксированным режимом кисти. Защищённые
+# области SVG отсекаются геометрически в отдельном воркере.
+brushlimitedfill(doc: ref Document, raw: ref Shape, nodes: array of Node): int
+{
+    mode := raw.paint[0];
+    count := len doc.shapes-1;
+    if (mode == 3) {
+        doc.shapes = doc.shapes[:count];
+        return Ok;
+    }
+    origin := Point(raw.paint[1]%1001, raw.paint[1]/1001);
+    selected := -1;
+    if (mode == 4) {
+        for (i := count-1; i >= 0; i--) {
+            shape := doc.shapes[i];
+            if (shape.fill) {
+                (area, winding) := paintmeasure(shape.nodes, origin, doc.work);
+                if (winding) {
+                    selected = i;
+                    break;
+                }
+            }
+        }
+    }
+    current := ref Shape(raw.color, 0, 1, nodes, nil, 0, nil, "", nil, nil);
+    for (i := 0; i < count && len current.nodes; i++) {
+        shape := doc.shapes[i];
+        if (!brushoverlaps(current, array[] of {shape})) {
+            continue;
+        }
+        operation := CutSubtract;
+        boundary: array of Node;
+        if (selected == i) {
+            operation = CutIntersect;
+            boundary = shape.nodes;
+        } else if (shape.fill && (mode == 2 || (mode == 4 && (selected < 0 || i > selected)))) {
+            boundary = shape.nodes;
+        }
+        if (boundary != nil) {
+            result := cutpaths(array[] of {CutResult(current.nodes, nil), CutResult(boundary, shape.joins)}, operation, doc.work);
+            if (result == nil) {
+                return Limit;
+            }
+            current.nodes = result.nodes;
+        }
+    }
+    for (i = 0; i < count && len current.nodes; i++) {
+        shape := doc.shapes[i];
+        if (!shape.width || (mode == 4 && selected >= 0 && i < selected) ||
+            !brushoverlaps(current, array[] of {shape})) {
+            continue;
+        }
+        outline := brushlinecover(shape, doc.work);
+        if (outline == nil) {
+            return Limit;
+        }
+        result := cutboolean(array[] of {CutResult(current.nodes, nil), CutResult(outline, nil)}, 0, doc.work);
+        if (result == nil) {
+            return Limit;
+        }
+        current.nodes = result.nodes;
+    }
+    if (!len current.nodes) {
+        doc.shapes = doc.shapes[:count];
+        return Ok;
+    }
+    return brushseparate(doc, current);
+}
+
+
+# EN: Approximate protected stroke coverage with compact vector nib sweeps.
+# The standard page limit bounds both coordinates and the number of segments.
+# RU: Аппроксимировать защищённую обводку векторными отпечатками кисти.
+# Лимит страницы ограничивает координаты и количество сегментов.
+brushlinecover(shape: ref Shape, work: ref Work): array of Node
+{
+    nodes := shape.nodes;
+    result := array[MaxNodes] of Node;
+    used := 0;
+    start := Point(0, 0);
+    previous := start;
+    for (i := 0; i < len nodes; i++) {
+        checkwork(work);
+        node := nodes[i];
+        endpoint := Point(node.x, node.y);
+        if (node.verb == Move) {
+            start = previous = endpoint;
+            continue;
+        }
+        steps := 1;
+        if (node.verb == Close) {
+            endpoint = start;
+        } else if (node.verb == Cubic || node.verb == Quadratic) {
+            steps = 8;
+        }
+        origin := previous;
+        for (step := 1; step <= steps; step++) {
+            next := endpoint;
+            if (step < steps) {
+                next = curvepoint(origin, node, step, steps);
+            }
+            if (len result-used < 8) {
+                return nil;
+            }
+            if (!brushequal(previous, next)) {
+                capsule := brushroundclip(previous, next, shape.width, 1);
+                if (shape.width == 1) {
+                    capsule = brushthin(previous, next);
+                }
+                if (capsule == nil) {
+                    return nil;
+                }
+                result[used:] = capsule;
+                used += len capsule;
+            }
+            previous = next;
+        }
+    }
+    if (used == 0) {
+        return nil;
+    }
+    return result[:used];
 }
 
 

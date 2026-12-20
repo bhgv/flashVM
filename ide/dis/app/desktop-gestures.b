@@ -399,7 +399,8 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
     data := array of byte event.text;
     op := event.second;
     frames := op >= panes->SceneKeyMove && op <= panes->SceneSeek;
-    if (event.flags != desktop.view.ticket || len data != 16 + frames*16 ||
+    paint := op >= panes->DrawFillColor && op <= panes->DrawBrushTip;
+    if (event.flags != desktop.view.ticket || len data != 16 + frames*16 + paint*8 ||
         desktop.drawing || desktop.modal || desktop.closing) {
         return;
     }
@@ -421,6 +422,12 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
         }
         source = first;
         target = last;
+    } else if (paint) {
+        (valid, value) := codec->parseword(data, 16);
+        if (!valid) {
+            return;
+        }
+        source = value;
     } else if (op >= 110 && op <= 137 && op % 10 < 8) {
         row = 1 + op % 10;
         if (op < 120) {
@@ -434,7 +441,7 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
         (op >= panes->SceneOnion && op <= panes->ReadLayerName) || op == panes->SceneLayerDelete ||
         op == panes->ReadSceneDestination || (op >= panes->PreviewScene && op <= panes->ExportSceneAS3) ||
         (op >= panes->ReadBounds && op <= panes->ReadIntersection) ||
-        (op >= 140 && op <= 145) || (op >= 150 && op <= 155) || op == panes->CreateTimeline)) {
+        (op >= 140 && op <= 145) || (op >= 150 && op <= 155) || op == panes->CreateTimeline || op == 20 || op == 23)) {
         return;
     }
     if (desktop.active != slot) {
@@ -450,7 +457,7 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
         desktop.view = next;
     }
     if (op == panes->ReadLayerName || op == panes->ReadAppearance ||
-        (op >= panes->ReadBounds && op <= panes->ReadIntersection) || op >= 140) {
+        (op >= panes->ReadBounds && op <= panes->ReadIntersection) || (op >= 140 && !paint)) {
         beginvectorfield(desktop, slot, op);
     } else if (op == panes->ReadSceneDestination || op == panes->ExportSceneAS3 ||
         op == panes->PreviewScene || op == panes->PreviewSceneAS3) {

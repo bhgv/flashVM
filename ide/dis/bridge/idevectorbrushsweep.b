@@ -371,9 +371,13 @@ brushpieces(raw: ref Shape, budget: int, work: ref Work): array of Node
         checkwork(work);
         a := spine.points[i];
         b := spine.points[i+1];
-        piece := brushroundclip(a, b, raw.width, 1);
-        if (raw.width == 1) {
+        piece: array of Node;
+        if (len raw.paint == 3 && raw.paint[2]) {
+            piece = brushsquare(a, b, raw.width);
+        } else if (raw.width == 1) {
             piece = brushthin(a, b);
+        } else {
+            piece = brushroundclip(a, b, raw.width, 1);
         }
         if (piece == nil || count+len piece > budget) {
             return nil;

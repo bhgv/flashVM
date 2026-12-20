@@ -142,7 +142,7 @@ wire(doc: ref Document): string
     bytes[0:] = header;
     putword(bytes, 8, doc.color);
     putword(bytes, 16, doc.width);
-    putword(bytes, 24, doc.fill | ((len doc.chain != 0) << 1));
+    putword(bytes, 24, authorflags(doc));
     putword(bytes, 32, doc.nundo);
     putword(bytes, 40, doc.nredo);
     bytes[prefix:] = array of byte doc.wirebody;
@@ -225,7 +225,7 @@ cameraheader(doc: ref Document): array of byte
     putword(header,0,doc.tool | (extra << 16) | (doc.wirecubic << 17) | (local << 18) | ((local && doc.edit.mode == 0) << 19) | (compact << 20) | (extended << 21));
     putword(header,8,doc.color);
     putword(header,16,doc.width);
-    putword(header,24,doc.fill | ((len doc.chain != 0) << 1));
+    putword(header,24,authorflags(doc));
     putword(header,32,doc.nundo);
     putword(header,40,doc.nredo);
     if (extra) {

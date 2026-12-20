@@ -153,7 +153,11 @@ package desktop {
             var figures:* = this.figures;
             var tool:Number = VectorDrawing.word(this.geometry, 0) % 65536;
             var color:Number = VectorDrawing.word(this.geometry, 8);
-            var fill:Boolean = (VectorDrawing.word(this.geometry, 24) & 1) != 0;
+            var flags:Number = VectorDrawing.word(this.geometry, 24);
+            var fill:Boolean = (flags & 1) != 0;
+            var stroke:Number = (flags & 32) != 0 ? Math.floor(flags / 256) : color;
+            var weight:Number = VectorDrawing.word(this.geometry, 16);
+            var settings:* = [stroke, weight, Math.floor(flags / 4) % 8, (flags & 64) != 0];
             var palette:* = this.palette;
             var properties:* = this.properties;
             var scene:Boolean = this.drawnTimeline != "";
@@ -161,16 +165,19 @@ package desktop {
             var guides:* = this.guides;
             guides.place(viewport, this.paths, true);
             var pen:* = this.pen;
-            pen.bind(this.paths, this.drawnRevision, color, VectorDrawing.word(this.geometry, 16));
+            pen.bind(this.paths, this.drawnRevision, stroke, weight);
             pane.addChild(viewport);
             palette.guides = guides;
             palette.bounds = this.bounds;
             palette.opacity = this.drawnOpacity;
             properties.bounds = this.bounds;
             properties.paletteOwner = palette;
-            tools.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene);
-            figures.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene);
-            properties.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene);
+            figures.bounds = this.bounds;
+            figures.paletteOwner = palette;
+            palette.setDocked(VectorTools.dockWidth(pane.paneWidth()) > 0);
+            tools.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene, settings);
+            figures.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene, settings);
+            properties.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene, settings);
             pane.addChild(tools);
             pane.addChild(figures);
             pane.addChild(properties);
@@ -186,9 +193,17 @@ package desktop {
             if (pane != this.pane || wire != this.requested || this.drawnRevision != this.revision || tool < 1 || tool > 7) {
                 return null;
             }
+            var color:Number = VectorDrawing.word(this.geometry, 8);
+            var flags:Number = VectorDrawing.word(this.geometry, 24);
+            var stroke:Number = (flags & 32) != 0 ? Math.floor(flags / 256) : color;
+            var pen:* = this.pen;
+            if (tool == 1 && Math.floor(flags / 4) % 8 == 3 && !pen.active) {
+                return null;
+            }
             return [pane.slot, this.viewport, this.paths, this.revision,
-                VectorDrawing.word(this.geometry, 8), VectorDrawing.word(this.geometry, 16), tool, VectorDrawing.word(this.geometry, 24) & 1,
-                tool == 4 ? VectorDrawing.lineAnchor(this.geometry) : null, wire, this.guides, this.geometry, this.pen, this.drawnTimeline != "", this, pane.grouped ? null : pane];
+                color, VectorDrawing.word(this.geometry, 16), tool, flags & 1,
+                tool == 4 ? VectorDrawing.lineAnchor(this.geometry) : null, wire, this.guides, this.geometry, this.pen,
+                this.drawnTimeline != "", this, pane.grouped ? null : pane, stroke, (flags & 64) != 0];
         }
 
 
