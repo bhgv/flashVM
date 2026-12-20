@@ -10,6 +10,9 @@ librarycontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         event.flags != doc.revision || doc.revision == Sys->Maxint) {
         return (Idecore->Conflict, "");
     }
+    if (event.code == ReadImageImport || event.code == ApplyImageImport) {
+        return libraryimagecontrol(cursor, vector, doc, request, sys);
+    }
     if (event.code == PlaceLibraryAsset) {
         return (placelibraryasset(cursor, vector, doc, event, sys), "");
     }
@@ -162,16 +165,114 @@ placelibraryasset(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector
     if (placement == "") {
         return Idecore->Invalid;
     }
+    revised := placedkey(cursor.frame, rows, placement, body, tail, exact);
+    return editscenerows(cursor, vector, doc, revised);
+}
+
+# EN: Append to the exact key, or retain its held artwork in a new exposure.
+# RU: Добавить к точному ключу или перенести его рисунок в новую экспозицию.
+placedkey(frame: int, rows, placement: string, body, tail, exact: int): string
+{
     head := rows[:tail];
     if (head[len head-1] != '\n') {
         head += "\n";
     }
     if (!exact) {
-        head += "K|" + string cursor.frame + "\n" + head[body:];
+        head += "K|" + string frame + "\n" + head[body:];
     }
-    return editscenerows(cursor, vector, doc, head + placement + rows[tail:]);
+    return head + placement + rows[tail:];
 }
 
+# EN: Use a free slot and an unused label from the root asset table.
+# RU: Выбрать свободный слот и уникальное имя в корневой таблице ресурсов.
+imageslot(sys: Sys, prefix: string): (int, string)
+{
+    used := array[Idevector->SceneSlots+1] of {* => 0};
+    names: list of string;
+    for (at := 0; at < len prefix; at = libraryrowend(prefix, at)) {
+        code := prefix[at];
+        if (code != 'B' && code != 'V' && code != 'G' && code != 'T') {
+            continue;
+        }
+        start := at + 2;
+        end := start;
+        while (prefix[end] != '|') {
+            end++;
+        }
+        used[int prefix[start:end]] = 1;
+        start = ++end;
+        while (prefix[end] != '|') {
+            end++;
+        }
+        names = prefix[start:end] :: names;
+    }
+    slot := 1;
+    while (slot < len used && used[slot]) {
+        slot++;
+    }
+    if (slot == len used) {
+        return (0, "");
+    }
+    for (suffix := slot;; suffix++) {
+        name := sys->sprint("Bitmap_%d", suffix);
+        pending := names;
+        while (pending != nil && hd pending != name) {
+            pending = tl pending;
+        }
+        if (pending == nil) {
+            return (slot, name);
+        }
+    }
+}
+
+# EN: Check the target twice and commit the decoded bitmap plus its instance in one edit.
+# RU: Дважды сверить адрес и одной правкой записать проверенный растр с экземпляром.
+libraryimagecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    request: Request, sys: Sys): (int, string)
+{
+    event := request.event;
+    layers := cursor.layers;
+    if (!cursor.mixed || cursor.mode != 0 || layers == nil || cursor.tick != nil ||
+        event.id || event.first || !(layers.mask & (1 << layers.selected))) {
+        return (Idecore->Conflict, "");
+    }
+    rows := doc.scene[layers.offset:];
+    (first, body, tail, exact) := keyrange(rows, layers.selected, cursor.frame);
+    if (first < 0) {
+        return (Idecore->Conflict, "");
+    }
+    name := layers.names[layers.selected];
+    prefix := doc.scene[:layers.offset];
+    (slot, label) := imageslot(sys, prefix);
+    if (!slot) {
+        return (Idecore->TooLarge, "");
+    }
+    if (event.code == ReadImageImport) {
+        return (Idecore->Ok, string cursor.frame + "|" + name);
+    }
+    if (event.second != cursor.frame || event.text != name || request.text == "") {
+        return (Idecore->Conflict, "");
+    }
+    (n, fields) := sys->tokenize(request.text, "|");
+    if (n != 4 || hd fields != "png" && hd fields != "jpeg" && hd fields != "gif") {
+        return (Idecore->Invalid, "");
+    }
+    w := hd tl fields;
+    h := hd tl tl fields;
+    data := hd tl tl tl fields;
+    if (len w > 4 || len h > 4 || int w < 1 || int w > 2880 || int h < 1 || int h > 2880 ||
+        string int w != w || string int h != h || int w > 1048576 / int h ||
+        len data > 262144 || request.text != hd fields + "|" + w + "|" + h + "|" + data) {
+        return (Idecore->Invalid, "");
+    }
+    prefix += "B|" + string slot + "|" + label + "|" + request.text + "\n";
+    placement := assetplacement(prefix, slot, sys);
+    if (placement == "" || !applysceneprefix(cursor, vector, doc, prefix,
+        placedkey(cursor.frame, rows, placement, body, tail, exact))) {
+        return (Idecore->Invalid, "");
+    }
+    return (Idecore->Ok, label);
+}
 
 # EN: Frame metadata and the catalog precede selected paint in the paired record.
 # RU: Метаданные кадра и каталог предшествуют стилю выделения в парной записи.

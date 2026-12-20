@@ -2,6 +2,13 @@
 
 [Русский](ROADMAP.ru.md) · [Build and launch](README.md)
 
+## Image import in v0.2442
+
+[Import Image](LIBRARY-IMPORT.md) admits a local PNG, JPEG or single-frame GIF
+into the root library and places it on the active key. Dis uses the same
+bounded image decoders as the player. A rejected file leaves the prompt open.
+The native replay checks rejection, import, Undo, Redo and saved SVG records.
+
 ## Library placement in v0.2440
 
 The [scene panel](LIBRARY-PLACE.md) places an existing bitmap or MovieClip

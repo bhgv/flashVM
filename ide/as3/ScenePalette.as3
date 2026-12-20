@@ -180,7 +180,6 @@ package desktop {
             return this.flight != "" || this.requested != this.painted;
         }
 
-
         // EN: Dock without destroying state.
         // RU: Свернуть без потери состояния.
         public function detach():void {
@@ -257,7 +256,7 @@ package desktop {
             var clips:* = rows[1].split("\n");
             var names:* = ["Layers", "Timeline", "Library", "Movie"];
             var timeline:* = this.timeline;
-            var high:Number = this.tab == 4 ? 170 : this.tab == 1 ? 145 : this.tab == 2 ? Math.max(130, 60 + (clips.length - 1) * 22) :
+            var high:Number = this.tab == 4 ? 170 : this.tab == 1 ? 145 : this.tab == 2 ? Math.max(130, (this.mode == 0 ? 84 : 60) + (clips.length - 1) * 22) :
                 this.tab == 0 ? 110 + (layers.length - 1) * 20 : 130;
             var i:Number = 0;
             var fields:* = null;
@@ -292,6 +291,9 @@ package desktop {
                     if (this.mode == 0 && fields[0] == "C") {
                         this.button("Edit artwork", 298, 51 + i * 22, 101, 232 + Number(fields[1]), false);
                     }
+                }
+                if (this.mode == 0 && this.wire != "") {
+                    this.button("Import Image", 6, 55 + (clips.length - 1) * 22, 160, 172, false);
                 }
             } else if (this.wire == "") {
                 this.button("Create timeline", 6, 54, 140, 105, false);

@@ -11,6 +11,7 @@
 #include "fircompilermod.h"
 #include "sys_capture.h"
 #include "compiler_limbo.h"
+#include "compiler_image.h"
 #include "runtime_gc.h"
 #include "shared_bytes.h"
 #include "heap_hold.h"
@@ -426,7 +427,14 @@ static void capture_scene(const F_Fircompiler_scene *call, DvmCompileOutput *out
     int released = dvm_runtime_gc_native_try_leave();
     if (released >= 0)
     {
-        dvm_link_scene(source, size, call->mode, output);
+        if (call->mode == DVM_SCENE_IMAGE)
+        {
+            dvm_scene_image(source, size, output);
+        }
+        else
+        {
+            dvm_link_scene(source, size, call->mode, output);
+        }
     }
     else
     {

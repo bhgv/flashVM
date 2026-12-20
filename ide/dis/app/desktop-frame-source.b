@@ -90,6 +90,9 @@ framesourcecommand(desktop: ref DesktopState, slot, operation: int)
 # созданием нового файла или импортом с компиляцией. Вернуть ошибку или пустую строку.
 vectorfilefield(desktop: ref DesktopState, path: string): string
 {
+    if (desktop.modal == desktop.desk->ImageImportModal) {
+        return importsceneimage(desktop, path);
+    }
     if (desktop.modal == desktop.desk->SceneExportModal) {
         return exportscenefile(desktop, path);
     }

@@ -66,7 +66,7 @@ Fircompiler: module
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 
     MaxScenePlan: con 32*1024*1024; # Counted bytes of a prepared SWLP1 plan.
-    SceneFws, SceneCws, SceneBounds, SceneDebug: con iota; # FWS, CWS, path bounds or FWS with optional SWD.
+    SceneFws, SceneCws, SceneBounds, SceneDebug, SceneImage: con iota; # FWS, CWS, path bounds or FWS with optional SWD.
 
     # EN: Copy plan before linking a movie or reading control-point bounds.
     # SceneBounds accepts MLQCZ with a ';' terminator and returns four decimal
@@ -76,5 +76,6 @@ Fircompiler: module
     # SceneBounds принимает MLQCZ с ';' и возвращает четыре координаты
     # в пикселях через пробел. При ошибке вернуть nil и текст. Ввода-вывода
     # нет, ждёт только вызывающий поток.
+    # EN/RU: SceneImage returns format|width|height / тип и размеры из декодера.
     scene: fn(plan: array of byte, mode: int): (array of byte, string);
 };

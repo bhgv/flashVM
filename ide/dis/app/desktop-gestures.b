@@ -453,7 +453,7 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
         (op >= panes->SceneOnion && op <= panes->ReadLayerName) || op == panes->SceneLayerDelete ||
         op == panes->ReadSceneDestination || (op >= panes->PreviewScene && op <= panes->ExportSceneAS3) ||
         (op >= panes->ReadBounds && op <= panes->ReadIntersection) ||
-        (op >= 140 && op <= 145) || (op >= 150 && op <= 155) || op == panes->CreateTimeline || op == 20 || op == 23)) {
+        (op >= 140 && op <= 145) || (op >= 150 && op <= 155) || op == panes->CreateTimeline || op == panes->ReadImageImport || op == 20 || op == 23)) {
         return;
     }
     if (desktop.active != slot) {
@@ -468,7 +468,9 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
         desktop.active = slot;
         desktop.view = next;
     }
-    if (op == panes->ReadLayerName || op == panes->ReadAppearance ||
+    if (op == panes->ReadImageImport) {
+        beginimagefield(desktop, slot);
+    } else if (op == panes->ReadLayerName || op == panes->ReadAppearance ||
         (op >= panes->ReadBounds && op <= panes->ReadIntersection) || (op >= 140 && !paint && !transform)) {
         beginvectorfield(desktop, slot, op);
     } else if (op == panes->ReadSceneDestination || op == panes->ExportSceneAS3 ||

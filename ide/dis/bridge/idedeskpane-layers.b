@@ -120,12 +120,20 @@ visibilityrows(rows: string, names: array of string, mask: int): string
 applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
     rows: string): int
 {
+    return applysceneprefix(cursor, vector, doc, doc.scene[:cursor.layers.offset], rows);
+}
+
+# EN: Apply definition and key rows together, preserving the original in Undo.
+# RU: Применить определения и ключи вместе с сохранением исходника для отмены.
+applysceneprefix(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    prefix, rows: string): int
+{
     layers := cursor.layers;
     if (doc.revision == Sys->Maxint) {
         return 0;
     }
     candidate := *doc;
-    candidate.scene = doc.scene[:layers.offset] + rows;
+    candidate.scene = prefix + rows;
     (extent, nil, paths) := paneexposure(cursor, vector, ref candidate, 1);
     if (extent == 0) {
         return 0;
@@ -147,6 +155,7 @@ applyscenerows(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     doc.scene = candidate.scene;
     doc.revision++;
     active := layers.names[layers.selected];
+    layers.offset = len prefix;
     (layers.names, layers.mask) = layerinfo(rows, cursor.mixed || cursor.mode == 1);
     if (layers.selected >= len layers.names) {
         layers.selected = len layers.names - 1;

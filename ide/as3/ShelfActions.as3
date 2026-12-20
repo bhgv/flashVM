@@ -59,6 +59,8 @@ package desktop {
                 code = 166 + scripts.indexOf(name);
             } else if (keyOptions.indexOf(name) >= 0) {
                 code = 107 + keyOptions.indexOf(name);
+            } else if (name == "import-image") {
+                code = 172;
             } else if (name == "delete-selection") {
                 code = 106;
             } else if (name == "test-swf-8") {

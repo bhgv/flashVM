@@ -278,13 +278,13 @@ presentdesktop(desktop: ref DesktopState)
                     filemode = 1;
                 } else if (desktop.modal == desk->SaveFile) {
                     filemode = 2;
-                } else if ((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->FrameExportModal) ||
+                } else if ((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->ImageImportModal) ||
                     desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal ||
                     desktop.modal == desk->SceneExportModal) {
                     filemode = 3;
                 }
                 layerflag := 0;
-                if (desktop.modal >= desk->BoundsModal && desktop.modal <= desk->FrameExportModal) {
+                if (desktop.modal >= desk->BoundsModal && desktop.modal <= desk->ImageImportModal) {
                     layerflag = desk->VectorField * (1 + desktop.modal - desk->BoundsModal);
                 }
                 if (desktop.modal == desk->LayerNameModal) {

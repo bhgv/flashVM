@@ -443,9 +443,18 @@ target_sources(disvm PRIVATE compiler_limbo.c compiler_limbo_input.c script_load
     script_output.c script_symbols.c)
 target_link_libraries(disvm PRIVATE limbo_sblmap limbo_embedded)
 if(DVM_RUNTIME_COMPILER)
+  set(image_codecs "${DVM_FLASHVM_SOURCE_ROOT}/src/capi")
+  add_subdirectory("${DVM_FLASHVM_SOURCE_ROOT}/external/libpng" image-png EXCLUDE_FROM_ALL)
+  add_subdirectory("${DVM_FLASHVM_SOURCE_ROOT}/external/libjpeg" image-jpeg EXCLUDE_FROM_ALL)
+  add_library(disvm_scene_images STATIC compiler_image.c
+    "${image_codecs}/swf_png_c.c" "${image_codecs}/swf_jpeg_c.c"
+    "${image_codecs}/swf_image_c.c" "${image_codecs}/gif_lzw_stream.c")
+  target_include_directories(disvm_scene_images PRIVATE "${image_codecs}" "${DVM_FLASHVM_SOURCE_ROOT}/include")
+  target_compile_definitions(disvm_scene_images PRIVATE FVM_HAS_IMAGE_CODECS=1)
+  target_link_libraries(disvm_scene_images PRIVATE disvm_compiler_engine fvm_png fvm_jpeg)
   target_sources(disvm PRIVATE compiler_native.c)
   target_compile_definitions(disvm PRIVATE DVM_RUNTIME_COMPILER=1)
-  target_link_libraries(disvm PRIVATE disvm_compiler_engine)
+  target_link_libraries(disvm PRIVATE disvm_compiler_engine disvm_scene_images)
 endif()
 
 if(DVM_RUNTIME_NATIVE_DEMO)

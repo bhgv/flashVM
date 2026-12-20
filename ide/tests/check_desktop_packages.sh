@@ -82,3 +82,4 @@ python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario mixed-keys --tim
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario timing --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario frame-source --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario library-place --timeout "$timeout"
+python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario image-import --timeout "$timeout"

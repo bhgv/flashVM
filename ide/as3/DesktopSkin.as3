@@ -233,7 +233,7 @@ package desktop {
                 "Hide|Скрыть", "Show|Показать", "Unlock|Открыть", "SVG cover|Лист SVG",
                 "SVG appearance|Оформление SVG", "Rename layer|Переименовать слой", "SVG bounds|Границы SVG",
                 "Load frame AS2|Загрузить код кадра AS2", "Save frame AS2|Сохранить код кадра AS2",
-                "Load|Загрузить", "Save|Сохранить",
+                "Import Image|Импорт изображения", "Import|Импорт", "Load|Загрузить", "Save|Сохранить",
                 "Frame label|Метка кадра", "Frame rate|Частота кадров", "Minimum frames|Минимум кадров",
                 "The timeline changed. Reopen this field.|Таймлайн изменился. Откройте поле заново.",
                 "Use a unique frame label or clear the field.|Введите уникальную метку кадра или очистите поле.",

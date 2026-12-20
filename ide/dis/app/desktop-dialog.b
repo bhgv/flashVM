@@ -38,7 +38,7 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
         }
     }
     if (desktop.modal != 0) {
-        if (((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->FrameExportModal) ||
+        if (((desktop.modal >= desk->BoundsModal && desktop.modal <= desk->ImageImportModal) ||
             desktop.modal == desk->AppearanceModal || desktop.modal == desk->LayerNameModal ||
             desktop.modal == desk->SceneExportModal) &&
             handlevectorfield(desktop, event)) {
@@ -185,6 +185,7 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
     }
     desktop.field = desktop.fields->create();
     path := result.transfer + field;
+
     if (as3) {
         path = "/scene-as3.swf";
     }
@@ -196,6 +197,8 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
         desktop.modal = desktop.desk->LabelModal + operation - panes->ReadFrameLabel;
     } else if (operation == panes->ImportFrameSource || operation == panes->ExportFrameSource) {
         desktop.modal = desktop.desk->FrameImportModal + operation - panes->ImportFrameSource;
+    } else if (operation == panes->ReadImageImport) {
+        bindimageimport(desktop, result.transfer);
     } else if (operation == panes->ReadLayerName) {
         desktop.modal = desktop.desk->LayerNameModal;
     } else if (operation == panes->ReadSceneDestination) {
@@ -231,7 +234,7 @@ handlevectorfield(desktop: ref DesktopState, event: ref Uibridge->Message): int
     if (event.kind == codec->Request && event.code == desk->FieldValue &&
         event.flags == desktop.fileticket && event.first == 0 && event.second == 0) {
         if (desktop.modal == desk->SceneExportModal || desktop.modal == desk->FrameImportModal ||
-            desktop.modal == desk->FrameExportModal) {
+            desktop.modal == desk->FrameExportModal || desktop.modal == desk->ImageImportModal) {
             problem := vectorfilefield(desktop, event.text);
             if (problem == "") {
                 desktop.modal = 0;

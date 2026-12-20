@@ -282,6 +282,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
                 windows[slot - 1] != nil && desktop.shown[slot - 1].kind == panes->Vector) {
                 if (event.second >= panes->ReadFrameSource && event.second <= panes->ClearFrameSource) {
                     framesourcecommand(desktop, slot, event.second);
+                } else if (event.second == panes->ReadImageImport) {
+                    beginimagefield(desktop, slot);
                 } else if (event.second == panes->DeleteVectorSelection ||
                     (event.second >= panes->SceneKeyMotion && event.second <= panes->SceneKeyShape)) {
                     revision := desktop.shown[slot - 1].revision;

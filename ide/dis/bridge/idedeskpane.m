@@ -51,6 +51,7 @@ Idedeskpane: module
     ReadFrameLabel, ReadFrameRate, ReadFrameMinimum: con iota + 160; # Timeline prompts / поля таймлайна.
     ApplyFrameLabel, ApplyFrameRate, ApplyFrameMinimum: con iota + 163; # Bound edits / привязанные правки.
     ReadFrameSource, ImportFrameSource, ExportFrameSource: con iota + 166; # Frame AS2 / код кадра.
+    ReadImageImport, ApplyImageImport: con iota + 172; # Root-scene import / импорт в сцену.
     PlaceLibraryAsset: con 171; # Place a catalog entry / разместить запись библиотеки.
     ClearFrameSource, ApplyFrameSource: con iota + 169; # Clear or replace / удалить или заменить.
     DrawFillColor, DrawStrokeColor, DrawBrushMode, DrawSwapColors, DrawDefaultColors, DrawBrushTip: con iota + 220; # RGB or brush setting in event.first.

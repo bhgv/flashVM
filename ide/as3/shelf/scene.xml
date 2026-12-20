@@ -3,6 +3,7 @@
     <command label="Save SVG" label_ru="Сохранить SVG" action="save" />
     <command label="Save SVG As" label_ru="Сохранить SVG как" action="save-as" />
     <command label="Close" label_ru="Закрыть" action="close" />
+    <command label="Import Image" label_ru="Импорт изображения" action="import-image" />
   </menu>
   <menu label="Movie" label_ru="Ролик">
     <command label="Test SWF 8" label_ru="Проверить SWF 8" action="test-swf-8" />

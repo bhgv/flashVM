@@ -21,6 +21,7 @@ Idedesktop: module
     BoundsModal, UnionModal, DifferenceModal, IntersectionModal: con iota + 65610; # Geometry / геометрия.
     LabelModal, RateModal, MinimumModal: con iota + 65614; # Timeline / таймлайн.
     FrameImportModal, FrameExportModal: con iota + 65617; # AS2 file / файл AS2.
+    ImageImportModal: con 65619; # Workspace image path / путь к растру.
     VectorField: con 1<<24; # 1..4 geometry, 5..9 timeline / геометрия и таймлайн.
     SceneExportField: con 1<<23; # FieldValue first-word flag for a SWF destination.
     LayerNameField: con 1<<22; # FieldValue first-word flag for a layer name prompt.
