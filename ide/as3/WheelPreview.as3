@@ -1,0 +1,120 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Zoom retained vector windows immediately, reconciling one layout receipt at a time.
+ * RU: Сразу масштабировать векторное окно и сверять по одному ответу раскладки.
+ */
+package desktop {
+    import flash.geom.Point;
+
+    public final class WheelPreview {
+        private var slot:Number = 0; // EN/RU: Window awaiting a receipt / окно в ожидании ответа.
+        private var generation:String = ""; // EN/RU: Borrowed owner identity / поколение владельца.
+        private var base:Number = 0; // EN/RU: Normal grid width / исходная ширина сетки.
+        private var sent:Number = 0; // EN/RU: Requested percent / отправленный процент.
+        private var desired:Number = 0; // EN/RU: Local percent / локальный процент.
+        private var anchorX:Number = 0; // EN/RU: Original hit X / исходный X.
+        private var anchorY:Number = 0; // EN/RU: Original hit Y / исходный Y.
+        private var deferred:* = null; // EN/RU: Next independent gesture / следующий независимый жест.
+        private var original:* = null; // EN/RU: Committed pane and dimensions / подтверждённое окно и размер.
+
+
+        // EN: Recognize the 960 and 1000 pixel grids by both exact integer extents.
+        // RU: Узнать сетки 960 и 1000 пикселей по двум точным целым размерам.
+        private function scale(pane:*):Number {
+            var zoom:Number = Math.round(pane.paneHeight() * 10 / 252) * 10;
+            if (pane.grouped || pane.maximized || pane.manual || zoom < 50 || zoom > 180 ||
+                Math.floor(252 * zoom / 100) != pane.paneHeight()) {
+                return 0;
+            }
+            this.base = Math.floor(372 * zoom / 100) == pane.paneWidth() ? 372 : 392;
+            return Math.floor(this.base * zoom / 100) == pane.paneWidth() ? zoom : 0;
+        }
+
+
+        // EN: Reuse the painted paths at an absolute scale, avoiding accumulated rounding.
+        // RU: Использовать отрисованные пути при абсолютном масштабе без накопления округлений.
+        private function paint(pane:*, vectors:*):void {
+            vectors.previewZoom(pane, this.generation, Math.floor(this.base * this.desired / 100),
+                Math.floor(252 * this.desired / 100));
+        }
+
+
+        // EN: Collapse reversals locally while exactly one zoom message is in flight.
+        // RU: Сводить обратные шаги локально, пока отправлен ровно один запрос масштаба.
+        public function input(event:*, pane:*, layout:*, vectors:*, busy:Boolean, pending:String, request:String):String {
+            var step:Number = event.delta > 0 ? 10 : -10;
+            var burst:Number = step * Math.max(1, Math.min(16, Math.floor(Math.abs(event.delta) / 3)));
+            var zoom:Number = 0;
+            var identity:String = "";
+            if (busy) {
+                if (this.slot != 0 && this.deferred == null) {
+                    if (event.ctrlKey && pane != null && pane.slot == this.slot) {
+                        this.desired = Math.min(180, Math.max(50, this.desired + burst));
+                        this.paint(pane, vectors);
+                    } else {
+                        this.deferred = [event.stageX, event.stageY, event.delta, event.ctrlKey];
+                    }
+                }
+                return pending;
+            }
+            if (!event.ctrlKey || pane == null || pane.slot != layout.activeSlot) {
+                return request;
+            }
+            identity = vectors.shelfIdentity(pane.slot, true);
+            zoom = this.scale(pane);
+            if (identity == "" || zoom == 0 || zoom + step < 50 || zoom + step > 180) {
+                return request;
+            }
+            this.slot = pane.slot;
+            this.generation = identity.substr(1);
+            this.anchorX = event.stageX;
+            this.anchorY = event.stageY;
+            this.sent = zoom + step;
+            this.desired = Math.min(180, Math.max(50, zoom + burst));
+            this.original = [pane, pane.paneWidth(), pane.paneHeight()];
+            this.paint(pane, vectors);
+            return request;
+        }
+
+
+        // EN: Stop on refusal, replacement or focus change. Refit before displaying a new scene.
+        // RU: Остановиться при отказе, замене или смене фокуса. Вписать рисунок до показа новой сцены.
+        public function finish(gesture:*, ticket:String, layout:*, vectors:*, file:String):String {
+            var original:* = this.original;
+            var next:* = this.deferred;
+            var panes:* = layout.panes;
+            var pane:* = panes[this.slot];
+            var step:Number = 0;
+            var modal:* = layout.confirmation;
+            var point:* = null;
+            if (this.slot == 0) {
+                return "";
+            }
+            if (pane == original[0]) {
+                vectors.previewZoom(pane, this.generation, original[1], original[2]);
+            }
+            if (file != "" || modal.visible || layout.activeSlot != this.slot || pane == null ||
+                vectors.shelfIdentity(this.slot, true) != "v" + this.generation || this.scale(pane) != this.sent) {
+                next = null;
+            } else if (this.desired != this.sent) {
+                // EN: A shrinking pane must never redirect another step to a window behind it.
+                // RU: Уменьшение окна не должно направить следующий шаг соседнему окну.
+                point = pane.globalToLocal(new Point(this.anchorX, this.anchorY));
+                if (point.x >= pane.paneWidth() || point.y >= pane.paneHeight()) {
+                    point = pane.localToGlobal(new Point(Math.min(point.x, pane.paneWidth() - 8),
+                        Math.min(point.y, pane.paneHeight() - 8)));
+                    this.anchorX = point.x;
+                    this.anchorY = point.y;
+                }
+                step = this.desired > this.sent ? 10 : -10;
+                this.sent = this.sent + step;
+                this.original = [pane, pane.paneWidth(), pane.paneHeight()];
+                this.paint(pane, vectors);
+                return gesture.wheel(ticket, this.anchorX, this.anchorY, step, true);
+            }
+            this.original = null;
+            this.deferred = null;
+            this.slot = 0;
+            return next == null ? "" : gesture.wheel(ticket, next[0], next[1], next[2], next[3]);
+        }
+    }
+}

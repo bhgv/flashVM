@@ -21,6 +21,14 @@ to a supported backend for a graphical session. The default is dummy.
 Record the backend used. This test always generates input in software.
 Keep QEMU timing separate from native results.
 
+Starting with v0.2415, `--gestures` also sends three consecutive wheel
+steps to AS3. After the window reaches 130%, the test zooms the desktop
+in and out with a pinch and checks the fill area against the preview.
+It then sends three reverse steps before testing individual gestures.
+On an active grid-sized vector window, `--measure` records the first
+visible AS3 response. The Dis layout receipt can arrive later. Shutdown
+waits for the pending exchange.
+
 ## Options and output
 
 `--measure` requires `--launcher` and excludes `--gestures`. Use `--repeats`

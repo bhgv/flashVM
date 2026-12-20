@@ -254,6 +254,17 @@ package desktop {
         }
 
 
+        // EN: Resize only a painted window of the original generation.
+        // RU: Менять размер только отрисованного окна исходного поколения.
+        public function previewZoom(pane:*, identity:String, width:Number, height:Number):void {
+            var owners:* = this.owners;
+            var owner:* = owners[pane.slot];
+            if (owner != null && owner.identity == identity && owner.painted()) {
+                owner.previewZoom(pane, width, height);
+            }
+        }
+
+
         // EN: Resolve an exact current vector pane to its retained tool transform.
         // RU: Разрешить текущее векторное окно в сохранённое преобразование инструмента.
         public function drawing(pane:*):* {

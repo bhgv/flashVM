@@ -281,6 +281,7 @@ package desktop {
             if (active) {
                 this.activeSlot = slot;
             }
+            pane.manual = Math.floor(style / 536870912) % 2 == 1;
             panes[slot] = pane;
             roots[slot] = grouped ? group : pane;
             if (grouped) {

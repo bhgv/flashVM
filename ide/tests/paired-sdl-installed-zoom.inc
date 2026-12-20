@@ -61,12 +61,66 @@ static void installed_pinch(int direction)
 }
 
 
+/* EN: Send three steps without waiting. Use table pinch to check the settled window size.
+ * RU: Отправить три шага подряд. Щипком стола проверить подтверждённый размер окна. */
+static int installed_burst(int area)
+{
+    static int initial; /* EN/RU: Unscaled area / исходная площадь. */
+    static int enlarged; /* EN/RU: Preview at 130% / предпросмотр при 130%. */
+    static int phase; /* EN/RU: Last requested change / последнее изменение. */
+    if (!phase)
+    {
+        initial = area;
+    }
+    else if (phase == 1)
+    {
+        if (area < initial * 17 / 10 || area > initial * 19 / 10)
+        {
+            return 0;
+        }
+        enlarged = area;
+    }
+    else if (phase == 2 ? area < enlarged * 115 / 100 :
+             phase == 3 ? abs(area - enlarged) > enlarged / 100 : abs(area - initial) > initial / 100)
+    {
+        return 0;
+    }
+    printf("AS3 burst phase %d area %d\n", phase, area);
+    fflush(stdout);
+    if (phase == 0 || phase == 3)
+    {
+        for (int step = 0; step < 3; ++step)
+        {
+            installed_wheel(phase ? -1 : 1);
+        }
+    }
+    else if (phase < 3)
+    {
+        installed_pinch(phase == 1 ? 1 : -1);
+    }
+    else
+    {
+        puts("PASS AS3 wheel burst and reconciled scale");
+    }
+    return ++phase > 4;
+}
+
+
 /* EN: Wait for each visible response before issuing the next step. Never treat a blank as zoom out.
  * RU: Дождаться видимого результата перед следующим шагом. Пустой кадр не подтверждает уменьшение. */
 static int installed_zoom(int area)
 {
     static int initial; /* First visible foreground area in pixels. */
     static int phase;   /* Number of gestures already posted. */
+    static int settled; /* EN/RU: Completed AS3 burst / серия AS3 завершена. */
+    if (!settled && getenv("FVM_INSTALLED_BURST"))
+    {
+        settled = installed_burst(area);
+        if (!settled)
+        {
+            return 0;
+        }
+    }
     if (!phase)
     {
         initial = area;

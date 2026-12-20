@@ -344,7 +344,7 @@ At the owner’s request v0.2409 selects AS3 ahead of hardware acceptance.
 **Remaining acceptance**
 
 - Verify zoom and physical touch before release.
-- Repeat timing on physical targets and check the latest installed packages on riscv64. The v0.2406 replay passed all six launches under QEMU.
+- Repeat timing on physical targets and check the latest installed packages on riscv64. The [v0.2409 replay](https://github.com/bhgv/flashVM/actions/runs/50547265240/job/155968146625) passed all six launches under QEMU.
 
 ## Checks for each stage
 

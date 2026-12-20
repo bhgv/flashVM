@@ -96,12 +96,10 @@ package {
         }
         // EN/RU: Scroll or zoom from desktop or window chrome / прокрутить или масштабировать стол с фона или рамки.
         private function scrollTable(event:MouseEvent):void {
-            var confirm:* = this.confirmation;
             var gesture:* = this.gesture;
-            if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible &&
-                !gesture.captured() && (event.target == this || event.target is DesktopPane)) {
-                this.pending = gesture.wheel(this.ticket, event.stageX, event.stageY, event.delta, event.ctrlKey);
-                this.waiting = this.pending != "";
+            if (gesture.acceptsWheel(this.fileTicket, this.ticket, this.confirmation)) {
+                this.pending = gesture.scroll(this.ticket, event, this, this.layout, this.sources, this.waiting, this.pending);
+                this.waiting = this.waiting || this.pending != "";
             }
         }
         // EN/RU: Route a stage click to window chrome or its control / направить нажатие по рамке или контролу.
@@ -308,7 +306,7 @@ package {
                 result = sources.status();
                 if (result < 0) {
                     tools.refuse();
-                    this.releaseCommands();
+                    this.releaseCommands(false);
                     this.redraw = true;
                 } else if (result != 0 && !tools.awaitingView()) {
                     this.pending = tools.afterFlush(result, this.ticket);
@@ -343,7 +341,7 @@ package {
             }
             if ((code == "00010044" || code == "00010045") && view == this.ticket) {
                 menu.notice(code, wire, this, sources);
-                this.releaseCommands();
+                this.releaseCommands(false);
                 this.redraw = true;
             } else if (code == "00010021") {
                 sources.begin();
@@ -358,7 +356,7 @@ package {
             } else if (code == "0001002f") {
                 menu.recent(wire, this.terminal, [this.filesButton, this.buildButton, this.helpButton]);
                 if (tools.settleLanguage(view)) {
-                    this.releaseCommands();
+                    this.releaseCommands(false);
                 }
                 this.redraw = true;
             } else if (code == "00010022" && view == this.stagedTicket) {
@@ -373,7 +371,7 @@ package {
                 sources.terminalOutput(wire);
             } else if (code == "0001003d") {
                 if (movie.receive(wire)) {
-                    this.releaseCommands();
+                    this.releaseCommands(false);
                 }
             } else if (code == "00010039" || code == "0001003b" || code == "0001003c" || code == "0001003f") {
                 tools.debugFrame(code, wire, current.panes);
@@ -417,7 +415,7 @@ package {
                 if (tools.awaitingView() && this.pending == "") {
                     this.pending = tools.request(this.ticket);
                 } else {
-                    this.releaseCommands();
+                    this.releaseCommands(true);
                 }
             } else if (code == "0001002e" && view == this.ticket && (wire.length == 53 || wire.length == 69)) {
                 this.ticket = wire.substr(37, 8);
@@ -429,7 +427,7 @@ package {
                     return;
                 }
                 this.redraw = true;
-                this.releaseCommands();
+                this.releaseCommands(true);
             } else if (code == "0001002c" && view == this.ticket && wire.length == 53) {
                 this.ticket = wire.substr(37, 8);
                 if (this.docking) {
@@ -437,10 +435,10 @@ package {
                     // RU: Подтверждение размещения не содержит изменённую полку. Запросить весь снимок.
                     this.pending = "fvd1:00000001000000010001002c000000000000000000000000";
                 } else {
-                    this.releaseCommands();
+                    this.releaseCommands(true);
                 }
             } else if (code == "0001002d" && view == this.ticket) {
-                this.releaseCommands();
+                this.releaseCommands(true);
             } else if (view == this.fileTicket && this.fileTicket != "" &&
                 (code == "00010038" || (code == "0001003e" && wire.substr(37, 8) == "00000000"))) {
                 this.waiting = dialog.report(code, wire, tools);
@@ -448,12 +446,14 @@ package {
             }
         }
         // EN/RU: Release acknowledged commands / снять ожидание подтверждённых команд.
-        private function releaseCommands():void {
+        private function releaseCommands(layoutReply:Boolean):void {
             var tools:* = this.commands;
-            if (tools.active()) {
+            var gesture:* = this.gesture;
+            if (tools.active() || this.pending != "" || (!layoutReply && gesture.wheelPending)) {
                 return;
             }
-            this.waiting = false;
+            this.pending = gesture.finishWheel(this.ticket, this.layout, this.sources, this.fileTicket);
+            this.waiting = this.pending != "";
             this.updateMenu();
             this.redraw = true;
         }

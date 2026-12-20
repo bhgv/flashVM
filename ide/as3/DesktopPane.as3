@@ -13,6 +13,7 @@ package desktop {
         public var slot:Number; // EN/RU: One-based Dis pane slot / номер окна Dis от единицы.
         public var grouped:Boolean; // EN/RU: Body embedded in a group / тело вложено в группу.
         public var maximized:Boolean; // EN/RU: Committed table-maximized state / подтверждённый разворот окна.
+        public var manual:Boolean = false; // EN/RU: User-sized window / размер задан вручную.
         private var wide:Number; // EN/RU: Window width in pixels / ширина окна в пикселях.
         private var titleField:*; // EN/RU: Window title / заголовок окна.
         private var active:Boolean; // EN/RU: Current focus style / текущий стиль фокуса.

@@ -125,6 +125,16 @@ package desktop {
         }
 
 
+        // EN: Refit the published paths and controls without another geometry transfer.
+        // RU: Вписать опубликованные пути и инструменты без повторной передачи геометрии.
+        public function previewZoom(pane:*, width:Number, height:Number):void {
+            if (pane == this.pane && (pane.paneWidth() != width || pane.paneHeight() != height)) {
+                pane.previewSize(width, height);
+                this.show(pane);
+            }
+        }
+
+
         // EN: Place the clipped picture and its controls on the same display owner.
         // RU: Поместить изображение и инструменты у одного владельца отображения.
         private function show(pane:*):void {

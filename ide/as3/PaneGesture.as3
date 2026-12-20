@@ -6,6 +6,8 @@ package desktop {
     import flash.geom.Point;
 
     public final class PaneGesture {
+        public var wheelPending:Boolean = false; // EN/RU: Await layout, ignore notices / ждать раскладку, пропускать уведомления.
+        private var preview:* = new WheelPreview(); // EN/RU: Pending vector zoom / ожидающий масштаб графики.
         private var pane:* = null; // EN/RU: Captured pane / захваченное окно.
         private var resize:Boolean; // EN/RU: Dragging the corner / перетаскивание угла.
         private var pressX:Number;
@@ -396,6 +398,40 @@ package desktop {
         public function focusRequest(ticket:String, slot:Number):String {
             return "fvd1:00000001000000010001002e" + ticket + "00000005" + this.word(slot);
         }
+
+        // EN: Exclude captured or modal gestures from wheel handling.
+        // RU: Запретить колесо при захвате или модальном диалоге.
+        public function acceptsWheel(file:String, ticket:String, confirm:*):Boolean {
+            return file == "" && ticket != "" && !confirm.visible && !this.captured();
+        }
+
+
+        // EN: Keep wheel input responsive while a vector window awaits its layout.
+        // RU: Принимать колесо, пока векторное окно ждёт подтверждения раскладки.
+        public function scroll(ticket:String, event:*, view:*, layout:*, sources:*, busy:Boolean, pending:String):String {
+            var preview:* = this.preview;
+            var target:* = event.target;
+            var request:String = "";
+            if (target == view || target is DesktopPane) {
+                request = this.wheel(ticket, event.stageX, event.stageY, event.delta, event.ctrlKey);
+                if (request != "") {
+                    this.wheelPending = this.wheelPending || !busy;
+                    return preview.input(event, target == view ? null : target, layout, sources.vectors, busy, pending, request);
+                }
+            }
+            return pending;
+        }
+
+
+        // EN: Use the new scene ticket for a remaining zoom step.
+        // RU: Использовать новый билет сцены для оставшегося шага масштаба.
+        public function finishWheel(ticket:String, layout:*, sources:*, file:String):String {
+            var preview:* = this.preview;
+            var request:String = this.wheelPending ? preview.finish(this, ticket, layout, sources.vectors, file) : "";
+            this.wheelPending = request != "";
+            return request;
+        }
+
 
         // EN: Encode a wheel burst at stage coordinates for Limbo. Ctrl requests one zoom step.
         // RU: Закодировать порцию прокрутки в координатах сцены. Ctrl задаёт один шаг масштаба.

@@ -58,13 +58,15 @@ def check_launch(args, work, assets, mode):
         "XDG_RUNTIME_DIR": os.environ.get("XDG_RUNTIME_DIR") or str(work),
         "FVM_IDE_CRASH_DIR": str(work / "reports"),
     }
-    for key in ("FVM_INSTALLED_GESTURES", "FVM_INSTALLED_TIMING", "FVM_PAIRED_FRAME_TIMING"):
+    for key in ("FVM_INSTALLED_BURST", "FVM_INSTALLED_GESTURES", "FVM_INSTALLED_TIMING", "FVM_PAIRED_FRAME_TIMING"):
         environment.pop(key, None)
     if args.measure:
         environment["FVM_INSTALLED_TIMING"] = "1"
         environment["FVM_PAIRED_FRAME_TIMING"] = "1"
     if args.gestures:
         environment["FVM_INSTALLED_GESTURES"] = "1"
+        if assets == args.as3:
+            environment["FVM_INSTALLED_BURST"] = "1"
     sidecar = assets / "desktop-view.swd"
     symbols = ("--symbols", sidecar) if assets == args.as2 and sidecar.is_file() else ()
     command = (args.disvm, "--styx-local-pair", args.player, mode, "--window", *symbols,
@@ -91,6 +93,8 @@ def check_launch(args, work, assets, mode):
     expected = ("PASS installed SVG painted", "PASS MovieClip desktop: independent panes and acknowledged shutdown")
     if args.gestures:
         expected += ("PASS installed wheel and pinch round trips",)
+        if assets == args.as3:
+            expected += ("PASS AS3 wheel burst and reconciled scale",)
     if pair.returncode or not all(line in report.splitlines() for line in expected):
         raise RuntimeError(f"{mode}: installed view failed in {assets}\n{report}")
     return measurement(report, start) if args.measure else ""
