@@ -57,11 +57,26 @@ static Uint32 SDLCALL edit_input(Uint32 interval, void *data)
 static void after_paint(int x, int y)
 {
     const uintptr_t target = ((uintptr_t)x << 16) | (uintptr_t)y;
-    if (!SDL_AddTimer(target == 0 ? 1500 : 220, edit_input, (void *)target))
+    if (!SDL_AddTimer(220, edit_input, (void *)target))
     {
         fprintf(stderr, "AS3 mixed scene input: %s\n", SDL_GetError());
         exit(2);
     }
+}
+
+
+/* EN: Observe a confirmed Stop flag at a frame column before dragging.
+ * RU: Дождаться отображения подтверждённой остановки перед переносом ключа. */
+static int stop_mark(SDL_Renderer *renderer, int x)
+{
+    for (int y = 125; y <= 145; ++y)
+    {
+        if (pixel(renderer, x, y) == 0xf2bc68)
+        {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 
@@ -132,14 +147,15 @@ static void advance(SDL_Renderer *renderer)
         after_paint(850, 189);
         break;
     case 8:
-        if (menu == 0x252b2e || pixel(renderer, 324, 144) != 0x202020)
+        if (menu == 0x252b2e || pixel(renderer, 324, 144) != 0x202020 || !stop_mark(renderer, 527))
         {
             return;
         }
         after_paint(0, 0);
         break;
     case 9:
-        if (pixel(renderer, 547, 125) != 0x366e74 || pixel(renderer, 324, 144) != 0x202020)
+        if (pixel(renderer, 547, 125) != 0x366e74 || pixel(renderer, 324, 144) != 0x202020 ||
+            !stop_mark(renderer, 547) || stop_mark(renderer, 527))
         {
             return;
         }

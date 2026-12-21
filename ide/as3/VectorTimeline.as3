@@ -30,7 +30,7 @@ package desktop {
         private var track:String = ""; // EN/RU: All keys for page turns / ключи всех страниц.
         private var copyKey:Boolean = false; // EN/RU: One visual copy gesture / одно копирование по кнопке.
         private var pageButtons:*; // EN/RU: Previous and next page captions / подписи смены страницы.
-        private var pageKeys:String = ""; // EN/RU: A presence mark per frame / признак ключа для каждого кадра.
+        private var pageKeys:String = ""; // EN/RU: Key and Stop marks / отметки ключей и остановок.
         private var drag:* = null; // EN/RU: One retained pointer gesture / один удерживаемый жест.
         private var russian:Boolean = false; // EN/RU: Confirmed UI language / подтверждённый язык.
         private var captions:* = []; // EN/RU: Fixed labels and their source strings / подписи и их исходные строки.
@@ -262,7 +262,7 @@ package desktop {
                 field.visible = frame <= this.extent;
                 if (field.visible) {
                     color = 0x26374a;
-                    if (page.charAt(index) == "k") {
+                    if (page.charAt(index) != ".") {
                         color = 0x496a78;
                     }
                     if (frame == this.frame) {
@@ -277,6 +277,9 @@ package desktop {
                     bar.graphics.beginFill(color);
                     bar.graphics.drawRect(index * 20, 66, 18, 20);
                     bar.graphics.endFill();
+                    if (page.charAt(index) == "s") {
+                        DesktopSkin.box(bar.graphics, index * 20, 84, 18, 2, 0xf2bc68, 1);
+                    }
                     field.text = String(frame);
                 }
             }
@@ -316,7 +319,7 @@ package desktop {
             }
             copy = copy || this.copyKey;
             var movable:Boolean = (from > 1 || copy) && this.keyState != "l" &&
-                page.charAt(from - this.pageStart) == "k";
+                page.charAt(from - this.pageStart) != ".";
             this.drag = [ticket, this.paintedRevision, from, copy, movable, false, 0, this.pageStart];
             return true;
         }
@@ -368,7 +371,7 @@ package desktop {
                 return;
             }
             if (target > 0 && target != drag[2]) {
-                this.paintKeys(target, target > 1 && page.charAt(target - this.pageStart) != "k" ? 1 : 2);
+                this.paintKeys(target, target > 1 && page.charAt(target - this.pageStart) == "." ? 1 : 2);
             } else {
                 this.paintKeys(0, 0);
             }
@@ -389,7 +392,7 @@ package desktop {
             var mode:Number = 2;
             var from:Number = 0;
             if (target != drag[2]) {
-                if (!drag[4] || target <= 1 || page.charAt(target - start) == "k") {
+                if (!drag[4] || target <= 1 || page.charAt(target - start) != ".") {
                     return "";
                 }
                 mode = drag[3] ? 1 : 0;

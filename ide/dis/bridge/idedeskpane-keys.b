@@ -140,8 +140,8 @@ editkey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document
 
 
 
-# EN: Copy the selected track once for local paging. Pad short tracks to twelve marks.
-# RU: Передать выбранный слой для местного перелистывания. Короткий ряд дополнить до 12 отметок.
+# EN: Copy explicit keys for local paging, distinguishing confirmed Stop flags for AS3.
+# RU: Передать ключи для местного перелистывания и отметить подтверждённые флаги остановки для AS3.
 keypage(cursor: ref SceneCursor): string
 {
     page := "............";
@@ -157,9 +157,13 @@ keypage(cursor: ref SceneCursor): string
     for (; lines != nil; lines = tl lines) {
         row := hd lines;
         if (row[0] == 'K') {
-            cell := int row[2:keynumberend(row, 2)] - 1;
+            end := keynumberend(row, 2);
+            cell := int row[2:end] - 1;
             if (cell >= 0 && cell < len page) {
                 page[cell] = 'k';
+                if (cursor.mixed && end < len row && ((row[end+1] - '0') & 2)) {
+                    page[cell] = 's';
+                }
             }
         }
     }
