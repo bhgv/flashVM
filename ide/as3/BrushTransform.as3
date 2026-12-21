@@ -1,0 +1,147 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Derive local brush bounds and affine edits from the existing numeric transform controls.
+ * RU: Вычислять границы и преобразования мазка по штатным числовым полям.
+ */
+package desktop {
+    import flash.geom.Point;
+    public final class BrushTransform {
+        // EN: Return the hull including curve controls and the first nonzero chord angle.
+        // RU: Вернуть рамку с ручками кривых и угол первой ненулевой хорды.
+        public static function bounds(commands:*):* {
+            var box:* = [5000, 3000, -4000, -2400, 0];
+            var node:* = null;
+            var first:* = null;
+            var fixed:Boolean = false;
+            var x:Number = 0;
+            var y:Number = 0;
+            var at:Number = 0;
+            for (var i:Number = 0; i < commands.length; i = i + 1) {
+                node = commands[i];
+                for (at = 1; at < node.length; at = at + 2) {
+                    x = node[at];
+                    y = node[at + 1];
+                    box[0] = Math.min(box[0], x);
+                    box[1] = Math.min(box[1], y);
+                    box[2] = Math.max(box[2], x);
+                    box[3] = Math.max(box[3], y);
+                }
+                if (!fixed && node[0] == "M") {
+                    first = node;
+                } else if (!fixed && node[0] != "Z" && (x != first[1] || y != first[2])) {
+                    box[4] = Math.atan2(y - first[2], x - first[1]);
+                    fixed = true;
+                }
+            }
+            return box;
+        }
+
+
+        // EN: Encode the bounds for the same inspector used by published geometry.
+        // RU: Записать рамку для того же инспектора, что у опубликованного рисунка.
+        public static function envelope(entry:*):String {
+            var box:* = BrushTransform.bounds(entry[0]);
+            return [box[0], box[1], box[2] - box[0], box[3] - box[1], box[4] * 180 / Math.PI].join(",");
+        }
+
+
+        // EN: Apply the documented anchor and transform the path and its brush origin together.
+        // RU: Применить штатную точку отсчёта и преобразовать контур вместе с началом мазка.
+        public static function apply(entry:*, mode:Number, a:Number, b:Number):* {
+            var commands:* = entry[0];
+            var box:* = BrushTransform.bounds(commands);
+            var anchor:Number = mode % 9;
+            var relative:Boolean = Math.floor(mode / 9) % 2 == 1;
+            var operation:Number = Math.floor(mode / 18);
+            var width:Number = box[2] - box[0];
+            var height:Number = box[3] - box[1];
+            var x:Number = box[0] + width * (anchor % 3) / 2;
+            var y:Number = box[1] + height * Math.floor(anchor / 3) / 2;
+            var u:Number = a / 100;
+            var v:Number = b / 100;
+            var matrix:* = [1, 0, 0, 1, 0, 0];
+            var angle:Number = 0;
+            var c:Number = 0;
+            var s:Number = 0;
+            if (mode < 0 || mode >= 54 || Math.abs(a) > 1000000 || Math.abs(b) > 1000000) {
+                return null;
+            }
+            if (operation == 0) {
+                matrix[4] = relative ? u : u - x;
+                matrix[5] = relative ? v : v - y;
+            } else if (operation == 1) {
+                if (u <= 0 || v <= 0) {
+                    return null;
+                }
+                c = !relative && width > 0 ? u / width : u / 100;
+                s = !relative && height > 0 ? v / height : v / 100;
+                matrix = [c, 0, 0, s, x * (1 - c), y * (1 - s)];
+            } else {
+                angle = u * Math.PI / 180 - (relative ? 0 : box[4]);
+                c = Math.cos(angle);
+                s = Math.sin(angle);
+                matrix = [c, s, -s, c, x - x * c + y * s, y - x * s - y * c];
+            }
+            return BrushTransform.path(entry, matrix);
+        }
+
+
+        // EN: Refuse any off-pasteboard control before returning a complete immutable edit.
+        // RU: Отклонить правку, если ручка выходит за пределы монтажного стола.
+        private static function path(entry:*, matrix:*):* {
+            var commands:* = entry[0];
+            var output:* = [];
+            var node:* = null;
+            var x:Number = 0;
+            var y:Number = 0;
+            var px:Number = 0;
+            var py:Number = 0;
+            var j:Number = 0;
+            for (var i:Number = 0; i < commands.length; i = i + 1) {
+                node = commands[i].slice();
+                for (j = 1; j < node.length; j = j + 2) {
+                    x = node[j];
+                    y = node[j + 1];
+                    px = matrix[0] * x + matrix[2] * y + matrix[4];
+                    py = matrix[1] * x + matrix[3] * y + matrix[5];
+                    if (px < -4000 || px > 5000 || py < -2400 || py > 3000) {
+                        return null;
+                    }
+                    node[j] = Math.round(px);
+                    node[j + 1] = Math.round(py);
+                }
+                output.push(node);
+            }
+            var origin:Number = Number("0x" + entry[1]);
+            x = origin % 1001;
+            y = Math.floor(origin / 1001);
+            px = Math.max(0, Math.min(1000, Math.round(matrix[0] * x + matrix[2] * y + matrix[4])));
+            py = Math.max(0, Math.min(600, Math.round(matrix[1] * x + matrix[3] * y + matrix[5])));
+            return [output, SourceExchange.word(px + 1001 * py).substr(3), entry[3], entry[4]];
+        }
+
+
+        // EN: Resolve a stage drag in page units and constrain it to the sheet.
+        // RU: Перевести сдвиг сцены в единицы листа и ограничить границами листа.
+        public static function displacement(paths:*, drag:*, x:Number, y:Number, nodes:Boolean):* {
+            var start:* = drag[1];
+            var box:* = drag[2];
+            var point:* = paths.globalToLocal(new Point(x, y));
+            var handle:* = drag[3];
+            var node:* = null;
+            var dx:Number = Math.round(point.x - start.x);
+            var dy:Number = Math.round(point.y - start.y);
+            if (Math.abs(x - drag[4]) <= 3 && Math.abs(y - drag[5]) <= 3) {
+                return [0, 0];
+            }
+            if (nodes && handle != null) {
+                node = drag[0][0][handle[0]];
+                return [Math.max(-node[handle[1]], Math.min(1000 - node[handle[1]], dx)),
+                    Math.max(-node[handle[1] + 1], Math.min(600 - node[handle[1] + 1], dy))];
+            }
+            return [Math.max(Math.ceil(-box.left), Math.min(Math.floor(1000 - box.right), dx)),
+                Math.max(Math.ceil(-box.top), Math.min(Math.floor(600 - box.bottom), dy))];
+        }
+
+
+    }
+}

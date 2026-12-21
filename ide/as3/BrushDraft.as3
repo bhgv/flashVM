@@ -9,8 +9,7 @@ package desktop {
     public final class BrushDraft {
         private var paths:*; // EN/RU: AS display owner of the drawing / AS-владелец изображения.
         private var entries:* = []; // EN/RU: Visible unsaved strokes / видимые несохранённые мазки.
-        private var undo:* = []; // EN/RU: Local insertions and edits in input order / вставки и правки по порядку ввода.
-        private var redo:* = []; // EN/RU: Reverted local changes / отменённые правки.
+        private var changes:* = new BrushHistory(); // EN/RU: Reversible draft edits / отменяемые правки черновика.
         private var selection:*; // EN/RU: Passive selection overlay / пассивное выделение.
         private var motion:*; // EN/RU: Reusable moving node marker / подвижный маркер узла.
         private var selected:* = null; // EN/RU: Selected draft entry / выделенный мазок.
@@ -115,6 +114,7 @@ package desktop {
         // RU: Принять полный результат отдельного потока. Показ не обращается к службе документа.
         private function append(surface:*, path:*, origin:String, color:Number):void {
             var drawing:* = surface.ink;
+            var changes:* = this.changes;
             var target:* = this.paths;
             var entries:* = this.entries;
             var commands:* = BrushPath.decode(path);
@@ -122,7 +122,7 @@ package desktop {
             BrushPath.draw(drawing.graphics, commands, color);
             entries.push(entry);
             surface.invalidate();
-            this.record(entry, null, "", commands, origin, color);
+            changes.record([null, entry, null, false]);
             this.refreshProtection(null, entries.length);
             if (this.drag == null) {
                 this.pickEntry(null);
@@ -209,7 +209,7 @@ package desktop {
             if (drag == null) {
                 return false;
             }
-            var shift:* = this.displacement(drag, x, y);
+            var shift:* = BrushTransform.displacement(this.paths, drag, x, y, this.nodes);
             var entry:* = drag[0];
             var shape:* = entry[2];
             var overlay:* = this.selection;
@@ -239,7 +239,7 @@ package desktop {
                 return false;
             }
             var entry:* = drag[0];
-            var shift:* = this.displacement(drag, x, y);
+            var shift:* = BrushTransform.displacement(this.paths, drag, x, y, this.nodes);
             var shape:* = entry[2];
             var entries:* = this.entries;
             var before:* = entry[0];
@@ -281,30 +281,6 @@ package desktop {
         }
 
 
-        // EN: Resolve a stage drag in page units and constrain it to the sheet.
-        // RU: Перевести сдвиг сцены в единицы листа и ограничить границами листа.
-        private function displacement(drag:*, x:Number, y:Number):* {
-            var paths:* = this.paths;
-            var start:* = drag[1];
-            var box:* = drag[2];
-            var point:* = paths.globalToLocal(new Point(x, y));
-            var handle:* = drag[3];
-            var node:* = null;
-            var dx:Number = Math.round(point.x - start.x);
-            var dy:Number = Math.round(point.y - start.y);
-            if (Math.abs(x - drag[4]) <= 3 && Math.abs(y - drag[5]) <= 3) {
-                return [0, 0];
-            }
-            if (this.nodes && handle != null) {
-                node = drag[0][0][handle[0]];
-                return [Math.max(-node[handle[1]], Math.min(1000 - node[handle[1]], dx)),
-                    Math.max(-node[handle[1] + 1], Math.min(600 - node[handle[1] + 1], dy))];
-            }
-            return [Math.max(Math.ceil(-box.left), Math.min(Math.floor(1000 - box.right), dx)),
-                Math.max(Math.ceil(-box.top), Math.min(Math.floor(600 - box.bottom), dy))];
-        }
-
-
         // EN: Recolor the retained local selection as one Undo unit.
         // RU: Перекрасить сохранённое локальное выделение одной записью Undo.
         public function recolor(color:Number):Boolean {
@@ -331,9 +307,8 @@ package desktop {
         // EN: Store both versions of one edit. Null before geometry represents insertion.
         // RU: Сохранить обе версии правки. Пустая исходная геометрия означает вставку.
         private function record(entry:*, before:*, origin:String, after:*, newOrigin:String, color:Number):void {
-            var undo:* = this.undo;
-            undo.push([entry, before, origin, after, newOrigin, entry[3], color]);
-            this.redo = [];
+            var changes:* = this.changes;
+            changes.record([entry, before, origin, after, newOrigin, entry[3], color]);
         }
 
 
@@ -355,35 +330,94 @@ package desktop {
         // EN: Replay one local insertion or edit in chronological order.
         // RU: Отменить или повторить одну локальную вставку либо правку по порядку.
         public function history(forward:Boolean):Boolean {
-            var from:* = forward ? this.redo : this.undo;
-            var to:* = forward ? this.undo : this.redo;
-            var paths:* = this.paths;
-            var entries:* = this.entries;
-            if (from.length == 0) {
+            var changes:* = this.changes;
+            var edit:* = changes.take(forward);
+            if (edit == null) {
                 return false;
             }
             this.cancel();
-            var edit:* = from.pop();
+            var entries:* = this.entries;
             var entry:* = edit[0];
-            var surface:* = entry[5];
-            var index:Number = entries.indexOf(entry);
-            if (edit[1] == null) {
-                if (forward) {
-                    entries.push(entry);
-                    paths.addChild(surface.layer);
-                    index = entries.length - 1;
-                } else {
-                    entries.splice(index, 1);
-                    paths.removeChild(surface.layer);
-                }
-                this.pickEntry(null);
+            if (edit.length == 4) {
+                this.replace(forward ? entry : edit[1], forward ? edit[1] : entry, edit[2], edit[3]);
             } else {
                 this.paint(entry, forward ? edit[3] : edit[1], forward ? edit[4] : edit[2],
                     forward ? edit[6] : edit[5]);
+                this.refreshProtection(null, entries.indexOf(entry));
             }
-            to.push(edit);
-            this.refreshProtection(null, index);
             return true;
+        }
+
+
+        // EN: Return the current locally selected outline when its pointer gesture is idle.
+        // RU: Вернуть текущее локальное выделение вне захвата указателя.
+        public function selectedStroke():* {
+            return this.selecting && this.drag == null ? this.selected : null;
+        }
+
+
+        // EN: Replace at the selected z-order, or append. A null value deletes the old entry.
+        // RU: Заменить выделение на его глубине или добавить сверху. Пустое значение удаляет фигуру.
+        public function splice(wire:*, previous:*, value:*):void {
+            var entries:* = this.entries;
+            var paths:* = this.paths;
+            var changes:* = this.changes;
+            var at:Number = previous == null ? entries.length : entries.indexOf(previous);
+            var next:* = at + 1 < entries.length ? entries[at + 1] : null;
+            var surface:* = null;
+            var entry:* = null;
+            var ink:* = null;
+            if (value != null) {
+                surface = new BrushSurface(wire, paths, value[3], Number("0x" + value[1]));
+                ink = surface.ink;
+                BrushPath.draw(ink.graphics, value[0], value[2]);
+                entry = [value[0], value[1], ink, value[2], value[3], surface];
+            }
+            this.replace(previous, entry, next, true);
+            changes.record([previous, entry, next, true]);
+        }
+
+
+        // EN: Replace a draft entry in place, restoring selection only for selection edits.
+        // RU: Заменить фигуру на её глубине, восстанавливая выделение только для правок выделения.
+        private function replace(previous:*, entry:*, next:*, select:Boolean):void {
+            var entries:* = this.entries;
+            var paths:* = this.paths;
+            var jobs:* = this.jobs;
+            var at:Number = previous == null ? entries.indexOf(next) : entries.indexOf(previous);
+            var z:Number = paths.numChildren;
+            var surface:* = null;
+            if (at < 0) {
+                at = entries.length;
+            }
+            if (at < entries.length) {
+                surface = entries[at][5];
+                z = paths.getChildIndex(surface.layer);
+            } else if (jobs.length > 0) {
+                surface = jobs[0][0];
+                z = paths.getChildIndex(surface.layer);
+            }
+            if (previous != null) {
+                surface = previous[5];
+                paths.removeChild(surface.layer);
+                entries.splice(at, 1);
+            }
+            if (entry != null) {
+                surface = entry[5];
+                paths.addChildAt(surface.layer, z);
+                entries.splice(at, 0, entry);
+            }
+            this.pickEntry(select ? entry : null);
+            this.refreshProtection(null, at);
+        }
+
+        // EN: Apply an in-place numeric transform as one geometry operation.
+        // RU: Применить числовое преобразование к фигуре одной правкой геометрии.
+        public function reshape(entry:*, value:*):void {
+            var entries:* = this.entries;
+            this.record(entry, entry[0], entry[1], value[0], value[1], value[2]);
+            this.paint(entry, value[0], value[1], value[2]);
+            this.refreshProtection(null, entries.indexOf(entry));
         }
 
 
@@ -411,18 +445,8 @@ package desktop {
             var stroke:* = entries.shift();
             var surface:* = stroke[5];
             paths.removeChild(surface.layer);
-            var undo:* = this.undo;
-            var redo:* = this.redo;
-            for (var index:Number = undo.length - 1; index >= 0; index = index - 1) {
-                if (undo[index][0] == stroke) {
-                    undo.splice(index, 1);
-                }
-            }
-            for (index = redo.length - 1; index >= 0; index = index - 1) {
-                if (redo[index][0] == stroke) {
-                    redo.splice(index, 1);
-                }
-            }
+            var changes:* = this.changes;
+            changes.retire(stroke);
             if (this.selected == stroke) {
                 this.pickEntry(null);
             }
@@ -467,31 +491,10 @@ package desktop {
         }
 
 
-        // EN: Paint the current bounds or handles above every live stroke.
-        // RU: Показать рамку или ручки поверх всех локальных мазков.
+        // EN/RU: Refresh the local selection overlay / обновить рамку локального выделения.
         private function showSelection():void {
-            var overlay:* = this.selection;
-            var paths:* = this.paths;
-            var selected:* = this.selected;
-            var motion:* = this.motion;
-            var shape:* = null;
-            var box:* = null;
-            motion.visible = false;
-            overlay.graphics.clear();
-            overlay.x = 0;
-            overlay.y = 0;
-            if (selected == null || !this.selecting) {
-                return;
-            }
-            if (this.nodes) {
-                BrushPath.guide(overlay.graphics, selected[0], this.handle);
-            } else {
-                shape = selected[2];
-                box = shape.getBounds(paths);
-                DesktopSkin.rounded(overlay.graphics, box.x, box.y, box.width, box.height,
-                    0, [-1, 0.7, 0x1687df, 1]);
-            }
-            paths.addChild(overlay);
+            BrushPath.selection(this.paths, this.selection, this.motion, this.selected,
+                this.selecting, this.nodes, this.handle);
         }
     }
 }

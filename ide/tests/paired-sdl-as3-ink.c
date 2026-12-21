@@ -10,6 +10,7 @@
 enum { Samples = 19 };
 enum { StartX = 184, StartY = 206, TranslatedX = 200, TranslatedY = 196 };
 enum { AnchorX = 194, AnchorY = 195, NodeX = 183, NodeY = 176 };
+enum { NumericShift = 25 }; /* EN/RU: -100 page units in window pixels / −100 единиц листа в пикселях. */
 static Uint32 posted; /* EN/RU: Last SDL sample time / время последнего события. */
 
 
@@ -172,6 +173,36 @@ static int selected_brush(SDL_Renderer *renderer)
 }
 
 
+/* EN: Confirm native Copy preserves the explicit SVG outline and its fill.
+ * RU: Убедиться, что копирование отдаёт SVG-контур и его заливку в системный буфер. */
+static int copied_brush(void)
+{
+    char *text = SDL_GetClipboardText();
+    const int copied = text && strstr(text, "<svg ") && strstr(text, "fill=\"#245ac4\" d=\"M ");
+    SDL_free(text);
+    return copied;
+}
+
+
+/* EN: Set the relative Y field and click Apply or Apply to Duplicate.
+ * RU: Заполнить относительное поле Y и нажать «Применить» или «Применить к копии». */
+static void transform_brush(int duplicate)
+{
+    click(410, 169);
+    select_all();
+    type_text("-100");
+    click(325, duplicate ? 213 : 192);
+}
+
+
+/* EN: Sample the outline's interior just to the right of its node, clear of the selection border.
+ * RU: Проверить заливку справа от узла в стороне от рамки выделения. */
+static int numeric_brush(SDL_Renderer *renderer, int shift)
+{
+    return blue_at(renderer, NodeX + 3, NodeY + 3 - shift, 1);
+}
+
+
 /* EN: Read pixels from the displayed sheet before scheduling the following input.
  * RU: Прочитать пиксели показанного листа до отправки следующего события. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -279,6 +310,86 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == Samples + 10 && blue_at(renderer, NodeX, NodeY, 5))
     {
         puts("PASS AS3 moved a local brush node and replayed the edit");
+        fflush(stdout);
+        phase++;
+        click(112, 54);
+    }
+    else if (phase == Samples + 11 && pixel(renderer, 102, 48) == 0xaed4f2)
+    {
+        phase++;
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == Samples + 12 && copied_brush() && blue_at(renderer, NodeX, NodeY, 5))
+    {
+        phase++;
+        chord(SDLK_DELETE, SDL_SCANCODE_DELETE, KMOD_NONE);
+    }
+    else if (phase == Samples + 13 && !blue_at(renderer, NodeX, NodeY, 5))
+    {
+        phase++;
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+    }
+    else if (phase == Samples + 14 && blue_at(renderer, NodeX, NodeY, 5))
+    {
+        phase++;
+        chord(SDLK_x, SDL_SCANCODE_X, KMOD_CTRL);
+    }
+    else if (phase == Samples + 15 && !blue_at(renderer, NodeX, NodeY, 5))
+    {
+        phase++;
+        chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+    }
+    else if (phase == Samples + 16 && blue_at(renderer, NodeX, NodeY, 5))
+    {
+        phase++;
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+    }
+    else if (phase == Samples + 17 && !blue_at(renderer, NodeX, NodeY, 5))
+    {
+        phase++;
+        chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
+    }
+    else if (phase == Samples + 18 && blue_at(renderer, NodeX, NodeY, 5))
+    {
+        puts("PASS AS3 copied, deleted, cut and pasted the local outline with Undo and Redo");
+        fflush(stdout);
+        phase++;
+        click(245, 35);
+    }
+    else if (phase == Samples + 19 && pixel(renderer, 296, 72) == 0xe1eaf4)
+    {
+        phase++;
+        click(400, 118);
+        transform_brush(0);
+    }
+    else if (phase == Samples + 20 && numeric_brush(renderer, NumericShift) && !numeric_brush(renderer, 0))
+    {
+        phase++;
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+    }
+    else if (phase == Samples + 21 && !numeric_brush(renderer, NumericShift) && numeric_brush(renderer, 0))
+    {
+        phase++;
+        transform_brush(1);
+    }
+    else if (phase == Samples + 22 && numeric_brush(renderer, NumericShift) && numeric_brush(renderer, 0))
+    {
+        phase++;
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+    }
+    else if (phase == Samples + 23 && !numeric_brush(renderer, NumericShift))
+    {
+        phase++;
+        chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
+    }
+    else if (phase == Samples + 24 && numeric_brush(renderer, NumericShift))
+    {
+        phase++;
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+    }
+    else if (phase == Samples + 25 && !numeric_brush(renderer, NumericShift) && numeric_brush(renderer, 0))
+    {
+        puts("PASS AS3 applied numeric position and duplicated a local outline with Undo and Redo");
         fflush(stdout);
         phase++;
         FILE *marker = fopen("table-shifted", "w");

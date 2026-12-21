@@ -150,6 +150,10 @@ package {
                 vectors.deferSelection(pane, event.stageX, event.stageY, this.waiting)) {
                 return;
             }
+            if (this.fileTicket == "" && event.type == "click" && gesture.draftTransform(pane, event)) {
+                this.redraw = true;
+                return;
+            }
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
                 if (menu.objectPointer(event, sources, this.activeSlot)) {
                     return;
@@ -258,6 +262,10 @@ package {
             menu.dismiss();
             if (this.fileTicket == "" && !confirm.visible && (action == "00000017" || action == "00000018") &&
                 vectors.inkHistory(this.activeSlot, action == "00000018")) {
+                this.redraw = true;
+                return;
+            }
+            if (this.fileTicket == "" && !confirm.visible && vectors.inkCommand(slot, action, this.terminal)) {
                 this.redraw = true;
                 return;
             }

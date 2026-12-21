@@ -11,6 +11,7 @@ package desktop {
         private var localBrushChanged:Boolean = false; // EN/RU: Local brush controls need paint / нужен показ локальных инструментов.
         private var waitingPress:* = null; // EN/RU: Pointer down received during the switch / нажатие при переключении.
         private var inkOwner:* = null; // EN/RU: Owner of a locally captured stroke edit / владелец захваченной правки мазка.
+        private var copiedInk:* = null; // EN/RU: Clipboard text and immutable outline / текст буфера и неизменяемый контур.
         private var headers:*; // EN/RU: Staged slot generation and revision / подготовленные поколения и ревизии.
         private var transfers:*; // EN/RU: In-progress vector streams by slot / входящие потоки по слотам.
         private var owners:*; // EN/RU: Resident vector windows / постоянные владельцы векторных окон.
@@ -269,8 +270,7 @@ package desktop {
         }
 
 
-        // EN: Consume a local palette edit or let the confirmed vector tool take over.
-        // RU: Обработать локальную правку палитры или передать управление инструменту документа.
+        // EN/RU: Dispatch vector actions owned by the draft / обработать векторные команды черновика.
         public function vectorControl(request:String):Boolean {
             var owners:* = this.owners;
             var owner:* = null;
@@ -284,6 +284,49 @@ package desktop {
             }
             return owner != null && request.length == 77 && code == 220 &&
                 owner.recolorInk(Number("0x" + request.substr(69, 8)));
+        }
+
+        // EN: Edit draft outlines before the document command can address a different selection.
+        // RU: Править контуры черновика до того, как команда документа обратится к другому выделению.
+        public function inkCommand(slot:Number, action:String, port:*):Boolean {
+            var owners:* = this.owners;
+            var owner:* = owners[slot];
+            var copied:* = this.copiedInk;
+            if (owner == null || (action != "shelf:delete-selection" && action != "00000010" &&
+                action != "0000000e" && action != "0000000f")) {
+                return false;
+            }
+            if (this.inkOwner != null) {
+                return true;
+            }
+            if (action == "shelf:delete-selection") {
+                return owner.removeInk(false);
+            }
+            if (action == "00000010") {
+                if (copied == null || port == null || port.editorClipboard(null) != copied[0]) {
+                    return false;
+                }
+                owner.pasteInk(copied[1]);
+                return true;
+            }
+            var value:* = owner.copyInk();
+            if (value == null) {
+                this.copiedInk = null;
+                return false;
+            }
+            var path:String = BrushPath.encode(value[0]);
+            var color:String = SourceExchange.word(value[2]).substr(2);
+            var label:String = value[3] == 0 ?
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"600\"><path fill=\"#" +
+                    color + "\" d=\"" + path + "\"/></svg>" :
+                "FlashVM brush draft " + String(value[3]) + " " + value[1] + " #" + color + "\n" + path;
+            if (port != null && port.editorClipboard(label)) {
+                this.copiedInk = [label, value];
+                if (action == "0000000f") {
+                    owner.removeInk(true);
+                }
+            }
+            return true;
         }
 
 

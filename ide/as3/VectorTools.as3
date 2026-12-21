@@ -382,6 +382,29 @@ package desktop {
         }
 
 
+        // EN: Open the transform inspector for the local selection at stage coordinates.
+        // RU: Открыть инспектор локального выделения по координатам нажатия на сцене.
+        public function draftTransform(x:Number, y:Number):Boolean {
+            var transform:* = this.transformOwner;
+            if (this.bar != 2 || transform == null || transform.draftOwner == null) {
+                return false;
+            }
+            var controls:* = this;
+            var at:* = controls.globalToLocal(new Point(x, y));
+            var hits:* = this.hits;
+            var hit:* = null;
+            for (var i:Number = 0; i < hits.length; i = i + 1) {
+                hit = hits[i];
+                if (hit[4] == 1040 && at.x >= hit[0] && at.x < hit[0] + hit[2] &&
+                    at.y >= hit[1] && at.y < hit[1] + hit[3]) {
+                    transform.toggle();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
         // EN: Handle construction flags locally. Only document operations cross to Dis.
         // RU: Выполнять разметку локально. В Dis передавать только операции документа.
         public function request(ticket:String, x:Number, y:Number, shift:Boolean, ink:*):String {

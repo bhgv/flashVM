@@ -1,0 +1,54 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep reversible geometry and membership changes for one local brush draft.
+ * RU: Хранить отменяемые изменения геометрии и состава локального черновика.
+ */
+package desktop {
+    public final class BrushHistory {
+        private var undo:* = []; // EN/RU: Accepted edits in order / принятые правки по порядку.
+        private var redo:* = []; // EN/RU: Edits awaiting replay / отменённые правки.
+
+
+        // EN: Publish an accepted edit epoch and discard the abandoned redo branch.
+        // RU: Записать принятую правку и очистить ветку повтора.
+        public function record(change:*):void {
+            var undo:* = this.undo;
+            undo.push(change);
+            this.redo = [];
+        }
+
+
+        // EN: Borrow one edit and move it to the opposite history stack.
+        // RU: Получить правку и перенести её в противоположный стек.
+        public function take(forward:Boolean):* {
+            var from:* = forward ? this.redo : this.undo;
+            var to:* = forward ? this.undo : this.redo;
+            if (from.length == 0) {
+                return null;
+            }
+            var change:* = from.pop();
+            to.push(change);
+            return change;
+        }
+
+
+        // EN: Drop both histories' references to a path adopted by the document.
+        // RU: Удалить из обоих стеков ссылки на путь, принятый документом.
+        public function retire(entry:*):void {
+            this.forget(this.undo, entry);
+            this.forget(this.redo, entry);
+        }
+
+
+        // EN: Keep membership edits whose placement anchor still belongs to the draft.
+        // RU: Сохранить правки состава, чья опорная фигура ещё принадлежит черновику.
+        private function forget(stack:*, entry:*):void {
+            var change:* = null;
+            for (var index:Number = stack.length - 1; index >= 0; index = index - 1) {
+                change = stack[index];
+                if (change[0] == entry || (change.length == 4 && (change[1] == entry || change[2] == entry))) {
+                    stack.splice(index, 1);
+                }
+            }
+        }
+    }
+}

@@ -24,6 +24,7 @@ package desktop {
         private var notice:String = ""; // EN/RU: Input feedback / результат проверки ввода.
         private var paintedRussian:Boolean = false; // EN/RU: Last rendered language / последний показанный язык.
         public var russian:Boolean = false; // EN/RU: Confirmed UI language / подтверждённый язык.
+        public var draftOwner:* = null; // EN/RU: Selected local draft's owner / владелец выделенного черновика.
 
 
         // EN: Keep the numeric fields resident across snapshots and tool changes.
@@ -225,8 +226,8 @@ package desktop {
         }
 
 
-        // EN: Apply only a complete draft, as a scalar document command on the normal channel.
-        // RU: Передать полный набор параметров штатной командой документа.
+        // EN: Apply complete numeric input to its local or committed selection.
+        // RU: Применить введённые параметры к локальному либо сохранённому выделению.
         public function request(ticket:String, x:Number, y:Number, shift:Boolean, ink:*):String {
             var pane:* = this;
             var point:* = pane.globalToLocal(new Point(x, y));
@@ -238,6 +239,7 @@ package desktop {
             var b:Number = 0;
             var mode:Number = 0;
             var scene:* = this.stage;
+            var draft:* = this.draftOwner;
             for (var i:Number = 0; i < hits.length; i = i + 1) {
                 hit = hits[i];
                 if (point.x < hit[0] || point.x >= hit[0] + hit[2] || point.y < hit[1] || point.y >= hit[1] + hit[3]) {
@@ -262,6 +264,10 @@ package desktop {
                         scene.focus = null;
                     }
                     mode = this.operation * 18 + (this.relative ? 9 : 0) + this.anchor;
+                    if (draft != null) {
+                        draft.transformInk(code == 21, mode, a - 1000000, b - 1000000);
+                        return "";
+                    }
                     return ScenePalette.command(ticket, this.slot, this.revision, code + 206) +
                         SourceExchange.word(mode) + SourceExchange.word(a) + SourceExchange.word(b);
                 }

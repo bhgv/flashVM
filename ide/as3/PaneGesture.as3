@@ -423,6 +423,20 @@ package desktop {
             return this.placement(ticket, position, target.slot, "00000001");
         }
 
+        // EN: Dispatch a transform control bound to a local selection during document traffic.
+        // RU: Передать нажатие на инспектор локального выделения во время обмена с документом.
+        public function draftTransform(pane:*, event:*):Boolean {
+            if (pane is VectorTools) {
+                return pane.draftTransform(event.stageX, event.stageY);
+            }
+            if (!(pane is VectorTransform) || pane.draftOwner == null) {
+                return false;
+            }
+            pane.request("", event.stageX, event.stageY, event.shiftKey, null);
+            return true;
+        }
+
+
         // EN: Resolve window chrome, a title double click or a vector tool before changing focus.
         // RU: Обработать рамку, двойной щелчок по заголовку или инструмент SVG до смены фокуса.
         public function click(ticket:String, pane:*, x:Number, y:Number, sources:*, event:*):* {

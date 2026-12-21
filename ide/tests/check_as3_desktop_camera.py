@@ -272,7 +272,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS AS3 brush remained visible on release and Undo cleared it",
                     "PASS AS3 restored the local stroke with Redo while Dis was stopped",
                     "PASS AS3 translated, undid and redid the local brush stroke",
-                    "PASS AS3 moved a local brush node and replayed the edit", expected[-1]]
+                    "PASS AS3 moved a local brush node and replayed the edit",
+                    "PASS AS3 copied, deleted, cut and pasted the local outline with Undo and Redo",
+                    "PASS AS3 applied numeric position and duplicated a local outline with Undo and Redo", expected[-1]]
         samples = [int(line.split()[4]) for line in lines if line.startswith("AS3 brush sample ")]
         if len(samples) != 19:
             raise RuntimeError(f"{mode} expected 19 visible brush samples\n{report}")
@@ -488,7 +490,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                 endpoints.append((int(words[index - 2]), int(words[index - 1])))
         if not any(30 <= x <= 70 and 330 <= y <= 355 for x, y in endpoints):
             raise RuntimeError(f"{mode} the moved anchor is missing from the saved SVG")
-        print(f"PASS {mode} AS3 brush, selection, translation, nodes and Undo/Redo with Dis stopped, then explicit Save", flush=True)
+        print(f"PASS {mode} AS3 brush and local selection edits with Dis stopped, then explicit Save", flush=True)
         return
     print(f"PASS {mode} AS3 scroll with Dis paused, reversal, tile adoption, minimap jumps, fixed shelves and drag", flush=True)
 

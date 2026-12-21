@@ -210,6 +210,7 @@ package desktop {
             var properties:* = this.properties;
             var scene:Boolean = this.drawnTimeline != "";
             var brush:* = this.brush;
+            var selected:* = brush.selectedStroke();
             if (tool == 1 && settings[2] == 3) {
                 color = brush.selectionColor(color);
             }
@@ -232,8 +233,9 @@ package desktop {
             figures.russian = this.russian;
             var transform:* = this.transform;
             transform.russian = this.russian;
+            transform.draftOwner = selected == null ? null : this;
             transform.place(pane, pane.paneHeight() >= 230 ? VectorTools.dockWidth(pane.paneWidth()) : 0,
-                this.drawnRevision, this.bounds);
+                this.drawnRevision, selected == null ? this.bounds : BrushTransform.envelope(selected));
             figures.bounds = this.bounds;
             figures.paletteOwner = palette;
             tools.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene, settings);
@@ -364,7 +366,11 @@ package desktop {
                 return false;
             }
             var brush:* = this.brush;
-            return brush.pick(x, y);
+            if (!brush.pick(x, y)) {
+                return false;
+            }
+            this.refreshInkEdit();
+            return true;
         }
 
 
@@ -392,7 +398,7 @@ package desktop {
             if (!brush.finish(x, y)) {
                 return false;
             }
-            this.shelfEpoch = this.shelfEpoch + 1;
+            this.refreshInkEdit();
             return true;
         }
 
@@ -412,11 +418,66 @@ package desktop {
             if (this.savingInk >= 0 || !brush.history(forward)) {
                 return false;
             }
+            this.refreshInkEdit();
+            return true;
+        }
+
+        // EN/RU: Repaint local geometry controls / обновить инструменты локальной геометрии.
+        private function refreshInkEdit():void {
             this.shelfEpoch = this.shelfEpoch + 1;
             if (this.pane != null) {
                 this.show(this.pane);
             }
+        }
+
+        // EN/RU: Capture the selected outline by value / снять копию выделенного контура.
+        public function copyInk():* {
+            var brush:* = this.brush;
+            var entry:* = brush.selectedStroke();
+            return entry == null ? null : [entry[0], entry[1], entry[3], entry[4]];
+        }
+
+        // EN/RU: Remove a local figure without addressing the scene / удалить локальную фигуру без обращения к сцене.
+        public function removeInk(whole:Boolean):Boolean {
+            var brush:* = this.brush;
+            var entry:* = brush.selectedStroke();
+            if (entry == null) {
+                return false;
+            }
+            if (this.savingInk < 0 && (whole || this.brushTool != 7)) {
+                brush.splice(this.geometry, entry, null);
+                this.refreshInkEdit();
+            }
             return true;
+        }
+
+        // EN/RU: Paste into this flat drawing / вставить в текущий плоский рисунок.
+        public function pasteInk(value:*):void {
+            var brush:* = this.brush;
+            var entry:* = brush.selectedStroke();
+            if (this.pane == null || this.drawn == null || this.drawnTimeline != "" ||
+                this.savingInk >= 0 || (entry == null && this.bounds != "")) {
+                return;
+            }
+            brush.splice(this.geometry, entry, value);
+            this.chooseInkTool(18);
+            this.shelfEpoch = this.shelfEpoch + 1;
+        }
+
+        // EN: Apply a transform to the selected draft with the inspector's signed hundredths.
+        // RU: Преобразовать черновик по заданным в сотых долях параметрам инспектора.
+        public function transformInk(duplicate:Boolean, mode:Number, a:Number, b:Number):void {
+            var brush:* = this.brush;
+            var entry:* = brush.selectedStroke();
+            var value:* = entry != null && this.savingInk < 0 ? BrushTransform.apply(entry, mode, a, b) : null;
+            if (value != null) {
+                if (duplicate) {
+                    brush.splice(this.geometry, null, value);
+                } else {
+                    brush.reshape(entry, value);
+                }
+                this.refreshInkEdit();
+            }
         }
 
 
