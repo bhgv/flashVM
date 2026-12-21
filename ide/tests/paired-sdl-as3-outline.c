@@ -69,12 +69,26 @@ static Uint32 SDLCALL next_page(Uint32 delay, void *unused)
 }
 
 
+/* EN: Close through SDL after Dis resumes. The final unchanged view may not redraw.
+ * RU: Закрыть через SDL после возобновления Dis. Последний снимок может не перерисоваться. */
+static Uint32 SDLCALL finish_outline(Uint32 delay, void *pending)
+{
+    if (access("dis-resumed", F_OK))
+    {
+        return delay;
+    }
+    post(pending);
+    return 0;
+}
+
+
 /* EN: Observe rendered rows and clipboard content before proceeding to each action.
  * RU: Дождаться отрисованных строк и содержимого буфера перед каждым действием. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase = -3;
+    static SDL_Event close_event;
     const unsigned row = 0xf6f8fc;
     const unsigned panel = 0xdce5ee;
     const unsigned active = 0xaed4f2;
@@ -243,13 +257,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             puts("PASS AS3 outline paged, filtered and followed the live draft with Dis paused");
             fflush(stdout);
             gate("table-shifted");
-        }
-        break;
-    case 18:
-        if (access("dis-resumed", F_OK) == 0)
-        {
-            phase++;
-            close_native_window(renderer);
+            close_event.type = SDL_WINDOWEVENT;
+            close_event.window.event = SDL_WINDOWEVENT_CLOSE;
+            close_event.window.windowID = SDL_GetWindowID(SDL_RenderGetWindow(renderer));
+            if (!SDL_AddTimer(20, finish_outline, &close_event))
+            {
+                exit(2);
+            }
         }
         break;
     }

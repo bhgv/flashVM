@@ -161,7 +161,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+        shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "source-catalog", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
@@ -226,10 +226,15 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 source scrolled both axes, cancelled and released outside with Dis paused", expected[-1]]
     if scenario == "terminal-scroll":
         expected = ["PASS AS3 terminal kept scrollback and followed new output only from the end", expected[-1]]
+    if scenario == "object-editor":
+        expected = ["PASS AS3 opened and applied AS2 to the clicked contour on an existing timeline", expected[-1]]
+    if scenario == "source-catalog":
+        expected = ["PASS AS3 expanded an API branch and opened Help and Tutorial from the member menu", expected[-1]]
     if scenario == "source-flow":
         expected = ["PASS AS3 saved a multi-part draft with a supplementary character",
                     "PASS AS3 painted the saved multi-part draft",
-                    "PASS AS3 saved a completion from the read-only worker and requested native close", expected[-1]]
+                    "PASS AS3 selected a local completion with the mouse",
+                    "PASS AS3 selected an automatically opened API completion with the keyboard", expected[-1]]
     if scenario == "pen":
         expected = [expected[-1]]
         samples = [int(line.split()[4]) for line in lines if line.startswith("AS3 Pen sample ")]
@@ -260,6 +265,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "auxiliary":
         print(f"PASS {mode} AS3 Movie Preview and Output shelf, minimap, native drag and camera", flush=True)
         return
+    if scenario in ("source-catalog", "object-editor"):
+        print(f"PASS {mode} {expected[0][5:]}", flush=True)
+        return
     if scenario == "drawing":
         print(f"PASS {mode} AS3 compact colors, numeric transform duplicate and visual Undo", flush=True)
         return
@@ -280,7 +288,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} AS3 terminal scrollback and following live output from Limbo", flush=True)
         return
     if scenario == "source-flow":
-        if (work / filename).read_bytes() != (LONG_DRAFT + DRAFT_EDIT + "\nrow00").encode():
+        if (work / filename).read_bytes() != (LONG_DRAFT + DRAFT_EDIT + "\nrow00\nArray.push").encode():
             raise RuntimeError(f"{mode} saved draft differs from the original plus the edit and completion")
         print(f"PASS {mode} AS3 multi-part source input, exact save, coloring, completion and close", flush=True)
         return
@@ -412,7 +420,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "pen", "selection", "drawing", "outline",
-                                              "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
@@ -441,6 +449,9 @@ def main():
             elif args.scenario == "terminal-scroll":
                 (work / "Scroll.b").write_text(SCROLL_PROGRAM, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Scroll.b", args.timeout)
+            elif args.scenario == "source-catalog":
+                (work / "Outline.as3").write_text(SOURCE, encoding="utf-8")
+                replay(args.out.resolve(), work, mode, args.scenario, "Outline.as3", args.timeout)
             elif args.scenario == "source-flow":
                 (work / "Draft.as3").write_text(LONG_DRAFT, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
@@ -467,7 +478,7 @@ def main():
                 (work / "Timed.swf").unlink(missing_ok=True)
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
             else:
-                fixture = {"scene": OBJECTS, "windows": SCENE, "auxiliary": MIXED_KEYS, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
+                fixture = {"scene": OBJECTS, "windows": SCENE, "auxiliary": MIXED_KEYS, "object-editor": ONION_SCENE, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
 

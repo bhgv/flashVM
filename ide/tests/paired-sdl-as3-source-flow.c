@@ -49,12 +49,28 @@ static int keyword(SDL_Renderer *renderer)
 }
 
 
+/* EN: Locate the selected popup row inside the code viewport.
+ * RU: Найти выделенную строку списка внутри области кода. */
+static int choice(SDL_Renderer *renderer)
+{
+    for (int y = 44; y < 236; ++y)
+    {
+        if (pixel(renderer, 410, y) == 0xaed4f2 && pixel(renderer, 429, y) == 0xaed4f2)
+        {
+            return y + 3;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Use ordinary editor input, verify disk adoption, and close through the native window.
  * RU: Ввести текст штатно, проверить сохранение и закрыть через нативное окно. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase;
+    int picked = phase >= 3 && phase <= 5 ? choice(renderer) : 0;
     if (!present)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
@@ -90,16 +106,28 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         type_text("\nrow0");
         chord(SDLK_SPACE, SDL_SCANCODE_SPACE, KMOD_CTRL);
     }
-    else if (phase == 3 && pixel(renderer, 425, 239) == 0x35526b)
+    else if (phase == 3 && picked && pixel(renderer, 425, 239) == 0x35526b)
+    {
+        ++phase;
+        click(410, picked);
+    }
+    else if (phase == 4 && !picked)
+    {
+        ++phase;
+        puts("PASS AS3 selected a local completion with the mouse");
+        fflush(stdout);
+        type_text("\nArray.pu");
+    }
+    else if (phase == 5 && picked)
     {
         ++phase;
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
     }
-    else if (phase == 4 && saved("\nrow00"))
+    else if (phase == 6 && saved("\nArray.push"))
     {
         ++phase;
-        puts("PASS AS3 saved a completion from the read-only worker and requested native close");
+        puts("PASS AS3 selected an automatically opened API completion with the keyboard");
         fflush(stdout);
         close_native_window(renderer);
     }

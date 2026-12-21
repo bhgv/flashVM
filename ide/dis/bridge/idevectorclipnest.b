@@ -1,22 +1,24 @@
 # Copyright (c) 2026 bhgv
-# EN: Wrap a held direct path inside a placed clip without changing its registration.
-# RU: Обернуть удерживаемый контур внутри размещённого клипа с сохранением привязки.
+# EN: Wrap a held direct path on the root or a nested timeline and report its clip slot.
+# RU: Обернуть удерживаемый контур на главной или вложенной шкале и вернуть слот клипа.
 
-scenenestclip(doc: ref Document, frame, x, y: int): (string, string)
+scenenestclip(doc: ref Document, frame, x, y, nested: int): (string, string, int)
 {
     sys := load Sys Sys->PATH;
-    (parent, assets) := scenehitat(sys, doc, frame, x, y);
-    hit := childcliphit(sys, assets, parent);
-    for (depth := 1; hit != nil && hit.slot != 0 && depth < SceneSlots; depth++) {
-        parent = hit;
-        hit = childcliphit(sys, assets, parent);
+    (hit, assets) := scenehitat(sys, doc, frame, x, y);
+    parent := 0;
+    if (nested) {
+        for (depth := 0; hit != nil && hit.slot != 0 && depth < SceneSlots; depth++) {
+            (serial, nil, nil) := sceneclipscript(doc, hit.slot, 2);
+            if (!serial || (hit.flags & 8) != 0) {
+                return ("", "", 0);
+            }
+            parent = hit.slot;
+            hit = childcliphit(sys, assets, hit);
+        }
     }
-    if (hit == nil || hit.slot != 0 || (hit.flags & 13) != 0) {
-        return ("", "");
-    }
-    (serial, nil, nil) := sceneclipscript(doc, parent.slot, 2);
-    if (serial == 0) {
-        return ("", "");
+    if ((nested && parent == 0) || hit == nil || hit.slot != 0 || (hit.flags & 13) != 0) {
+        return ("", "", 0);
     }
     free := 0;
     for (i := 0; i < len assets; i++) {
@@ -26,13 +28,13 @@ scenenestclip(doc: ref Document, frame, x, y: int): (string, string)
         }
     }
     if (free == 0) {
-        return ("", "");
+        return ("", "", 0);
     }
 
     (unused, fields) := sys->tokenize(hit.placement, "|");
     art := scrubshape(sys, hd fields, tl tl fields);
     if (art == nil) {
-        return ("", "");
+        return ("", "", 0);
     }
     (left, top, right, bottom) := editbounds(art);
     if (left == right) {
@@ -47,7 +49,7 @@ scenenestclip(doc: ref Document, frame, x, y: int): (string, string)
     (nil, rows) := sys->tokenize(doc.scene, "\n");
     (id, name) := nestedclipname(sys, rows);
     if (id == 0) {
-        return ("", "");
+        return ("", "", 0);
     }
     rgb := hd tl tl fields;
     width := hd tl tl tl fields;
@@ -66,11 +68,11 @@ scenenestclip(doc: ref Document, frame, x, y: int): (string, string)
     declaration := sys->sprint("G|%d|%s|1\nA|0|%s\nC|%d|%d|%s|%d|%d|~\n",
         free, name, style, free, id, name, right-left, bottom-top);
     body := sys->sprint("%d|0|0|1|~%s|%s", free, pivot, quad);
-    modified := nestcliprows(sys, rows, parent.slot, hit, declaration, body);
+    modified := nestcliprows(sys, rows, parent, hit, declaration, body);
     if (modified == "") {
-        return ("", "");
+        return ("", "", 0);
     }
-    return (withclipmetadata(doc, modified), modified);
+    return (withclipmetadata(doc, modified), modified, free);
 }
 
 # EN: Reserve identifiers across library definitions and exports before serializing.
@@ -116,6 +118,9 @@ nestedclipname(sys: Sys, rows: list of string): (int, string)
 # RU: Вставить определение перед использованием и заменить одно точное размещение.
 nestcliprows(sys: Sys, rows: list of string, parent: int, hit: ref ClipHit, declaration, body: string): string
 {
+    if (parent == 0) {
+        return rootcliprows(sys, rows, hit, declaration, body);
+    }
     result := "";
     enclosing := 0;
     layer := 0;
@@ -150,14 +155,7 @@ nestcliprows(sys: Sys, rows: list of string, parent: int, hit: ref ClipHit, decl
                 ordinal = 0;
             'P' =>
                 if (layer == hit.layer && key == hit.key && ordinal++ == hit.ordinal) {
-                    (unused, fields) := sys->tokenize(hit.placement, "|");
-                    row = "P|" + hd fields + "|" + body;
-                    for (i := 0; i < 7; i++) {
-                        fields = tl fields;
-                    }
-                    for (; fields != nil; fields = tl fields) {
-                        row += "|" + hd fields;
-                    }
+                    row = replaceclipplacement(sys, hit, body);
                     enclosing = 0;
                     replaced = 1;
                 }
@@ -171,4 +169,63 @@ nestcliprows(sys: Sys, rows: list of string, parent: int, hit: ref ClipHit, decl
         return "";
     }
     return result;
+}
+
+
+# EN: Convert one held placement on the main timeline and preserve the other exposures.
+# RU: Преобразовать один удерживаемый экземпляр главной шкалы и сохранить остальные кадры.
+rootcliprows(sys: Sys, rows: list of string, hit: ref ClipHit, declaration, body: string): string
+{
+    result := "";
+    asset := 0;
+    layer := 0;
+    key := 0;
+    ordinal := 0;
+    replaced := 0;
+    for (; rows != nil; rows = tl rows) {
+        row := hd rows;
+        if (row[0] == 'T') {
+            asset = 1;
+        } else if (row[0] == 'E') {
+            asset = 0;
+        } else if (!asset && !replaced) {
+            case row[0] {
+            'L' =>
+                if (layer == 0) {
+                    result += declaration;
+                }
+                layer++;
+            'K' =>
+                (unused, fields) := sys->tokenize(row[2:], "|");
+                key = int hd fields;
+                ordinal = 0;
+            'P' =>
+                if (layer == hit.layer && key == hit.key && ordinal++ == hit.ordinal) {
+                    row = replaceclipplacement(sys, hit, body);
+                    replaced = 1;
+                }
+            }
+        }
+        result += row + "\n";
+    }
+    if (!replaced) {
+        return "";
+    }
+    return result;
+}
+
+
+# EN: Preserve the placement identity and optional trailing metadata.
+# RU: Сохранить идентичность размещения и необязательные поля в конце.
+replaceclipplacement(sys: Sys, hit: ref ClipHit, body: string): string
+{
+    (unused, fields) := sys->tokenize(hit.placement, "|");
+    row := "P|" + hd fields + "|" + body;
+    for (i := 0; i < 7; i++) {
+        fields = tl fields;
+    }
+    for (; fields != nil; fields = tl fields) {
+        row += "|" + hd fields;
+    }
+    return row;
 }

@@ -204,9 +204,9 @@ Idevector: module
     sceneclipreplace: fn(doc: ref Document, slot, serial, profile: int, before, after: string): (string, string);
     # EN/RU: Wrap a selected standalone shape as a MovieClip / обернуть выделенную фигуру в MovieClip.
     flatrows: fn(doc: ref Document): string; # Editable layer source / источник слоя.
-    sceneclipmake: fn(doc: ref Document, x, y: int): (string, string);
+    sceneclipmake: fn(doc: ref Document, x, y: int): (string, string, int);
     # EN/RU: Wrap a visible path inside a placed MovieClip / обернуть видимый контур внутри клипа.
-    scenenestclip: fn(doc: ref Document, frame, x, y: int): (string, string);
+    scenenestclip: fn(doc: ref Document, frame, x, y, nested: int): (string, string, int);
     # Frozen SWLP1 text or diagnostic. AS3 retains clip sources next to its class bindings.
     # План SWLP1 или ошибка. Для AS3 исходники следуют за привязками классов клипов.
     sceneplan: fn(doc: ref Document, as3: int): (string, string);

@@ -1,0 +1,68 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Route a row's context actions without changing the source selection.
+ * RU: Обработать контекстные команды строки без смены выделения в исходнике.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+
+    public final class SourceReferenceMenu extends Sprite {
+        private var actions:*; // EN/RU: The two context controls / две команды строки.
+        private var callback:*; // EN/RU: Desktop help dispatcher / обработчик справки стола.
+        private var entry:*; // EN/RU: Copied row metadata / скопированные данные строки.
+        private var edition:Number = 0; // EN/RU: Source language / язык исходника.
+
+        public function SourceReferenceMenu() {
+            super();
+            var help:* = new ToolbarButton("Help", 3);
+            var lesson:* = new ToolbarButton("Tutorial", 33);
+            help.x = 3;
+            lesson.x = 3;
+            help.setWidth(132);
+            lesson.setWidth(132);
+            this.actions = [help, lesson];
+            DesktopSkin.box(this.graphics, 0, 0, 138, 64, 0x293d53, 1);
+            this.addChild(help);
+            this.addChild(lesson);
+            this.addEventListener("click", this.choose);
+            this.visible = false;
+        }
+
+        // EN: Show the menu at the hit point of the exact source pane.
+        // RU: Показать меню в точке нажатия именно этого окна исходника.
+        public function popup(pane:*, point:*, entry:*, edition:Number, russian:Boolean, callback:*):void {
+            var buttons:* = this.actions;
+            var help:* = buttons[0];
+            var lesson:* = buttons[1];
+            help.setCaption(russian ? "Справка" : "Help");
+            lesson.setCaption(russian ? "Урок" : "Tutorial");
+            this.entry = entry;
+            this.edition = edition;
+            this.callback = callback;
+            pane.addChild(this);
+            this.x = Math.max(4, Math.min(point.x, pane.paneWidth() - 142));
+            this.y = Math.max(25, Math.min(point.y, pane.paneHeight() - 68));
+            this.visible = true;
+        }
+
+        // EN/RU: Retire the borrowed target / снять заимствованную строку.
+        public function dismiss():void {
+            this.visible = false;
+            this.entry = null;
+        }
+
+        // EN: Open the chosen help action for the retained row.
+        // RU: Открыть выбранную команду справки для сохранённой строки.
+        private function choose(event:*):void {
+            var actions:* = this.actions;
+            var index:Number = actions.indexOf(event.target);
+            var callback:* = this.callback;
+            var entry:* = this.entry;
+            if (index >= 0 && callback != null && entry != null) {
+                this.dismiss();
+                callback(entry, this.edition, index == 1);
+            }
+            event.stopPropagation();
+        }
+    }
+}

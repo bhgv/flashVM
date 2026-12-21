@@ -80,8 +80,7 @@ package desktop {
             var height:Number = scene ? 221 : 128;
             var child:* = null;
             var index:Number = 0;
-            convert.setCaption(this.russian ? (scene ? "Влож. клип" : "Создать клип") :
-                (scene ? "Make Nested Clip" : "Make MovieClip"));
+            convert.setCaption(this.russian ? "Создать клип" : "Make MovieClip");
             for (index = 0; index < 3; index = index + 1) {
                 child = buttons[index];
                 child.setCaption((this.russian ? "Править AS" : "Edit AS") + (index + 1));

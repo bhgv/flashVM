@@ -10,6 +10,8 @@ package desktop {
     public final class DesktopTutorial extends Sprite {
         private var assets:* = null; // EN/RU: Installed catalog for this session / каталог текущего сеанса.
         private var locale:Number = 0; // EN/RU: English or Russian / английский или русский.
+        private var article:* = null; // EN/RU: Requested reference entry / выбранная статья справки.
+        private var referenceEdition:Number = 0; // EN/RU: Reference language profile / профиль справки.
         private var section:Number = -1; // EN/RU: Active section or section list / текущий раздел или список.
         private var lesson:Number = -1; // EN/RU: Active lesson or lesson list / текущий урок или список.
         private var page:Number = 0; // EN/RU: Window in the current index / страница указателя.
@@ -98,6 +100,44 @@ package desktop {
         }
 
 
+        // EN: Open the clicked declaration or a related installed lesson in the reader.
+        // RU: Открыть выбранное объявление либо связанный урок в окне справки.
+        public function context(port:*, entry:*, edition:Number, tutorial:Boolean):void {
+            if (this.assets == null) {
+                this.assets = new TutorialAssets(port);
+            }
+            this.visible = true;
+            this.article = null;
+            this.lesson = -1;
+            this.section = -1;
+            this.page = 0;
+            var assets:* = this.assets;
+            var lessons:* = assets.lessons;
+            var sections:* = assets.sections;
+            var name:* = entry[0];
+            var key:String = edition != 4 ? "edit-movieclip-code" :
+                name.indexOf("Array") == 0 || entry[6] == "function" ? "as3-course-functions" : "as3-course-objects";
+            var at:Number = 0;
+            if (!tutorial || edition == 1) {
+                this.article = entry;
+                this.referenceEdition = edition;
+            } else {
+                for (at = 0; at < lessons.length; at = at + 1) {
+                    if (lessons[at][0] == key) {
+                        this.lesson = at;
+                    }
+                }
+                for (at = 0; at < sections.length; at = at + 1) {
+                    if (this.lesson >= Number(sections[at][2]) &&
+                        this.lesson < Number(sections[at][2]) + Number(sections[at][3])) {
+                        this.section = at;
+                    }
+                }
+            }
+            this.paint(port);
+        }
+
+
         // EN: Resolve a localized message when the help package is absent.
         // RU: Выбрать сообщение на текущем языке при отсутствии пакета справки.
         private function unavailable():String {
@@ -136,28 +176,32 @@ package desktop {
             var chart:* = this.picture;
             var english:* = bar[2];
             var russian:* = bar[3];
+            var article:* = this.article;
             var diagram:Number = chart.show(lesson == null ? "" : assets.picture(port, lesson[0]), 588, 120);
             if (diagram > 0) {
                 diagram = diagram + 8;
             }
-            title.text = lesson != null ? lesson[1 + this.locale] : section != null ? section[this.locale] : heading;
-            body.visible = count == 0 || lesson != null;
+            title.text = article != null ? article[0] : lesson != null ? lesson[1 + this.locale] : section != null ? section[this.locale] : heading;
+            if (article != null) {
+                note = assets.reference(port, article, this.referenceEdition, this.locale);
+            }
+            body.visible = article != null || count == 0 || lesson != null;
             body.text = note == "" ? this.unavailable() : note;
             body.y = 86 + diagram;
             body.height = 300 - diagram;
             body.scrollV = 1;
             english.showSelection(this.locale == 0);
             russian.showSelection(this.locale == 1);
-            this.showButton(bar[1], section != null);
-            this.showButton(bar[4], this.page > 0 || lesson != null);
-            this.showButton(bar[5], (this.page + 1) * 8 < count || lesson != null);
+            this.showButton(bar[1], article != null || section != null);
+            this.showButton(bar[4], this.page > 0 || lesson != null || article != null);
+            this.showButton(bar[5], (this.page + 1) * 8 < count || lesson != null || article != null);
             var hint:* = this.copyHint;
             hint.visible = note != "";
             hint.text = "Ctrl+C";
             for (var index:Number = 0; index < rows.length; index = index + 1) {
                 row = rows[index];
                 at = this.page * 8 + index;
-                row.visible = lesson == null && at < count;
+                row.visible = article == null && lesson == null && at < count;
                 if (row.visible) {
                     record = section == null ? sections[at] : lessons[Number(section[2]) + at];
                     row.setCaption(record[(section == null ? 0 : 1) + this.locale]);
@@ -192,7 +236,9 @@ package desktop {
                 return "handled";
             }
             if (target == bar[1]) {
-                if (this.lesson >= 0) {
+                if (this.article != null) {
+                    this.article = null;
+                } else if (this.lesson >= 0) {
                     this.lesson = -1;
                 } else {
                     this.section = -1;
@@ -201,7 +247,7 @@ package desktop {
             } else if (target == bar[2] || target == bar[3]) {
                 return "L" + SourceExchange.word(target == bar[2] ? 0 : 1);
             } else if (target == bar[4] || target == bar[5]) {
-                if (this.lesson >= 0) {
+                if (this.lesson >= 0 || this.article != null) {
                     body.scrollV = Math.max(1, Math.min(body.maxScrollV, body.scrollV + 15 * step));
                     return "handled";
                 }

@@ -67,6 +67,26 @@ package desktop {
         }
 
 
+        // EN: Resolve a localized API article and fall back to its packaged declaration.
+        // RU: Найти статью API на нужном языке либо использовать объявление из каталога.
+        public function reference(port:*, entry:*, edition:Number, locale:Number):String {
+            var profile:String = edition == 1 ? "limbo" : edition == 4 ? "as3" : "avm1";
+            var language:String = locale == 0 ? "en" : "ru";
+            var name:String = entry[0];
+            var page:String = this.topic(port, "reference/" + profile + "/" + language + "/" + name + ".md");
+            if (page == "" && locale != 0) {
+                page = this.topic(port, "reference/" + profile + "/en/" + name + ".md");
+            }
+            if (page == "") {
+                page = entry[4] + "\n\n" + entry[5];
+                if (entry[7] != "") {
+                    page = page + "\n\n" + this.topic(port, "guides/" + entry[7] + (locale == 0 ? "" : ".ru") + ".md");
+                }
+            }
+            return page.split("**").join("").split("`").join("");
+        }
+
+
         // EN: Resolve one installed lesson and return its text with navigation links removed.
         // RU: Найти установленный урок и вернуть текст без файловых ссылок навигации.
         public function lesson(port:*, key:String, locale:Number):String {

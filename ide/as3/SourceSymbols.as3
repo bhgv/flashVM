@@ -15,6 +15,7 @@ package desktop {
         private var names:*; // EN/RU: Per-name declarations and references / объявления и ссылки по имени.
         private var filtered:* = null; // EN/RU: Last filtered result / последний результат фильтра.
         private var query:String = ""; // EN/RU: Normalized filter text / нормализованный фильтр.
+        private var collapsed:String = ""; // EN/RU: Last closed tag keys / последние закрытые теги.
         private var kind:Number = 0; // EN/RU: Selected declaration category / категория объявлений.
         private var catalogs:* = []; // EN/RU: Installed catalogs by language / установленные каталоги по языкам.
         private var functions:*; // EN/RU: Function declarations / объявления функций.
@@ -159,14 +160,19 @@ package desktop {
             var length:Number = Number("0x" + job.substr(19, 8));
             var end:Number = 27 + length;
             var query:* = job.substr(27, length).toLowerCase();
+            var size:Number = Number("0x" + job.substr(end, 8));
+            var collapsed:String = job.substr(end + 8, size);
+            end = end + 8 + size;
             var text:* = job.charAt(end) == "=" ? this.draft : job.substr(end + 1);
             this.prepare(text, profile);
-            if (this.filtered == null || this.query != query || this.kind != kind) {
-                this.filtered = this.matches(query, kind);
+            if (this.filtered == null || this.query != query || this.kind != kind || this.collapsed != collapsed) {
+                this.filtered = this.matches(query, kind, collapsed);
                 this.query = query;
                 this.kind = kind;
+                this.collapsed = collapsed;
             }
             var matches:* = this.filtered;
+            var keys:* = collapsed.split("\n");
             var last:Number = Math.max(0, Math.ceil(matches.length / count) - 1) * count;
             first = Math.max(0, Math.min(last, first));
             var token:* = null;
@@ -176,7 +182,9 @@ package desktop {
                 token = matches[i];
                 label = token[0];
                 rows.push(SourceExchange.word(token[1]) + SourceExchange.word(token[1] + label.length) +
-                    SourceExchange.word(token[2]) + token[3] + "\t" + label.substr(0, 100));
+                    SourceExchange.word(token[2]) + token[3] + "\t" + label.substr(0, 100) + "\t" + token[5] +
+                    "\t" + (!token[6] || query != "" || kind != 0 ? 0 :
+                        keys.indexOf(SourceExchange.word(token[1])) >= 0 ? 1 : 2));
             }
             return rows.join("\n");
         }
@@ -191,47 +199,44 @@ package desktop {
             var count:Number = Number("0x" + job.substr(11, 8));
             var length:Number = Number("0x" + job.substr(19, 8));
             var query:* = job.substr(27, length).toLowerCase();
+            var end:Number = 27 + length;
+            var keys:Number = Number("0x" + job.substr(end, 8));
+            var expanded:String = job.substr(end + 8, keys);
             var catalogs:* = this.catalogs;
-            if (catalogs[edition] == null) {
-                catalogs[edition] = job.substr(28 + length).split("\n");
+            var index:* = catalogs[edition];
+            if (index == null) {
+                index = new SourceCatalog(job.substr(end + 9 + keys));
+                catalogs[edition] = index;
             }
-            var lines:* = catalogs[edition];
-            var matches:* = [];
-            var row:* = null;
-            var name:* = null;
-            var i:Number = 0;
-            for (i = 0; i < lines.length; i = i + 1) {
-                row = lines[i].split("\t");
-                if (row.length == 9 && row[1] != "keyword" && row[4] == tab) {
-                    name = row[0];
-                    if (query == "" || name.toLowerCase().indexOf(query) >= 0) {
-                        matches.push(name + "\t" + row[2]);
-                    }
-                }
-            }
-            first = Math.min(first, Math.max(0, Math.ceil(matches.length / count) - 1) * count);
-            var page:* = matches.slice(first, first + count);
-            page.unshift(SourceExchange.word(matches.length) + SourceExchange.word(first));
-            return page.join("\n");
+            return index.page(tab, query, expanded, first, count);
         }
 
 
         // EN: Cache one ordered filtered declaration list for page navigation.
         // RU: Хранить один отфильтрованный список объявлений в исходном порядке для перелистывания.
-        private function matches(query:*, kind:Number):* {
+        private function matches(query:*, kind:Number, collapsed:String):* {
             var tags:* = this.tags;
             var result:* = [];
             var token:* = null;
             var name:* = null;
             var role:String = "";
             var group:Number = 0;
+            var keys:* = collapsed.split("\n");
+            var parent:* = null;
+            var shown:Boolean = true;
             for (var i:Number = 0; i < tags.length; i = i + 1) {
                 token = tags[i];
                 name = token[0];
                 role = token[3];
                 group = role == "function" || role == "fn" ? 1 :
                     role == "class" || role == "interface" || role == "module" || role == "adt" || role == "type" ? 2 : 3;
-                if ((kind == 0 || kind == group) && (query == "" || name.toLowerCase().indexOf(query) >= 0)) {
+                shown = true;
+                parent = token[4];
+                while (shown && parent != null && kind == 0 && query == "") {
+                    shown = keys.indexOf(SourceExchange.word(parent[1])) < 0;
+                    parent = parent[4];
+                }
+                if (shown && (kind == 0 || kind == group) && (query == "" || name.toLowerCase().indexOf(query) >= 0)) {
                     result.push(token);
                 }
             }
@@ -390,13 +395,22 @@ package desktop {
             var depth:Number = 0;
             var kind:String = "";
             var rows:* = null;
+            var scopes:* = [null];
+            var pending:* = null;
+            var parent:* = null;
             for (var i:Number = 0; i < tokens.length; i = i + 1) {
                 token = tokens[i];
                 if (token[3] == "-") {
                     if (token[0] == "{") {
+                        scopes[depth + 1] = pending == null ? scopes[depth] : pending;
                         depth = depth + 1;
+                        pending = null;
                     } else if (token[0] == "}") {
+                        scopes[depth] = null;
                         depth = Math.max(0, depth - 1);
+                        pending = null;
+                    } else if (token[0] == ";") {
+                        pending = null;
                     }
                     continue;
                 }
@@ -425,6 +439,17 @@ package desktop {
                 }
                 if (kind != "") {
                     token[3] = kind;
+                    parent = scopes[depth];
+                    token[4] = parent;
+                    token[5] = parent == null ? 0 : parent[5] + 1;
+                    token[6] = false;
+                    if (parent != null) {
+                        parent[6] = true;
+                    }
+                    if (kind == "class" || kind == "interface" || kind == "package" || kind == "module" ||
+                        kind == "adt" || kind == "function" || kind == "fn") {
+                        pending = token;
+                    }
                     tags.push(token);
                     rows = group[0];
                     rows.push(token);

@@ -1,0 +1,167 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Display the active editor's copied completion list beside its caret.
+ * RU: Показать скопированный список подсказок у курсора активного редактора.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.text.TextField;
+
+    public final class SourceChoices extends Sprite {
+        private var accept:*; // EN/RU: Scoped edit action / действие редактора.
+        private var rows:* = []; // EN/RU: Visible label objects / видимые подписи.
+        private var names:* = null; // EN/RU: Accepted candidates / принятые варианты.
+        private var selected:Number = -1; // EN/RU: Active index / текущая строка.
+        private var top:Number = 0; // EN/RU: First drawn index / первая показанная строка.
+        private var page:Number = 0; // EN/RU: Visible row count / число видимых строк.
+        private var wide:Number = 0; // EN/RU: Width in pane coordinates / ширина в окне.
+
+
+        // EN: Keep the callback that applies a visible candidate in its own editor.
+        // RU: Сохранить обработчик, применяющий выбранную строку в её редакторе.
+        public function SourceChoices(accept:*) {
+            super();
+            this.accept = accept;
+            this.visible = false;
+            this.addEventListener("mouseDown", this.holdFocus);
+            this.addEventListener("click", this.pick);
+            this.addEventListener("mouseWheel", this.wheel);
+        }
+
+        // EN: Attach to the live pane and clamp the list to its editor viewport.
+        // RU: Прикрепить к живому окну и вписать список в область редактора.
+        public function show(pane:*, field:*, names:*, selected:Number):Boolean {
+            var panel:* = this;
+            var count:Number = Math.min(names.length, 8, Math.max(1, Math.floor((field.height - 4) / 18)));
+            var width:Number = Math.min(field.width, 290);
+            var height:Number = 2 + count * 18;
+            var index:Number = field.caretIndex;
+            var target:Number = index;
+            var caret:* = field.getCharBoundaries(target);
+            var line:Number = 0;
+            var x:Number = 0;
+            var y:Number = 2;
+            if (caret == null && index > 0) {
+                target = index - 1;
+                caret = field.getCharBoundaries(target);
+            }
+            if (!this.visible && caret != null && (caret.y < 0 || caret.y + caret.height > field.height)) {
+                line = field.getLineIndexOfChar(target);
+                field.scrollV = Math.max(1, Math.min(field.maxScrollV, line + 1));
+                caret = field.getCharBoundaries(target);
+            }
+            if (caret != null) {
+                x = caret.x + (target != index ? caret.width : 0);
+                y = caret.y + caret.height;
+            }
+            if (y + height > field.height) {
+                y = y - height - (caret == null ? 16 : caret.height);
+            }
+            x = field.x + Math.max(0, Math.min(field.width - width, x));
+            y = field.y + Math.max(0, Math.min(field.height - height, y));
+            var changed:Boolean = !this.visible || this.x != x || this.y != y || panel.parent != pane;
+            if (panel.parent != pane) {
+                pane.addChild(panel);
+            }
+            this.x = x;
+            this.y = y;
+            this.visible = true;
+            if (this.names != names || this.selected != selected || this.wide != width || this.page != count) {
+                if (this.names != names) {
+                    this.top = 0;
+                }
+                this.names = names;
+                this.selected = selected;
+                this.page = count;
+                this.wide = width;
+                this.top = Math.max(0, Math.min(names.length - count, Math.min(selected, Math.max(this.top, selected - count + 1))));
+                this.paint();
+                return true;
+            }
+            return changed;
+        }
+
+        // EN/RU: Hide and retire an invalidated list / снять устаревший список.
+        public function dismiss():Boolean {
+            var changed:Boolean = this.visible;
+            this.visible = false;
+            this.names = null;
+            return changed;
+        }
+
+        // EN/RU: Rows currently visible for Page Up/Down / видимые строки для Page Up/Down.
+        public function pageSize():Number {
+            return this.page;
+        }
+
+        // EN: Draw the bounded page and mark the selection independently of focus.
+        // RU: Рисовать видимую страницу и выделять выбранную строку без смены фокуса.
+        private function paint():void {
+            var names:* = this.names;
+            var rows:* = this.rows;
+            var field:* = null;
+            var index:Number = 0;
+            var width:Number = this.wide;
+            this.graphics.clear();
+            DesktopSkin.box(this.graphics, 0, 0, width, this.page * 18 + 2, 0x293d53, 1);
+            for (index = 0; index < this.page; index = index + 1) {
+                if (index >= rows.length) {
+                    field = new TextField();
+                    field.x = 5;
+                    field.mouseEnabled = false;
+                    field.selectable = false;
+                    field.textColor = 0x142737;
+                    this.addChild(field);
+                    rows.push(field);
+                }
+                field = rows[index];
+                field.width = width - 18;
+                field.height = 18;
+                field.y = 1 + index * 18;
+                field.visible = true;
+                field.text = names[this.top + index];
+                DesktopSkin.box(this.graphics, 1, field.y, width - 2, 18,
+                    this.top + index == this.selected ? 0xaed4f2 : 0xf3f6fa, 1);
+            }
+            for (index = this.page; index < rows.length; index = index + 1) {
+                field = rows[index];
+                field.visible = false;
+            }
+            if (names.length > this.page) {
+                DesktopSkin.box(this.graphics, width - 6, 1, 5, this.page * 18, 0xc4d1dc, 1);
+                DesktopSkin.box(this.graphics, width - 6, 1 + this.top * this.page * 18 / names.length,
+                    5, this.page * this.page * 18 / names.length, 0x385d79, 1);
+            }
+        }
+
+        // EN: Keep source selection on a press inside the popup.
+        // RU: Сохранить выделение исходника при нажатии внутри списка.
+        private function holdFocus(event:*):void {
+            event.stopPropagation();
+        }
+
+        // EN: Accept only a visible candidate on the borrowed editor callback.
+        // RU: Принять видимый вариант через обработчик текущего редактора.
+        private function pick(event:*):void {
+            var panel:* = this;
+            var at:* = panel.globalToLocal(new Point(event.stageX, event.stageY));
+            var index:Number = Math.floor((at.y - 1) / 18);
+            var accept:* = this.accept;
+            if (index >= 0 && index < this.page) {
+                accept(this.top + index);
+            }
+            event.stopPropagation();
+        }
+
+        // EN: Scroll candidate rows without scrolling the document or desktop.
+        // RU: Прокручивать варианты без прокрутки документа и стола.
+        private function wheel(event:*):void {
+            var names:* = this.names;
+            if (names != null) {
+                this.top = Math.max(0, Math.min(names.length - this.page, this.top - event.delta));
+                this.paint();
+            }
+            event.stopPropagation();
+        }
+    }
+}

@@ -14,6 +14,11 @@ package desktop {
     // EN: One instance belongs to a single live editor generation.
     // RU: Один экземпляр принадлежит одному поколению редактора.
     public final class SourceNavigation extends Sprite {
+        public var reference:*; // EN/RU: Desktop help action / команда справки стола.
+        private var treeKeys:* = []; // EN/RU: Open library branches / открытые ветви библиотеки.
+        private var treeDraft:* = null; // EN/RU: Draft for retained tag offsets / черновик со смещениями тегов.
+        private var tagKeys:* = []; // EN/RU: Closed outline branches / закрытые ветви тегов.
+        private var context:* = new SourceReferenceMenu(); // EN/RU: Right-click commands / команды ПКМ.
         private var indexed:* = null; // EN/RU: Last text sent to this worker / последняя переданная копия текста.
         private var command:String = ""; // EN/RU: Deferred shelf command / ожидающая команда полки.
         private var snapshot:* = null; // EN/RU: Exact draft for this request / точный черновик запроса.
@@ -66,6 +71,7 @@ package desktop {
             this.query = query;
             this.addChild(query);
             this.addEventListener("click", this.click);
+            this.addEventListener("rightClick", this.rightClick);
             this.visible = false;
         }
 
@@ -75,6 +81,8 @@ package desktop {
         public function language(edition:Number):void {
             if (this.edition != edition) {
                 this.edition = edition;
+                this.treeKeys = [];
+                this.tagKeys = [];
                 this.profile = Math.min(edition, 2);
                 this.catalog = null;
                 this.first = 0;
@@ -264,8 +272,11 @@ package desktop {
         // EN: Identify the current page; name edits reset to its first page.
         // RU: Идентифицировать текущую страницу. Изменение запроса возвращает на первую.
         private function pageHeader(query:String):String {
-            return (this.tab == 0 ? "o" + this.profile + this.filter : "l" + this.edition + this.tab) + SourceExchange.word(this.first) +
-                SourceExchange.word(this.step) + SourceExchange.word(query.length) + query;
+            var keys:* = this.tab == 0 ? this.tagKeys : this.treeKeys;
+            var expanded:* = keys.join("\n");
+            return (this.tab == 0 ? "o" + this.profile + this.filter : "l" + this.edition + this.tab) +
+                SourceExchange.word(this.first) + SourceExchange.word(this.step) + SourceExchange.word(query.length) +
+                query + SourceExchange.word(expanded.length) + expanded;
         }
 
 
@@ -280,6 +291,7 @@ package desktop {
             var text:* = field.text;
             var reply:* = null;
             var requested:* = this.requested;
+            var context:* = this.context;
             var changed:Boolean = false;
             var width:Number = this.reserve(pane);
             var height:Number = Math.max(111, pane.paneHeight() - 57);
@@ -289,6 +301,10 @@ package desktop {
             }
             this.step = capacity;
             this.filterText = query.text;
+            if (this.treeDraft != text) {
+                this.treeDraft = text;
+                this.tagKeys = [];
+            }
             var header:String = this.pageHeader(query.text);
             if (queue != null && queue.pending() != 0) {
                 reply = queue.recv(1);
@@ -313,6 +329,7 @@ package desktop {
                 changed = true;
             }
             if (width == 0) {
+                context.dismiss();
                 return changed;
             }
             var panel:* = this;
@@ -419,6 +436,9 @@ package desktop {
             var i:Number = 0;
             var line:* = null;
             var text:String = "";
+            var parts:* = null;
+            var mark:String = "";
+            var indent:Number = 0;
             while (this.numChildren > 1) {
                 this.removeChildAt(this.numChildren - 1);
             }
@@ -437,9 +457,11 @@ package desktop {
             if (valid && rows.length > 0) {
                 for (i = 0; i < rows.length; i = i + 1) {
                     line = rows[i];
-                    text = this.tab == 0 ? line.substr(line.indexOf("\t") + 1) + "   " +
-                        Number("0x" + line.substr(16, 8)) : line.split("\t")[0];
-                    this.tile(text, 5, 73 + i * 18, width - 10, 18, i % 2 == 0 ? 0xf6f8fc : 0xe9eff5);
+                    parts = line.split("\t");
+                    mark = parts[3] == "2" ? "▾ " : parts[3] == "1" ? "▸ " : "";
+                    indent = Math.min(7, Number(parts[2])) * 10;
+                    text = mark + parts[1] + (this.tab == 0 ? "   " + Number("0x" + line.substr(16, 8)) : "");
+                    this.tile(text, 5 + indent, 73 + i * 18, width - 10 - indent, 18, i % 2 == 0 ? 0xf6f8fc : 0xe9eff5);
                 }
             } else {
                 text = limited ? (ru ? "Лимит файла" : "File size limit") :
@@ -480,7 +502,7 @@ package desktop {
             }
             if (this.tab != 0) {
                 entry = rows[row].split("\t");
-                this.note = entry[1] == "" ? entry[0] : entry[1];
+                this.note = entry[4] == "" ? entry[0] : entry[4];
                 this.start = field.selectionBeginIndex;
                 this.end = field.selectionEndIndex;
                 this.snapshot = field.text;
@@ -513,6 +535,8 @@ package desktop {
             }
             var pt:* = panel.globalToLocal(new Point(event.stageX, event.stageY));
             var width:Number = this.panelWidth;
+            var context:* = this.context;
+            context.dismiss();
             if (pt.y < 24) {
                 if (pt.x >= width - 17) {
                     this.closePanel(field);
@@ -533,8 +557,61 @@ package desktop {
                     }
                 }
             } else if (pt.y >= 73) {
-                this.jump(Math.floor((pt.y - 73) / 18), field);
+                this.chooseTree(field, Math.floor((pt.y - 73) / 18), pt.x);
             }
+            event.stopPropagation();
+        }
+
+
+        // EN: Toggle the disclosure gutter or activate the row's label.
+        // RU: Раскрыть ветвь через стрелку либо выбрать подпись строки.
+        private function chooseTree(field:*, row:Number, x:Number):void {
+            var rows:* = this.rows;
+            var query:* = this.query;
+            var keys:* = this.tab == 0 ? this.tagKeys : this.treeKeys;
+            var entry:* = null;
+            var key:String = "";
+            var index:Number = 0;
+            if (row < 0 || row >= rows.length || this.listed != field.text || this.shown != this.pageHeader(query.text)) {
+                return;
+            }
+            entry = rows[row].split("\t");
+            if (entry[3] != "0" && query.text == "" && x < 20 + Math.min(7, Number(entry[2])) * 10) {
+                key = this.tab == 0 ? entry[0].substr(0, 8) : entry[0];
+                index = keys.indexOf(key);
+                if (index < 0) {
+                    keys.push(key);
+                } else {
+                    keys.splice(index, 1);
+                }
+            } else {
+                this.jump(row, field);
+            }
+        }
+
+
+        // EN: Borrow the row under the pointer without changing the source or its caret.
+        // RU: Выбрать строку под указателем без изменения текста и положения курсора.
+        private function rightClick(event:*):void {
+            var panel:* = this;
+            var pt:* = panel.globalToLocal(new Point(event.stageX, event.stageY));
+            var pane:* = panel.parent;
+            var field:* = this.field;
+            var query:* = this.query;
+            var rows:* = this.rows;
+            var index:Number = Math.floor((pt.y - 73) / 18);
+            var context:* = this.context;
+            var row:* = null;
+            if (index >= 0 && index < rows.length && pt.y < this.panelHeight - 19 &&
+                this.listed == field.text && this.shown == this.pageHeader(query.text)) {
+                row = rows[index].split("\t");
+                if (this.tab == 0) {
+                    row = [row[1], row[1], 0, 0, row[0].substr(24), "", "tag", ""];
+                }
+                context.popup(pane, pane.globalToLocal(new Point(event.stageX, event.stageY)),
+                    row, this.edition, this.russian, this.reference);
+            }
+            event.stopPropagation();
         }
 
 

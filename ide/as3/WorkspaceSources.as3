@@ -25,6 +25,7 @@ package desktop {
         private var selection:Number = 0; // EN/RU: Slot whose caret must also be copied / окно, чей курсор нужно передать.
         private var restoreFocus:String = ""; // EN/RU: Pending keyboard focus by identity / получатель фокуса по привязке.
         public var search:* = new ProjectSearch(); // EN/RU: Cross-file cursor / межфайловый поиск.
+        public var reference:*; // EN/RU: Desktop help dispatcher / обработчик справки стола.
         public var vectors:*; // EN/RU: Vector pane owners and staged geometry / владельцы окон и подготовленная геометрия.
 
 
@@ -319,6 +320,7 @@ package desktop {
             var messages:* = this.diagnostics;
             var frame:* = null;
             var note:String = "";
+            var completion:* = null;
             var suggestion:String = "";
             var navigation:* = null;
             var reply:String = "";
@@ -400,6 +402,7 @@ package desktop {
                     } else if (pane != null && buffer != null && buffer.field != null) {
                         paneChanged = buffer.editorSize(this.size);
                         navigation = buffer.navigation;
+                        navigation.reference = this.reference;
                         reserve = navigation.reserve(pane);
                         paneChanged = pane.bindSource(buffer.field, editable && slot == active, reserve) || paneChanged;
                         if (reserve > 0 || navigation.visible || navigation.pending()) {
@@ -417,8 +420,10 @@ package desktop {
                         }
                         frame = messages[slot];
                         note = buffer.diagnostic(frame);
-                        paneChanged = buffer.paintAnalysis(editable && slot == active) || paneChanged;
-                        suggestion = buffer.completionNote();
+                        paneChanged = buffer.paintAnalysis() || paneChanged;
+                        completion = buffer.completion;
+                        paneChanged = completion.show(pane, buffer.field, editable && slot == active) || paneChanged;
+                        suggestion = completion.note();
                         if (suggestion == "" && note == "") {
                             suggestion = navigation.status(buffer.field);
                         }

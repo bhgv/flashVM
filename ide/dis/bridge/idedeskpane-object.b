@@ -18,21 +18,10 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         if (event.flags != doc.revision || doc.revision == Sys->Maxint || event.text != "") {
             return (Idecore->Conflict, "");
         }
-        project, rows: string;
-        if (doc.scene == "") {
-            (project, rows) = vector->sceneclipmake(doc, event.first, event.second);
-        } else {
-            (project, rows) = vector->scenenestclip(doc, cursor.frame, event.first, event.second);
-        }
-        if (project == "") {
+        if (!wrapobject(cursor, vector, doc, event.first, event.second, 0) &&
+            !wrapobject(cursor, vector, doc, event.first, event.second, 1)) {
             return (Idecore->Invalid, "");
         }
-        recordobject(cursor, doc);
-        doc.project = project;
-        doc.scene = rows;
-        doc.revision++;
-        cursor.epoch++;
-        refreshobjectscene(cursor, vector, doc, doc.shapes);
         return (Idecore->Ok, "");
     }
     if (event.code == ReadObjectScript) {
@@ -42,6 +31,10 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         }
         slot := vector->sceneclipat(doc, cursor.frame, event.first, event.second, event.id == 1);
         (serial, name, source) := vector->sceneclipscript(doc, slot, profile);
+        if (!serial) {
+            slot = wrapobject(cursor, vector, doc, event.first, event.second, event.id == 1);
+            (serial, name, source) = vector->sceneclipscript(doc, slot, profile);
+        }
         if (!serial) {
             return (Idecore->Invalid, "");
         }
@@ -70,6 +63,33 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
     }
     return (Idecore->Ok, "");
 }
+
+# EN: Promote editable artwork to a clip as one undoable scene change.
+# RU: Преобразовать редактируемый контур в клип одной операцией отмены.
+wrapobject(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, x, y, nested: int): int
+{
+    project, rows: string;
+    slot := 0;
+    if (doc.revision == Sys->Maxint) {
+        return 0;
+    }
+    if (doc.scene != "") {
+        (project, rows, slot) = vector->scenenestclip(doc, cursor.frame, x, y, nested);
+    } else if (!nested) {
+        (project, rows, slot) = vector->sceneclipmake(doc, x, y);
+    }
+    if (project == "") {
+        return 0;
+    }
+    recordobject(cursor, doc);
+    doc.project = project;
+    doc.scene = rows;
+    doc.revision++;
+    cursor.epoch++;
+    refreshobjectscene(cursor, vector, doc, doc.shapes);
+    return slot;
+}
+
 
 # EN: Bound history while preserving both the preview cover and checked rows.
 # RU: Ограничить историю, сохранив обложку просмотра и проверенные строки.

@@ -75,7 +75,9 @@ package {
             this.addChild(menu.debugRail);
             this.removal = new WorkspaceConfirm();
             this.addChild(this.removal);
-            this.sources = new WorkspaceSources();
+            var workspace:* = new WorkspaceSources();
+            workspace.reference = menu.reference;
+            this.sources = workspace;
             this.gesture = new PaneGesture();
             this.addEventListener("click", this.handleClick);
             this.addEventListener("rightClick", this.handleClick);

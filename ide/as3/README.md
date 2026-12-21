@@ -106,9 +106,13 @@ the current draft and returns the selected range or the updated editor buffer.
 The source editor colors Limbo and ActionScript with the toolchain's generated
 scanners. A background worker reads a copy of the active draft for highlighting
 and completion. The editor can save or close while the worker scans that copy.
-Ctrl+Space offers lexical names from the current buffer. Use Up and
-Down to choose a name, Enter to insert it and Escape to dismiss the suggestion.
-Editing the buffer or moving the caret clears the corresponding suggestions.
+The completion list opens by the caret as you type. Ctrl+Space also opens it.
+Use Up, Down, Page Up, Page Down or the wheel to browse. Choose a row with
+Enter, Tab or a click. Escape or moving the caret closes the list.
+Completion offers local names and qualified API members
+such as `Array.push`. The **Tags**, **API** and **Ext.** tabs have expand and
+collapse controls. Right-click a row to open its reference or a related lesson
+from the installed help package.
 Both the [AS2 presentation](../as2/) and AS3 use `desktop-paired.dis`.
 
 The source editor has a vertical scrollbar on the right and a horizontal
@@ -484,20 +488,15 @@ new file. The AS3 export preserves vector and bitmap geometry, attached
 MovieClip scripts, timeline stop markers, and buttons that jump within
 the current timeline or to a parent or root timeline.
 
-Right-click a visible MovieClip in the graphics editor and choose **Edit AS1**,
-**Edit AS2**, or **Edit AS3**. The same choices are under **Edit → Scripts**
-on the right shelf after clicking the clip on the canvas. For a path in a
-standalone SVG, **Make MovieClip** creates the first clip and a one-frame scene.
-Each script opens in its own editor. **Apply** checks that dialect with the
-native compiler, then updates its source in the scene. **Scene** returns to
-the drawing. Use **File → Save SVG** there to write the scene and all three
-script variants. Undo and Redo on the scene include applied scripts.
-
-In a placed MovieClip, **Make Nested Clip** wraps the pointed-to vector
-contour in a child definition and keeps its position and appearance.
-**Child AS1**, **Child AS2**, and **Child AS3** open the deepest visible
-MovieClip at the pointer. The right shelf also offers both operations
-under **Edit → Scripts → Nested clip**.
+Right-click the visible artwork and choose **Edit AS1**, **Edit AS2**, or
+**Edit AS3**. On a MovieClip this opens its saved script. On an unlocked
+vector contour it creates a MovieClip at that placement and opens its script.
+For artwork inside a placed clip, the **Child AS1**, **Child AS2**, and
+**Child AS3** commands target the nested timeline. Commands also appear under
+**Edit → Scripts** on the right shelf after clicking the artwork.
+Each script opens in its own editor. **Apply** checks the dialect and updates
+the scene. **Scene** returns to the drawing. Save the SVG there to persist the
+scripts. Both clip creation and script changes support scene Undo and Redo.
 
 The right shelf reads [XML descriptors](shelf/) for the focused pane type.
 Select the desktop background or **Desk** to show the desktop descriptor.

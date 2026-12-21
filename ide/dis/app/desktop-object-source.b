@@ -53,9 +53,11 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
         converted := panecall(scene, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request, 0,
             panes->MakeObjectClip, revision, x, y, ""));
         if (converted.status != Idecore->Ok) {
-            objectnote(desktop, "Select an unlocked vector contour to make a MovieClip.", 0);
+            objectnote(desktop, frametext(desktop, "Click an unlocked contour to create a MovieClip.",
+                "Щёлкните по незаблокированному контуру, чтобы создать MovieClip."), 0);
         } else {
-            objectnote(desktop, "MovieClip created. Save the SVG to write it to disk.", 1);
+            objectnote(desktop, frametext(desktop, "MovieClip created. Save the SVG to write it to disk.",
+                "MovieClip создан. Сохраните SVG."), 1);
         }
         return;
     }
@@ -66,9 +68,14 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
     info := panecall(scene, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request, nested,
         panes->ReadObjectScript, revision, x, y, string profile));
     if (info.status != Idecore->Ok) {
-        message := "Select a visible MovieClip in the current scene and try again.";
-        if (nested) {
-            message = "Click artwork in a visible nested MovieClip and try again.";
+        message := frametext(desktop, "Click a MovieClip or an unlocked vector contour.",
+            "Щёлкните по MovieClip или незаблокированному векторному контуру.");
+        if (info.status == Idecore->Conflict) {
+            message = frametext(desktop, "The scene changed. Open the object's menu again.",
+                "Сцена изменилась. Откройте меню объекта заново.");
+        } else if (nested) {
+            message = frametext(desktop, "Click artwork inside a visible MovieClip.",
+                "Щёлкните по рисунку внутри видимого MovieClip.");
         }
         objectnote(desktop, message, 0);
         return;

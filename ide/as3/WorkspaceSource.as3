@@ -3,7 +3,6 @@
  * RU: Хранить копию буфера, ревизию и поток редактора при смене снимков стола.
  */
 package desktop {
-    import flash.events.TextEvent;
     import flash.text.TextField;
     import flash.text.TextFormat;
 
@@ -32,13 +31,7 @@ package desktop {
         private var ranges:* = []; // EN/RU: Ordered UTF-16 ranges / упорядоченные интервалы UTF-16.
         private var defaultSize:Number = 12; // EN/RU: Field font before customization / исходный кегль поля.
         private var size:Number = 0; // EN/RU: Applied editor font size / текущий кегль редактора.
-        private var completionDraft:* = null; // EN/RU: Draft captured on Ctrl+Space / черновик на Ctrl+Пробел.
-        private var completionCaret:Number = 0; // EN/RU: Original UTF-16 insertion point / исходная позиция курсора.
-        private var candidates:* = null; // EN/RU: Admitted lexical names / принятые лексические имена.
-        private var selectedCandidate:Number = 0; // EN/RU: Selected suggestion / выбранная подсказка.
-        private var candidateFirst:Number = 0; // EN/RU: Replacement start in UTF-16 / начало замены в UTF-16.
-        private var candidateLast:Number = 0; // EN/RU: Replacement end in UTF-16 / конец замены в UTF-16.
-        private var completionNewline:Boolean = false; // EN/RU: Discard Enter's default insertion / отклонить вставку перевода строки.
+        public var completion:* = new SourceCompletion(); // EN/RU: Per-draft completion / подсказки черновика.
 
 
         // EN: Start a distinct worker for this slot generation.
@@ -63,11 +56,12 @@ package desktop {
             var navigation:* = this.navigation;
             var profile:Number = Math.min(edition, 2);
             navigation.language(edition);
+            var completion:* = this.completion;
+            completion.language(edition);
             if (profile != this.syntaxProfile) {
                 this.syntaxProfile = profile;
                 this.analyzedText = null;
                 this.paintedText = null;
-                this.cancelCompletion();
             }
         }
 
@@ -104,7 +98,8 @@ package desktop {
                 return false;
             }
             text = input.text;
-            if (this.completionDraft == text && this.candidates == null && input.caretIndex == this.completionCaret) {
+            var completion:* = this.completion;
+            if (completion.lexical(input)) {
                 operation = "c";
                 caret = input.caretIndex;
             } else if (text != this.analyzedText) {
@@ -116,7 +111,7 @@ package desktop {
             if (text.length > 131072 || text.scalarCount(0, text.length) > 65536) {
                 this.analyzedText = text;
                 if (operation == "c") {
-                    this.candidates = [];
+                    completion.limit();
                 }
                 return false;
             }
@@ -140,86 +135,12 @@ package desktop {
         }
 
 
-        // EN: Clear the popup and revoke a request if the editor or selection changed.
-        // RU: Скрыть подсказку и отозвать запрос при смене редактора или выделения.
-        private function cancelCompletion():void {
-            this.completionDraft = null;
-            this.candidates = null;
-        }
-
-
-        // EN: Handle Ctrl+Space and navigate or accept a list owned by the exact editor draft.
-        // RU: Обработать Ctrl+Пробел и выбор подсказки для точного черновика редактора.
+        // EN: Route completion keys only from the current input field.
+        // RU: Передавать команды списка только от текущего поля ввода.
         public function completionKey(target:*, code:Number, ctrl:Boolean):Boolean {
             var input:* = this.field;
-            var names:* = this.candidates;
-            var item:* = null;
-            if (input == null || input != target || input.type != "input") {
-                return false;
-            }
-            this.completionNewline = false;
-            if (ctrl && code == 32 && this.syntaxProfile != 0) {
-                this.candidates = null;
-                this.completionDraft = input.text;
-                this.completionCaret = input.caretIndex;
-                this.selectedCandidate = 0;
-                return true;
-            }
-            if (ctrl || names == null || !this.completionCurrent(input)) {
-                return false;
-            }
-            if (code == 27) {
-                this.cancelCompletion();
-                return true;
-            }
-            if (names.length == 0) {
-                return false;
-            }
-            if (code == 38 || code == 40) {
-                this.selectedCandidate = (this.selectedCandidate + names.length + (code == 38 ? -1 : 1)) % names.length;
-                return true;
-            }
-            if (code != 13) {
-                return false;
-            }
-            item = names[this.selectedCandidate];
-            input.replaceText(this.candidateFirst, this.candidateLast, item);
-            input.setSelection(this.candidateFirst + item.length, this.candidateFirst + item.length);
-            this.cancelCompletion();
-            this.completionNewline = true;
-            return true;
-        }
-
-
-        // EN: Suppress the native newline from the same Enter that accepted a name.
-        // RU: Подавить перевод строки от того же Enter, который принял подсказку.
-        private function suppressCompletionNewline(event:TextEvent):void {
-            if (this.completionNewline && event.text == "\n") {
-                event.preventDefault();
-            }
-            this.completionNewline = false;
-        }
-
-
-        // EN: Check both endpoints before using a result tied to one collapsed caret.
-        // RU: Сверить оба края выделения перед использованием результата для одного курсора.
-        private function completionCurrent(input:*):Boolean {
-            return this.completionDraft != null && this.completionDraft == input.text &&
-                input.selectionBeginIndex == this.completionCaret && input.selectionEndIndex == this.completionCaret;
-        }
-
-
-        // EN: Describe the currently selected lexical suggestion on the editor status row.
-        // RU: Показать выбранную лексическую подсказку в строке редактора.
-        public function completionNote():String {
-            var names:* = this.candidates;
-            if (names == null) {
-                return "";
-            }
-            if (names.length == 0) {
-                return "No matching identifiers";
-            }
-            return names[this.selectedCandidate] + "   " + (this.selectedCandidate + 1) + "/" + names.length;
+            var completion:* = this.completion;
+            return input != null && input == target && input.type == "input" && completion.key(input, code, ctrl);
         }
 
 
@@ -234,7 +155,7 @@ package desktop {
             var input:* = this.field;
             var text:* = this.inspectedText;
             var operation:String = this.inspection;
-            var source:* = null;
+            var completion:* = this.completion;
             this.inspectedText = null;
             if (input.text != text || this.inspectedRevision != this.base || this.inspectedProfile != this.syntaxProfile ||
                 (wire.substr(0, 1) == "k" && wire.substr(1, 8) != this.inspectedRevision)) {
@@ -244,15 +165,7 @@ package desktop {
                 return true;
             }
             if (operation == "c") {
-                if (!this.completionCurrent(input) || this.inspectedCaret != this.completionCaret) {
-                    return true;
-                }
-                source = wire.substr(41);
-                this.candidates = source == "" ? [] : source.split("\n");
-                if (wire.substr(0, 1) == "k") {
-                    this.candidateFirst = text.scalarOffset(Number("0x" + wire.substr(17, 8)));
-                    this.candidateLast = text.scalarOffset(Number("0x" + wire.substr(25, 8)));
-                }
+                completion.receive(input, wire, this.inspectedCaret);
             } else if (wire.substr(0, 1) == "k") {
                 this.clearColors(input, text);
                 this.ranges = wire.length > 41 ? [wire.substr(41)] : [];
@@ -274,7 +187,7 @@ package desktop {
         // as soon as the underlying draft changes, even before a new reply arrives.
         // RU: Нанести ограниченную порцию подсветки в потоке фильма. Сбрасывать
         // подсветку и подсказки сразу при изменении черновика, до следующего ответа.
-        public function paintAnalysis(editable:Boolean):Boolean {
+        public function paintAnalysis():Boolean {
             var input:* = this.field;
             var pending:* = this.ranges;
             var wire:* = null;
@@ -282,9 +195,6 @@ package desktop {
             var colors:* = [0, 0, 0x165ca4, 0xa94410, 0x753a91, 0x526275];
             var offset:Number = 0;
             var middle:Number = 0;
-            if (!editable || !this.completionCurrent(input)) {
-                this.cancelCompletion();
-            }
             if (input.text != this.paintedText) {
                 this.clearColors(input, input.text);
                 return true;
@@ -413,6 +323,7 @@ package desktop {
             var worker:* = this.exchange;
             var reply:* = worker.poll();
             var field:* = this.field;
+            var completion:* = this.completion;
             var revision:String = "";
             var text:* = null;
             var anchor:Number = 0;
@@ -439,7 +350,7 @@ package desktop {
                 field.textColor = 0x143126;
                 field.multiline = true;
                 field.selectable = true;
-                field.addEventListener("textInput", this.suppressCompletionNewline);
+                field.addEventListener("textInput", completion.textInput);
                 this.field = field;
             }
             this.base = revision;

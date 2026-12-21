@@ -6,6 +6,7 @@ package desktop {
     import flash.display.Sprite;
     import flash.text.TextField;
     import flash.text.TextFormat;
+    import flashvm.StyxTerminal;
 
     public final class DesktopMenu extends Sprite {
         private var startWelcome:Boolean = false; // EN/RU: Open after the first committed snapshot / открыть после первого снимка.
@@ -478,6 +479,19 @@ package desktop {
                 }
             }
             return "";
+        }
+
+
+        // EN: Route a source shelf row to its reference or related tutorial.
+        // RU: Открыть справку либо урок для строки полки исходника.
+        public function reference(entry:*, edition:Number, tutorial:Boolean):void {
+            var port:* = StyxTerminal;
+            var reader:* = this.tutorial;
+            var panel:* = this.tutorialWindowRoot;
+            if (reader.visible) {
+                panel.reveal();
+            }
+            reader.context(port, entry, edition, tutorial);
         }
 
 

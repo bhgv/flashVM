@@ -49,7 +49,7 @@ probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int,
         }
     }
     if (art != nil) {
-        radius := real art.width / 2.0;
+        radius := real art.width / 2.0 + real (slot == 0) * 2.0;
         (distance, inside) := editquery(nil, art, hit.x, hit.y, radius);
         if (inside || distance <= radius*radius) {
             return (1, quad);
@@ -287,11 +287,11 @@ clipvariantrows(sys: Sys, rows: list of string, slot, profile: int, before, afte
 
 # EN: Write the selected standalone SVG path as a clip with local coordinates.
 # RU: Записать выбранный контур обычного SVG как клип с локальными координатами.
-sceneclipmake(doc: ref Document, x, y: int): (string, string)
+sceneclipmake(doc: ref Document, x, y: int): (string, string, int)
 {
     if (doc.project != "" || len doc.points != 0 || len doc.chain != 0 ||
         x < 0 || x > 1000 || y < 0 || y > 600) {
-        return ("", "");
+        return ("", "", 0);
     }
     selected := -1;
     for (i := len doc.shapes-1; i >= 0; i--) {
@@ -304,7 +304,7 @@ sceneclipmake(doc: ref Document, x, y: int): (string, string)
         }
     }
     if (selected < 0) {
-        return ("", "");
+        return ("", "", 0);
     }
     sys := load Sys Sys->PATH;
     art := doc.shapes[selected];
@@ -336,14 +336,14 @@ sceneclipmake(doc: ref Document, x, y: int): (string, string)
     for (at := 0; at < len cover && cover[at] != '\n'; at++) {
     }
     if (at == len cover) {
-        return ("", "");
+        return ("", "", 0);
     }
     project := cover[:at+1] + "  <metadata id=\"" + SceneId + "\">\n" + rows + "</metadata>\n" + cover[at+1:];
     (status, revised) := parse(project);
     if (status != Ok || revised.scene != rows) {
-        return ("", "");
+        return ("", "", 0);
     }
-    return (project, rows);
+    return (project, rows, 1);
 }
 
 # EN: Preserve the path's join marks, gradient and independent fill/stroke paint.

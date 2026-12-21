@@ -1,0 +1,255 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Resolve and apply completion against the exact editor draft and caret.
+ * RU: Найти и применить автодополнение для точного черновика и курсора редактора.
+ */
+package desktop {
+    import flash.events.TextEvent;
+    import flashvm.StyxTerminal;
+
+    public final class SourceCompletion {
+        private var edition:Number = 0; // EN/RU: Packaged declaration profile / профиль объявлений.
+        private var catalog:* = null; // EN/RU: Copied API catalog / копия каталога API.
+        private var task:* = null; // EN/RU: Detached lookup / фоновый поиск.
+        private var popup:* = null; // EN/RU: Pane-local list / список в окне редактора.
+        private var typedBefore:* = null; // EN/RU: Draft before a native insertion / черновик до вставки.
+        private var draft:* = null; // EN/RU: Exact completion draft / точный черновик запроса.
+        private var caret:Number = 0; // EN/RU: UTF-16 request caret / позиция курсора UTF-16.
+        private var names:* = null; // EN/RU: Insertion names / имена для вставки.
+        private var selected:Number = 0; // EN/RU: Highlighted candidate / выделенный вариант.
+        private var start:Number = 0; // EN/RU: First replacement offset / начало замены.
+        private var end:Number = 0; // EN/RU: Last replacement offset / конец замены.
+        private var input:* = null; // EN/RU: Field that owns the request / поле запроса.
+        private var explicit:Boolean = false; // EN/RU: User requested completion / явный вызов списка.
+        private var suppress:Boolean = false; // EN/RU: Consume accepted Enter/Tab text / подавить ввод Enter/Tab.
+
+
+        // EN: Set the installed catalog by edition and revoke stale requests.
+        // RU: Выбрать каталог по языку и отозвать устаревшие запросы.
+        public function language(edition:Number):void {
+            if (edition != this.edition) {
+                this.edition = edition;
+                this.catalog = null;
+                this.typedBefore = null;
+                this.cancel();
+            }
+        }
+
+
+        // EN: Record native input before the field changes or consume a captured insertion.
+        // RU: Запомнить ввод до изменения поля либо поглотить перехваченную вставку.
+        public function textInput(event:TextEvent):void {
+            var field:* = event.target;
+            var text:* = event.text;
+            if (this.suppress && (text == "\n" || text == "\t")) {
+                event.preventDefault();
+                this.suppress = false;
+                return;
+            }
+            this.suppress = false;
+            var last:Number = text.charCodeAt(text.length - 1);
+            this.typedBefore = this.edition != 0 && (SourceSymbols.letter(last) ||
+                (last >= 48 && last <= 57) || last == 46 || last == 58 || last == 62) ? field.text : null;
+        }
+
+
+        // EN: Ready the newest typed snapshot and report whether it needs the lexical worker.
+        // RU: Подготовить свежий ввод и сообщить, нужен ли лексический поток.
+        public function lexical(field:*):Boolean {
+            if (this.typedBefore != null && field.text != this.typedBefore) {
+                this.typedBefore = null;
+                this.request(field, false);
+            }
+            return this.current(field) && this.names == null && this.task == null;
+        }
+
+
+        // EN: Capture a collapsed caret and start a qualified API lookup, if needed.
+        // RU: Зафиксировать курсор без выделения и запустить поиск по API при необходимости.
+        private function request(field:*, explicit:Boolean):void {
+            this.cancel();
+            if (this.edition == 0 || field.selectionBeginIndex != field.selectionEndIndex) {
+                return;
+            }
+            var prefix:* = SourceCatalog.prefix(field.text, field.caretIndex);
+            if (!explicit && prefix[2] == "" && prefix[3] == "") {
+                return;
+            }
+            this.input = field;
+            this.draft = field.text;
+            this.caret = field.caretIndex;
+            this.explicit = explicit;
+            this.selected = 0;
+            if (prefix[2] != "") {
+                this.lookup(prefix);
+            }
+        }
+
+
+        // EN: Send the packaged API and copied prefix to a background task without a Styx request.
+        // RU: Передать каталог и префикс фоновой задаче без запроса Styx.
+        private function lookup(prefix:*):void {
+            var port:* = StyxTerminal;
+            var languages:* = ["", "limbo", "as1", "as2", "as3"];
+            var edition:Number = this.edition;
+            var draft:* = this.draft;
+            if (this.catalog == null && port != null && port.readHelpFile != null) {
+                this.catalog = port.readHelpFile("catalog/" + languages[edition] + ".tsv");
+            }
+            if (this.catalog != null && this.catalog != "") {
+                this.start = prefix[0];
+                this.end = prefix[1];
+                this.task = SourceCatalog.complete(this.catalog, prefix, edition,
+                    edition == 4 && draft.indexOf("extends MovieClip") >= 0);
+            }
+        }
+
+
+        // EN: Adopt the lexical reply if it still belongs to the field, draft and caret.
+        // RU: Принять ответ разбора, если совпадают поле, черновик и курсор.
+        public function receive(field:*, wire:*, caret:Number):void {
+            if (!this.current(field) || caret != this.caret || this.task != null) {
+                return;
+            }
+            var text:* = this.draft;
+            var source:* = wire.substr(41);
+            this.names = source == "" ? [] : source.split("\n");
+            if (source == "") {
+                this.lookup(SourceCatalog.prefix(text, caret));
+            } else if (wire.substr(0, 1) == "k") {
+                this.start = text.scalarOffset(Number("0x" + wire.substr(17, 8)));
+                this.end = text.scalarOffset(Number("0x" + wire.substr(25, 8)));
+            }
+        }
+
+
+        // EN: Mark an oversized draft as processed without searching its copied text.
+        // RU: Отметить слишком большой черновик обработанным без поиска по его копии.
+        public function limit():void {
+            this.names = [];
+        }
+
+
+        // EN: Allow only navigation and acceptance keys while a current list is shown.
+        // RU: Перехватить клавиши навигации и выбора только для актуального списка.
+        public function key(field:*, code:Number, ctrl:Boolean):Boolean {
+            var popup:* = this.popup;
+            var page:Number = 0;
+            var delta:Number = 0;
+            this.suppress = false;
+            if (ctrl && code == 32 && this.edition != 0) {
+                this.typedBefore = null;
+                this.request(field, true);
+                return true;
+            }
+            if (ctrl || !this.current(field)) {
+                return false;
+            }
+            if (code == 27) {
+                this.typedBefore = null;
+                this.cancel();
+                return true;
+            }
+            var names:* = this.names;
+            if (this.task != null || names == null || names.length == 0) {
+                return false;
+            }
+            if (code == 38 || code == 40 || code == 33 || code == 34) {
+                page = popup == null ? 8 : popup.pageSize();
+                delta = code == 38 ? -1 : code == 40 ? 1 : code == 33 ? -page : page;
+                this.selected = Math.max(0, Math.min(names.length - 1, this.selected + delta));
+                return true;
+            }
+            if (code == 13 || code == 9) {
+                this.accept(this.selected);
+                this.suppress = true;
+                return true;
+            }
+            return false;
+        }
+
+
+        // EN: Replace exactly the captured token and keep the keyboard on the source field.
+        // RU: Заменить точный зафиксированный токен и вернуть фокус полю исходника.
+        private function accept(index:Number):void {
+            var field:* = this.input;
+            var names:* = this.names;
+            if (field == null || names == null || index < 0 || index >= names.length ||
+                field.type != "input" || !this.current(field)) {
+                return;
+            }
+            var item:* = names[index];
+            var screen:* = field.stage;
+            field.replaceText(this.start, this.end, item);
+            field.setSelection(this.start + item.length, this.start + item.length);
+            if (screen != null) {
+                screen.focus = field;
+            }
+            this.typedBefore = null;
+            this.cancel();
+        }
+
+
+        // EN: Publish a finished lookup locally and attach the popup to the active editor.
+        // RU: Локально принять готовый поиск и прикрепить список к активному редактору.
+        public function show(pane:*, field:*, editable:Boolean):Boolean {
+            var popup:* = this.popup;
+            var task:* = this.task;
+            var result:* = null;
+            if (!editable || !this.current(field)) {
+                if (!editable) {
+                    this.typedBefore = null;
+                }
+                this.cancel();
+                return popup != null && popup.dismiss();
+            }
+            if (task != null) {
+                result = task.poll();
+                if (result.done) {
+                    this.task = null;
+                    this.names = result.value == null ? [] : result.value;
+                }
+            }
+            var names:* = this.names;
+            if (this.task != null || names == null || names.length == 0) {
+                return popup != null && popup.dismiss();
+            }
+            if (popup == null) {
+                popup = new SourceChoices(this.accept);
+                this.popup = popup;
+            }
+            return popup.show(pane, field, names, this.selected);
+        }
+
+
+        // EN: Report the chosen row or a failed explicit lookup on the status line.
+        // RU: Показать выбранную строку или итог явного поиска в строке состояния.
+        public function note():String {
+            var names:* = this.names;
+            if (names == null || this.task != null) {
+                return "";
+            }
+            if (names.length == 0) {
+                return this.explicit ? "No matching identifiers" : "";
+            }
+            return names[this.selected] + "   " + (this.selected + 1) + "/" + names.length;
+        }
+
+
+        // EN: Check both endpoints against the collapsed caret captured for this input.
+        // RU: Сверить оба края выделения с зафиксированной позицией курсора.
+        private function current(field:*):Boolean {
+            return field != null && field == this.input && this.draft == field.text &&
+                field.selectionBeginIndex == this.caret && field.selectionEndIndex == this.caret;
+        }
+
+
+        // EN: Drop references to the request and its read-only background result.
+        // RU: Снять ссылки на запрос и его неизменяемый фоновый результат.
+        private function cancel():void {
+            this.input = null;
+            this.draft = null;
+            this.names = null;
+            this.task = null;
+        }
+    }
+}
