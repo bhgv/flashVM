@@ -8,7 +8,34 @@
 #include <unistd.h>
 
 enum { Samples = 19 };
+enum { StartX = 184, StartY = 206, TranslatedX = 200, TranslatedY = 196 };
+enum { AnchorX = 194, AnchorY = 195, NodeX = 183, NodeY = 176 };
 static Uint32 posted; /* EN/RU: Last SDL sample time / время последнего события. */
+
+
+/* EN: Move one local path or handle through the same captured SDL pointer used by the IDE.
+ * RU: Переместить контур или ручку штатным захваченным указателем SDL. */
+static void drag(int x, int y, int end_x, int end_y)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEBUTTONDOWN;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_PRESSED;
+    event.button.x = x;
+    event.button.y = y;
+    post(&event);
+    event.type = SDL_MOUSEMOTION;
+    event.motion.state = SDL_BUTTON_LMASK;
+    event.motion.x = end_x;
+    event.motion.y = end_y;
+    post(&event);
+    event.type = SDL_MOUSEBUTTONUP;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_RELEASED;
+    event.button.x = end_x;
+    event.button.y = end_y;
+    post(&event);
+}
 
 
 /* EN: Place each input on a fresh part of the sheet, including several sharp bends.
@@ -46,13 +73,18 @@ static void brush_event(int sample)
 }
 
 
-/* EN: Wait for the real SVG file, then submit native close through the ready queue.
- * RU: Дождаться настоящего SVG на диске, затем поставить в очередь штатное закрытие. */
-static Uint32 SDLCALL close_after_save(Uint32 delay, void *data)
+/* EN: Request explicit Save after resuming Dis. Close only after verifying the file.
+ * RU: Запросить сохранение после продолжения Dis. Закрыть только после проверки файла. */
+static Uint32 SDLCALL save_and_close(Uint32 delay, void *data)
 {
     char text[8192];
-    FILE *source = fopen("Scene.svg", "r");
+    FILE *source = NULL;
     size_t size;
+    if (access("dis-resumed", F_OK))
+    {
+        return delay;
+    }
+    source = fopen("Scene.svg", "r");
     if (!source)
     {
         return delay;
@@ -62,6 +94,7 @@ static Uint32 SDLCALL close_after_save(Uint32 delay, void *data)
     text[size] = '\0';
     if (!strstr(text, "fill=\"#245ac4\" stroke=\"none\""))
     {
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
         return delay;
     }
     puts("PASS AS3 saved the brush as a filled SVG path");
@@ -91,40 +124,13 @@ static Uint32 SDLCALL gate(Uint32 delay, void *data)
 }
 
 
-/* EN: Pull the center of the fixture's straight top edge outwards.
- * RU: Потянуть наружу середину верхней прямой стороны образца. */
-static void pull_edge(void)
-{
-    SDL_Event event = {0};
-    event.type = SDL_MOUSEBUTTONDOWN;
-    event.button.button = SDL_BUTTON_LEFT;
-    event.button.state = SDL_PRESSED;
-    event.button.x = 262;
-    event.button.y = 115;
-    post(&event);
-    event.type = SDL_MOUSEMOTION;
-    event.motion.state = SDL_BUTTON_LMASK;
-    event.motion.x = 262;
-    event.motion.y = 101;
-    post(&event);
-    event.type = SDL_MOUSEBUTTONUP;
-    event.button.button = SDL_BUTTON_LEFT;
-    event.button.state = SDL_RELEASED;
-    event.button.x = 262;
-    event.button.y = 101;
-    post(&event);
-}
-
-
 /* EN: Identify colored brush coverage, including antialiasing at narrow widths.
  * RU: Узнать покрытие синей кисти, включая сглаживание тонкого штриха. */
-static int blue(SDL_Renderer *renderer, int sample)
+static int blue_at(SDL_Renderer *renderer, int x, int y, int radius)
 {
-    const int x = 184 + 12 * sample;
-    const int y = 206 + 7 * (sample % 5);
-    for (int dy = -1; dy <= 1; dy++)
+    for (int dy = -radius; dy <= radius; dy++)
     {
-        for (int dx = -1; dx <= 1; dx++)
+        for (int dx = -radius; dx <= radius; dx++)
         {
             const unsigned color = pixel(renderer, x+dx, y+dy);
             if ((color >> 16) + 32 < (color & 255) && (color & 255) > 140)
@@ -137,19 +143,27 @@ static int blue(SDL_Renderer *renderer, int sample)
 }
 
 
-/* EN: Match the blue outline of the selected brush path near the queued pointer hit.
- * RU: Найти синюю рамку выбранного мазка около отложенного попадания указателя. */
+/* EN: Recognize the antialiased coverage of a stroke at its expected sample position.
+ * RU: Найти покрытие сглаженного штриха вокруг ожидаемого отсчёта. */
+static int blue(SDL_Renderer *renderer, int sample)
+{
+    return blue_at(renderer, StartX + 12 * sample, StartY + 7 * (sample % 5), 1);
+}
+
+
+/* EN: Match the selected brush at its preserved press point, independent of interior smoothing.
+ * RU: Найти выделение мазка у сохранённой точки нажатия независимо от сглаживания середины. */
 static int selected_brush(SDL_Renderer *renderer)
 {
-    const SDL_Rect region = {285, 222, 44, 21};
-    unsigned char pixels[44 * 21 * 3];
-    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 44 * 3))
+    const SDL_Rect region = {204, 200, 32, 8};
+    unsigned char pixels[32 * 8 * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, region.w * 3))
     {
         return 0;
     }
     for (size_t i = 0; i < sizeof(pixels); i += 3)
     {
-        if (pixels[i] < 65 && pixels[i + 1] > 108 && pixels[i + 2] > 193)
+        if (pixels[i] < 235 && pixels[i + 1] > pixels[i] + 10 && pixels[i + 2] > pixels[i + 1] + 5)
         {
             return 1;
         }
@@ -204,15 +218,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
         click(112, 54);
-        click(184 + 12 * (Samples / 2), 206 + 7 * ((Samples / 2) % 5));
-        FILE *marker = fopen("table-shifted", "w");
-        if (!marker || fclose(marker))
-        {
-            exit(2);
-        }
+        click(184, 206);
         phase++;
     }
-    else if (phase == Samples + 1 && blue(renderer, Samples / 2) &&
+    else if (phase == Samples + 1 && blue(renderer, 0) &&
              pixel(renderer, 102, 48) == 0xaed4f2 && selected_brush(renderer))
     {
         puts("PASS AS3 switched from Brush to Selection with the stroke still visible");
@@ -221,34 +230,64 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         phase++;
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
     }
-    else if (phase == Samples + 2 && !blue(renderer, Samples / 2))
+    else if (phase == Samples + 2 && !blue(renderer, 0))
     {
         puts("PASS AS3 brush remained visible on release and Undo cleared it");
         fflush(stdout);
         phase++;
         chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
     }
-    else if (phase == Samples + 3 && blue(renderer, Samples / 2))
+    else if (phase == Samples + 3 && blue(renderer, 0))
     {
-        phase++;
-        pull_edge();
-    }
-    else if (phase == Samples + 4 && pixel(renderer, 262, 108) == 0xe18437)
-    {
-        puts("PASS AS3 Selection pulled a straight edge into a curve");
+        puts("PASS AS3 restored the local stroke with Redo while Dis was stopped");
         fflush(stdout);
+        phase++;
+        drag(StartX, StartY, TranslatedX, TranslatedY);
+    }
+    else if (phase == Samples + 4 && !blue(renderer, 0) && blue_at(renderer, TranslatedX, TranslatedY, 2))
+    {
         phase++;
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
     }
-    else if (phase == Samples + 5 && pixel(renderer, 262, 108) == 0xffffff &&
-        pixel(renderer, 240, 138) == 0xe18437)
+    else if (phase == Samples + 5 && blue(renderer, 0) && !blue_at(renderer, TranslatedX, TranslatedY, 2))
     {
-        puts("PASS Undo restored the straight edge");
+        phase++;
+        chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
+    }
+    else if (phase == Samples + 6 && !blue(renderer, 0) && blue_at(renderer, TranslatedX, TranslatedY, 2))
+    {
+        puts("PASS AS3 translated, undid and redid the local brush stroke");
         fflush(stdout);
         phase++;
+        click(135, 54);
+    }
+    else if (phase == Samples + 7 && pixel(renderer, 126, 48) == 0xaed4f2)
+    {
+        phase++;
+        drag(AnchorX, AnchorY, NodeX, NodeY);
+    }
+    else if (phase == Samples + 8 && blue_at(renderer, NodeX, NodeY, 5))
+    {
+        phase++;
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+    }
+    else if (phase == Samples + 9 && !blue_at(renderer, NodeX, NodeY, 5))
+    {
+        phase++;
+        chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
+    }
+    else if (phase == Samples + 10 && blue_at(renderer, NodeX, NodeY, 5))
+    {
+        puts("PASS AS3 moved a local brush node and replayed the edit");
+        fflush(stdout);
+        phase++;
+        FILE *marker = fopen("table-shifted", "w");
+        if (!marker || fclose(marker))
+        {
+            exit(2);
+        }
         window_id = SDL_GetWindowID(SDL_RenderGetWindow(renderer));
-        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
-        if (!SDL_AddTimer(20, close_after_save, &window_id))
+        if (!SDL_AddTimer(250, save_and_close, &window_id))
         {
             exit(2);
         }

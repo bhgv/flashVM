@@ -445,7 +445,7 @@ package desktop {
             var hit:* = null;
             for (var i:Number = 0; i < hits.length; i = i + 1) {
                 hit = hits[i];
-                if ((hit[4] == 18 || hit[4] == 19) && at.x >= hit[0] && at.x < hit[0] + hit[2] &&
+                if ((hit[4] == 1 || hit[4] == 18 || hit[4] == 19) && at.x >= hit[0] && at.x < hit[0] + hit[2] &&
                     at.y >= hit[1] && at.y < hit[1] + hit[3]) {
                     return [this.slot, hit[4]];
                 }

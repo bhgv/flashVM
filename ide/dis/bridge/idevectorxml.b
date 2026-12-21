@@ -12,6 +12,15 @@ Reader: adt {
 };
 
 
+# EN: Scan absolute path data as ASCII bytes, with a separate sticky error.
+# RU: Читать данные абсолютного контура как байты ASCII с отдельным признаком ошибки.
+PathReader: adt {
+    bytes: array of byte; # EN/RU: Immutable encoded path / неизменяемые байты контура.
+    at: int;              # EN/RU: Next byte position / позиция следующего байта.
+    bad: int;             # EN/RU: Invalid path flag / признак ошибочного контура.
+};
+
+
 # Skip only XML/number-list whitespace, not arbitrary control characters.
 space(r: ref Reader)
 {
@@ -102,17 +111,56 @@ number(r: ref Reader): int
 }
 
 
-# EN: Read a signed normalized path coordinate before its per-axis check.
-# RU: Прочитать знаковую координату нормализованного пути перед проверкой оси.
-pathcoordinate(r: ref Reader): int
+# EN: Skip the same ASCII whitespace admitted by the XML numeric scanner.
+# RU: Пропустить те же пробельные ASCII-символы, что и при разборе чисел XML.
+pathspace(r: ref PathReader)
 {
-    space(r);
+    bytes := r.bytes;
+    while (r.at < len bytes) {
+        c := int bytes[r.at];
+        if (c != ' ' && c != '\t' && c != '\r' && c != '\n') {
+            break;
+        }
+        r.at++;
+    }
+}
+
+
+# EN: Read an exact signed coordinate before its per-axis check. Only zero fractional digits are allowed.
+# RU: Прочитать точную знаковую координату до проверки оси. Дробные цифры могут быть только нулями.
+pathcoordinate(r: ref PathReader): int
+{
+    bytes := r.bytes;
+    pathspace(r);
     sign := 1;
-    if (r.at < len r.text && r.text[r.at] == '-') {
+    if (r.at < len bytes && int bytes[r.at] == '-') {
         r.at++;
         sign = -1;
+        pathspace(r);
     }
-    return sign * boundednumber(r, 5000);
+    first := r.at;
+    value := 0;
+    while (r.at < len bytes && int bytes[r.at] >= '0' && int bytes[r.at] <= '9') {
+        value = value * 10 + int bytes[r.at++] - '0';
+        if (value > 5000) {
+            r.bad = 1;
+            return 0;
+        }
+    }
+    if (r.at == first) {
+        r.bad = 1;
+    }
+    if (r.at < len bytes && int bytes[r.at] == '.') {
+        r.at++;
+        first = r.at;
+        while (r.at < len bytes && int bytes[r.at] == '0') {
+            r.at++;
+        }
+        if (r.at == first || (r.at < len bytes && int bytes[r.at] >= '1' && int bytes[r.at] <= '9')) {
+            r.bad = 1;
+        }
+    }
+    return sign * value;
 }
 
 
@@ -269,21 +317,24 @@ colour(value: string, r: ref Reader): int
 # подконтуры. При неверной геометрии вернуть nil и пометить ошибку родителя.
 pathdata(text: string, parent: ref Reader): array of Node
 {
-    r := ref Reader(text, 0, 0);
+    # EN: Convert once before scanning the ASCII grammar on the document owner.
+    # RU: Один раз преобразовать вход и разобрать грамматику ASCII у владельца документа.
+    bytes := array of byte text;
+    r := ref PathReader(bytes, 0, 0);
     nodes := array[MaxNodes] of Node;
     count := 0;
     open := 0;
     drawn := 0;
     for (;;) {
-        space(r);
-        if (r.bad || r.at == len text) {
+        pathspace(r);
+        if (r.bad || r.at == len bytes) {
             break;
         }
         if (count == MaxNodes) {
             r.bad = 1;
             break;
         }
-        op := text[r.at++];
+        op := int bytes[r.at++];
         verb := Segment;
         x := 0;
         y := 0;

@@ -1,0 +1,416 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Paint one checked AS brush result and retain its local editing history.
+ * RU: Показать рассчитанный в AS мазок и сохранить его локальную историю.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+
+    public final class BrushDraft {
+        private var paths:*; // EN/RU: AS display owner of the drawing / AS-владелец изображения.
+        private var entries:* = []; // EN/RU: Visible unsaved strokes / видимые несохранённые мазки.
+        private var undo:* = []; // EN/RU: Local insertions and edits in input order / вставки и правки по порядку ввода.
+        private var redo:* = []; // EN/RU: Reverted local changes / отменённые правки.
+        private var selection:*; // EN/RU: Passive selection overlay / пассивное выделение.
+        private var motion:*; // EN/RU: Reusable moving node marker / подвижный маркер узла.
+        private var selected:* = null; // EN/RU: Selected draft entry / выделенный мазок.
+        private var handle:* = null; // EN/RU: Selected node or control / выделенная опора или ручка.
+        private var drag:* = null; // EN/RU: Press-time entry, point, bounds and handle / мазок, точка, рамка и ручка нажатия.
+        private var nodes:Boolean = false; // EN/RU: Node tool visibility / показ ручек в режиме узлов.
+        private var jobs:* = []; // EN/RU: Released gestures in input order / отпущенные жесты в порядке ввода.
+        private var task:* = null; // EN/RU: Current AS worker for this pane / текущий AS-поток окна.
+
+
+        // EN: Use the document's current page transform for every stroke.
+        // RU: Использовать преобразование страницы документа для каждого мазка.
+        public function BrushDraft(paths:*) {
+            this.paths = paths;
+            var selection:* = new Sprite();
+            var motion:* = new Sprite();
+            selection.mouseEnabled = false;
+            motion.mouseEnabled = false;
+            motion.graphics.lineStyle(2, 0x7d3fd8);
+            motion.graphics.drawRect(-4, -4, 8, 8);
+            motion.visible = false;
+            selection.addChild(motion);
+            this.selection = selection;
+            this.motion = motion;
+        }
+
+
+        // EN: Park one raster preview and copied inputs on this pane's brush queue.
+        // RU: Поставить предпросмотр и копии входа в очередь кисти этого окна.
+        public function queue(preview:*, samples:*, origin:String, color:Number,
+                              width:Number, square:Boolean, end:Number, mode:Number):void {
+            var jobs:* = this.jobs;
+            jobs.push([preview, samples, origin, color, width, square, end, mode]);
+            this.startFit();
+        }
+
+
+        // EN: Start only the first outstanding fit. Each pane owns its own task.
+        // RU: Запустить только первый ожидающий расчёт. У каждого окна своя задача.
+        private function startFit():void {
+            var jobs:* = this.jobs;
+            var job:* = null;
+            if (this.task == null && jobs.length > 0) {
+                job = jobs[0];
+                this.task = BrushOutline.fit(job[1], job[4], job[5], job[6]);
+            }
+        }
+
+
+        // EN: On a completion wake, replace only the matching preview on the display owner.
+        // RU: По сигналу завершения заменить только соответствующий предпросмотр у владельца вида.
+        public function turn():Boolean {
+            var task:* = this.task;
+            var jobs:* = this.jobs;
+            var paths:* = this.paths;
+            var result:* = null;
+            var job:* = null;
+            if (task == null) {
+                return false;
+            }
+            result = task.poll();
+            if (!result.done) {
+                return false;
+            }
+            job = jobs.shift();
+            this.task = null;
+            if (result.value != null && result.value != "") {
+                this.append(result.value, job[2], job[3], job[7]);
+            }
+            paths.removeChild(job[0]);
+            this.startFit();
+            return true;
+        }
+
+
+        // EN: Report local fits whose preview is still being retained.
+        // RU: Сообщить о локальных расчётах с ещё сохранённым предпросмотром.
+        public function pending():Boolean {
+            var jobs:* = this.jobs;
+            return jobs.length > 0;
+        }
+
+
+        // EN: Adopt a complete detached result. Owner-side drawing does not contact the document service.
+        // RU: Принять полный результат отдельного потока. Показ не обращается к службе документа.
+        private function append(path:*, origin:String, color:Number, mode:Number):void {
+            var drawing:* = new Sprite();
+            drawing.mouseEnabled = false;
+            drawing.mouseChildren = false;
+            var target:* = this.paths;
+            var entries:* = this.entries;
+            var commands:* = BrushPath.decode(path);
+            var entry:* = [commands, origin, drawing, color, mode];
+            BrushPath.draw(drawing.graphics, commands, color);
+            target.addChild(drawing);
+            entries.push(entry);
+            this.record(entry, null, "", commands, origin);
+            if (this.drag == null) {
+                this.pickEntry(null);
+            } else {
+                target.addChild(this.selection);
+            }
+        }
+
+
+        // EN: Find the frontmost local fill at a stage position.
+        // RU: Найти переднюю локальную заливку в точке сцены.
+        private function hit(x:Number, y:Number):* {
+            var entries:* = this.entries;
+            var entry:* = null;
+            var shape:* = null;
+            for (var index:Number = entries.length - 1; index >= 0; index = index - 1) {
+                entry = entries[index];
+                shape = entry[2];
+                if (shape.hitTestPoint(x, y, true)) {
+                    return entry;
+                }
+            }
+            return null;
+        }
+
+
+        // EN: Change the local selection display after a toolbar switch.
+        // RU: Обновить показ локального выделения при переключении инструмента.
+        public function tool(code:Number):void {
+            this.nodes = code == 19;
+            this.handle = null;
+            if (code != 18 && code != 19) {
+                this.pickEntry(null);
+            } else {
+                this.showSelection();
+            }
+        }
+
+
+        // EN: Select the frontmost draft at a completed tap after a pending fit.
+        // RU: Выделить передний черновик по щелчку после окончания расчёта.
+        public function pick(x:Number, y:Number):Boolean {
+            var entry:* = this.hit(x, y);
+            this.pickEntry(entry);
+            return entry != null;
+        }
+
+
+        // EN: Capture one stage press on the actual local geometry or its selected handle.
+        // RU: Захватить нажатие по локальному контуру или выделенной ручке.
+        public function begin(x:Number, y:Number):Boolean {
+            var paths:* = this.paths;
+            var point:* = paths.globalToLocal(new Point(x, y));
+            var selected:* = this.selected;
+            var entry:* = null;
+            var handle:* = null;
+            if (this.nodes && selected != null) {
+                handle = BrushPath.handle(selected[0], point.x, point.y, 8);
+                if (handle != null) {
+                    entry = selected;
+                }
+            }
+            if (entry == null) {
+                entry = this.hit(x, y);
+            }
+            if (entry == null) {
+                this.pickEntry(null);
+                return false;
+            }
+            var shape:* = entry[2];
+            this.selected = entry;
+            this.handle = handle;
+            this.drag = [entry, point, shape.getBounds(paths), handle, x, y];
+            this.showSelection();
+            return true;
+        }
+
+
+        // EN: Preview a whole-stroke displacement as a transform, or a single moving handle.
+        // RU: Показывать сдвиг мазка преобразованием, а движение узла отдельной ручкой.
+        public function move(x:Number, y:Number):Boolean {
+            var drag:* = this.drag;
+            if (drag == null) {
+                return false;
+            }
+            var shift:* = this.displacement(drag, x, y);
+            var entry:* = drag[0];
+            var shape:* = entry[2];
+            var overlay:* = this.selection;
+            var marker:* = this.motion;
+            var handle:* = drag[3];
+            var node:* = null;
+            if (!this.nodes) {
+                shape.x = shift[0];
+                shape.y = shift[1];
+                overlay.x = shape.x;
+                overlay.y = shape.y;
+            } else if (handle != null) {
+                node = entry[0][handle[0]];
+                marker.x = node[handle[1]] + shift[0];
+                marker.y = node[handle[1] + 1] + shift[1];
+                marker.visible = shift[0] != 0 || shift[1] != 0;
+            }
+            return true;
+        }
+
+
+        // EN: Bake the release into one immutable path and one local Undo entry.
+        // RU: Принять отпускание как один новый контур и одну запись локальной отмены.
+        public function finish(x:Number, y:Number):Boolean {
+            var drag:* = this.drag;
+            if (drag == null) {
+                return false;
+            }
+            var entry:* = drag[0];
+            var shift:* = this.displacement(drag, x, y);
+            var shape:* = entry[2];
+            var before:* = entry[0];
+            var after:* = null;
+            var origin:String = entry[1];
+            var packed:Number = 0;
+            this.cancel();
+            if ((shift[0] != 0 || shift[1] != 0) && (!this.nodes || drag[3] != null)) {
+                if (this.nodes) {
+                    after = BrushPath.moveHandle(before, drag[3], shift[0], shift[1]);
+                } else {
+                    after = BrushPath.translate(before, shift[0], shift[1]);
+                    packed = Number("0x" + origin);
+                    packed = Math.max(0, Math.min(1000, packed % 1001 + shift[0])) +
+                        1001 * Math.max(0, Math.min(600, Math.floor(packed / 1001) + shift[1]));
+                    origin = SourceExchange.word(packed).substr(3);
+                }
+                this.record(entry, before, entry[1], after, origin);
+                this.paint(entry, after, origin);
+            }
+            return true;
+        }
+
+
+        // EN: Restore the press-time transform when focus, gestures or the window are cancelled.
+        // RU: Восстановить исходное преобразование при отмене жеста или закрытии окна.
+        public function cancel():Boolean {
+            var drag:* = this.drag;
+            if (drag == null) {
+                return false;
+            }
+            var shape:* = drag[0][2];
+            shape.x = 0;
+            shape.y = 0;
+            this.drag = null;
+            this.showSelection();
+            return true;
+        }
+
+
+        // EN: Resolve a stage drag in page units and constrain it to the sheet.
+        // RU: Перевести сдвиг сцены в единицы листа и ограничить границами листа.
+        private function displacement(drag:*, x:Number, y:Number):* {
+            var paths:* = this.paths;
+            var start:* = drag[1];
+            var box:* = drag[2];
+            var point:* = paths.globalToLocal(new Point(x, y));
+            var handle:* = drag[3];
+            var node:* = null;
+            var dx:Number = Math.round(point.x - start.x);
+            var dy:Number = Math.round(point.y - start.y);
+            if (Math.abs(x - drag[4]) <= 3 && Math.abs(y - drag[5]) <= 3) {
+                return [0, 0];
+            }
+            if (this.nodes && handle != null) {
+                node = drag[0][0][handle[0]];
+                return [Math.max(-node[handle[1]], Math.min(1000 - node[handle[1]], dx)),
+                    Math.max(-node[handle[1] + 1], Math.min(600 - node[handle[1] + 1], dy))];
+            }
+            return [Math.max(Math.ceil(-box.left), Math.min(Math.floor(1000 - box.right), dx)),
+                Math.max(Math.ceil(-box.top), Math.min(Math.floor(600 - box.bottom), dy))];
+        }
+
+
+        // EN: Store both versions of one edit. Null before geometry represents insertion.
+        // RU: Сохранить обе версии правки. Пустая исходная геометрия означает вставку.
+        private function record(entry:*, before:*, origin:String, after:*, newOrigin:String):void {
+            var undo:* = this.undo;
+            undo.push([entry, before, origin, after, newOrigin]);
+            this.redo = [];
+        }
+
+
+        // EN: Repaint an accepted version of a stroke and refresh its selected handles.
+        // RU: Перерисовать принятую версию мазка и его выделенные ручки.
+        private function paint(entry:*, commands:*, origin:String):void {
+            var shape:* = entry[2];
+            entry[0] = commands;
+            entry[1] = origin;
+            BrushPath.draw(shape.graphics, commands, entry[3]);
+            this.showSelection();
+        }
+
+
+        // EN: Replay one local insertion or edit in chronological order.
+        // RU: Отменить или повторить одну локальную вставку либо правку по порядку.
+        public function history(forward:Boolean):Boolean {
+            var from:* = forward ? this.redo : this.undo;
+            var to:* = forward ? this.undo : this.redo;
+            var paths:* = this.paths;
+            var entries:* = this.entries;
+            if (from.length == 0) {
+                return false;
+            }
+            this.cancel();
+            var edit:* = from.pop();
+            var entry:* = edit[0];
+            if (edit[1] == null) {
+                if (forward) {
+                    entries.push(entry);
+                    paths.addChild(entry[2]);
+                } else {
+                    entries.splice(entries.indexOf(entry), 1);
+                    paths.removeChild(entry[2]);
+                }
+                this.pickEntry(null);
+            } else {
+                this.paint(entry, forward ? edit[3] : edit[1], forward ? edit[4] : edit[2]);
+            }
+            to.push(edit);
+            return true;
+        }
+
+
+        // EN: Report editable brush geometry available in this local draft.
+        // RU: Сообщить о редактируемой геометрии кисти в локальном черновике.
+        public function dirty():Boolean {
+            var entries:* = this.entries;
+            return entries.length > 0 || this.pending();
+        }
+
+
+        // EN: Read the oldest draft for an explicit document operation.
+        // RU: Прочитать старейший мазок для явной операции с документом.
+        public function first():* {
+            var entries:* = this.entries;
+            return entries.length == 0 ? null : entries[0];
+        }
+
+
+        // EN: Retire that local copy once the saved geometry is displayed in the same pane.
+        // RU: Удалить локальную копию после показа сохранённой геометрии в том же окне.
+        public function adopted():void {
+            var entries:* = this.entries;
+            var paths:* = this.paths;
+            var stroke:* = entries.shift();
+            paths.removeChild(stroke[2]);
+            var undo:* = this.undo;
+            var redo:* = this.redo;
+            for (var index:Number = undo.length - 1; index >= 0; index = index - 1) {
+                if (undo[index][0] == stroke) {
+                    undo.splice(index, 1);
+                }
+            }
+            for (index = redo.length - 1; index >= 0; index = index - 1) {
+                if (redo[index][0] == stroke) {
+                    redo.splice(index, 1);
+                }
+            }
+            if (this.selected == stroke) {
+                this.pickEntry(null);
+            }
+        }
+
+
+        // EN: Choose one draft entry and reset its active handle.
+        // RU: Выбрать мазок и сбросить активную ручку.
+        private function pickEntry(entry:*):void {
+            this.selected = entry;
+            this.handle = null;
+            this.showSelection();
+        }
+
+
+        // EN: Paint the current bounds or handles above every live stroke.
+        // RU: Показать рамку или ручки поверх всех локальных мазков.
+        private function showSelection():void {
+            var overlay:* = this.selection;
+            var paths:* = this.paths;
+            var selected:* = this.selected;
+            var motion:* = this.motion;
+            var shape:* = null;
+            var box:* = null;
+            motion.visible = false;
+            overlay.graphics.clear();
+            overlay.x = 0;
+            overlay.y = 0;
+            if (selected == null) {
+                return;
+            }
+            if (this.nodes) {
+                BrushPath.guide(overlay.graphics, selected[0], this.handle);
+            } else {
+                shape = selected[2];
+                box = shape.getBounds(paths);
+                DesktopSkin.rounded(overlay.graphics, box.x, box.y, box.width, box.height,
+                    0, [-1, 0.7, 0x1687df, 1]);
+            }
+            paths.addChild(overlay);
+        }
+    }
+}

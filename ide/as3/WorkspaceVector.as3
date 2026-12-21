@@ -18,6 +18,7 @@ package desktop {
         private var outbox:*; // EN/RU: Worker acknowledgements / ответы потока.
         private var worker:*; // EN/RU: Owned worker lifetime / время жизни потока.
         private var pane:* = null; // EN/RU: Current layout pane / окно текущей раскладки.
+        private var slot:Number; // EN/RU: Slot retained while docked / слот сохраняется при сворачивании.
         private var viewport:*; // EN/RU: Clipped view target / ограниченная область просмотра.
         private var transform:* = new VectorTransform(); // EN/RU: Numeric transform dock / числовой инспектор.
         private var russian:Boolean = false; // EN/RU: Confirmed interface language / подтверждённый язык.
@@ -47,8 +48,10 @@ package desktop {
         private var drawnTimeline:String = ""; // EN/RU: Accepted cursor and label / принятый курсор и метка.
         private var rejected:* = null; // EN/RU: Geometry refused by validation / отклонённая геометрия.
         private var drawnRevision:Number = 0; // EN/RU: Revision accepted with the painted frame / ревизия отрисованного кадра.
-        private var ink:* = null; // EN/RU: Released brush preview / предпросмотр отпущенной кисти.
-        private var inkRevision:Number = 0; // EN/RU: Geometry before release / ревизия до отпускания.
+        private var brush:*; // EN/RU: Unsaved brush geometry owned by AS / несохранённые контуры кисти в AS.
+        private var brushTool:Number = 0; // EN/RU: Local brush or selection override / локальная кисть или стрелка.
+        private var savingInk:Number = -1; // EN/RU: Base revision of explicit document synchronization / ревизия явного сохранения.
+        private var inkSaveFailed:Boolean = false; // EN/RU: Last export was refused / последнее сохранение отклонено.
         private var revision:Number = 0; // EN/RU: Exact visible document revision / точная ревизия документа.
 
 
@@ -61,12 +64,14 @@ package desktop {
 
         // EN: Create one shadow validator and one native clipped viewport for a new owner.
         // RU: Создать отдельный поток валидатора и отсечённое представление нового владельца.
-        public function WorkspaceVector(identity:String) {
+        public function WorkspaceVector(identity:String, slot:Number) {
             this.identity = identity;
+            this.slot = slot;
             var input:* = new Channel("local", 2);
             var output:* = new Channel("local", 1);
             var viewport:* = new Sprite();
             this.paths = new Sprite();
+            this.brush = new BrushDraft(this.paths);
             this.previous = this.tintLayer(210, 75, 90);
             this.following = this.tintLayer(49, 126, 206);
             this.rasters = new VectorRasters();
@@ -156,9 +161,6 @@ package desktop {
             var palette:* = this.palette;
             this.pane = pane;
             this.mode = mode;
-            if (this.ink != null && revision == this.inkRevision && (geometry == null || geometry == this.drawn)) {
-                this.clearInk();
-            }
             if (geometry != null) {
                 this.requested = geometry;
                 this.requestedPaint = paint;
@@ -197,7 +199,7 @@ package desktop {
             var viewport:* = this.viewport;
             var tools:* = this.tools;
             var figures:* = this.figures;
-            var tool:Number = VectorDrawing.word(this.geometry, 0) % 65536;
+            var tool:Number = this.brushTool == 0 ? VectorDrawing.word(this.geometry, 0) % 65536 : this.brushTool;
             var color:Number = VectorDrawing.word(this.geometry, 8);
             var flags:Number = VectorDrawing.word(this.geometry, 24);
             var fill:Boolean = (flags & 1) != 0;
@@ -260,9 +262,13 @@ package desktop {
         // RU: Передать подтверждённую поверхность редактирования контуров.
         public function drawing(pane:*):* {
             var wire:* = this.drawn;
-            var tool:Number = wire == null ? 0 : VectorDrawing.word(this.geometry, 0) % 65536;
+            var tool:Number = wire == null ? 0 :
+                (this.brushTool == 0 ? VectorDrawing.word(this.geometry, 0) % 65536 : this.brushTool);
             var guides:* = this.guides;
-            if (pane != this.pane || wire != this.requested || this.drawnRevision != this.revision || tool < 1 || (tool > 7 && !guides.hand)) {
+            var brush:* = this.brush;
+            if (pane != this.pane || this.savingInk >= 0 || (tool != 1 && brush.pending()) ||
+                wire != this.requested || this.drawnRevision != this.revision ||
+                tool < 1 || (tool > 7 && !guides.hand)) {
                 return null;
             }
             var color:Number = VectorDrawing.word(this.geometry, 8);
@@ -279,19 +285,159 @@ package desktop {
         }
 
 
-        // EN: Keep the released brush until its pane publishes a replacement or a refusal.
-        // RU: Хранить отпущенный штрих до нового снимка окна или отказа.
-        public function holdInk(preview:*):void {
-            this.clearInk();
-            this.ink = preview;
-            this.inkRevision = this.drawnRevision;
+        // EN: Queue a released gesture on this pane, independently of other windows and strokes.
+        // RU: Поставить отпущенный жест в очередь окна независимо от других окон и мазков.
+        public function holdInk(preview:*, samples:*, origin:String, color:Number,
+                                width:Number, square:Boolean, end:Number):void {
+            var brush:* = this.brush;
+            var mode:Number = Math.floor(VectorDrawing.word(this.geometry, 24) / 4) % 8;
+            brush.queue(preview, samples, origin, color, width, square, end, mode);
+        }
+
+
+        // EN: Expose the local brush draft without consulting Dis.
+        // RU: Предоставить локальный черновик кисти без обращения к Dis.
+        public function dirtyInk():Boolean {
+            var brush:* = this.brush;
+            return brush.dirty();
+        }
+
+
+        // EN: Switch the local brush, selection or node tool before any document reply.
+        // RU: Включить кисть, выделение или узлы до получения ответа от документа.
+        public function chooseInkTool(code:Number):Boolean {
+            if (!this.dirtyInk() || (code != 1 && code != 18 && code != 19)) {
+                return false;
+            }
+            var brush:* = this.brush;
+            this.brushTool = code == 1 ? 1 : code == 18 ? 6 : 7;
+            brush.tool(code);
+            if (this.pane != null) {
+                this.show(this.pane);
+            }
+            return true;
+        }
+
+
+        // EN: Clear the override when a different drawing tool was submitted to the document.
+        // RU: Снять локальное переопределение при выборе другого инструмента документа.
+        public function leaveInkTool():void {
+            var brush:* = this.brush;
+            this.brushTool = 0;
+            brush.tool(0);
+        }
+
+
+        // EN: Pick in the local draft and leave persistent scene selection untouched until an explicit command.
+        // RU: Выделить локальный мазок, сохраняя состояние постоянной сцены до явной команды.
+        public function localInkPick(x:Number, y:Number):Boolean {
+            if ((this.brushTool != 6 && this.brushTool != 7) || !this.dirtyInk()) {
+                return false;
+            }
+            var brush:* = this.brush;
+            return brush.pick(x, y);
+        }
+
+
+        // EN: Capture a drag targeting the local stroke, including exposed node handles.
+        // RU: Захватить жест по локальному мазку, включая видимые ручки узлов.
+        public function beginInkEdit(pane:*, x:Number, y:Number):Boolean {
+            var brush:* = this.brush;
+            return this.savingInk < 0 && (this.brushTool == 6 || this.brushTool == 7) &&
+                this.canvasHit(pane, x, y) && brush.begin(x, y);
+        }
+
+
+        // EN: Move the exact locally captured outline or node preview.
+        // RU: Переместить предпросмотр захваченного контура или ручки.
+        public function moveInkEdit(x:Number, y:Number):Boolean {
+            var brush:* = this.brush;
+            return brush.move(x, y);
+        }
+
+
+        // EN: Commit the captured edit to local history, invalidating the shelf thumbnail.
+        // RU: Принять захваченную правку в локальную историю и обновить миниатюру.
+        public function finishInkEdit(x:Number, y:Number):Boolean {
+            var brush:* = this.brush;
+            if (!brush.finish(x, y)) {
+                return false;
+            }
+            this.shelfEpoch = this.shelfEpoch + 1;
+            return true;
+        }
+
+
+        // EN: Abandon a provisional transform without making an Undo entry.
+        // RU: Отменить предварительное преобразование без записи в истории.
+        public function cancelInkEdit():Boolean {
+            var brush:* = this.brush;
+            return brush.cancel();
+        }
+
+
+        // EN: Undo or redo a local stroke in the display owner's history.
+        // RU: Отменить или повторить локальный мазок в истории владельца вида.
+        public function localInkHistory(forward:Boolean):Boolean {
+            var brush:* = this.brush;
+            if (this.savingInk >= 0 || !brush.history(forward)) {
+                return false;
+            }
+            this.shelfEpoch = this.shelfEpoch + 1;
+            return true;
+        }
+
+
+        // EN: Supply one local stroke at an explicit Save or export boundary.
+        // RU: Выдать один локальный мазок при явном сохранении или экспорте.
+        public function inkForSave():* {
+            var brush:* = this.brush;
+            if (this.workingInk() || this.savingInk >= 0 || this.inkSaveFailed) {
+                return null;
+            }
+            var entry:* = brush.first();
+            if (entry == null) {
+                return null;
+            }
+            this.savingInk = this.drawnRevision;
+            return [this.slot, this.drawnRevision, this.identity,
+                entry[1] + SourceExchange.word(entry[3]) + String(entry[4]) + BrushPath.encode(entry[0])];
+        }
+
+
+        // EN: Restore a docked pane so its accepted snapshot can replace its local draft.
+        // RU: Восстановить свёрнутое окно для замены черновика подтверждённым снимком.
+        public function inkDockedSlot():Number {
+            return this.pane == null ? this.slot : 0;
+        }
+
+
+        // EN: Refuse only the in-flight write to this slot. Keep its local stroke.
+        // RU: Отклонить только ожидающую запись в этот слот. Сохранить локальный мазок.
+        public function rejectInkWrite(slot:Number):void {
+            if (slot == this.slot && this.savingInk >= 0) {
+                this.savingInk = -1;
+                this.inkSaveFailed = true;
+            }
+        }
+
+
+        // EN: Report refusal while preserving the original AS brush draft.
+        // RU: Сообщить об отказе, сохранив исходный AS-черновик кисти.
+        public function inkSaveRefused():Boolean {
+            if (this.inkSaveFailed) {
+                this.inkSaveFailed = false;
+                return true;
+            }
+            return false;
         }
 
 
         // EN: Report the released ink or the newer geometry still awaiting local validation.
         // RU: Сообщить об отпущенном мазке или о геометрии, ожидающей локальную проверку.
         public function workingInk():Boolean {
-            return this.ink != null || this.needsGeometry();
+            var brush:* = this.brush;
+            return brush.pending() || this.needsGeometry();
         }
 
         // EN: Issue the deferred selection only against the currently painted pane.
@@ -330,22 +476,6 @@ package desktop {
                 SourceExchange.word(this.drawnRevision) + "0000000000000002s" + sample + sample;
         }
 
-        // EN/RU: Drop a failed or superseded local fit / снять отказавший или устаревший контур.
-        public function discardInk():void {
-            this.clearInk();
-        }
-
-        // EN: Retire the borrowed preview only on the owning timeline.
-        // RU: Снять заимствованный предпросмотр на таймлайне владельца.
-        private function clearInk():void {
-            var paths:* = this.paths;
-            if (this.ink != null) {
-                paths.removeChild(this.ink);
-                this.ink = null;
-            }
-        }
-
-
         // EN: Send only parameters to the resident window worker holding the displayed revision.
         // RU: Послать только параметры штатному потоку окна, хранящему показанную ревизию.
         public function compute(revision:Number, request:String):* {
@@ -376,7 +506,7 @@ package desktop {
             var cursor:* = new Point(x, y);
             var clip:* = viewport.scrollRect;
             var at:* = viewport.globalToLocal(cursor);
-            if (pane != this.pane || this.drawn == null || this.drawn != this.requested ||
+            if (pane != this.pane || this.workingInk() || this.drawn == null || this.drawn != this.requested ||
                 this.drawnRevision != this.revision || clip == null ||
                 at.x < 0 || at.y < 0 || at.x >= clip.width || at.y >= clip.height) {
                 return "";
@@ -387,6 +517,16 @@ package desktop {
             }
             return SourceExchange.word(pane.slot) + this.identity + SourceExchange.word(this.revision) +
                 SourceExchange.word(Math.floor(p.x)) + SourceExchange.word(Math.floor(p.y));
+        }
+
+
+        // EN: Keep the original logical coordinates while advancing this document's script command revision.
+        // RU: Сохранить координаты листа и заменить ревизию команды скрипта этого документа.
+        public function refreshObjectPoint(point:String):String {
+            if (point.length != 40 || point.substr(0, 16) != SourceExchange.word(this.slot) + this.identity) {
+                return point;
+            }
+            return point.substr(0, 16) + SourceExchange.word(this.drawnRevision) + point.substr(24);
         }
 
 
@@ -402,7 +542,12 @@ package desktop {
             var raw:* = null;
             var views:* = null;
             var previous:* = null;
+            var brush:* = this.brush;
             var retainPaths:Boolean = false;
+            if (brush.turn()) {
+                this.shelfEpoch = this.shelfEpoch + 1;
+                changed = true;
+            }
             if (this.flight != null && out.pending() != 0) {
                 raw = out.recv(1);
                 if (raw != null && raw != "!") {
@@ -429,8 +574,16 @@ package desktop {
                         if (previous == null || previous[2] != views[2]) {
                             this.paintExposure(this.following, views[2]);
                         }
-                        if (this.ink != null && this.drawnRevision != this.inkRevision) {
-                            this.clearInk();
+                        if (this.savingInk >= 0) {
+                            if (this.drawnRevision > this.savingInk) {
+                                brush.adopted();
+                                if (!brush.dirty()) {
+                                    this.brushTool = 0;
+                                }
+                            } else {
+                                this.inkSaveFailed = true;
+                            }
+                            this.savingInk = -1;
                         }
                         this.shelfEpoch = this.shelfEpoch + 1;
                         if (pane != null) {
@@ -458,7 +611,7 @@ package desktop {
         // RU: Сохранять такты, пока конкретный снимок ожидает результат.
         public function pending():Boolean {
             var palette:* = this.palette;
-            return palette.pending() || this.needsGeometry();
+            return palette.pending() || this.workingInk();
         }
 
 
@@ -483,6 +636,7 @@ package desktop {
         public function closeWorker():void {
             var input:* = this.inbox;
             var palette:* = this.palette;
+            this.cancelInkEdit();
             palette.closeWorker();
             input.send("", 1);
             this.place(null, null, this.revision, "", "", "", this.mode);

@@ -9,7 +9,7 @@ PairedInk: adt
 {
     slot: int; # Stable vector pane 1..8.
     revision: int; # Source revision from its vector declaration.
-    x: int; # Window pixel of the initial press.
+    x: int; # Window pixel of the initial press, or pane generation for an explicit saved outline.
     y: int; # Window pixel of the initial press.
     mode: int; # Document-side point encoding and node selection mode.
     width: int; # Bytes per sample. One carries an ASCII outline byte.
@@ -47,13 +47,15 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
         return nil;
     }
     limit := Idevector->MaxNodes;
-    if (int bytes[start] == 'v' || int bytes[start] == 'q' || int bytes[start] == 'g' || int bytes[start] == 'f') {
+    if (int bytes[start] == 'v' || int bytes[start] == 'q' || int bytes[start] == 'g' ||
+        int bytes[start] == 'f' || int bytes[start] == 'h') {
         start++;
         width = 1;
         mode = Idedeskpane->StrokeOutline;
         case int bytes[start-1] {
         'q' => mode = Idedeskpane->StrokePath;
         'g' => mode = Idedeskpane->StrokeLocalOutline;
+        'h' => mode = Idedeskpane->StrokeSavedOutline;
         'f' => mode = Idedeskpane->StrokeFigure;
         }
         limit *= 32; # One cubic verb and six bounded decimal coordinates.

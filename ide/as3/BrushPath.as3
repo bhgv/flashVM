@@ -1,0 +1,238 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep the absolute commands of a fitted brush stroke editable on the ActionScript owner.
+ * RU: Хранить абсолютные команды мазка для редактирования у владельца ActionScript.
+ */
+package desktop {
+    public final class BrushPath {
+
+
+        // EN: Decode the fitter's closed M/L/C/Z paths once, on adoption.
+        // RU: Один раз разобрать замкнутые пути M/L/C/Z при принятии результата расчёта.
+        public static function decode(path:String):* {
+            var words:* = path.split(" ");
+            var commands:* = [];
+            var command:* = null;
+            var count:Number = 0;
+            var coordinate:Number = 0;
+            var verb:String = "";
+            for (var index:Number = 0; index < words.length; index = index + 1) {
+                verb = words[index];
+                count = verb == "C" ? 6 : verb == "Z" ? 0 : 2;
+                command = [verb];
+                for (coordinate = 0; coordinate < count; coordinate = coordinate + 1) {
+                    index = index + 1;
+                    command.push(Number(words[index]));
+                }
+                commands.push(command);
+            }
+            return commands;
+        }
+
+
+        // EN: Encode current commands only for an explicit document operation.
+        // RU: Записать текущие команды только для явной операции с документом.
+        public static function encode(commands:*):String {
+            var words:* = [];
+            for (var index:Number = 0; index < commands.length; index = index + 1) {
+                words.push(commands[index].join(" "));
+            }
+            return words.join(" ");
+        }
+
+
+        // EN: Replace the sprite geometry with the current absolute commands and captured color.
+        // RU: Заменить геометрию спрайта текущими абсолютными командами с цветом мазка.
+        public static function draw(graphics:*, commands:*, color:Number):void {
+            var command:* = null;
+            var x:Number = 0;
+            var y:Number = 0;
+            var startX:Number = 0;
+            var startY:Number = 0;
+            var controls:* = [0, 0, 0, 0];
+            graphics.clear();
+            graphics.beginFill(color);
+            for (var index:Number = 0; index < commands.length; index = index + 1) {
+                command = commands[index];
+                if (command[0] == "M") {
+                    startX = command[1];
+                    startY = command[2];
+                    graphics.moveTo(startX, startY);
+                } else if (command[0] == "L") {
+                    graphics.lineTo(command[1], command[2]);
+                } else if (command[0] == "C") {
+                    controls[0] = command[1];
+                    controls[1] = command[2];
+                    controls[2] = command[3];
+                    controls[3] = command[4];
+                    VectorDrawing.strokeCubic(graphics, x, y, command[5], command[6], controls);
+                } else {
+                    graphics.lineTo(startX, startY);
+                }
+                if (command[0] == "Z") {
+                    x = startX;
+                    y = startY;
+                } else {
+                    x = command[command.length - 2];
+                    y = command[command.length - 1];
+                }
+            }
+            graphics.endFill();
+        }
+
+
+        // EN: Transplant every anchor and control by the resolved page displacement.
+        // RU: Перенести все опоры и ручки на итоговое смещение по листу.
+        public static function translate(commands:*, dx:Number, dy:Number):* {
+            var result:* = [];
+            var command:* = null;
+            var at:Number = 0;
+            for (var index:Number = 0; index < commands.length; index = index + 1) {
+                command = commands[index].slice();
+                for (at = 1; at < command.length; at = at + 2) {
+                    command[at] = command[at] + dx;
+                    command[at + 1] = command[at + 1] + dy;
+                }
+                result.push(command);
+            }
+            return result;
+        }
+
+
+        // EN: Get the closest anchor or handle. Prefer anchors when controls coincide.
+        // RU: Найти ближайший узел или ручку, отдавая приоритет опоре при совпадении.
+        public static function handle(commands:*, x:Number, y:Number, radius:Number):* {
+            var best:Number = radius * radius;
+            var command:* = null;
+            var point:* = null;
+            var distance:Number = 0;
+            var dx:Number = 0;
+            var dy:Number = 0;
+            var at:Number = 0;
+            for (var index:Number = 0; index < commands.length; index = index + 1) {
+                command = commands[index];
+                for (at = 1; at < command.length; at = at + 2) {
+                    dx = x - command[at];
+                    dy = y - command[at + 1];
+                    distance = dx * dx + dy * dy;
+                    if (distance < best || (distance == best && at == command.length - 2)) {
+                        best = distance;
+                        point = [index, at];
+                    }
+                }
+            }
+            return point;
+        }
+
+
+        // EN: Publish guides for the selected path. Keep guides and fill in the same page coordinates.
+        // RU: Показать ручки выделенного контура в тех же координатах листа, что и заливка.
+        public static function guide(ink:*, commands:*, active:*):void {
+            var command:* = null;
+            var anchor:Boolean = false;
+            var marked:Boolean = false;
+            var size:Number = 0;
+            var at:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            var startX:Number = 0;
+            var startY:Number = 0;
+            for (var index:Number = 0; index < commands.length; index = index + 1) {
+                command = commands[index];
+                if (command[0] == "C") {
+                    ink.lineStyle(1, 0x7d3fd8);
+                    ink.moveTo(x, y);
+                    ink.lineTo(command[1], command[2]);
+                    ink.moveTo(command[5], command[6]);
+                    ink.lineTo(command[3], command[4]);
+                }
+                if (command[0] == "M") {
+                    startX = command[1];
+                    startY = command[2];
+                }
+                if (command[0] == "Z") {
+                    x = startX;
+                    y = startY;
+                } else {
+                    x = command[command.length - 2];
+                    y = command[command.length - 1];
+                }
+            }
+            for (index = 0; index < commands.length; index = index + 1) {
+                command = commands[index];
+                for (at = 1; at < command.length; at = at + 2) {
+                    anchor = at == command.length - 2;
+                    marked = active != null && active[0] == index && active[1] == at;
+                    size = anchor ? 4 : 3;
+                    ink.lineStyle(1, anchor ? 0x1687df : 0x7d3fd8);
+                    ink.beginFill(marked ? 0x1687df : 0xffffff);
+                    ink.drawRect(command[at] - size, command[at + 1] - size, 2 * size, 2 * size);
+                    ink.endFill();
+                }
+            }
+        }
+
+
+        // EN: Copy only commands affected by the handle, including incident cubic arms and a closed seam.
+        // RU: Скопировать только команды этой ручки, включая соседние ручки кубик и замкнутый стык.
+        public static function moveHandle(commands:*, handle:*, dx:Number, dy:Number):* {
+            var index:Number = handle[0];
+            var at:Number = handle[1];
+            var result:* = commands.slice();
+            var command:* = commands[index];
+            var next:Number = index + 1;
+            var other:Number = -1;
+            var first:Number = index;
+            if (at == command.length - 2) {
+                if (command[0] == "M") {
+                    other = next;
+                    while (commands[other][0] != "Z") {
+                        other = other + 1;
+                    }
+                    other = other - 1;
+                } else if (commands[next][0] == "Z") {
+                    while (commands[first][0] != "M") {
+                        first = first - 1;
+                    }
+                    other = first;
+                }
+                if (other >= 0 && BrushPath.sameAnchor(command, commands[other])) {
+                    result[other] = BrushPath.moveAnchor(commands[other], dx, dy);
+                    if (other < index) {
+                        next = other + 1;
+                    }
+                }
+                if (commands[next][0] == "C") {
+                    result[next] = BrushPath.movePair(result[next], 1, dx, dy);
+                }
+                result[index] = BrushPath.moveAnchor(result[index], dx, dy);
+            } else {
+                result[index] = BrushPath.movePair(command, at, dx, dy);
+            }
+            return result;
+        }
+
+
+        // EN/RU: Compare the two absolute endpoints / сравнить две абсолютные конечные точки.
+        private static function sameAnchor(left:*, right:*):Boolean {
+            return left[left.length - 2] == right[right.length - 2] && left[left.length - 1] == right[right.length - 1];
+        }
+
+
+        // EN: Shift an anchor and its incoming cubic handle together.
+        // RU: Сдвинуть опору и её входящую ручку кубики вместе.
+        private static function moveAnchor(command:*, dx:Number, dy:Number):* {
+            var result:* = BrushPath.movePair(command, command.length - 2, dx, dy);
+            return command[0] == "C" ? BrushPath.movePair(result, 3, dx, dy) : result;
+        }
+
+
+        // EN: Copy a command with its one page-clamped coordinate pair changed.
+        // RU: Скопировать команду, изменив одну пару координат в пределах листа.
+        private static function movePair(command:*, at:Number, dx:Number, dy:Number):* {
+            var result:* = command.slice();
+            result[at] = Math.max(0, Math.min(1000, result[at] + dx));
+            result[at + 1] = Math.max(0, Math.min(600, result[at + 1] + dy));
+            return result;
+        }
+    }
+}

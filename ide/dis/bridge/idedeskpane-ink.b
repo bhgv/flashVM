@@ -108,6 +108,25 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
             }
             return vectorstatus(vector->brushoutline(doc, string bytes[5:], origin, deferred));
         }
+        if (e.first == StrokeSavedOutline && len bytes > 14) {
+            origin := inkhex(bytes, 0, 5);
+            color := inkhex(bytes, 5, 8);
+            mode := inkhex(bytes, 13, 1);
+            if (origin < 0 || origin > 601600 || color < 0 || color > 16rffffff || mode < 0 || mode > 4) {
+                return Idecore->Invalid;
+            }
+            prior := doc.color;
+            tool := doc.tool;
+            priormode := doc.brushMode;
+            doc.color = color;
+            doc.tool = Idevector->Brush;
+            doc.brushMode = mode;
+            status := vector->brushoutline(doc, string bytes[14:], origin, deferred);
+            doc.color = prior;
+            doc.tool = tool;
+            doc.brushMode = priormode;
+            return vectorstatus(status);
+        }
     }
     endpoints := doc.tool == Idevector->Rectangle || doc.tool == Idevector->Ellipse ||
         doc.tool == Idevector->Line || doc.tool == Idevector->Select || doc.tool == Idevector->Nodes;

@@ -266,8 +266,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS AS3 kept the first pointer tap while switching to the selection tool",
                     "PASS AS3 saved the brush as a filled SVG path",
                     "PASS AS3 brush remained visible on release and Undo cleared it",
-                    "PASS AS3 Selection pulled a straight edge into a curve",
-                    "PASS Undo restored the straight edge", expected[-1]]
+                    "PASS AS3 restored the local stroke with Redo while Dis was stopped",
+                    "PASS AS3 translated, undid and redid the local brush stroke",
+                    "PASS AS3 moved a local brush node and replayed the edit", expected[-1]]
         samples = [int(line.split()[4]) for line in lines if line.startswith("AS3 brush sample ")]
         if len(samples) != 19:
             raise RuntimeError(f"{mode} expected 19 visible brush samples\n{report}")
@@ -436,7 +437,21 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} AS3 separate fill, stroke and marquee editing", flush=True)
         return
     if scenario == "ink":
-        print(f"PASS {mode} AS3 brush preview, release, Selection reshape and Undo", flush=True)
+        paths = ElementTree.parse(work / filename).findall("{*}path")
+        brush = [path for path in paths if path.get("fill") == "#245ac4"]
+        if len(brush) != 1 or len(paths) != 2 or paths[0].get("fill") != "#e18437":
+            raise RuntimeError(f"{mode} expected the edited brush and the original figure in the saved SVG")
+        words = brush[0].get("d", "").split()
+        endpoints = []
+        index = 0
+        while index < len(words):
+            stride = {"M": 3, "L": 3, "C": 7, "Z": 1}[words[index]]
+            index += stride
+            if stride > 1:
+                endpoints.append((int(words[index - 2]), int(words[index - 1])))
+        if not any(30 <= x <= 70 and 330 <= y <= 355 for x, y in endpoints):
+            raise RuntimeError(f"{mode} the moved anchor is missing from the saved SVG")
+        print(f"PASS {mode} AS3 brush, selection, translation, nodes and Undo/Redo with Dis stopped, then explicit Save", flush=True)
         return
     print(f"PASS {mode} AS3 scroll with Dis paused, reversal, tile adoption, minimap jumps, fixed shelves and drag", flush=True)
 

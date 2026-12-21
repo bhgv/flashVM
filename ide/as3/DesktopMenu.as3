@@ -333,6 +333,16 @@ package desktop {
             return tool == "" ? "shelf:" + action : tool;
         }
 
+        // EN: Find the captured object target and refresh its revision after a draft commit.
+        // RU: Найти захваченный объект и обновить его ревизию после записи черновика.
+        public function objectCommandSlot(fallback:Number, document:*):Number {
+            var menu:* = this.objects;
+            if (document != null) {
+                menu.refreshPoint(document, fallback);
+            }
+            return menu.commandSlot(fallback);
+        }
+
         // EN: Encode scene or task operations against the same acknowledged ticket as regular tools.
         // RU: Закодировать действия сцены или задачи с тем же подтверждённым билетом.
         public function shelfRequest(action:*, ticket:String, slot:Number, gesture:*, owner:*):String {

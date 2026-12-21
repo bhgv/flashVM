@@ -112,6 +112,25 @@ package desktop {
             return "shelf:object-" + (index + (index < 4 ? 1 : 2));
         }
 
+
+        // EN: Return the command's target slot before any draft synchronization changes focus.
+        // RU: Вернуть слот команды до изменения фокуса при записи черновика.
+        public function commandSlot(fallback:Number):Number {
+            return this.commandPoint == "" ? fallback : VectorDrawing.word(this.commandPoint, 0);
+        }
+
+
+        // EN: Advance the retained command after this exact document commits its local brush draft.
+        // RU: Обновить команду после принятия черновика кисти именно этим документом.
+        public function refreshPoint(document:*, fallback:Number):void {
+            var points:* = this.points;
+            var point:* = this.commandPoint == "" ? points[fallback] : this.commandPoint;
+            if (point != null) {
+                this.commandPoint = document.refreshObjectPoint(point);
+            }
+        }
+
+
         public function request(name:String, ticket:String, slot:Number):String {
             var points:* = this.points;
             var point:* = this.commandPoint == "" ? points[slot] : this.commandPoint;

@@ -15,6 +15,10 @@ handlecapture(desktop: ref DesktopState, event: ref Uibridge->Message, stroke: r
     windows := desktop.windows;
 
     if (desktop.paired && event.kind == codec->Request && event.code == desk->InkStroke) {
+        if (stroke != nil && stroke.mode == panes->StrokeSavedOutline) {
+            persistlocalink(desktop, stroke);
+            return 1;
+        }
         if (stroke != nil && desktop.drawing == 0 && windows[stroke.slot-1] != nil &&
             desktop.shown[stroke.slot-1].kind == panes->Vector &&
             desktop.shown[stroke.slot-1].revision == stroke.revision) {
@@ -74,6 +78,29 @@ handlecapture(desktop: ref DesktopState, event: ref Uibridge->Message, stroke: r
         desktop.drawing = 0;
     }
     return 0;
+}
+
+
+# EN: Commit an explicit AS draft against its live pane generation and revision.
+# It may be docked. An explicit refusal keeps the local stroke available.
+# RU: Принять черновик AS по поколению панели и ревизии, в том числе в свёрнутом окне.
+# Явный отказ сохраняет локальный мазок.
+persistlocalink(desktop: ref DesktopState, stroke: ref PairedInk)
+{
+    panes := desktop.panes;
+    codec := desktop.codec;
+    slot := stroke.slot - 1;
+    status := Idecore->Conflict;
+    if (desktop.drawing == 0 && desktop.windows[slot] != nil &&
+        desktop.textids[slot] == stroke.x && desktop.shown[slot].kind == panes->Vector &&
+        desktop.shown[slot].revision == stroke.revision) {
+        result := panecall(desktop.windows[slot], panes->DrawStroke, string stroke.points,
+            ref Uibridge->Message(codec->Request, 1, 0, stroke.revision, stroke.mode, 0, ""));
+        status = result.status;
+    }
+    if (status != Idecore->Ok) {
+        send(codec, desktop.output, desktop.desk->InputAck, desktop.view.ticket, stroke.slot, 1, "");
+    }
 }
 
 

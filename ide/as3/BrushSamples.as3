@@ -1,0 +1,121 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Apply the AS2 brush's timed smoothing and page-unit reduction to copied samples.
+ * RU: Сглаживать и упрощать копии отсчётов кисти по правилам AS2.
+ */
+package desktop {
+    public final class BrushSamples {
+
+
+        // EN: Average interior 40 ms windows and retain both ends of the released gesture.
+        // RU: Усреднить внутренние окна по 40 мс и сохранить оба конца завершённого мазка.
+        public static function prepare(samples:*, released:Number):* {
+            var points:* = [];
+            var unit:Number = 1048576;
+            var last:Number = samples.length - 1;
+            var at:Number = 1;
+            var time:Number = Math.max(released, Math.floor(samples[last] / unit));
+            var elapsed:Number = 0;
+            var until:Number = 0;
+            var count:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            var point:Number = 0;
+            points.push(samples[0] % unit);
+            if (time == 0) {
+                while (at < last) {
+                    points.push(samples[at++] % unit);
+                }
+            } else {
+                while (at < last && Math.floor(samples[at] / unit) < 40) {
+                    at = at + 1;
+                }
+                while (at < last && time - Math.floor(samples[at] / unit) >= 40) {
+                    until = Math.floor(samples[at] / unit) + 40;
+                    x = 0;
+                    y = 0;
+                    count = 0;
+                    elapsed = Math.floor(samples[at] / unit);
+                    while (at < last && elapsed < until && time - elapsed >= 40) {
+                        point = samples[at] % unit;
+                        x = x + point % 1001;
+                        y = y + Math.floor(point / 1001);
+                        count = count + 1;
+                        at = at + 1;
+                        elapsed = Math.floor(samples[at] / unit);
+                    }
+                    points.push(Math.round(x / count) + 1001 * Math.round(y / count));
+                }
+            }
+            points.push(samples[last] % unit);
+            return BrushSamples.reduce(points);
+        }
+
+
+        // EN: Keep an ordered subset within one page unit of the smoothed polyline.
+        // RU: Сохранить последовательность точек с отклонением до единицы листа от сглаженной ломаной.
+        private static function reduce(packed:*):* {
+            var points:* = [];
+            var retained:* = [];
+            var previous:Number = -1;
+            var point:Number = 0;
+            for (var index:Number = 0; index < packed.length; index = index + 1) {
+                point = packed[index];
+                if (previous != point) {
+                    points.push([point % 1001, Math.floor(point / 1001)]);
+                    previous = point;
+                }
+            }
+            if (points.length <= 2) {
+                return points;
+            }
+            retained.push(points[0]);
+            var ranges:* = [0, points.length - 1];
+            var first:Number = 0;
+            var last:Number = 0;
+            var split:Number = 0;
+            while (ranges.length > 0) {
+                last = ranges.pop();
+                first = ranges.pop();
+                split = BrushSamples.split(points, first, last);
+                if (split > first) {
+                    ranges.push(split, last, first, split);
+                } else {
+                    retained.push(points[last]);
+                }
+            }
+            return retained;
+        }
+
+
+        // EN: Find the farthest interior point more than one unit from the finite chord.
+        // RU: Найти самую дальнюю внутреннюю точку на расстоянии больше единицы от конечной хорды.
+        private static function split(points:*, first:Number, last:Number):Number {
+            var start:* = points[first];
+            var end:* = points[last];
+            var dx:Number = end[0] - start[0];
+            var dy:Number = end[1] - start[1];
+            var length:Number = dx * dx + dy * dy;
+            var limit:Number = 1;
+            var split:Number = first;
+            var point:* = null;
+            var px:Number = 0;
+            var py:Number = 0;
+            var along:Number = 0;
+            var distance:Number = 0;
+            for (var index:Number = first + 1; index < last; index = index + 1) {
+                point = points[index];
+                px = point[0] - start[0];
+                py = point[1] - start[1];
+                along = length == 0 ? 0 : Math.max(0, Math.min(1, (px * dx + py * dy) / length));
+                px = px - along * dx;
+                py = py - along * dy;
+                distance = px * px + py * py;
+                if (distance > limit) {
+                    limit = distance;
+                    split = index;
+                }
+            }
+            return split;
+        }
+    }
+}

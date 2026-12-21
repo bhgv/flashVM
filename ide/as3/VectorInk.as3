@@ -28,13 +28,10 @@ package desktop {
         private var filled:Boolean = false; // EN/RU: Captured figure fill / зафиксированная заливка фигуры.
         private var startX:Number = 0; // EN/RU: First logical x coordinate / начальная логическая координата x.
         private var startY:Number = 0; // EN/RU: First logical y coordinate / начальная логическая координата y.
-        private var fitting:* = null; // EN/RU: Detached brush job / отдельная задача кисти.
-        private var fitOwner:* = null; // EN/RU: Captured document generation / поколение документа.
-        private var fitHead:String = ""; // EN/RU: Original ticket and pane / исходный билет и окно.
         private var outlineWidth:Number = 0; // EN/RU: Nib diameter in page units / диаметр в единицах листа.
-        private var fitOrigin:String = ""; // EN/RU: Initial logical sample for protected fills / начальная точка для защищённых заливок.
         private var document:* = null; // EN/RU: Brush preview owner / владелец предпросмотра кисти.
         private var paper:* = null; // EN/RU: Captured pane and screen transform / панель и экранное преобразование.
+        private var brushStarted:Number = 0; // EN/RU: Monotonic time of the brush press / время нажатия кисти.
         private var radius:Number = 0; // EN/RU: Preview radius in stage pixels / радиус в пикселях сцены.
         private var stroke:Number = 0; // EN/RU: Native preview sequence / номер предпросмотра.
         private var previous:Number = -1; // EN/RU: Last packed point / последняя упакованная точка.
@@ -158,7 +155,10 @@ package desktop {
             if (old == packed) {
                 return;
             }
-            samples.push(packed);
+            if (old < 0) {
+                this.brushStarted = this.clock();
+            }
+            samples.push(packed + 1048576 * this.brushElapsed());
             this.previous = packed;
             if (this.square) {
                 old = old < 0 ? packed : old;
@@ -404,15 +404,12 @@ package desktop {
             var owner:* = this.document;
             var outline:String = "";
             if (owner != null) {
-                owner.holdInk(this.preview);
+                word = SourceExchange.word(samples[0] % 1048576);
+                owner.holdInk(this.preview, samples, word.substr(3), this.color, this.outlineWidth,
+                    this.square || this.outlineWidth == 1, this.brushElapsed());
                 this.preview = null;
-                this.fitOwner = owner;
-                this.fitHead = this.head;
-                word = SourceExchange.word(samples[0]);
-                this.fitOrigin = word.substr(3);
-                this.fitting = BrushOutline.fit(samples, this.outlineWidth, this.square || this.outlineWidth == 1);
                 this.cancel();
-                return "fit-ink";
+                return "";
             }
             if (this.tool == 2 || this.tool == 3) {
                 outline = VectorDrawing.figurePath(this.tool, samples[0], samples[1]);
@@ -441,9 +438,8 @@ package desktop {
         // EN: Treat successive clicks at the same target as one whole-shape selection.
         // RU: Считать последовательные щелчки по одной фигуре выделением целой фигуры.
         private function selectionMode(x:Number, y:Number, click:Boolean):String {
-            var port:* = StyxTerminal;
             var prior:* = this.lastSelection;
-            var now:Number = port == null || port.moviePreviewClock == null ? 0 : port.moviePreviewClock();
+            var now:Number = this.clock();
             this.lastSelection = null;
             if (click && now > 0) {
                 if (prior != null && prior[0] == this.selectionOwner && now - prior[3] <= 450 &&
@@ -456,6 +452,21 @@ package desktop {
         }
 
 
+        // EN: Read the paired owner's monotonic clock without contacting the document service.
+        // RU: Прочитать монотонные часы владельца без обращения к службе документа.
+        private function clock():Number {
+            var port:* = StyxTerminal;
+            return port == null || port.moviePreviewClock == null ? 0 : port.moviePreviewClock();
+        }
+
+
+        // EN: Bound timestamps so the packed point stays an exact integer.
+        // RU: Ограничить время, чтобы упакованный отсчёт оставался точным целым числом.
+        private function brushElapsed():Number {
+            return Math.max(0, Math.min(16777215, Math.floor(this.clock() - this.brushStarted)));
+        }
+
+
         // EN: Finish from the visible checkmark using its current owner and ticket.
         // RU: Завершить по галочке с текущим окном и билетом.
         public function pathData(ticket:String, slot:Number, revision:Number, x:Number, y:Number, data:String):String {
@@ -465,42 +476,25 @@ package desktop {
         }
 
 
-        // EN: Reuse the ordered stroke queue for a single finished contour.
-        // RU: Использовать очередь штрихов для одного готового контура.
+        // EN: Queue one finished contour with ordered byte offsets.
+        // RU: Поставить готовый контур в очередь с последовательными байтовыми смещениями.
         private function pathParts(data:String, marker:String, head:String):String {
             var parts:* = [];
+            var count:String = SourceExchange.word(data.length);
             for (var start:Number = 0; start < data.length; start = start + 950) {
-                parts.push(head + SourceExchange.word(start) + SourceExchange.word(data.length) +
-                    marker + data.substr(start, 950));
+                parts.push(head + SourceExchange.word(start) + count + marker + data.substr(start, 950));
             }
             this.parts = parts;
             return this.next();
         }
 
 
-        // EN: Collect the detached result after its completion signal, for the captured scene only.
-        // RU: Принять результат по сигналу завершения, только для захваченного снимка.
-        public function fitRequest(ticket:String):String {
-            var task:* = this.fitting;
-            if (task == null) {
-                return "";
-            }
-            var result:* = task.poll();
-            var owner:* = this.fitOwner;
-            var head:String = this.fitHead;
-            var origin:String = this.fitOrigin;
-            if (!result.done) {
-                return "fit-ink";
-            }
-            this.fitting = null;
-            this.fitOwner = null;
-            this.fitHead = "";
-            this.fitOrigin = "";
-            if (result.value == null || result.value == "" || head.substr(29, 8) != ticket) {
-                owner.discardInk();
-                return "";
-            }
-            return this.pathParts(origin + result.value, "g", head);
+        // EN: Serialize a local stroke only when a command explicitly needs the document snapshot.
+        // RU: Сериализовать локальный мазок только по явной команде, которой нужен снимок документа.
+        public function saveStroke(ticket:String, entry:*):String {
+            var header:String = "fvd1:00000001000000010001002a" + ticket + entry[2] +
+                "00000000" + SourceExchange.word(entry[0]) + SourceExchange.word(entry[1]);
+            return this.pathParts(entry[3], "h", header);
         }
 
 

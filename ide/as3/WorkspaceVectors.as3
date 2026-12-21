@@ -8,7 +8,9 @@ package desktop {
         private var deferredTool:* = null; // EN/RU: Latest selection press and its owner / ожидающее нажатие и владелец.
         private var arrowOwner:* = null; // EN/RU: Owner that is switching to the arrow / окно, переключаемое на стрелку.
         private var deferredPick:* = null; // EN/RU: Completed arrow tap and stage position / завершённый щелчок стрелки.
+        private var localBrushChanged:Boolean = false; // EN/RU: Local brush controls need paint / нужен показ локальных инструментов.
         private var waitingPress:* = null; // EN/RU: Pointer down received during the switch / нажатие при переключении.
+        private var inkOwner:* = null; // EN/RU: Owner of a locally captured stroke edit / владелец захваченной правки мазка.
         private var headers:*; // EN/RU: Staged slot generation and revision / подготовленные поколения и ревизии.
         private var transfers:*; // EN/RU: In-progress vector streams by slot / входящие потоки по слотам.
         private var owners:*; // EN/RU: Resident vector windows / постоянные владельцы векторных окон.
@@ -173,7 +175,7 @@ package desktop {
                 }
                 if (header != null) {
                     if (owner == null) {
-                        owner = new WorkspaceVector(header[0]);
+                        owner = new WorkspaceVector(header[0], slot);
                         owners[slot] = owner;
                         owner.language(this.russian);
                     }
@@ -214,7 +216,8 @@ package desktop {
                 this.waitingPress = null;
                 return false;
             }
-            this.arrowOwner = choice[1] == 18 ? owner : null;
+            this.localBrushChanged = owner.chooseInkTool(choice[1]) || this.localBrushChanged;
+            this.arrowOwner = choice[1] == 18 || choice[1] == 19 ? owner : null;
             this.deferredPick = null;
             this.waitingPress = null;
             if (!waiting && !owner.workingInk()) {
@@ -229,19 +232,78 @@ package desktop {
         public function beginDeferredPick(pane:*, x:Number, y:Number, waiting:Boolean):Boolean {
             var owners:* = this.owners;
             var owner:* = pane is DesktopPane ? owners[pane.slot] : null;
-            this.waitingPress = owner != null && owner == this.arrowOwner && (waiting || owner.workingInk()) &&
-                owner.canvasHit(pane, x, y) ? [owner, pane.slot, x, y] : null;
+            if (owner != null && owner.beginInkEdit(pane, x, y)) {
+                this.inkOwner = owner;
+                this.localBrushChanged = true;
+                return true;
+            }
+            this.waitingPress = owner != null &&
+                owner == this.arrowOwner && (waiting || owner.workingInk()) && owner.canvasHit(pane, x, y) ?
+                [owner, pane.slot, x, y] : null;
             return this.waitingPress != null;
         }
 
+
+        // EN: Preview a captured local path edit without routing through the document.
+        // RU: Показать захваченную правку локального контура без обращения к документу.
+        public function moveInkEdit(x:Number, y:Number):Boolean {
+            var owner:* = this.inkOwner;
+            return owner != null && owner.moveInkEdit(x, y);
+        }
+
+
+        // EN: Release local capture and restore the unmodified stroke on cancellation.
+        // RU: Снять локальный захват и при отмене восстановить исходный мазок.
+        public function cancelInkEdit():Boolean {
+            var owner:* = this.inkOwner;
+            this.inkOwner = null;
+            this.waitingPress = null;
+            return owner != null && owner.cancelInkEdit();
+        }
+
+
+        // EN: Report local capture so an explicit write cannot start before release.
+        // RU: Сообщить о локальном захвате, чтобы запись не началась до отпускания.
+        public function editingInk():Boolean {
+            return this.inkOwner != null;
+        }
+
+
+        // EN: Let the confirmed tool take over after choosing a different drawing tool.
+        // RU: Передать управление подтверждённому инструменту после смены инструмента рисования.
+        public function vectorControl(request:String):void {
+            var owners:* = this.owners;
+            var owner:* = null;
+            if (request.substr(37, 8) != "0000000b" || request.length != 69) {
+                return;
+            }
+            var code:Number = Number("0x" + request.substr(45, 8));
+            if ((code >= 2 && code <= 4) || code == 16 || code == 17 || code == 20) {
+                owner = owners[Number("0x" + request.substr(53, 8))];
+                if (owner != null) {
+                    owner.leaveInkTool();
+                }
+            }
+        }
+
+
         // EN: Queue only a completed tap. A drag cannot turn into a delayed selection.
         // RU: Сохранить только завершённый щелчок. Перетаскивание не становится отложенным выделением.
-        public function endDeferredPick(x:Number, y:Number):void {
+        public function endDeferredPick(x:Number, y:Number):Boolean {
             var press:* = this.waitingPress;
+            var owner:* = this.inkOwner;
+            this.inkOwner = null;
             this.waitingPress = null;
+            if (owner != null) {
+                return owner.finishInkEdit(x, y);
+            }
             if (press != null && Math.abs(press[2] - x) <= 3 && Math.abs(press[3] - y) <= 3) {
+                if (press[0].localInkPick(press[2], press[3])) {
+                    return true;
+                }
                 this.deferredPick = press;
             }
+            return false;
         }
 
         // EN: Rebuild the command with the current ticket and the same live document generation.
@@ -256,7 +318,13 @@ package desktop {
                     this.deferredPick = null;
                     this.arrowOwner = null;
                     owner = owners[pick[1]];
-                    return owner == pick[0] ? owner.pickRequest(ticket, pick[2], pick[3]) : "";
+                    if (owner == pick[0]) {
+                        if (owner.localInkPick(pick[2], pick[3])) {
+                            this.localBrushChanged = true;
+                        } else {
+                            return owner.pickRequest(ticket, pick[2], pick[3]);
+                        }
+                    }
                 }
                 return "";
             }
@@ -269,7 +337,40 @@ package desktop {
                 return "";
             }
             this.deferredTool = null;
+            if (owner.chooseInkTool(choice[2])) {
+                this.localBrushChanged = true;
+                if (pick != null && pick[0] == owner && owner.localInkPick(pick[2], pick[3])) {
+                    this.deferredPick = null;
+                    this.arrowOwner = null;
+                }
+            }
             return owner.selectionRequest(ticket, choice[2]);
+        }
+
+
+        // EN: Locate a local brush draft for an explicit document command.
+        // RU: Найти локальный черновик кисти для явной команды к документу.
+        public function dirtyInkOwner(slot:Number):* {
+            var owners:* = this.owners;
+            var owner:* = null;
+            var first:Number = slot == 0 ? 1 : slot;
+            var last:Number = slot == 0 ? 8 : slot;
+            for (var index:Number = first; index <= last; index = index + 1) {
+                owner = owners[index];
+                if (owner != null && owner.dirtyInk()) {
+                    return owner;
+                }
+            }
+            return null;
+        }
+
+
+        // EN: Undo a local stroke or restore an undone one in the exact pane.
+        // RU: Отменить или повторить локальный мазок в его окне.
+        public function inkHistory(slot:Number, forward:Boolean):Boolean {
+            var owners:* = this.owners;
+            var owner:* = owners[slot];
+            return owner != null && owner.localInkHistory(forward);
         }
 
         // EN: Offer the catalog entries against the acknowledged generation and revision.
@@ -459,8 +560,9 @@ package desktop {
             var owners:* = this.owners;
             var retiring:* = this.retiring;
             var owner:* = null;
-            var changed:Boolean = false;
+            var changed:Boolean = this.localBrushChanged;
             var slot:Number = 0;
+            this.localBrushChanged = false;
             for (slot = 1; slot <= 8; slot = slot + 1) {
                 owner = owners[slot];
                 if (owner != null) {

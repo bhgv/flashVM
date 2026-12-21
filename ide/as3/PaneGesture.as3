@@ -357,10 +357,11 @@ package desktop {
         }
 
 
-        // EN/RU: Collect the detached brush result / принять контур из потока кисти.
-        public function fitInk(ticket:String):String {
+        // EN: Publish a previously completed draft only for an explicit document command.
+        // RU: Опубликовать готовый черновик только по явной команде к документу.
+        public function saveInk(ticket:String, entry:*):String {
             var ink:* = this.ink;
-            return ink.fitRequest(ticket);
+            return ink.saveStroke(ticket, entry);
         }
 
         // EN: Return the next credited fragment of a released stroke.

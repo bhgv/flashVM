@@ -4,63 +4,38 @@
  */
 package desktop {
     public final class BrushOutline {
-        // EN: Decode the packed points and keep the path within the document's node budget.
-        // RU: Разобрать упакованные отсчёты и уложить контур в предел числа узлов документа.
-        public static asinc function fit(samples:*, diameter:Number, square:Boolean):String {
-            var points:* = [];
-            var paths:* = [];
-            var previous:Number = -1;
-            var packed:Number = 0;
-            var x:Number = 0;
-            var y:Number = 0;
-            var index:Number = 0;
-            var first:* = null;
-            var last:* = null;
-            var next:* = null;
-            var firstLeg:* = null;
-            var secondLeg:* = null;
+        // EN: Fit the reduced centerline. A difficult sweep becomes complete filled pieces
+        // with the same winding and stays valid while the document worker merges overlaps.
+        // RU: Подогнать упрощённую осевую линию. Сложный проход разложить на готовые заливки
+        // с одинаковым обходом, пока воркер документа объединяет перекрытия.
+        public static asinc function fit(samples:*, diameter:Number, square:Boolean, released:Number):String {
+            var points:* = BrushSamples.prepare(samples, released);
             var radius:Number = diameter / 2;
-            var outline:String = "";
-            for (index = 0; index < samples.length; index = index + 1) {
-                packed = samples[index];
-                if (packed != previous) {
-                    x = packed % 1001;
-                    y = Math.floor(packed / 1001);
-                    next = [x, y];
-                    if (points.length >= 2) {
-                        first = points[points.length - 2];
-                        last = points[points.length - 1];
-                        firstLeg = [last[0] - first[0], last[1] - first[1]];
-                        secondLeg = [x - last[0], y - last[1]];
-                        if (firstLeg[0] * secondLeg[1] == firstLeg[1] * secondLeg[0] &&
-                            firstLeg[0] * secondLeg[0] + firstLeg[1] * secondLeg[1] > 0) {
-                            points.pop();
-                        }
-                    }
-                    points.push(next);
-                    previous = packed;
-                }
-            }
-            if (points.length == 0) {
+            var tail:Number = points.length - 1;
+            if (tail < 0) {
                 return "";
             }
-            first = points[0];
-            last = points[points.length - 1];
-            if (!square && points.length > 1 && (first[0] != last[0] || first[1] != last[1])) {
+            var first:* = points[0];
+            var last:* = points[tail];
+            if (tail <= 1) {
+                return BrushOutline.segment(first, last, radius, square);
+            }
+            var outline:String = "";
+            if (!square && (first[0] != last[0] || first[1] != last[1])) {
                 outline = BrushOutline.round(points, radius);
                 if (outline != "") {
                     return outline;
                 }
             }
-            // EN: Compound lobes have the same winding at overlaps. Preserve a bounded sample sequence.
-            // RU: Доли составного контура одинаково ориентированы на перекрытиях. Сохранить ограниченную последовательность отсчётов.
-            var stride:Number = Math.max(1, Math.ceil((points.length - 1) / 440));
-            for (index = stride; index < points.length - 1; index = index + stride) {
-                next = points[index];
-                paths.push(BrushOutline.segment(first, next, radius, square));
-                first = next;
+            var paths:* = [];
+            var point:* = null;
+            var stride:Number = Math.max(1, Math.ceil(tail / 440));
+            for (var index:Number = stride; index < tail; index = index + stride) {
+                point = points[index];
+                paths.push(BrushOutline.segment(first, point, radius, square));
+                first = point;
             }
-            paths.push(BrushOutline.segment(first, points[points.length - 1], radius, square));
+            paths.push(BrushOutline.segment(first, last, radius, square));
             return paths.join(" ");
         }
 
