@@ -15,7 +15,7 @@ package desktop {
         private var base:String = ""; // EN/RU: Accepted source revision / принятая ревизия.
         private var contents:String = ""; // EN/RU: Text at the accepted revision / текст принятой ревизии.
         private var attempted:String = ""; // EN/RU: Last attempted read revision / ревизия последнего запроса чтения.
-        private var diagnosticSerial:String = ""; // EN/RU: Last selected diagnostic / последняя выделенная диагностика.
+        private var diagnosticOverlay:* = null; // EN/RU: Live diagnostic overlay / слой диагностики.
         private var sent:* = null; // EN/RU: Immutable write in flight / неизменяемая запись в пути.
         private var reread:Boolean = false; // EN/RU: Fetch even at the same revision / читать и в той же ревизии.
         private var exchange:SourceExchange; // EN/RU: Per-window source worker / поток окна для обмена исходником.
@@ -366,26 +366,27 @@ package desktop {
         }
 
 
-        // EN: Select the reported scalar range only once and only on its exact clean revision.
-        // RU: Выделить указанный диапазон один раз, строго в текущей ревизии без локальных правок.
-        public function diagnostic(frame:*):String {
+        // EN: Present a compiler frame only on its exact clean revision.
+        // RU: Показать кадр компилятора только для совпавшей ревизии без локальных правок.
+        public function diagnostic(pane:*, frame:*):Boolean {
             var field:* = this.field;
-            var text:* = null;
-            var serial:String = "";
-            var first:Number = 0;
-            var last:Number = 0;
-            if (frame == null || field == null || frame.substr(53, 8) != this.base || this.dirty()) {
-                return "";
+            var overlay:* = this.diagnosticOverlay;
+            if (frame != null && (field == null || frame.substr(53, 8) != this.base || this.dirty())) {
+                frame = null;
             }
-            serial = frame.substr(77, 8);
-            if (serial != this.diagnosticSerial) {
-                this.diagnosticSerial = serial;
-                text = field.text;
-                first = Number("0x" + frame.substr(61, 8));
-                last = Number("0x" + frame.substr(69, 8));
-                field.setSelection(text.scalarOffset(first), text.scalarOffset(last));
+            if (overlay == null && frame != null) {
+                overlay = new SourceDiagnostic();
+                this.diagnosticOverlay = overlay;
             }
-            return frame.substr(85);
+            return overlay != null && overlay.show(pane, field, frame);
+        }
+
+
+        // EN: Handle diagnostic shortcuts for this buffer without sending a compile request.
+        // RU: Обработать клавиши диагностики этого буфера без вызова компилятора.
+        public function diagnosticKey(code:Number):Boolean {
+            var overlay:* = this.diagnosticOverlay;
+            return overlay != null && !this.dirty() && overlay.key(this.field, code);
         }
 
 

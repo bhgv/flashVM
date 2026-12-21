@@ -137,6 +137,27 @@ static int blue(SDL_Renderer *renderer, int sample)
 }
 
 
+/* EN: Match the blue outline of the selected brush path near the queued pointer hit.
+ * RU: Найти синюю рамку выбранного мазка около отложенного попадания указателя. */
+static int selected_brush(SDL_Renderer *renderer)
+{
+    const SDL_Rect region = {285, 222, 44, 21};
+    unsigned char pixels[44 * 21 * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 44 * 3))
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < sizeof(pixels); i += 3)
+    {
+        if (pixels[i] < 65 && pixels[i + 1] > 108 && pixels[i + 2] > 193)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Read pixels from the displayed sheet before scheduling the following input.
  * RU: Прочитать пиксели показанного листа до отправки следующего события. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -183,6 +204,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
         click(112, 54);
+        click(184 + 12 * (Samples / 2), 206 + 7 * ((Samples / 2) % 5));
         FILE *marker = fopen("table-shifted", "w");
         if (!marker || fclose(marker))
         {
@@ -191,9 +213,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         phase++;
     }
     else if (phase == Samples + 1 && blue(renderer, Samples / 2) &&
-             pixel(renderer, 102, 48) == 0xaed4f2)
+             pixel(renderer, 102, 48) == 0xaed4f2 && selected_brush(renderer))
     {
         puts("PASS AS3 switched from Brush to Selection with the stroke still visible");
+        puts("PASS AS3 kept the first pointer tap while switching to the selection tool");
         fflush(stdout);
         phase++;
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);

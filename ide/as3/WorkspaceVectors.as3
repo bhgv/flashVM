@@ -6,6 +6,9 @@ package desktop {
     public final class WorkspaceVectors {
         private var committed:*; // EN/RU: Last complete scene headers / заголовки последней полной сцены.
         private var deferredTool:* = null; // EN/RU: Latest selection press and its owner / ожидающее нажатие и владелец.
+        private var arrowOwner:* = null; // EN/RU: Owner that is switching to the arrow / окно, переключаемое на стрелку.
+        private var deferredPick:* = null; // EN/RU: Completed arrow tap and stage position / завершённый щелчок стрелки.
+        private var waitingPress:* = null; // EN/RU: Pointer down received during the switch / нажатие при переключении.
         private var headers:*; // EN/RU: Staged slot generation and revision / подготовленные поколения и ревизии.
         private var transfers:*; // EN/RU: In-progress vector streams by slot / входящие потоки по слотам.
         private var owners:*; // EN/RU: Resident vector windows / постоянные владельцы векторных окон.
@@ -198,18 +201,47 @@ package desktop {
 
         // EN: Retain a selection click from the ink transaction until its confirmed snapshot arrives.
         // RU: Сохранить выбор инструмента во время мазка до подтверждённого снимка.
-        public function deferSelection(target:*, x:Number, y:Number):Boolean {
+        public function deferSelection(target:*, x:Number, y:Number, waiting:Boolean):Boolean {
             if (!(target is VectorTools)) {
                 return false;
             }
             var choice:* = target.selectionHit(x, y);
             var owners:* = this.owners;
             var owner:* = choice == null ? null : owners[choice[0]];
-            if (owner == null || !owner.workingInk()) {
+            if (owner == null) {
+                this.arrowOwner = null;
+                this.deferredPick = null;
+                this.waitingPress = null;
+                return false;
+            }
+            this.arrowOwner = choice[1] == 18 ? owner : null;
+            this.deferredPick = null;
+            this.waitingPress = null;
+            if (!waiting && !owner.workingInk()) {
                 return false;
             }
             this.deferredTool = [owner, choice[0], choice[1]];
             return true;
+        }
+
+        // EN: Capture a canvas press during an arrow switch. Borrow the exact document owner.
+        // RU: Запомнить нажатие на холсте при переключении на стрелку с точным владельцем.
+        public function beginDeferredPick(pane:*, x:Number, y:Number, waiting:Boolean):Boolean {
+            var owners:* = this.owners;
+            var owner:* = pane is DesktopPane ? owners[pane.slot] : null;
+            this.waitingPress = owner != null && owner == this.arrowOwner && (waiting || owner.workingInk()) &&
+                owner.canvasHit(pane, x, y) ? [owner, pane.slot, x, y] : null;
+            return this.waitingPress != null;
+        }
+
+        // EN: Queue only a completed tap. A drag cannot turn into a delayed selection.
+        // RU: Сохранить только завершённый щелчок. Перетаскивание не становится отложенным выделением.
+        public function endDeferredPick(x:Number, y:Number):void {
+            var press:* = this.waitingPress;
+            this.waitingPress = null;
+            if (press != null && Math.abs(press[2] - x) <= 3 && Math.abs(press[3] - y) <= 3) {
+                this.deferredPick = press;
+            }
         }
 
         // EN: Rebuild the command with the current ticket and the same live document generation.
@@ -217,10 +249,18 @@ package desktop {
         public function selectionRequest(ticket:String):String {
             var choice:* = this.deferredTool;
             var owners:* = this.owners;
+            var pick:* = this.deferredPick;
+            var owner:* = null;
             if (choice == null) {
+                if (pick != null && !pick[0].workingInk()) {
+                    this.deferredPick = null;
+                    this.arrowOwner = null;
+                    owner = owners[pick[1]];
+                    return owner == pick[0] ? owner.pickRequest(ticket, pick[2], pick[3]) : "";
+                }
                 return "";
             }
-            var owner:* = choice[0];
+            owner = choice[0];
             if (owner != owners[choice[1]]) {
                 this.deferredTool = null;
                 return "";

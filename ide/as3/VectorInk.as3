@@ -84,7 +84,7 @@ package desktop {
             this.guides = guides;
             this.scrolling = guides.grab(at.x, at.y);
             this.placing = this.scrolling || guides.begin(cursor.x, cursor.y, owner[11], this.tool);
-            if (!this.placing && owner[13]) {
+            if (!this.placing && owner[13] && this.tool != 6) {
                 this.preview = null;
                 this.paths = null;
                 this.samples = null;
@@ -243,6 +243,14 @@ package desktop {
             if (paths == null || samples.length >= 4096) {
                 return;
             }
+            var page:* = this.paper;
+            if (page != null && this.pen == null && !this.placing) {
+                if (x >= page[5] && x < page[7] && y >= page[6] && y < page[8]) {
+                    this.brush(preview.graphics, samples, Math.max(0, Math.min(1000, Math.round((x - page[1]) / page[3]))),
+                        Math.max(0, Math.min(600, Math.round((y - page[2]) / page[4]))));
+                }
+                return;
+            }
             var boundary:* = viewport.scrollRect;
             var at:* = viewport.globalToLocal(new Point(x, y));
             var overlay:* = this.guides;
@@ -281,10 +289,6 @@ package desktop {
             var pen:* = this.pen;
             if (pen != null) {
                 pen.move(px, py, this.paper);
-                return;
-            }
-            if (this.paper != null) {
-                this.brush(preview.graphics, samples, px, py);
                 return;
             }
             var word:* = SourceExchange.word(px + 1001 * py);

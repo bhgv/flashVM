@@ -334,13 +334,26 @@ selectbox(doc: ref Document, first, last: Point): int
 # RU: Применить завершённый жест стрелки AS3 к текущему поколению документа.
 selectgesture(doc: ref Document, first, last: Point, whole: int): int
 {
-    if (doc == nil || doc.project != "" || doc.tool != Select || len doc.points || doc.revision == Sys->Maxint ||
+    if (doc == nil || doc.tool != Select || len doc.points || doc.revision == Sys->Maxint ||
         !pointok(first.x, first.y) || !pointok(last.x, last.y)) {
         return Conflict;
     }
     dx := last.x-first.x;
     dy := last.y-first.y;
     moving := dx != 0 || dy != 0;
+    if (doc.project != "") {
+        if (moving) {
+            return Conflict;
+        }
+        # A scene preview can select projected artwork without editing its definitions.
+        # На просмотре сцены можно выделить видимую фигуру без правки её определения.
+        (hit, nil) := selecthit(doc.shapes, nil, first);
+        chosen := array[len doc.shapes] of {* => 0};
+        if (hit >= 0) {
+            chosen[hit] = 1;
+        }
+        return adoptselection(doc, doc.shapes, chosen);
+    }
     part := selectionof(doc);
     if (part != nil && !whole) {
         (hit, unused) := selecthit(part.pieces, part.chosen, first);

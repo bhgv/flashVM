@@ -167,6 +167,14 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             request.event.flags == doc.revision && request.event.kind == Uibridge->Request) {
             vector->finish(doc);
             vectorhistory(cursor, vector, doc, request.event.code == 6);
+        } else if (doc.project != "" && vectorselectionrequest(request)) {
+            if (request.operation == DrawStroke) {
+                status = portablestroke(vector, doc, request, 0);
+            } else if (request.event.flags == doc.revision) {
+                doc.tool = vector->Select;
+            } else {
+                status = Idecore->Conflict;
+            }
         } else if (doc.project != "" && (request.operation == DrawStroke || request.operation == Draw ||
             request.operation == VectorControl || request.operation == PasteSelection || request.operation == CutSelection)) {
             status = Idecore->Conflict;

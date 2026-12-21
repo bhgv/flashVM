@@ -1,5 +1,12 @@
 [Explicit binary/debug export — Ctrl+F7 / Ctrl+Shift+F7](ARTIFACT-EXPORT.md)
 
+In the AS3 desktop, **Build** and **Compile** check a bound MovieClip or
+frame script with the compiler for its language. **Run** applies the checked
+script and starts the containing scene or clip. The editor highlights the
+error range and shows a wrapped message above or below it. **Esc** hides
+the message. **F8** or **Error** brings it back. The build log retains the
+full message. [MovieClip scripts](MOVIECLIP-AUTHORING.md)
+
 # Build panel on Dis — v0.1905
 
 In the paired desktop, **Build → Build** compiles the current source and opens

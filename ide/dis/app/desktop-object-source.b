@@ -159,8 +159,8 @@ focusobjectdraft(desktop: ref DesktopState, slot: int)
     }
 }
 
-# EN: Validate the flushed editor buffer before changing the scene and marking the draft saved.
-# RU: Проверить опубликованный буфер до правки сцены и подтверждения записи редактору.
+# EN: Validate the flushed revision. test is zero to apply, one to apply and run, or two to compile only.
+# RU: Проверить опубликованную ревизию. test равен нулю для применения, единице для запуска, двум для проверки.
 saveobjectscript(desktop: ref DesktopState, slot, revision, test: int)
 {
     draft := objectdraft(desktop, slot);
@@ -173,13 +173,16 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int)
     if (source.status != Idecore->Ok || source.revision != revision) {
         return;
     }
-    (encoded, line, error) := checkscripttext(desktop, source.transfer, draft.profile);
+    (encoded, line, offset, length, error) := checkscripttext(desktop, source.transfer, draft.profile);
     if (error != "") {
-        if (line > 0) {
-            panecall(draft.editor, panes->MarkDiagnostic, "", ref Uibridge->Message(Uibridge->Request,
-                0, line, revision, -1, 0, error));
-        }
-        objectnote(desktop, error, 0);
+        panecall(draft.editor, panes->MarkDiagnostic, error, ref Uibridge->Message(Uibridge->Request,
+            1, line, revision, offset, length, ""));
+        panecall(desktop.windows[1], panes->SetText, error, nil);
+        return;
+    }
+    panecall(draft.editor, panes->MarkDiagnostic, "", nil);
+    if (test == 2) {
+        objectnote(desktop, frametext(desktop, "Script compiled.", "Скрипт скомпилирован."), 1);
         return;
     }
     operation := panes->ApplyObjectScript;

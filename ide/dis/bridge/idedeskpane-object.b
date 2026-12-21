@@ -57,9 +57,6 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         doc.project = project;
         doc.scene = rows;
         doc.revision++;
-        if (cursor.mixed) {
-            refreshobjectscene(cursor, vector, doc, doc.shapes);
-        }
     }
     return (Idecore->Ok, "");
 }

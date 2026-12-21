@@ -338,9 +338,15 @@ sceneclipmake(doc: ref Document, x, y: int): (string, string, int)
     if (at == len cover) {
         return ("", "", 0);
     }
-    project := cover[:at+1] + "  <metadata id=\"" + SceneId + "\">\n" + rows + "</metadata>\n" + cover[at+1:];
-    (status, revised) := parse(project);
-    if (status != Ok || revised.scene != rows) {
+    opening := "  <metadata id=\"" + SceneId + "\">\n";
+    project := cover[:at+1] + opening + rows + "</metadata>\n" + cover[at+1:];
+    if (len array of byte project > MaxSVG) {
+        return ("", "", 0);
+    }
+    # Check the inserted element. The unchanged cover was serialized from this owner.
+    # Проверить вставленный элемент. Обложка сериализована из проверенного документа.
+    (valid, checked) := readscene(ref Reader(project, at+len opening, 0), array[] of {"id", SceneId});
+    if (!valid || checked != rows) {
         return ("", "", 0);
     }
     return (project, rows, 1);

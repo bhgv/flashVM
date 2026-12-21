@@ -28,33 +28,48 @@ framesaved(desktop: ref DesktopState, slot, frame: int): string
 
 
 # EN: Check a frozen draft of the given profile with the project's frame compiler.
-# Return hex or the empty marker, diagnostic line and error. The source stays private.
+# Return hex or the empty marker, source line, UTF-8 byte span and error. The source stays private.
 # RU: Проверить снимок черновика заданного диалекта компилятором кадров проекта.
-# Вернуть hex или признак пустоты, строку и текст ошибки. Исходник не публикуется.
-checkscripttext(desktop: ref DesktopState, text: string, profile: int): (string, int, string)
+# Вернуть hex или признак пустоты, строку, байтовый диапазон UTF-8 и ошибку. Исходник остаётся в черновике.
+checkscripttext(desktop: ref DesktopState, text: string, profile: int): (string, int, int, int, string)
 {
     bytes := array of byte text;
     if (len bytes > FrameSourceLimit) {
-        return ("", 0, frametext(desktop, "Source exceeds 8192 UTF-8 bytes.", "Код длиннее 8192 байт UTF-8."));
+        return ("", 0, -1, 0, frametext(desktop, "Source exceeds 8192 UTF-8 bytes.", "Код длиннее 8192 байт UTF-8."));
     }
     if (!len bytes) {
-        return ("~", 0, "");
-    }
-    encoded := runhex(bytes);
-    mode := FrameCompileHex;
-    if (profile == 1) {
-        mode = FrameCompileAS1;
-    } else if (profile == 3) {
-        mode = FrameCheckAS3;
+        return ("~", 0, -1, 0, "");
     }
     native := load Fircompiler Fircompiler->PATH;
-    request := array of byte (" " + encoded + "\n");
-    request[0] = byte mode;
-    (result, nil) := compileframe(native, request, array[1] of FrameCompile, 0);
-    if (result[0] != byte 0) {
-        return ("", (int result[1] << 8) | int result[2], string result[3:]);
+    if (native == nil) {
+        return ("", 0, -1, 0, frametext(desktop, "Frame compiler is unavailable.", "Компилятор кадров недоступен."));
     }
-    return (encoded, 0, "");
+    line, offset, length: int;
+    error: string;
+    language := Fircompiler->AS2;
+    if (profile == 1) {
+        language = Fircompiler->AS1;
+    }
+    if (profile == 3) {
+        (line, offset, length, error) = as3clipdiagnostic(native, bytes);
+    } else {
+        (status, nil, nil, diagnostic, nil, row, start, span, nil, note) :=
+            native->compile(language, Fircompiler->Actions, 0, bytes, "");
+        if (status != Fircompiler->Ok) {
+            error = diagnostic;
+            if (note != "") {
+                error = note;
+            } else if (diagnostic == "AS2 View rejected this syntax or exceeded a profile limit") {
+                error = frametext(desktop, "AS2 frame syntax is invalid or outside the supported profile.",
+                    "Синтаксис кадра AS2 неверен или выходит за пределы поддерживаемого профиля.");
+            }
+            (line, offset, length) = (row, start, span);
+        }
+    }
+    if (error != "") {
+        return ("", line, offset, length, error);
+    }
+    return (runhex(bytes), 0, -1, 0, "");
 }
 
 
@@ -119,7 +134,7 @@ vectorfilefield(desktop: ref DesktopState, path: string): string
     if (status != files->Ok || text == "") {
         return frametext(desktop, "Choose a UTF-8 file of 1 to 8192 bytes.", "Выберите файл UTF-8 от 1 до 8192 байт.");
     }
-    (encoded, line, error) := checkscripttext(desktop, text, 2);
+    (encoded, line, nil, nil, error) := checkscripttext(desktop, text, 2);
     if (error != "") {
         if (line > 0) {
             error = string line + " " + error;

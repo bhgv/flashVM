@@ -63,9 +63,18 @@ package desktop {
             var navigation:* = null;
             if (buffer is WorkspaceSource) {
                 navigation = buffer.navigation;
-                return navigation.key(event, port);
+                return navigation.key(event, port) ||
+                    (!event.ctrlKey && !event.shiftKey && this.diagnosticKey(slot, event.keyCode));
             }
             return false;
+        }
+
+        // EN: Reposition or dismiss the active buffer's current annotation, including from the Build menu.
+        // RU: Показать или убрать текущую отметку активного буфера, в том числе из меню сборки.
+        public function diagnosticKey(slot:Number, code:Number):Boolean {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            return buffer is WorkspaceSource && buffer.diagnosticKey(code);
         }
 
 
@@ -319,7 +328,6 @@ package desktop {
             var previews:* = this.previews;
             var messages:* = this.diagnostics;
             var frame:* = null;
-            var note:String = "";
             var completion:* = null;
             var suggestion:String = "";
             var navigation:* = null;
@@ -419,15 +427,15 @@ package desktop {
                             paneChanged = search.selectMatch(buffer) || paneChanged;
                         }
                         frame = messages[slot];
-                        note = buffer.diagnostic(frame);
                         paneChanged = buffer.paintAnalysis() || paneChanged;
                         completion = buffer.completion;
                         paneChanged = completion.show(pane, buffer.field, editable && slot == active) || paneChanged;
                         suggestion = completion.note();
-                        if (suggestion == "" && note == "") {
+                        if (suggestion == "") {
                             suggestion = navigation.status(buffer.field);
                         }
-                        paneChanged = pane.showSourceStatus(suggestion != "" ? suggestion : note, suggestion != "") || paneChanged;
+                        paneChanged = pane.showSourceStatus(suggestion, true) || paneChanged;
+                        paneChanged = buffer.diagnostic(pane, frame) || paneChanged;
                     }
                     if (pane != null) {
                         paneChanged = pane.paintScrollbars() || paneChanged;

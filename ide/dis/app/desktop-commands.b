@@ -182,9 +182,15 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         }
         desktop.control = 0;
         desktop.shift = 0;
-    } else if (command.action == Idetools->ApplyScriptTest) {
+    } else if (command.action == Idetools->ApplyScriptTest ||
+        ((command.action == Idetools->RunBuffer || command.action == Idetools->CompileBuffer ||
+          command.action == desk->Compile) && objectdraft(desktop, desktop.active) != nil)) {
         current := panecall(windows[desktop.active-1], panes->Snapshot, "", nil);
-        saveobjectscript(desktop, desktop.active, current.revision, 1);
+        mode := 1;
+        if (command.action == desk->Compile || command.action == Idetools->CompileBuffer) {
+            mode = 2;
+        }
+        saveobjectscript(desktop, desktop.active, current.revision, mode);
     } else if (command.action == desk->OpenFile && desktop.startpage) {
         desktop.modal = desk->OpenFile;
         desktop.filetarget = 0;

@@ -5,6 +5,18 @@
 InkMotionWindowMs: con 40; # Minimum elapsed time for an interior brush anchor.
 
 
+# EN: Admit only selection-tool activation and copied arrow gestures in the authored scene preview.
+# RU: Разрешить в просмотре готовой сцены выбор стрелки и её скопированные жесты.
+vectorselectionrequest(request: Request): int
+{
+    event := request.event;
+    return event != nil && event.kind == Uibridge->Request &&
+        ((request.operation == VectorControl && event.code == 18 && event.text == "" &&
+          event.first == 0 && event.second == 0) ||
+         (request.operation == DrawStroke && (event.first == StrokeSelect || event.first == StrokeWhole)));
+}
+
+
 # EN: Check whether this owner's brush preview still awaits a valid fill.
 # RU: Проверить, остался ли у владельца мазок без готовой заливки.
 pendingbrush(doc: ref Idevector->Document): int

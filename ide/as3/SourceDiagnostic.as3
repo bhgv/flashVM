@@ -1,0 +1,195 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Draw the current compiler range and message over the source viewport.
+ * RU: Показать текущий диапазон и пояснение компилятора в области исходника.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class SourceDiagnostic extends Sprite {
+        private var label:*; // EN/RU: Multiline explanation / многострочное пояснение.
+        private var report:String = ""; // EN/RU: Exact revision and annotation / точная ревизия и отметка.
+        private var geometry:String = ""; // EN/RU: Last painted viewport / последний показанный вид.
+        private var serial:String = ""; // EN/RU: Current annotation number / номер текущей отметки.
+        private var dismissed:String = ""; // EN/RU: Hidden message number / номер скрытого пояснения.
+        private var start:Number = 0; // EN/RU: First UTF-16 position / начало в UTF-16.
+        private var end:Number = 0; // EN/RU: Exclusive UTF-16 end / конец в UTF-16.
+
+
+        // EN: Create a passive overlay. Clicks and caret input reach the editor underneath.
+        // RU: Создать пассивный слой. Щелчки и ввод проходят в редактор под ним.
+        public function SourceDiagnostic() {
+            super();
+            this.mouseEnabled = false;
+            this.mouseChildren = false;
+            var label:* = new TextField();
+            label.multiline = true;
+            label.wordWrap = true;
+            label.textColor = 0x551d20;
+            label.selectable = false;
+            this.label = label;
+            this.addChild(label);
+            this.visible = false;
+        }
+
+
+        // EN: Apply a revision-checked frame to the pane. Scroll to each new mark once.
+        // RU: Отметить окно по кадру проверенной ревизии. Один раз показать новую позицию.
+        public function show(pane:*, field:*, frame:*):Boolean {
+            var overlay:* = this;
+            var wasVisible:Boolean = this.visible;
+            var text:* = null;
+            var serial:String = "";
+            var first:Number = 0;
+            if (frame == null) {
+                this.visible = false;
+                this.geometry = "";
+                this.report = "";
+                return wasVisible;
+            }
+            if (overlay.parent != pane) {
+                pane.addChild(overlay);
+            }
+            if (frame != this.report) {
+                text = field.text;
+                serial = frame.substr(77, 8);
+                first = text.scalarOffset(Number("0x" + frame.substr(61, 8)));
+                this.end = text.scalarOffset(Number("0x" + frame.substr(69, 8)));
+                this.start = first;
+                this.report = frame;
+                if (serial != this.serial) {
+                    this.serial = serial;
+                    this.reveal(field);
+                }
+            }
+            var key:String = frame + "|" + field.scrollV + "|" + field.scrollH + "|" + field.x + "|" +
+                field.width + "|" + field.height + "|" + this.dismissed;
+            if (key == this.geometry) {
+                return false;
+            }
+            this.geometry = key;
+            this.visible = true;
+            this.paint(field, frame.substr(85));
+            return true;
+        }
+
+
+        // EN: Bring the shaped text location into the viewport and place the caret at its start.
+        // RU: Прокрутить к позиции по раскладке текста и поставить каретку в начало диапазона.
+        private function reveal(field:*):void {
+            var first:Number = this.start;
+            var line:Number = field.getLineIndexOfChar(Math.min(first, Math.max(0, field.length - 1)));
+            if (line >= 0) {
+                field.scrollV = Math.max(1, line);
+            }
+            var extent:* = field.getCharBoundaries(first);
+            if (extent != null && (extent.x < 0 || extent.x + extent.width > field.width)) {
+                field.scrollH = Math.max(0, field.scrollH + extent.x - field.width / 2);
+            }
+            field.setSelection(first, first);
+        }
+
+
+        // EN: Let Escape dismiss the message and F8 bring it back. Keep the range visible.
+        // RU: Убрать пояснение по Escape и вернуть по F8. Отметка диапазона остаётся.
+        public function key(field:*, code:Number):Boolean {
+            if (this.report == "" || (code != 27 && code != 119)) {
+                return false;
+            }
+            if (code == 27 && this.dismissed == this.serial) {
+                return false;
+            }
+            this.dismissed = code == 27 ? this.serial : "";
+            if (code == 119) {
+                this.reveal(field);
+            }
+            return true;
+        }
+
+
+        // EN: Underline each visible row and attach a wrapped note to the first visible fragment.
+        // RU: Подчеркнуть видимые строки и привязать пояснение к первой видимой части.
+        private function paint(field:*, message:String):void {
+            var graphics:* = this.graphics;
+            var label:* = this.label;
+            var first:Number = this.start;
+            var stop:Number = this.end;
+            var line:Number = Math.max(field.scrollV - 1, field.getLineIndexOfChar(first));
+            var at:Number = 0;
+            var until:Number = 0;
+            var left:Number = 0;
+            var right:Number = 0;
+            var from:* = null;
+            var to:* = null;
+            var anchor:* = null;
+            graphics.clear();
+            while (line < field.numLines) {
+                at = Math.max(first, field.getLineOffset(line));
+                if (at > stop) {
+                    break;
+                }
+                until = Math.max(at, Math.min(stop - 1, field.getLineOffset(line) + field.getLineLength(line) - 1));
+                from = field.getCharBoundaries(at);
+                to = field.getCharBoundaries(until);
+                if (from != null && from.y + from.height > field.height) {
+                    break;
+                }
+                if (from != null && to != null && from.y >= 0) {
+                    left = Math.max(0, from.x);
+                    right = Math.min(field.width, to.x + Math.max(2, to.width));
+                    if (left < right) {
+                        DesktopSkin.box(graphics, field.x + left, field.y + from.y, right - left, from.height, 0xfcb913, 0.18);
+                        DesktopSkin.box(graphics, field.x + left, field.y + from.y + from.height - 2,
+                            right - left, 2, 0xbf3a1e, 1);
+                        if (anchor == null) {
+                            anchor = [left, from.y, from.height];
+                        }
+                    }
+                }
+                line = line + 1;
+            }
+            label.visible = this.dismissed != this.serial && (anchor != null || first >= field.length) &&
+                field.height >= 48 && field.width >= 32;
+            if (label.visible) {
+                this.bubble(graphics, field, anchor, message);
+            }
+        }
+
+
+        // EN: Wrap the message within field and point above or below the marked line.
+        // RU: Перенести пояснение по ширине поля и указать на строку сверху или снизу.
+        private function bubble(graphics:*, field:*, anchor:*, message:String):void {
+            var label:* = this.label;
+            var width:Number = Math.min(390, field.width - 6);
+            var anchorX:Number = anchor == null ? 12 : anchor[0] + 2;
+            var anchorY:Number = anchor == null ? 2 : anchor[1];
+            var row:Number = anchor == null ? 0 : anchor[2];
+            label.width = Math.max(1, width - 12);
+            label.text = message;
+            var height:Number = Math.min(field.height - 12, Math.max(24, Math.ceil(label.textHeight) + 10));
+            var below:Boolean = anchorY + row + height + 7 <= field.height || anchorY < height + 7;
+            height = Math.min(height, below ? field.height - anchorY - row - 7 : anchorY - 7);
+            if (height < 20) {
+                label.visible = false;
+                return;
+            }
+            var x:Number = field.x + Math.max(3, Math.min(field.width - width - 3, anchorX - 18));
+            var y:Number = field.y + (below ? anchorY + row + 7 : anchorY - height - 7);
+            var edge:Number = below ? y : y + height;
+            var tailX:Number = Math.max(x + 6, Math.min(x + width - 6, field.x + anchorX));
+            DesktopSkin.rounded(graphics, x, y, width, height, 5, [0xffeaf0, 1, 0xbf3a1e, 1]);
+            if (anchor != null) {
+                graphics.lineStyle(1, 0xbf3a1e);
+                graphics.beginFill(0xffeaf0);
+                graphics.moveTo(tailX - 4, edge);
+                graphics.lineTo(field.x + anchorX, field.y + anchorY + (below ? row : 0));
+                graphics.lineTo(tailX + 4, edge);
+                graphics.endFill();
+                graphics.lineStyle();
+            }
+            label.x = x + 6;
+            label.y = y + 3;
+            label.height = height - 6;
+        }
+    }
+}

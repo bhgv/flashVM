@@ -144,7 +144,7 @@ package {
                 return;
             }
             if (this.fileTicket == "" && this.ticket != "" && event.type == "click" &&
-                vectors.deferSelection(pane, event.stageX, event.stageY)) {
+                vectors.deferSelection(pane, event.stageX, event.stageY, this.waiting)) {
                 return;
             }
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
@@ -245,6 +245,9 @@ package {
             var menu:* = this.popup;
             menu.dismiss();
             if (this.ticket == "" || this.fileTicket != "" || !tools.admit(action, this.waiting, this.confirmation)) {
+                return;
+            }
+            if (action == "0000002f" && sources.diagnosticKey(this.activeSlot, 119)) {
                 return;
             }
             if (action.substr(0, 6) == "shelf:") {
@@ -590,13 +593,15 @@ package {
             var confirm:* = this.confirmation;
             var menu:* = this.popup;
             var layout:* = this.layout;
+            var sources:* = this.sources;
+            var vectors:* = sources.vectors;
             var hit:* = null;
             if (this.fileTicket == "" && this.ticket != "" && !confirm.visible && !removal.visible) {
                 hit = this.windowAt(pane);
                 if (hit != null) {
                     layout.raise(hit);
                 }
-                if (!this.waiting) {
+                if (!vectors.beginDeferredPick(pane, event.stageX, event.stageY, this.waiting) && !this.waiting) {
                     gesture.begin(hit is AuxiliaryWindow ? hit : pane, event.stageX, event.stageY, this.ticket, this.sources,
                         layout, pane == this && !menu.visible, event.ctrlKey);
                 }
@@ -613,6 +618,9 @@ package {
             var gesture:* = this.gesture;
             var movie:* = this.movie;
             movie.capturedPointer(event, 3);
+            var sources:* = this.sources;
+            var vectors:* = sources.vectors;
+            vectors.endDeferredPick(event.stageX, event.stageY);
             var slot:Number = gesture.slot();
             var result:* = gesture.finish(this.ticket, event.stageX, event.stageY, this.sources);
             if (result != null) {

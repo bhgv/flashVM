@@ -302,6 +302,34 @@ package desktop {
                 ScenePalette.command(ticket, pane.slot, this.drawnRevision, code);
         }
 
+        // EN: Test the currently displayed paper without waiting for its next geometry reply.
+        // RU: Проверить видимую область листа до получения его следующего снимка.
+        public function canvasHit(pane:*, x:Number, y:Number):Boolean {
+            var viewport:* = this.viewport;
+            var clip:* = viewport.scrollRect;
+            var at:* = viewport.globalToLocal(new Point(x, y));
+            return pane == this.pane && clip != null && at.x >= 0 && at.y >= 0 &&
+                at.x < clip.width && at.y < clip.height;
+        }
+
+        // EN: Send one queued arrow tap using the current geometry revision and the ordinary stroke encoding.
+        // RU: Передать один ожидающий щелчок стрелки с текущей ревизией по штатному формату штриха.
+        public function pickRequest(ticket:String, x:Number, y:Number):String {
+            var pane:* = this.pane;
+            var owner:* = pane == null ? null : this.drawing(pane);
+            if (owner == null || owner[6] != 6 || !this.canvasHit(pane, x, y)) {
+                return "";
+            }
+            var paths:* = this.paths;
+            var point:* = paths.globalToLocal(new Point(x, y));
+            var px:Number = Math.max(0, Math.min(1000, Math.round(point.x)));
+            var py:Number = Math.max(0, Math.min(600, Math.round(point.y)));
+            var sample:String = SourceExchange.word(px + 1001 * py).substr(3);
+            return "fvd1:00000001000000010001002a" + ticket + SourceExchange.word(Math.floor(x)) +
+                SourceExchange.word(Math.floor(y)) + SourceExchange.word(pane.slot) +
+                SourceExchange.word(this.drawnRevision) + "0000000000000002s" + sample + sample;
+        }
+
         // EN/RU: Drop a failed or superseded local fit / снять отказавший или устаревший контур.
         public function discardInk():void {
             this.clearInk();

@@ -120,21 +120,41 @@ framedebugunit(input: array of byte): (int, int)
 # RU: Проверить тело метода в области MovieClip штатным компилятором AS3.
 checkas3clipsource(native: Fircompiler, source: array of byte): array of byte
 {
-    wrapped := "package { import flash.display.MovieClip; public class ClipScript extends MovieClip { " +
-        "public function ClipScript() { super(); } public function script():void {\n" +
-        string source + "\n} } }";
-    (status, nil, nil, diagnostic, nil, line, nil, nil, nil, note) :=
-        native->compile(Fircompiler->AS3, Fircompiler->Swf9, 0, array of byte wrapped, "");
-    if (status != Fircompiler->Ok) {
-        if (note != "") {
-            diagnostic = note;
-        }
-        if (line > 0) {
-            line--;
-        }
+    (line, nil, nil, diagnostic) := as3clipdiagnostic(native, source);
+    if (diagnostic != "") {
         return framecompileerror(line, diagnostic);
     }
     return array[] of {byte 0, byte 0}; # Typed check success without returning a movie.
+}
+
+
+# EN: Convert diagnostic locations in the generated method back to the original draft.
+# RU: Перевести позиции диагностики сгенерированного метода в координаты черновика.
+as3clipdiagnostic(native: Fircompiler, source: array of byte): (int, int, int, string)
+{
+    prefix := "package { import flash.display.MovieClip; public class ClipScript extends MovieClip { " +
+        "public function ClipScript() { super(); } public function script():void {\n";
+    wrapped := prefix + string source + "\n} } }";
+    (status, nil, nil, diagnostic, nil, line, offset, length, nil, note) :=
+        native->compile(Fircompiler->AS3, Fircompiler->Swf9, 0, array of byte wrapped, "");
+    if (status == Fircompiler->Ok) {
+        return (0, -1, 0, "");
+    }
+    if (note != "") {
+        diagnostic = note;
+    }
+    offset -= len prefix; # ASCII prefix has exactly len prefix bytes / префикс ASCII.
+    if (offset >= 0) {
+        if (offset > len source) {
+            offset = len source;
+            length = 0;
+        } else if (length > len source - offset) {
+            length = len source - offset;
+        }
+    } else {
+        offset = -1;
+    }
+    return (line - (line > 0), offset, length, diagnostic);
 }
 
 

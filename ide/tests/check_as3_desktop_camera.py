@@ -165,7 +165,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                           start_new_session=True, text=True) as process:
         shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
-            timeout=timeout if scenario in ("pen", "source-catalog") else 15)
+            timeout=timeout if scenario in ("ink", "pen", "source-catalog") else 15)
         try:
             report, _ = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -229,7 +229,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "terminal-scroll":
         expected = ["PASS AS3 terminal kept scrollback and followed new output only from the end", expected[-1]]
     if scenario == "object-editor":
-        expected = ["PASS AS3 opened and applied AS2 to the clicked contour on an existing timeline", expected[-1]]
+        expected = ["PASS AS3 selected artwork on an existing scene timeline",
+                    "PASS the bound AS2 compiler marked the source and displayed its diagnostic balloon",
+                    "PASS Escape hid the message and F8 reopened it on the same error",
+                    "PASS Build Run opened a movie for the bound AS2 rotation script", expected[-1]]
     if scenario == "help-examples":
         output = ("Array.sort: 20,10,3", "ByteArray: IDE", "Graphics: rectangle 80", "Timer: 1",
                   "Event: complete, accepted=false", "Timeline: 1/1", "TextField: Draft 5 true")
@@ -259,6 +262,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"{mode} Pen after 96 cubic anchors p95={percentile(samples)} ms, max={max(samples)} ms", flush=True)
     if scenario == "ink":
         expected = ["PASS AS3 switched from Brush to Selection with the stroke still visible",
+                    "PASS AS3 kept the first pointer tap while switching to the selection tool",
                     "PASS AS3 saved the brush as a filled SVG path",
                     "PASS AS3 brush remained visible on release and Undo cleared it",
                     "PASS AS3 Selection pulled a straight edge into a curve",
@@ -289,7 +293,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} {expected[0][5:]}", flush=True)
         return
     if scenario == "object-editor":
-        print(f"PASS {mode} {expected[0][5:]}", flush=True)
+        print(f"PASS {mode} AS3 bound AS2 diagnostic, Escape/F8 and Build Run with rotation", flush=True)
         return
     if scenario == "drawing":
         print(f"PASS {mode} AS3 compact colors, numeric transform duplicate and visual Undo", flush=True)
