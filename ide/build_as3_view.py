@@ -96,7 +96,7 @@ def main():
                      "WorkspaceTerminal.as3", "WorkspaceMovie.as3", "MovieInspector.as3", "MovieSource.as3",
                      "MovieWatch.as3", "MovieDebugData.as3", "WorkspaceGroup.as3", "AttachedSources.as3",
                      "MovieTasks.as3", "AttachedInspector.as3", "WorkspaceVectors.as3", "WorkspaceVector.as3",
-                     "VectorDrawing.as3", "VectorInk.as3", "BrushOutline.as3", "BrushSamples.as3", "BrushDraft.as3", "BrushPath.as3",
+                     "VectorDrawing.as3", "VectorInk.as3", "BrushOutline.as3", "BrushSamples.as3", "BrushDraft.as3", "BrushPath.as3", "BrushSurface.as3",
                      "ShelfPreviews.as3", "VectorTools.as3", "VectorTimeline.as3",
                      "DisWatch.as3", "DisWatchData.as3", "VectorEditPreview.as3",
                      "RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3", "WorkspaceCrashReport.as3", "CrashSource.as3", "InspectorShelf.as3", "WatchValueFormat.as3", "VectorGuides.as3", "VectorGeometry.as3", "VectorBoolean.as3", "WatchPaths.as3", "SourceCondition.as3", "SourceSymbols.as3", "SourceNavigation.as3", "SourceChoices.as3", "SourceCompletion.as3", "SourceCatalog.as3", "SourceReferenceMenu.as3", "WheelPreview.as3", "ShapePicker.as3", "WatchFormula.as3", "WatchGraph.as3", "ProjectSearch.as3", "DesktopAtlas.as3", "DesktopSkin.as3", "ScenePalette.as3", "VectorPath.as3", "VectorTransform.as3"):

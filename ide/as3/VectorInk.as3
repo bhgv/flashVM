@@ -15,6 +15,7 @@ package desktop {
         private var pivot:* = null; // EN/RU: Rotation centre for this gesture / центр текущего поворота.
         private var paths:* = null; // EN/RU: Committed transform owner / владелец подтверждённого преобразования.
         private var preview:* = null; // EN/RU: Temporary stroke preview / временный показ штриха.
+        private var brushSurface:* = null; // EN/RU: Stroke view and its capture-time protection / мазок и защита на момент захвата.
         private var viewport:* = null; // EN/RU: Borrowed clipping rectangle / заимствованная область отсечения.
         private var edit:* = null; // EN/RU: Selected preview plan / схема предпросмотра выделения.
         private var samples:* = null; // EN/RU: Current packed logical points / упакованные логические точки.
@@ -104,11 +105,14 @@ package desktop {
                 this.move(x, y);
                 return true;
             }
-            preview = new Sprite();
+            var document:* = owner[14];
+            var surface:* = this.tool == 1 ? document.brushSurface() : null;
+            preview = surface == null ? new Sprite() : surface.ink;
             ink = preview.graphics;
             preview.mouseEnabled = false;
-            paths.addChild(preview);
+            paths.addChild(surface == null ? preview : surface.layer);
             this.preview = preview;
+            this.brushSurface = surface;
             if (this.tool <= 5) {
                 if (this.tool == 1) {
                     this.capturePaper(owner, paths, viewport, clip, true);
@@ -186,7 +190,8 @@ package desktop {
             var edges:* = [Math.floor(Math.min(x0, x1) - radius) - 2, Math.floor(Math.min(y0, y1) - radius) - 2,
                 Math.ceil(Math.max(x0, x1) + radius) + 2, Math.ceil(Math.max(y0, y1) + radius) + 2];
             var sweep:* = null;
-            if (!this.square && radius >= 0.25 && radius <= 128 && Math.abs(page[3] - page[4]) < 0.0001 &&
+            var surface:* = this.brushSurface;
+            if (surface.guard == null && !this.square && radius >= 0.25 && radius <= 128 && Math.abs(page[3] - page[4]) < 0.0001 &&
                 edges[0] >= page[5] && edges[1] >= page[6] && edges[2] <= page[7] && edges[3] <= page[8]) {
                 sweep = [this.stroke, this.color, radius, x0, y0, x1, y1];
             }
@@ -343,8 +348,9 @@ package desktop {
         // RU: Удалить временную графику, в том числе при смене раскладки или отмене.
         public function cancel():void {
             var paths:* = this.paths;
+            var surface:* = this.brushSurface;
             if (paths != null && this.preview != null) {
-                paths.removeChild(this.preview);
+                paths.removeChild(surface == null ? this.preview : surface.layer);
             }
             this.document = null;
             this.paper = null;
@@ -363,6 +369,7 @@ package desktop {
             this.guides = null;
             this.paths = null;
             this.preview = null;
+            this.brushSurface = null;
             this.viewport = null;
             this.samples = null;
             this.edit = null;
@@ -405,7 +412,7 @@ package desktop {
             var outline:String = "";
             if (owner != null) {
                 word = SourceExchange.word(samples[0] % 1048576);
-                owner.holdInk(this.preview, samples, word.substr(3), this.color, this.outlineWidth,
+                owner.holdInk(this.brushSurface, samples, word.substr(3), this.color, this.outlineWidth,
                     this.square || this.outlineWidth == 1, this.brushElapsed());
                 this.preview = null;
                 this.cancel();

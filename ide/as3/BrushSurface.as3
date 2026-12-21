@@ -1,0 +1,93 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep the live and fitted brush on one surface with optional protected artwork.
+ * RU: Держать живой след и готовый мазок на одной поверхности с защитой рисунка.
+ */
+package desktop {
+    import flash.display.Sprite;
+
+    public final class BrushSurface {
+        public var ink:*; // EN/RU: Brush outline, kept editable / редактируемый контур кисти.
+        public var layer:*; // EN/RU: Root added to the page / корень на слое рисунка.
+        public var guard:* = null; // EN/RU: Opaque coverage removed from ink / непрозрачная область защиты.
+        public var mode:Number; // EN/RU: Brush mode captured at press / режим кисти на момент нажатия.
+        private var preceding:* = null; // EN/RU: Coverage of earlier draft strokes / покрытие предыдущих мазков.
+
+
+        // EN: Protect strokes in Fills, and both strokes and fills in Behind.
+        // RU: Защитить обводки в режиме Fills, а в режиме Behind также заливки.
+        public function BrushSurface(wire:*, entries:*, mode:Number) {
+            var ink:* = new Sprite();
+            var layer:* = ink;
+            var guard:* = null;
+            var preceding:* = null;
+            this.mode = mode;
+            ink.mouseEnabled = false;
+            ink.mouseChildren = false;
+            if (mode == 1 || mode == 2) {
+                layer = new Sprite();
+                guard = new Sprite();
+                layer.mouseEnabled = false;
+                layer.mouseChildren = false;
+                layer.blendMode = "layer";
+                guard.blendMode = "erase";
+                guard.mouseEnabled = false;
+                if (mode == 2) {
+                    preceding = new Sprite();
+                    guard.addChild(preceding);
+                }
+                layer.addChild(ink);
+                layer.addChild(guard);
+            }
+            this.ink = ink;
+            this.layer = layer;
+            this.guard = guard;
+            this.preceding = preceding;
+            this.accept(wire);
+            this.protectEarlier(entries, entries.length);
+        }
+
+
+        // EN: Replace only the mask made from the validated document artwork.
+        // RU: Заменить только маску по подтверждённому рисунку документа.
+        public function accept(wire:*):void {
+            var guard:* = this.guard;
+            if (guard != null) {
+                VectorDrawing.coverage(wire, guard, this.mode == 2);
+            }
+        }
+
+
+        // EN: Update the layer-order protection from the current prefix of the local draft.
+        // RU: Обновить защиту порядка слоёв по текущим предыдущим локальным мазкам.
+        public function protectEarlier(entries:*, count:Number):void {
+            var preceding:* = this.preceding;
+            var outline:* = null;
+            var entry:* = null;
+            if (preceding == null) {
+                return;
+            }
+            while (preceding.numChildren > count) {
+                preceding.removeChildAt(preceding.numChildren - 1);
+            }
+            for (var index:Number = 0; index < count; index = index + 1) {
+                entry = entries[index];
+                if (index == preceding.numChildren) {
+                    outline = new Sprite();
+                    preceding.addChild(outline);
+                } else {
+                    outline = preceding.getChildAt(index);
+                }
+                BrushPath.draw(outline.graphics, entry[0], 0);
+            }
+        }
+
+
+        // EN: Hit only the uncovered part of the brush at stage coordinates.
+        // RU: Проверить попадание только по видимой части мазка в координатах сцены.
+        public function hit(x:Number, y:Number):Boolean {
+            var ink:* = this.ink;
+            var guard:* = this.guard;
+            return ink.hitTestPoint(x, y, true) && (guard == null || !guard.hitTestPoint(x, y, true));
+        }
+    }
+}

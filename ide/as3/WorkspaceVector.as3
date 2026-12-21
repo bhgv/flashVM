@@ -285,13 +285,21 @@ package desktop {
         }
 
 
+        // EN: Make one live brush surface from the validated artwork and the current mode.
+        // RU: Подготовить живую кисть по проверенному рисунку и текущему режиму.
+        public function brushSurface():* {
+            var brush:* = this.brush;
+            var mode:Number = Math.floor(VectorDrawing.word(this.geometry, 24) / 4) % 8;
+            return brush.surface(this.geometry, mode);
+        }
+
+
         // EN: Queue a released gesture on this pane, independently of other windows and strokes.
         // RU: Поставить отпущенный жест в очередь окна независимо от других окон и мазков.
         public function holdInk(preview:*, samples:*, origin:String, color:Number,
                                 width:Number, square:Boolean, end:Number):void {
             var brush:* = this.brush;
-            var mode:Number = Math.floor(VectorDrawing.word(this.geometry, 24) / 4) % 8;
-            brush.queue(preview, samples, origin, color, width, square, end, mode);
+            brush.queue(preview, samples, origin, color, width, square, end);
         }
 
 
@@ -567,6 +575,7 @@ package desktop {
                         if (!retainPaths || previous == null || !VectorRasters.samePaths(previous[0], views[0])) {
                             VectorDrawing.styled(this.geometry, this.paths, this.drawnPaint,
                                 rasters.resolve(views[0], raw));
+                            brush.refreshProtection(this.geometry, 0);
                         }
                         if (previous == null || previous[1] != views[1]) {
                             this.paintExposure(this.previous, views[1]);

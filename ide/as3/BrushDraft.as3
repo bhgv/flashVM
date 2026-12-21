@@ -19,6 +19,7 @@ package desktop {
         private var nodes:Boolean = false; // EN/RU: Node tool visibility / показ ручек в режиме узлов.
         private var jobs:* = []; // EN/RU: Released gestures in input order / отпущенные жесты в порядке ввода.
         private var task:* = null; // EN/RU: Current AS worker for this pane / текущий AS-поток окна.
+        private var live:* = null; // EN/RU: Surface under a captured pointer / поверхность текущего захвата.
 
 
         // EN: Use the document's current page transform for every stroke.
@@ -38,12 +39,21 @@ package desktop {
         }
 
 
+        // EN: Snapshot the protected artwork for a new brush stroke.
+        // RU: Зафиксировать защищённый рисунок для нового мазка.
+        public function surface(geometry:*, mode:Number):* {
+            this.live = new BrushSurface(geometry, this.entries, mode);
+            return this.live;
+        }
+
+
         // EN: Park one raster preview and copied inputs on this pane's brush queue.
         // RU: Поставить предпросмотр и копии входа в очередь кисти этого окна.
         public function queue(preview:*, samples:*, origin:String, color:Number,
-                              width:Number, square:Boolean, end:Number, mode:Number):void {
+                              width:Number, square:Boolean, end:Number):void {
             var jobs:* = this.jobs;
-            jobs.push([preview, samples, origin, color, width, square, end, mode]);
+            this.live = null;
+            jobs.push([preview, samples, origin, color, width, square, end]);
             this.startFit();
         }
 
@@ -68,6 +78,7 @@ package desktop {
             var paths:* = this.paths;
             var result:* = null;
             var job:* = null;
+            var surface:* = null;
             if (task == null) {
                 return false;
             }
@@ -76,11 +87,13 @@ package desktop {
                 return false;
             }
             job = jobs.shift();
+            surface = job[0];
             this.task = null;
             if (result.value != null && result.value != "") {
-                this.append(result.value, job[2], job[3], job[7]);
+                this.append(surface, result.value, job[2], job[3]);
+            } else {
+                paths.removeChild(surface.layer);
             }
-            paths.removeChild(job[0]);
             this.startFit();
             return true;
         }
@@ -96,18 +109,16 @@ package desktop {
 
         // EN: Adopt a complete detached result. Owner-side drawing does not contact the document service.
         // RU: Принять полный результат отдельного потока. Показ не обращается к службе документа.
-        private function append(path:*, origin:String, color:Number, mode:Number):void {
-            var drawing:* = new Sprite();
-            drawing.mouseEnabled = false;
-            drawing.mouseChildren = false;
+        private function append(surface:*, path:*, origin:String, color:Number):void {
+            var drawing:* = surface.ink;
             var target:* = this.paths;
             var entries:* = this.entries;
             var commands:* = BrushPath.decode(path);
-            var entry:* = [commands, origin, drawing, color, mode];
+            var entry:* = [commands, origin, drawing, color, surface.mode, surface];
             BrushPath.draw(drawing.graphics, commands, color);
-            target.addChild(drawing);
             entries.push(entry);
             this.record(entry, null, "", commands, origin);
+            this.refreshProtection(null, entries.length);
             if (this.drag == null) {
                 this.pickEntry(null);
             } else {
@@ -121,11 +132,11 @@ package desktop {
         private function hit(x:Number, y:Number):* {
             var entries:* = this.entries;
             var entry:* = null;
-            var shape:* = null;
+            var surface:* = null;
             for (var index:Number = entries.length - 1; index >= 0; index = index - 1) {
                 entry = entries[index];
-                shape = entry[2];
-                if (shape.hitTestPoint(x, y, true)) {
+                surface = entry[5];
+                if (surface.hit(x, y)) {
                     return entry;
                 }
             }
@@ -224,6 +235,7 @@ package desktop {
             var entry:* = drag[0];
             var shift:* = this.displacement(drag, x, y);
             var shape:* = entry[2];
+            var entries:* = this.entries;
             var before:* = entry[0];
             var after:* = null;
             var origin:String = entry[1];
@@ -241,6 +253,7 @@ package desktop {
                 }
                 this.record(entry, before, entry[1], after, origin);
                 this.paint(entry, after, origin);
+                this.refreshProtection(null, entries.indexOf(entry) + 1);
             }
             return true;
         }
@@ -319,19 +332,24 @@ package desktop {
             this.cancel();
             var edit:* = from.pop();
             var entry:* = edit[0];
+            var surface:* = entry[5];
+            var index:Number = entries.indexOf(entry);
             if (edit[1] == null) {
                 if (forward) {
                     entries.push(entry);
-                    paths.addChild(entry[2]);
+                    paths.addChild(surface.layer);
+                    index = entries.length - 1;
                 } else {
-                    entries.splice(entries.indexOf(entry), 1);
-                    paths.removeChild(entry[2]);
+                    entries.splice(index, 1);
+                    paths.removeChild(surface.layer);
                 }
                 this.pickEntry(null);
             } else {
                 this.paint(entry, forward ? edit[3] : edit[1], forward ? edit[4] : edit[2]);
+                index = index + 1;
             }
             to.push(edit);
+            this.refreshProtection(null, index);
             return true;
         }
 
@@ -358,7 +376,8 @@ package desktop {
             var entries:* = this.entries;
             var paths:* = this.paths;
             var stroke:* = entries.shift();
-            paths.removeChild(stroke[2]);
+            var surface:* = stroke[5];
+            paths.removeChild(surface.layer);
             var undo:* = this.undo;
             var redo:* = this.redo;
             for (var index:Number = undo.length - 1; index >= 0; index = index - 1) {
@@ -373,6 +392,47 @@ package desktop {
             }
             if (this.selected == stroke) {
                 this.pickEntry(null);
+            }
+            this.refreshProtection(null, 0);
+        }
+
+
+        // EN: Refresh protection from the first affected stroke after a document or history change.
+        // RU: Обновить защиту с первого затронутого мазка после изменения документа или истории.
+        public function refreshProtection(wire:*, first:Number):void {
+            var entries:* = this.entries;
+            var jobs:* = this.jobs;
+            var live:* = this.live;
+            var surface:* = null;
+            var layer:* = null;
+            var index:Number = 0;
+            for (index = first; index < entries.length; index = index + 1) {
+                surface = entries[index][5];
+                this.protect(surface, wire, entries, index);
+            }
+            for (index = 0; index < jobs.length; index = index + 1) {
+                surface = jobs[index][0];
+                this.protect(surface, wire, entries, entries.length);
+            }
+            if (live != null) {
+                layer = live.layer;
+                if (layer.parent == this.paths) {
+                    this.protect(live, wire, entries, entries.length);
+                } else {
+                    this.live = null;
+                }
+            }
+        }
+
+
+        // EN: Refresh the two independent parts of a stroke's coverage.
+        // RU: Обновить две независимые части защиты мазка.
+        private function protect(surface:*, wire:*, entries:*, count:Number):void {
+            if (surface.guard != null) {
+                if (wire != null) {
+                    surface.accept(wire);
+                }
+                surface.protectEarlier(entries, count);
             }
         }
 
