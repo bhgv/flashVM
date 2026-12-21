@@ -49,7 +49,8 @@ static void drain_clunks(StyxRpcServer *server)
 static int restricted_step(StyxRpcServer *server, int timeout_ms, int owner)
 {
     if (!server || active || server->tree != &styxrpc_module_slot_tree ||
-        !((StyxRpcModuleSlot *)server->context)->programs || server->control_only || timeout_ms < 0)
+        !((StyxRpcModuleSlot *)server->context)->programs || server->control_only ||
+        timeout_ms < (owner ? -1 : 0))
     {
         return 0;
     }
@@ -75,4 +76,11 @@ int styxrpc_server_program_step_for(StyxRpcServer *server, int timeout_ms)
 int styxrpc_server_owner_step_for(StyxRpcServer *server, int timeout_ms)
 {
     return restricted_step(server, timeout_ms, 1);
+}
+
+
+/* EN/RU: See serve.h. / См. serve.h. */
+StyxPhyWake *styxrpc_server_pin_wake(StyxRpcServer *server)
+{
+    return server ? styxphywakepin(&server->wire) : NULL;
 }

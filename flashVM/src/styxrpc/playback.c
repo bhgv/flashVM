@@ -44,6 +44,23 @@ static void dispose_movie(FVM_Context *context, FVM_StyxRpcMovies *movies, FVM_S
  * RU: Разбудить ожидание плеера из фонового потока без доступа к VM. */
 static void wake_task_owner(void *state)
 {
+    FVM_StyxRpcPlayback *playback = state;
+    __atomic_add_fetch(&playback->worker_revision, 1, __ATOMIC_RELEASE);
+    phywake(playback->wake_lane);
+}
+
+
+/* EN/RU: See playback_clock.h. / См. playback_clock.h. */
+unsigned long fvm_styxrpc_playback_worker_revision(const FVM_StyxRpcPlayback *playback)
+{
+    return __atomic_load_n(&playback->worker_revision, __ATOMIC_ACQUIRE);
+}
+
+
+/* EN: Wake local collection without presenting it as an ActionScript reply.
+ * RU: Разбудить сборку без выдачи сигнала ответа ActionScript. */
+static void wake_background_owner(void *state)
+{
     const FVM_StyxRpcPlayback *playback = state;
     phywake(playback->wake_lane);
 }
@@ -64,7 +81,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     FVM_Result status = fvm_context_create(playback->spec.runtime, &context);
     if (status == FVM_OK)
     {
-        fvm_gc_background_notify(context, playback->wake_lane ? wake_task_owner : NULL, playback);
+        fvm_gc_background_notify(context, playback->wake_lane ? wake_background_owner : NULL, playback);
         status = fvm_load_memory(context, project ? project->root.swf : bytes, size);
     }
     if (status == FVM_OK && project)

@@ -90,12 +90,12 @@ def main():
         work = Path(temp)
         for name in ("DesktopView.as3", "DesktopView.swlp", "ToolbarButton.as3",
                      "DesktopPane.as3", "WorkspaceDialog.as3", "WorkspaceSources.as3",
-                     "PaneGesture.as3", "WorkspaceLayout.as3", "DesktopMenu.as3", "DesktopWelcome.as3",
+                     "PaneGesture.as3", "WorkspaceLayout.as3", "AuxiliaryWindow.as3", "DesktopMenu.as3", "DesktopWelcome.as3",
                      "DesktopTutorial.as3", "TutorialAssets.as3", "TutorialPicture.as3", "WorkspaceSource.as3", "SourceExchange.as3", "WorkspaceConfirm.as3", "DesktopCommands.as3",
                      "WorkspaceTerminal.as3", "WorkspaceMovie.as3", "MovieInspector.as3", "MovieSource.as3",
                      "MovieWatch.as3", "MovieDebugData.as3", "WorkspaceGroup.as3", "AttachedSources.as3",
                      "MovieTasks.as3", "AttachedInspector.as3", "WorkspaceVectors.as3", "WorkspaceVector.as3",
-                     "VectorDrawing.as3", "VectorInk.as3", "ShelfPreviews.as3", "VectorTools.as3", "VectorTimeline.as3",
+                     "VectorDrawing.as3", "VectorInk.as3", "BrushOutline.as3", "ShelfPreviews.as3", "VectorTools.as3", "VectorTimeline.as3",
                      "DisWatch.as3", "DisWatchData.as3", "VectorEditPreview.as3",
                      "RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3", "WorkspaceCrashReport.as3", "CrashSource.as3", "InspectorShelf.as3", "WatchValueFormat.as3", "VectorGuides.as3", "VectorGeometry.as3", "VectorBoolean.as3", "WatchPaths.as3", "SourceCondition.as3", "SourceSymbols.as3", "SourceNavigation.as3", "WheelPreview.as3", "ShapePicker.as3", "WatchFormula.as3", "WatchGraph.as3", "ProjectSearch.as3", "DesktopAtlas.as3", "DesktopSkin.as3", "ScenePalette.as3", "VectorPath.as3", "VectorTransform.as3"):
             shutil.copyfile(sources / name, work / name)

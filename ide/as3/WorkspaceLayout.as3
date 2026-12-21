@@ -131,12 +131,67 @@ package desktop {
             }
         }
 
+        // EN: Copy other visible auxiliary rectangles for the new window's placement owner.
+        // RU: Скопировать видимые прямоугольники для потока размещения нового окна.
+        public function auxiliaryBounds():* {
+            var companions:* = this.companions;
+            var bounds:* = [];
+            var pair:* = null;
+            var panel:* = null;
+            for (var key:Number = 49; key <= 59; key = key + 1) {
+                pair = companions[key];
+                panel = pair == null ? null : pair[0];
+                if (panel != null && panel.visible) {
+                    bounds.push([panel.x, panel.y, panel.x + panel.paneWidth(), panel.y + panel.paneHeight()]);
+                }
+            }
+            return bounds;
+        }
+
+        // EN: Retire a closed auxiliary view and collapse its shelf row.
+        // RU: Удалить закрытое вспомогательное окно и освободить строку на полке.
+        public function removePalette(key:Number):void {
+            var companions:* = this.companions;
+            var record:* = companions[key];
+            var extras:* = this.paletteCards;
+            var atlas:* = this.atlas;
+            var button:* = null;
+            var index:Number = 0;
+            if (record != null) {
+                this.unfocusPalette(record[0]);
+                extras.removeChild(record[1]);
+                companions[key] = null;
+                atlas.card(key, null, null);
+                for (index = 0; index < extras.numChildren; index = index + 1) {
+                    button = extras.getChildAt(index);
+                    button.y = 8 + index * 72;
+                }
+                this.moveRail(Math.min(this.railOffset, this.railLimit()));
+            }
+        }
+
+        // EN: Restore document keyboard routing when an auxiliary window is hidden.
+        // RU: Вернуть клавиатуру документу при сворачивании вспомогательного окна.
+        public function unfocusPalette(panel:*):void {
+            var screen:* = panel.stage;
+            var target:* = screen == null ? null : screen.focus;
+            while (target != null && target != panel) {
+                target = target.parent;
+            }
+            if (target == panel) {
+                screen.focus = null;
+            }
+            if (this.front == panel.windowKey()) {
+                this.front = this.activeSlot;
+            }
+        }
+
         // EN: Return the auxiliary window behind a shelf button.
         // RU: Найти вспомогательное окно по кнопке полки.
         public function paletteTarget(target:*):* {
             var companions:* = this.companions;
             var pair:* = null;
-            for (var key:Number = 41; key <= 48; key = key + 1) {
+            for (var key:Number = 41; key <= 59; key = key + 1) {
                 pair = companions[key];
                 if (pair != null && pair[1] == target) {
                     return pair[0];
@@ -153,7 +208,7 @@ package desktop {
             var plane:* = root.parent;
             if (plane != null) {
                 plane.setChildIndex(root, plane.numChildren - 1);
-                this.front = root is ScenePalette ? root.windowKey() : root is WorkspaceGroup ? root.rootKey : root.slot;
+                this.front = root is ScenePalette || root is AuxiliaryWindow ? root.windowKey() : root is WorkspaceGroup ? root.rootKey : root.slot;
             }
         }
 
@@ -161,6 +216,7 @@ package desktop {
         // RU: Сохранить выбранное вспомогательное окно при новом снимке стола.
         public function restoreFront(previous:WorkspaceLayout):void {
             var companions:* = this.companions;
+            this.moveRail(Math.min(previous.railOffset, this.railLimit()));
             var record:* = this.activeSlot == previous.activeSlot ? companions[previous.front] : null;
             var panel:* = record == null ? null : record[0];
             if (panel != null && panel.visible) {

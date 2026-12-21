@@ -7,6 +7,33 @@ package desktop {
     import flash.geom.Rectangle;
 
     public final class VectorDrawing {
+        // EN: Commit the same rectangle or tangent cubic ellipse used in the document preview.
+        // RU: Передать тот же прямоугольник или касательный кубический эллипс, что показан на листе.
+        public static function figurePath(tool:Number, first:String, last:String):String {
+            var a:Number = Number("0x" + first);
+            var b:Number = Number("0x" + last);
+            var left:Number = Math.min(a % 1001, b % 1001);
+            var right:Number = Math.max(a % 1001, b % 1001);
+            var top:Number = Math.floor(Math.min(a, b) / 1001);
+            var bottom:Number = Math.floor(Math.max(a, b) / 1001);
+            if (tool == 2) {
+                return "M " + left + " " + top + " L " + right + " " + top + " L " +
+                    right + " " + bottom + " L " + left + " " + bottom + " Z";
+            }
+            var x:Number = Math.floor((left + right) / 2);
+            var y:Number = Math.floor((top + bottom) / 2);
+            var rx:Number = Math.floor((right - left) / 2);
+            var ry:Number = Math.floor((bottom - top) / 2);
+            var cx:Number = Math.round(rx * 0.552285);
+            var cy:Number = Math.round(ry * 0.552285);
+            return "M " + (x + rx) + " " + y +
+                " C " + (x + rx) + " " + (y + cy) + " " + (x + cx) + " " + (y + ry) + " " + x + " " + (y + ry) +
+                " C " + (x - cx) + " " + (y + ry) + " " + (x - rx) + " " + (y + cy) + " " + (x - rx) + " " + y +
+                " C " + (x - rx) + " " + (y - cy) + " " + (x - cx) + " " + (y - ry) + " " + x + " " + (y - ry) +
+                " C " + (x + cx) + " " + (y - ry) + " " + (x + rx) + " " + (y - cy) + " " + (x + rx) + " " + y + " Z";
+        }
+
+
         // EN: Decode one unsigned scalar from the counted ASCII geometry stream.
         // RU: Прочитать одно беззнаковое слово из ASCII-потока геометрии.
         public static function word(wire:*, offset:Number):Number {

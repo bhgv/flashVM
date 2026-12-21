@@ -25,7 +25,8 @@ struct FVM_Worker
     FVM_PortSync *sync;
     int started;
     int finished;
-    int stop_requested;
+    int stop_requested; /* Atomic cancellation flag, also read under the channel lock. */
+    FVM_Channel *waiting_channel; /* Borrowed by the synchronous worker wait, under sync. */
     void (*notify)(void *); /* Native, nonblocking host wake, protected by sync. */
     void *notify_state;     /* Borrowed until worker join. */
     FVM_WorkerCheckpoint checkpoint; /* Worker-local host control hook, if installed. */
@@ -388,6 +389,41 @@ void fvm_worker_notify_completion(FVM_Worker *w, void (*notify)(void *), void *s
 }
 
 
+/* EN/RU: See worker_context.h. / См. worker_context.h. */
+void fvm_worker_signal_owner(FVM_Worker *w)
+{
+    if (w)
+    {
+        fvm_port_sync_lock(w->sync);
+        if (w->notify)
+        {
+            w->notify(w->notify_state);
+        }
+        fvm_port_sync_unlock(w->sync);
+    }
+}
+
+/* EN/RU: See worker_context.h. / См. worker_context.h. */
+int fvm_worker_cancelled(FVM_Worker *w)
+{
+    return w && __atomic_load_n(&w->stop_requested, __ATOMIC_ACQUIRE);
+}
+
+/* EN/RU: See worker_context.h. / См. worker_context.h. */
+int fvm_worker_channel_wait(FVM_Worker *w, FVM_Channel *channel, int sending)
+{
+    int supported;
+    fvm_port_sync_lock(w->sync);
+    w->waiting_channel = channel;
+    fvm_port_sync_unlock(w->sync);
+    supported = fvm_channel_wait_worker(channel, w, sending);
+    fvm_port_sync_lock(w->sync);
+    w->waiting_channel = NULL;
+    fvm_port_sync_unlock(w->sync);
+    return supported;
+}
+
+
 /* Compute and return worker stop. */
 FVM_Result fvm_worker_stop(FVM_Worker *w)
 {
@@ -398,7 +434,8 @@ FVM_Result fvm_worker_stop(FVM_Worker *w)
 
     /* Computation / Вычисление и обновление состояния. */
     fvm_port_sync_lock(w->sync);
-    w->stop_requested = 1;
+    __atomic_store_n(&w->stop_requested, 1, __ATOMIC_RELEASE);
+    fvm_channel_wake_worker(w->waiting_channel);
     w->started = 1;
     fvm_port_sync_signal_all(w->sync);
     fvm_port_sync_unlock(w->sync);
@@ -416,7 +453,7 @@ FVM_Result fvm_worker_stop_requested(FVM_Worker *w, int *requested)
 
     /* Computation / Вычисление и обновление состояния. */
     fvm_port_sync_lock(w->sync);
-    *requested = w->stop_requested;
+    *requested = fvm_worker_cancelled(w);
     fvm_port_sync_unlock(w->sync);
     return FVM_OK;
 }

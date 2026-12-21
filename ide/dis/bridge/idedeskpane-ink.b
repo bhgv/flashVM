@@ -80,8 +80,22 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
 {
     e := request.event;
     bytes := array of byte request.text;
-    if (e != nil && e.kind == Uibridge->Request && e.flags == doc.revision && e.first == StrokePath) {
-        return vectorstatus(vector->penpath(doc, request.text));
+    if (e != nil && e.kind == Uibridge->Request && e.flags == doc.revision) {
+        if (e.first == StrokePath || (e.first == StrokeFigure &&
+            (doc.tool == Idevector->Rectangle || doc.tool == Idevector->Ellipse))) {
+            width := doc.width;
+            if (e.first == StrokeFigure) {
+                width = 1;
+            }
+            return vectorstatus(vector->penpath(doc, request.text, width));
+        }
+        if (e.first == StrokeLocalOutline && len bytes > 5) {
+            origin := inkhex(bytes, 0, 5);
+            if (origin < 0 || origin > 601600) {
+                return Idecore->Invalid;
+            }
+            return vectorstatus(vector->brushoutline(doc, string bytes[5:], origin, deferred));
+        }
     }
     endpoints := doc.tool == Idevector->Rectangle || doc.tool == Idevector->Ellipse ||
         doc.tool == Idevector->Line || doc.tool == Idevector->Select || doc.tool == Idevector->Nodes;
@@ -110,7 +124,7 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
         width = 11;
     }
     if (e.first == StrokeOutline) {
-        return vectorstatus(vector->brushoutline(doc, request.text, deferred));
+        return vectorstatus(vector->brushoutline(doc, request.text, -1, deferred));
     }
     count := len bytes / width;
     if (count < 2 || count > Idevector->MaxNodes || len bytes != width * count) {

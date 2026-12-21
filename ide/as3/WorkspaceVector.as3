@@ -302,6 +302,11 @@ package desktop {
                 ScenePalette.command(ticket, pane.slot, this.drawnRevision, code);
         }
 
+        // EN/RU: Drop a failed or superseded local fit / снять отказавший или устаревший контур.
+        public function discardInk():void {
+            this.clearInk();
+        }
+
         // EN: Retire the borrowed preview only on the owning timeline.
         // RU: Снять заимствованный предпросмотр на таймлайне владельца.
         private function clearInk():void {

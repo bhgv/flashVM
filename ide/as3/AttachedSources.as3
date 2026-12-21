@@ -204,11 +204,16 @@ package desktop {
 
         // EN: Open the stopped source, switch files, and copy through the desktop clipboard.
         // RU: Открыть исходник остановки, переключить файлы и скопировать через буфер обмена.
-        public function key(event:*, port:*):Boolean {
+        public function key(event:*, port:*, focused:Boolean):Boolean {
             var code:Number = event.keyCode;
             var field:* = this.field;
             var entries:* = this.entries;
+            var panel:* = this;
+            var window:* = panel.parent;
             if (event.ctrlKey && code == 71 && this.attached) {
+                if (this.visible) {
+                    window.reveal();
+                }
                 if (entries.length != 0) {
                     this.show(this.stoppedSource());
                 } else {
@@ -216,7 +221,7 @@ package desktop {
                 }
             } else if (code == 27 && this.waitingToOpen) {
                 this.waitingToOpen = false;
-            } else if (!this.visible) {
+            } else if (!this.visible || !focused) {
                 return false;
             } else if (code == 27) {
                 this.hide();

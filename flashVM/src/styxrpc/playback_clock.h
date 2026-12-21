@@ -25,4 +25,8 @@ typedef FVM_Result (*FVM_PlaybackDispatch)(FVM_Context *, FVM_Object *, void *);
  * RU: Вызвать обработчик в работающем контексте, разрешая остановки отладчика. */
 FVM_Result fvm_styxrpc_playback_dispatch(FVM_StyxRpcPlayback *, FVM_PlaybackDispatch, void *);
 
+/* EN: Read the detached worker publication sequence without borrowing its VM.
+ * RU: Прочитать номер сигнала потока без доступа к его VM. */
+unsigned long fvm_styxrpc_playback_worker_revision(const FVM_StyxRpcPlayback *);
+
 #endif

@@ -2,6 +2,7 @@
  * File: src/capi/channel_c.c.
  */
 
+#include "../core/worker_context.h"
 #include "graph_constants.h"
 #include "../../ports/channel_sync.h"
 #include "../../ports/file_port.h"
@@ -1515,6 +1516,35 @@ void fvm_channel_poll_wait_begin(FVM_Channel *channel, int sending)
     }
     fvm_port_sync_signal_all(channel->sync);
     fvm_port_sync_unlock(channel->sync);
+}
+
+
+/* EN/RU: See worker_context.h. / См. worker_context.h. */
+int fvm_channel_wait_worker(FVM_Channel *channel, FVM_Worker *worker, int sending)
+{
+    if (channel->file_channel || channel->remote_request)
+    {
+        return 0;
+    }
+    fvm_port_sync_lock(channel->sync);
+    while (!channel->closed && !fvm_worker_cancelled(worker) &&
+           (sending ? channel_send_waits(channel, 0) : (!channel->head || channel->frozen)))
+    {
+        fvm_port_sync_wait(channel->sync);
+    }
+    fvm_port_sync_unlock(channel->sync);
+    return 1;
+}
+
+/* EN/RU: See worker_context.h. / См. worker_context.h. */
+void fvm_channel_wake_worker(FVM_Channel *channel)
+{
+    if (channel && !channel->file_channel && !channel->remote_request)
+    {
+        fvm_port_sync_lock(channel->sync);
+        fvm_port_sync_signal_all(channel->sync);
+        fvm_port_sync_unlock(channel->sync);
+    }
 }
 
 

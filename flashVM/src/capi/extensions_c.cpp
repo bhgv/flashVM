@@ -3,6 +3,7 @@
  */
 
 #include "../core/property_lookup.hpp"
+#include "../core/worker_context.h"
 #include "../core/transfer_resource.hpp"
 #include "../core/runtime.hpp"
 #include "variable_refs.hpp"
@@ -334,7 +335,10 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
                 {
                     return FVM_OUT_OF_MEMORY;
                 }
-                fvm_port_thread_sleep_us(1000);
+                if (!c->worker || !fvm_worker_channel_wait(c->worker, ch, 1))
+                {
+                    fvm_port_thread_sleep_us(1000);
+                }
             }
             else
             {
@@ -354,6 +358,10 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
         {
             fvm_value_boolean(out, 0);
             return FVM_OK;
+        }
+        if (r == FVM_OK)
+        {
+            fvm_worker_signal_owner(c->worker);
         }
         fvm_value_boolean(out, r == FVM_OK);
         return r;
@@ -381,7 +389,10 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
                 {
                     return FVM_OUT_OF_MEMORY;
                 }
-                fvm_port_thread_sleep_us(1000);
+                if (!c->worker || !fvm_worker_channel_wait(c->worker, ch, 0))
+                {
+                    fvm_port_thread_sleep_us(1000);
+                }
             }
             else
             {
@@ -416,6 +427,7 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
             return FVM_INVALID_ARGUMENT;
         }
         fvm_channel_close(ch);
+        fvm_worker_signal_owner(c->worker);
         fvm_value_undefined(out);
         return FVM_OK;
     }

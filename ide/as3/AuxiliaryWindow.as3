@@ -1,0 +1,291 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Host an auxiliary view in the shared table while retaining its independent lifetime.
+ * RU: Разместить вспомогательную панель на общем столе с отдельным жизненным циклом.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.text.TextField;
+    import flashvm.StyxTerminal;
+    import flashvm.Channel;
+
+    public final class AuxiliaryWindow extends Sprite {
+        public var identity:String; // EN/RU: Stable shelf identity / постоянный ключ карточки.
+        private var body:*; // EN/RU: The panel's retained view / сохранённое представление панели.
+        private var label:String; // EN/RU: Shelf and title caption / подпись окна и карточки.
+        private var key:Number; // EN/RU: Palette and raster key / номер карточки и растера.
+        private var wide:Number; // EN/RU: Logical width / логическая ширина.
+        private var high:Number; // EN/RU: Logical height with chrome / логическая высота с заголовком.
+        private var initialX:Number; // EN/RU: Preferred stage x on first opening / исходный x на сцене.
+        private var initialY:Number; // EN/RU: Preferred stage y on first opening / исходный y на сцене.
+        private var foreground:Boolean; // EN/RU: Opening activates this panel / активация при открытии.
+        private var opened:Boolean = false; // EN/RU: A live panel can be minimized / открытое окно можно свернуть.
+        private var hidden:Boolean = false; // EN/RU: User minimization / свёрнуто пользователем.
+        private var layout:*; // EN/RU: Current published table / показанный рабочий стол.
+        private var minimize:*; // EN/RU: Independent hide control / кнопка сворачивания.
+        private var drag:* = null; // EN/RU: Copied stage and table origins for a drag / начала жеста на сцене и столе.
+        private var nativeDrag:Boolean = false; // EN/RU: Native layers are previewing the drag / нативный предпросмотр жеста.
+        private var paintVersion:Number = 0; // EN/RU: Thumbnail presentation sequence / номер показа эскиза.
+        private var placement:* = null; // EN/RU: Per-window placement channels and owner / каналы и поток размещения окна.
+        private var placementFrom:* = null; // EN/RU: Position before an asynchronous placement / позиция до фонового размещения.
+
+        // EN: Reparent a retained body once. Its origin is relative to the old stage or parent.
+        // RU: Один раз переместить сохранённое тело. Его начало задано в старой сцене или контейнере.
+        public function AuxiliaryWindow(body:*, key:Number, label:String, rectangle:*, offset:*, foreground:Boolean) {
+            super();
+            this.body = body;
+            this.key = key;
+            this.label = label;
+            this.identity = "auxiliary" + key;
+            var width:Number = rectangle[2];
+            this.wide = width;
+            this.high = rectangle[3] + 24;
+            this.initialX = rectangle[0];
+            this.initialY = rectangle[1] - 24;
+            this.foreground = foreground;
+            this.visible = false;
+            DesktopSkin.pane(this.graphics, width, this.high, true);
+            WorkspaceLayout.mark(this, key, width, this.high);
+            var title:* = new TextField();
+            title.text = label;
+            title.textColor = 0xffffff;
+            title.width = width - 49;
+            title.height = 21;
+            title.x = 9;
+            title.y = 3;
+            title.mouseEnabled = false;
+            title.selectable = false;
+            this.addChild(title);
+            body.x = offset[0];
+            body.y = 24 + offset[1];
+            this.addChild(body);
+            var button:* = new ToolbarButton("–", 3);
+            button.welcome(20);
+            button.x = width - 27;
+            this.minimize = button;
+            this.addChild(button);
+            button.addEventListener("click", this.minimized);
+        }
+
+
+        // EN: Open, retire or transfer the same root when its owner publishes a new view.
+        // RU: Открыть, завершить либо перенести то же окно при публикации снимка владельцем.
+        public function sync(layout:*, refresh:Boolean):Boolean {
+            var body:* = this.body;
+            var panel:* = this;
+            var previous:* = this.layout;
+            var plane:* = layout.palettePlane();
+            var changed:Boolean = false;
+            var origin:* = null;
+            var placement:* = this.placement;
+            var input:* = null;
+            var output:* = null;
+            var reply:* = null;
+            var from:* = this.placementFrom;
+            if (panel.parent != plane) {
+                plane.addChild(panel);
+                changed = this.opened;
+            }
+            if (!body.visible) {
+                if (this.opened) {
+                    previous.removePalette(this.key);
+                    this.opened = false;
+                    this.hidden = false;
+                    this.visible = false;
+                    this.layout = null;
+                    if (placement != null) {
+                        input = placement[0];
+                        input.send([], 1);
+                        this.placement = null;
+                    }
+                    return true;
+                }
+                return false;
+            }
+            this.layout = layout;
+            if (!this.opened) {
+                origin = plane.globalToLocal(new Point(this.initialX, this.initialY));
+                this.x = Math.round(origin.x);
+                this.y = Math.round(origin.y);
+                this.opened = true;
+                this.startPlacement(layout);
+                changed = true;
+            }
+            if (placement != null) {
+                output = placement[1];
+                reply = output.recv(1);
+                if (reply != null && from != null) {
+                    this.placementFrom = null;
+                    if (this.drag == null && this.x == from[0] && this.y == from[1]) {
+                        this.x = reply[0];
+                        this.y = reply[1];
+                        changed = true;
+                    }
+                }
+            }
+            this.visible = !this.hidden;
+            if (refresh && this.visible) {
+                this.paintVersion = this.paintVersion + 1;
+            }
+            layout.palette(this, false);
+            if (previous == null && this.foreground) {
+                layout.raise(this);
+                if (body is SourceCondition) {
+                    body.focusInput();
+                }
+            }
+            return changed;
+        }
+
+
+        // EN: Start this window's placement owner with a copied opening rectangle.
+        // RU: Запустить поток размещения окна с копией исходного прямоугольника.
+        private function startPlacement(layout:*):void {
+            var input:* = new Channel("local", 2);
+            var output:* = new Channel("local", 1);
+            this.placementFrom = [this.x, this.y];
+            this.placement = [input, output, AuxiliaryWindow.place(input, output)];
+            input.send([this.x, this.y, this.wide, this.high, layout.auxiliaryBounds()], 1);
+        }
+
+
+        // EN: Rank a bounded set of offsets against the other auxiliary windows, as in AS2.
+        // RU: Выбрать позицию среди ограниченного набора смещений с учётом соседних окон, как в AS2.
+        public static asinc function place(input:*, output:*):void {
+            var request:* = input.recv();
+            var candidates:* = [0, 24, 48, 72];
+            var bounds:* = null;
+            var rect:* = null;
+            var best:* = null;
+            var score:Number = 0;
+            var cost:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            var i:Number = 0;
+            var j:Number = 0;
+            while (request != null && request.length != 0) {
+                bounds = request[4];
+                best = [request[0], request[1]];
+                score = 1e20;
+                for (i = 0; i < candidates.length; i = i + 1) {
+                    x = request[0] + candidates[i];
+                    y = request[1] + candidates[i];
+                    cost = candidates[i];
+                    for (j = 0; j < bounds.length; j = j + 1) {
+                        rect = bounds[j];
+                        cost = cost + Math.max(0, Math.min(rect[2], x + request[2]) - Math.max(rect[0], x)) *
+                            Math.max(0, Math.min(rect[3], y + request[3]) - Math.max(rect[1], y));
+                    }
+                    if (cost < score) {
+                        best = [x, y];
+                        score = cost;
+                    }
+                }
+                output.send(best);
+                request = input.recv();
+            }
+            output.close();
+        }
+
+
+        // EN/RU: Return copied display metadata / вернуть данные для показа и карты.
+        public function windowKey():Number { return this.key; }
+        public function caption():String { return this.label; }
+        public function paneWidth():Number { return this.wide; }
+        public function paneHeight():Number { return this.high; }
+        public function shelfState():* { return [this.paintVersion]; }
+        public function isMinimized():Boolean { return this.hidden; }
+
+        // EN: Restore the minimized root without reopening or restarting its owner.
+        // RU: Вернуть свёрнутое окно без повторного запуска владельца.
+        public function reveal():void {
+            var layout:* = this.layout;
+            var body:* = this.body;
+            this.hidden = false;
+            this.visible = this.opened;
+            layout.raise(this);
+            layout.palette(this, false);
+            if (body is SourceCondition) {
+                body.focusInput();
+            }
+        }
+
+
+        // EN: Minimize only the presentation. Keep the model and its owner alive.
+        // RU: Свернуть представление, оставив модель и её поток живыми.
+        private function minimized(event:*):void {
+            var layout:* = this.layout;
+            this.hidden = true;
+            this.visible = false;
+            layout.unfocusPalette(this);
+            layout.palette(this, false);
+            event.stopPropagation();
+        }
+
+
+        // EN: Capture the header in table coordinates, reserving its minimize button.
+        // RU: Захватить заголовок в координатах стола, сохранив кнопку сворачивания.
+        public function grabFrame(ticket:String, x:Number, y:Number, extend:Boolean):Boolean {
+            var root:* = this;
+            var local:* = root.globalToLocal(new Point(x, y));
+            var plane:* = root.parent;
+            var point:* = plane.globalToLocal(new Point(x, y));
+            if (local.y < 0 || local.y >= 24 || local.x < 0 || local.x >= this.wide - 29) {
+                return false;
+            }
+            this.drag = [x, y, point.x, point.y, this.x, this.y, plane.localToGlobal(new Point(this.x, this.y))];
+            return true;
+        }
+
+
+        // EN: Move composed native layers with a copied stage displacement.
+        // RU: Переместить нативные слои по копии смещения в пикселях сцены.
+        public function moveFrame(x:Number, y:Number):void {
+            var start:* = this.drag;
+            var layout:* = this.layout;
+            var plane:* = layout.palettePlane();
+            var port:* = StyxTerminal;
+            var current:* = plane.globalToLocal(new Point(x, y));
+            var position:* = null;
+            var origin:* = start[6];
+            this.x = Math.max(-2048, Math.min(2048, Math.round(start[4] + current.x - start[2])));
+            this.y = Math.max(40, Math.min(14140, Math.round(start[5] + current.y - start[3])));
+            layout.palette(this, false);
+            if (port != null && port.previewPaneDrag != null && (this.nativeDrag || x != start[0] || y != start[1])) {
+                position = plane.localToGlobal(new Point(this.x, this.y));
+                this.nativeDrag = port.previewPaneDrag(this.key, start[0], start[1],
+                    position.x - origin.x, position.y - origin.y, false);
+            }
+        }
+
+
+        // EN/RU: Finish the native preview / завершить нативный предпросмотр.
+        private function finishMotion():void {
+            var port:* = StyxTerminal;
+            if (this.nativeDrag && port != null && port.previewPaneDrag != null) {
+                port.previewPaneDrag();
+            }
+            this.nativeDrag = false;
+            this.drag = null;
+        }
+
+
+        // EN/RU: Restore the starting position on cancellation / вернуть исходное положение при отмене.
+        public function clearFrame():void {
+            var start:* = this.drag;
+            var layout:* = this.layout;
+            this.x = start[4];
+            this.y = start[5];
+            this.finishMotion();
+            layout.palette(this, false);
+        }
+
+
+        // EN/RU: Retain the final local position / сохранить конечное локальное положение.
+        public function releaseFrame(ticket:String, x:Number, y:Number):String {
+            this.moveFrame(x, y);
+            this.finishMotion();
+            return "";
+        }
+    }
+}

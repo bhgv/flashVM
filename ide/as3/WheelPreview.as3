@@ -190,17 +190,13 @@ package desktop {
         // EN: Arm the existing owner deadline. Preserve a redraw or an earlier wakeup.
         // RU: Использовать таймер владельца, сохраняя перерисовку и более раннее пробуждение.
         public function delay(port:*, pending:String, next:*):* {
-            var lanes:* = this.lanes;
-            if (next !== true && (lanes[0][4] || lanes[1][4] || lanes[2][4])) {
-                return next < 0 ? 1 : Math.min(next, 1);
-            }
             if (next === true || (!this.moved && pending != "camera")) {
                 return next;
             }
             var left:Number = Math.max(0, Math.ceil(this.due - port.moviePreviewClock()));
             var layout:* = this.scrolling;
-            if (left == 0 && pending != "camera") {
-                if (this.due > 0) {
+            if (left == 0) {
+                if (pending != "camera" && this.due > 0) {
                     layout.settle();
                     this.due = 0;
                 }

@@ -20,6 +20,8 @@
  * RU: Состояние владельца с последнего вызова обработчика AS. */
 typedef struct PlayerEvents
 {
+    FVM_StyxRpcPlayback *playback; /* Borrowed playback for detached wake sequencing. */
+    unsigned long worker;        /* Last delivered detached-worker signal. */
     FVM_PairedView *view;          /* Borrowed window or capture view. */
     StyxRpcTerminal *terminal;    /* Borrowed mailbox owned by the session. */
     int *wait;                    /* Borrowed deadline of the current native turn. */
@@ -84,6 +86,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     double now;
     unsigned long activity;
     unsigned long publications;
+    unsigned long worker;
     if (!fvm_styxrpc_player_terminal_enabled(context))
     {
         return fvm_gc_background_step(context, NULL);
@@ -115,8 +118,9 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     }
     activity = fvm_paired_view_activity(events->view);
     publications = fvm_async_owner_revision(context);
+    worker = fvm_styxrpc_playback_worker_revision(events->playback);
     if (events->movie != events->schedule || events->input != activity || delivered ||
-        events->publications != publications ||
+        events->publications != publications || events->worker != worker ||
         events->port != terminal->port || events->incoming != terminal->size ||
         events->writable != terminal->writable || (events->due >= 0 && events->due <= now))
     {
@@ -134,6 +138,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
         events->movie = events->schedule;
         events->input = activity;
         events->publications = publications;
+        events->worker = worker;
         events->port = terminal->port;
         events->incoming = terminal->size;
         events->writable = terminal->writable;
@@ -252,6 +257,7 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
     PlayerEvents events;
     memset(&events, 0, sizeof(events));
     events.view = view;
+    events.playback = playback;
     events.terminal = terminal;
     events.due = -1;
     for (;;)

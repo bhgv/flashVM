@@ -11,6 +11,7 @@ extern "C" {
 #endif
 
 struct RemotePhy; /* Owned delegated Styx stream consumed by create. */
+struct StyxPhyWake; /* Owned wake pin with no access to the dispatcher. */
 typedef struct StyxRpcServer StyxRpcServer; /* Owner-thread dispatcher. */
 typedef void (*StyxRpcAttachNotice)(void *state, const char *name); /* Borrowed Tattach name on the owner. */
 
@@ -128,9 +129,20 @@ int styxrpc_server_program_step_for(StyxRpcServer *server, int timeout_ms);
 
 /* EN: Step the native program tree and stage dynamic file I/O on the same
  * owner after leaving the transport parser. Safe from a staged file callback.
+ * A budget of -1 waits for transport readiness or a wake pin signal.
  * RU: Обслужить дерево программ и выполнить I/O динамических файлов у того же
- * владельца после выхода из парсера. Допустимо из отложенного колбэка файла. */
+ * владельца после выхода из парсера. Допустимо из отложенного колбэка файла.
+ * Бюджет -1 ждёт готовности транспорта или сигнала держателя пробуждения. */
 int styxrpc_server_owner_step_for(StyxRpcServer *server, int timeout_ms);
+
+
+/* EN: Pin the transport wake on the server owner. Return NULL if unavailable.
+ * The receiver may signal it from a worker with styxphywake and must release it
+ * with styxphywakefree after the last signal. No mutable server state is shared.
+ * RU: Закрепить пробуждение транспорта у владельца сервера. При отказе вернуть NULL.
+ * Получатель может вызвать styxphywake из рабочего потока и обязан освободить
+ * дескриптор через styxphywakefree после последнего сигнала. Состояние сервера закрыто. */
+struct StyxPhyWake *styxrpc_server_pin_wake(StyxRpcServer *server);
 
 
 /* EN: Consume the server on its owner, including after link loss. Signal

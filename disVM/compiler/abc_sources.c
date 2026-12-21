@@ -22,7 +22,7 @@ typedef struct
     unsigned char binding[DVM_AS3_MAX_UNITS]; /* Active inheritance chain. / Активная цепочка. */
     size_t interfaces[DVM_AS3_MAX_UNITS][FIR_ABC_INTERFACE_LIMIT]; /* Resolved interface edges. */
     const DvmAbcContract *binary[DVM_AS3_MAX_UNITS][FIR_ABC_INTERFACE_LIMIT]; /* Linked interface edges. */
-    uint64_t contracts[DVM_AS3_MAX_UNITS]; /* Interface closure as a bit set of project unit indexes. */
+    unsigned char contracts[DVM_AS3_MAX_UNITS][DVM_AS3_MAX_UNITS]; /* Indexed sources in each interface closure. */
     unsigned char contract_state[DVM_AS3_MAX_UNITS]; /* Unseen, visiting or complete abstract declarations. */
 } Selection;
 
@@ -229,7 +229,7 @@ static int bind_contracts(Selection *selection, size_t index)
         return 1;
     }
     selection->contract_state[index] = 1;
-    uint64_t closure = 0;
+    unsigned char *closure = selection->contracts[index];
     for (unsigned i = 0; i < unit->interface_count; ++i)
     {
         const size_t parent = selection->interfaces[index][i];
@@ -245,9 +245,12 @@ static int bind_contracts(Selection *selection, size_t index)
         {
             return 0;
         }
-        closure |= (UINT64_C(1) << parent) | selection->contracts[parent];
+        closure[parent] = 1;
+        for (size_t member = 0; member < selection->count; ++member)
+        {
+            closure[member] |= selection->contracts[parent][member];
+        }
     }
-    selection->contracts[index] = closure;
     selection->contract_state[index] = 2;
     return 1;
 }
@@ -341,7 +344,7 @@ static int check_contracts(Selection *selection, size_t index)
     {
         return 1;
     }
-    uint64_t checked = 0;
+    unsigned char checked[DVM_AS3_MAX_UNITS] = {0};
     const DvmAbcContract *visited[DVM_ABC_BINARY_LIMIT];
     size_t visited_count = 0;
     for (unsigned edge = 0; edge < unit->interface_count; ++edge)
@@ -356,13 +359,14 @@ static int check_contracts(Selection *selection, size_t index)
             }
             continue;
         }
-        const uint64_t closure = (UINT64_C(1) << parent) | selection->contracts[parent];
+        const unsigned char *closure = selection->contracts[parent];
         for (size_t i = 0; i < selection->count; ++i)
         {
-            if (!((closure & ~checked) & (UINT64_C(1) << i)))
+            if (checked[i] || (i != parent && !closure[i]))
             {
                 continue;
             }
+            checked[i] = 1;
             if (!check_members(selection, index, item, &project->classes[i]))
             {
                 return 0;
@@ -376,7 +380,6 @@ static int check_contracts(Selection *selection, size_t index)
                 }
             }
         }
-        checked |= closure;
     }
     return 1;
 }

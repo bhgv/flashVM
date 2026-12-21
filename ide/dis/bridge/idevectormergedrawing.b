@@ -404,9 +404,9 @@ mergebrush(doc: ref Document, raw: ref Shape): int
 # RU: Принять скопированный контур FlashVM как редактируемую геометрию
 # с одной записью Undo. При перекрытии Merge Drawing получает готовый контур.
 # deferred оставляет объединение штатному воркеру. Документ у вызывающего.
-brushoutline(doc: ref Document, path: string, deferred: int): int
+brushoutline(doc: ref Document, path: string, origin, deferred: int): int
 {
-    if (doc == nil || doc.project != "" || doc.tool != Brush || doc.width < 2 ||
+    if (doc == nil || doc.project != "" || doc.tool != Brush || (origin < 0 && doc.width < 2) ||
         len doc.points || doc.revision == 2147483647 ||
         len doc.shapes == MaxShapes || len path > 32*MaxNodes) {
         return Invalid;
@@ -437,8 +437,15 @@ brushoutline(doc: ref Document, path: string, deferred: int): int
     if (total > MaxTotal) {
         return Limit;
     }
+    if (origin >= 0 && doc.brushMode != 0) {
+        shape.paint = array[] of {doc.brushMode, origin, 0};
+        overlaps = 1;
+    }
     if (overlaps) {
         shape.author = Brush;
+        if (origin >= 0) {
+            shape.author = BrushCurves;
+        }
     }
     replacement := array[len doc.shapes + 1] of ref Shape;
     if (len doc.shapes) {

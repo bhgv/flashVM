@@ -206,12 +206,14 @@ package desktop {
 
         // EN: Handle graph navigation and identify commands that need Dis acknowledgement.
         // RU: Обработать навигацию по графу и вернуть команды, которые должен подтвердить Dis.
-        public function key(event:*, port:*, maySend:Boolean):String {
+        public function key(event:*, port:*, maySend:Boolean, focused:Boolean):String {
             var code:Number = event.keyCode;
             var field:* = this.values;
             var watch:* = this.watch;
             var tasks:* = this.tasks;
             var screen:* = this.stage;
+            var panel:* = this;
+            var window:* = panel.parent;
             if (!this.attached) {
                 return "";
             }
@@ -220,7 +222,10 @@ package desktop {
                 return maySend && this.requestedTask >= 0 ? "00000034" : "handled";
             }
             if (event.ctrlKey && code == 123) {
-                if (this.visible) {
+                if (window.isMinimized()) {
+                    window.reveal();
+                    screen.focus = field;
+                } else if (this.visible) {
                     this.hide();
                 } else {
                     this.focused = screen.focus;
@@ -230,7 +235,7 @@ package desktop {
                 }
                 return "handled";
             }
-            if (!this.visible) {
+            if (!this.visible || !focused) {
                 return "";
             }
             if (code == 27 || (event.ctrlKey && code == 71)) {

@@ -51,12 +51,19 @@ package desktop {
         public function open(point:String):void {
             var title:* = this.caption;
             var input:* = this.field;
-            var screen:* = this.stage;
             this.target = point;
             this.visible = true;
             title.text = "Breakpoint condition   Enter: apply   Esc: cancel";
             input.text = "";
-            screen.focus = input;
+            this.focusInput();
+        }
+
+        // EN/RU: Restore editing focus when the window is shown / вернуть фокус при показе окна.
+        public function focusInput():void {
+            var screen:* = this.stage;
+            if (screen != null) {
+                screen.focus = this.field;
+            }
         }
 
 

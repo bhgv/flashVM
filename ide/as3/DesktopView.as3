@@ -11,6 +11,7 @@ package {
     import desktop.DesktopPane;
     import desktop.WorkspaceGroup;
     import desktop.ScenePalette;
+    import desktop.AuxiliaryWindow;
     import desktop.DesktopMenu;
     import desktop.DesktopCommands;
     import desktop.PaneGesture;
@@ -29,6 +30,7 @@ package {
         private var removal:*; // EN/RU: MovieClip review / просмотр экземпляров.
         private var confirmation:*; // EN/RU: Modal discard prompt / модальный диалог отказа от правок.
         private var dialog:*; // EN/RU: Owned file path dialog / диалог пути к файлу.
+        private var auxiliary:*; // EN/RU: Independent table windows / отдельные окна стола.
         private var movie:WorkspaceMovie; // EN/RU: Isolated Test Movie presentation / представление отдельного Test Movie.
         private var ticket:String = ""; // EN/RU: Committed view ticket / номер опубликованного снимка.
         private var stagedTicket:String = ""; // EN/RU: Incoming view ticket / номер входящего снимка.
@@ -80,9 +82,9 @@ package {
             this.addEventListener("doubleClick", this.handleClick);
             var inputStage:* = this.stage;
             inputStage.addEventListener("keyDown", this.handleKey);
-            this.addEventListener("mouseDown", this.beginDrag);
-            this.addEventListener("mouseMove", this.moveDrag);
-            this.addEventListener("mouseUp", this.endDrag);
+            inputStage.addEventListener("mouseDown", this.beginDrag, true);
+            inputStage.addEventListener("mouseMove", this.moveDrag, true);
+            inputStage.addEventListener("mouseUp", this.endDrag, true);
             inputStage.addEventListener("mouseWheel", this.scrollTable);
             var gestures:* = this.gesture;
             inputStage.addEventListener("cancel", gestures.cancelPointer);
@@ -93,6 +95,10 @@ package {
                 closeTools.watchWindow(inputStage, port, this);
                 port.enableNotifications(this.terminalEvent);
             }
+            var guest:* = this.movie;
+            var panels:* = guest.auxiliaryWindows();
+            this.auxiliary = panels.concat(closeTools.auxiliaryWindows(), [menu.tutorialWindow()]);
+            this.syncAuxiliary(layout, false);
             trace("Dis IDE AS3 view ready");
         }
         // EN/RU: Scroll or zoom from desktop or window chrome / прокрутить или масштабировать стол с фона или рамки.
@@ -158,7 +164,7 @@ package {
         // EN/RU: Resolve the window behind any descendant hit / найти окно по попаданию в дочерний контрол.
         private function windowAt(target:*):* {
             while (target != null && target != this && !(target is DesktopPane) &&
-                !(target is WorkspaceGroup) && !(target is ScenePalette)) {
+                !(target is WorkspaceGroup) && !(target is ScenePalette) && !(target is AuxiliaryWindow)) {
                 target = target.parent;
             }
             return target == this ? null : target;
@@ -265,6 +271,8 @@ package {
             var action:String = "";
             var movie:* = this.movie;
             var gesture:* = this.gesture;
+            var layout:* = this.layout;
+            movie.keyboard = layout.front;
             if (removal.visible) {
                 if (event.keyCode == 27) {
                     removal.visible = false;
@@ -284,7 +292,7 @@ package {
                 }
                 return;
             }
-            action = this.fileTicket == "" ? tools.inspectionKey(event, this.terminal, !this.waiting) : "";
+            action = this.fileTicket == "" ? tools.inspectionKey(event, this.terminal, !this.waiting, layout.front) : "";
             if (this.fileTicket != "") {
                 if (event.keyCode == 13) {
                     this.finishDialog(true);
@@ -298,14 +306,14 @@ package {
                 if (action != "handled") {
                     this.requestTool(action);
                 }
-            } else if (menu.tutorialKey(event, this.terminal) || (!this.waiting &&
+            } else if ((layout.front == 57 && menu.tutorialKey(event, this.terminal)) || (!this.waiting &&
                 sources.key(this.activeSlot, event.target, event.keyCode, event.ctrlKey, this.terminal))) {
                 event.preventDefault();
             } else if (event.keyCode == 121 && !this.waiting) {
                 event.preventDefault();
                 this.toggle(this.filesButton);
             } else {
-                action = menu.keyboard(event.keyCode);
+                action = menu.keyboard(event.keyCode, layout.front == 57);
                 if (action == "") {
                     action = tools.shortcut(event.keyCode, event.ctrlKey, event.shiftKey,
                         sources.hasSource(this.activeSlot), this.activeSlot > 0, sources.canDebug(this.activeSlot),
@@ -367,17 +375,46 @@ package {
                 this.pending = vectors.selectionRequest(this.ticket);
                 this.waiting = this.pending != "";
             }
+            if (this.pending == "fit-ink") {
+                this.pending = gesture.fitInk(this.ticket);
+                if (this.pending == "") {
+                    this.releaseCommands(true);
+                }
+            }
             if (this.pending == "camera") {
                 this.pending = gesture.preview.flush(port, this.ticket, this.layout);
             } else if (this.pending == "geometry") {
                 this.pending = dialog.pump(port, this.layout, this.sources, this.activeSlot);
-            } else if (!gesture.captured() && this.pending != "" && port.send(this.pending)) {
+            } else if (!gesture.captured() && this.pending != "" && this.pending != "fit-ink" && port.send(this.pending)) {
                 this.pending = gesture.nextInk();
             }
             var menu:* = this.popup;
-            return gesture.preview.delay(port, this.pending, tools.nextTurn(menu.debugRail, this.movie, port,
-                this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || this.redraw, sources.busy() || (this.pending != "" && this.pending != "camera")));
+            var movie:* = this.movie;
+            var layout:* = this.layout;
+            movie.keyboard = layout.front;
+            // EN: Hold composed window layers until release, even while the guest has new frames.
+            // RU: Сохранять слои окна до отпускания, даже если у гостя есть новые кадры.
+            if (gesture.movingWindow()) {
+                return -1;
+            }
+            var next:* = tools.nextTurn(menu.debugRail, movie, port,
+                this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || this.redraw,
+                sources.busy() || (this.pending != "" && this.pending != "camera"));
+            var windowsChanged:Boolean = this.syncAuxiliary(layout, next === true);
+            return gesture.preview.delay(port, this.pending, windowsChanged ? true : next);
         }
+        // EN/RU: Transfer retained auxiliary views to the current table / передать вспомогательные окна текущему столу.
+        private function syncAuxiliary(layout:*, refresh:Boolean):Boolean {
+            var panels:* = this.auxiliary;
+            var changed:Boolean = false;
+            var panel:* = null;
+            for (var index:Number = 0; index < panels.length; index = index + 1) {
+                panel = panels[index];
+                changed = panel.sync(layout, refresh) || changed;
+            }
+            return changed;
+        }
+
         // EN/RU: Route staged replies and dialog refusals / передать части снимка и отказы диалога.
         private function receiveFrame(frame:String):void {
             var removal:* = this.removal;
@@ -475,6 +512,7 @@ package {
                 this.redraw = true;
                 staging.companionPreviews = current.companionPreviews;
                 sources.commit(staging);
+                this.syncAuxiliary(staging, false);
                 staging.restoreFront(current);
                 menu.document(sources, this.activeSlot);
                 tools.attachWatch(staging.panes);
@@ -550,7 +588,7 @@ package {
                     layout.raise(hit);
                 }
                 if (!this.waiting) {
-                    gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources,
+                    gesture.begin(hit is AuxiliaryWindow ? hit : pane, event.stageX, event.stageY, this.ticket, this.sources,
                         layout, pane == this && !menu.visible, event.ctrlKey);
                 }
             }
@@ -558,10 +596,14 @@ package {
         // EN/RU: Preview motion until release / показывать движение до отпускания.
         private function moveDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
+            var movie:* = this.movie;
+            movie.capturedPointer(event, 1);
             gesture.move(event.stageX, event.stageY);
         }
         private function endDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
+            var movie:* = this.movie;
+            movie.capturedPointer(event, 3);
             var slot:Number = gesture.slot();
             var result:* = gesture.finish(this.ticket, event.stageX, event.stageY, this.sources);
             if (result != null) {

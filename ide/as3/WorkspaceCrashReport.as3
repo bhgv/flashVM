@@ -9,14 +9,15 @@ package desktop {
     public final class WorkspaceCrashReport extends Sprite {
         private var port:*; // EN/RU: Current hosted terminal / терминал текущего сеанса.
         private var title:*; // EN/RU: Heading and navigation feedback / заголовок и состояние навигации.
-        private var body:*; // EN/RU: Current report page or source excerpt / страница отчёта или фрагмент исходника.
+        private var body:*; // EN/RU: Current report page / страница отчёта.
+        private var excerpt:*; // EN/RU: Separately retained source window / отдельное окно исходника.
+        private var excerptText:*; // EN/RU: Source excerpt with its location / фрагмент исходника с координатой.
         private var buttons:*; // EN/RU: Direct visible commands / видимые команды.
         private var text:String = ""; // EN/RU: Exact report used for Copy and Dismiss / точный текст для копирования и закрытия.
         private var pages:*; // EN/RU: Page starts in the exact report / начала страниц в исходном отчёте.
         private var page:Number = 0; // EN/RU: Active report page / активная страница.
         private var available:Boolean = true; // EN/RU: Host has a report directory / каталог отчётов доступен.
         private var due:Number = 0; // EN/RU: Earliest next report check in milliseconds / время следующей проверки в мс.
-        private var source:Boolean = false; // EN/RU: Showing a source excerpt / показ фрагмента исходника.
 
 
         // EN: Create the fixed report surface and its visible commands on the display owner.
@@ -50,6 +51,38 @@ package desktop {
             }
             this.buttons = buttons;
             this.addEventListener("click", this.clicked);
+            var excerpt:* = new Sprite();
+            excerpt.visible = false;
+            var excerptText:* = new TextField();
+            excerptText.x = 10;
+            excerptText.y = 31;
+            excerptText.width = 660;
+            excerptText.height = 380;
+            excerptText.multiline = true;
+            excerptText.textColor = 0xe9eff5;
+            excerptText.background = true;
+            excerptText.backgroundColor = 0x26374a;
+            excerpt.addChild(excerptText);
+            var close:* = new ToolbarButton("Close", 4);
+            close.x = 10;
+            excerpt.addChild(close);
+            close.addEventListener("click", this.closeExcerpt);
+            this.excerpt = excerpt;
+            this.excerptText = excerptText;
+        }
+
+
+        // EN/RU: Expose the separate source panel / вернуть отдельную панель просмотра исходника.
+        public function excerptWindow():* {
+            return this.excerpt;
+        }
+
+
+        // EN/RU: Close the source window without dismissing the report / закрыть исходник, сохранив отчёт.
+        private function closeExcerpt(event:*):void {
+            var excerpt:* = this.excerpt;
+            excerpt.visible = false;
+            event.stopPropagation();
         }
 
 
@@ -125,7 +158,6 @@ package desktop {
             var body:* = this.body;
             var starts:* = this.pages;
             var index:Number = this.page;
-            this.source = false;
             title.text = "Crash Report   " + (index + 1) + " / " + (starts.length - 1);
             var report:String = this.text;
             body.text = report.substring(starts[index], starts[index + 1]);
@@ -149,7 +181,10 @@ package desktop {
             var code:* = null;
             var rows:* = null;
             var sample:* = [];
-            if (at < 0 || this.source) {
+            var excerpt:* = this.excerpt;
+            var excerptText:* = this.excerptText;
+            var window:* = excerpt.parent;
+            if (at < 0) {
                 return;
             }
             at = contents.scalarOffset(at);
@@ -172,10 +207,12 @@ package desktop {
                 text = rows[i];
                 sample.push((i + 1 == line ? "▶ " : "  ") + text);
             }
-            this.source = true;
-            title.text = location[0] + ":" + line;
-            body.text = sample.join("\n");
-            body.scrollV = 1;
+            excerptText.text = location[0] + ":" + line + "\n\n" + sample.join("\n");
+            excerptText.scrollV = 1;
+            if (excerpt.visible) {
+                window.reveal();
+            }
+            excerpt.visible = true;
         }
 
 

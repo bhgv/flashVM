@@ -128,7 +128,7 @@ chainwire(doc: ref Document): string
 
 # EN: Admit one complete path pen draft as a single editable history entry.
 # RU: Принять один готовый контур пера как одну редактируемую запись истории.
-penpath(doc: ref Document, path: string): int
+penpath(doc: ref Document, path: string, width: int): int
 {
     if (doc == nil || doc.project != "" || len doc.points || doc.revision == 2147483647 ||
         len doc.shapes >= MaxShapes || len path > 32*MaxNodes) {
@@ -151,7 +151,7 @@ penpath(doc: ref Document, path: string): int
     if (len doc.shapes) {
         result[0:] = doc.shapes;
     }
-    result[len doc.shapes] = authorpath(doc, doc.width, closed && doc.fill, nodes);
+    result[len doc.shapes] = authorpath(doc, width, closed && doc.fill, nodes);
     finish(doc);
     return vectorreplace(doc, result, -1);
 }

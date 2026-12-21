@@ -1,0 +1,209 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Construct a filled brush path from copied page samples on a detached ActionScript owner.
+ * RU: Построить заполняемый контур из копий отсчётов листа в отдельном потоке ActionScript.
+ */
+package desktop {
+    public final class BrushOutline {
+        // EN: Decode the packed points and keep the path within the document's node budget.
+        // RU: Разобрать упакованные отсчёты и уложить контур в предел числа узлов документа.
+        public static asinc function fit(samples:*, diameter:Number, square:Boolean):String {
+            var points:* = [];
+            var paths:* = [];
+            var previous:Number = -1;
+            var packed:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            var index:Number = 0;
+            var first:* = null;
+            var last:* = null;
+            var next:* = null;
+            var firstLeg:* = null;
+            var secondLeg:* = null;
+            var radius:Number = diameter / 2;
+            var outline:String = "";
+            for (index = 0; index < samples.length; index = index + 1) {
+                packed = samples[index];
+                if (packed != previous) {
+                    x = packed % 1001;
+                    y = Math.floor(packed / 1001);
+                    next = [x, y];
+                    if (points.length >= 2) {
+                        first = points[points.length - 2];
+                        last = points[points.length - 1];
+                        firstLeg = [last[0] - first[0], last[1] - first[1]];
+                        secondLeg = [x - last[0], y - last[1]];
+                        if (firstLeg[0] * secondLeg[1] == firstLeg[1] * secondLeg[0] &&
+                            firstLeg[0] * secondLeg[0] + firstLeg[1] * secondLeg[1] > 0) {
+                            points.pop();
+                        }
+                    }
+                    points.push(next);
+                    previous = packed;
+                }
+            }
+            if (points.length == 0) {
+                return "";
+            }
+            first = points[0];
+            last = points[points.length - 1];
+            if (!square && points.length > 1 && (first[0] != last[0] || first[1] != last[1])) {
+                outline = BrushOutline.round(points, radius);
+                if (outline != "") {
+                    return outline;
+                }
+            }
+            // EN: Compound lobes have the same winding at overlaps. Preserve a bounded sample sequence.
+            // RU: Доли составного контура одинаково ориентированы на перекрытиях. Сохранить ограниченную последовательность отсчётов.
+            var stride:Number = Math.max(1, Math.ceil((points.length - 1) / 440));
+            for (index = stride; index < points.length - 1; index = index + stride) {
+                next = points[index];
+                paths.push(BrushOutline.segment(first, next, radius, square));
+                first = next;
+            }
+            paths.push(BrushOutline.segment(first, points[points.length - 1], radius, square));
+            return paths.join(" ");
+        }
+
+
+        // EN: Make both AS2 sweep walls for a regular open stroke and close them with tangent caps.
+        // RU: Построить две стенки обычного открытого мазка по AS2 и закрыть касательными торцами.
+        private static function round(points:*, radius:Number):String {
+            var tail:Number = points.length - 1;
+            if (tail > 900) {
+                return "";
+            }
+            var forward:* = BrushOutline.wall(points, radius, 1);
+            var backward:* = BrushOutline.wall(points, radius, -1);
+            if (forward == "" || backward == "") {
+                return "";
+            }
+            return forward + BrushOutline.cap(points[tail - 1], points[tail], radius) +
+                "L " + backward.substr(2) + BrushOutline.cap(points[1], points[0], radius) + "Z";
+        }
+
+
+        // EN/RU: Unit direction and length of a copied leg / единичное направление и длина отрезка.
+        private static function leg(a:*, b:*):* {
+            var dx:Number = b[0] - a[0];
+            var dy:Number = b[1] - a[1];
+            var length:Number = Math.sqrt(dx * dx + dy * dy);
+            return [dx / length, dy / length, length];
+        }
+
+
+        // EN: Use a circular outer join or the intersection of the inner offsets.
+        // RU: Построить круглый наружный стык или пересечение внутренних смещений.
+        private static function wall(points:*, radius:Number, step:Number):String {
+            var end:Number = points.length - 1;
+            var start:Number = step > 0 ? 0 : end;
+            var finish:Number = end - start;
+            var point:* = points[start];
+            var before:* = BrushOutline.leg(point, points[start + step]);
+            var after:* = null;
+            var segments:* = ["M " + BrushOutline.pair(point[0] + radius * before[1], point[1] - radius * before[0])];
+            var cross:Number = 0;
+            var slack:Number = 0;
+            var nx:Number = 0;
+            var ny:Number = 0;
+            var mx:Number = 0;
+            var my:Number = 0;
+            var half:Number = 0;
+            var handle:Number = 0;
+            for (var index:Number = start + step; index != finish; index = index + step) {
+                point = points[index];
+                after = BrushOutline.leg(point, points[index + step]);
+                slack = 1 + before[0] * after[0] + before[1] * after[1];
+                cross = before[0] * after[1] - before[1] * after[0];
+                if (slack <= 0.2 || (cross < 0 && -2 * radius * cross >= slack * Math.min(before[2], after[2]))) {
+                    return "";
+                }
+                nx = radius * before[1];
+                ny = -radius * before[0];
+                mx = radius * after[1];
+                my = -radius * after[0];
+                if (cross > 0) {
+                    half = Math.sqrt(slack / 2);
+                    handle = 2 * radius * cross / (3 * half * (1 + half));
+                    segments.push("L " + BrushOutline.pair(point[0] + nx, point[1] + ny) +
+                        "C " + BrushOutline.pair(point[0] + nx + handle * before[0], point[1] + ny + handle * before[1]) +
+                        BrushOutline.pair(point[0] + mx - handle * after[0], point[1] + my - handle * after[1]) +
+                        BrushOutline.pair(point[0] + mx, point[1] + my));
+                } else {
+                    segments.push("L " + BrushOutline.pair(point[0] + (nx + mx) / slack, point[1] + (ny + my) / slack));
+                }
+                before = after;
+            }
+            return segments.join("");
+        }
+
+
+        // EN/RU: Close a wall with the AS2 semicircle / завершить стенку полукругом AS2.
+        private static function cap(a:*, b:*, radius:Number):String {
+            var direction:* = BrushOutline.leg(a, b);
+            var tx:Number = radius * direction[0];
+            var ty:Number = radius * direction[1];
+            return "L " + BrushOutline.pair(b[0] + ty, b[1] - tx) +
+                BrushOutline.arc(b, ty, -tx, tx, ty) + BrushOutline.arc(b, tx, ty, -ty, tx);
+        }
+
+
+        // EN: Encode one point clipped to the logical canvas, with integer SVG coordinates.
+        // RU: Записать точку в границах листа целыми координатами SVG.
+        private static function pair(x:Number, y:Number):String {
+            return Math.round(Math.max(0, Math.min(1000, x))) + " " +
+                Math.round(Math.max(0, Math.min(600, y))) + " ";
+        }
+
+
+        // EN: Use the same tangent cubic quarter cap as the portable AS2 brush.
+        // RU: Использовать ту же касательную кубическую четверть, что у переносимой кисти AS2.
+        private static function arc(p:*, ax:Number, ay:Number, bx:Number, by:Number):String {
+            var k:Number = 0.55228475;
+            return "C " + BrushOutline.pair(p[0] + ax + k * bx, p[1] + ay + k * by) +
+                BrushOutline.pair(p[0] + bx + k * ax, p[1] + by + k * ay) +
+                BrushOutline.pair(p[0] + bx, p[1] + by);
+        }
+
+
+        // EN: Sweep one round or square nib from a to b. Dots use the same caps.
+        // RU: Провести круглую или квадратную кисть от a до b. Точка использует те же края.
+        private static function segment(a:*, b:*, radius:Number, square:Boolean):String {
+            var dx:Number = b[0] - a[0];
+            var dy:Number = b[1] - a[1];
+            var distance:Number = Math.sqrt(dx * dx + dy * dy);
+            var tx:Number = distance == 0 ? radius : dx * radius / distance;
+            var ty:Number = distance == 0 ? 0 : dy * radius / distance;
+            if (square) {
+                return BrushOutline.square(a, b, radius);
+            }
+            return "M " + BrushOutline.pair(a[0] + ty, a[1] - tx) +
+                "L " + BrushOutline.pair(b[0] + ty, b[1] - tx) +
+                BrushOutline.arc(b, ty, -tx, tx, ty) + BrushOutline.arc(b, tx, ty, -ty, tx) +
+                "L " + BrushOutline.pair(a[0] - ty, a[1] + tx) +
+                BrushOutline.arc(a, -ty, tx, -tx, -ty) + BrushOutline.arc(a, -tx, -ty, ty, -tx) + "Z";
+        }
+
+
+        // EN: Encode the hull of two axis-aligned square tips with consistent clockwise winding.
+        // RU: Записать оболочку двух квадратных отпечатков с одинаковым обходом по часовой стрелке.
+        private static function square(a:*, b:*, radius:Number):String {
+            var left:* = a[0] <= b[0] ? a : b;
+            var right:* = a[0] <= b[0] ? b : a;
+            var down:Boolean = left[1] <= right[1];
+            if (!down) {
+                return "M " + BrushOutline.pair(left[0] - radius, left[1] - radius) +
+                    "L " + BrushOutline.pair(right[0] - radius, right[1] - radius) +
+                    "L " + BrushOutline.pair(right[0] + radius, right[1] - radius) +
+                    "L " + BrushOutline.pair(right[0] + radius, right[1] + radius) +
+                    "L " + BrushOutline.pair(left[0] + radius, left[1] + radius) +
+                    "L " + BrushOutline.pair(left[0] - radius, left[1] + radius) + "Z";
+            }
+            return "M " + BrushOutline.pair(left[0] - radius, left[1] - radius) +
+                "L " + BrushOutline.pair(left[0] + radius, left[1] - radius) +
+                "L " + BrushOutline.pair(right[0] + radius, right[1] - radius) +
+                "L " + BrushOutline.pair(right[0] + radius, right[1] + radius) +
+                "L " + BrushOutline.pair(right[0] - radius, right[1] + radius) +
+                "L " + BrushOutline.pair(left[0] - radius, left[1] + radius) + "Z";
+        }
+    }
+}

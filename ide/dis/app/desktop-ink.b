@@ -47,12 +47,14 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
         return nil;
     }
     limit := Idevector->MaxNodes;
-    if (int bytes[start] == 'v' || int bytes[start] == 'q') {
+    if (int bytes[start] == 'v' || int bytes[start] == 'q' || int bytes[start] == 'g' || int bytes[start] == 'f') {
         start++;
         width = 1;
         mode = Idedeskpane->StrokeOutline;
-        if (int bytes[start-1] == 'q') {
-            mode = Idedeskpane->StrokePath;
+        case int bytes[start-1] {
+        'q' => mode = Idedeskpane->StrokePath;
+        'g' => mode = Idedeskpane->StrokeLocalOutline;
+        'f' => mode = Idedeskpane->StrokeFigure;
         }
         limit *= 32; # One cubic verb and six bounded decimal coordinates.
     } else if (int bytes[start] == 's' || int bytes[start] == 'w') {

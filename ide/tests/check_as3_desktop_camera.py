@@ -161,7 +161,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+        shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
@@ -183,6 +183,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS AS3 Scene and SVG moved by the same camera offset", expected[-1]]
         if sum(line.startswith("FVM_PAIRED_DRAG 41 ") for line in lines) < 2:
             raise RuntimeError(f"{mode} native auxiliary drag frames missing\n{report}")
+    if scenario == "auxiliary":
+        expected = ["PASS AS3 Output restored through its own shelf card and minimap tile",
+                    "PASS AS3 Movie Preview and Output followed the shared desktop camera", expected[-1]]
+        if sum(line.startswith("FVM_PAIRED_DRAG 50 ") for line in lines) < 2:
+            raise RuntimeError(f"{mode} native Output drag frames missing\n{report}")
     if scenario == "scene":
         expected = [f"AS3 scene phase {index}" for index in range(26)] + [expected[-1]]
     if scenario == "onion":
@@ -251,6 +256,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         return
     if scenario == "windows":
         print(f"PASS {mode} AS3 window order, native drag, Scene shelf and camera", flush=True)
+        return
+    if scenario == "auxiliary":
+        print(f"PASS {mode} AS3 Movie Preview and Output shelf, minimap, native drag and camera", flush=True)
         return
     if scenario == "drawing":
         print(f"PASS {mode} AS3 compact colors, numeric transform duplicate and visual Undo", flush=True)
@@ -403,7 +411,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
-    parser.add_argument("--scenario", choices=("camera", "windows", "chrome", "scene", "ink", "pen", "selection", "drawing", "outline",
+    parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "pen", "selection", "drawing", "outline",
                                               "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     args = parser.parse_args()
@@ -459,7 +467,7 @@ def main():
                 (work / "Timed.swf").unlink(missing_ok=True)
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
             else:
-                fixture = {"scene": OBJECTS, "windows": SCENE, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
+                fixture = {"scene": OBJECTS, "windows": SCENE, "auxiliary": MIXED_KEYS, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
 

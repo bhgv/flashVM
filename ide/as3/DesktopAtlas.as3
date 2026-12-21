@@ -93,7 +93,7 @@ package desktop {
                 plane.removeChild(old);
                 cards[slot] = null;
             }
-            if (root == null || (!(root is ScenePalette) && root.maximized)) {
+            if (root == null || (!(root is ScenePalette) && !(root is AuxiliaryWindow) && root.maximized)) {
                 return;
             }
             var tile:* = new Sprite();

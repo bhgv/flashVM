@@ -44,6 +44,7 @@ struct FVM_StyxRpcPlayback
     StyxRpcControl *control;     /* Owns .upload and .state node callbacks. */
     FVM_Context *context;         /* Current movie context, NULL until a successful upload. */
     StyxRpcModuleSlot *slot;      /* Owned published tree while serving. */
+    unsigned long worker_revision; /* Atomic notification sequence from detached owners. */
     RemotePhy *wake_lane;         /* Borrowed dispatch lane through movie retirement. */
     StyxRpcServer *message_server; /* Borrowed stock server for script exchange roots. */
     FVM_StyxRpcPlayerServices *script;  /* Owned per-movie ActionScript services. */

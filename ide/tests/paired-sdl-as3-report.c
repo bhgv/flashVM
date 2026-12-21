@@ -36,6 +36,7 @@ static void replay(SDL_Renderer *renderer)
 {
     char *clipboard;
     int complete;
+    int title_y;
     switch (step)
     {
     case 0:
@@ -47,12 +48,19 @@ static void replay(SDL_Renderer *renderer)
         click(200, 116);
         break;
     case 1:
-        if (original == body(renderer))
+        for (title_y = 95; title_y < 180; ++title_y)
+        {
+            if (pixel(renderer, 860, title_y) == 0x6ba3be)
+            {
+                break;
+            }
+        }
+        if (title_y == 180 || original == body(renderer))
         {
             return;
         }
-        puts("PASS AS3 opened the selected crash source line");
-        click(416, 505);
+        puts("PASS AS3 opened the selected crash source line in a separate window");
+        click(265 + title_y - 100, title_y + 28);
         break;
     case 2:
         if (original != body(renderer))
@@ -86,14 +94,7 @@ static void replay(SDL_Renderer *renderer)
         {
             return;
         }
-        click(30, 60);
-        break;
-    case 6:
-        if (pixel(renderer, 85, 187) != 0x30445b)
-        {
-            return;
-        }
-        click(110, 187);
+        close_native_window(renderer);
         break;
     default:
         return;

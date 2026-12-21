@@ -28,6 +28,11 @@ package desktop {
         private var filled:Boolean = false; // EN/RU: Captured figure fill / зафиксированная заливка фигуры.
         private var startX:Number = 0; // EN/RU: First logical x coordinate / начальная логическая координата x.
         private var startY:Number = 0; // EN/RU: First logical y coordinate / начальная логическая координата y.
+        private var fitting:* = null; // EN/RU: Detached brush job / отдельная задача кисти.
+        private var fitOwner:* = null; // EN/RU: Captured document generation / поколение документа.
+        private var fitHead:String = ""; // EN/RU: Original ticket and pane / исходный билет и окно.
+        private var outlineWidth:Number = 0; // EN/RU: Nib diameter in page units / диаметр в единицах листа.
+        private var fitOrigin:String = ""; // EN/RU: Initial logical sample for protected fills / начальная точка для защищённых заливок.
         private var document:* = null; // EN/RU: Brush preview owner / владелец предпросмотра кисти.
         private var paper:* = null; // EN/RU: Captured pane and screen transform / панель и экранное преобразование.
         private var radius:Number = 0; // EN/RU: Preview radius in stage pixels / радиус в пикселях сцены.
@@ -67,6 +72,7 @@ package desktop {
             this.extend = extend && this.tool == 7;
             this.outline = owner[16];
             this.square = owner[17];
+            this.outlineWidth = owner[5];
             this.color = this.tool == 4 || this.tool == 5 ? this.outline : owner[4];
             this.filled = this.tool != 4 && owner[7] != 0;
             this.startX = anchor == null ? Math.max(0, Math.min(1000, Math.round(cursor.x))) : anchor[0];
@@ -381,7 +387,7 @@ package desktop {
                 path = pen.release();
                 this.pen = null;
                 this.cancel();
-                return this.pathParts(path);
+                return this.pathParts(path, "q", this.head);
             }
             if (pivot != null) {
                 packed = SourceExchange.word(pivot[0] + 1001 * pivot[1]);
@@ -392,17 +398,25 @@ package desktop {
             }
             var word:* = null;
             var owner:* = this.document;
-            var index:Number = 0;
+            var outline:String = "";
             if (owner != null) {
-                for (index = 0; index < samples.length; index = index + 1) {
-                    word = SourceExchange.word(samples[index]);
-                    samples[index] = word.substr(3);
-                }
                 owner.holdInk(this.preview);
                 this.preview = null;
+                this.fitOwner = owner;
+                this.fitHead = this.head;
+                word = SourceExchange.word(samples[0]);
+                this.fitOrigin = word.substr(3);
+                this.fitting = BrushOutline.fit(samples, this.outlineWidth, this.square || this.outlineWidth == 1);
+                this.cancel();
+                return "fit-ink";
+            }
+            if (this.tool == 2 || this.tool == 3) {
+                outline = VectorDrawing.figurePath(this.tool, samples[0], samples[1]);
+                this.cancel();
+                return this.pathParts(outline, "f", this.head);
             }
             var data:* = samples.join("");
-            var modifier:String = owner != null ? "b" : pivot != null ? "p" : this.extend ? "m" : "";
+            var modifier:String = pivot != null ? "p" : this.extend ? "m" : "";
             if (this.tool == 6 && pivot == null) {
                 modifier = this.selectionMode(x, y, samples[0] == samples[1]);
             }
@@ -443,20 +457,46 @@ package desktop {
         public function pathData(ticket:String, slot:Number, revision:Number, x:Number, y:Number, data:String):String {
             this.head = "fvd1:00000001000000010001002a" + ticket + SourceExchange.word(Math.floor(x)) +
                 SourceExchange.word(Math.floor(y)) + SourceExchange.word(slot) + SourceExchange.word(revision);
-            return this.pathParts(data);
+            return this.pathParts(data, "q", this.head);
         }
 
 
         // EN: Reuse the ordered stroke queue for a single finished contour.
         // RU: Использовать очередь штрихов для одного готового контура.
-        private function pathParts(data:String):String {
+        private function pathParts(data:String, marker:String, head:String):String {
             var parts:* = [];
             for (var start:Number = 0; start < data.length; start = start + 950) {
-                parts.push(this.head + SourceExchange.word(start) + SourceExchange.word(data.length) +
-                    "q" + data.substr(start, 950));
+                parts.push(head + SourceExchange.word(start) + SourceExchange.word(data.length) +
+                    marker + data.substr(start, 950));
             }
             this.parts = parts;
             return this.next();
+        }
+
+
+        // EN: Collect the detached result after its completion signal, for the captured scene only.
+        // RU: Принять результат по сигналу завершения, только для захваченного снимка.
+        public function fitRequest(ticket:String):String {
+            var task:* = this.fitting;
+            if (task == null) {
+                return "";
+            }
+            var result:* = task.poll();
+            var owner:* = this.fitOwner;
+            var head:String = this.fitHead;
+            var origin:String = this.fitOrigin;
+            if (!result.done) {
+                return "fit-ink";
+            }
+            this.fitting = null;
+            this.fitOwner = null;
+            this.fitHead = "";
+            this.fitOrigin = "";
+            if (result.value == null || result.value == "" || head.substr(29, 8) != ticket) {
+                owner.discardInk();
+                return "";
+            }
+            return this.pathParts(origin + result.value, "g", head);
         }
 
 

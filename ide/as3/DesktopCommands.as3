@@ -82,8 +82,26 @@ package desktop {
         }
 
 
-        // EN: Poll archive, report and guest once per turn. Keep a short delay while source or transport work remains.
-        // RU: Опросить архив, отчёт и гостя один раз за такт. Сократить паузу при работе с исходником или каналом.
+        // EN: Give the desktop the retained independent inspector and recovered report views.
+        // RU: Передать столу сохранённые независимые панели отладки и отчёта.
+        public function auxiliaryWindows():* {
+            var panes:* = [
+                new AuxiliaryWindow(this.disWatch, 53, "Dis Watch", [190, 68, 620, 504], [0, 0], true),
+                new AuxiliaryWindow(this.inspector, 54, "Attached Inspector", [190, 68, 620, 452], [0, 0], true),
+                new AuxiliaryWindow(this.attachedSources, 55, "Attached Source", [190, 68, 620, 466], [0, 0], true),
+                new AuxiliaryWindow(this.condition, 59, "Breakpoint Condition", [130, 255, 620, 58], [-130, -255], true)
+            ];
+            var report:* = this.report;
+            if (report != null) {
+                panes.push(new AuxiliaryWindow(report, 56, "Crash Report", [130, 55, 726, 477], [0, 0], true));
+                panes.push(new AuxiliaryWindow(report.excerptWindow(), 58, "Crash Source", [210, 115, 680, 421], [0, 0], true));
+            }
+            return panes;
+        }
+
+
+        // EN: Consume woken replies. Retain deadlines for the guest and the local crash file.
+        // RU: Принять ответы по сигналу. Оставить сроки для фильма и локального файла сбоя.
         public function nextTurn(rail:*, movie:*, port:*, modal:Boolean, redraw:Boolean, busy:Boolean):* {
             var archive:* = this.attachedSources;
             WatchPaths.pump(this.localDebug ? this.disWatch : this.inspector, this.dispatch, !modal && !busy && !this.active());
@@ -92,7 +110,7 @@ package desktop {
             if (rail.turn(movie, port, this, modal) || delay === true || redraw || report == 0) {
                 return true;
             }
-            return busy || delay == 20 ? 20 : this.reportDelay(movie.delay(), report);
+            return this.reportDelay(movie.delay(), report);
         }
 
 
@@ -141,7 +159,8 @@ package desktop {
         // RU: Принимать команды вне модального диалога. Отложить остановку или перезапуск после запроса Watch.
         public function admit(code:String, busy:Boolean, confirmation:*):Boolean {
             var prompt:* = this.condition;
-            if (confirmation.visible || (prompt.visible && code != "apply-condition")) {
+            var conditionWindow:* = prompt.parent;
+            if (confirmation.visible || (conditionWindow.visible && code != "apply-condition")) {
                 return false;
             }
             var dis:* = this.disWatch;
@@ -379,19 +398,19 @@ package desktop {
 
         // EN: Route attached inspector and source keys before the ordinary editor shortcuts.
         // RU: Передать клавиши инспектору и исходникам до обычных сокращений редактора.
-        public function inspectionKey(event:*, port:*, maySend:Boolean):String {
+        public function inspectionKey(event:*, port:*, maySend:Boolean, front:Number):String {
             var inspect:* = this.inspector;
             var dis:* = this.disWatch;
             var archive:* = this.attachedSources;
             var prompt:* = this.condition;
-            if (prompt.visible) {
+            if (prompt.visible && front == 59) {
                 return prompt.key(event, port, maySend);
             }
-            var command:String = this.localDebug ? dis.key(event, port, maySend) : inspect.key(event, port, maySend);
+            var command:String = this.localDebug ? dis.key(event, port, maySend, front == 53) : inspect.key(event, port, maySend, front == 54);
             if (command != "") {
                 return command;
             }
-            return archive.key(event, port) ? "handled" : "";
+            return archive.key(event, port, front == 55) ? "handled" : "";
         }
 
 

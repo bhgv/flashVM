@@ -6,6 +6,7 @@
 /* Define FVM INTERNAL WORKER CONTEXT H constant or compilation switch. */
 #define FVM_INTERNAL_WORKER_CONTEXT_H
 #include "flashvm/worker.h"
+#include "flashvm/channel.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -32,6 +33,14 @@ int fvm_worker_has_avm2_import(const FVM_Worker *worker);
  * RU: Установить нативный сигнал завершения. Для завершённого потока подать сигнал
  * сразу. Колбэк под замком только будит хост. */
 void fvm_worker_notify_completion(FVM_Worker *, void (*notify)(void *), void *state);
+
+/* EN: Publish a local worker reply and park cancellably on a process-local FIFO.
+ * RU: Сигнализировать ответ потока и ожидать локальную очередь с отменой. */
+void fvm_worker_signal_owner(FVM_Worker *);
+int fvm_worker_cancelled(FVM_Worker *);
+int fvm_worker_channel_wait(FVM_Worker *, FVM_Channel *, int sending);
+int fvm_channel_wait_worker(FVM_Channel *, FVM_Worker *, int sending);
+void fvm_channel_wake_worker(FVM_Channel *);
 
 
 /* EN: Move the result of an exclusively owned, joined worker into empty out.

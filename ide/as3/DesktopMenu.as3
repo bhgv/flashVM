@@ -10,6 +10,7 @@ package desktop {
     public final class DesktopMenu extends Sprite {
         private var startWelcome:Boolean = false; // EN/RU: Open after the first committed snapshot / открыть после первого снимка.
         private var welcome:*; // EN/RU: Cold-start workspace card / карточка запуска рабочей области.
+        private var tutorialWindowRoot:*; // EN/RU: Tutorial window root / корень окна учебника.
         private var tutorial:*; // EN/RU: Packaged tutorial reader / просмотр уроков пакета.
         private var russian:Boolean = false; // EN/RU: Current interface language / текущий язык интерфейса.
         private var label:*; // EN/RU: Recent file legend / подписи недавних файлов.
@@ -71,6 +72,13 @@ package desktop {
             var objects:* = this.objects;
             parent.addChild(objects);
             objects.installNotice(parent);
+        }
+
+        // EN/RU: Keep the tutorial in the auxiliary table / разместить учебник среди вспомогательных окон.
+        public function tutorialWindow():* {
+            var panel:* = new AuxiliaryWindow(this.tutorial, 57, "Tutorials", [170, 90, 620, 438], [0, 0], true);
+            this.tutorialWindowRoot = panel;
+            return panel;
         }
 
         // EN: Install labels without accepting a path from the display heap.
@@ -384,7 +392,7 @@ package desktop {
         // or Space, "handled" for consumed navigation and empty for unrelated keys.
         // RU: Перебирать доступные строки стрелками. Вернуть команду для Enter
         // или пробела, "handled" для навигации и пустую строку для других клавиш.
-        public function keyboard(code:Number):String {
+        public function keyboard(code:Number, tutorialFront:Boolean):String {
             var items:* = this.items;
             var codes:* = this.commands;
             var step:Number = code == 40 ? 1 : -1;
@@ -393,7 +401,7 @@ package desktop {
             var welcome:* = this.welcome;
             var tutorial:* = this.tutorial;
             if (!this.visible) {
-                if (tutorial.visible && code == 27) {
+                if (tutorialFront && tutorial.visible && code == 27) {
                     tutorial.visible = false;
                     return "handled";
                 }
@@ -486,11 +494,16 @@ package desktop {
         public function local(action:String, port:*):Boolean {
             var welcome:* = this.welcome;
             var tutorial:* = this.tutorial;
+            var panel:* = this.tutorialWindowRoot;
             if (action != "tutorials") {
                 return false;
             }
             welcome.visible = false;
-            tutorial.open(port);
+            if (tutorial.visible) {
+                panel.reveal();
+            } else {
+                tutorial.open(port);
+            }
             return true;
         }
     }

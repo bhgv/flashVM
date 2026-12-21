@@ -137,7 +137,7 @@ package desktop {
         // RU: Опросить гостя один раз и обновить колонку для сеанса. Модальный диалог имеет приоритет.
         public function turn(movie:*, port:*, tools:*, modal:Boolean):Boolean {
             var changed:Boolean = movie.turn(port);
-            var profile:String = modal ? "" : movie.visible ? movie.debugProfile() : tools.debugProfile();
+            var profile:String = modal ? "" : movie.keyboard >= 49 && movie.keyboard <= 52 ? movie.debugProfile() : tools.debugProfile();
             var controls:* = this.rail;
             if (this.current == profile) {
                 return changed;

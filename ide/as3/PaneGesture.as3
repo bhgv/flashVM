@@ -57,7 +57,7 @@ package desktop {
                 this.move(x, y);
                 return;
             }
-            if ((target is VectorTimeline || target is ScenePalette || target is DesktopPane) && target.grabFrame(ticket, x, y, extend)) {
+            if ((target is VectorTimeline || target is ScenePalette || target is AuxiliaryWindow || target is DesktopPane) && target.grabFrame(ticket, x, y, extend)) {
                 this.paneControl = target;
                 return;
             }
@@ -104,7 +104,7 @@ package desktop {
 
         // EN/RU: Keep document presentation out of a window drag / отложить показ документа до отпускания окна.
         public function movingWindow():Boolean {
-            return this.pane != null || this.paneControl is ScenePalette;
+            return this.pane != null || this.paneControl is ScenePalette || this.paneControl is AuxiliaryWindow;
         }
 
         public function captured():Boolean {
@@ -356,6 +356,12 @@ package desktop {
             return !this.suppressShelfTap;
         }
 
+
+        // EN/RU: Collect the detached brush result / принять контур из потока кисти.
+        public function fitInk(ticket:String):String {
+            var ink:* = this.ink;
+            return ink.fitRequest(ticket);
+        }
 
         // EN: Return the next credited fragment of a released stroke.
         // RU: Выдать следующий фрагмент завершённого штриха по кредиту.

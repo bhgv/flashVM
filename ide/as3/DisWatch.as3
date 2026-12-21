@@ -240,21 +240,27 @@ package desktop {
 
         // EN: Route inspector shortcuts and return a stock desktop command if a request is needed.
         // RU: Обработать клавиши инспектора и вернуть штатный код команды для запроса.
-        public function key(event:*, port:*, maySend:Boolean):String {
+        public function key(event:*, port:*, maySend:Boolean, focused:Boolean):String {
             var code:Number = event.keyCode;
             var values:* = this.values;
             var editor:* = this.editor;
             var data:* = this.data;
             var captions:* = data.captions;
             var next:Number = 0;
+            var panel:* = this;
+            var window:* = panel.parent;
             if (!this.active) {
                 return "";
             }
             if (event.ctrlKey && code == 123) {
-                this.toggle();
+                if (window.isMinimized()) {
+                    window.reveal();
+                } else {
+                    this.toggle();
+                }
                 return "handled";
             }
-            if (!this.visible) {
+            if (!this.visible || !focused) {
                 return "";
             }
             if (code == 27) {

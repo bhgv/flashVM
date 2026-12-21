@@ -20,6 +20,21 @@ the font in the DesktopIDE assets. F10 opens or closes **Files**. In an open
 menu, Up and Down cycle through available commands, Enter or Space runs the
 highlighted command and Escape closes the menu.
 
+The **Scene**, movie preview, output, Watch, compiled source, tutorials,
+breakpoint condition, crash report and crash source occupy the shared
+desktop. Drag a title to move its window or click the dash to minimize it.
+Select its card on the left shelf to restore the window. Visible windows
+also appear on the minimap and follow desktop pan and zoom.
+[Window host](AuxiliaryWindow.as3) · [Desktop layout](WorkspaceLayout.as3)
+
+AS3 draws the brush preview locally and fits the committed outline in a
+detached `asinc` task. It sends the finished path to the document owner
+for one Undo entry. Paint operations that depend on the other shapes on the
+layer still use the document worker for clipping and merging. StyxRPC
+messages and credits wake the desktop on arrival. Local worker queues
+signal when data or space becomes available.
+[Brush outline](BrushOutline.as3) · [Document paint](../dis/bridge/idevectormergedrawing.b)
+
 Open **Files** at the top of the right shelf. The first two rows open a file
 or create a Limbo, AS1, AS2, AS3 or SVG document. The next rows provide
 Save, Save As, Undo, Redo, Close and Quit. **R1–R4** open the recent documents

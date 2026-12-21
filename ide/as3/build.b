@@ -51,6 +51,7 @@ init()
     reader := "WorkspaceSources.as3";
     gesture := "PaneGesture.as3";
     desktop := "WorkspaceLayout.as3";
+    auxiliary := "AuxiliaryWindow.as3";
     menu := "DesktopMenu.as3";
     welcome := "DesktopWelcome.as3";
     tutorial := "DesktopTutorial.as3";
@@ -74,6 +75,7 @@ init()
     vector := "WorkspaceVector.as3";
     drawing := "VectorDrawing.as3";
     ink := "VectorInk.as3";
+    brush := "BrushOutline.as3";
     shelf := "ShelfPreviews.as3";
     vectorcontrol := "VectorTools.as3";
     timeline := "VectorTimeline.as3";
@@ -88,6 +90,7 @@ init()
     (readerStatus, snapshots) := readasset(sys, files, reader, Fircompiler->MaxWorkspaceSource);
     (gestureStatus, capture) := readasset(sys, files, gesture, Fircompiler->MaxWorkspaceSource);
     (desktopStatus, composition) := readasset(sys, files, desktop, Fircompiler->MaxWorkspaceSource);
+    (auxiliaryStatus, auxiliarybody) := readasset(sys, files, auxiliary, Fircompiler->MaxWorkspaceSource);
     (menuStatus, choices) := readasset(sys, files, menu, Fircompiler->MaxWorkspaceSource);
     (welcomeStatus, launchcard) := readasset(sys, files, welcome, Fircompiler->MaxWorkspaceSource);
     (tutorialStatus, readerpanel) := readasset(sys, files, tutorial, Fircompiler->MaxWorkspaceSource);
@@ -111,6 +114,7 @@ init()
     (vectorStatus, owner) := readasset(sys, files, vector, Fircompiler->MaxWorkspaceSource);
     (drawingStatus, paths) := readasset(sys, files, drawing, Fircompiler->MaxWorkspaceSource);
     (inkStatus, stroke) := readasset(sys, files, ink, Fircompiler->MaxWorkspaceSource);
+    (brushStatus, outline) := readasset(sys, files, brush, Fircompiler->MaxWorkspaceSource);
     (shelfStatus, thumbnails) := readasset(sys, files, shelf, Fircompiler->MaxWorkspaceSource);
     (timelineStatus, timelineview) := readasset(sys, files, timeline, Fircompiler->MaxWorkspaceSource);
     (vectorcontrolStatus, vectorbuttons) := readasset(sys, files, vectorcontrol, Fircompiler->MaxWorkspaceSource);
@@ -120,7 +124,7 @@ init()
     if (sourceStatus != Idefileops->Ok || sceneStatus != Idefileops->Ok ||
         buttonStatus != Idefileops->Ok || paneStatus != Idefileops->Ok || dialogStatus != Idefileops->Ok ||
         readerStatus != Idefileops->Ok || gestureStatus != Idefileops->Ok ||
-        desktopStatus != Idefileops->Ok || menuStatus != Idefileops->Ok || welcomeStatus != Idefileops->Ok ||
+        desktopStatus != Idefileops->Ok || auxiliaryStatus != Idefileops->Ok || menuStatus != Idefileops->Ok || welcomeStatus != Idefileops->Ok ||
         tutorialStatus != Idefileops->Ok || tutorialassetsStatus != Idefileops->Ok || tutorialpictureStatus != Idefileops->Ok ||
         bufferStatus != Idefileops->Ok || exchangeStatus != Idefileops->Ok || confirmStatus != Idefileops->Ok ||
         commandsStatus != Idefileops->Ok || terminalStatus != Idefileops->Ok ||
@@ -129,7 +133,7 @@ init()
         debugdataStatus != Idefileops->Ok || groupStatus != Idefileops->Ok ||
         archiveStatus != Idefileops->Ok || tasksStatus != Idefileops->Ok || remoteStatus != Idefileops->Ok ||
         vectorsStatus != Idefileops->Ok || vectorStatus != Idefileops->Ok ||
-        drawingStatus != Idefileops->Ok || inkStatus != Idefileops->Ok || shelfStatus != Idefileops->Ok ||
+        drawingStatus != Idefileops->Ok || inkStatus != Idefileops->Ok || brushStatus != Idefileops->Ok || shelfStatus != Idefileops->Ok ||
         timelineStatus != Idefileops->Ok || vectorcontrolStatus != Idefileops->Ok || diswatchStatus != Idefileops->Ok ||
         diswatchdataStatus != Idefileops->Ok || editpreviewStatus != Idefileops->Ok) {
         raise "read AS3 desktop source, scene or control";
@@ -137,7 +141,7 @@ init()
     sourcePath := "/project/" + source;
     inputs := array[] of {("/project/" + scene, layout), ("/project/desktop/" + button, control),
         ("/project/desktop/" + pane, window), ("/project/desktop/" + dialog, prompt),
-        ("/project/desktop/" + reader, snapshots), ("/project/desktop/" + gesture, capture), ("/project/desktop/" + desktop, composition),
+        ("/project/desktop/" + reader, snapshots), ("/project/desktop/" + gesture, capture), ("/project/desktop/" + desktop, composition), ("/project/desktop/" + auxiliary, auxiliarybody),
         ("/project/desktop/" + menu, choices), ("/project/desktop/" + welcome, launchcard),
         ("/project/desktop/" + tutorial, readerpanel), ("/project/desktop/" + tutorialassets, lessonindex),
         ("/project/desktop/" + tutorialpicture, lessondiagram), ("/project/desktop/" + buffer, sourcebuffer),
@@ -149,7 +153,7 @@ init()
         ("/project/desktop/" + archive, attached), ("/project/desktop/" + tasks, owners),
         ("/project/desktop/" + remote, remoteview), ("/project/desktop/" + vectors, registry),
         ("/project/desktop/" + vector, owner), ("/project/desktop/" + drawing, paths),
-        ("/project/desktop/" + ink, stroke), ("/project/desktop/" + shelf, thumbnails),
+        ("/project/desktop/" + ink, stroke), ("/project/desktop/" + brush, outline), ("/project/desktop/" + shelf, thumbnails),
         ("/project/desktop/" + timeline, timelineview), ("/project/desktop/" + vectorcontrol, vectorbuttons), ("/project/desktop/" + diswatch, disinspect),
         ("/project/desktop/" + diswatchdata, disgraph), ("/project/desktop/" + editpreview, vectorghost)};
     (stage, movie, nil, diagnostic, nil, line, nil, nil, location, detail) :=

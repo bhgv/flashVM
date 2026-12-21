@@ -7,9 +7,11 @@ package desktop {
     import flash.display.Sprite;
     import flash.events.KeyboardEvent;
     import flash.events.MouseEvent;
+    import flash.geom.Point;
     import flash.text.TextField;
 
     public final class WorkspaceMovie extends Sprite {
+        public var keyboard:Number = 0; // EN/RU: A guest window owns keyboard focus / клавиатура у окна гостя.
         private var fragments:String = ""; // EN/RU: Counted incoming launch data / входящие части запуска.
         private var extent:Number = 0; // EN/RU: Total ASCII launch bytes / длина записи запуска ASCII.
         private var transferMode:String = ""; // EN/RU: One incoming launch mode / режим входящего запуска.
@@ -17,7 +19,6 @@ package desktop {
         private var launchDebug:Boolean = false; // EN/RU: Pending movie starts in the debugger / ожидающий запуск под отладчиком.
         private var debugStop:Number = 0; // EN/RU: Last copied stop token / последний номер остановки.
         private var debugging:Boolean = false; // EN/RU: The current guest has a debugger / текущий гость под отладчиком.
-        private var returnFocus:* = null; // EN/RU: Prior keyboard target / прежняя цель клавиатуры.
         private var tasks:*; // EN/RU: Copied movie task registry / скопированные задачи ролика.
         private var inspector:*; // EN/RU: Stopped SWF stack and locals / стек и локальные значения остановленного SWF.
         private var compileGeneration:String = ""; // EN/RU: Pending movie build generation / поколение ожидающей сборки.
@@ -41,16 +42,13 @@ package desktop {
         private var closing:Boolean = false; // EN/RU: Awaiting guest retirement / ожидание завершения гостя.
 
 
-        // EN: Create a hidden modal view with an image, trace output and close control.
-        // RU: Создать скрытый диалог с изображением, выводом trace и кнопкой закрытия.
+        // EN: Create the guest image, trace output and close control.
+        // RU: Создать изображение гостя, вывод trace и кнопку закрытия.
         public function WorkspaceMovie() {
             super();
             this.visible = false;
-            this.graphics.beginFill(0x000000, 0.45);
-            this.graphics.drawRect(0, 0, 1000, 600);
-            this.graphics.endFill();
             this.graphics.beginFill(0x26374a);
-            this.graphics.drawRect(180, 62, 640, 490);
+            this.graphics.drawRect(180, 62, 640, 385);
             this.graphics.endFill();
             var image:* = new Bitmap();
             image.x = 190;
@@ -91,8 +89,21 @@ package desktop {
             this.addChild(this.sourceView);
             this.addEventListener("click", this.clickMovie);
             this.addEventListener("mouseDown", this.pressMovie);
-            this.addEventListener("mouseUp", this.releaseMovie);
             this.addEventListener("mouseMove", this.moveMovie);
+        }
+
+
+        // EN: Browse the guest, its output, its Watch and its source as separate resident windows.
+        // RU: Показать гостя, вывод, наблюдение и исходник в отдельных сохранённых окнах.
+        public function auxiliaryWindows():* {
+            var output:* = this.transcript;
+            output.visible = false;
+            return [
+                new AuxiliaryWindow(this, 49, "Movie Preview", [180, 62, 640, 385], [-180, -62], true),
+                new AuxiliaryWindow(output, 50, "Output", [190, 449, 620, 93], [0, 0], false),
+                new AuxiliaryWindow(this.inspector, 51, "Movie Watch", [400, 107, 406, 333], [0, 0], true),
+                new AuxiliaryWindow(this.sourceView, 52, "Movie Source", [190, 103, 620, 425], [0, 0], true)
+            ];
         }
 
 
@@ -146,21 +157,24 @@ package desktop {
         }
 
 
-        // EN: Forward a release to the captured guest even outside the image.
-        // RU: Передать отпускание захваченному гостю даже вне изображения.
-        private function releaseMovie(event:MouseEvent):void {
+        // EN: Continue a captured guest gesture even when the pointer leaves its window.
+        // RU: Продолжить захваченный жест гостя за пределами его окна.
+        public function capturedPointer(event:MouseEvent, phase:Number):void {
             if (this.captured) {
-                this.point(event, 3);
+                this.point(event, phase);
+                if (phase == 3) {
+                    this.captured = false;
+                }
             }
-            this.captured = false;
-            event.stopPropagation();
         }
 
 
         // EN: Deliver hover and motion in the guest viewport.
         // RU: Передать наведение и движение в области гостя.
         private function moveMovie(event:MouseEvent):void {
-            this.point(event, 1);
+            if (!this.captured) {
+                this.point(event, 1);
+            }
             event.stopPropagation();
         }
 
@@ -170,10 +184,11 @@ package desktop {
         private function point(event:MouseEvent, phase:Number):Boolean {
             var image:* = this.image;
             var port:* = this.terminal;
-            var source:* = this.sourceView;
-            var x:Number = event.stageX - image.x;
-            var y:Number = event.stageY - image.y;
-            if (this.guest == null || source.visible || this.version == 0 ||
+            var view:* = this;
+            var local:* = view.globalToLocal(new Point(event.stageX, event.stageY));
+            var x:Number = local.x - image.x;
+            var y:Number = local.y - image.y;
+            if (this.guest == null || this.version == 0 ||
                 (!this.captured && (x < 0 || y < 0 || x >= image.width || y >= image.height))) {
                 return false;
             }
@@ -203,7 +218,7 @@ package desktop {
         // EN: Use the most recently displayed stop token for guest debugger controls.
         // RU: Передать отладчику гостя номер последней показанной остановки.
         public function keyMovie(event:KeyboardEvent):Boolean {
-            if (!this.visible) {
+            if (!this.visible || this.keyboard < 49 || this.keyboard > 52) {
                 return false;
             }
             var guest:* = this.guest;
@@ -212,7 +227,7 @@ package desktop {
             var inspector:* = this.inspector;
             var source:* = this.sourceView;
             var tasks:* = this.tasks;
-            if (source.visible) {
+            if (this.keyboard == 52) {
                 if (event.ctrlKey && (event.keyCode == 65 || event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88)) {
                     source.clipboard(port, event.keyCode);
                     event.preventDefault();
@@ -229,7 +244,7 @@ package desktop {
                 }
                 return true;
             }
-            if (this.debugging && inspector.editingValue()) {
+            if (this.keyboard == 51 && inspector.editingValue()) {
                 if (inspector.editKey(event.keyCode, event.ctrlKey, port, guest)) {
                     event.preventDefault();
                 }
@@ -305,10 +320,8 @@ package desktop {
             var inspector:* = this.inspector;
             var source:* = this.sourceView;
             var tasks:* = this.tasks;
-            var button:* = this.closeButton;
             var surface:* = null;
             var snapshot:* = null;
-            var parentStage:* = this.stage;
             var changed:Boolean = false;
             var version:Number = 0;
             var rate:Number = 0;
@@ -334,10 +347,8 @@ package desktop {
                 guest = null;
                 this.closing = false;
                 this.captured = false;
-                if (!this.visible && this.artifact != "" && parentStage != null) {
-                    this.returnFocus = parentStage.focus;
-                }
                 this.visible = this.artifact != "";
+                transcript.visible = this.visible;
                 image.bitmapData = null;
                 this.version = 0;
                 this.debugging = this.visible && this.launchDebug;
@@ -361,12 +372,6 @@ package desktop {
                     this.symbols = "";
                     this.nextTick = now;
                     transcript.text = guest == null ? "The player could not start the compiled movie." : "";
-                    if (parentStage != null) {
-                        parentStage.focus = button;
-                    }
-                } else if (parentStage != null) {
-                    parentStage.focus = this.returnFocus;
-                    this.returnFocus = null;
                 }
                 changed = true;
             }
@@ -428,7 +433,6 @@ package desktop {
             var image:* = this.image;
             var inspector:* = this.inspector;
             var transcript:* = this.transcript;
-            var parentStage:* = this.stage;
             if (pair === false) {
                 return true;
             }
@@ -471,9 +475,6 @@ package desktop {
             image.bitmapData = null;
             transcript.text = "";
             inspector.reset(true);
-            if (parentStage != null) {
-                parentStage.focus = this.closeButton;
-            }
             return true;
         }
 
@@ -481,8 +482,7 @@ package desktop {
         // EN: Let the player sleep to the current guest's next frame deadline.
         // RU: Разрешить проигрывателю спать до срока следующего кадра гостя.
         public function delay():Number {
-            var source:* = this.sourceView;
-            return source.busy() ? 20 : this.guest == null ? -1 : Math.max(1, this.nextTick - this.clock);
+            return this.guest == null ? -1 : Math.max(1, this.nextTick - this.clock);
         }
     }
 }

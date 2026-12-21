@@ -6,17 +6,16 @@
 #include "styxrpc/graph_client.h"
 #include "styxrpc/managed_client.h"
 #include "styxrpc/scalar_client.h"
-#include "../../ports/channel_sync.h"
 #include "../../ports/thread_port.h"
 
-#define REVERSE_WAIT_SLICE_MS 5 /* Resume the owner promptly after the wire thread completes. */
+#include "server.h"
 
 typedef struct WireWait
 {
     FVM_StyxWireWork work; /* Borrowed native exchange callback. */
     void *state; /* Borrowed inputs and result storage. */
-    FVM_PortSync *lock;     /* Guards done until the join. */
-    int done;              /* Publication of the completed wire result. */
+    StyxPhyWake *wake;      /* Owned native wake pin; no VM or server object travels to the worker. */
+    int done;              /* Atomic publication of the completed wire result. */
 } WireWait;
 
 
@@ -83,21 +82,8 @@ static void run_wire(void *state)
 {
     WireWait *wait = state;
     wait->work(wait->state, NULL);
-    fvm_port_sync_lock(wait->lock);
-    wait->done = 1;
-    fvm_port_sync_unlock(wait->lock);
-}
-
-
-/* EN: Sample the completion flag without keeping the lock across transport actions.
- * RU: Прочитать флаг завершения, не удерживая мьютекс во время работы транспорта. */
-static int completed(WireWait *wait)
-{
-    int done;
-    fvm_port_sync_lock(wait->lock);
-    done = wait->done;
-    fvm_port_sync_unlock(wait->lock);
-    return done;
+    __atomic_store_n(&wait->done, 1, __ATOMIC_RELEASE);
+    styxphywake(wait->wake);
 }
 
 
@@ -117,23 +103,21 @@ int fvm_styxrpc_wire_wait(FVM_Context *context, StyxRpcServer *reverse, FVM_Styx
     wait.state = state;
     if (styxrpc_server_owner_step_for(reverse, 0))
     {
-        wait.lock = fvm_port_sync_create();
-        if (wait.lock)
+        wait.wake = styxrpc_server_pin_wake(reverse);
+        if (wait.wake)
         {
             thread = fvm_port_thread_start(run_wire, &wait);
         }
     }
     if (thread)
     {
-        while (!completed(&wait) && styxrpc_server_owner_step_for(reverse, REVERSE_WAIT_SLICE_MS))
+        while (!__atomic_load_n(&wait.done, __ATOMIC_ACQUIRE) &&
+            styxrpc_server_owner_step_for(reverse, -1))
         {
         }
         fvm_port_thread_join(thread);
     }
-    if (wait.lock)
-    {
-        fvm_port_sync_destroy(wait.lock);
-    }
+    styxphywakefree(wait.wake);
     return thread != NULL;
 }
 

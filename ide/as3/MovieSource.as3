@@ -147,6 +147,8 @@ package desktop {
             var first:Number = 0;
             var last:Number = 0;
             var stage:* = this.stage;
+            var panel:* = this;
+            var window:* = panel.parent;
             if (entry == null || line <= 0) {
                 return false;
             }
@@ -164,6 +166,9 @@ package desktop {
             title.text = entry[0] + "   " + line + (this.generation != "" ? "   F7 apply" : "");
             field.type = this.generation != "" ? "input" : "dynamic";
             field.text = text;
+            if (this.visible) {
+                window.reveal();
+            }
             this.visible = true;
             stage.focus = field;
             draft = drafts[this.draftIndex(this.shownPath)];

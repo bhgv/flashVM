@@ -54,7 +54,7 @@ def main():
                         args.player, *connection, mode, "--window")
 
             paired_exchange(work, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                            ("PASS AS3 opened the selected crash source line",
+                            ("PASS AS3 opened the selected crash source line in a separate window",
                              "PASS AS3 copied the full report from its second page"), timeout=30)
             viewed = (reports / "dismissed.txt").read_text(encoding="utf-8")
             if viewed != report + "\n" or original.read_text(encoding="utf-8") != report:
