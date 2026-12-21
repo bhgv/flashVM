@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Display the Limbo close confirmation and return its admitted pointer request.
- * RU: Показать подтверждение закрытия Limbo и сформировать запрос нажатия кнопки.
+ * EN: Display the close confirmation and MovieClip usage review.
+ * RU: Показать подтверждение закрытия и список экземпляров MovieClip.
  */
 package desktop {
     import flash.display.Sprite;
@@ -12,6 +12,13 @@ package desktop {
         private var acceptPoint:String = ""; // EN/RU: Pointer coordinates in view pixels / координаты в пикселях снимка.
         private var cancelPoint:String = ""; // EN/RU: Cancel coordinates in view pixels / координаты отмены в снимке.
 
+        private var definition:Number = 0; // EN/RU: Asset slot / слот определения.
+        private var context:String = ""; // EN/RU: Scene slot, owner and revision / окно, владелец и ревизия.
+        private var page:Number = 0; // EN/RU: Zero-based usage page / страница списка с нуля.
+        private var previousPage:*; // EN/RU: Previous page button / предыдущая страница.
+        private var nextPage:*; // EN/RU: Next page button / следующая страница.
+        private var applyRemoval:*; // EN/RU: Explicit delete button / кнопка подтверждения.
+        private var cancelRemoval:*; // EN/RU: Dismiss button / кнопка отмены.
 
         // EN: Begin with a hidden dialog for the incoming snapshot.
         // RU: Начать подготовку снимка со скрытого диалога.
@@ -80,6 +87,100 @@ package desktop {
                 target == this.cancel ? this.cancelPoint : "";
             return point == "" ? "" : "fvd1:000000010000000100010024" + ticket + point +
                 "000000010000000100000000ffffffff";
+        }
+
+
+        // EN: Paint one bounded usage page from the current desktop receipt.
+        // RU: Показать страницу использования из подтверждённого ответа.
+        public function showRemoval(wire:String, width:Number, height:Number):void {
+            var russian:Boolean = VectorDrawing.word(wire, 37) == 1;
+            var rows:* = wire.substr(93).split("\n");
+            var header:* = rows[0].split("|");
+            var total:Number = Number(header[1]);
+            var wide:Number = Math.min(540, Math.max(360, width - 12));
+            var tall:Number = 314;
+            var left:Number = Math.max(0, Math.floor((width - wide) / 2));
+            var top:Number = Math.max(0, Math.floor((height - tall) / 2));
+            this.definition = VectorDrawing.word(wire, 53);
+            this.context = wire.substr(61, 24);
+            this.page = VectorDrawing.word(wire, 85);
+            while (this.numChildren > 0) {
+                this.removeChildAt(this.numChildren - 1);
+            }
+            this.graphics.clear();
+            DesktopSkin.box(this.graphics, 0, 0, width, height, 0x141d2a, 0.6);
+            DesktopSkin.box(this.graphics, left, top, wide, tall, 0x293d53, 1);
+            this.label((russian ? "Удалить MovieClip " : "Delete MovieClip ") + header[0], left + 10, top + 8, wide - 20, 32);
+            var first:Number = this.page * 6;
+            var count:Number = rows.length - 2;
+            var progress:String = total == 0 ? (russian ? "Нет экземпляров" : "No placed instances") :
+                (first + 1) + "–" + (first + count) + " / " + total;
+            this.label(progress, left + 10, top + 40, wide - 20, 19);
+            var field:* = null;
+            var scope:String = "";
+            var location:String = "";
+            for (var i:Number = 0; i < count; i = i + 1) {
+                field = rows[i + 1].split("|");
+                scope = field[0] == "" ? (russian ? "Сцена" : "Stage") : field[0];
+                location = field[2] == "0" ? scope : scope + " / " + field[1] +
+                    (russian ? " / кадр " : " / frame ") + field[2];
+                this.label(location + "  (" + field[3] + ")", left + 10, top + 61 + i * 33, wide - 20, 32);
+            }
+            this.previousPage = this.page > 0 ? this.button(russian ? "Назад" : "Previous", left + 8, top + 277, 65) : null;
+            this.nextPage = first + count < total ? this.button(russian ? "Далее" : "Next", left + 77, top + 277, 54) : null;
+            var caption:String = total == 0 ? (russian ? "Удалить" : "Delete") :
+                (russian ? "Удалить всё" : "Remove & Delete");
+            this.applyRemoval = this.button(caption, left + wide - 236, top + 277, 156);
+            this.cancelRemoval = this.button(russian ? "Отмена" : "Cancel", left + wide - 76, top + 277, 68);
+            this.visible = true;
+        }
+
+
+        // EN: Route only visible review controls. Cancel is local and sends no mutation.
+        // RU: Обрабатывать видимые кнопки. Отмена локальна и не отправляет правку.
+        public function removalRequest(target:*, ticket:String):String {
+            if (target == this.cancelRemoval) {
+                this.visible = false;
+                return "";
+            }
+            if (target != this.previousPage && target != this.nextPage && target != this.applyRemoval) {
+                return "";
+            }
+            var apply:Boolean = target == this.applyRemoval;
+            var page:Number = this.page + (apply ? 0 : target == this.nextPage ? 1 : -1);
+            var operation:Number = (apply ? 112 : 96) + this.definition;
+            this.visible = false;
+            return "fvd1:00000001000000010001002e" + ticket + "0000000f" +
+                SourceExchange.word(operation) + this.context + SourceExchange.word(page);
+        }
+
+
+        // EN: Add a noninteractive review label at the supplied stage coordinates.
+        // RU: Разместить неинтерактивную подпись в заданных координатах сцены.
+        private function label(text:String, left:Number, top:Number, wide:Number, tall:Number):void {
+            var line:* = new TextField();
+            line.x = left;
+            line.y = top;
+            line.width = wide;
+            line.height = tall;
+            line.multiline = true;
+            line.wordWrap = true;
+            line.text = text;
+            line.textColor = 0xe9eff5;
+            line.selectable = false;
+            line.mouseEnabled = false;
+            this.addChild(line);
+        }
+
+
+        // EN: Add a standard desktop button at the review's stage coordinates.
+        // RU: Разместить стандартную кнопку рабочего стола в координатах просмотра.
+        private function button(text:String, left:Number, top:Number, wide:Number):* {
+            var result:* = new ToolbarButton(text, top);
+            result.x = left;
+            result.setWidth(wide);
+            this.addChild(result);
+            return result;
         }
     }
 }

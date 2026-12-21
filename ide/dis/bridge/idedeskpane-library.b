@@ -10,6 +10,9 @@ librarycontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         event.flags != doc.revision || doc.revision == Sys->Maxint) {
         return (Idecore->Conflict, "");
     }
+    if (event.code == ReadLibraryRemoval || event.code == ApplyLibraryRemoval) {
+        return libraryremovalcontrol(cursor, vector, doc, event);
+    }
     if (event.code == ReadImageImport || event.code == ApplyImageImport) {
         return libraryimagecontrol(cursor, vector, doc, request, sys);
     }

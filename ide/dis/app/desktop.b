@@ -100,6 +100,7 @@ include "desktop-object-source.b";
 include "desktop-frame-source.b";
 include "desktop-image-import.b";
 include "desktop-library.b";
+include "desktop-library-removal.b";
 include "desktop-appearance.b";
 include "desktop-ink.b";
 include "desktop-drop.b";

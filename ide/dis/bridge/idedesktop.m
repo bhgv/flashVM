@@ -17,6 +17,7 @@ Idedesktop: module
     SceneKeyDrop: con 65602; # Request: layout, release point, slot/revision/source/target/mode.
     SceneExportModal: con 65603; # Reserved modal state for the SWF destination.
     ObjectNotice: con 65604; # Script receipt or diagnostic / подтверждение или диагностика скрипта.
+    LibraryRemovalView: con 65606; # View ticket, language, review identity and one usage page.
     DesktopAppearanceView: con 65605; # Theme and editor size receipt / ответ о теме и кегле.
     BoundsModal, UnionModal, DifferenceModal, IntersectionModal: con iota + 65610; # Geometry / геометрия.
     LabelModal, RateModal, MinimumModal: con iota + 65614; # Timeline / таймлайн.

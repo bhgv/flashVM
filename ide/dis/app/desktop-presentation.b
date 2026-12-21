@@ -363,6 +363,10 @@ presentdesktop(desktop: ref DesktopState)
         }
     }
     publishappearance(desktop);
+    if (desktop.removalreview != "") {
+        send(codec, output, desk->LibraryRemovalView, desktop.view.ticket, desktop.lessonlanguage, 0, desktop.removalreview);
+        desktop.removalreview = "";
+    }
     if (desktop.objectmessage != "") {
         send(codec, output, desk->ObjectNotice, desktop.view.ticket, desktop.objectaccepted, 0, desktop.objectmessage);
         desktop.objectmessage = "";

@@ -445,6 +445,8 @@ shape holds until the next key if subpath counts or closure differ.
 
 [Place a library asset](LIBRARY-PLACE.md) on the current key from **Library**.
 
+[Delete a MovieClip](LIBRARY-REMOVAL.md) after reviewing its placed instances.
+
 For scenes with a library, edit contours through **Edit Key Artwork**.
 Scenes with unsupported content show their embedded SVG cover.
 

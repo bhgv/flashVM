@@ -24,6 +24,26 @@ ONION_SCENE = onion_stage().replace("<metadata id=\"flashvm-scene-v1\">\n",
 # EN/RU: A child track precedes the root tracks / дочерняя дорожка перед корневыми.
 MIXED_KEYS = ONION_SCENE.replace("M|1|4\n", "M|4|8\nS|3|73746f7028293b\nN|3|Arrival\n").replace(
     "L|Backdrop|1", "T|3|Unused|1|unused_link|64|64\nL|Child|1\nK|1\nE|3\nL|Backdrop|1")
+# EN/RU: One linked static clip in two timelines, a group and a hidden layer / клип в двух таймлайнах, группе и скрытом слое.
+REMOVAL_POS = "M 70 70 L 134 70 L 134 134 L 70 134 Z "
+REMOVAL_REF = f"P|~|3|0|0|1|~|{REMOVAL_POS}\n"
+REMOVAL_GROUP = f"A|3|0|0|1|~|{REMOVAL_POS}\n"
+REMOVAL_DEFINITION = (
+    "G|3|TargetShape|1\nA|0|2267477|0|1|~|M 0 0 L 64 0 L 64 64 L 0 64 Z \n"
+    "C|3|3|Target|64|64|~\nU|3|3|73746f7028293b\n"
+)
+REMOVAL_SCENE = MIXED_KEYS.replace(
+    "T|3|Unused|1|unused_link|64|64\nL|Child|1\nK|1\nE|3\n",
+    REMOVAL_DEFINITION + "G|4|TargetGroup|1\n" + REMOVAL_GROUP +
+    "T|5|Nested|5|nested_link|64|64\nL|Child|1\n" +
+    "".join(f"K|{frame}\n" + REMOVAL_REF for frame in range(1, 7)) + "E|5\n"
+).replace("K|2|1\n", REMOVAL_REF + "K|2|1\n").replace(
+    "L|Guide|0\nK|1\n", "L|Guide|0|1\nK|1\n" + REMOVAL_REF
+)
+REMOVAL_RESULT = REMOVAL_SCENE.replace(REMOVAL_DEFINITION, "").replace(
+    "G|4|TargetGroup|1\n" + REMOVAL_GROUP, "G|4|TargetGroup|0\n"
+).replace(REMOVAL_REF, "")
+
 # EN/RU: Second selectable fill for alignment / вторая заливка для выравнивания.
 OBJECTS = SCENE.replace("</svg>", '<rect x="700" y="445" width="100" height="120" fill="#229955"/></svg>')
 
@@ -128,7 +148,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import") or paused_input(
+        shifted = scenario in ("chrome", "selection", "drawing", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
@@ -155,6 +175,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS AS3 restored onion skin when playback reached the last frame", expected[-1]]
     if scenario == "image-import":
         expected = ["PASS AS3 rejected a truncated image and imported the intact bitmap", expected[-1]]
+    if scenario == "library-removal":
+        expected = ["PASS AS3 reviewed two pages, cancelled and deleted the MovieClip with Undo and Redo", expected[-1]]
     if scenario == "library-place":
         expected = ["PASS AS3 placed a library bitmap and replayed its history", expected[-1]]
     if scenario == "frame-source":
@@ -260,6 +282,13 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
             raise RuntimeError(f"{mode} import changed other records or the source SVG")
         print(f"PASS {mode} AS3 image import, one Undo/Redo and saved SVG", flush=True)
         return
+    if scenario == "library-removal":
+        expected_rows = ElementTree.fromstring(REMOVAL_RESULT).find("{*}metadata")
+        actual = ElementTree.parse(work / "Removed.svg").getroot().find("{*}metadata")
+        if actual is None or actual.text != expected_rows.text or (work / filename).read_bytes() != REMOVAL_SCENE.encode():
+            raise RuntimeError(f"{mode} removal changed unrelated rows or the source SVG")
+        print(f"PASS {mode} AS3 MovieClip review, Cancel, Undo, Redo and saved SVG", flush=True)
+        return
     if scenario == "library-place":
         placement = "P|~|1|0|0|1|~|M 70 70 L 134 70 L 134 134 L 70 134 Z \n"
         wanted = MIXED_KEYS.replace("L|Actor|1", placement + "L|Actor|1", 1).replace("E|3\n", placement + "E|3\n", 1)
@@ -342,7 +371,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "chrome", "scene", "ink", "pen", "selection", "drawing", "outline",
-                                              "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal"),
                         default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
@@ -374,7 +403,7 @@ def main():
             elif args.scenario == "source-flow":
                 (work / "Draft.as3").write_text(LONG_DRAFT, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
-            elif args.scenario in ("mixed-keys", "timing", "frame-source", "library-place", "image-import"):
+            elif args.scenario in ("mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal"):
                 if args.scenario == "image-import":
                     bitmap = next(row for row in MIXED_KEYS.splitlines() if row.startswith("B|1|"))
                     data = base64.b64decode(bitmap.split("|")[6])
@@ -385,9 +414,11 @@ def main():
                     (work / "Draft.as2").write_bytes('trace("Загрузка");\n'.encode())
                     (work / "Recovered.as2").unlink(missing_ok=True)
                     (work / "Script.swf").unlink(missing_ok=True)
-                if args.scenario in ("timing", "frame-source", "library-place", "image-import"):
+                if args.scenario in ("timing", "frame-source", "library-place", "image-import", "library-removal"):
                     (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
-                (work / "Scene.svg").write_bytes(MIXED_KEYS.encode())
+                fixture = REMOVAL_SCENE if args.scenario == "library-removal" else MIXED_KEYS
+                (work / "Scene.svg").write_bytes(fixture.encode())
+                (work / "Removed.svg").unlink(missing_ok=True)
                 (work / "Placed.svg").unlink(missing_ok=True)
                 (work / "Edited.svg").unlink(missing_ok=True)
                 (work / "Timed.swf").unlink(missing_ok=True)

@@ -286,10 +286,11 @@ package desktop {
                     this.label(fields[2], 10, 53 + i * 22, 98, 0x213948);
                     this.button("Place", 110, 51 + i * 22, 87, 264 + Number(fields[1]), false);
                     if (this.mode == 0 && fields[0] != "B") {
-                        this.button("Preview", 200, 51 + i * 22, 95, 200 + Number(fields[1]), false);
+                        this.button("Preview", 200, 51 + i * 22, 63, 200 + Number(fields[1]), false);
+                        this.button("Delete", 330, 51 + i * 22, 69, 296 + Number(fields[1]), false);
                     }
                     if (this.mode == 0 && fields[0] == "C") {
-                        this.button("Edit artwork", 298, 51 + i * 22, 101, 232 + Number(fields[1]), false);
+                        this.button("Artwork", 266, 51 + i * 22, 61, 232 + Number(fields[1]), false);
                     }
                 }
                 if (this.mode == 0 && this.wire != "") {
@@ -482,7 +483,9 @@ package desktop {
                         return "";
                     }
                     if (code >= 200) {
-                        if (code == 217 || code > 264) {
+                        if (code > 296) {
+                            suffix = "00000000";
+                        } else if (code == 217 || code > 264) {
                             if (layer < 0 || wire.charAt(layer + 2) == "l") {
                                 return "";
                             }

@@ -192,6 +192,7 @@ include "idedeskpane-framesource.b";
 include "idedeskpane-onion.b";
 include "idedeskpane-object.b";
 include "idedeskpane-library.b";
+include "idedeskpane-library-removal.b";
 include "idedeskpane-layers.b";
 include "idedeskpane-keys.b";
 include "idedeskpane-layerstructure.b";

@@ -129,6 +129,7 @@ DesktopState: adt
     lessonlanguage: int;          # Persisted tutorial language / сохранённый язык уроков.
     recentlabels: string;          # Last delivered recent labels / Последние отправленные подписи недавних файлов.
     appearance: ref DesktopAppearance; # Workspace presentation preferences / оформление рабочей области.
+    removalreview: string;                  # One completed usage page / готовая страница использования.
     objectmessage: string; # Receipt after the current view / ответ после текущего снимка.
     objectaccepted: int; # Accepted operation / принятое действие.
     librarydrafts: array of ref LibraryDraft; # Bound vector editors / привязанные векторные редакторы.

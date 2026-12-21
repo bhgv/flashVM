@@ -7,6 +7,7 @@ package {
     import flash.events.MouseEvent;
     import flashvm.StyxTerminal;
     import desktop.ToolbarButton;
+    import desktop.WorkspaceConfirm;
     import desktop.DesktopPane;
     import desktop.DesktopMenu;
     import desktop.DesktopCommands;
@@ -23,6 +24,7 @@ package {
         private var helpButton:ToolbarButton; // EN/RU: Help menu control / кнопка меню Help.
         private var popup:DesktopMenu; // EN/RU: Floating menu panel / всплывающая панель меню.
         private var terminal:*; // EN/RU: Credited UI endpoint / канал интерфейса с кредитами.
+        private var removal:*; // EN/RU: MovieClip review / просмотр экземпляров.
         private var confirmation:*; // EN/RU: Modal discard prompt / модальный диалог отказа от правок.
         private var dialog:*; // EN/RU: Owned file path dialog / диалог пути к файлу.
         private var movie:WorkspaceMovie; // EN/RU: Isolated Test Movie presentation / представление отдельного Test Movie.
@@ -67,6 +69,8 @@ package {
             this.addChild(this.movie);
             menu.debugRail = new InspectorShelf(this.handleKey);
             this.addChild(menu.debugRail);
+            this.removal = new WorkspaceConfirm();
+            this.addChild(this.removal);
             this.sources = new WorkspaceSources();
             this.gesture = new PaneGesture();
             this.addEventListener("click", this.handleClick);
@@ -91,15 +95,17 @@ package {
         }
         // EN/RU: Scroll or zoom from desktop or window chrome / прокрутить или масштабировать стол с фона или рамки.
         private function scrollTable(event:MouseEvent):void {
+            var removal:* = this.removal;
             var gesture:* = this.gesture;
             var sources:* = this.sources;
-            if (gesture.acceptsWheel(this.fileTicket, this.ticket, this.confirmation) && !sources.wheelText(event) && !gesture.preview.rail(event, this.layout, this.popup)) {
+            if (!removal.visible && gesture.acceptsWheel(this.fileTicket, this.ticket, this.confirmation) && !sources.wheelText(event) && !gesture.preview.rail(event, this.layout, this.popup)) {
                 this.pending = gesture.scroll(this.ticket, event, this, this.layout, this.sources, this.waiting, this.pending);
                 this.waiting = this.waiting || this.pending != "";
             }
         }
         // EN/RU: Route a stage click to window chrome or its control / направить нажатие по рамке или контролу.
         private function handleClick(event:MouseEvent):void {
+            var removal:* = this.removal;
             var pane:* = event.target;
             var gesture:* = this.gesture;
             var sources:* = this.sources;
@@ -107,6 +113,14 @@ package {
             var control:* = null;
             var menu:* = this.popup;
             var confirm:* = this.confirmation;
+            if (removal.visible) {
+                if (!this.waiting && event.type == "click") {
+                    this.pending = removal.removalRequest(pane, this.ticket);
+                    this.waiting = this.pending != "";
+                    this.redraw = true;
+                }
+                return;
+            }
             if (confirm.visible) {
                 if (!this.waiting) {
                     action = confirm.request(pane, this.ticket);
@@ -214,6 +228,7 @@ package {
         }
         // EN/RU: Route keyboard input / маршрутизировать клавиатурный ввод.
         private function handleKey(event:KeyboardEvent):void {
+            var removal:* = this.removal;
             var confirm:* = this.confirmation;
             var sources:* = this.sources;
             var tools:* = this.commands;
@@ -221,6 +236,14 @@ package {
             var action:String = "";
             var movie:* = this.movie;
             var gesture:* = this.gesture;
+            if (removal.visible) {
+                if (event.keyCode == 27) {
+                    removal.visible = false;
+                    this.redraw = true;
+                }
+                event.preventDefault();
+                return;
+            }
             if (sources.controlsKey(this.activeSlot, event, this.terminal) ||
                 movie.keyMovie(event) || gesture.cancelPreview(event)) {
                 return;
@@ -323,6 +346,8 @@ package {
         }
         // EN/RU: Route staged replies and dialog refusals / передать части снимка и отказы диалога.
         private function receiveFrame(frame:String):void {
+            var removal:* = this.removal;
+            var screen:* = this.stage;
             var wire:* = frame;
             var code:String = wire.substr(21, 8);
             var view:String = wire.substr(29, 8);
@@ -338,7 +363,11 @@ package {
             if (wire.length < 53 || wire.substr(0, 21) != "fvd1:0000000700000000") {
                 return;
             }
-            if ((code == "00010044" || code == "00010045") && view == this.ticket) {
+            if (code == "00010046" && view == this.ticket) {
+                removal.showRemoval(wire, screen.stageWidth, screen.stageHeight);
+                this.releaseCommands(false);
+                this.redraw = true;
+            } else if ((code == "00010044" || code == "00010045") && view == this.ticket) {
                 menu.notice(code, wire, this, sources);
                 this.releaseCommands(false);
                 this.redraw = true;
@@ -470,11 +499,12 @@ package {
         }
         // EN/RU: Start local pointer capture / начать локальный захват указателя.
         private function beginDrag(event:MouseEvent):void {
+            var removal:* = this.removal;
             var gesture:* = this.gesture;
             var pane:* = event.target;
             var confirm:* = this.confirmation;
             var menu:* = this.popup;
-            if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible) {
+            if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible && !removal.visible) {
                 gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources,
                     this.layout, pane == this && !menu.visible, event.ctrlKey);
             }

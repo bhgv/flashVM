@@ -63,6 +63,10 @@ openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
     }
     panes := desktop.panes;
     scene := desktop.windows[slot-1];
+    if (draft == nil && action > 96 && action <= 96 + 2 * Idevector->SceneSlots) {
+        removelibrary(desktop, scene, action, revision, event.text);
+        return;
+    }
     operation := panes->ReadLibraryClip;
     target := action;
     name := "";
