@@ -434,6 +434,8 @@ package desktop {
             var ru:Boolean = this.russian;
             var labels:* = ru ? ["Все", "Функ.", "Типы", "Имена"] : ["All", "Fns", "Types", "Values"];
             var rows:* = this.rows;
+            var categories:* = ru ? ["Типы", "Функции и методы", "Свойства", "Константы"] :
+                ["Types", "Functions / methods", "Properties", "Constants"];
             var cell:Number = Math.floor((width - 10) / 4);
             var i:Number = 0;
             var line:* = null;
@@ -465,9 +467,13 @@ package desktop {
                     parts = line.split("\t");
                     mark = parts[3] == "2" ? "▾ " : parts[3] == "1" ? "▸ " : "";
                     indent = Math.min(7, Number(parts[2])) * 10;
-                    text = mark + parts[1] + (this.tab == 0 ? "   " + Number("0x" + line.substr(16, 8)) : "");
-                    this.tile(text, 5 + indent, 73 + i * 18, width - 10 - indent, 18,
-                        this.tab != 0 && parts[0] == this.libraryTap ? 0xaed4f2 : i % 2 == 0 ? 0xf6f8fc : 0xe9eff5);
+                    if (parts[6] == "category") {
+                        this.tile(categories[Number(parts[1])], 5 + indent, 73 + i * 18, width - 10 - indent, 18, 0xd2dfea);
+                    } else {
+                        text = mark + parts[1] + (this.tab == 0 ? "   " + Number("0x" + line.substr(16, 8)) : "");
+                        this.tile(text, 5 + indent, 73 + i * 18, width - 10 - indent, 18,
+                            this.tab != 0 && parts[0] == this.libraryTap ? 0xaed4f2 : i % 2 == 0 ? 0xf6f8fc : 0xe9eff5);
+                    }
                 }
             } else {
                 text = limited ? (ru ? "Лимит файла" : "File size limit") :
@@ -508,6 +514,9 @@ package desktop {
             }
             if (this.tab != 0) {
                 entry = rows[row].split("\t");
+                if (entry[6] == "category") {
+                    return;
+                }
                 this.note = entry[4] == "" ? entry[0] : entry[4];
                 this.start = field.selectionBeginIndex;
                 this.end = field.selectionEndIndex;
@@ -586,6 +595,9 @@ package desktop {
                 return;
             }
             entry = rows[row].split("\t");
+            if (entry[6] == "category") {
+                return;
+            }
             if (entry[3] != "0" && query.text == "" && this.filter == 0 && x < 20 + Math.min(7, Number(entry[2])) * 10) {
                 this.libraryTap = "";
                 key = this.tab == 0 ? entry[0].substr(0, 8) : entry[0];
@@ -650,8 +662,10 @@ package desktop {
                 if (this.tab == 0) {
                     row = [row[1], row[1], 0, 0, row[0].substr(24), "", "tag", ""];
                 }
-                context.popup(pane, pane.globalToLocal(new Point(event.stageX, event.stageY)),
-                    row, this.edition, this.russian, this.reference);
+                if (row[6] != "category") {
+                    context.popup(pane, pane.globalToLocal(new Point(event.stageX, event.stageY)),
+                        row, this.edition, this.russian, this.reference);
+                }
             }
             event.stopPropagation();
         }

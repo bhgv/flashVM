@@ -156,6 +156,47 @@ package desktop {
             return page.join("\n");
         }
 
+        // EN: Map a catalog entry (or a structural parent without a declaration) to its AS2 shelf category.
+        // RU: Назначить строке каталога (или узлу без объявления) категорию полки AS2.
+        private function memberKind(entry:*):Number {
+            var kind:String = entry == null ? "" : entry[1];
+            var types:String = "|module|class|type|adt|interface|package|namespace|object|";
+            if (kind == "" || types.indexOf("|" + kind + "|") >= 0) {
+                return 0;
+            }
+            if (kind == "method" || kind == "function") {
+                return 1;
+            }
+            if (kind.indexOf("constant") == 0) {
+                return 3;
+            }
+            return 2;
+        }
+
+
+        // EN: Emit inert category headings inside one expanded class, preserving qualified symbol IDs.
+        // RU: Показать заголовки категорий раскрытого класса с сохранением полных имён символов.
+        private function classBranch(nodes:*, open:*, output:*, depth:Number):void {
+            var groups:* = [[], [], [], []];
+            var node:* = null;
+            var group:* = null;
+            var heading:* = null;
+            for (var i:Number = 0; i < nodes.length; i = i + 1) {
+                node = nodes[i];
+                group = groups[this.memberKind(node[3])];
+                group.push(node);
+            }
+            for (var kind:Number = 0; kind < groups.length; kind = kind + 1) {
+                group = groups[kind];
+                if (group.length > 0) {
+                    heading = ["", kind, depth, 0, "", "", "category", ""];
+                    output.push(heading.join("\t"));
+                    this.branch(group, open, "", output, depth, 0);
+                }
+            }
+        }
+
+
         // EN: Keep ancestors of search hits and traverse only expanded branches otherwise.
         // RU: Сохранять предков совпадений, а без фильтра обходить раскрытые ветви.
         private function branch(nodes:*, open:*, query:String, output:*, depth:Number, kind:Number):void {
@@ -180,7 +221,12 @@ package desktop {
                 position = output.length;
                 output.push("");
                 if (expanded) {
-                    this.branch(kids, open, query, output, depth + 1, kind);
+                    if (query == "" && kind == 0 && (role == "class" || role == "type" || role == "object" ||
+                        role == "interface" || role == "adt" || role == "module")) {
+                        this.classBranch(kids, open, output, depth + 1);
+                    } else {
+                        this.branch(kids, open, query, output, depth + 1, kind);
+                    }
                 }
                 if (!shown && output.length == position + 1) {
                     output.pop();

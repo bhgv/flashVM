@@ -5,8 +5,6 @@
 package desktop {
     import flash.display.Sprite;
     import flash.text.TextField;
-
-
     public final class DesktopTutorial extends Sprite {
         private var assets:* = null; // EN/RU: Installed catalog for this session / каталог текущего сеанса.
         private var locale:Number = 0; // EN/RU: English or Russian / английский или русский.
@@ -52,7 +50,7 @@ package desktop {
             text.y = 86;
             this.addChild(text);
             this.body = text;
-            this.bar = [this.button("×", 568, 10, 36), this.button("Back", 16, 48, 72),
+            this.bar = [this.button("Back", 16, 48, 72),
                 this.button("EN", 490, 48, 50), this.button("RU", 554, 48, 50),
                 this.button("<", 16, 398, 65), this.button(">", 539, 398, 65),
                 this.button("Search AS3", 100, 48, 132)];
@@ -191,15 +189,15 @@ package desktop {
             var count:Number = this.count();
             var heading:String = this.locale == 0 ? "Tutorials" : "Уроки";
             var note:String = "";
-            var back:* = bar[1];
-            var earlier:* = bar[4];
-            var later:* = bar[5];
+            var back:* = bar[0];
+            var earlier:* = bar[3];
+            var later:* = bar[4];
             var article:* = this.article;
             var path:String = "";
             var base:* = this.address;
             var hint:* = this.copyHint;
             var search:* = this.search;
-            var searchButton:* = bar[6];
+            var searchButton:* = bar[5];
             var example:* = this.example;
             var russianArticle:Boolean = this.locale != 0;
             var svg:Boolean = false;
@@ -258,37 +256,31 @@ package desktop {
             var bar:* = this.bar;
             var rows:* = this.rows;
             var body:* = this.body;
-            var row:* = null;
             var sections:* = assets == null ? null : assets.sections;
             var visits:* = this.visits;
             var search:* = this.search;
-            var back:* = bar[1];
+            var back:* = bar[0];
             var example:* = this.example;
             var hint:* = this.copyHint;
             var action:String = "";
-            var step:Number = target == bar[4] ? -1 : 1;
+            var step:Number = target == bar[3] ? -1 : 1;
             var index:Number = 0;
             var locale:Number = 0;
             if (!this.visible) {
                 return "";
             }
-            if (target == bar[0]) {
-                search.dismiss();
-                this.visible = false;
-                return "handled";
-            }
-            if (target == bar[6]) {
+            if (target == bar[5]) {
                 search.open(assets, port, this.readingLanguage());
                 back.visible = true;
                 example.hide();
                 return "handled";
             }
             if (search.visible) {
-                if (target == bar[1]) {
+                if (target == bar[0]) {
                     search.dismiss();
                     this.paint(port);
-                } else if (target == bar[2] || target == bar[3]) {
-                    locale = target == bar[2] ? 0 : 1;
+                } else if (target == bar[1] || target == bar[2]) {
+                    locale = target == bar[1] ? 0 : 1;
                     search.language(locale);
                     this.selectLanguages(bar, locale);
                 }
@@ -303,7 +295,7 @@ package desktop {
                 this.visible = action == "handled";
                 return action;
             }
-            if (target == bar[1]) {
+            if (target == bar[0]) {
                 if (visits.length > 0) {
                     this.address = visits.pop();
                     this.fragment = "";
@@ -316,13 +308,13 @@ package desktop {
                     this.section = -1;
                     this.page = 0;
                 }
-            } else if (target == bar[2] || target == bar[3]) {
-                locale = target == bar[2] ? 0 : 1;
+            } else if (target == bar[1] || target == bar[2]) {
+                locale = target == bar[1] ? 0 : 1;
                 if (locale != this.locale) {
                     return "L" + SourceExchange.word(locale);
                 }
                 this.translate(locale);
-            } else if (target == bar[4] || target == bar[5]) {
+            } else if (target == bar[3] || target == bar[4]) {
                 if (this.address != "") {
                     body.turn(step);
                     return "handled";
@@ -330,8 +322,7 @@ package desktop {
                 this.page = this.page + step;
             } else {
                 for (index = 0; index < rows.length; index = index + 1) {
-                    row = rows[index];
-                    if (target == row && row.visible) {
+                    if (target == rows[index] && target.visible) {
                         this.choose(this.page * 8 + index, sections);
                         this.paint(port);
                         return "handled";
@@ -341,6 +332,15 @@ package desktop {
             }
             this.paint(port);
             return "handled";
+        }
+
+
+        // EN: Close the reader and release its outstanding search.
+        // RU: Закрыть ридер и отменить ожидающий поиск.
+        public function close():void {
+            var search:* = this.search;
+            search.dismiss();
+            this.visible = false;
         }
 
 
@@ -397,8 +397,8 @@ package desktop {
         // EN: Mark the active language while searching without changing desktop preferences.
         // RU: Отметить активный язык поиска без изменения настроек рабочего стола.
         private function selectLanguages(bar:*, locale:Number):void {
-            var english:* = bar[2];
-            var russian:* = bar[3];
+            var english:* = bar[1];
+            var russian:* = bar[2];
             english.showSelection(locale == 0);
             russian.showSelection(locale != 0);
         }

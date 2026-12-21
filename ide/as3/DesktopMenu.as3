@@ -77,7 +77,8 @@ package desktop {
 
         // EN/RU: Keep the tutorial in the auxiliary table / разместить учебник среди вспомогательных окон.
         public function tutorialWindow():* {
-            var panel:* = new AuxiliaryWindow(this.tutorial, 57, "Tutorials", [170, 90, 620, 438], [0, 0], true);
+            var reader:* = this.tutorial;
+            var panel:* = new AuxiliaryWindow(reader, 57, "Help", [170, 90, 620, 438], [0, 0], true, reader.close);
             this.tutorialWindowRoot = panel;
             return panel;
         }
@@ -421,7 +422,7 @@ package desktop {
             if (!this.visible) {
                 if (tutorialFront && tutorial.visible && code == 27) {
                     if (!tutorial.searchEscape()) {
-                        tutorial.visible = false;
+                        tutorial.close();
                     }
                     return "handled";
                 }

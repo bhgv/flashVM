@@ -19,6 +19,8 @@ code. Click a related article and use **Back** and **Forward** to return to the
 same place. **Find** shows live suggestions from the catalogue, article text
 and recent SQLite queries. **Copy code** sends the original example text to the
 editor clipboard and the native clipboard when available.
+In the AS3 desktop, **−** in the title minimizes help. Click its thumbnail on
+the left shelf to resume reading the same article. **×** closes the window.
 It uses the player's message locale or an explicit `FVM_IDE_LANGUAGE=ru` or
 `FVM_IDE_LANGUAGE=en` setting. Double-click an entry to insert its name at the
 caret. [Reference source and examples](reference/README.md)

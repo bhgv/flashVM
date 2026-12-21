@@ -539,6 +539,8 @@ package {
                 }
                 this.pending = gesture.finishWheel(this.ticket, current, this.sources, this.fileTicket);
                 this.waiting = this.pending != "";
+                this.updateMenu();
+                this.redraw = true;
             } else if (code == "0001002c" && view == this.ticket && wire.length == 53) {
                 this.ticket = wire.substr(37, 8);
                 if (this.docking) {

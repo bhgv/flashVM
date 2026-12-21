@@ -22,6 +22,7 @@ package desktop {
         private var opened:Boolean = false; // EN/RU: A live panel can be minimized / открытое окно можно свернуть.
         private var hidden:Boolean = false; // EN/RU: User minimization / свёрнуто пользователем.
         private var layout:*; // EN/RU: Current published table / показанный рабочий стол.
+        private var closeAction:*; // EN/RU: Optional owner close command / команда владельца на закрытие.
         private var minimize:*; // EN/RU: Independent hide control / кнопка сворачивания.
         private var drag:* = null; // EN/RU: Copied stage and table origins for a drag / начала жеста на сцене и столе.
         private var nativeDrag:Boolean = false; // EN/RU: Native layers are previewing the drag / нативный предпросмотр жеста.
@@ -29,9 +30,14 @@ package desktop {
         private var placement:* = null; // EN/RU: Per-window placement channels and owner / каналы и поток размещения окна.
         private var placementFrom:* = null; // EN/RU: Position before an asynchronous placement / позиция до фонового размещения.
 
-        // EN: Reparent a retained body once. Its origin is relative to the old stage or parent.
-        // RU: Один раз переместить сохранённое тело. Его начало задано в старой сцене или контейнере.
-        public function AuxiliaryWindow(body:*, key:Number, label:String, rectangle:*, offset:*, foreground:Boolean) {
+        // EN: Wrap body in table chrome. The key identifies its shelf card and label supplies its caption.
+        // Rectangle and offset describe the preferred stage bounds and body origin. Foreground activates
+        // on first show. A supplied closeAction owns retirement and enables the header close button.
+        // RU: Обернуть body в рамку стола. Ключ задаёт карточку полки, подпись задаёт её название.
+        // Прямоугольник и смещение задают исходные границы на сцене и начало тела. Foreground
+        // активирует при первом показе. Переданная closeAction закрывает тело и включает кнопку.
+        public function AuxiliaryWindow(body:*, key:Number, label:String, rectangle:*, offset:*, foreground:Boolean,
+                                        closeAction:* = null) {
             super();
             this.body = body;
             this.key = key;
@@ -43,13 +49,14 @@ package desktop {
             this.initialX = rectangle[0];
             this.initialY = rectangle[1] - 24;
             this.foreground = foreground;
+            this.closeAction = closeAction;
             this.visible = false;
             DesktopSkin.pane(this.graphics, width, this.high, true);
             WorkspaceLayout.mark(this, key, width, this.high);
             var title:* = new TextField();
             title.text = label;
             title.textColor = 0xffffff;
-            title.width = width - 49;
+            title.width = width - (closeAction == null ? 49 : 73);
             title.height = 21;
             title.x = 9;
             title.y = 3;
@@ -61,10 +68,17 @@ package desktop {
             this.addChild(body);
             var button:* = new ToolbarButton("–", 3);
             button.welcome(20);
-            button.x = width - 27;
+            button.x = width - (closeAction == null ? 27 : 51);
             this.minimize = button;
             this.addChild(button);
             button.addEventListener("click", this.minimized);
+            if (closeAction != null) {
+                button = new ToolbarButton("×", 3);
+                button.welcome(20);
+                button.x = width - 27;
+                this.addChild(button);
+                button.addEventListener("click", this.closed);
+            }
         }
 
 
@@ -202,7 +216,10 @@ package desktop {
             var layout:* = this.layout;
             var body:* = this.body;
             this.hidden = false;
-            this.visible = this.opened;
+            if (!this.opened) {
+                return;
+            }
+            this.visible = true;
             layout.raise(this);
             layout.palette(this, false);
             if (body is SourceCondition) {
@@ -215,22 +232,35 @@ package desktop {
         // RU: Свернуть представление, оставив модель и её поток живыми.
         private function minimized(event:*):void {
             var layout:* = this.layout;
+            layout.unfocusPalette(this);
             this.hidden = true;
             this.visible = false;
-            layout.unfocusPalette(this);
             layout.palette(this, false);
             event.stopPropagation();
         }
 
 
-        // EN: Capture the header in table coordinates, reserving its minimize button.
+        // EN: Release keyboard routing before asking the body owner to close.
+        // RU: Освободить клавиатурный фокус и передать команду закрытия владельцу.
+        private function closed(event:*):void {
+            var layout:* = this.layout;
+            var close:* = this.closeAction;
+            layout.unfocusPalette(this);
+            close();
+            this.visible = false;
+            event.stopPropagation();
+        }
+
+
+        // EN: Capture the header in table coordinates, reserving its controls.
         // RU: Захватить заголовок в координатах стола, сохранив кнопку сворачивания.
         public function grabFrame(ticket:String, x:Number, y:Number, extend:Boolean):Boolean {
             var root:* = this;
             var local:* = root.globalToLocal(new Point(x, y));
             var plane:* = root.parent;
             var point:* = plane.globalToLocal(new Point(x, y));
-            if (local.y < 0 || local.y >= 24 || local.x < 0 || local.x >= this.wide - 29) {
+            var controls:Number = this.closeAction == null ? 29 : 53;
+            if (local.y < 0 || local.y >= 24 || local.x < 0 || local.x >= this.wide - controls) {
                 return false;
             }
             this.drag = [x, y, point.x, point.y, this.x, this.y, plane.localToGlobal(new Point(this.x, this.y))];

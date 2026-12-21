@@ -163,9 +163,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+        shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
-            timeout=60 if scenario == "pen" else 15)
+            timeout=timeout if scenario in ("pen", "source-catalog") else 15)
         try:
             report, _ = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -236,11 +236,16 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 edited and ran Array.sort: 3,10,20" if example == len(output) else
                     f"PASS AS3 searched and ran {output[example]}", expected[-1]]
     if scenario == "source-catalog":
-        expected = ["PASS AS3 followed the localized ZIP reference link on a white page",
+        expected = ["PASS AS3 grouped symbols inside the expanded API class",
+                    "PASS AS3 followed the localized ZIP reference link on a white page",
                     "PASS AS3 read the Russian constant declaration, behavior and working sorting example from ZIP",
+                    "PASS AS3 restored minimized help from its shelf card",
                     "PASS AS3 inserted the selected API constant by double-click and saved it",
                     "PASS AS3 opened the linked tutorial and rendered its packaged SVG",
-                    "PASS AS3 read the English function signature, parameter units and timer example from ZIP", expected[-1]]
+                    "PASS AS3 read the English function signature, parameter units and timer example from ZIP",
+                    "PASS AS3 edited and saved with help minimized",
+                    "PASS AS3 repainted the resized native window while Dis was paused",
+                    "PASS AS3 enabled the open Files menu when the viewport reply arrived", expected[-1]]
     if scenario == "source-flow":
         expected = ["PASS AS3 saved a multi-part draft with a supplementary character",
                     "PASS AS3 painted the saved multi-part draft",
@@ -277,7 +282,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} AS3 Movie Preview and Output shelf, minimap, native drag and camera", flush=True)
         return
     if scenario == "source-catalog":
-        print(f"PASS {mode} AS3 bilingual ZIP declarations, parameter and example text, double-click insertion and SVG tutorial",
+        print(f"PASS {mode} AS3 API categories, help minimize/restore/close, bilingual ZIP, insertion, SVG, resize and Files receipt",
               flush=True)
         return
     if scenario == "help-examples":

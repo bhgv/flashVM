@@ -5,6 +5,40 @@
 #define _GNU_SOURCE
 #include "paired-sdl-as3-input.h"
 #include <dlfcn.h>
+#include <unistd.h>
+
+
+/* EN: Leave an empty gate for the controller of this paired test.
+ * RU: Оставить пустой файл-сигнал для контроллера парного теста. */
+static void gate(const char *name)
+{
+    FILE *marker = fopen(name, "w");
+    if (!marker || fclose(marker))
+    {
+        exit(2);
+    }
+}
+
+
+/* EN: Request a table scroll with Dis suspended, then open Files during the receipt wait.
+ * RU: Запросить прокрутку стола при остановленном Dis и открыть «Файлы» в ожидании ответа. */
+static Uint32 SDLCALL scroll_and_open(Uint32 delay, void *unused)
+{
+    SDL_Event event = {0};
+    (void)unused;
+    if (access("dis-paused", F_OK))
+    {
+        return delay;
+    }
+    event.type = SDL_MOUSEWHEEL;
+    event.wheel.y = -1;
+    event.wheel.preciseY = -1;
+    event.wheel.mouseX = 880;
+    event.wheel.mouseY = 530;
+    post(&event);
+    click(968, 20);
+    return 0;
+}
 
 /* EN: Post physical right-click transitions on a catalog row.
  * RU: Отправить переходы ПКМ по строке каталога. */
@@ -41,6 +75,21 @@ static unsigned long row(SDL_Renderer *renderer)
 }
 
 
+/* EN: Match an in-class category band without matching its localized glyphs.
+ * RU: Найти полосу категории внутри класса независимо от языка надписи. */
+static int category_visible(SDL_Renderer *renderer)
+{
+    for (int y = 110; y < 200; ++y)
+    {
+        if (pixel(renderer, 247, y) == 0xd2dfea)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Verify the first bytes persisted by ordinary Ctrl+S.
  * RU: Проверить первые байты, сохранённые обычной командой Ctrl+S. */
 static int saved(void)
@@ -54,6 +103,24 @@ static int saved(void)
     }
     const int exact = fread(text, 1, sizeof(text), source) == sizeof(text) &&
         !memcmp(text, expected, sizeof(text));
+    fclose(source);
+    return exact;
+}
+
+
+/* EN: Confirm the caret accepted native input while the help article was still minimized.
+ * RU: Сверить нативный ввод с каретки, пока статья справки остаётся свёрнутой. */
+static int edit_saved(void)
+{
+    const char expected[] = "// edited after help\n";
+    char text[sizeof(expected) - 1];
+    FILE *source = fopen("Outline.as3", "rb");
+    if (!source)
+    {
+        return 0;
+    }
+    const int exact = fseek(source, -(long)sizeof(text), SEEK_END) == 0 &&
+        fread(text, 1, sizeof(text), source) == sizeof(text) && !memcmp(text, expected, sizeof(text));
     fclose(source);
     return exact;
 }
@@ -94,8 +161,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         click(110, 110);
     }
-    else if (phase == 2 && pixel(renderer, 251, 112) == 0xf6f8fc && row(renderer) != closed)
+    else if (phase == 2 && row(renderer) != closed && category_visible(renderer))
     {
+        puts("PASS AS3 grouped symbols inside the expanded API class");
+        fflush(stdout);
         expanded = row(renderer);
         ++phase;
         click(158, 66);
@@ -131,63 +200,115 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         puts("PASS AS3 read the Russian constant declaration, behavior and working sorting example from ZIP");
         fflush(stdout);
-        click(755, 110);
+        click(749, 78);
     }
     else if (phase == 8 && pixel(renderer, 183, 125) != 0xffffff && row(renderer) == expanded)
+    {
+        ++phase;
+        click(39, 320);
+    }
+    else if (phase == 9 && pixel(renderer, 183, 125) == 0xffffff && pixel(renderer, 738, 140) == 0xcfe8fb)
+    {
+        ++phase;
+        puts("PASS AS3 restored minimized help from its shelf card");
+        fflush(stdout);
+        click(773, 78);
+    }
+    else if (phase == 10 && pixel(renderer, 183, 125) != 0xffffff && row(renderer) == expanded)
     {
         ++phase;
         click(146, 128);
         click(146, 128);
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
     }
-    else if (phase == 9 && saved() && row(renderer) == expanded)
+    else if (phase == 11 && saved() && row(renderer) == expanded)
     {
         ++phase;
         puts("PASS AS3 inserted the selected API constant by double-click and saved it");
         fflush(stdout);
         secondary(146, 128);
     }
-    else if (phase == 10 && pixel(renderer, 149, 129) == 0x293d53)
+    else if (phase == 12 && pixel(renderer, 149, 129) == 0x293d53)
     {
         ++phase;
         click(170, 173);
     }
-    else if (phase == 11 && pixel(renderer, 183, 125) == 0xffffff && pixel(renderer, 199, 205) == 0x1f4059)
+    else if (phase == 13 && pixel(renderer, 183, 125) == 0xffffff && pixel(renderer, 199, 205) == 0x1f4059)
     {
         ++phase;
         puts("PASS AS3 opened the linked tutorial and rendered its packaged SVG");
         fflush(stdout);
-        click(755, 110);
+        click(773, 78);
     }
-    else if (phase == 12 && pixel(renderer, 183, 125) != 0xffffff && row(renderer) == expanded)
+    else if (phase == 14 && pixel(renderer, 183, 125) != 0xffffff && row(renderer) == expanded)
     {
         ++phase;
         click(158, 66);
         select_all();
         type_text("flash.utils.setTimeout");
     }
-    else if (phase == 13 && pixel(renderer, 251, 148) == 0xf6f8fc && row(renderer) != expanded)
+    else if (phase == 15 && pixel(renderer, 251, 148) == 0xf6f8fc && row(renderer) != expanded)
     {
         ++phase;
         secondary(146, 148);
     }
-    else if (phase == 14 && pixel(renderer, 149, 149) == 0x293d53)
+    else if (phase == 16 && pixel(renderer, 149, 149) == 0x293d53)
     {
         ++phase;
         click(170, 163);
     }
-    else if (phase == 15 && pixel(renderer, 183, 125) == 0xffffff)
+    else if (phase == 17 && pixel(renderer, 183, 125) == 0xffffff)
     {
         ++phase;
         SDL_SetClipboardText("");
         click(601, 255);
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
     }
-    else if (phase == 16 && article_copied("closure:Function, delay:Number, ...arguments):uint",
+    else if (phase == 18 && article_copied("closure:Function, delay:Number, ...arguments):uint",
              "Delay in milliseconds", "}, 250, "))
     {
         ++phase;
         puts("PASS AS3 read the English function signature, parameter units and timer example from ZIP");
+        fflush(stdout);
+        click(749, 78);
+    }
+    else if (phase == 19 && pixel(renderer, 183, 125) != 0xffffff)
+    {
+        ++phase;
+        click(323, 45);
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
+        type_text("// edited after help\n");
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+    }
+    else if (phase == 20 && edit_saved())
+    {
+        ++phase;
+        puts("PASS AS3 edited and saved with help minimized");
+        fflush(stdout);
+        gate("table-ready");
+        if (!SDL_AddTimer(20, scroll_and_open, NULL))
+        {
+            exit(2);
+        }
+    }
+    else if (phase == 21 && pixel(renderer, 970, 29) == 0xffca6d && pixel(renderer, 915, 12) != 0x4e5355)
+    {
+        ++phase;
+        present(renderer);
+        SDL_SetWindowSize(SDL_RenderGetWindow(renderer), 1200, 720);
+        return;
+    }
+    else if (phase == 22 && pixel(renderer, 1164, 35) == 0xffca6d)
+    {
+        ++phase;
+        gate("table-shifted");
+        puts("PASS AS3 repainted the resized native window while Dis was paused");
+        fflush(stdout);
+    }
+    else if (phase == 23 && pixel(renderer, 1098, 15) == 0x4e5355)
+    {
+        ++phase;
+        puts("PASS AS3 enabled the open Files menu when the viewport reply arrived");
         fflush(stdout);
         close_native_window(renderer);
     }
