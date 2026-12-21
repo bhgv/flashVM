@@ -53,6 +53,7 @@ Idedeskpane: module
     ReadFrameSource, ImportFrameSource, ExportFrameSource: con iota + 166; # Frame AS2 / код кадра.
     ReadImageImport, ApplyImageImport: con iota + 172; # Root-scene import / импорт в сцену.
     ReadLibraryRemoval, ApplyLibraryRemoval: con iota + 174; # Review page and atomic delete / страница ссылок и удаление.
+    ApplyLibraryUpdate: con 176; # Replace a MovieClip exposure / заменить экспозицию MovieClip.
     PlaceLibraryAsset: con 171; # Place a catalog entry / разместить запись библиотеки.
     ClearFrameSource, ApplyFrameSource: con iota + 169; # Clear or replace / удалить или заменить.
     DrawFillColor, DrawStrokeColor, DrawBrushMode, DrawSwapColors, DrawDefaultColors, DrawBrushTip: con iota + 220; # RGB or brush setting in event.first.

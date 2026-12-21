@@ -283,14 +283,15 @@ package desktop {
                 }
                 for (i = 0; i < clips.length - 1; i = i + 1) {
                     fields = clips[i].split("|");
-                    this.label(fields[2], 10, 53 + i * 22, 98, 0x213948);
-                    this.button("Place", 110, 51 + i * 22, 87, 264 + Number(fields[1]), false);
+                    this.label(fields[2], 10, 53 + i * 22, 80, 0x213948);
+                    this.button("Place", 91, 51 + i * 22, 70, 264 + Number(fields[1]), false);
                     if (this.mode == 0 && fields[0] != "B") {
-                        this.button("Preview", 200, 51 + i * 22, 63, 200 + Number(fields[1]), false);
+                        this.button("Preview", 164, 51 + i * 22, 58, 200 + Number(fields[1]), false);
+                        this.button("Update", 276, 51 + i * 22, 51, 328 + Number(fields[1]), false);
                         this.button("Delete", 330, 51 + i * 22, 69, 296 + Number(fields[1]), false);
                     }
                     if (this.mode == 0 && fields[0] == "C") {
-                        this.button("Artwork", 266, 51 + i * 22, 61, 232 + Number(fields[1]), false);
+                        this.button("Artwork", 225, 51 + i * 22, 48, 232 + Number(fields[1]), false);
                     }
                 }
                 if (this.mode == 0 && this.wire != "") {
@@ -483,7 +484,7 @@ package desktop {
                         return "";
                     }
                     if (code >= 200) {
-                        if (code > 296) {
+                        if (code > 296 && code <= 312) {
                             suffix = "00000000";
                         } else if (code == 217 || code > 264) {
                             if (layer < 0 || wire.charAt(layer + 2) == "l") {

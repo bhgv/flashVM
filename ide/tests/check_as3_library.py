@@ -68,14 +68,15 @@ def metadata(source):
 
 # EN: Stage the exact supplied pane modules and compile the model with the matching SDK.
 # RU: Скопировать заданные модули окон и собрать модель с соответствующим SDK.
-def prepare_model(disvm, limbo, assets, source, modules):
+def prepare_model(disvm, limbo, assets, source, modules, test="as3-library-model.b"):
     assets.mkdir()
     for module in modules.glob("*.dis"):
         shutil.copyfile(module, assets / module.name)
-    (assets / "library.svg").write_text(source, encoding="utf-8")
+    if source:
+        (assets / "library.svg").write_text(source, encoding="utf-8")
     model = assets / "library-model.dis"
     subprocess.run((limbo, "-I" + str(disvm.parent / "include/limbo"),
-                    "-o", model, ROOT / "ide/tests/as3-library-model.b"), check=True, timeout=20)
+                    "-o", model, ROOT / "ide/tests" / test), check=True, timeout=20)
     return model
 
 
@@ -90,6 +91,19 @@ def installed_model(out, build):
         for mode in ("--no-jit", "--jit"):
             subprocess.run((disvm, "--native-spawn", mode, model), cwd=assets, check=True, timeout=120)
             print(f"PASS {mode} installed AS3 first exposure, frame scripts and nested clip history", flush=True)
+
+
+# EN: Run the Update transaction on both execution backends, including RV64.
+# RU: Выполнить операцию Update в обоих режимах, включая RV64.
+def installed_update_model(out, build):
+    disvm = Path(out).resolve() / "disvm-runtime/disvm"
+    limbo = Path(build).resolve() / "disvm-runtime/own-limbo/limbo_dis"
+    with TemporaryDirectory(prefix="installed-as3-update-") as directory:
+        assets = Path(directory) / "assets"
+        model = prepare_model(disvm, limbo, assets, "", Path(out) / "desktop-ide-as3", "as3-library-update.b")
+        for mode in ("--no-jit", "--jit"):
+            subprocess.run((disvm, "--native-spawn", mode, model), cwd=assets, check=True, timeout=180)
+            print(f"PASS {mode} installed AS3 Update model", flush=True)
 
 
 # EN: Replay the selected fixture against the paired desktop and check the exported scene.

@@ -188,6 +188,7 @@ Idevector: module
     librarycommit: fn(doc: ref Document, slot: int, source: string): (string, string);
     staticartdraft: fn(doc: ref Document, slot: int): (string, string);
     staticartcommit: fn(doc: ref Document, slot: int, source: string): (string, string);
+    samplelibrarykey: fn(rows: string, first, body, tail, frame: int): string; # Preserve sampled references / сохранить ссылки.
     rootlayerstart: fn(rows: string): int;
     keyartdraft: fn(rows: string): string;
     keyartcommit: fn(rows, source: string): (int, string);

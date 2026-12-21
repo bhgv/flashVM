@@ -122,7 +122,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             status = Idecore->Conflict;
         } else if (request.operation == VectorControl && request.event != nil &&
             (request.event.code >= ReadLibraryClip && request.event.code <= ApplyStaticArtwork ||
-                request.event.code >= PlaceLibraryAsset && request.event.code <= ApplyLibraryRemoval)) {
+                request.event.code >= PlaceLibraryAsset && request.event.code <= ApplyLibraryUpdate)) {
             (status, transfer) = librarycontrol(cursor, vector, doc, request, sys);
         } else if (request.operation == SyncSource) {
             # EN/RU: Validate a frozen drawing or refreshed preview / Проверить снимок рисунка или просмотра.

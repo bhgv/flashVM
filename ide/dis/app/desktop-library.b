@@ -67,6 +67,10 @@ openlibrary(desktop: ref DesktopState, event: ref Uibridge->Message)
         removelibrary(desktop, scene, action, revision, event.text);
         return;
     }
+    if (draft == nil && action > 128 && action <= 128 + Idevector->SceneSlots) {
+        updatelibrary(desktop, scene, revision, action - 128, event.text);
+        return;
+    }
     operation := panes->ReadLibraryClip;
     target := action;
     name := "";
@@ -224,4 +228,30 @@ savelibrary(desktop: ref DesktopState, draft: ref LibraryDraft)
         message = "Artwork applied. Save the original SVG to write it to disk.";
     }
     objectnote(desktop, message, 1);
+}
+
+
+# EN: Admit the copied source exposure and report why a replacement was refused.
+# RU: Проверить скопированную экспозицию и сообщить причину отказа в замене.
+updatelibrary(desktop: ref DesktopState, scene: chan of Idedeskpane->Request,
+    revision, target: int, payload: string)
+{
+    codec := desktop.codec;
+    panes := desktop.panes;
+    bytes := array of byte payload;
+    (valid, frame) := codec->parseword(bytes, 24);
+    if (!valid || len bytes < 33 || len bytes > 32 + Idevector->MaxObjectId) {
+        return;
+    }
+    result := panecall(scene, panes->VectorControl, "", ref Uibridge->Message(codec->Request, 0,
+        panes->ApplyLibraryUpdate, revision, target, frame, payload[32:]));
+    if (result.transfer == "cycle") {
+        objectnote(desktop, frametext(desktop, "This artwork would create a circular MovieClip reference.",
+            "Этот рисунок создаёт циклическую ссылку MovieClip."), 0);
+    } else if (result.status != Idecore->Ok) {
+        objectnote(desktop, frametext(desktop, "Select a visible unlocked layer with artwork and pause playback. The result must fit the scene limits.",
+            "Выберите видимый незаблокированный слой с рисунком и остановите просмотр. Результат должен укладываться в лимиты сцены."), 0);
+    } else {
+        objectnote(desktop, frametext(desktop, "MovieClip updated.", "MovieClip обновлён."), 1);
+    }
 }

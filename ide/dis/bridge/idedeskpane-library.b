@@ -10,6 +10,9 @@ librarycontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         event.flags != doc.revision || doc.revision == Sys->Maxint) {
         return (Idecore->Conflict, "");
     }
+    if (event.code == ApplyLibraryUpdate) {
+        return libraryupdatecontrol(cursor, vector, doc, event, sys);
+    }
     if (event.code == ReadLibraryRemoval || event.code == ApplyLibraryRemoval) {
         return libraryremovalcontrol(cursor, vector, doc, event);
     }
@@ -138,6 +141,18 @@ assetplacement(rows: string, slot: int, sys: Sys): string
     }
     return "";
 }
+
+# EN: Read a field from a validated row. End stops at the delimiter or LF.
+# RU: Прочитать поле проверенной строки до разделителя или перевода строки.
+libraryfield(rows: string, first: int): (string, int)
+{
+    end := first;
+    while (end < len rows && rows[end] != '|' && rows[end] != '\n') {
+        end++;
+    }
+    return (rows[first:end], end + 1);
+}
+
 
 # EN: Step over one validated source row without copying a bitmap payload.
 # RU: Перейти через проверенную строку без копирования данных растра.

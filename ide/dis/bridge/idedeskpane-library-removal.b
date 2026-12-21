@@ -25,18 +25,6 @@ removalusage(review: ref RemovalReview, scope, layer, frame: string, count: int)
 }
 
 
-# EN: Read a field from a validated row. End stops at the delimiter or LF.
-# RU: Прочитать поле проверенной строки до разделителя или перевода строки.
-removalfield(rows: string, first: int): (string, int)
-{
-    end := first;
-    while (end < len rows && rows[end] != '|' && rows[end] != '\n') {
-        end++;
-    }
-    return (rows[first:end], end + 1);
-}
-
-
 # EN: Identify linked static or timeline definitions. A plain group is not a MovieClip.
 # RU: Найти статическое или анимированное определение; обычная группа не является MovieClip.
 removalname(rows: string, target: int): string
@@ -46,15 +34,15 @@ removalname(rows: string, target: int): string
         if (code != 'C' && code != 'T') {
             continue;
         }
-        (slot, next) := removalfield(rows, at + 2);
+        (slot, next) := libraryfield(rows, at + 2);
         if (int slot != target) {
             continue;
         }
         if (code == 'T') {
-            (nil, next) = removalfield(rows, next);
+            (nil, next) = libraryfield(rows, next);
         }
-        (nil, next) = removalfield(rows, next);
-        (name, nil) := removalfield(rows, next);
+        (nil, next) = libraryfield(rows, next);
+        (name, nil) := libraryfield(rows, next);
         return name;
     }
     return "";
@@ -79,16 +67,16 @@ removalrows(rows: string, target: int, review: ref RemovalReview, apply: int): s
             uses = 0;
         }
         if (code == 'L') {
-            (layer, nil) = removalfield(rows, at + 2);
+            (layer, nil) = libraryfield(rows, at + 2);
         } else if (code == 'K') {
-            (frame, nil) = removalfield(rows, at + 2);
+            (frame, nil) = libraryfield(rows, at + 2);
         } else if (code == 'E') {
             scope = "";
         } else if (code == 'T' || code == 'G' || code == 'C' || code == 'U') {
-            (slot, next) := removalfield(rows, at + 2);
+            (slot, next) := libraryfield(rows, at + 2);
             if (code == 'G') {
-                (name, countat) := removalfield(rows, next);
-                (original, nil) := removalfield(rows, countat);
+                (name, countat) := libraryfield(rows, next);
+                (original, nil) := libraryfield(rows, countat);
                 children := 0;
                 (children, end) = removalgroup(rows, end, target, review, int slot, name);
                 if (apply && (int slot == target || children != int original)) {
@@ -110,13 +98,13 @@ removalrows(rows: string, target: int, review: ref RemovalReview, apply: int): s
                     kept = end;
                 }
             } else if (code == 'T') {
-                (nil, next) = removalfield(rows, next);
-                (nil, next) = removalfield(rows, next);
-                (scope, nil) = removalfield(rows, next);
+                (nil, next) = libraryfield(rows, next);
+                (nil, next) = libraryfield(rows, next);
+                (scope, nil) = libraryfield(rows, next);
             }
         } else if (code == 'P') {
-            (nil, next) := removalfield(rows, at + 2);
-            (slot, nil) := removalfield(rows, next);
+            (nil, next) := libraryfield(rows, at + 2);
+            (slot, nil) := libraryfield(rows, next);
             if (int slot == target) {
                 uses++;
                 if (apply) {
@@ -142,7 +130,7 @@ removalgroup(rows: string, at, target: int, review: ref RemovalReview, slot: int
     kept := 0;
     uses := 0;
     while (at < len rows && rows[at] == 'A') {
-        (child, nil) := removalfield(rows, at + 2);
+        (child, nil) := libraryfield(rows, at + 2);
         if (int child == target) {
             uses++;
         } else {
@@ -164,7 +152,7 @@ removalkeepgroup(rows: string, countat, end, target, count: int): string
     result := string count + "\n";
     for (at := libraryrowend(rows, countat); at < end;) {
         after := libraryrowend(rows, at);
-        (slot, nil) := removalfield(rows, at + 2);
+        (slot, nil) := libraryfield(rows, at + 2);
         if (int slot != target) {
             result += rows[at:after];
         }

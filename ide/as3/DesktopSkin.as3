@@ -217,7 +217,7 @@ package desktop {
                 "Defaults|Сброс", "F|З", "S|О", "W|Ш", "H|В", "Shape|Форма", "Union|Слить", "Minus|Вычесть", "Subtract|Вычесть",
                 "Intersect|Пересеч.", "Scene|Сцена", "Apply|Применить", "Cancel|Отмена",
                 "Layers|Слои", "Timeline|Кадры", "Library|Библиотека", "Movie|Фильм", "No clips|Нет клипов",
-                "Place|Разместить", "Preview|Просмотр", "Edit artwork|Править рисунок", "Create timeline|Создать таймлайн",
+                "Place|Разместить", "Preview|Просмотр", "Artwork|Рисунок", "Update|Обновить", "Edit artwork|Править рисунок", "Create timeline|Создать таймлайн",
                 "Test SWF 8|Проверить SWF 8", "Export SWF 8|Экспорт SWF 8",
                 "Test SWF 9 / AS3|Проверить SWF 9 / AS3", "Export SWF 9 / AS3|Экспорт SWF 9 / AS3",
                 "Export from the root scene|Экспорт из корневой сцены", "Scene preview|Просмотр сцены",

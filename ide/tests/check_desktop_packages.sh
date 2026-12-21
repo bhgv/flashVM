@@ -84,3 +84,5 @@ python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario frame-source --t
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario library-place --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario image-import --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario library-removal --timeout "$timeout"
+PYTHONPATH=ide/tests python3 -c 'import sys; from check_as3_library import installed_update_model; installed_update_model(*sys.argv[1:])' "$out" "$build"
+python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario library-update --timeout "$timeout"

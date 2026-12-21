@@ -447,6 +447,8 @@ shape holds until the next key if subpath counts or closure differ.
 
 [Delete a MovieClip](LIBRARY-REMOVAL.md) after reviewing its placed instances.
 
+[Update a MovieClip](LIBRARY-UPDATE.md) from the artwork on the selected layer.
+
 For scenes with a library, edit contours through **Edit Key Artwork**.
 Scenes with unsupported content show their embedded SVG cover.
 
