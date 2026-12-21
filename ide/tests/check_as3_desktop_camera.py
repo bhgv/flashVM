@@ -123,6 +123,8 @@ def paused_input(process, work, settle=False, timeout=15):
     if settle:
         # EN/RU: Settle the initial file-open receipt / дождаться завершения первого открытия.
         time.sleep(0.25)
+    # EN/RU: Give the paused replay its own budget / выделить отдельное время для жестов на паузе.
+    deadline = time.monotonic() + timeout
     process.send_signal(signal.SIGSTOP)
     try:
         while time.monotonic() < deadline:
