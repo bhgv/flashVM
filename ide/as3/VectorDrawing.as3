@@ -230,20 +230,47 @@ package desktop {
         // EN: Replay accepted geometry and optional per-path paint from the same document snapshot.
         // RU: Отрисовать принятую геометрию и оформление контуров из того же снимка документа.
         public static function styled(wire:*, surface:*, styles:*, rasters:*):void {
-            VectorDrawing.draw(wire, surface, styles, rasters, 0);
+            VectorDrawing.draw(wire, surface, styles, rasters, null);
         }
 
 
-        // EN: Replay the author's stroke widths and optional fills as opaque brush protection.
-        // RU: Нарисовать авторские обводки и, по выбору, заливки как непрозрачную защиту кисти.
-        public static function coverage(wire:*, surface:*, fills:Boolean):void {
-            VectorDrawing.draw(wire, surface, "", null, fills ? 2 : 1);
+        // EN: Draw opaque coverage over [first,last). Fills start at fillFrom.
+        // RU: Нарисовать непрозрачное покрытие [first,last). Заливки начинаются с fillFrom.
+        public static function coverage(wire:*, surface:*, first:Number, last:Number, fillFrom:Number, strokes:Boolean):void {
+            VectorDrawing.draw(wire, surface, "", null, [first, last, fillFrom, strokes]);
+        }
+
+
+        // EN: Find the frontmost fill at logical press coordinates using the native path hit test.
+        // RU: Найти переднюю заливку в точке нажатия штатной проверкой попадания.
+        public static function topFill(wire:*, x:Number, y:Number, probe:*):Number {
+            var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
+            var at:Number = (flags & 1) != 0 ? 72 : 48;
+            var stride:Number = (flags & 2) != 0 ? 56 : 40;
+            var count:Number = VectorDrawing.word(wire, at);
+            var filled:* = [];
+            var index:Number = 0;
+            at = at + 8;
+            for (index = 0; index < count; index = index + 1) {
+                if (VectorDrawing.word(wire, at + 16) != 0) {
+                    filled.push(index);
+                }
+                at = at + 32 + stride * VectorDrawing.word(wire, at + 24);
+            }
+            while (filled.length > 0) {
+                index = filled.pop();
+                VectorDrawing.coverage(wire, probe, index, index + 1, index, false);
+                if (probe.hitTestPoint(x, y, true)) {
+                    return index;
+                }
+            }
+            return -1;
         }
 
 
         // EN: Render ordinary content or the geometry mask. Protection deliberately ignores paint alpha.
         // RU: Рисовать обычный контур либо геометрическую маску. Защита не зависит от альфы краски.
-        private static function draw(wire:*, surface:*, styles:*, rasters:*, coverage:Number):void {
+        private static function draw(wire:*, surface:*, styles:*, rasters:*, coverage:*):void {
             wire = VectorDrawing.pages(wire);
             var flags:Number = Math.floor(VectorDrawing.word(wire, 0) / 65536);
             var at:Number = 48 + ((flags & 1) != 0 ? 24 : 0);
@@ -272,14 +299,18 @@ package desktop {
             var controls:* = stride == 56 ? [0, 0, 0, 0] : null;
             at = at + 8;
             ink.clear();
+            if (coverage != null) {
+                count = Math.min(count, coverage[1]);
+            }
             for (var index:Number = 0; index < count; index = index + 1) {
                 color = VectorDrawing.word(wire, at);
                 width = VectorDrawing.word(wire, at + 8);
                 fill = VectorDrawing.word(wire, at + 16) != 0;
                 nodes = VectorDrawing.word(wire, at + 24);
-                if (coverage != 0) {
-                    fill = fill && coverage == 2;
-                    if (!fill && width == 0) {
+                if (coverage != null) {
+                    fill = fill && index >= coverage[2];
+                    width = coverage[3] ? width : 0;
+                    if (index < coverage[0] || (!fill && width == 0)) {
                         at = at + 32 + stride * nodes;
                         continue;
                     }
@@ -310,7 +341,7 @@ package desktop {
                     }
                 }
                 if (fill) {
-                    if ((styled || coverage != 0) && width > 0) {
+                    if ((styled || coverage != null) && width > 0) {
                         ink.lineStyle(width, stroke, strokeAlpha);
                     } else {
                         ink.lineStyle();

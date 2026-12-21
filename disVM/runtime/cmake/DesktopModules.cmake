@@ -103,7 +103,11 @@ if(DVM_DESKTOP_BYTECODE)
     add_dependencies(disvm_desktop_paired disvm_desktop_paired_movie disvm_desktop_help)
 
     if(DVM_RUNTIME_COMPILER)
-        file(GLOB as3_desktop_sources "${root}/ide/as3/*.as3" "${root}/ide/as3/*.swlp"
+        set(as3_glob_options "")
+        if(NOT CMAKE_VERSION VERSION_LESS "3.12")
+            set(as3_glob_options CONFIGURE_DEPENDS)
+        endif()
+        file(GLOB as3_desktop_sources ${as3_glob_options} "${root}/ide/as3/*.as3" "${root}/ide/as3/*.swlp"
             "${root}/ide/as3/shelf/*.xml")
         set(as3_desktop_movie "${CMAKE_CURRENT_BINARY_DIR}/desktop-view-as3.swf")
         add_custom_command(OUTPUT "${as3_desktop_movie}"

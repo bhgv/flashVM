@@ -60,6 +60,7 @@ OBJECTS = SCENE.replace("</svg>", '<rect x="700" y="445" width="100" height="120
 # EN/RU: Independent SVG fill and stroke / отдельные заливка и обводка SVG.
 OUTLINED = SCENE.replace('fill="#e18437"', 'fill="#e18437" stroke="#245ac4" stroke-width="8"')
 BRUSH_MODES = SCENE.replace("</svg>", '<path fill="none" stroke="#b63245" stroke-width="32" d="M 400 20 L 400 550"/></svg>')
+BRUSH_INSIDE = BRUSH_MODES.replace("</svg>", '<rect x="540" y="200" width="80" height="170" fill="#9632a4"/></svg>')
 
 # EN/RU: A paginated source with a UTF-16 prefix / многостраничный исходник с UTF-16.
 SOURCE = ('package demo {\n  public class Outline {\n    private var rocket:String = "🚀";\n'
@@ -167,8 +168,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
         shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
-            process, work, settle=scenario in ("ink", "brush-modes", "pen", "outline", "text-scroll"),
-            timeout=timeout if scenario in ("ink", "brush-modes", "pen", "source-catalog") else 15)
+            process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "pen", "outline", "text-scroll"),
+            timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "pen", "source-catalog") else 15)
         try:
             report, _ = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -279,6 +280,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "brush-modes":
         expected = ["PASS AS3 protected the stroke while the pointer was down",
                     "PASS AS3 kept the fitted outline clipped with Dis stopped", expected[-1]]
+    if scenario == "brush-selection":
+        expected = ["PASS AS3 recolored the retained draft through Selection, with local Undo and Redo", expected[-1]]
     if (not shifted or process.returncode or not all(item in lines for item in expected) or
             (scenario == "camera" and lines.count("FVM_PAIRED_CAMERA settle 0 -80") < 2)):
         raise RuntimeError(f"{mode} {scenario} replay failed\n{report}")
@@ -448,10 +451,27 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         if not any(path.get("stroke") == "#b63245" for path in paths) or len(fills) != 1:
             raise RuntimeError(f"{mode} {brush_mode} expected the clipped brush and the protected stroke")
         pieces = fills[0].get("d", "").split("M ")[1:]
-        near, far = (140, 670) if brush_mode == "behind" else (384, 416)
-        if len(pieces) != 2 or f"L {near} 292" not in pieces[0] or f"L {far} 292" not in pieces[1]:
+        if brush_mode == "inside":
+            expect = [(384,), (416, 540), (620, 670)]
+        else:
+            expect = [(384,), (416,)] if brush_mode == "fills" else [(140,), (670,)]
+        if len(pieces) != len(expect) or any(
+                f"{x} 292" not in piece for piece, edges in zip(pieces, expect) for x in edges):
             raise RuntimeError(f"{mode} {brush_mode} the saved SVG did not match the protected edges")
+        if brush_mode == "inside-draft":
+            green = [path for path in paths if path.get("fill") == "#229955"]
+            outline = green[0].get("d", "") if len(green) == 1 else ""
+            first = [int(word) for word in fills[0].get("d", "").split() if word not in "MLQCZ"]
+            second = [int(word) for word in outline.split() if word not in "MLQCZ"]
+            if outline.count("M ") != 2 or not second or max(second[::2]) > max(first[::2]):
+                raise RuntimeError(f"{mode} a second stroke escaped the first draft's protected fill")
         print(f"PASS {mode} AS3 {brush_mode} kept the live and fitted brush clipped with Dis stopped, then saved", flush=True)
+        return
+    if scenario == "brush-selection":
+        paths = ElementTree.parse(work / filename).findall("{*}path")
+        if [path.get("fill") for path in paths] != ["#e18437", "#229955"]:
+            raise RuntimeError(f"{mode} expected only the original fill and the recolored path")
+        print(f"PASS {mode} AS3 Selection recolored the retained brush with Dis stopped, undid, redid and saved", flush=True)
         return
     if scenario == "ink":
         paths = ElementTree.parse(work / filename).findall("{*}path")
@@ -479,7 +499,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
-    parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "brush-modes", "pen", "selection", "drawing", "outline",
+    parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "brush-modes", "brush-selection", "pen", "selection", "drawing", "outline",
                                               "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     parser.add_argument("--example", type=int, choices=range(8), action="append",
@@ -547,8 +567,9 @@ def main():
                 (work / "Timed.swf").unlink(missing_ok=True)
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
             elif args.scenario == "brush-modes":
-                for brush_mode in ("behind", "fills"):
-                    (work / "Scene.svg").write_text(BRUSH_MODES, encoding="utf-8")
+                for brush_mode in ("behind", "fills", "inside", "inside-background", "inside-draft"):
+                    fixture = BRUSH_INSIDE if brush_mode == "inside" else BRUSH_MODES
+                    (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                     replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout, brush_mode=brush_mode)
             else:
                 fixture = {"scene": OBJECTS, "windows": SCENE, "auxiliary": MIXED_KEYS, "object-editor": ONION_SCENE, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)

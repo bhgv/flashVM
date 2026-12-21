@@ -269,21 +269,21 @@ package desktop {
         }
 
 
-        // EN: Let the confirmed tool take over after choosing a different drawing tool.
-        // RU: Передать управление подтверждённому инструменту после смены инструмента рисования.
-        public function vectorControl(request:String):void {
+        // EN: Consume a local palette edit or let the confirmed vector tool take over.
+        // RU: Обработать локальную правку палитры или передать управление инструменту документа.
+        public function vectorControl(request:String):Boolean {
             var owners:* = this.owners;
             var owner:* = null;
-            if (request.substr(37, 8) != "0000000b" || request.length != 69) {
-                return;
+            if (request.substr(37, 8) != "0000000b" || request.length < 69) {
+                return false;
             }
             var code:Number = Number("0x" + request.substr(45, 8));
-            if ((code >= 2 && code <= 4) || code == 16 || code == 17 || code == 20) {
-                owner = owners[Number("0x" + request.substr(53, 8))];
-                if (owner != null) {
-                    owner.leaveInkTool();
-                }
+            owner = owners[Number("0x" + request.substr(53, 8))];
+            if (owner != null && request.length == 69 && ((code >= 2 && code <= 4) || code == 16 || code == 17 || code == 20)) {
+                owner.leaveInkTool();
             }
+            return owner != null && request.length == 77 && code == 220 &&
+                owner.recolorInk(Number("0x" + request.substr(69, 8)));
         }
 
 

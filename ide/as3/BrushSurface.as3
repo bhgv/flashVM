@@ -4,81 +4,189 @@
  */
 package desktop {
     import flash.display.Sprite;
+    import flash.display.Bitmap;
+    import flash.display.BitmapData;
+    import flash.geom.Matrix;
+    import flash.geom.Point;
 
     public final class BrushSurface {
         public var ink:*; // EN/RU: Brush outline, kept editable / редактируемый контур кисти.
         public var layer:*; // EN/RU: Root added to the page / корень на слое рисунка.
         public var guard:* = null; // EN/RU: Opaque coverage removed from ink / непрозрачная область защиты.
         public var mode:Number; // EN/RU: Brush mode captured at press / режим кисти на момент нажатия.
-        private var preceding:* = null; // EN/RU: Coverage of earlier draft strokes / покрытие предыдущих мазков.
+        public var origin:Number; // EN/RU: Press coordinates packed in page units / упакованная точка нажатия.
+        private var page:*; // EN/RU: Validated document geometry / подтверждённая геометрия листа.
+        private var paths:*; // EN/RU: Page transform shared by the draft / преобразование листа.
+        private var base:* = null; // EN/RU: Vector mask of protected document shapes / векторная маска рисунка.
+        private var aperture:* = null; // EN/RU: Positive coverage in Inside mode / область внутри заливки.
+        private var preceding:* = null; // EN/RU: Earlier draft coverage for visual exclusion / маски предыдущих мазков.
+        private var blocked:* = []; // EN/RU: Earlier surfaces for shape hit tests / предыдущие фигуры для проверки попадания.
+        private var target:* = null; // EN/RU: Earlier local fill chosen as the Inside target / выбранная локальная заливка.
+        private var cached:* = null; // EN/RU: Coverage bitmap, created only for nested protection / кеш покрытия для вложенной маски.
 
 
-        // EN: Protect strokes in Fills, and both strokes and fills in Behind.
-        // RU: Защитить обводки в режиме Fills, а в режиме Behind также заливки.
-        public function BrushSurface(wire:*, entries:*, mode:Number) {
+        // EN: Borrow the page transform; capture one mode and press location in logical coordinates.
+        // RU: Заимствовать преобразование листа и зафиксировать режим и точку нажатия в его единицах.
+        public function BrushSurface(wire:*, paths:*, mode:Number, origin:Number) {
             var ink:* = new Sprite();
             var layer:* = ink;
             var guard:* = null;
+            var base:* = null;
+            var aperture:* = null;
             var preceding:* = null;
             this.mode = mode;
+            this.origin = origin;
+            this.paths = paths;
+            this.page = wire;
             ink.mouseEnabled = false;
             ink.mouseChildren = false;
-            if (mode == 1 || mode == 2) {
+            if (mode == 1 || mode == 2 || mode == 4) {
                 layer = new Sprite();
                 guard = new Sprite();
+                base = new Sprite();
+                preceding = new Sprite();
                 layer.mouseEnabled = false;
                 layer.mouseChildren = false;
                 layer.blendMode = "layer";
                 guard.blendMode = "erase";
                 guard.mouseEnabled = false;
-                if (mode == 2) {
-                    preceding = new Sprite();
-                    guard.addChild(preceding);
-                }
+                guard.addChild(base);
+                guard.addChild(preceding);
                 layer.addChild(ink);
+                if (mode == 4) {
+                    aperture = new Sprite();
+                    aperture.blendMode = "alpha";
+                    aperture.mouseEnabled = false;
+                    layer.addChild(aperture);
+                }
                 layer.addChild(guard);
             }
             this.ink = ink;
             this.layer = layer;
             this.guard = guard;
+            this.base = base;
+            this.aperture = aperture;
             this.preceding = preceding;
-            this.accept(wire);
-            this.protectEarlier(entries, entries.length);
         }
 
 
-        // EN: Replace only the mask made from the validated document artwork.
-        // RU: Заменить только маску по подтверждённому рисунку документа.
-        public function accept(wire:*):void {
-            var guard:* = this.guard;
-            if (guard != null) {
-                VectorDrawing.coverage(wire, guard, this.mode == 2);
-            }
-        }
-
-
-        // EN: Update the layer-order protection from the current prefix of the local draft.
-        // RU: Обновить защиту порядка слоёв по текущим предыдущим локальным мазкам.
-        public function protectEarlier(entries:*, count:Number):void {
-            var preceding:* = this.preceding;
-            var outline:* = null;
-            var entry:* = null;
-            if (preceding == null) {
+        // EN: Rebuild coverage on the display owner after a document or local draft edit.
+        // Only earlier entries can affect this stroke. No work occurs per pointer sample.
+        // RU: Обновить покрытие у владельца вида после правки документа или черновика.
+        // Учитываются только предыдущие мазки. Отсчёты указателя не запускают пересчёт.
+        public function protect(wire:*, entries:*, count:Number):void {
+            var base:* = this.base;
+            if (base == null) {
                 return;
             }
-            while (preceding.numChildren > count) {
+            if (wire != null) {
+                this.page = wire;
+            }
+            this.invalidate();
+            var page:* = this.page;
+            var preceding:* = this.preceding;
+            var aperture:* = this.aperture;
+            var paths:* = this.paths;
+            var blocked:* = [];
+            var entry:* = null;
+            var surface:* = null;
+            var point:* = null;
+            var probe:* = null;
+            var target:* = null;
+            var at:Number = 0;
+            var index:Number = 0;
+            var selected:Number = -1;
+            var x:Number = this.origin % 1001;
+            var y:Number = Math.floor(this.origin / 1001);
+            while (preceding.numChildren != 0) {
                 preceding.removeChildAt(preceding.numChildren - 1);
             }
-            for (var index:Number = 0; index < count; index = index + 1) {
-                entry = entries[index];
-                if (index == preceding.numChildren) {
-                    outline = new Sprite();
-                    preceding.addChild(outline);
-                } else {
-                    outline = preceding.getChildAt(index);
+            if (aperture != null) {
+                aperture.graphics.clear();
+                while (aperture.numChildren != 0) {
+                    aperture.removeChildAt(aperture.numChildren - 1);
                 }
-                BrushPath.draw(outline.graphics, entry[0], 0);
+                point = paths.localToGlobal(new Point(x, y));
+                at = count - 1;
+                while (at >= 0) {
+                    entry = entries[at];
+                    surface = entry[5];
+                    if (surface.hit(point.x, point.y)) {
+                        target = surface;
+                        break;
+                    }
+                    at = at - 1;
+                }
+                if (target != null) {
+                    target.copySilhouette(aperture, entry[0]);
+                    base.graphics.clear();
+                    at = at + 1;
+                } else {
+                    probe = new Sprite();
+                    selected = VectorDrawing.topFill(page, x, y, probe);
+                    if (selected >= 0) {
+                        VectorDrawing.coverage(page, aperture, selected, selected + 1, selected, false);
+                    }
+                    VectorDrawing.coverage(page, base, Math.max(0, selected), 33, selected + 1, true);
+                    at = 0;
+                }
+                aperture.visible = target != null || selected >= 0;
+            } else {
+                VectorDrawing.coverage(page, base, 0, 33, this.mode == 2 ? 0 : 33, true);
             }
+            if (this.mode != 1) {
+                for (index = at; index < count; index = index + 1) {
+                    entry = entries[index];
+                    surface = entry[5];
+                    surface.copySilhouette(preceding, entry[0]);
+                    blocked.push(surface);
+                }
+            }
+            this.target = target;
+            this.blocked = blocked;
+        }
+
+
+        // EN: Discard the current silhouette when its path or clipping changes.
+        // RU: Сбросить снимок покрытия при изменении пути или отсечения.
+        public function invalidate():void {
+            this.cached = null;
+        }
+
+
+        // EN: Copy plain paths as vectors. A nested clipped path caches its actual alpha
+        // only over the path bounds so the next stencil never restores its hidden portions.
+        // RU: Копировать простые пути векторно. Для вложенной маски сохранять её покрытие
+        // только в рамках мазка, чтобы следующий трафарет не вернул скрытые участки.
+        public function copySilhouette(parent:*, commands:*):void {
+            var shape:* = null;
+            var cache:* = this.cached;
+            var ink:* = this.ink;
+            var layer:* = this.layer;
+            var bounds:* = null;
+            var data:* = null;
+            var left:Number = 0;
+            var top:Number = 0;
+            if (this.guard == null) {
+                shape = new Sprite();
+                BrushPath.draw(shape.graphics, commands, 0);
+                parent.addChild(shape);
+                return;
+            }
+            if (cache == null) {
+                bounds = ink.getBounds(layer);
+                left = Math.floor(bounds.x) - 1;
+                top = Math.floor(bounds.y) - 1;
+                data = new BitmapData(Math.max(1, Math.ceil(bounds.right) - left + 1),
+                    Math.max(1, Math.ceil(bounds.bottom) - top + 1), true, 0);
+                data.draw(layer, new Matrix(1, 0, 0, 1, -left, -top));
+                cache = [data, left, top];
+                this.cached = cache;
+            }
+            shape = new Bitmap(cache[0]);
+            shape.x = cache[1];
+            shape.y = cache[2];
+            parent.addChild(shape);
         }
 
 
@@ -86,8 +194,41 @@ package desktop {
         // RU: Проверить попадание только по видимой части мазка в координатах сцены.
         public function hit(x:Number, y:Number):Boolean {
             var ink:* = this.ink;
-            var guard:* = this.guard;
-            return ink.hitTestPoint(x, y, true) && (guard == null || !guard.hitTestPoint(x, y, true));
+            var layer:* = this.layer;
+            var base:* = this.base;
+            var aperture:* = this.aperture;
+            var target:* = this.target;
+            var cache:* = this.cached;
+            var blocked:* = this.blocked;
+            var pixel:* = null;
+            var point:* = null;
+            var surface:* = null;
+            var px:Number = 0;
+            var py:Number = 0;
+            if (!ink.hitTestPoint(x, y, true)) {
+                return false;
+            }
+            if (cache != null) {
+                point = layer.globalToLocal(new Point(x, y));
+                pixel = cache[0];
+                px = Math.floor(point.x - cache[1]);
+                py = Math.floor(point.y - cache[2]);
+                return px >= 0 && py >= 0 && px < pixel.width && py < pixel.height && (pixel.getPixel32(px, py) >>> 24) != 0;
+            }
+            if (base != null && base.hitTestPoint(x, y, true)) {
+                return false;
+            }
+            if (aperture != null && aperture.visible &&
+                !(target != null ? target.hit(x, y) : aperture.hitTestPoint(x, y, true))) {
+                return false;
+            }
+            for (var index:Number = 0; index < blocked.length; index = index + 1) {
+                surface = blocked[index];
+                if (surface.hit(x, y)) {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 }

@@ -308,23 +308,31 @@ stroke. The picker shows the hexadecimal RGB value and offers per-channel
 sliders and one-unit buttons. A wide pane docks Geometry, Appearance and
 Shape sections. **Scene** opens its floating animation controls.
 
-Choose a round or square brush. **Normal** uses Merge Drawing, **Fills**
-protects strokes, **Behind** protects existing artwork, and **Inside** clips
-to the fill under the initial press. **Selection** applies the fill color
-through the palette to a retained selection. Stroke protection approximates
-curved outlines with vector sweeps. The SVG icon sheet is built into the
-movie by the project toolchain.
+Choose a round or square brush. **Normal** uses Merge Drawing on save.
+**Fills** protects strokes and **Behind** protects existing fills and strokes.
+**Inside** paints within the top fill at the first press and protects the
+overlying artwork and the selected fill's stroke. A press on an empty part
+of the page keeps the stroke outside the existing artwork. The live trace
+and fitted outline use the same local masks. When saving SVG, the document
+owner clips the vector paths and approximates curved stroke coverage with
+vector sweeps. The SVG icon sheet is built into the movie by the project
+toolchain.
+
+To recolor a selection, pick a fill with the arrow, switch to the brush,
+choose **Selection** and apply a fill swatch from the palette. The arrow's
+selection stays active for the palette operation. A local draft changes
+color immediately and records one Undo step.
 
 ### Brush and Selection
 
 Brush previews reuse the paired desktop's pane damage and round stamp.
-The visible trace survives release while the document owner accepts the
-stroke. Brush saves a closed fill and Pen saves an open stroke. The brush
-worker reduces sampled positions within a diameter-dependent tolerance
-and fits Bézier curves to smooth boundaries. It combines compatible fills
-on the current drawing layer. Separate colors can cut each other into
-selectable regions. A difficult intersection may leave a compound fill
-of overlapping rounded contours.
+On release, a separate ActionScript worker smooths the sampled positions
+and fits a closed outline. The window replaces the visible trace when the
+worker result is ready. Selection, edits and Undo/Redo use this local
+draft. Document operations such as Save publish its contours. Pen saves an
+open stroke. Merge Drawing can combine compatible fills or split
+intersecting colors into selectable regions. A difficult intersection may
+leave a compound fill of overlapping rounded contours.
 Dragging the middle of a segment with the Selection arrow bends it with
 both endpoints fixed. Use Nodes to move anchors or individual handles.
 

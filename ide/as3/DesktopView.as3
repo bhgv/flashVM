@@ -156,7 +156,10 @@ package {
                 }
                 control = gesture.click(this.ticket, pane, event.stageX, event.stageY, sources, event);
                 if (control != null) {
-                    vectors.vectorControl(control[0]);
+                    if (vectors.vectorControl(control[0])) {
+                        this.redraw = true;
+                        return;
+                    }
                     this.pending = control[0];
                     this.docking = control[1];
                     menu.dismiss();

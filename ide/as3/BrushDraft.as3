@@ -17,6 +17,7 @@ package desktop {
         private var handle:* = null; // EN/RU: Selected node or control / выделенная опора или ручка.
         private var drag:* = null; // EN/RU: Press-time entry, point, bounds and handle / мазок, точка, рамка и ручка нажатия.
         private var nodes:Boolean = false; // EN/RU: Node tool visibility / показ ручек в режиме узлов.
+        private var selecting:Boolean = false; // EN/RU: Show selection adornments / показ рамки выделения.
         private var jobs:* = []; // EN/RU: Released gestures in input order / отпущенные жесты в порядке ввода.
         private var task:* = null; // EN/RU: Current AS worker for this pane / текущий AS-поток окна.
         private var live:* = null; // EN/RU: Surface under a captured pointer / поверхность текущего захвата.
@@ -41,9 +42,12 @@ package desktop {
 
         // EN: Snapshot the protected artwork for a new brush stroke.
         // RU: Зафиксировать защищённый рисунок для нового мазка.
-        public function surface(geometry:*, mode:Number):* {
-            this.live = new BrushSurface(geometry, this.entries, mode);
-            return this.live;
+        public function surface(geometry:*, mode:Number, origin:Number):* {
+            var entries:* = this.entries;
+            var live:* = new BrushSurface(geometry, this.paths, mode, origin);
+            live.protect(geometry, entries, entries.length);
+            this.live = live;
+            return live;
         }
 
 
@@ -117,7 +121,8 @@ package desktop {
             var entry:* = [commands, origin, drawing, color, surface.mode, surface];
             BrushPath.draw(drawing.graphics, commands, color);
             entries.push(entry);
-            this.record(entry, null, "", commands, origin);
+            surface.invalidate();
+            this.record(entry, null, "", commands, origin, color);
             this.refreshProtection(null, entries.length);
             if (this.drag == null) {
                 this.pickEntry(null);
@@ -148,8 +153,9 @@ package desktop {
         // RU: Обновить показ локального выделения при переключении инструмента.
         public function tool(code:Number):void {
             this.nodes = code == 19;
+            this.selecting = code == 18 || code == 19;
             this.handle = null;
-            if (code != 18 && code != 19) {
+            if (code != 1 && !this.selecting) {
                 this.pickEntry(null);
             } else {
                 this.showSelection();
@@ -251,9 +257,9 @@ package desktop {
                         1001 * Math.max(0, Math.min(600, Math.floor(packed / 1001) + shift[1]));
                     origin = SourceExchange.word(packed).substr(3);
                 }
-                this.record(entry, before, entry[1], after, origin);
-                this.paint(entry, after, origin);
-                this.refreshProtection(null, entries.indexOf(entry) + 1);
+                this.record(entry, before, entry[1], after, origin, entry[3]);
+                this.paint(entry, after, origin, entry[3]);
+                this.refreshProtection(null, entries.indexOf(entry));
             }
             return true;
         }
@@ -299,22 +305,49 @@ package desktop {
         }
 
 
+        // EN: Recolor the retained local selection as one Undo unit.
+        // RU: Перекрасить сохранённое локальное выделение одной записью Undo.
+        public function recolor(color:Number):Boolean {
+            var entry:* = this.selected;
+            if (entry == null || color < 0 || color > 16777215) {
+                return false;
+            }
+            if (entry[3] != color) {
+                this.record(entry, entry[0], entry[1], entry[0], entry[1], color);
+                this.paint(entry, entry[0], entry[1], color);
+            }
+            return true;
+        }
+
+
+        // EN: Return the retained selection color for the fill chip.
+        // RU: Вернуть цвет сохранённого выделения для образца заливки.
+        public function selectionColor(fallback:Number):Number {
+            var entry:* = this.selected;
+            return entry == null ? fallback : entry[3];
+        }
+
+
         // EN: Store both versions of one edit. Null before geometry represents insertion.
         // RU: Сохранить обе версии правки. Пустая исходная геометрия означает вставку.
-        private function record(entry:*, before:*, origin:String, after:*, newOrigin:String):void {
+        private function record(entry:*, before:*, origin:String, after:*, newOrigin:String, color:Number):void {
             var undo:* = this.undo;
-            undo.push([entry, before, origin, after, newOrigin]);
+            undo.push([entry, before, origin, after, newOrigin, entry[3], color]);
             this.redo = [];
         }
 
 
         // EN: Repaint an accepted version of a stroke and refresh its selected handles.
         // RU: Перерисовать принятую версию мазка и его выделенные ручки.
-        private function paint(entry:*, commands:*, origin:String):void {
+        private function paint(entry:*, commands:*, origin:String, color:Number):void {
             var shape:* = entry[2];
+            var surface:* = entry[5];
             entry[0] = commands;
             entry[1] = origin;
-            BrushPath.draw(shape.graphics, commands, entry[3]);
+            entry[3] = color;
+            surface.origin = Number("0x" + origin);
+            surface.invalidate();
+            BrushPath.draw(shape.graphics, commands, color);
             this.showSelection();
         }
 
@@ -345,8 +378,8 @@ package desktop {
                 }
                 this.pickEntry(null);
             } else {
-                this.paint(entry, forward ? edit[3] : edit[1], forward ? edit[4] : edit[2]);
-                index = index + 1;
+                this.paint(entry, forward ? edit[3] : edit[1], forward ? edit[4] : edit[2],
+                    forward ? edit[6] : edit[5]);
             }
             to.push(edit);
             this.refreshProtection(null, index);
@@ -408,31 +441,19 @@ package desktop {
             var index:Number = 0;
             for (index = first; index < entries.length; index = index + 1) {
                 surface = entries[index][5];
-                this.protect(surface, wire, entries, index);
+                surface.protect(wire, entries, index);
             }
             for (index = 0; index < jobs.length; index = index + 1) {
                 surface = jobs[index][0];
-                this.protect(surface, wire, entries, entries.length);
+                surface.protect(wire, entries, entries.length);
             }
             if (live != null) {
                 layer = live.layer;
                 if (layer.parent == this.paths) {
-                    this.protect(live, wire, entries, entries.length);
+                    live.protect(wire, entries, entries.length);
                 } else {
                     this.live = null;
                 }
-            }
-        }
-
-
-        // EN: Refresh the two independent parts of a stroke's coverage.
-        // RU: Обновить две независимые части защиты мазка.
-        private function protect(surface:*, wire:*, entries:*, count:Number):void {
-            if (surface.guard != null) {
-                if (wire != null) {
-                    surface.accept(wire);
-                }
-                surface.protectEarlier(entries, count);
             }
         }
 
@@ -459,7 +480,7 @@ package desktop {
             overlay.graphics.clear();
             overlay.x = 0;
             overlay.y = 0;
-            if (selected == null) {
+            if (selected == null || !this.selecting) {
                 return;
             }
             if (this.nodes) {

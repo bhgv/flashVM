@@ -209,6 +209,10 @@ package desktop {
             var palette:* = this.palette;
             var properties:* = this.properties;
             var scene:Boolean = this.drawnTimeline != "";
+            var brush:* = this.brush;
+            if (tool == 1 && settings[2] == 3) {
+                color = brush.selectionColor(color);
+            }
             VectorDrawing.viewport(this.geometry, this.paths, pane, viewport);
             var guides:* = this.guides;
             guides.russian = this.russian;
@@ -287,10 +291,27 @@ package desktop {
 
         // EN: Make one live brush surface from the validated artwork and the current mode.
         // RU: Подготовить живую кисть по проверенному рисунку и текущему режиму.
-        public function brushSurface():* {
+        public function brushSurface(origin:Number):* {
             var brush:* = this.brush;
             var mode:Number = Math.floor(VectorDrawing.word(this.geometry, 24) / 4) % 8;
-            return brush.surface(this.geometry, mode);
+            return brush.surface(this.geometry, mode, origin);
+        }
+
+
+        // EN: Apply a palette fill to the retained local selection in brush Selection mode.
+        // RU: Применить цвет заливки палитры к сохранённому выделению в режиме кисти Selection.
+        public function recolorInk(rgb:Number):Boolean {
+            var brush:* = this.brush;
+            var tool:Number = this.brushTool == 0 ? VectorDrawing.word(this.geometry, 0) % 65536 : this.brushTool;
+            var mode:Number = Math.floor(VectorDrawing.word(this.geometry, 24) / 4) % 8;
+            if (tool == 1 && mode == 3 && this.savingInk < 0 && brush.recolor(rgb)) {
+                this.shelfEpoch = this.shelfEpoch + 1;
+                if (this.pane != null) {
+                    this.show(this.pane);
+                }
+                return true;
+            }
+            return false;
         }
 
 
@@ -392,6 +413,9 @@ package desktop {
                 return false;
             }
             this.shelfEpoch = this.shelfEpoch + 1;
+            if (this.pane != null) {
+                this.show(this.pane);
+            }
             return true;
         }
 

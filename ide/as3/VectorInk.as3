@@ -106,7 +106,7 @@ package desktop {
                 return true;
             }
             var document:* = owner[14];
-            var surface:* = this.tool == 1 ? document.brushSurface() : null;
+            var surface:* = this.tool == 1 ? document.brushSurface(this.startX + 1001 * this.startY) : null;
             preview = surface == null ? new Sprite() : surface.ink;
             ink = preview.graphics;
             preview.mouseEnabled = false;
