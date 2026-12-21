@@ -8,6 +8,7 @@ from editor_reference_data import (
     as3_reference, avm1_facts, avm1_guide, edition, limbo_manuals,
 )
 from as3_catalog import corpus_rows, native_rows
+from as3_reference_api import declarations, FORMAL_NOTES
 from reference_parameters import declaration_parameters, parameter_note
 
 ROOT = Path(__file__).resolve().parents[1]  # Repository holding the language definitions / корень исходников языков.
@@ -214,6 +215,11 @@ def catalog_records(language):
             elif row[1] == "constant" and prior[1] != "constant":
                 data[row[0]] = (row[0], "constant", prior[2], prior[3])
         data.update((row[0], row) for row in AS3_DECLARATIONS)
+        for name in ("clearInterval", "setInterval", "flash.sampler._getInvocationCount"):
+            data.pop(name, None)
+        for name, declaration in declarations().items():
+            summary = data.get(name, ("", "", "", ""))[3]
+            data[name] = (name, declaration.kind, declaration.syntax, summary)
         for name in list(data):
             if data[name][1] == "keyword" and name != "undefined":
                 continue
@@ -245,7 +251,9 @@ def catalog_records(language):
         if row[1] in {"function", "method", "class"}:
             for param, typ, optional, default in declaration_parameters(row[2], language):
                 summary = notes.get(name, {}).get(param, "")
-                translated = parameter_note(name, param, summary)
+                translated = FORMAL_NOTES.get((name, param.lstrip("."))) if language == "as3" else None
+                if translated is None:
+                    translated = parameter_note(name, param, summary if language != "as3" else "")
                 parameters.append("~:".join((param, typ, optional, default, *translated)))
         yield (language, *row, edition(language, name), version, source, provider, "|~|".join(parameters))
 

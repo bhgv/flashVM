@@ -1,0 +1,281 @@
+# Copyright (c) 2026 bhgv
+"""Render typed ActionScript 3 API articles. / Сформировать типизированные статьи API AS3."""
+
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+import re
+
+from as3_reference_examples import OPERATIONS
+from reference_parameters import declaration_parameters, parameter_note
+
+DATA = Path(__file__).with_name("reference") / "as3"  # Checked declarations / проверенные объявления.
+
+HEADINGS = {  # Per-language article sections / разделы статей по языкам.
+    "en": ("Syntax", "Parameters", "Result", "Value", "Example", "Implementation guide"),
+    "ru": ("Синтаксис", "Параметры", "Результат", "Значение", "Пример", "Руководство по реализации"),
+}
+
+FORMAL_NOTES = {  # Meaning derived from the exact receiving API / значение параметра конкретного API.
+    ("parseInt", "s"): ("String to parse. Leading whitespace is allowed.", "Строка для разбора. Допустимы пробелы в начале."),
+    ("parseInt", "radix"): ("Radix from 2 through 36, or 0 to infer the radix from the prefix.",
+                            "Основание от 2 до 36 либо 0, чтобы определить основание по префиксу."),
+    ("Array.push", "values"): ("Zero or more values to append, in argument order.",
+                                "Ноль или больше добавляемых значений в порядке аргументов."),
+    ("Array.splice", "items"): ("Pass the start index first. The next argument is the deletion count. Further arguments are inserted in order. A negative start counts from the end.",
+                                 "Сначала передайте начальный индекс, затем число удаляемых элементов. Остальные аргументы вставляются по порядку. Отрицательный индекс отсчитывается от конца."),
+    ("Array.sort", "args"): ("Pass option flags, a comparison function, or a comparison function followed by flags. A comparator returns a negative number, zero, or a positive number.",
+                              "Передайте флаги, функцию сравнения или функцию и затем флаги. Функция сравнения возвращает отрицательное число, ноль или положительное число."),
+    ("flash.display.Graphics.beginFill", "color"): ("RGB color packed as 0xRRGGBB.", "Цвет RGB в виде 0xRRGGBB."),
+    ("flash.display.Graphics.beginFill", "alpha"): ("Opacity from 0 (transparent) through 1 (opaque).",
+                                                   "Непрозрачность от 0 (прозрачно) до 1 (непрозрачно)."),
+    ("flash.utils.setTimeout", "closure"): ("Callback invoked when the delay expires.", "Обработчик, вызываемый по истечении задержки."),
+    ("flash.utils.setTimeout", "delay"): ("Delay in milliseconds before the owner can deliver the callback.",
+                                         "Задержка в миллисекундах до момента, когда владелец может вызвать обработчик."),
+    ("flash.utils.setInterval", "delay"): ("Interval in milliseconds between deliveries.",
+                                          "Интервал в миллисекундах между вызовами."),
+    ("flash.utils.clearTimeout", "id"): ("Identifier returned by setTimeout.", "Идентификатор, возвращённый setTimeout."),
+    ("flash.utils.clearInterval", "id"): ("Identifier returned by setInterval.", "Идентификатор, возвращённый setInterval."),
+    ("flash.utils.ByteArray.readUTFBytes", "length"): ("Number of bytes to consume, independent of the number of decoded characters.",
+                                                     "Число читаемых байтов, независимо от количества декодированных символов."),
+    ("flashvm.Async.run", "entry"): ("Package function, portable closure, static method, or bound method with a portable receiver.",
+                                    "Функция пакета, переносимое замыкание, статический метод или связанный метод с переносимым получателем."),
+    ("flashvm.Task.onDone", "callback"): ("Owner callback accepting TaskResult. Pass null to remove the pending registration.",
+                                          "Обработчик владельца, принимающий TaskResult. Передайте null, чтобы снять ожидающую регистрацию."),
+    ("flashvm.Channel.open", "path"): ("Channel name in the mounted session.", "Имя канала в смонтированной сессии."),
+    ("flashvm.Channel.open", "capacity"): ("Buffer size from 0 through 8. Zero requests a rendezvous channel.",
+                                          "Размер буфера от 0 до 8. Ноль задаёт канал со встречей отправителя и получателя."),
+    ("flashvm.Channel.open", "mode"): ('Receive view: "mixed", "srecord", or "bytes".',
+                                       'Представление получаемых данных: "mixed", "srecord" или "bytes".'),
+}
+
+PARAMETERS = {  # Shared operand roles where the spelling identifies the purpose.
+    "listener": ("Listener called with the dispatched event.", "Обработчик, которому передаётся отправленное событие."),
+    "useCapture": ("Selects the capture phase when true.", "При true выбирает фазу захвата."),
+    "useWeakReference": ("Requests a weak reference to the listener when true.", "При true запрашивает слабую ссылку на обработчик."),
+    "frame": ("Frame number or frame label.", "Номер или метка кадра."),
+    "scene": ("Name of the scene; null selects the current scene.", "Имя сцены. Значение null выбирает текущую сцену."),
+    "alpha": ("Opacity.", "Непрозрачность."),
+    "radius": ("Radius in local drawing units.", "Радиус в локальных единицах рисования."),
+    "child": ("Display object to place or remove.", "Объект отображения, который добавляется или удаляется."),
+}
+
+ARRAY_FLAGS = {  # Each sorting flag changes a different part of the call contract.
+    "CASEINSENSITIVE": ("Ignores case in string comparisons.", "Игнорирует регистр при сравнении строк.", '["Z", "a"]', "a,Z"),
+    "DESCENDING": ("Orders larger values before smaller values.", "Ставит большие значения перед меньшими.", "[2, 1, 3]", "3,2,1"),
+    "UNIQUESORT": ("Causes sorting to return 0 and keep the original array when two keys compare equal.",
+                  "Если два ключа равны, сортировка возвращает 0 и сохраняет исходный массив.", "[2, 1, 2]", "0"),
+    "RETURNINDEXEDARRAY": ("Returns the ordered indices without rearranging the array.",
+                           "Возвращает упорядоченные индексы, не переставляя элементы массива.", "[2, 1, 3]", "1,0,2"),
+    "NUMERIC": ("Uses numeric rather than string comparison.", "Сравнивает числа по значениям.", "[20, 3, 10]", "3,10,20"),
+}
+
+CONSTANT_FAMILIES = {  # Purpose shared across options of one concrete AS3 type.
+    "BitmapDataChannel": ("Bit selecting a component in pixel channel operations.",
+                          "Бит, выбирающий компонент при операциях с каналами пикселей."),
+    "BlendMode": ("Compositing mode assigned to a display object's blendMode property.",
+                  "Режим композиции для свойства blendMode объекта отображения."),
+    "StageAlign": ("Alignment value for Stage.align.", "Значение выравнивания для Stage.align."),
+    "StageScaleMode": ("Scaling policy for Stage.scaleMode.", "Политика масштабирования для Stage.scaleMode."),
+    "StageQuality": ("Rendering quality option for Stage.quality.", "Режим качества отрисовки для Stage.quality."),
+    "TextFieldType": ("Controls whether a TextField is display-only or editable.",
+                      "Задаёт режим TextField: отображение или редактирование."),
+    "TextFormatAlign": ("Paragraph alignment assigned to TextFormat.align.",
+                        "Выравнивание абзаца для TextFormat.align."),
+    "URLRequestMethod": ("HTTP method assigned to URLRequest.method.", "Метод HTTP для свойства URLRequest.method."),
+    "URLLoaderDataFormat": ("Result representation selected through URLLoader.dataFormat.",
+                            "Представление результата, выбираемое свойством URLLoader.dataFormat."),
+    "Keyboard": ("Key code compared with KeyboardEvent.keyCode.", "Код клавиши для сравнения с KeyboardEvent.keyCode."),
+    "Endian": ("Byte order assigned to ByteArray.endian.", "Порядок байтов для ByteArray.endian."),
+    "ObjectEncoding": ("AMF format assigned to objectEncoding for serialization.",
+                       "Формат AMF, который задают через objectEncoding для сериализации."),
+    "EventPhase": ("Propagation phase read from Event.eventPhase.", "Фаза распространения из Event.eventPhase."),
+    "Math": ("Numeric constant defined by the Math class.", "Числовая константа класса Math."),
+}
+
+
+@dataclass(frozen=True)
+class Declaration:
+    """One public API declaration. / Одно публичное объявление API."""
+
+    kind: str  # Callable or constant / вызов или константа.
+    scope: str  # Global, class-side or on an instance / глобальная, статическая или экземплярная.
+    syntax: str  # Verified declaration without the owner name / проверенная сигнатура без имени владельца.
+    guide: str = ""  # Optional mounted FlashVM guide / необязательное руководство FlashVM.
+
+
+# EN: Read reusable SDK facts and verified local declarations, retaining local additions.
+# RU: Прочитать факты SDK и проверенные местные объявления, сохранив дополнения FlashVM.
+@lru_cache(maxsize=1)
+def declarations():
+    result = {}
+    for filename in ("player9.tsv", "flashvm.tsv"):
+        for line in (DATA / filename).read_text(encoding="utf-8").splitlines():
+            if not line or line.startswith("#"):
+                continue
+            name, kind, scope, signature, *guide = line.split("\t")
+            if name in result or kind not in {"function", "method", "constant"} or scope not in {
+                    "global", "static", "instance"} or not signature:
+                raise ValueError(f"{filename}: duplicate or invalid declaration {name}")
+            result[name] = Declaration(kind, scope, signature, guide[0] if guide else "")
+    return result
+
+
+# EN: Show an exact parameter, its optionality and its role when established.
+# RU: Показать точный параметр, необязательность и назначение, если оно известно.
+def parameter_lines(name, parameters, ru):
+    if not parameters:
+        return "Аргументов нет." if ru else "Takes no arguments."
+    lines = []
+    for parameter, type_, optional, default in parameters:
+        formal = parameter.lstrip(".")
+        pair = FORMAL_NOTES.get((name, formal)) or parameter_note(name, formal, "")
+        if not pair[0] or not pair[1]:
+            pair = PARAMETERS.get(formal, pair)
+        if parameter.startswith("...") and not pair[0]:
+            pair = ("Additional positional arguments, in the order supplied.",
+                    "Дополнительные позиционные аргументы в порядке передачи.")
+        label = f"{parameter}:{type_}" if type_ else parameter
+        lines.append(f"- `{label}`")
+        if optional == "1":
+            lines[-1] += (f" — по умолчанию `{default}`" if ru else f" — defaults to `{default}`") if default else (
+                " — необязательный" if ru else " — optional")
+        if pair[ru]:
+            lines[-1] += (" " if optional == "1" else " — ") + pair[ru]
+    return "\n".join(lines)
+
+
+# EN: Produce a typed call example where prepared demo data is supplied by its caller.
+# RU: Сформировать пример типизированного вызова с данными, переданными вызывающей стороной.
+def call_example(name, declaration, parameters, types):
+    owner, _, member = name.rpartition(".")
+    short = owner.rsplit(".", 1)[-1]
+    result = declaration.syntax.rsplit("):", 1)[-1]
+    imports = set()
+    for type_ in [result] + [item[1] for item in parameters]:
+        imports.update(types[k] for k in re.findall(r"[A-Za-z_]\w*", type_) if k in types)
+    if declaration.scope == "global":
+        receiver = member
+        if owner:
+            imports.add(name)
+    else:
+        if "." in owner:
+            imports.add(owner)
+        receiver = f"{short}.{member}" if declaration.scope == "static" else f"receiver.{member}"
+    arguments = [p for p, _, _, _ in parameters if not p.startswith("...")]
+    declarations_ = [f"{p}:{type_ or '*'}" for p, type_, _, _ in parameters if not p.startswith("...")]
+    if declaration.scope == "instance":
+        declarations_.insert(0, f"receiver:{short}")
+    rest = any(p.startswith("...") for p, _, _, _ in parameters)
+    if rest:
+        declarations_.append("...extra")
+        bound = "receiver" if declaration.scope == "instance" else short if declaration.scope == "static" else "null"
+        expression = f"{receiver}.apply({bound}, [{', '.join(arguments)}].concat(extra))"
+    else:
+        expression = f"{receiver}({', '.join(arguments)})"
+    source = "\n".join(f"import {item};" for item in sorted(imports))
+    statement = expression + ";" if result == "void" else "return " + expression + ";"
+    return (source + "\n\n" if source else "") + (
+        f"function call{member[0].upper() + member[1:]}({', '.join(declarations_)}):{result} {{\n    {statement}\n}}")
+
+
+# EN: Use each constant in its actual option, listener or sampled-object context.
+# RU: Использовать константу в её реальном контексте параметра, события или образца.
+def constant_example(name, declaration):
+    owner, _, member = name.rpartition(".")
+    short = owner.rsplit(".", 1)[-1]
+    import_ = f"import {owner};\n" if "." in owner else ""
+    if owner == "Array" and member in ARRAY_FLAGS:
+        _, _, items, result = ARRAY_FLAGS[member]
+        return f"var items:Array = {items};\nvar result:* = items.sort(Array.{member});\ntrace(result); // {result}"
+    if declaration.scope == "instance":
+        return f"{import_}function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"
+    if owner.startswith("flash.events.") and short.endswith("Event"):
+        return (f"{import_}addEventListener({short}.{member}, function(event:{short}):void {{\n"
+                "    trace(event.type);\n});")
+    if short == "Keyboard":
+        return (f"{import_}import flash.events.KeyboardEvent;\n"
+                "function isPressed(event:KeyboardEvent):Boolean {\n"
+                f"    return event.keyCode == Keyboard.{member};\n}}")
+    if short == "Endian":
+        return f"{import_}import flash.utils.ByteArray;\nvar bytes:ByteArray = new ByteArray();\nbytes.endian = Endian.{member};"
+    if short == "ObjectEncoding":
+        return f"{import_}import flash.utils.ByteArray;\nvar bytes:ByteArray = new ByteArray();\nbytes.objectEncoding = ObjectEncoding.{member};"
+    if short in {"URLRequestMethod", "URLLoaderDataFormat", "TextFieldType", "TextFormatAlign"}:
+        receiver, property_, argument = {
+            "URLRequestMethod": ("flash.net.URLRequest", "method", '"status"'),
+            "URLLoaderDataFormat": ("flash.net.URLLoader", "dataFormat", ""),
+            "TextFieldType": ("flash.text.TextField", "type", ""),
+            "TextFormatAlign": ("flash.text.TextFormat", "align", ""),
+        }[short]
+        type_ = receiver.rsplit(".", 1)[-1]
+        return (f"{import_}import {receiver};\nvar target:{type_} = new {type_}({argument});\n"
+                f"target.{property_} = {short}.{member};")
+    assignments = {
+        "StageAlign": "stage.align", "StageScaleMode": "stage.scaleMode", "StageQuality": "stage.quality",
+        "BlendMode": "blendMode", "StageDisplayState": "stage.displayState",
+    }
+    if short in assignments:
+        return f"{import_}{assignments[short]} = {short}.{member};"
+    return f"{import_}trace({short + '.' if short else ''}{member});"
+
+
+# EN: Render an authored usage or a typed invocation consistent with the declaration.
+# RU: Вывести авторский пример или типизированный вызов по объявлению.
+def article_sections(name, declaration, ru, types):
+    syntax, parameters_heading, result_heading, value_heading, example_heading, guide_heading = HEADINGS[
+        "ru" if ru else "en"]
+    operation = OPERATIONS.get(name)
+    short_owner = name.rpartition(".")[0].rsplit(".", 1)[-1]
+    short_name = name.rsplit(".", 1)[-1]
+    if declaration.kind == "constant":
+        return constant_sections(name, declaration, ru, syntax, value_heading, example_heading)
+    parameters = declaration_parameters(declaration.syntax, "as3")
+    result = declaration.syntax.rsplit("):", 1)[-1]
+    if operation:
+        intro, example = operation[ru], operation[2]
+    else:
+        intro = (f"Метод `{short_name}` класса `{short_owner}`." if ru else
+                 f"`{short_name}` is a method of `{short_owner}`.") if declaration.kind == "method" else (
+                     f"Функция `{name}`." if ru else f"Call `{name}` as a package function.")
+        example = call_example(name, declaration, parameters, types)
+    result_note = ("Не возвращает значения." if ru else "Returns no value.") if result == "void" else (
+        f"Тип возвращаемого значения — `{result}`." if ru else f"The return type is `{result}`.")
+    qualifier = "public static function " if declaration.scope == "static" else "public function "
+    sections = [intro, block(syntax, qualifier + declaration.syntax),
+                "## " + parameters_heading + "\n\n" + parameter_lines(name, parameters, ru),
+                "## " + result_heading + "\n\n" + result_note, block(example_heading, example)]
+    if declaration.guide:
+        leaf = declaration.guide + (".ru" if ru else "") + ".md"
+        sections.append(f"[{guide_heading}]({leaf})")
+    return sections
+
+
+# EN: Distinguish literal constants from values assigned to each sample by its producer.
+# RU: Различать литеральные константы и значения, присваиваемые при создании образца.
+def constant_sections(name, declaration, ru, heading, value_heading, example_heading):
+    owner, _, member = name.rpartition(".")
+    short = owner.rsplit(".", 1)[-1]
+    if owner == "Array" and member in ARRAY_FLAGS:
+        purpose = ARRAY_FLAGS[member][ru]
+    elif owner.startswith("flash.events.") and short.endswith("Event"):
+        purpose = ("Строковый тип события для подписки через addEventListener." if ru else
+                   "Event type string for subscriptions through addEventListener.")
+    elif short in CONSTANT_FAMILIES:
+        purpose = CONSTANT_FAMILIES[short][ru]
+    elif declaration.scope == "instance":
+        purpose = ("Свойство только для чтения. Значение задаёт источник при создании объекта." if ru else
+                   "Read-only property populated by the producer when it creates the object.")
+    else:
+        purpose = f"Константа `{owner or 'ActionScript'}`." if ru else f"Constant of `{owner or 'ActionScript'}`."
+    _, _, literal = declaration.syntax.partition(" = ")
+    value = f"`{literal}`" if literal else (
+        "Зависит от экземпляра." if ru else "Depends on the instance.")
+    qualifier = "public static const " if declaration.scope == "static" else "public const "
+    return [purpose, block(heading, qualifier + declaration.syntax), f"## {value_heading}\n\n{value}",
+            block(example_heading, constant_example(name, declaration))]
+
+
+# EN/RU: Wrap source without transforming its bytes / поместить исходник в блок без преобразований.
+def block(heading, source):
+    return f"## {heading}\n\n```actionscript\n{source}\n```"

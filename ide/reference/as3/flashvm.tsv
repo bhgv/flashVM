@@ -1,0 +1,64 @@
+# Verified supplemental declarations / проверенные дополнительные объявления.
+# Qualified name, kind, scope, signature, optional bundled guide.
+Vector.push	method	instance	push(...args):uint
+flash.display.Sprite.addChild	method	instance	addChild(child:DisplayObject):DisplayObject
+flash.events.Event.EXIT_FRAME	constant	static	EXIT_FRAME:String = "exitFrame"
+flash.events.Event.FRAME_CONSTRUCTED	constant	static	FRAME_CONSTRUCTED:String = "frameConstructed"
+flash.events.FullScreenEvent.FULLSCREEN	constant	static	FULLSCREEN:String = "fullScreen"
+flash.events.MouseEvent.RIGHT_CLICK	constant	static	RIGHT_CLICK:String = "rightClick"
+flashvm.Async.run	method	static	run(entry:Function, ...args):Task	ASINC_RUN
+flashvm.Async.post	method	static	post(callback:Function, ...args):Number	ASINC_RUN
+flashvm.Async.cancel	method	static	cancel(id:Number):Boolean	ASINC_RUN
+flashvm.Task.poll	method	instance	poll():TaskResult	ASINC_POLL
+flashvm.Task.cancel	method	instance	cancel():void	ASINC_CANCEL
+flashvm.Task.onDone	method	instance	onDone(callback:Function):void	ASINC_ON_DONE
+flashvm.Channel.open	method	static	open(path:String, capacity:uint = 0, mode:String = "mixed"):Channel	AS3_CHANNEL_OPEN
+flashvm.Channel.send	method	instance	send(value:*, flags:uint = 0):Boolean
+flashvm.Channel.recv	method	instance	recv(flags:uint = 0):*
+flashvm.Channel.capacity	method	instance	capacity(size:uint):void
+flashvm.Channel.close	method	instance	close():void
+flashvm.Channel.delete	method	instance	delete():void
+flashvm.Channel.ready	method	instance	ready():Boolean
+flashvm.Channel.pending	method	instance	pending():int
+flashvm.Channel.waitingSenders	method	instance	waitingSenders():int
+flashvm.Channel.waitingRecvs	method	instance	waitingRecvs():int
+flashvm.Channel.waitDirections	method	instance	waitDirections():uint
+flashvm.Ref.lexical	method	static	lexical(name:String):Ref	AS3_REF_LEXICAL
+flashvm.Ref.offer	method	instance	offer(value:*):Boolean	AS3_REF_OFFER
+flashvm.Ref.recvOffer	method	instance	recvOffer():Object	AS3_REF_RECV_OFFER
+flashvm.Ref.commitOffer	method	instance	commitOffer(receipt:Object, value:*):Boolean	AS3_REF_COMMIT_OFFER
+flashvm.Mutex.set	method	instance	set():Boolean
+flashvm.Mutex.reset	method	instance	reset():Boolean
+flashvm.Mutex.touch	method	instance	touch():Boolean
+flashvm.Mutex.close	method	instance	close():void
+flashvm.Table.isKey	method	instance	isKey(key:*):Boolean
+flashvm.Table.keys	method	instance	keys():Array
+flashvm.Table.slice	method	instance	slice(first:uint = 0, end:uint = 4294967295):Table
+flashvm.Table.iterator	method	instance	iterator():Object
+flashvm.StyxTerminal.send	method	static	send(frame:String, flags:uint = 0):Boolean
+flashvm.StyxTerminal.recv	method	static	recv(flags:uint = 0):*
+flashvm.StyxTerminal.enableNotifications	method	static	enableNotifications([callback:Function]):Boolean
+flashvm.StyxTerminal.enableWindowClose	method	static	enableWindowClose():Boolean
+flashvm.StyxTerminal.openMoviePreview	method	static	openMoviePreview(swf:*):*
+flashvm.StyxTerminal.tickMoviePreview	method	static	tickMoviePreview(preview:Object):*
+flashvm.StyxTerminal.closeMoviePreview	method	static	closeMoviePreview(preview:Object):void
+flashvm.StyxTerminal.openMovieDebug	method	static	openMovieDebug(swf:*, fps:Number, [symbols:String], [startAtSource:Boolean]):*
+flashvm.StyxTerminal.controlMovieDebug	method	static	controlMovieDebug(guest:Object, command:Number, token:Number = 0):Boolean
+flashvm.StyxTerminal.setMovieDebugPoint	method	static	setMovieDebugPoint(guest:Object, unit:Number, line:Number, enabled:Number, condition:String = ""):Boolean
+flashvm.StyxTerminal.readMovieDebugPage	method	static	readMovieDebugPage(guest:Object, query:String):*
+flashvm.StyxTerminal.selectMovieDebugTask	method	static	selectMovieDebugTask(guest:Object, task:Number):Boolean
+flashvm.StyxTerminal.editMovieDebugValue	method	static	editMovieDebugValue(guest:Object, token:Number, kind:String, parent:Number, name:String, value:String):Boolean
+flashvm.StyxTerminal.previewPaneDrag	method	static	previewPaneDrag([key:Number], [originX:Number], [originY:Number], [x:Number], [y:Number], [hidden:Boolean]):Boolean
+flashvm.StyxTerminal.markCameraPane	method	static	markCameraPane(pane:DisplayObject, key:Number, width:Number, height:Number):Boolean
+flashvm.StyxTerminal.bindCamera	method	static	bindCamera(windows:DisplayObject, indicator:DisplayObject):Boolean
+flashvm.StyxTerminal.publishCamera	method	static	publishCamera(x:Number, y:Number, outline:Array):Boolean
+flashvm.StyxTerminal.finishCamera	method	static	finishCamera():Boolean
+flashvm.StyxTerminal.growInk	method	static	growInk(pane:DisplayObject, edges:Array, sweep:Array):Number
+flashvm.StyxTerminal.pointMoviePreview	method	static	pointMoviePreview(preview:Object, phase:Number, x:Number, y:Number):Boolean
+flashvm.StyxTerminal.moviePreviewClock	method	static	moviePreviewClock():Number
+flashvm.StyxTerminal.editorClipboard	method	static	editorClipboard(value:*):*
+flashvm.StyxTerminal.readHelpFile	method	static	readHelpFile(path:String):*
+flashvm.StyxTerminal.readCrashReport	method	static	readCrashReport():*
+flashvm.StyxTerminal.dismissCrashReport	method	static	dismissCrashReport(report:String):void
+flashvm.StyxTerminal.readCrashSource	method	static	readCrashSource(path:String, packaged:Boolean):*
+flashvm.StyxTerminal.resolveCrashNativeFrame	method	static	resolveCrashNativeFrame(identity:String, offset:String):*

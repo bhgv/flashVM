@@ -1,0 +1,868 @@
+# Flash Player 9 SDK declaration facts. See README.md for provenance.
+# Поля: полное имя, вид, область, сигнатура.
+ArgumentError.length	constant	static	length:int = 1
+Array.CASEINSENSITIVE	constant	static	CASEINSENSITIVE:uint = 1
+Array.DESCENDING	constant	static	DESCENDING:uint = 2
+Array.NUMERIC	constant	static	NUMERIC:uint = 16
+Array.RETURNINDEXEDARRAY	constant	static	RETURNINDEXEDARRAY:uint = 8
+Array.UNIQUESORT	constant	static	UNIQUESORT:uint = 4
+Array.length	constant	static	length:int = 1
+Array.pop	method	instance	pop():*
+Array.push	method	instance	push(...values):uint
+Array.reverse	method	instance	reverse():Array
+Array.shift	method	instance	shift():*
+Array.splice	method	instance	splice(...items):*
+Boolean.length	constant	static	length:int = 1
+Date.UTC	method	static	UTC(year:*, month:*, date:* = 1, hours:* = 0, minutes:* = 0, seconds:* = 0, ms:* = 0, ...rest):Number
+Date.length	constant	static	length:int = 7
+Date.parse	method	static	parse(s:*):Number
+DefinitionError.length	constant	static	length:int = 1
+Error.getErrorMessage	method	static	getErrorMessage(index:int):String
+Error.getStackTrace	method	instance	getStackTrace():String
+Error.length	constant	static	length:int = 1
+Error.throwError	method	static	throwError(type:Class, index:uint, ...rest):*
+EvalError.length	constant	static	length:int = 1
+Function.length	constant	static	length:int = 1
+Infinity	constant	global	Infinity:Number = Infinity
+Math.E	constant	static	E:Number = 2.718281828459045
+Math.LN10	constant	static	LN10:Number = 2.302585092994046
+Math.LN2	constant	static	LN2:Number = 0.6931471805599453
+Math.LOG10E	constant	static	LOG10E:Number = 0.4342944819032518
+Math.LOG2E	constant	static	LOG2E:Number = 1.4426950408889634
+Math.PI	constant	static	PI:Number = 3.141592653589793
+Math.SQRT1_2	constant	static	SQRT1_2:Number = 0.7071067811865476
+Math.SQRT2	constant	static	SQRT2:Number = 1.4142135623730951
+Math.abs	method	static	abs(x:Number):Number
+Math.acos	method	static	acos(x:Number):Number
+Math.asin	method	static	asin(x:Number):Number
+Math.atan	method	static	atan(x:Number):Number
+Math.atan2	method	static	atan2(x:Number, y:Number):Number
+Math.ceil	method	static	ceil(x:Number):Number
+Math.cos	method	static	cos(x:Number):Number
+Math.exp	method	static	exp(x:Number):Number
+Math.floor	method	static	floor(x:Number):Number
+Math.log	method	static	log(x:Number):Number
+Math.max	method	static	max(x:Number = undefined, y:Number = undefined, ...rest):Number
+Math.min	method	static	min(x:Number = undefined, y:Number = undefined, ...rest):Number
+Math.pow	method	static	pow(x:Number, y:Number):Number
+Math.random	method	static	random():Number
+Math.round	method	static	round(x:Number):Number
+Math.sin	method	static	sin(x:Number):Number
+Math.sqrt	method	static	sqrt(x:Number):Number
+Math.tan	method	static	tan(x:Number):Number
+NaN	constant	global	NaN:Number = NaN
+Namespace.length	constant	static	length:* = 2
+Number.MAX_VALUE	constant	static	MAX_VALUE:Number = 1.7976931348623157e+308
+Number.MIN_VALUE	constant	static	MIN_VALUE:Number = 5e-324
+Number.NEGATIVE_INFINITY	constant	static	NEGATIVE_INFINITY:Number = -Infinity
+Number.NaN	constant	static	NaN:Number = NaN
+Number.POSITIVE_INFINITY	constant	static	POSITIVE_INFINITY:Number = Infinity
+Number.length	constant	static	length:int = 1
+QName.length	constant	static	length:* = 2
+RangeError.length	constant	static	length:int = 1
+ReferenceError.length	constant	static	length:int = 1
+RegExp.length	constant	static	length:int = 1
+SecurityError.length	constant	static	length:int = 1
+String.length	constant	static	length:int = 1
+String.substr	method	instance	substr(start:Number = 0, len:Number = 2147483647):String
+SyntaxError.length	constant	static	length:int = 1
+TypeError.length	constant	static	length:int = 1
+URIError.length	constant	static	length:int = 1
+UninitializedError.length	constant	static	length:int = 1
+VerifyError.length	constant	static	length:int = 1
+XML.length	constant	static	length:* = 1
+XMLList.length	constant	static	length:* = 1
+adobe.utils.CustomActions.getActions	method	static	getActions(name:String):String
+adobe.utils.CustomActions.installActions	method	static	installActions(name:String, data:String):void
+adobe.utils.CustomActions.uninstallActions	method	static	uninstallActions(name:String):void
+adobe.utils.MMEndCommand	function	global	MMEndCommand(endStatus:Boolean, notifyString:String):void
+adobe.utils.MMExecute	function	global	MMExecute(name:String):String
+adobe.utils.ProductManager.download	method	instance	download(caption:String = null, fileName:String = null, pathElements:Array = null):Boolean
+adobe.utils.ProductManager.launch	method	instance	launch(parameters:String = null):Boolean
+adobe.utils.XMLUI.accept	method	static	accept():void
+adobe.utils.XMLUI.cancel	method	static	cancel():void
+adobe.utils.XMLUI.getProperty	method	static	getProperty(name:String):String
+adobe.utils.XMLUI.setProperty	method	static	setProperty(name:String, value:String):void
+decodeURI	function	global	decodeURI(uri:String = "undefined"):String
+decodeURIComponent	function	global	decodeURIComponent(uri:String = "undefined"):String
+encodeURI	function	global	encodeURI(uri:String = "undefined"):String
+encodeURIComponent	function	global	encodeURIComponent(uri:String = "undefined"):String
+escape	function	global	escape(s:String = "undefined"):String
+flash.accessibility.Accessibility.sendEvent	method	static	sendEvent(source:DisplayObject, childID:uint, eventType:uint, nonHTML:Boolean = false):void
+flash.accessibility.Accessibility.updateProperties	method	static	updateProperties():void
+flash.accessibility.AccessibilityImplementation.accDoDefaultAction	method	instance	accDoDefaultAction(childID:uint):void
+flash.accessibility.AccessibilityImplementation.accLocation	method	instance	accLocation(childID:uint):*
+flash.accessibility.AccessibilityImplementation.accSelect	method	instance	accSelect(operation:uint, childID:uint):void
+flash.accessibility.AccessibilityImplementation.getChildIDArray	method	instance	getChildIDArray():Array
+flash.accessibility.AccessibilityImplementation.get_accDefaultAction	method	instance	get_accDefaultAction(childID:uint):String
+flash.accessibility.AccessibilityImplementation.get_accFocus	method	instance	get_accFocus():uint
+flash.accessibility.AccessibilityImplementation.get_accName	method	instance	get_accName(childID:uint):String
+flash.accessibility.AccessibilityImplementation.get_accRole	method	instance	get_accRole(childID:uint):uint
+flash.accessibility.AccessibilityImplementation.get_accSelection	method	instance	get_accSelection():Array
+flash.accessibility.AccessibilityImplementation.get_accState	method	instance	get_accState(childID:uint):uint
+flash.accessibility.AccessibilityImplementation.get_accValue	method	instance	get_accValue(childID:uint):String
+flash.accessibility.AccessibilityImplementation.isLabeledBy	method	instance	isLabeledBy(labelBounds:Rectangle):Boolean
+flash.debugger.enterDebugger	function	global	enterDebugger():void
+flash.display.AVM1Movie.addCallback	method	instance	addCallback(functionName:String, closure:Function):void
+flash.display.AVM1Movie.call	method	instance	call(functionName:String, ...rest):*
+flash.display.ActionScriptVersion.ACTIONSCRIPT2	constant	static	ACTIONSCRIPT2:uint = 2
+flash.display.ActionScriptVersion.ACTIONSCRIPT3	constant	static	ACTIONSCRIPT3:uint = 3
+flash.display.BitmapData.applyFilter	method	instance	applyFilter(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, filter:BitmapFilter):void
+flash.display.BitmapData.clone	method	instance	clone():BitmapData
+flash.display.BitmapData.colorTransform	method	instance	colorTransform(rect:Rectangle, colorTransform:ColorTransform):void
+flash.display.BitmapData.compare	method	instance	compare(otherBitmapData:BitmapData):Object
+flash.display.BitmapData.copyChannel	method	instance	copyChannel(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, sourceChannel:uint, destChannel:uint):void
+flash.display.BitmapData.copyPixels	method	instance	copyPixels(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, alphaBitmapData:BitmapData = null, alphaPoint:Point = null, mergeAlpha:Boolean = false):void
+flash.display.BitmapData.dispose	method	instance	dispose():void
+flash.display.BitmapData.draw	method	instance	draw(source:IBitmapDrawable, matrix:Matrix = null, colorTransform:ColorTransform = null, blendMode:String = null, clipRect:Rectangle = null, smoothing:Boolean = false):void
+flash.display.BitmapData.fillRect	method	instance	fillRect(rect:Rectangle, color:uint):void
+flash.display.BitmapData.floodFill	method	instance	floodFill(x:int, y:int, color:uint):void
+flash.display.BitmapData.generateFilterRect	method	instance	generateFilterRect(sourceRect:Rectangle, filter:BitmapFilter):Rectangle
+flash.display.BitmapData.getColorBoundsRect	method	instance	getColorBoundsRect(mask:uint, color:uint, findColor:Boolean = true):Rectangle
+flash.display.BitmapData.getPixel	method	instance	getPixel(x:int, y:int):uint
+flash.display.BitmapData.getPixel32	method	instance	getPixel32(x:int, y:int):uint
+flash.display.BitmapData.getPixels	method	instance	getPixels(rect:Rectangle):ByteArray
+flash.display.BitmapData.hitTest	method	instance	hitTest(firstPoint:Point, firstAlphaThreshold:uint, secondObject:Object, secondBitmapDataPoint:Point = null, secondAlphaThreshold:uint = 1):Boolean
+flash.display.BitmapData.lock	method	instance	lock():void
+flash.display.BitmapData.merge	method	instance	merge(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, redMultiplier:uint, greenMultiplier:uint, blueMultiplier:uint, alphaMultiplier:uint):void
+flash.display.BitmapData.noise	method	instance	noise(randomSeed:int, low:uint = 0, high:uint = 255, channelOptions:uint = 7, grayScale:Boolean = false):void
+flash.display.BitmapData.paletteMap	method	instance	paletteMap(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, redArray:Array = null, greenArray:Array = null, blueArray:Array = null, alphaArray:Array = null):void
+flash.display.BitmapData.perlinNoise	method	instance	perlinNoise(baseX:Number, baseY:Number, numOctaves:uint, randomSeed:int, stitch:Boolean, fractalNoise:Boolean, channelOptions:uint = 7, grayScale:Boolean = false, offsets:Array = null):void
+flash.display.BitmapData.pixelDissolve	method	instance	pixelDissolve(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, randomSeed:int = 0, numPixels:int = 0, fillColor:uint = 0):int
+flash.display.BitmapData.scroll	method	instance	scroll(x:int, y:int):void
+flash.display.BitmapData.setPixel	method	instance	setPixel(x:int, y:int, color:uint):void
+flash.display.BitmapData.setPixel32	method	instance	setPixel32(x:int, y:int, color:uint):void
+flash.display.BitmapData.setPixels	method	instance	setPixels(rect:Rectangle, inputByteArray:ByteArray):void
+flash.display.BitmapData.threshold	method	instance	threshold(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point, operation:String, threshold:uint, color:uint = 0, mask:uint = 4294967295.0, copySource:Boolean = false):uint
+flash.display.BitmapData.unlock	method	instance	unlock(changeRect:Rectangle = null):void
+flash.display.BitmapDataChannel.ALPHA	constant	static	ALPHA:uint = 8
+flash.display.BitmapDataChannel.BLUE	constant	static	BLUE:uint = 4
+flash.display.BitmapDataChannel.GREEN	constant	static	GREEN:uint = 2
+flash.display.BitmapDataChannel.RED	constant	static	RED:uint = 1
+flash.display.BlendMode.ADD	constant	static	ADD:String = "add"
+flash.display.BlendMode.ALPHA	constant	static	ALPHA:String = "alpha"
+flash.display.BlendMode.DARKEN	constant	static	DARKEN:String = "darken"
+flash.display.BlendMode.DIFFERENCE	constant	static	DIFFERENCE:String = "difference"
+flash.display.BlendMode.ERASE	constant	static	ERASE:String = "erase"
+flash.display.BlendMode.HARDLIGHT	constant	static	HARDLIGHT:String = "hardlight"
+flash.display.BlendMode.INVERT	constant	static	INVERT:String = "invert"
+flash.display.BlendMode.LAYER	constant	static	LAYER:String = "layer"
+flash.display.BlendMode.LIGHTEN	constant	static	LIGHTEN:String = "lighten"
+flash.display.BlendMode.MULTIPLY	constant	static	MULTIPLY:String = "multiply"
+flash.display.BlendMode.NORMAL	constant	static	NORMAL:String = "normal"
+flash.display.BlendMode.OVERLAY	constant	static	OVERLAY:String = "overlay"
+flash.display.BlendMode.SCREEN	constant	static	SCREEN:String = "screen"
+flash.display.BlendMode.SUBTRACT	constant	static	SUBTRACT:String = "subtract"
+flash.display.CapsStyle.NONE	constant	static	NONE:String = "none"
+flash.display.CapsStyle.ROUND	constant	static	ROUND:String = "round"
+flash.display.CapsStyle.SQUARE	constant	static	SQUARE:String = "square"
+flash.display.DisplayObject.getBounds	method	instance	getBounds(targetCoordinateSpace:DisplayObject):Rectangle
+flash.display.DisplayObject.getRect	method	instance	getRect(targetCoordinateSpace:DisplayObject):Rectangle
+flash.display.DisplayObject.globalToLocal	method	instance	globalToLocal(point:Point):Point
+flash.display.DisplayObject.hitTestObject	method	instance	hitTestObject(obj:DisplayObject):Boolean
+flash.display.DisplayObject.hitTestPoint	method	instance	hitTestPoint(x:Number, y:Number, shapeFlag:Boolean = false):Boolean
+flash.display.DisplayObject.localToGlobal	method	instance	localToGlobal(point:Point):Point
+flash.display.DisplayObjectContainer.addChild	method	instance	addChild(child:DisplayObject):DisplayObject
+flash.display.DisplayObjectContainer.addChildAt	method	instance	addChildAt(child:DisplayObject, index:int):DisplayObject
+flash.display.DisplayObjectContainer.areInaccessibleObjectsUnderPoint	method	instance	areInaccessibleObjectsUnderPoint(point:Point):Boolean
+flash.display.DisplayObjectContainer.contains	method	instance	contains(child:DisplayObject):Boolean
+flash.display.DisplayObjectContainer.getChildAt	method	instance	getChildAt(index:int):DisplayObject
+flash.display.DisplayObjectContainer.getChildByName	method	instance	getChildByName(name:String):DisplayObject
+flash.display.DisplayObjectContainer.getChildIndex	method	instance	getChildIndex(child:DisplayObject):int
+flash.display.DisplayObjectContainer.getObjectsUnderPoint	method	instance	getObjectsUnderPoint(point:Point):Array
+flash.display.DisplayObjectContainer.removeChild	method	instance	removeChild(child:DisplayObject):DisplayObject
+flash.display.DisplayObjectContainer.removeChildAt	method	instance	removeChildAt(index:int):DisplayObject
+flash.display.DisplayObjectContainer.setChildIndex	method	instance	setChildIndex(child:DisplayObject, index:int):void
+flash.display.DisplayObjectContainer.swapChildren	method	instance	swapChildren(child1:DisplayObject, child2:DisplayObject):void
+flash.display.DisplayObjectContainer.swapChildrenAt	method	instance	swapChildrenAt(index1:int, index2:int):void
+flash.display.GradientType.LINEAR	constant	static	LINEAR:String = "linear"
+flash.display.GradientType.RADIAL	constant	static	RADIAL:String = "radial"
+flash.display.Graphics.beginBitmapFill	method	instance	beginBitmapFill(bitmap:BitmapData, matrix:Matrix = null, repeat:Boolean = true, smooth:Boolean = false):void
+flash.display.Graphics.beginFill	method	instance	beginFill(color:uint, alpha:Number = 1):void
+flash.display.Graphics.beginGradientFill	method	instance	beginGradientFill(type:String, colors:Array, alphas:Array, ratios:Array, matrix:Matrix = null, spreadMethod:String = "pad", interpolationMethod:String = "rgb", focalPointRatio:Number = 0):void
+flash.display.Graphics.clear	method	instance	clear():void
+flash.display.Graphics.curveTo	method	instance	curveTo(controlX:Number, controlY:Number, anchorX:Number, anchorY:Number):void
+flash.display.Graphics.drawCircle	method	instance	drawCircle(x:Number, y:Number, radius:Number):void
+flash.display.Graphics.drawEllipse	method	instance	drawEllipse(x:Number, y:Number, width:Number, height:Number):void
+flash.display.Graphics.drawRect	method	instance	drawRect(x:Number, y:Number, width:Number, height:Number):void
+flash.display.Graphics.drawRoundRect	method	instance	drawRoundRect(x:Number, y:Number, width:Number, height:Number, ellipseWidth:Number, ellipseHeight:Number = undefined):void
+flash.display.Graphics.drawRoundRectComplex	method	instance	drawRoundRectComplex(x:Number, y:Number, width:Number, height:Number, topLeftRadius:Number, topRightRadius:Number, bottomLeftRadius:Number, bottomRightRadius:Number):void
+flash.display.Graphics.endFill	method	instance	endFill():void
+flash.display.Graphics.lineGradientStyle	method	instance	lineGradientStyle(type:String, colors:Array, alphas:Array, ratios:Array, matrix:Matrix = null, spreadMethod:String = "pad", interpolationMethod:String = "rgb", focalPointRatio:Number = 0):void
+flash.display.Graphics.lineStyle	method	instance	lineStyle(thickness:Number = undefined, color:uint = 0, alpha:Number = 1, pixelHinting:Boolean = false, scaleMode:String = "normal", caps:String = null, joints:String = null, miterLimit:Number = 3):void
+flash.display.Graphics.lineTo	method	instance	lineTo(x:Number, y:Number):void
+flash.display.Graphics.moveTo	method	instance	moveTo(x:Number, y:Number):void
+flash.display.InterpolationMethod.LINEAR_RGB	constant	static	LINEAR_RGB:String = "linearRGB"
+flash.display.InterpolationMethod.RGB	constant	static	RGB:String = "rgb"
+flash.display.JointStyle.BEVEL	constant	static	BEVEL:String = "bevel"
+flash.display.JointStyle.MITER	constant	static	MITER:String = "miter"
+flash.display.JointStyle.ROUND	constant	static	ROUND:String = "round"
+flash.display.LineScaleMode.HORIZONTAL	constant	static	HORIZONTAL:String = "horizontal"
+flash.display.LineScaleMode.NONE	constant	static	NONE:String = "none"
+flash.display.LineScaleMode.NORMAL	constant	static	NORMAL:String = "normal"
+flash.display.LineScaleMode.VERTICAL	constant	static	VERTICAL:String = "vertical"
+flash.display.Loader.addChild	method	instance	addChild(child:DisplayObject):DisplayObject
+flash.display.Loader.addChildAt	method	instance	addChildAt(child:DisplayObject, index:int):DisplayObject
+flash.display.Loader.close	method	instance	close():void
+flash.display.Loader.load	method	instance	load(request:URLRequest, context:LoaderContext = null):void
+flash.display.Loader.loadBytes	method	instance	loadBytes(bytes:ByteArray, context:LoaderContext = null):void
+flash.display.Loader.removeChild	method	instance	removeChild(child:DisplayObject):DisplayObject
+flash.display.Loader.removeChildAt	method	instance	removeChildAt(index:int):DisplayObject
+flash.display.Loader.setChildIndex	method	instance	setChildIndex(child:DisplayObject, index:int):void
+flash.display.Loader.unload	method	instance	unload():void
+flash.display.LoaderInfo.dispatchEvent	method	instance	dispatchEvent(event:Event):Boolean
+flash.display.LoaderInfo.getLoaderInfoByDefinition	method	static	getLoaderInfoByDefinition(object:Object):LoaderInfo
+flash.display.MovieClip.addFrameScript	method	instance	addFrameScript(...rest):void
+flash.display.MovieClip.gotoAndPlay	method	instance	gotoAndPlay(frame:Object, scene:String = null):void
+flash.display.MovieClip.gotoAndStop	method	instance	gotoAndStop(frame:Object, scene:String = null):void
+flash.display.MovieClip.nextFrame	method	instance	nextFrame():void
+flash.display.MovieClip.nextScene	method	instance	nextScene():void
+flash.display.MovieClip.play	method	instance	play():void
+flash.display.MovieClip.prevFrame	method	instance	prevFrame():void
+flash.display.MovieClip.prevScene	method	instance	prevScene():void
+flash.display.MovieClip.stop	method	instance	stop():void
+flash.display.PixelSnapping.NEVER	constant	static	NEVER:String = "never"
+flash.display.SWFVersion.FLASH1	constant	static	FLASH1:uint = 1
+flash.display.SWFVersion.FLASH2	constant	static	FLASH2:uint = 2
+flash.display.SWFVersion.FLASH3	constant	static	FLASH3:uint = 3
+flash.display.SWFVersion.FLASH4	constant	static	FLASH4:uint = 4
+flash.display.SWFVersion.FLASH5	constant	static	FLASH5:uint = 5
+flash.display.SWFVersion.FLASH6	constant	static	FLASH6:uint = 6
+flash.display.SWFVersion.FLASH7	constant	static	FLASH7:uint = 7
+flash.display.SWFVersion.FLASH8	constant	static	FLASH8:uint = 8
+flash.display.SWFVersion.FLASH9	constant	static	FLASH9:uint = 9
+flash.display.SpreadMethod.PAD	constant	static	PAD:String = "pad"
+flash.display.SpreadMethod.REFLECT	constant	static	REFLECT:String = "reflect"
+flash.display.SpreadMethod.REPEAT	constant	static	REPEAT:String = "repeat"
+flash.display.Sprite.startDrag	method	instance	startDrag(lockCenter:Boolean = false, bounds:Rectangle = null):void
+flash.display.Sprite.stopDrag	method	instance	stopDrag():void
+flash.display.Stage.addChild	method	instance	addChild(child:DisplayObject):DisplayObject
+flash.display.Stage.addChildAt	method	instance	addChildAt(child:DisplayObject, index:int):DisplayObject
+flash.display.Stage.addEventListener	method	instance	addEventListener(type:String, listener:Function, useCapture:Boolean = false, priority:int = 0, useWeakReference:Boolean = false):void
+flash.display.Stage.dispatchEvent	method	instance	dispatchEvent(event:Event):Boolean
+flash.display.Stage.hasEventListener	method	instance	hasEventListener(type:String):Boolean
+flash.display.Stage.invalidate	method	instance	invalidate():void
+flash.display.Stage.isFocusInaccessible	method	instance	isFocusInaccessible():Boolean
+flash.display.Stage.removeChildAt	method	instance	removeChildAt(index:int):DisplayObject
+flash.display.Stage.setChildIndex	method	instance	setChildIndex(child:DisplayObject, index:int):void
+flash.display.Stage.swapChildrenAt	method	instance	swapChildrenAt(index1:int, index2:int):void
+flash.display.Stage.willTrigger	method	instance	willTrigger(type:String):Boolean
+flash.display.StageAlign.BOTTOM	constant	static	BOTTOM:String = "B"
+flash.display.StageAlign.BOTTOM_LEFT	constant	static	BOTTOM_LEFT:String = "BL"
+flash.display.StageAlign.BOTTOM_RIGHT	constant	static	BOTTOM_RIGHT:String = "BR"
+flash.display.StageAlign.LEFT	constant	static	LEFT:String = "L"
+flash.display.StageAlign.RIGHT	constant	static	RIGHT:String = "R"
+flash.display.StageAlign.TOP	constant	static	TOP:String = "T"
+flash.display.StageAlign.TOP_LEFT	constant	static	TOP_LEFT:String = "TL"
+flash.display.StageAlign.TOP_RIGHT	constant	static	TOP_RIGHT:String = "TR"
+flash.display.StageDisplayState.FULL_SCREEN	constant	static	FULL_SCREEN:String = "fullScreen"
+flash.display.StageDisplayState.NORMAL	constant	static	NORMAL:String = "normal"
+flash.display.StageQuality.BEST	constant	static	BEST:String = "best"
+flash.display.StageQuality.HIGH	constant	static	HIGH:String = "high"
+flash.display.StageQuality.LOW	constant	static	LOW:String = "low"
+flash.display.StageQuality.MEDIUM	constant	static	MEDIUM:String = "medium"
+flash.display.StageScaleMode.EXACT_FIT	constant	static	EXACT_FIT:String = "exactFit"
+flash.display.StageScaleMode.NO_BORDER	constant	static	NO_BORDER:String = "noBorder"
+flash.display.StageScaleMode.NO_SCALE	constant	static	NO_SCALE:String = "noScale"
+flash.display.StageScaleMode.SHOW_ALL	constant	static	SHOW_ALL:String = "showAll"
+flash.events.ActivityEvent.ACTIVITY	constant	static	ACTIVITY:String = "activity"
+flash.events.ActivityEvent.clone	method	instance	clone():Event
+flash.events.ActivityEvent.toString	method	instance	toString():String
+flash.events.AsyncErrorEvent.ASYNC_ERROR	constant	static	ASYNC_ERROR:String = "asyncError"
+flash.events.AsyncErrorEvent.clone	method	instance	clone():Event
+flash.events.AsyncErrorEvent.toString	method	instance	toString():String
+flash.events.ContextMenuEvent.MENU_ITEM_SELECT	constant	static	MENU_ITEM_SELECT:String = "menuItemSelect"
+flash.events.ContextMenuEvent.MENU_SELECT	constant	static	MENU_SELECT:String = "menuSelect"
+flash.events.ContextMenuEvent.clone	method	instance	clone():Event
+flash.events.ContextMenuEvent.toString	method	instance	toString():String
+flash.events.DataEvent.DATA	constant	static	DATA:String = "data"
+flash.events.DataEvent.UPLOAD_COMPLETE_DATA	constant	static	UPLOAD_COMPLETE_DATA:String = "uploadCompleteData"
+flash.events.DataEvent.clone	method	instance	clone():Event
+flash.events.DataEvent.toString	method	instance	toString():String
+flash.events.ErrorEvent.ERROR	constant	static	ERROR:String = "error"
+flash.events.ErrorEvent.clone	method	instance	clone():Event
+flash.events.ErrorEvent.toString	method	instance	toString():String
+flash.events.Event.ACTIVATE	constant	static	ACTIVATE:String = "activate"
+flash.events.Event.ADDED	constant	static	ADDED:String = "added"
+flash.events.Event.ADDED_TO_STAGE	constant	static	ADDED_TO_STAGE:String = "addedToStage"
+flash.events.Event.CANCEL	constant	static	CANCEL:String = "cancel"
+flash.events.Event.CHANGE	constant	static	CHANGE:String = "change"
+flash.events.Event.CLOSE	constant	static	CLOSE:String = "close"
+flash.events.Event.COMPLETE	constant	static	COMPLETE:String = "complete"
+flash.events.Event.CONNECT	constant	static	CONNECT:String = "connect"
+flash.events.Event.DEACTIVATE	constant	static	DEACTIVATE:String = "deactivate"
+flash.events.Event.ENTER_FRAME	constant	static	ENTER_FRAME:String = "enterFrame"
+flash.events.Event.FULLSCREEN	constant	static	FULLSCREEN:String = "fullScreen"
+flash.events.Event.ID3	constant	static	ID3:String = "id3"
+flash.events.Event.INIT	constant	static	INIT:String = "init"
+flash.events.Event.MOUSE_LEAVE	constant	static	MOUSE_LEAVE:String = "mouseLeave"
+flash.events.Event.OPEN	constant	static	OPEN:String = "open"
+flash.events.Event.REMOVED	constant	static	REMOVED:String = "removed"
+flash.events.Event.REMOVED_FROM_STAGE	constant	static	REMOVED_FROM_STAGE:String = "removedFromStage"
+flash.events.Event.RENDER	constant	static	RENDER:String = "render"
+flash.events.Event.RESIZE	constant	static	RESIZE:String = "resize"
+flash.events.Event.SCROLL	constant	static	SCROLL:String = "scroll"
+flash.events.Event.SELECT	constant	static	SELECT:String = "select"
+flash.events.Event.SOUND_COMPLETE	constant	static	SOUND_COMPLETE:String = "soundComplete"
+flash.events.Event.TAB_CHILDREN_CHANGE	constant	static	TAB_CHILDREN_CHANGE:String = "tabChildrenChange"
+flash.events.Event.TAB_ENABLED_CHANGE	constant	static	TAB_ENABLED_CHANGE:String = "tabEnabledChange"
+flash.events.Event.TAB_INDEX_CHANGE	constant	static	TAB_INDEX_CHANGE:String = "tabIndexChange"
+flash.events.Event.UNLOAD	constant	static	UNLOAD:String = "unload"
+flash.events.Event.clone	method	instance	clone():Event
+flash.events.Event.formatToString	method	instance	formatToString(className:String, ...rest):String
+flash.events.Event.isDefaultPrevented	method	instance	isDefaultPrevented():Boolean
+flash.events.Event.preventDefault	method	instance	preventDefault():void
+flash.events.Event.stopImmediatePropagation	method	instance	stopImmediatePropagation():void
+flash.events.Event.stopPropagation	method	instance	stopPropagation():void
+flash.events.Event.toString	method	instance	toString():String
+flash.events.EventDispatcher.addEventListener	method	instance	addEventListener(type:String, listener:Function, useCapture:Boolean = false, priority:int = 0, useWeakReference:Boolean = false):void
+flash.events.EventDispatcher.dispatchEvent	method	instance	dispatchEvent(event:Event):Boolean
+flash.events.EventDispatcher.hasEventListener	method	instance	hasEventListener(type:String):Boolean
+flash.events.EventDispatcher.removeEventListener	method	instance	removeEventListener(type:String, listener:Function, useCapture:Boolean = false):void
+flash.events.EventDispatcher.toString	method	instance	toString():String
+flash.events.EventDispatcher.willTrigger	method	instance	willTrigger(type:String):Boolean
+flash.events.EventPhase.AT_TARGET	constant	static	AT_TARGET:uint = 2
+flash.events.EventPhase.BUBBLING_PHASE	constant	static	BUBBLING_PHASE:uint = 3
+flash.events.EventPhase.CAPTURING_PHASE	constant	static	CAPTURING_PHASE:uint = 1
+flash.events.FocusEvent.FOCUS_IN	constant	static	FOCUS_IN:String = "focusIn"
+flash.events.FocusEvent.FOCUS_OUT	constant	static	FOCUS_OUT:String = "focusOut"
+flash.events.FocusEvent.KEY_FOCUS_CHANGE	constant	static	KEY_FOCUS_CHANGE:String = "keyFocusChange"
+flash.events.FocusEvent.MOUSE_FOCUS_CHANGE	constant	static	MOUSE_FOCUS_CHANGE:String = "mouseFocusChange"
+flash.events.FocusEvent.clone	method	instance	clone():Event
+flash.events.FocusEvent.toString	method	instance	toString():String
+flash.events.FullScreenEvent.FULL_SCREEN	constant	static	FULL_SCREEN:String = "fullScreen"
+flash.events.FullScreenEvent.clone	method	instance	clone():Event
+flash.events.FullScreenEvent.toString	method	instance	toString():String
+flash.events.HTTPStatusEvent.HTTP_STATUS	constant	static	HTTP_STATUS:String = "httpStatus"
+flash.events.HTTPStatusEvent.clone	method	instance	clone():Event
+flash.events.HTTPStatusEvent.toString	method	instance	toString():String
+flash.events.IEventDispatcher.addEventListener	method	instance	addEventListener(type:String, listener:Function, useCapture:Boolean = false, priority:int = 0, useWeakReference:Boolean = false):void
+flash.events.IEventDispatcher.dispatchEvent	method	instance	dispatchEvent(event:Event):Boolean
+flash.events.IEventDispatcher.hasEventListener	method	instance	hasEventListener(type:String):Boolean
+flash.events.IEventDispatcher.removeEventListener	method	instance	removeEventListener(type:String, listener:Function, useCapture:Boolean = false):void
+flash.events.IEventDispatcher.willTrigger	method	instance	willTrigger(type:String):Boolean
+flash.events.IMEEvent.IME_COMPOSITION	constant	static	IME_COMPOSITION:String = "imeComposition"
+flash.events.IMEEvent.clone	method	instance	clone():Event
+flash.events.IMEEvent.toString	method	instance	toString():String
+flash.events.IOErrorEvent.DISK_ERROR	constant	static	DISK_ERROR:String = "diskError"
+flash.events.IOErrorEvent.IO_ERROR	constant	static	IO_ERROR:String = "ioError"
+flash.events.IOErrorEvent.NETWORK_ERROR	constant	static	NETWORK_ERROR:String = "networkError"
+flash.events.IOErrorEvent.VERIFY_ERROR	constant	static	VERIFY_ERROR:String = "verifyError"
+flash.events.IOErrorEvent.clone	method	instance	clone():Event
+flash.events.IOErrorEvent.toString	method	instance	toString():String
+flash.events.KeyboardEvent.KEY_DOWN	constant	static	KEY_DOWN:String = "keyDown"
+flash.events.KeyboardEvent.KEY_UP	constant	static	KEY_UP:String = "keyUp"
+flash.events.KeyboardEvent.clone	method	instance	clone():Event
+flash.events.KeyboardEvent.toString	method	instance	toString():String
+flash.events.KeyboardEvent.updateAfterEvent	method	instance	updateAfterEvent():void
+flash.events.MouseEvent.CLICK	constant	static	CLICK:String = "click"
+flash.events.MouseEvent.DOUBLE_CLICK	constant	static	DOUBLE_CLICK:String = "doubleClick"
+flash.events.MouseEvent.MOUSE_DOWN	constant	static	MOUSE_DOWN:String = "mouseDown"
+flash.events.MouseEvent.MOUSE_MOVE	constant	static	MOUSE_MOVE:String = "mouseMove"
+flash.events.MouseEvent.MOUSE_OUT	constant	static	MOUSE_OUT:String = "mouseOut"
+flash.events.MouseEvent.MOUSE_OVER	constant	static	MOUSE_OVER:String = "mouseOver"
+flash.events.MouseEvent.MOUSE_UP	constant	static	MOUSE_UP:String = "mouseUp"
+flash.events.MouseEvent.MOUSE_WHEEL	constant	static	MOUSE_WHEEL:String = "mouseWheel"
+flash.events.MouseEvent.ROLL_OUT	constant	static	ROLL_OUT:String = "rollOut"
+flash.events.MouseEvent.ROLL_OVER	constant	static	ROLL_OVER:String = "rollOver"
+flash.events.MouseEvent.clone	method	instance	clone():Event
+flash.events.MouseEvent.toString	method	instance	toString():String
+flash.events.MouseEvent.updateAfterEvent	method	instance	updateAfterEvent():void
+flash.events.NetFilterEvent.clone	method	instance	clone():Event
+flash.events.NetFilterEvent.toString	method	instance	toString():String
+flash.events.NetStatusEvent.NET_STATUS	constant	static	NET_STATUS:String = "netStatus"
+flash.events.NetStatusEvent.clone	method	instance	clone():Event
+flash.events.NetStatusEvent.toString	method	instance	toString():String
+flash.events.ProgressEvent.PROGRESS	constant	static	PROGRESS:String = "progress"
+flash.events.ProgressEvent.SOCKET_DATA	constant	static	SOCKET_DATA:String = "socketData"
+flash.events.ProgressEvent.clone	method	instance	clone():Event
+flash.events.ProgressEvent.toString	method	instance	toString():String
+flash.events.SecurityErrorEvent.SECURITY_ERROR	constant	static	SECURITY_ERROR:String = "securityError"
+flash.events.SecurityErrorEvent.clone	method	instance	clone():Event
+flash.events.SecurityErrorEvent.toString	method	instance	toString():String
+flash.events.StatusEvent.STATUS	constant	static	STATUS:String = "status"
+flash.events.StatusEvent.clone	method	instance	clone():Event
+flash.events.StatusEvent.toString	method	instance	toString():String
+flash.events.SyncEvent.SYNC	constant	static	SYNC:String = "sync"
+flash.events.SyncEvent.clone	method	instance	clone():Event
+flash.events.SyncEvent.toString	method	instance	toString():String
+flash.events.TextEvent.LINK	constant	static	LINK:String = "link"
+flash.events.TextEvent.TEXT_INPUT	constant	static	TEXT_INPUT:String = "textInput"
+flash.events.TextEvent.clone	method	instance	clone():Event
+flash.events.TextEvent.toString	method	instance	toString():String
+flash.events.TimerEvent.TIMER	constant	static	TIMER:String = "timer"
+flash.events.TimerEvent.TIMER_COMPLETE	constant	static	TIMER_COMPLETE:String = "timerComplete"
+flash.events.TimerEvent.clone	method	instance	clone():Event
+flash.events.TimerEvent.toString	method	instance	toString():String
+flash.events.TimerEvent.updateAfterEvent	method	instance	updateAfterEvent():void
+flash.external.ExternalInterface.addCallback	method	static	addCallback(functionName:String, closure:Function):void
+flash.external.ExternalInterface.call	method	static	call(functionName:String, ...rest):*
+flash.filters.BevelFilter.clone	method	instance	clone():BitmapFilter
+flash.filters.BitmapFilter.clone	method	instance	clone():BitmapFilter
+flash.filters.BlurFilter.clone	method	instance	clone():BitmapFilter
+flash.filters.ColorMatrixFilter.clone	method	instance	clone():BitmapFilter
+flash.filters.ConvolutionFilter.clone	method	instance	clone():BitmapFilter
+flash.filters.DisplacementMapFilter.clone	method	instance	clone():BitmapFilter
+flash.filters.DropShadowFilter.clone	method	instance	clone():BitmapFilter
+flash.filters.GlowFilter.clone	method	instance	clone():BitmapFilter
+flash.filters.GradientBevelFilter.clone	method	instance	clone():BitmapFilter
+flash.filters.GradientGlowFilter.clone	method	instance	clone():BitmapFilter
+flash.geom.ColorTransform.concat	method	instance	concat(second:ColorTransform):void
+flash.geom.ColorTransform.toString	method	instance	toString():String
+flash.geom.Matrix.clone	method	instance	clone():Matrix
+flash.geom.Matrix.concat	method	instance	concat(m:Matrix):void
+flash.geom.Matrix.createBox	method	instance	createBox(scaleX:Number, scaleY:Number, rotation:Number = 0, tx:Number = 0, ty:Number = 0):void
+flash.geom.Matrix.createGradientBox	method	instance	createGradientBox(width:Number, height:Number, rotation:Number = 0, tx:Number = 0, ty:Number = 0):void
+flash.geom.Matrix.deltaTransformPoint	method	instance	deltaTransformPoint(point:Point):Point
+flash.geom.Matrix.identity	method	instance	identity():void
+flash.geom.Matrix.invert	method	instance	invert():void
+flash.geom.Matrix.rotate	method	instance	rotate(angle:Number):void
+flash.geom.Matrix.scale	method	instance	scale(sx:Number, sy:Number):void
+flash.geom.Matrix.toString	method	instance	toString():String
+flash.geom.Matrix.transformPoint	method	instance	transformPoint(point:Point):Point
+flash.geom.Matrix.translate	method	instance	translate(dx:Number, dy:Number):void
+flash.geom.Point.add	method	instance	add(v:Point):Point
+flash.geom.Point.clone	method	instance	clone():Point
+flash.geom.Point.distance	method	static	distance(pt1:Point, pt2:Point):Number
+flash.geom.Point.equals	method	instance	equals(toCompare:Point):Boolean
+flash.geom.Point.interpolate	method	static	interpolate(pt1:Point, pt2:Point, f:Number):Point
+flash.geom.Point.normalize	method	instance	normalize(thickness:Number):void
+flash.geom.Point.offset	method	instance	offset(dx:Number, dy:Number):void
+flash.geom.Point.polar	method	static	polar(len:Number, angle:Number):Point
+flash.geom.Point.subtract	method	instance	subtract(v:Point):Point
+flash.geom.Point.toString	method	instance	toString():String
+flash.geom.Rectangle.clone	method	instance	clone():Rectangle
+flash.geom.Rectangle.contains	method	instance	contains(x:Number, y:Number):Boolean
+flash.geom.Rectangle.containsPoint	method	instance	containsPoint(point:Point):Boolean
+flash.geom.Rectangle.containsRect	method	instance	containsRect(rect:Rectangle):Boolean
+flash.geom.Rectangle.equals	method	instance	equals(toCompare:Rectangle):Boolean
+flash.geom.Rectangle.inflate	method	instance	inflate(dx:Number, dy:Number):void
+flash.geom.Rectangle.inflatePoint	method	instance	inflatePoint(point:Point):void
+flash.geom.Rectangle.intersection	method	instance	intersection(toIntersect:Rectangle):Rectangle
+flash.geom.Rectangle.intersects	method	instance	intersects(toIntersect:Rectangle):Boolean
+flash.geom.Rectangle.isEmpty	method	instance	isEmpty():Boolean
+flash.geom.Rectangle.offset	method	instance	offset(dx:Number, dy:Number):void
+flash.geom.Rectangle.offsetPoint	method	instance	offsetPoint(point:Point):void
+flash.geom.Rectangle.setEmpty	method	instance	setEmpty():void
+flash.geom.Rectangle.toString	method	instance	toString():String
+flash.geom.Rectangle.union	method	instance	union(toUnion:Rectangle):Rectangle
+flash.media.Camera.getCamera	method	static	getCamera(name:String = null):Camera
+flash.media.Camera.setCursor	method	instance	setCursor(value:Boolean):void
+flash.media.Camera.setKeyFrameInterval	method	instance	setKeyFrameInterval(keyFrameInterval:int):void
+flash.media.Camera.setLoopback	method	instance	setLoopback(compress:Boolean = false):void
+flash.media.Camera.setMode	method	instance	setMode(width:int, height:int, fps:Number, favorArea:Boolean = true):void
+flash.media.Camera.setMotionLevel	method	instance	setMotionLevel(motionLevel:int, timeout:int = 2000):void
+flash.media.Camera.setQuality	method	instance	setQuality(bandwidth:int, quality:int):void
+flash.media.Microphone.getMicrophone	method	static	getMicrophone(index:int = 0):Microphone
+flash.media.Microphone.setLoopBack	method	instance	setLoopBack(state:Boolean = true):void
+flash.media.Microphone.setSilenceLevel	method	instance	setSilenceLevel(silenceLevel:Number, timeout:int = -1):void
+flash.media.Microphone.setUseEchoSuppression	method	instance	setUseEchoSuppression(useEchoSuppression:Boolean):void
+flash.media.Sound.close	method	instance	close():void
+flash.media.Sound.load	method	instance	load(stream:URLRequest, context:SoundLoaderContext = null):void
+flash.media.Sound.play	method	instance	play(startTime:Number = 0, loops:int = 0, sndTransform:SoundTransform = null):SoundChannel
+flash.media.SoundChannel.stop	method	instance	stop():void
+flash.media.SoundMixer.areSoundsInaccessible	method	static	areSoundsInaccessible():Boolean
+flash.media.SoundMixer.computeSpectrum	method	static	computeSpectrum(outputArray:ByteArray, FFTMode:Boolean = false, stretchFactor:int = 0):void
+flash.media.SoundMixer.stopAll	method	static	stopAll():void
+flash.media.Video.attachCamera	method	instance	attachCamera(camera:Camera):void
+flash.media.Video.attachNetStream	method	instance	attachNetStream(netStream:NetStream):void
+flash.media.Video.clear	method	instance	clear():void
+flash.net.FileReference.browse	method	instance	browse(typeFilter:Array = null):Boolean
+flash.net.FileReference.cancel	method	instance	cancel():void
+flash.net.FileReference.download	method	instance	download(request:URLRequest, defaultFileName:String = null):void
+flash.net.FileReference.upload	method	instance	upload(request:URLRequest, uploadDataFieldName:String = "Filedata", testUpload:Boolean = false):void
+flash.net.FileReferenceList.browse	method	instance	browse(typeFilter:Array = null):Boolean
+flash.net.IDynamicPropertyOutput.writeDynamicProperty	method	instance	writeDynamicProperty(name:String, value:*):void
+flash.net.IDynamicPropertyWriter.writeDynamicProperties	method	instance	writeDynamicProperties(obj:Object, output:IDynamicPropertyOutput):void
+flash.net.LocalConnection.allowDomain	method	instance	allowDomain(...rest):void
+flash.net.LocalConnection.allowInsecureDomain	method	instance	allowInsecureDomain(...rest):void
+flash.net.LocalConnection.close	method	instance	close():void
+flash.net.LocalConnection.connect	method	instance	connect(connectionName:String):void
+flash.net.LocalConnection.send	method	instance	send(connectionName:String, methodName:String, ...rest):void
+flash.net.NetConnection.addHeader	method	instance	addHeader(operation:String, mustUnderstand:Boolean = false, param:Object = null):void
+flash.net.NetConnection.call	method	instance	call(command:String, responder:Responder, ...rest):void
+flash.net.NetConnection.close	method	instance	close():void
+flash.net.NetConnection.connect	method	instance	connect(command:String, ...rest):void
+flash.net.NetStream.attachAudio	method	instance	attachAudio(microphone:Microphone):void
+flash.net.NetStream.attachCamera	method	instance	attachCamera(theCamera:Camera, snapshotMilliseconds:int = -1):void
+flash.net.NetStream.close	method	instance	close():void
+flash.net.NetStream.pause	method	instance	pause():void
+flash.net.NetStream.play	method	instance	play(...rest):void
+flash.net.NetStream.publish	method	instance	publish(name:String = null, type:String = null):void
+flash.net.NetStream.receiveAudio	method	instance	receiveAudio(flag:Boolean):void
+flash.net.NetStream.receiveVideo	method	instance	receiveVideo(flag:Boolean):void
+flash.net.NetStream.receiveVideoFPS	method	instance	receiveVideoFPS(FPS:Number):void
+flash.net.NetStream.resume	method	instance	resume():void
+flash.net.NetStream.seek	method	instance	seek(offset:Number):void
+flash.net.NetStream.send	method	instance	send(handlerName:String, ...rest):void
+flash.net.NetStream.togglePause	method	instance	togglePause():void
+flash.net.ObjectEncoding.AMF0	constant	static	AMF0:uint = 0
+flash.net.ObjectEncoding.AMF3	constant	static	AMF3:uint = 3
+flash.net.ObjectEncoding.DEFAULT	constant	static	DEFAULT:uint = 3
+flash.net.SharedObject.clear	method	instance	clear():void
+flash.net.SharedObject.close	method	instance	close():void
+flash.net.SharedObject.connect	method	instance	connect(myConnection:NetConnection, params:String = null):void
+flash.net.SharedObject.deleteAll	method	static	deleteAll(url:String):int
+flash.net.SharedObject.flush	method	instance	flush(minDiskSpace:int = 0):String
+flash.net.SharedObject.getDiskUsage	method	static	getDiskUsage(url:String):int
+flash.net.SharedObject.getLocal	method	static	getLocal(name:String, localPath:String = null, secure:Boolean = false):SharedObject
+flash.net.SharedObject.getRemote	method	static	getRemote(name:String, remotePath:String = null, persistence:Object = false, secure:Boolean = false):SharedObject
+flash.net.SharedObject.send	method	instance	send(...rest):void
+flash.net.SharedObject.setDirty	method	instance	setDirty(propertyName:String):void
+flash.net.SharedObject.setProperty	method	instance	setProperty(propertyName:String, value:Object = null):void
+flash.net.SharedObjectFlushStatus.FLUSHED	constant	static	FLUSHED:String = "flushed"
+flash.net.SharedObjectFlushStatus.PENDING	constant	static	PENDING:String = "pending"
+flash.net.Socket.close	method	instance	close():void
+flash.net.Socket.connect	method	instance	connect(host:String, port:int):void
+flash.net.Socket.flush	method	instance	flush():void
+flash.net.Socket.readBoolean	method	instance	readBoolean():Boolean
+flash.net.Socket.readByte	method	instance	readByte():int
+flash.net.Socket.readBytes	method	instance	readBytes(bytes:ByteArray, offset:uint = 0, length:uint = 0):void
+flash.net.Socket.readDouble	method	instance	readDouble():Number
+flash.net.Socket.readFloat	method	instance	readFloat():Number
+flash.net.Socket.readInt	method	instance	readInt():int
+flash.net.Socket.readMultiByte	method	instance	readMultiByte(length:uint, charSet:String):String
+flash.net.Socket.readObject	method	instance	readObject():*
+flash.net.Socket.readShort	method	instance	readShort():int
+flash.net.Socket.readUTF	method	instance	readUTF():String
+flash.net.Socket.readUTFBytes	method	instance	readUTFBytes(length:uint):String
+flash.net.Socket.readUnsignedByte	method	instance	readUnsignedByte():uint
+flash.net.Socket.readUnsignedInt	method	instance	readUnsignedInt():uint
+flash.net.Socket.readUnsignedShort	method	instance	readUnsignedShort():uint
+flash.net.Socket.writeBoolean	method	instance	writeBoolean(value:Boolean):void
+flash.net.Socket.writeByte	method	instance	writeByte(value:int):void
+flash.net.Socket.writeBytes	method	instance	writeBytes(bytes:ByteArray, offset:uint = 0, length:uint = 0):void
+flash.net.Socket.writeDouble	method	instance	writeDouble(value:Number):void
+flash.net.Socket.writeFloat	method	instance	writeFloat(value:Number):void
+flash.net.Socket.writeInt	method	instance	writeInt(value:int):void
+flash.net.Socket.writeMultiByte	method	instance	writeMultiByte(value:String, charSet:String):void
+flash.net.Socket.writeObject	method	instance	writeObject(object:*):void
+flash.net.Socket.writeShort	method	instance	writeShort(value:int):void
+flash.net.Socket.writeUTF	method	instance	writeUTF(value:String):void
+flash.net.Socket.writeUTFBytes	method	instance	writeUTFBytes(value:String):void
+flash.net.Socket.writeUnsignedInt	method	instance	writeUnsignedInt(value:uint):void
+flash.net.URLLoader.close	method	instance	close():void
+flash.net.URLLoader.load	method	instance	load(request:URLRequest):void
+flash.net.URLLoaderDataFormat.BINARY	constant	static	BINARY:String = "binary"
+flash.net.URLLoaderDataFormat.TEXT	constant	static	TEXT:String = "text"
+flash.net.URLLoaderDataFormat.VARIABLES	constant	static	VARIABLES:String = "variables"
+flash.net.URLRequestMethod.GET	constant	static	GET:String = "GET"
+flash.net.URLRequestMethod.POST	constant	static	POST:String = "POST"
+flash.net.URLStream.close	method	instance	close():void
+flash.net.URLStream.load	method	instance	load(request:URLRequest):void
+flash.net.URLStream.readBoolean	method	instance	readBoolean():Boolean
+flash.net.URLStream.readByte	method	instance	readByte():int
+flash.net.URLStream.readBytes	method	instance	readBytes(bytes:ByteArray, offset:uint = 0, length:uint = 0):void
+flash.net.URLStream.readDouble	method	instance	readDouble():Number
+flash.net.URLStream.readFloat	method	instance	readFloat():Number
+flash.net.URLStream.readInt	method	instance	readInt():int
+flash.net.URLStream.readMultiByte	method	instance	readMultiByte(length:uint, charSet:String):String
+flash.net.URLStream.readObject	method	instance	readObject():*
+flash.net.URLStream.readShort	method	instance	readShort():int
+flash.net.URLStream.readUTF	method	instance	readUTF():String
+flash.net.URLStream.readUTFBytes	method	instance	readUTFBytes(length:uint):String
+flash.net.URLStream.readUnsignedByte	method	instance	readUnsignedByte():uint
+flash.net.URLStream.readUnsignedInt	method	instance	readUnsignedInt():uint
+flash.net.URLStream.readUnsignedShort	method	instance	readUnsignedShort():uint
+flash.net.URLVariables.decode	method	instance	decode(source:String):void
+flash.net.URLVariables.toString	method	instance	toString():String
+flash.net.XMLSocket.close	method	instance	close():void
+flash.net.XMLSocket.connect	method	instance	connect(host:String, port:int):void
+flash.net.XMLSocket.send	method	instance	send(object:*):void
+flash.net.getClassByAlias	function	global	getClassByAlias(aliasName:String):Class
+flash.net.navigateToURL	function	global	navigateToURL(request:URLRequest, window:String = null):void
+flash.net.registerClassAlias	function	global	registerClassAlias(aliasName:String, classObject:Class):void
+flash.net.sendToURL	function	global	sendToURL(request:URLRequest):void
+flash.printing.PrintJob.addPage	method	instance	addPage(sprite:Sprite, printArea:Rectangle = null, options:PrintJobOptions = null, frameNum:int = 0):void
+flash.printing.PrintJob.send	method	instance	send():void
+flash.printing.PrintJob.start	method	instance	start():Boolean
+flash.printing.PrintJobOrientation.LANDSCAPE	constant	static	LANDSCAPE:String = "landscape"
+flash.printing.PrintJobOrientation.PORTRAIT	constant	static	PORTRAIT:String = "portrait"
+flash.profiler.heapDump	function	global	heapDump(name:String = null):void
+flash.profiler.profile	function	global	profile(on:Boolean):void
+flash.profiler.showRedrawRegions	function	global	showRedrawRegions(on:Boolean, color:uint = 16711680):void
+flash.sampler.DeleteObjectSample.id	constant	instance	id:Number
+flash.sampler.DeleteObjectSample.size	constant	instance	size:Number
+flash.sampler.NewObjectSample.id	constant	instance	id:Number
+flash.sampler.NewObjectSample.type	constant	instance	type:Class
+flash.sampler.Sample.stack	constant	instance	stack:Array
+flash.sampler.Sample.time	constant	instance	time:Number
+flash.sampler.StackFrame.file	constant	instance	file:String
+flash.sampler.StackFrame.line	constant	instance	line:uint
+flash.sampler.StackFrame.name	constant	instance	name:String
+flash.sampler.StackFrame.toString	method	instance	toString():String
+flash.sampler.clearSamples	function	global	clearSamples():void
+flash.sampler.getGetterInvocationCount	function	global	getGetterInvocationCount(obj:Object, qname:QName):Number
+flash.sampler.getInvocationCount	function	global	getInvocationCount(obj:Object, qname:QName):Number
+flash.sampler.getMemberNames	function	global	getMemberNames(o:Object, instanceNames:Boolean = false):Object
+flash.sampler.getSampleCount	function	global	getSampleCount():Number
+flash.sampler.getSamples	function	global	getSamples():Object
+flash.sampler.getSetterInvocationCount	function	global	getSetterInvocationCount(obj:Object, qname:QName):Number
+flash.sampler.getSize	function	global	getSize(o:*):Number
+flash.sampler.isGetterSetter	function	global	isGetterSetter(obj:Object, qname:QName):Boolean
+flash.sampler.pauseSampling	function	global	pauseSampling():void
+flash.sampler.startSampling	function	global	startSampling():void
+flash.sampler.stopSampling	function	global	stopSampling():void
+flash.system.ApplicationDomain.getDefinition	method	instance	getDefinition(name:String):Object
+flash.system.ApplicationDomain.hasDefinition	method	instance	hasDefinition(name:String):Boolean
+flash.system.IME.doConversion	method	static	doConversion():void
+flash.system.IME.setCompositionString	method	static	setCompositionString(composition:String):void
+flash.system.IMEConversionMode.ALPHANUMERIC_FULL	constant	static	ALPHANUMERIC_FULL:String = "ALPHANUMERIC_FULL"
+flash.system.IMEConversionMode.ALPHANUMERIC_HALF	constant	static	ALPHANUMERIC_HALF:String = "ALPHANUMERIC_HALF"
+flash.system.IMEConversionMode.CHINESE	constant	static	CHINESE:String = "CHINESE"
+flash.system.IMEConversionMode.JAPANESE_HIRAGANA	constant	static	JAPANESE_HIRAGANA:String = "JAPANESE_HIRAGANA"
+flash.system.IMEConversionMode.JAPANESE_KATAKANA_FULL	constant	static	JAPANESE_KATAKANA_FULL:String = "JAPANESE_KATAKANA_FULL"
+flash.system.IMEConversionMode.JAPANESE_KATAKANA_HALF	constant	static	JAPANESE_KATAKANA_HALF:String = "JAPANESE_KATAKANA_HALF"
+flash.system.IMEConversionMode.KOREAN	constant	static	KOREAN:String = "KOREAN"
+flash.system.IMEConversionMode.UNKNOWN	constant	static	UNKNOWN:String = "UNKNOWN"
+flash.system.Security.allowDomain	method	static	allowDomain(...rest):void
+flash.system.Security.allowInsecureDomain	method	static	allowInsecureDomain(...rest):void
+flash.system.Security.loadPolicyFile	method	static	loadPolicyFile(url:String):void
+flash.system.Security.showSettings	method	static	showSettings(panel:String = "default"):void
+flash.system.SecurityPanel.CAMERA	constant	static	CAMERA:String = "camera"
+flash.system.SecurityPanel.DEFAULT	constant	static	DEFAULT:String = "default"
+flash.system.SecurityPanel.DISPLAY	constant	static	DISPLAY:String = "display"
+flash.system.SecurityPanel.LOCAL_STORAGE	constant	static	LOCAL_STORAGE:String = "localStorage"
+flash.system.SecurityPanel.MICROPHONE	constant	static	MICROPHONE:String = "microphone"
+flash.system.SecurityPanel.PRIVACY	constant	static	PRIVACY:String = "privacy"
+flash.system.SecurityPanel.SETTINGS_MANAGER	constant	static	SETTINGS_MANAGER:String = "settingsManager"
+flash.system.System.exit	method	static	exit(code:uint):void
+flash.system.System.gc	method	static	gc():void
+flash.system.System.pause	method	static	pause():void
+flash.system.System.resume	method	static	resume():void
+flash.system.System.setClipboard	method	static	setClipboard(string:String):void
+flash.system.fscommand	function	global	fscommand(command:String, args:String = ""):void
+flash.text.AntiAliasType.ADVANCED	constant	static	ADVANCED:String = "advanced"
+flash.text.AntiAliasType.NORMAL	constant	static	NORMAL:String = "normal"
+flash.text.Font.enumerateFonts	method	static	enumerateFonts(enumerateDeviceFonts:Boolean = false):Array
+flash.text.Font.hasGlyphs	method	instance	hasGlyphs(str:String):Boolean
+flash.text.Font.registerFont	method	static	registerFont(font:Class):void
+flash.text.FontStyle.BOLD	constant	static	BOLD:String = "bold"
+flash.text.FontStyle.BOLD_ITALIC	constant	static	BOLD_ITALIC:String = "boldItalic"
+flash.text.FontStyle.ITALIC	constant	static	ITALIC:String = "italic"
+flash.text.FontStyle.REGULAR	constant	static	REGULAR:String = "regular"
+flash.text.FontType.DEVICE	constant	static	DEVICE:String = "device"
+flash.text.FontType.EMBEDDED	constant	static	EMBEDDED:String = "embedded"
+flash.text.GridFitType.NONE	constant	static	NONE:String = "none"
+flash.text.GridFitType.PIXEL	constant	static	PIXEL:String = "pixel"
+flash.text.GridFitType.SUBPIXEL	constant	static	SUBPIXEL:String = "subpixel"
+flash.text.StyleSheet.clear	method	instance	clear():void
+flash.text.StyleSheet.getStyle	method	instance	getStyle(styleName:String):Object
+flash.text.StyleSheet.parseCSS	method	instance	parseCSS(CSSText:String):void
+flash.text.StyleSheet.setStyle	method	instance	setStyle(styleName:String, styleObject:Object):void
+flash.text.StyleSheet.transform	method	instance	transform(formatObject:Object):TextFormat
+flash.text.TextColorType.DARK_COLOR	constant	static	DARK_COLOR:String = "dark"
+flash.text.TextColorType.LIGHT_COLOR	constant	static	LIGHT_COLOR:String = "light"
+flash.text.TextDisplayMode.CRT	constant	static	CRT:String = "crt"
+flash.text.TextDisplayMode.DEFAULT	constant	static	DEFAULT:String = "default"
+flash.text.TextDisplayMode.LCD	constant	static	LCD:String = "lcd"
+flash.text.TextField.appendText	method	instance	appendText(newText:String):void
+flash.text.TextField.getCharBoundaries	method	instance	getCharBoundaries(charIndex:int):Rectangle
+flash.text.TextField.getCharIndexAtPoint	method	instance	getCharIndexAtPoint(x:Number, y:Number):int
+flash.text.TextField.getFirstCharInParagraph	method	instance	getFirstCharInParagraph(charIndex:int):int
+flash.text.TextField.getImageReference	method	instance	getImageReference(id:String):DisplayObject
+flash.text.TextField.getLineIndexAtPoint	method	instance	getLineIndexAtPoint(x:Number, y:Number):int
+flash.text.TextField.getLineIndexOfChar	method	instance	getLineIndexOfChar(charIndex:int):int
+flash.text.TextField.getLineLength	method	instance	getLineLength(lineIndex:int):int
+flash.text.TextField.getLineMetrics	method	instance	getLineMetrics(lineIndex:int):TextLineMetrics
+flash.text.TextField.getLineOffset	method	instance	getLineOffset(lineIndex:int):int
+flash.text.TextField.getLineText	method	instance	getLineText(lineIndex:int):String
+flash.text.TextField.getParagraphLength	method	instance	getParagraphLength(charIndex:int):int
+flash.text.TextField.getRawText	method	instance	getRawText():String
+flash.text.TextField.getTextFormat	method	instance	getTextFormat(beginIndex:int = -1, endIndex:int = -1):TextFormat
+flash.text.TextField.getTextRuns	method	instance	getTextRuns(beginIndex:int = 0, endIndex:int = 2147483647):Array
+flash.text.TextField.getXMLText	method	instance	getXMLText(beginIndex:int = 0, endIndex:int = 2147483647):String
+flash.text.TextField.insertXMLText	method	instance	insertXMLText(beginIndex:int, endIndex:int, richText:String, pasting:Boolean = false):void
+flash.text.TextField.replaceSelectedText	method	instance	replaceSelectedText(value:String):void
+flash.text.TextField.replaceText	method	instance	replaceText(beginIndex:int, endIndex:int, newText:String):void
+flash.text.TextField.setSelection	method	instance	setSelection(beginIndex:int, endIndex:int):void
+flash.text.TextField.setTextFormat	method	instance	setTextFormat(format:TextFormat, beginIndex:int = -1, endIndex:int = -1):void
+flash.text.TextFieldAutoSize.CENTER	constant	static	CENTER:String = "center"
+flash.text.TextFieldAutoSize.LEFT	constant	static	LEFT:String = "left"
+flash.text.TextFieldAutoSize.NONE	constant	static	NONE:String = "none"
+flash.text.TextFieldAutoSize.RIGHT	constant	static	RIGHT:String = "right"
+flash.text.TextFieldType.DYNAMIC	constant	static	DYNAMIC:String = "dynamic"
+flash.text.TextFieldType.INPUT	constant	static	INPUT:String = "input"
+flash.text.TextFormatAlign.CENTER	constant	static	CENTER:String = "center"
+flash.text.TextFormatAlign.JUSTIFY	constant	static	JUSTIFY:String = "justify"
+flash.text.TextFormatAlign.LEFT	constant	static	LEFT:String = "left"
+flash.text.TextFormatAlign.RIGHT	constant	static	RIGHT:String = "right"
+flash.text.TextFormatDisplay.BLOCK	constant	static	BLOCK:String = "block"
+flash.text.TextFormatDisplay.INLINE	constant	static	INLINE:String = "inline"
+flash.text.TextRenderer.setAdvancedAntiAliasingTable	method	static	setAdvancedAntiAliasingTable(fontName:String, fontStyle:String, colorType:String, advancedAntiAliasingTable:Array):void
+flash.text.TextSnapshot.findText	method	instance	findText(beginIndex:int, textToFind:String, caseSensitive:Boolean):int
+flash.text.TextSnapshot.getSelected	method	instance	getSelected(beginIndex:int, endIndex:int):Boolean
+flash.text.TextSnapshot.getSelectedText	method	instance	getSelectedText(includeLineEndings:Boolean = false):String
+flash.text.TextSnapshot.getText	method	instance	getText(beginIndex:int, endIndex:int, includeLineEndings:Boolean = false):String
+flash.text.TextSnapshot.getTextRunInfo	method	instance	getTextRunInfo(beginIndex:int, endIndex:int):Array
+flash.text.TextSnapshot.hitTestTextNearPos	method	instance	hitTestTextNearPos(x:Number, y:Number, maxDistance:Number = 0):Number
+flash.text.TextSnapshot.setSelectColor	method	instance	setSelectColor(hexColor:uint = 16776960):void
+flash.text.TextSnapshot.setSelected	method	instance	setSelected(beginIndex:int, endIndex:int, select:Boolean):void
+flash.trace.Trace.getLevel	method	static	getLevel(target:int = 2):int
+flash.trace.Trace.getListener	method	static	getListener():Function
+flash.trace.Trace.setLevel	method	static	setLevel(l:int, target:int = 2):*
+flash.trace.Trace.setListener	method	static	setListener(f:Function):*
+flash.ui.ContextMenu.clone	method	instance	clone():ContextMenu
+flash.ui.ContextMenu.hideBuiltInItems	method	instance	hideBuiltInItems():void
+flash.ui.ContextMenuBuiltInItems.clone	method	instance	clone():ContextMenuBuiltInItems
+flash.ui.ContextMenuItem.clone	method	instance	clone():ContextMenuItem
+flash.ui.KeyLocation.LEFT	constant	static	LEFT:uint = 1
+flash.ui.KeyLocation.NUM_PAD	constant	static	NUM_PAD:uint = 3
+flash.ui.KeyLocation.RIGHT	constant	static	RIGHT:uint = 2
+flash.ui.KeyLocation.STANDARD	constant	static	STANDARD:uint = 0
+flash.ui.Keyboard.BACKSPACE	constant	static	BACKSPACE:uint = 8
+flash.ui.Keyboard.CAPS_LOCK	constant	static	CAPS_LOCK:uint = 20
+flash.ui.Keyboard.CONTROL	constant	static	CONTROL:uint = 17
+flash.ui.Keyboard.DELETE	constant	static	DELETE:uint = 46
+flash.ui.Keyboard.DOWN	constant	static	DOWN:uint = 40
+flash.ui.Keyboard.END	constant	static	END:uint = 35
+flash.ui.Keyboard.ENTER	constant	static	ENTER:uint = 13
+flash.ui.Keyboard.ESCAPE	constant	static	ESCAPE:uint = 27
+flash.ui.Keyboard.F1	constant	static	F1:uint = 112
+flash.ui.Keyboard.F10	constant	static	F10:uint = 121
+flash.ui.Keyboard.F11	constant	static	F11:uint = 122
+flash.ui.Keyboard.F12	constant	static	F12:uint = 123
+flash.ui.Keyboard.F13	constant	static	F13:uint = 124
+flash.ui.Keyboard.F14	constant	static	F14:uint = 125
+flash.ui.Keyboard.F15	constant	static	F15:uint = 126
+flash.ui.Keyboard.F2	constant	static	F2:uint = 113
+flash.ui.Keyboard.F3	constant	static	F3:uint = 114
+flash.ui.Keyboard.F4	constant	static	F4:uint = 115
+flash.ui.Keyboard.F5	constant	static	F5:uint = 116
+flash.ui.Keyboard.F6	constant	static	F6:uint = 117
+flash.ui.Keyboard.F7	constant	static	F7:uint = 118
+flash.ui.Keyboard.F8	constant	static	F8:uint = 119
+flash.ui.Keyboard.F9	constant	static	F9:uint = 120
+flash.ui.Keyboard.HOME	constant	static	HOME:uint = 36
+flash.ui.Keyboard.INSERT	constant	static	INSERT:uint = 45
+flash.ui.Keyboard.LEFT	constant	static	LEFT:uint = 37
+flash.ui.Keyboard.NUMPAD_0	constant	static	NUMPAD_0:uint = 96
+flash.ui.Keyboard.NUMPAD_1	constant	static	NUMPAD_1:uint = 97
+flash.ui.Keyboard.NUMPAD_2	constant	static	NUMPAD_2:uint = 98
+flash.ui.Keyboard.NUMPAD_3	constant	static	NUMPAD_3:uint = 99
+flash.ui.Keyboard.NUMPAD_4	constant	static	NUMPAD_4:uint = 100
+flash.ui.Keyboard.NUMPAD_5	constant	static	NUMPAD_5:uint = 101
+flash.ui.Keyboard.NUMPAD_6	constant	static	NUMPAD_6:uint = 102
+flash.ui.Keyboard.NUMPAD_7	constant	static	NUMPAD_7:uint = 103
+flash.ui.Keyboard.NUMPAD_8	constant	static	NUMPAD_8:uint = 104
+flash.ui.Keyboard.NUMPAD_9	constant	static	NUMPAD_9:uint = 105
+flash.ui.Keyboard.NUMPAD_ADD	constant	static	NUMPAD_ADD:uint = 107
+flash.ui.Keyboard.NUMPAD_DECIMAL	constant	static	NUMPAD_DECIMAL:uint = 110
+flash.ui.Keyboard.NUMPAD_DIVIDE	constant	static	NUMPAD_DIVIDE:uint = 111
+flash.ui.Keyboard.NUMPAD_ENTER	constant	static	NUMPAD_ENTER:uint = 108
+flash.ui.Keyboard.NUMPAD_MULTIPLY	constant	static	NUMPAD_MULTIPLY:uint = 106
+flash.ui.Keyboard.NUMPAD_SUBTRACT	constant	static	NUMPAD_SUBTRACT:uint = 109
+flash.ui.Keyboard.PAGE_DOWN	constant	static	PAGE_DOWN:uint = 34
+flash.ui.Keyboard.PAGE_UP	constant	static	PAGE_UP:uint = 33
+flash.ui.Keyboard.RIGHT	constant	static	RIGHT:uint = 39
+flash.ui.Keyboard.SHIFT	constant	static	SHIFT:uint = 16
+flash.ui.Keyboard.SPACE	constant	static	SPACE:uint = 32
+flash.ui.Keyboard.TAB	constant	static	TAB:uint = 9
+flash.ui.Keyboard.UP	constant	static	UP:uint = 38
+flash.ui.Keyboard.isAccessible	method	static	isAccessible():Boolean
+flash.ui.Mouse.hide	method	static	hide():void
+flash.ui.Mouse.show	method	static	show():void
+flash.utils.ByteArray.compress	method	instance	compress():void
+flash.utils.ByteArray.readBoolean	method	instance	readBoolean():Boolean
+flash.utils.ByteArray.readByte	method	instance	readByte():int
+flash.utils.ByteArray.readBytes	method	instance	readBytes(bytes:ByteArray, offset:uint = 0, length:uint = 0):void
+flash.utils.ByteArray.readDouble	method	instance	readDouble():Number
+flash.utils.ByteArray.readFloat	method	instance	readFloat():Number
+flash.utils.ByteArray.readInt	method	instance	readInt():int
+flash.utils.ByteArray.readMultiByte	method	instance	readMultiByte(length:uint, charSet:String):String
+flash.utils.ByteArray.readObject	method	instance	readObject():*
+flash.utils.ByteArray.readShort	method	instance	readShort():int
+flash.utils.ByteArray.readUTF	method	instance	readUTF():String
+flash.utils.ByteArray.readUTFBytes	method	instance	readUTFBytes(length:uint):String
+flash.utils.ByteArray.readUnsignedByte	method	instance	readUnsignedByte():uint
+flash.utils.ByteArray.readUnsignedInt	method	instance	readUnsignedInt():uint
+flash.utils.ByteArray.readUnsignedShort	method	instance	readUnsignedShort():uint
+flash.utils.ByteArray.toString	method	instance	toString():String
+flash.utils.ByteArray.uncompress	method	instance	uncompress():void
+flash.utils.ByteArray.writeBoolean	method	instance	writeBoolean(value:Boolean):void
+flash.utils.ByteArray.writeByte	method	instance	writeByte(value:int):void
+flash.utils.ByteArray.writeBytes	method	instance	writeBytes(bytes:ByteArray, offset:uint = 0, length:uint = 0):void
+flash.utils.ByteArray.writeDouble	method	instance	writeDouble(value:Number):void
+flash.utils.ByteArray.writeFloat	method	instance	writeFloat(value:Number):void
+flash.utils.ByteArray.writeInt	method	instance	writeInt(value:int):void
+flash.utils.ByteArray.writeMultiByte	method	instance	writeMultiByte(value:String, charSet:String):void
+flash.utils.ByteArray.writeObject	method	instance	writeObject(object:*):void
+flash.utils.ByteArray.writeShort	method	instance	writeShort(value:int):void
+flash.utils.ByteArray.writeUTF	method	instance	writeUTF(value:String):void
+flash.utils.ByteArray.writeUTFBytes	method	instance	writeUTFBytes(value:String):void
+flash.utils.ByteArray.writeUnsignedInt	method	instance	writeUnsignedInt(value:uint):void
+flash.utils.Endian.BIG_ENDIAN	constant	static	BIG_ENDIAN:String = "bigEndian"
+flash.utils.Endian.LITTLE_ENDIAN	constant	static	LITTLE_ENDIAN:String = "littleEndian"
+flash.utils.IDataInput.readBoolean	method	instance	readBoolean():Boolean
+flash.utils.IDataInput.readByte	method	instance	readByte():int
+flash.utils.IDataInput.readBytes	method	instance	readBytes(bytes:ByteArray, offset:uint = 0, length:uint = 0):void
+flash.utils.IDataInput.readDouble	method	instance	readDouble():Number
+flash.utils.IDataInput.readFloat	method	instance	readFloat():Number
+flash.utils.IDataInput.readInt	method	instance	readInt():int
+flash.utils.IDataInput.readMultiByte	method	instance	readMultiByte(length:uint, charSet:String):String
+flash.utils.IDataInput.readObject	method	instance	readObject():*
+flash.utils.IDataInput.readShort	method	instance	readShort():int
+flash.utils.IDataInput.readUTF	method	instance	readUTF():String
+flash.utils.IDataInput.readUTFBytes	method	instance	readUTFBytes(length:uint):String
+flash.utils.IDataInput.readUnsignedByte	method	instance	readUnsignedByte():uint
+flash.utils.IDataInput.readUnsignedInt	method	instance	readUnsignedInt():uint
+flash.utils.IDataInput.readUnsignedShort	method	instance	readUnsignedShort():uint
+flash.utils.IDataOutput.writeBoolean	method	instance	writeBoolean(value:Boolean):void
+flash.utils.IDataOutput.writeByte	method	instance	writeByte(value:int):void
+flash.utils.IDataOutput.writeBytes	method	instance	writeBytes(bytes:ByteArray, offset:uint = 0, length:uint = 0):void
+flash.utils.IDataOutput.writeDouble	method	instance	writeDouble(value:Number):void
+flash.utils.IDataOutput.writeFloat	method	instance	writeFloat(value:Number):void
+flash.utils.IDataOutput.writeInt	method	instance	writeInt(value:int):void
+flash.utils.IDataOutput.writeMultiByte	method	instance	writeMultiByte(value:String, charSet:String):void
+flash.utils.IDataOutput.writeObject	method	instance	writeObject(object:*):void
+flash.utils.IDataOutput.writeShort	method	instance	writeShort(value:int):void
+flash.utils.IDataOutput.writeUTF	method	instance	writeUTF(value:String):void
+flash.utils.IDataOutput.writeUTFBytes	method	instance	writeUTFBytes(value:String):void
+flash.utils.IDataOutput.writeUnsignedInt	method	instance	writeUnsignedInt(value:uint):void
+flash.utils.IExternalizable.readExternal	method	instance	readExternal(input:IDataInput):void
+flash.utils.IExternalizable.writeExternal	method	instance	writeExternal(output:IDataOutput):void
+flash.utils.Timer.reset	method	instance	reset():void
+flash.utils.Timer.start	method	instance	start():void
+flash.utils.Timer.stop	method	instance	stop():void
+flash.utils.clearInterval	function	global	clearInterval(id:uint):void
+flash.utils.clearTimeout	function	global	clearTimeout(id:uint):void
+flash.utils.describeType	function	global	describeType(value:*):XML
+flash.utils.getDefinitionByName	function	global	getDefinitionByName(name:String):Object
+flash.utils.getQualifiedClassName	function	global	getQualifiedClassName(value:*):String
+flash.utils.getQualifiedSuperclassName	function	global	getQualifiedSuperclassName(value:*):String
+flash.utils.getTimer	function	global	getTimer():int
+flash.utils.setInterval	function	global	setInterval(closure:Function, delay:Number, ...arguments):uint
+flash.utils.setTimeout	function	global	setTimeout(closure:Function, delay:Number, ...arguments):uint
+flash.xml.XMLDocument.createElement	method	instance	createElement(name:String):XMLNode
+flash.xml.XMLDocument.createTextNode	method	instance	createTextNode(text:String):XMLNode
+flash.xml.XMLDocument.parseXML	method	instance	parseXML(source:String):void
+flash.xml.XMLDocument.toString	method	instance	toString():String
+flash.xml.XMLNode.appendChild	method	instance	appendChild(node:XMLNode):void
+flash.xml.XMLNode.cloneNode	method	instance	cloneNode(deep:Boolean):XMLNode
+flash.xml.XMLNode.getNamespaceForPrefix	method	instance	getNamespaceForPrefix(prefix:String):String
+flash.xml.XMLNode.getPrefixForNamespace	method	instance	getPrefixForNamespace(ns:String):String
+flash.xml.XMLNode.hasChildNodes	method	instance	hasChildNodes():Boolean
+flash.xml.XMLNode.insertBefore	method	instance	insertBefore(node:XMLNode, before:XMLNode):void
+flash.xml.XMLNode.removeNode	method	instance	removeNode():void
+flash.xml.XMLNode.toString	method	instance	toString():String
+flash.xml.XMLNodeType.CDATA_NODE	constant	static	CDATA_NODE:uint = 4
+flash.xml.XMLNodeType.COMMENT_NODE	constant	static	COMMENT_NODE:uint = 8
+flash.xml.XMLNodeType.DOCUMENT_TYPE_NODE	constant	static	DOCUMENT_TYPE_NODE:uint = 10
+flash.xml.XMLNodeType.ELEMENT_NODE	constant	static	ELEMENT_NODE:uint = 1
+flash.xml.XMLNodeType.PROCESSING_INSTRUCTION_NODE	constant	static	PROCESSING_INSTRUCTION_NODE:uint = 7
+flash.xml.XMLNodeType.TEXT_NODE	constant	static	TEXT_NODE:uint = 3
+flash.xml.XMLNodeType.XML_DECLARATION	constant	static	XML_DECLARATION:uint = 13
+int.MAX_VALUE	constant	static	MAX_VALUE:int = 2147483647
+int.MIN_VALUE	constant	static	MIN_VALUE:int = -2147483648.0
+int.length	constant	static	length:int = 1
+isFinite	function	global	isFinite(n:Number = undefined):Boolean
+isNaN	function	global	isNaN(n:Number = undefined):Boolean
+isXMLName	function	global	isXMLName(str:* = undefined):Boolean
+parseFloat	function	global	parseFloat(str:String = "NaN"):Number
+parseInt	function	global	parseInt(s:String = "NaN", radix:int = 0):Number
+trace	function	global	trace(...arguments):void
+uint.MAX_VALUE	constant	static	MAX_VALUE:uint = 4294967295.0
+uint.MIN_VALUE	constant	static	MIN_VALUE:uint = 0
+uint.length	constant	static	length:int = 1
+undefined	constant	global	undefined:* = undefined
+unescape	function	global	unescape(s:String = "undefined"):String

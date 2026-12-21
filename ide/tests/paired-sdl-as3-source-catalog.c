@@ -58,6 +58,18 @@ static int saved(void)
     return exact;
 }
 
+
+/* EN: Inspect the text copied by the running reader, including off-screen sections.
+ * RU: Сверить текст, скопированный ридером, включая разделы за пределами экрана. */
+static int article_copied(const char *declaration, const char *contract, const char *example)
+{
+    char *text = SDL_GetClipboardText();
+    int exact = text && strstr(text, declaration) && strstr(text, contract) && strstr(text, example);
+    SDL_free(text);
+    return exact;
+}
+
+
 /* EN: Act only on visible branch and reader transitions.
  * RU: Действовать только после видимых переходов дерева и окна справки. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -110,31 +122,72 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         puts("PASS AS3 followed the localized ZIP reference link on a white page");
         fflush(stdout);
+        SDL_SetClipboardText("");
+        click(601, 255);
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 7 && article_copied("CASEINSENSITIVE:uint = 1", "Игнорирует", "items.sort(Array.CASEINSENSITIVE)"))
+    {
+        ++phase;
+        puts("PASS AS3 read the Russian constant declaration, behavior and working sorting example from ZIP");
+        fflush(stdout);
         click(755, 110);
     }
-    else if (phase == 7 && pixel(renderer, 183, 125) != 0xffffff && row(renderer) == expanded)
+    else if (phase == 8 && pixel(renderer, 183, 125) != 0xffffff && row(renderer) == expanded)
     {
         ++phase;
         click(146, 128);
         click(146, 128);
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
     }
-    else if (phase == 8 && saved() && row(renderer) == expanded)
+    else if (phase == 9 && saved() && row(renderer) == expanded)
     {
         ++phase;
         puts("PASS AS3 inserted the selected API constant by double-click and saved it");
         fflush(stdout);
         secondary(146, 128);
     }
-    else if (phase == 9 && pixel(renderer, 149, 129) == 0x293d53)
+    else if (phase == 10 && pixel(renderer, 149, 129) == 0x293d53)
     {
         ++phase;
         click(170, 173);
     }
-    else if (phase == 10 && pixel(renderer, 183, 125) == 0xffffff && pixel(renderer, 199, 205) == 0x1f4059)
+    else if (phase == 11 && pixel(renderer, 183, 125) == 0xffffff && pixel(renderer, 199, 205) == 0x1f4059)
     {
         ++phase;
         puts("PASS AS3 opened the linked tutorial and rendered its packaged SVG");
+        fflush(stdout);
+        click(755, 110);
+    }
+    else if (phase == 12 && pixel(renderer, 183, 125) != 0xffffff && row(renderer) == expanded)
+    {
+        ++phase;
+        click(158, 66);
+        select_all();
+        type_text("flash.utils.setTimeout");
+    }
+    else if (phase == 13 && pixel(renderer, 251, 148) == 0xf6f8fc && row(renderer) != expanded)
+    {
+        ++phase;
+        secondary(146, 148);
+    }
+    else if (phase == 14 && pixel(renderer, 149, 149) == 0x293d53)
+    {
+        ++phase;
+        click(170, 163);
+    }
+    else if (phase == 15 && pixel(renderer, 183, 125) == 0xffffff)
+    {
+        ++phase;
+        SDL_SetClipboardText("");
+        click(601, 255);
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 16 && article_copied("closure:Function, delay:Number, ...arguments):uint",
+             "Delay in milliseconds", "}, 250, "))
+    {
+        ++phase;
+        puts("PASS AS3 read the English function signature, parameter units and timer example from ZIP");
         fflush(stdout);
         close_native_window(renderer);
     }

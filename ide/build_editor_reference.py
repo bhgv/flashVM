@@ -2,11 +2,13 @@
 """Prepare the external Markdown reference. / Подготовить внешние статьи Markdown."""
 
 import re
+from as3_reference_api import declarations
 from editor_reference_data import AVM1_NATIVE_REFERENCES, NATIVE_DOCS, REFERENCE, guide_map
 
 ROOT = REFERENCE.parents[1]  # Repository holding Markdown sources / корень дерева Markdown.
 GUIDES = frozenset({  # Shared concept and provider pages used by the command reference / общие понятия и контракты.
     *AVM1_NATIVE_REFERENCES.values(), *NATIVE_DOCS.values(), *guide_map().values(),
+    *(record.guide for record in declarations().values() if record.guide),
     "ARRAY_LEGACY_SORT_COERCION", "ARRAY_LEGACY_SORT_COPYBACK", "ARRAY_LEGACY_SORT_ORDER",
     "ASINC_CANCEL", "ASINC_LOCAL_CHANNEL", "ASINC_ON_DONE", "ASINC_POLL", "ASINC_RUN", "ASINC_TASK",
     "ASINC_VFS", "ASINC_WAIT", "AS_CHANNEL_OPTIONS", "AVM1_DISPLAY_FILTERS", "AVM1_HOST_SERVICES",

@@ -75,6 +75,8 @@ if(DVM_DESKTOP_BYTECODE)
         DEPENDS ${paired_tutorials} ${paired_reference} "${root}/ide/reference/shortcuts.txt"
             "${root}/ide/build_desktop_help.py" "${root}/ide/build_tutorials.py"
             "${root}/ide/build_editor_catalog.py" "${root}/ide/as3_catalog.py" "${root}/ide/editor_reference_data.py"
+            "${root}/ide/as3_reference_api.py" "${root}/ide/as3_reference_examples.py"
+            "${root}/ide/reference/as3/player9.tsv" "${root}/ide/reference/as3/flashvm.tsv"
             "${root}/flashVM/src/avm2/builtin_names.cpp" "${root}/flashVM/src/avm2/native_library_table.inc"
             "${root}/flashVM/src/avm2/display_options.cpp" "${root}/flashVM/src/avm2/extension_methods.cpp"
             "${root}/flashVM/src/avm2/text_field.cpp" "${root}/flashVM/src/avm2/graphics_gradient.cpp"

@@ -230,8 +230,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 opened and applied AS2 to the clicked contour on an existing timeline", expected[-1]]
     if scenario == "source-catalog":
         expected = ["PASS AS3 followed the localized ZIP reference link on a white page",
+                    "PASS AS3 read the Russian constant declaration, behavior and working sorting example from ZIP",
                     "PASS AS3 inserted the selected API constant by double-click and saved it",
-                    "PASS AS3 opened the linked tutorial and rendered its packaged SVG", expected[-1]]
+                    "PASS AS3 opened the linked tutorial and rendered its packaged SVG",
+                    "PASS AS3 read the English function signature, parameter units and timer example from ZIP", expected[-1]]
     if scenario == "source-flow":
         expected = ["PASS AS3 saved a multi-part draft with a supplementary character",
                     "PASS AS3 painted the saved multi-part draft",
@@ -268,7 +270,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} AS3 Movie Preview and Output shelf, minimap, native drag and camera", flush=True)
         return
     if scenario == "source-catalog":
-        print(f"PASS {mode} AS3 API tree, localized help link, double-click insertion and SVG tutorial", flush=True)
+        print(f"PASS {mode} AS3 bilingual ZIP declarations, parameter and example text, double-click insertion and SVG tutorial",
+              flush=True)
         return
     if scenario == "object-editor":
         print(f"PASS {mode} {expected[0][5:]}", flush=True)

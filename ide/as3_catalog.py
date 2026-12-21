@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 import sys
 
+from as3_reference_api import article_sections, declarations
+
 ROOT = Path(__file__).resolve().parents[1]  # Repository root / корень репозитория.
 AVM2 = ROOT / "flashVM/src/avm2"  # Native declaration tables / таблицы нативных объявлений.
 CORPUS = ROOT / "flashVM/scripts"  # Flash Player 9 declaration evidence / список проверяемых объявлений.
@@ -71,13 +73,6 @@ def native_rows():
                  "getDefinitionByName", "getQualifiedClassName", "getQualifiedSuperclassName"):
         yield "flash.utils." + name, "function", "", ""
     yield from constant_rows()
-    extensions = (AVM2 / "extension_methods.cpp").read_text(encoding="utf-8")
-    owners = {"refs": "Channel", "terminal": "StyxTerminal", "tasks": "Task", "workers": "Async",
-              "mutex": "Mutex", "table": "Table"}
-    for group, methods in re.findall(r'ExtensionMethod (\w+)\[\] = \{(.*?)\};', extensions, re.S):
-        for name in re.findall(r'\{"(\w+)", \d+\}', methods):
-            if group in owners and not name.startswith("_"):
-                yield f"flashvm.{owners[group]}.{name}", "method", "", ""
 
 
 # EN: Index the runtime's option and event literals with their actual public owner.
@@ -135,6 +130,12 @@ def generated_articles(rows, authored):
         }),
     }
     names = {row[1] for row in rows if row[2] != "keyword"}
+    typed = declarations()
+    classes = {}
+    for _, name, kind, *_ in rows:
+        if kind in {"class", "type"} and "." in name:
+            classes.setdefault(name.rsplit(".", 1)[-1], []).append(name)
+    types = {name: matches[0] for name, matches in classes.items() if len(matches) == 1}
     children = {}
     for name in sorted(names):
         owner, sep, _ = name.rpartition(".")
@@ -151,13 +152,22 @@ def generated_articles(rows, authored):
             other = "ru" if locale == "en" else "en"
             links = ([owner] if owner in names else []) + children.get(name, [])
             text = [f"# {name}", f"[{switch}](../{other}/{name}.md)"]
-            label = labels.get(kind, "API")
-            if locale == "en":
-                text.append(summary or f"{label} in the ActionScript 3 API.")
+            declaration_info = typed.get(name)
+            if declaration_info:
+                text.extend(article_sections(name, declaration_info, locale == "ru", types))
+                links += [types[key] for key in re.findall(r"[A-Za-z_]\w*", declaration_info.syntax)
+                          if key in types and types[key] != name]
+                links = list(dict.fromkeys(links))
             else:
-                text.append(f"{label} API ActionScript 3.")
-            if syntax and syntax != name:
-                text.append(f"## {declaration}\n\n```actionscript\n{syntax}\n```")
+                if kind in {"constant", "function", "method"}:
+                    raise ValueError(f"{name}: add a verified AS3 declaration or an authored article")
+                label = labels.get(kind, "API")
+                if locale == "en":
+                    text.append(summary or f"{label} in the ActionScript 3 API.")
+                else:
+                    text.append(f"{label} API ActionScript 3.")
+                if syntax and syntax != name:
+                    text.append(f"## {declaration}\n\n```actionscript\n{syntax}\n```")
             if links:
                 text.append(f"## {related}\n\n" + "\n".join(f"- [`{item}`]({item}.md)" for item in links))
             if source:

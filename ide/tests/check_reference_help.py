@@ -119,6 +119,26 @@ def verify_as3_reference(package):
                 other = "ru" if language == "en" else "en"
                 if f"../{other}/{name}.md" not in page:
                     raise RuntimeError(f"AS3 article has no reciprocal language link: {language}/{name}")
+                _, kind, signature, *_ = rows[name]
+                if kind in {"constant", "function", "method"}:
+                    section = ("Значение" if kind == "constant" else "Параметры") if language == "ru" else (
+                        "Value" if kind == "constant" else "Parameters")
+                    example = "Пример" if language == "ru" else "Example"
+                    example_body = page.partition(f"## {example}\n")[2].split("\n## ", 1)[0]
+                    if not signature or signature not in page or f"## {section}\n" not in page or (
+                            "```actionscript" not in example_body):
+                        raise RuntimeError(f"AS3 API article lacks its declaration, contract or example: {language}/{name}")
+        details = {
+            "Array.CASEINSENSITIVE": ("const CASEINSENSITIVE:uint = 1", "items.sort(Array.CASEINSENSITIVE)"),
+            "flash.utils.setTimeout": ("closure:Function, delay:Number, ...arguments", "задержка", "250"),
+            "flash.display.Graphics.beginFill": ("color:uint, alpha:Number = 1", "0xRRGGBB", "drawRect"),
+        }
+        for name, fragments in details.items():
+            page = volume.read(f"reference/as3/ru/{name}.md").decode()
+            if any(fragment.casefold() not in page.casefold() for fragment in fragments):
+                raise RuntimeError(f"AS3 Russian article lacks a verified contract or practical example: {name}")
+        verified = sum(row[1] in {"constant", "function", "method"} for row in rows.values())
+        print(f"PASS bilingual AS3 signatures, API contracts and examples: {verified} declarations", flush=True)
         article = volume.read("reference/as3/ru/flash.text.TextField.md").decode()
         if "(flash.text.TextField.setTextFormat.md)" not in article or not {
                 "images/text-format.svg", "images/text-format.svg.draw"} <= set(volume.namelist()):

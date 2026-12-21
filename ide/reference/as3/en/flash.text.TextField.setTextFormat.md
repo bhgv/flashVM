@@ -4,15 +4,21 @@
 
 Apply a [TextFormat](flash.text.TextFormat.md) to text already in a [TextField](flash.text.TextField.md).
 
+## Syntax
+
 ```actionscript
 setTextFormat(format:TextFormat, beginIndex:int = -1, endIndex:int = -1):void
 ```
+
+## Parameters
 
 - `format` supplies the attributes to change. Attributes left unset retain their previous values.
 - `beginIndex` is the first UTF-16 position, starting at zero.
 - `endIndex` is the first UTF-16 position beyond the range. Leave both indices at `-1` to format the entire field. Pass only the start index to format one character.
 
-Call the method after inserting the text. Out-of-range positions can raise a range error. Use `defaultTextFormat` to set the style for future text.
+## Result and errors
+
+The method returns `void`. Call the method after inserting the text. Out-of-range positions can raise a range error. FlashVM supports color and underline on subranges. Use `defaultTextFormat` to set the style for future text.
 
 ## Example
 
