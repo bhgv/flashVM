@@ -7,6 +7,7 @@ from editor_reference_data import (
     AVM1_EXTENSION_MEMBERS, AVM1_EXTENSION_ROOTS, AVM1_IMPLEMENTATION_NAMES,
     as3_reference, avm1_facts, avm1_guide, edition, limbo_manuals,
 )
+from as3_catalog import corpus_rows, native_rows
 from reference_parameters import declaration_parameters, parameter_note
 
 ROOT = Path(__file__).resolve().parents[1]  # Repository holding the language definitions / корень исходников языков.
@@ -206,8 +207,20 @@ def catalog_records(language):
         for row in limbo_headers():
             data.setdefault(row[0], row)
     if language == "as3":
-        data.update((row[0], row) for row in as3_headers())
+        for row in (*as3_headers(), *corpus_rows(), *native_rows()):
+            prior = data.get(row[0])
+            if prior is None or row[2]:
+                data[row[0]] = row
+            elif row[1] == "constant" and prior[1] != "constant":
+                data[row[0]] = (row[0], "constant", prior[2], prior[3])
         data.update((row[0], row) for row in AS3_DECLARATIONS)
+        for name in list(data):
+            if data[name][1] == "keyword" and name != "undefined":
+                continue
+            owner = name.rpartition(".")[0]
+            while owner:
+                data.setdefault(owner, (owner, "module", owner, ""))
+                owner = owner.rpartition(".")[0]
     if language in {"as1", "as2"}:
         for name, kind, syntax, since, url in avm1_facts():
             summary = data.get(name, ("", "", "", ""))[3]

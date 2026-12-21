@@ -8,6 +8,7 @@ from shutil import copy2
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from as3_catalog import generated_articles
 from build_editor_catalog import catalog_records
 from build_editor_reference import guide_articles, language_articles
 from build_tutorials import TUTORIALS, illustration, tutorial_sections
@@ -91,6 +92,9 @@ def write_tree(root):
     for key, article in language_articles():
         profile, _, name = key
         write_article("reference/" + "/".join(key) + ".md", article, api_topic(profile, name))
+        articles[key] = article
+    for key, article in generated_articles(records["as3"], articles):
+        write_article("reference/" + "/".join(key) + ".md", article, "as3")
         articles[key] = article
     guides = {"en": [], "ru": []}
     for locale, name, title, article in guide_articles():

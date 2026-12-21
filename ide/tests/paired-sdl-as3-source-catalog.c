@@ -40,6 +40,24 @@ static unsigned long row(SDL_Renderer *renderer)
     return result;
 }
 
+
+/* EN: Verify the first bytes persisted by ordinary Ctrl+S.
+ * RU: Проверить первые байты, сохранённые обычной командой Ctrl+S. */
+static int saved(void)
+{
+    const char expected[] = "Array.CASEINSENSITIVE";
+    char text[sizeof(expected) - 1];
+    FILE *source = fopen("Outline.as3", "rb");
+    if (!source)
+    {
+        return 0;
+    }
+    const int exact = fread(text, 1, sizeof(text), source) == sizeof(text) &&
+        !memcmp(text, expected, sizeof(text));
+    fclose(source);
+    return exact;
+}
+
 /* EN: Act only on visible branch and reader transitions.
  * RU: Действовать только после видимых переходов дерева и окна справки. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -68,32 +86,55 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         expanded = row(renderer);
         ++phase;
-        secondary(142, 128);
+        click(158, 66);
+        type_text("Array.CASEINSENSITIVE");
     }
-    else if (phase == 3 && pixel(renderer, 144, 129) == 0x293d53)
+    else if (phase == 3 && pixel(renderer, 251, 130) == 0xe9eff5 && row(renderer) != expanded)
+    {
+        expanded = row(renderer);
+        ++phase;
+        secondary(146, 128);
+    }
+    else if (phase == 4 && pixel(renderer, 149, 129) == 0x293d53)
     {
         ++phase;
-        click(168, 143);
+        click(170, 143);
     }
-    else if (phase == 4 && pixel(renderer, 183, 125) == 0x293d53)
+    else if (phase == 5 && pixel(renderer, 183, 125) == 0xffffff)
     {
         ++phase;
+        click(210, 232);
+    }
+    else if (phase == 6 && pixel(renderer, 738, 140) == 0xcfe8fb)
+    {
+        ++phase;
+        puts("PASS AS3 followed the localized ZIP reference link on a white page");
+        fflush(stdout);
         click(755, 110);
     }
-    else if (phase == 5 && pixel(renderer, 183, 125) != 0x293d53 && row(renderer) == expanded)
+    else if (phase == 7 && pixel(renderer, 183, 125) != 0xffffff && row(renderer) == expanded)
     {
         ++phase;
-        secondary(142, 128);
+        click(146, 128);
+        click(146, 128);
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
     }
-    else if (phase == 6 && pixel(renderer, 144, 129) == 0x293d53)
+    else if (phase == 8 && saved() && row(renderer) == expanded)
     {
         ++phase;
-        click(168, 173);
+        puts("PASS AS3 inserted the selected API constant by double-click and saved it");
+        fflush(stdout);
+        secondary(146, 128);
     }
-    else if (phase == 7 && pixel(renderer, 183, 125) == 0x293d53)
+    else if (phase == 9 && pixel(renderer, 149, 129) == 0x293d53)
     {
         ++phase;
-        puts("PASS AS3 expanded an API branch and opened Help and Tutorial from the member menu");
+        click(170, 173);
+    }
+    else if (phase == 10 && pixel(renderer, 183, 125) == 0xffffff && pixel(renderer, 199, 205) == 0x1f4059)
+    {
+        ++phase;
+        puts("PASS AS3 opened the linked tutorial and rendered its packaged SVG");
         fflush(stdout);
         close_native_window(renderer);
     }

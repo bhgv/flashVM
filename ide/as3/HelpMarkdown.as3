@@ -1,0 +1,178 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Project bundled Markdown into bounded text pages, styled spans and SVG references.
+ * RU: Преобразовать Markdown пакета в ограниченные страницы, стили и ссылки на SVG.
+ */
+package desktop {
+    public final class HelpMarkdown {
+
+        // EN: Return pages with text, styled UTF-16 ranges, figure path and heading offsets.
+        // RU: Вернуть страницы с текстом, диапазонами UTF-16, рисунком и смещениями заголовков.
+        public static function pages(markdown:*):* {
+            var lines:* = markdown.split("\n");
+            var pages:* = [];
+            var page:* = ["", [], "", {}];
+            var line:* = "";
+            var code:Boolean = false;
+            var mode:Number = 0;
+            var split:Number = 0;
+            var end:Number = 0;
+            var heading:* = "";
+            var anchors:* = null;
+            for (var index:Number = 0; index < lines.length; index = index + 1) {
+                line = lines[index];
+                if (line.substr(0, 3) == "```") {
+                    code = !code;
+                    continue;
+                }
+                split = code ? -1 : line.indexOf("](");
+                end = split < 0 ? -1 : line.lastIndexOf(")");
+                if (page[0].length > 0 && (page[0].length + line.length > 2400 ||
+                    (page[2] != "" && line.substr(0, 2) == "![" && end > split))) {
+                    pages.push(page);
+                    page = ["", [], "", {}];
+                }
+                if (!code && line.substr(0, 2) == "![" && end > split) {
+                    page[2] = line.substring(split + 2, end);
+                    continue;
+                }
+                mode = code ? 4 : 0;
+                if (!code && line.charAt(0) == "#") {
+                    split = line.indexOf(" ");
+                    if (split > 0 && split <= 6) {
+                        heading = line.substr(split + 1);
+                        anchors = page[3];
+                        anchors["@" + HelpMarkdown.slug(heading)] = page[0].length;
+                        line = heading;
+                        mode = split == 1 ? 1 : 2;
+                    }
+                }
+                if (!code && line.substr(0, 2) == "- ") {
+                    line = "• " + line.substr(2);
+                }
+                if (!code && (line.substr(0, 3) == "| -" || line.substr(0, 4) == "| :-")) {
+                    continue;
+                }
+                if (!code && line.charAt(0) == "|") {
+                    line = line.substring(1, line.lastIndexOf("|")).split("|").join("  ·  ");
+                }
+                if (code) {
+                    HelpMarkdown.span(page, line, 4, "");
+                } else {
+                    HelpMarkdown.inline(page, line, mode);
+                }
+                page[0] = page[0] + "\n";
+            }
+            pages.push(page);
+            return pages;
+        }
+
+
+        // EN: Prefer GitHub-style heading names for local fragment links.
+        // RU: Использовать имена заголовков в стиле GitHub для ссылок на разделы.
+        public static function slug(text:*):String {
+            var word:* = text.toLowerCase();
+            var out:String = "";
+            var c:Number = 0;
+            for (var index:Number = 0; index < word.length; index = index + 1) {
+                c = word.charCodeAt(index);
+                if (c == 32 || c == 9) {
+                    out = out + "-";
+                } else if (c == 45 || c == 95 || c >= 128 || (c >= 97 && c <= 122) || (c >= 48 && c <= 57)) {
+                    out = out + word.charAt(index);
+                }
+            }
+            return out;
+        }
+
+
+        // EN: Append styled text and retain links as data for viewport hit-testing.
+        // RU: Добавить оформленный текст и сохранить ссылки для проверки попадания.
+        private static function span(page:*, text:*, mode:Number, href:String):void {
+            var start:Number = page[0].length;
+            var styles:* = page[1];
+            if (text == "") {
+                return;
+            }
+            page[0] = page[0] + text;
+            if (mode != 0 || href != "") {
+                styles.push([start, page[0].length, mode, href]);
+            }
+        }
+
+
+        // EN: Read inline links, emphasis and code as text spans.
+        // RU: Читать ссылки, выделение и код как диапазоны текста.
+        private static function inline(page:*, line:*, mode:Number):void {
+            var start:Number = 0;
+            var i:Number = 0;
+            var middle:Number = 0;
+            var end:Number = 0;
+            var mark:String = "";
+            var href:String = "";
+            var caption:* = "";
+            while (i < line.length) {
+                mark = line.substr(i, 2) == "**" ? "**" : line.charAt(i);
+                end = -1;
+                if (mark == "`" || mark == "**") {
+                    end = line.indexOf(mark, i + mark.length);
+                    if (end > i + mark.length) {
+                        HelpMarkdown.span(page, line.substring(start, i), mode, "");
+                        HelpMarkdown.span(page, line.substring(i + mark.length, end), mark == "`" ? 4 : 3, "");
+                        i = end + mark.length;
+                        start = i;
+                        continue;
+                    }
+                } else if (mark == "[") {
+                    middle = line.indexOf("](", i + 1);
+                    end = middle < 0 ? -1 : line.indexOf(")", middle + 2);
+                    if (end > middle + 2) {
+                        HelpMarkdown.span(page, line.substring(start, i), mode, "");
+                        href = line.substring(middle + 2, end);
+                        caption = line.substring(i + 1, middle).split("`").join("");
+                        HelpMarkdown.span(page, caption, mode, href);
+                        i = end + 1;
+                        start = i;
+                        continue;
+                    }
+                }
+                i = i + 1;
+            }
+            HelpMarkdown.span(page, line.substr(start), mode, "");
+        }
+
+
+        // EN: Render only trusted style tags. Link addresses stay outside the HTML.
+        // RU: Рисовать только известные теги стилей. Адреса ссылок остаются за пределами HTML.
+        public static function html(text:*, spans:*):String {
+            var start:Number = 0;
+            var span:* = null;
+            var chunks:* = [];
+            var mode:Number = 0;
+            var color:String = "";
+            var size:String = "";
+            var style:String = "";
+            var close:String = "";
+            for (var i:Number = 0; i < spans.length; i = i + 1) {
+                span = spans[i];
+                mode = span[2];
+                color = span[3] != "" ? "#175e9a" : mode == 4 ? "#654120" : "#153950";
+                size = mode == 1 ? " size='19'" : mode == 2 ? " size='15'" : "";
+                style = span[3] != "" ? "<u>" : mode > 0 && mode < 4 ? "<b>" : "";
+                close = style == "<u>" ? "</u>" : style == "<b>" ? "</b>" : "";
+                chunks.push(HelpMarkdown.escape(text.substring(start, span[0])));
+                chunks.push("<font color='" + color + "'" + size + ">" + style +
+                    HelpMarkdown.escape(text.substring(span[0], span[1])) + close + "</font>");
+                start = span[1];
+            }
+            chunks.push(HelpMarkdown.escape(text.substr(start)));
+            return chunks.join("");
+        }
+
+
+        // EN/RU: Render authored data verbatim / вывести авторский текст без выполнения разметки.
+        private static function escape(text:*):String {
+            return text.split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;")
+                .split("\n").join("<br>");
+        }
+    }
+}

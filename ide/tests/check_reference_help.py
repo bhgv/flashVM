@@ -102,6 +102,29 @@ def verify_avm1_reference(package):
     print(f"PASS bilingual AVM1 articles and search: {len(declarations)} declarations", flush=True)
 
 
+# EN: Require AS3 member coverage, reciprocal links and the original SVG plus its projection.
+# RU: Проверить состав API AS3, взаимные ссылки и SVG вместе с его проекцией.
+def verify_as3_reference(package):
+    with ZipFile(package / "help/catalog.zip") as catalogue, ZipFile(package / "help/as3.zip") as volume:
+        rows = {row[0]: row for row in (line.split("\t") for line in
+                catalogue.read("catalog/as3.tsv").decode().splitlines()) if row[1] != "keyword"}
+        expected = {"Array.CASEINSENSITIVE": "constant", "Math.PI": "constant",
+                    "flash.events.MouseEvent.CLICK": "constant", "flash.ui.Keyboard.ESCAPE": "constant",
+                    "flash.utils.getTimer": "function", "flash.text.TextField.setTextFormat": "method"}
+        if any(rows.get(name, [None, None])[1] != kind for name, kind in expected.items()):
+            raise RuntimeError("AS3 catalogue lacks a native function, method or constant")
+        for name in rows:
+            for language in ("en", "ru"):
+                page = volume.read(f"reference/as3/{language}/{name}.md").decode()
+                other = "ru" if language == "en" else "en"
+                if f"../{other}/{name}.md" not in page:
+                    raise RuntimeError(f"AS3 article has no reciprocal language link: {language}/{name}")
+        article = volume.read("reference/as3/ru/flash.text.TextField.md").decode()
+        if "(flash.text.TextField.setTextFormat.md)" not in article or not {
+                "images/text-format.svg", "images/text-format.svg.draw"} <= set(volume.namelist()):
+            raise RuntimeError("AS3 text help must include its local API link and both diagram resources")
+
+
 # EN: Reopen the same database in another player process and VM execution mode.
 # RU: Повторно открыть ту же базу в другом процессе плеера и режиме VM.
 def main():
@@ -121,6 +144,7 @@ def main():
         copytree(assets / "help", package / "help")
         verify_avm1_reference(package)
         verify_vfs_reference(package)
+        verify_as3_reference(package)
         probe = Path(__file__).with_name("paired-reference-help.as")
         probes = (probe.with_name("paired-reference-files.as"),
                   probe.with_name("paired-reference-volumes.as"), probe)

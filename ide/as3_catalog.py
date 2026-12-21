@@ -1,0 +1,165 @@
+# Copyright (c) 2026 bhgv
+"""Index repository AS3 API declarations. / Индексировать объявления API AS3 из репозитория."""
+
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]  # Repository root / корень репозитория.
+AVM2 = ROOT / "flashVM/src/avm2"  # Native declaration tables / таблицы нативных объявлений.
+CORPUS = ROOT / "flashVM/scripts"  # Flash Player 9 declaration evidence / список проверяемых объявлений.
+TRAITS = {  # Public ABC trait kinds / виды публичных членов ABC.
+    "const": "constant", "get": "property", "set": "property", "slot": "property", "method": "method",
+}
+PACKAGE = {  # Native flags whose names differ from the Flash package / особые имена пакетов.
+    "AdobeUtils": "adobe.utils", "Public": "", "Extension": "flashvm",
+}
+
+
+# EN: Read the verified member identities from the existing Player 9 corpus.
+# RU: Прочитать проверяемые имена членов из штатного корпуса Player 9.
+def corpus_rows():
+    sys.path.insert(0, str(CORPUS))
+    try:
+        from swf9_behavior_cases import REFERENCE_CASES
+    finally:
+        sys.path.pop(0)
+    for owner, _, kind, name, namespace in sorted(REFERENCE_CASES):
+        owner = owner.replace("::", ".")
+        if kind == "constructor":
+            yield owner, "class", f"import {owner};" if "." in owner else owner, ""
+        elif kind in TRAITS and (not namespace or namespace.startswith("flash.")):
+            yield f"{owner}.{name}", TRAITS[kind], "", ""
+
+
+# EN: Convert a native identity to its AS3 package.
+# RU: Преобразовать идентификатор нативного пакета в имя AS3.
+def package_name(flag):
+    return PACKAGE.get(flag, "flash." + flag.lower())
+
+
+# EN: Add native classes, functions, option constants and extension methods.
+# RU: Добавить нативные классы, функции, константы параметров и методы расширений.
+def native_rows():
+    builtins = (AVM2 / "builtin_names.cpp").read_text(encoding="utf-8")
+    library = (AVM2 / "native_library_table.inc").read_text(encoding="utf-8")
+    options = (AVM2 / "display_options.cpp").read_text(encoding="utf-8")
+    # Each table has repeated package keys, so keep its rows rather than a package dictionary.
+    classes = re.findall(r'\{(\w+)Package, "([\w:]+)", Native\w+, \w+Type\}', builtins)
+    classes += re.findall(r'\{(\w+)Package, "([\w.:]+)"\}', options)
+    classes += re.findall(r'\{Native\w+, \w+Type, (\w+)Package, "([\w.:]+)"\}', library)
+    for flag, name in classes:
+        package = package_name(flag)
+        qualified = name.replace("::", ".") if ":" in name else f"{package}.{name}" if package else name
+        yield qualified, "class", f"import {qualified};" if "." in qualified else qualified, ""
+    for flag, name in re.findall(r'\{Native\w+, (\w+)Package, "(\w+)", \d+, \d+\}', library):
+        package = package_name(flag)
+        yield f"{package}.{name}" if package else name, "function", "", ""
+    for owner, name, value, number in re.findall(r'\{Native(\w+), "(\w+)", ("[^"]*"|0), (\w+)\}', options):
+        qualified = next((name_ for _, name_ in classes if name_.endswith("::" + owner)), "")
+        if qualified:
+            short = owner + "." + name
+            declaration = f"{short}:String = {value}" if value != "0" else (
+                f"{short}:uint = {number}" if number.isdecimal() else "")
+            yield qualified.replace("::", ".") + "." + name, "constant", declaration, ""
+    for name in ("undefined", "NaN", "Infinity"):
+        yield name, "constant", name, ""
+    for name in ("parseInt", "parseFloat", "isNaN", "isFinite", "encodeURI", "decodeURI",
+                 "encodeURIComponent", "decodeURIComponent", "escape", "unescape", "isXMLName"):
+        yield name, "function", "", ""
+    for name in ("getTimer", "setTimeout", "clearTimeout", "setInterval", "clearInterval",
+                 "getDefinitionByName", "getQualifiedClassName", "getQualifiedSuperclassName"):
+        yield "flash.utils." + name, "function", "", ""
+    yield from constant_rows()
+    extensions = (AVM2 / "extension_methods.cpp").read_text(encoding="utf-8")
+    owners = {"refs": "Channel", "terminal": "StyxTerminal", "tasks": "Task", "workers": "Async",
+              "mutex": "Mutex", "table": "Table"}
+    for group, methods in re.findall(r'ExtensionMethod (\w+)\[\] = \{(.*?)\};', extensions, re.S):
+        for name in re.findall(r'\{"(\w+)", \d+\}', methods):
+            if group in owners and not name.startswith("_"):
+                yield f"flashvm.{owners[group]}.{name}", "method", "", ""
+
+
+# EN: Index the runtime's option and event literals with their actual public owner.
+# RU: Индексировать литералы параметров и событий с их фактическим публичным владельцем.
+def constant_rows():
+    for file, package in (("text_field.cpp", "flash.text"), ("graphics_gradient.cpp", "flash.display"),
+                          ("payload_events.cpp", "flash.events")):
+        literals = (AVM2 / file).read_text(encoding="utf-8")
+        for owner, name, value in re.findall(r'\{Native(\w+), "(\w+)", ("[^"]*")\}', literals):
+            yield f"{package}.{owner}.{name}", "constant", f"{owner}.{name}:String = {value}", ""
+    keyboard = (AVM2 / "keyboard_constants.inc").read_text(encoding="utf-8")
+    for name, value in re.findall(r'\{"(\w+)", (\d+)\}', keyboard):
+        yield f"flash.ui.Keyboard.{name}", "constant", f"Keyboard.{name}:uint = {value}", ""
+    loader = (AVM2 / "loader_values.cpp").read_text(encoding="utf-8")
+    events = loader.split("const EventSpelling Events[]", 1)[1].split("GlobalNative event_class", 1)[0]
+    for value, name in re.findall(r'\{"(\w+)", "(\w+)"\}', events):
+        if name.startswith(("ROLL_", "MOUSE_")) and name not in ("MOUSE_LEAVE", "MOUSE_FOCUS_CHANGE") or name in (
+                "CLICK", "DOUBLE_CLICK", "RIGHT_CLICK"):
+            owner = "MouseEvent"
+        elif name.startswith("KEY_") and name != "KEY_FOCUS_CHANGE":
+            owner = "KeyboardEvent"
+        elif name.startswith("TIMER"):
+            owner = "TimerEvent"
+        elif "FOCUS_" in name or name.startswith("FOCUS_"):
+            owner = "FocusEvent"
+        else:
+            owner = {"IO_ERROR": "IOErrorEvent", "PROGRESS": "ProgressEvent", "SOCKET_DATA": "ProgressEvent",
+                     "SECURITY_ERROR": "SecurityErrorEvent", "FULLSCREEN": "FullScreenEvent"}.get(name, "Event")
+        yield f"flash.events.{owner}.{name}", "constant", f'{owner}.{name}:String = "{value}"', ""
+    groups = {
+        "Math": ("Number", "E LN10 LN2 LOG10E LOG2E PI SQRT1_2 SQRT2"),
+        "Number": ("Number", "MIN_VALUE MAX_VALUE NaN POSITIVE_INFINITY NEGATIVE_INFINITY"),
+        "int": ("int", "MIN_VALUE MAX_VALUE"), "uint": ("uint", "MIN_VALUE MAX_VALUE"),
+        "Array": ("uint", "CASEINSENSITIVE DESCENDING UNIQUESORT RETURNINDEXEDARRAY NUMERIC"),
+        "flash.utils.Endian": ("String", "BIG_ENDIAN LITTLE_ENDIAN"),
+        "flash.events.EventPhase": ("uint", "CAPTURING_PHASE AT_TARGET BUBBLING_PHASE"),
+        "flash.net.ObjectEncoding": ("uint", "AMF0 AMF3 DEFAULT"),
+    }
+    for owner, (type_, members) in groups.items():
+        for name in members.split():
+            yield f"{owner}.{name}", "constant", f"{owner.rsplit('.', 1)[-1]}.{name}:{type_}", ""
+
+
+# EN: Optimize reference pages for the installed vocabulary without claiming unknown signatures.
+# RU: Подготовить статьи по установленному словарю без выдуманных сигнатур.
+def generated_articles(rows, authored):
+    locales = {
+        "en": ("Русский", "Declaration", "Related API", "API reference", {
+            "class": "Class", "constant": "Constant", "function": "Function", "method": "Method",
+            "module": "Package", "property": "Property", "type": "Type",
+        }),
+        "ru": ("English", "Объявление", "Связанные элементы API", "Справочник API", {
+            "class": "Класс", "constant": "Константа", "function": "Функция", "method": "Метод",
+            "module": "Пакет", "property": "Свойство", "type": "Тип",
+        }),
+    }
+    names = {row[1] for row in rows if row[2] != "keyword"}
+    children = {}
+    for name in sorted(names):
+        owner, sep, _ = name.rpartition(".")
+        if sep:
+            children.setdefault(owner, []).append(name)
+    for _, name, kind, syntax, summary, _, _, source, *_ in rows:
+        if name not in names:
+            continue
+        owner = name.rpartition(".")[0]
+        for locale, (switch, declaration, related, official, labels) in locales.items():
+            key = ("as3", locale, name)
+            if key in authored:
+                continue
+            other = "ru" if locale == "en" else "en"
+            links = ([owner] if owner in names else []) + children.get(name, [])
+            text = [f"# {name}", f"[{switch}](../{other}/{name}.md)"]
+            label = labels.get(kind, "API")
+            if locale == "en":
+                text.append(summary or f"{label} in the ActionScript 3 API.")
+            else:
+                text.append(f"{label} API ActionScript 3.")
+            if syntax and syntax != name:
+                text.append(f"## {declaration}\n\n```actionscript\n{syntax}\n```")
+            if links:
+                text.append(f"## {related}\n\n" + "\n".join(f"- [`{item}`]({item}.md)" for item in links))
+            if source:
+                text.append(f"[{official}]({source})")
+            yield key, "\n\n".join(text)

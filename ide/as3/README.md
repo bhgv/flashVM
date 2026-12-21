@@ -111,8 +111,12 @@ Use Up, Down, Page Up, Page Down or the wheel to browse. Choose a row with
 Enter, Tab or a click. Escape or moving the caret closes the list.
 Completion offers local names and qualified API members
 such as `Array.push`. The **Tags**, **API** and **Ext.** tabs have expand and
-collapse controls. Right-click a row to open its reference or a related lesson
-from the installed help package.
+collapse controls. The API and extension tabs can filter functions, types and
+constants. Double-click a declaration to insert its qualified name at the caret
+or replace the source selection. Right-click for its reference or a related
+lesson. The light reader opens English and Russian Markdown from the installed
+ZIP volumes, shows their SVG illustrations and follows links to other bundled
+articles.
 Both the [AS2 presentation](../as2/) and AS3 use `desktop-paired.dis`.
 
 The source editor has a vertical scrollbar on the right and a horizontal

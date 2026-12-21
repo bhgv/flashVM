@@ -57,6 +57,14 @@ package desktop {
         }
 
 
+        // EN: Use a light control on the article reader.
+        // RU: Использовать светлую кнопку в окне чтения.
+        public function paper():void {
+            this.role = 4;
+            this.paint();
+        }
+
+
         // EN: Use a full dock thumbnail and a single title line.
         // RU: Показать эскиз на всю ширину полки и одну строку заголовка.
         public function asCard():void {
@@ -188,6 +196,13 @@ package desktop {
             if (this.role == 3) {
                 DesktopSkin.box(this.graphics, 0, 0, this.widthPixels, 19, 5399174, 1);
                 DesktopSkin.box(this.graphics, 1, 1, this.widthPixels - 2, 17, this.hovered ? 0x536789 : 3688546, 1);
+                return;
+            }
+            if (this.role == 4) {
+                DesktopSkin.box(this.graphics, 0, 0, this.widthPixels, 28, 0xc3cfda, 1);
+                DesktopSkin.box(this.graphics, 1, 1, this.widthPixels - 2, 26,
+                    this.selected ? 0xcfe8fb : this.hovered ? 0xe9f3fb : 0xf6f9fc, 1);
+                label.textColor = 0x214563;
                 return;
             }
             this.graphics.beginFill(color);

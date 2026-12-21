@@ -16,7 +16,11 @@ package desktop {
         private var lesson:Number = -1; // EN/RU: Active lesson or lesson list / текущий урок или список.
         private var page:Number = 0; // EN/RU: Window in the current index / страница указателя.
         private var title:*; // EN/RU: Selected section or lesson title / заголовок раздела или урока.
-        private var picture:*; // EN/RU: Rendered diagram / отрисованная схема.
+        private var port:*; // EN/RU: Existing help endpoint / штатная служба справки.
+        private var visits:* = []; // EN/RU: Followed local links / история ссылок.
+        private var address:String = ""; // EN/RU: Current archive-relative path / путь в архиве.
+        private var fragment:String = ""; // EN/RU: Heading target / якорь заголовка.
+        private var clipboardLink:String = ""; // EN/RU: Chosen external address / выбранный внешний адрес.
         private var body:*; // EN/RU: Read-only text of one lesson / текст урока для чтения.
         private var rows:*; // EN/RU: Eight reusable list actions / восемь переиспользуемых строк.
         private var copyHint:*; // EN/RU: Copy shortcut and acknowledgement / сочетание и подтверждение копирования.
@@ -30,29 +34,25 @@ package desktop {
             this.x = 170;
             this.y = 90;
             this.visible = false;
-            this.graphics.beginFill(0x405368);
+            this.graphics.beginFill(0x9dabba);
             this.graphics.drawRect(0, 0, 620, 438);
             this.graphics.endFill();
-            this.graphics.beginFill(0x293d53);
+            this.graphics.beginFill(0xffffff);
             this.graphics.drawRect(1, 1, 618, 436);
             this.graphics.endFill();
             var title:* = this.field(15, 11, 538, 24);
             title.mouseEnabled = false;
             title.selectable = false;
             this.title = title;
-            var text:* = this.field(16, 86, 588, 300);
-            text.multiline = true;
-            text.wordWrap = true;
+            var text:* = new HelpArticle(this.loadFigure, this.follow);
+            text.x = 16;
+            text.y = 86;
+            this.addChild(text);
             this.body = text;
-            var picture:* = new TutorialPicture();
-            picture.x = 16;
-            picture.y = 86;
-            this.addChild(picture);
-            this.picture = picture;
             this.bar = [this.button("×", 568, 10, 36), this.button("Back", 16, 48, 72),
                 this.button("EN", 490, 48, 50), this.button("RU", 554, 48, 50),
                 this.button("<", 16, 398, 65), this.button(">", 539, 398, 65)];
-            var hint:* = this.field(403, 399, 125, 22);
+            var hint:* = this.field(330, 399, 198, 22);
             hint.selectable = false;
             hint.mouseEnabled = false;
             this.copyHint = hint;
@@ -72,7 +72,7 @@ package desktop {
             text.y = y;
             text.width = width;
             text.height = height;
-            text.textColor = 0xe9eff5;
+            text.textColor = 0x233d53;
             this.addChild(text);
             return text;
         }
@@ -84,6 +84,7 @@ package desktop {
             var action:* = new ToolbarButton(caption, y);
             action.x = x;
             action.setWidth(width);
+            action.paper();
             this.addChild(action);
             return action;
         }
@@ -92,6 +93,7 @@ package desktop {
         // EN: Load the borrowed terminal's asset catalog once on first use.
         // RU: При первом открытии загрузить каталог из заимствованного терминала.
         public function open(port:*):void {
+            this.port = port;
             if (this.assets == null) {
                 this.assets = new TutorialAssets(port);
             }
@@ -103,6 +105,12 @@ package desktop {
         // EN: Open the clicked declaration or a related installed lesson in the reader.
         // RU: Открыть выбранное объявление либо связанный урок в окне справки.
         public function context(port:*, entry:*, edition:Number, tutorial:Boolean):void {
+            this.port = port;
+            this.visits = [];
+            this.address = "";
+            this.fragment = "";
+            this.clipboardLink = "";
+            this.referenceEdition = edition;
             if (this.assets == null) {
                 this.assets = new TutorialAssets(port);
             }
@@ -120,7 +128,6 @@ package desktop {
             var at:Number = 0;
             if (!tutorial || edition == 1) {
                 this.article = entry;
-                this.referenceEdition = edition;
             } else {
                 for (at = 0; at < lessons.length; at = at + 1) {
                     if (lessons[at][0] == key) {
@@ -172,36 +179,54 @@ package desktop {
             var at:Number = 0;
             var count:Number = this.count();
             var heading:String = this.locale == 0 ? "Tutorials" : "Уроки";
-            var note:String = lesson == null ? "" : assets.lesson(port, lesson[0], this.locale);
-            var chart:* = this.picture;
+            var note:String = "";
             var english:* = bar[2];
             var russian:* = bar[3];
             var article:* = this.article;
-            var diagram:Number = chart.show(lesson == null ? "" : assets.picture(port, lesson[0]), 588, 120);
-            if (diagram > 0) {
-                diagram = diagram + 8;
-            }
-            title.text = article != null ? article[0] : lesson != null ? lesson[1 + this.locale] : section != null ? section[this.locale] : heading;
-            if (article != null) {
-                note = assets.reference(port, article, this.referenceEdition, this.locale);
-            }
-            body.visible = article != null || count == 0 || lesson != null;
-            body.text = note == "" ? this.unavailable() : note;
-            body.y = 86 + diagram;
-            body.height = 300 - diagram;
-            body.scrollV = 1;
-            english.showSelection(this.locale == 0);
-            russian.showSelection(this.locale == 1);
-            this.showButton(bar[1], article != null || section != null);
-            this.showButton(bar[4], this.page > 0 || lesson != null || article != null);
-            this.showButton(bar[5], (this.page + 1) * 8 < count || lesson != null || article != null);
+            var path:String = "";
+            var base:* = this.address;
             var hint:* = this.copyHint;
+            var russianArticle:Boolean = this.locale != 0;
+            var svg:Boolean = false;
+            this.clipboardLink = "";
+            if (base != "") {
+                path = base;
+                note = assets.topic(port, path);
+                if (note == "" && article != null && path == assets.referencePath(article, this.referenceEdition, this.locale)) {
+                    note = assets.reference(port, article, this.referenceEdition, this.locale);
+                }
+            } else if (article != null) {
+                path = assets.referencePath(article, this.referenceEdition, this.locale);
+                note = assets.reference(port, article, this.referenceEdition, this.locale);
+            } else if (lesson != null) {
+                path = "tutorials/" + lesson[0] + (this.locale == 0 ? ".md" : ".ru.md");
+                note = assets.topic(port, path);
+            }
+            if (path != "") {
+                this.address = path;
+                russianArticle = path.indexOf("/ru/") >= 0 || path.indexOf(".ru.md") > 0;
+                svg = path.substr(path.length - 4) == ".svg";
+                if (svg) {
+                    note = "# " + path.substr(path.lastIndexOf("/") + 1) + "\n\n![](" + path.substr(path.lastIndexOf("/") + 1) + ")";
+                }
+            }
+            title.text = note.substr(0, 2) == "# " ? note.substring(2, note.indexOf("\n")) :
+                article != null ? article[0] : lesson != null ? lesson[1 + this.locale] : section != null ? section[this.locale] : heading;
+            body.visible = path != "" || count == 0;
+            if (body.visible) {
+                body.show(note == "" ? this.unavailable() : note, this.fragment, svg);
+            }
+            english.showSelection(!russianArticle);
+            russian.showSelection(russianArticle);
+            this.showButton(bar[1], path != "" || section != null);
+            this.showButton(bar[4], this.page > 0 || path != "");
+            this.showButton(bar[5], (this.page + 1) * 8 < count || path != "");
             hint.visible = note != "";
             hint.text = "Ctrl+C";
             for (var index:Number = 0; index < rows.length; index = index + 1) {
                 row = rows[index];
                 at = this.page * 8 + index;
-                row.visible = article == null && lesson == null && at < count;
+                row.visible = path == "" && at < count;
                 if (row.visible) {
                     record = section == null ? sections[at] : lessons[Number(section[2]) + at];
                     row.setCaption(record[(section == null ? 0 : 1) + this.locale]);
@@ -226,8 +251,10 @@ package desktop {
             var body:* = this.body;
             var row:* = null;
             var sections:* = assets == null ? null : assets.sections;
+            var visits:* = this.visits;
             var step:Number = target == bar[4] ? -1 : 1;
             var index:Number = 0;
+            var locale:Number = 0;
             if (!this.visible) {
                 return "";
             }
@@ -236,19 +263,27 @@ package desktop {
                 return "handled";
             }
             if (target == bar[1]) {
-                if (this.article != null) {
+                if (visits.length > 0) {
+                    this.address = visits.pop();
+                    this.fragment = "";
+                } else if (this.article != null || this.lesson >= 0 || this.address != "") {
+                    this.address = "";
+                    this.fragment = "";
                     this.article = null;
-                } else if (this.lesson >= 0) {
                     this.lesson = -1;
                 } else {
                     this.section = -1;
                     this.page = 0;
                 }
             } else if (target == bar[2] || target == bar[3]) {
-                return "L" + SourceExchange.word(target == bar[2] ? 0 : 1);
+                locale = target == bar[2] ? 0 : 1;
+                if (locale != this.locale) {
+                    return "L" + SourceExchange.word(locale);
+                }
+                this.translate(locale);
             } else if (target == bar[4] || target == bar[5]) {
-                if (this.lesson >= 0 || this.article != null) {
-                    body.scrollV = Math.max(1, Math.min(body.maxScrollV, body.scrollV + 15 * step));
+                if (this.address != "") {
+                    body.turn(step);
                     return "handled";
                 }
                 this.page = this.page + step;
@@ -273,6 +308,7 @@ package desktop {
         public function language(value:Number, port:*):void {
             if (this.locale != value) {
                 this.locale = value;
+                this.translate(value);
                 if (this.visible) {
                     this.paint(port);
                 }
@@ -288,10 +324,77 @@ package desktop {
             if (!this.visible || !hint.visible || port == null || port.editorClipboard == null) {
                 return false;
             }
-            if (port.editorClipboard(body.text)) {
+            if (port.editorClipboard(this.clipboardLink == "" ? body.text() : this.clipboardLink)) {
                 hint.text = this.locale == 0 ? "Copied" : "Скопировано";
+                this.clipboardLink = "";
             }
             return true;
+        }
+
+
+        // EN: Load the prepared drawing for an image relative to the open article.
+        // RU: Загрузить подготовленную схему относительно открытой статьи.
+        private function loadFigure(address:*):String {
+            var assets:* = this.assets;
+            var path:String = assets.link(this.address, address, this.referenceEdition, this.locale);
+            return path == "" ? "" : assets.topic(this.port, path + ".draw");
+        }
+
+
+        // EN: Follow a local link, or copy an external reference to the clipboard.
+        // RU: Перейти по местной ссылке либо скопировать внешний адрес в буфер.
+        private function follow(address:*):void {
+            var port:* = this.port;
+            var body:* = this.body;
+            var hint:* = this.copyHint;
+            var assets:* = this.assets;
+            var visits:* = this.visits;
+            var anchor:Number = address.indexOf("#");
+            var target:* = anchor < 0 ? address : address.substr(0, anchor);
+            var fragment:String = anchor < 0 ? "" : address.substr(anchor + 1);
+            var path:String = "";
+            if (address.indexOf("https://") == 0 || address.indexOf("http://") == 0) {
+                this.clipboardLink = address;
+                hint.text = this.locale == 0 ? "Ctrl+C   Copy address" : "Ctrl+C   Копировать адрес";
+            } else if (target == "") {
+                body.locate(fragment);
+            } else {
+                path = assets.link(this.address, target, this.referenceEdition, this.locale);
+                if (path != "") {
+                    visits.push(this.address);
+                    this.address = path;
+                    this.fragment = fragment;
+                    this.paint(port);
+                } else {
+                    hint.text = this.locale == 0 ? "Page unavailable" : "Статья недоступна";
+                }
+            }
+        }
+
+
+        // EN: Keep the current topic when its other language is bundled.
+        // RU: Сохранить текущую тему, если в пакете есть версия на другом языке.
+        private function translate(locale:Number):void {
+            var assets:* = this.assets;
+            var address:* = this.address;
+            var port:* = this.port;
+            var first:String = locale == 0 ? "/ru/" : "/en/";
+            var second:String = locale == 0 ? "/en/" : "/ru/";
+            var path:String = "";
+            if (assets == null || address == "") {
+                return;
+            }
+            if (address.indexOf(first) >= 0) {
+                path = address.split(first).join(second);
+            } else if (address.indexOf("tutorials/") == 0 || address.indexOf("guides/") == 0) {
+                path = locale == 0 ? address.split(".ru.md").join(".md") :
+                    address.substring(0, address.length - 3) + ".ru.md";
+            }
+            if (path != "" && assets.topic(port, path) != "") {
+                this.address = path;
+            } else if (this.article != null) {
+                this.address = "";
+            }
         }
 
 

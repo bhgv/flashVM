@@ -1,0 +1,146 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Render a light, scrollable Markdown page in the AS3 desktop.
+ * RU: Рисовать светлую прокручиваемую страницу Markdown на рабочем столе AS3.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+
+    public final class HelpArticle extends Sprite {
+        private var body:*; // EN/RU: Scrollable text viewport / область текста с прокруткой.
+        private var diagram:*; // EN/RU: SVG projection from ZIP / проекция SVG из ZIP.
+        private var pages:*; // EN/RU: Formatted pages for current document / страницы текущего документа.
+        private var page:Number = 0; // EN/RU: Displayed page / показанная страница.
+        private var spanList:*; // EN/RU: Ranges on the current text page / диапазоны текущей страницы.
+        private var figure:*; // EN/RU: Callback loading a packaged figure / загрузка рисунка из пакета.
+        private var follow:*; // EN/RU: Callback resolving one clicked address / переход по адресу.
+        private var scrollTarget:Number = -1; // EN/RU: Optional fragment UTF-16 offset / смещение якоря UTF-16.
+        private var artworkOnly:Boolean = false; // EN/RU: Direct SVG reference / самостоятельная схема SVG.
+
+
+        // EN: Create one selectable text field and one native diagram surface.
+        // RU: Создать выделяемое поле текста и поверхность схемы.
+        public function HelpArticle(loadFigure:*, followLink:*) {
+            super();
+            this.figure = loadFigure;
+            this.follow = followLink;
+            this.diagram = new TutorialPicture();
+            this.body = new TextField();
+            var body:* = this.body;
+            var format:* = new TextFormat();
+            format.size = 13;
+            body.defaultTextFormat = format;
+            body.textColor = 0x182b3b;
+            body.multiline = true;
+            body.wordWrap = true;
+            body.width = 572;
+            this.addChild(this.diagram);
+            this.addChild(body);
+            body.addEventListener("click", this.click);
+        }
+
+
+        // EN: Replace the document and jump to a local heading if it exists.
+        // RU: Заменить документ и перейти к местному заголовку, если он найден.
+        public function show(markdown:String, fragment:String, artworkOnly:Boolean):void {
+            this.pages = HelpMarkdown.pages(markdown);
+            this.artworkOnly = artworkOnly;
+            this.page = 0;
+            this.scrollTarget = -1;
+            if (fragment == "" || !this.locate(fragment)) {
+                this.paint();
+            }
+        }
+
+
+        // EN: Resolve a heading across pages, preserving the current page on missing anchors.
+        // RU: Найти заголовок среди страниц, сохраняя текущую при отсутствии якоря.
+        public function locate(fragment:*):Boolean {
+            var pages:* = this.pages;
+            var key:String = "@" + HelpMarkdown.slug(fragment);
+            var anchors:* = null;
+            for (var i:Number = 0; i < pages.length; i = i + 1) {
+                anchors = pages[i][3];
+                if (anchors[key] != null) {
+                    this.page = i;
+                    this.scrollTarget = Number(anchors[key]);
+                    this.paint();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
+        // EN: Scroll by one viewport or cross to the preceding/following bounded page.
+        // RU: Прокрутить экран либо перейти на соседнюю ограниченную страницу.
+        public function turn(step:Number):void {
+            var body:* = this.body;
+            var pages:* = this.pages;
+            var next:Number = Math.max(0, Math.min(pages.length - 1, this.page + step));
+            if (step < 0 && body.scrollV > 1 || step > 0 && body.scrollV < body.maxScrollV) {
+                body.scrollV = Math.max(1, Math.min(body.maxScrollV, body.scrollV + 12 * step));
+            } else if (next != this.page) {
+                this.page = next;
+                this.paint();
+                if (step < 0) {
+                    body.scrollV = body.maxScrollV;
+                }
+            }
+        }
+
+
+        // EN/RU: Return page text for the clipboard / получить текст страницы для буфера.
+        public function text():String {
+            var body:* = this.body;
+            return body.text;
+        }
+
+
+        // EN: Draw the selected page, applying styles and one packaged SVG illustration.
+        // RU: Нарисовать выбранную страницу со стилями и одной SVG-иллюстрацией из пакета.
+        private function paint():void {
+            var pages:* = this.pages;
+            var record:* = pages[this.page];
+            var body:* = this.body;
+            var picture:* = this.diagram;
+            var load:* = this.figure;
+            var spans:* = record[1];
+            var height:Number = picture.show(record[2] == "" ? "" : load(record[2]), 572, this.artworkOnly ? 265 : 122);
+            body.y = height > 0 ? height + 8 : 0;
+            body.height = 300 - body.y;
+            body.htmlText = HelpMarkdown.html(record[0], spans);
+            this.spanList = spans;
+            body.scrollV = this.scrollTarget < 0 ? 1 : Math.max(1, body.getLineIndexOfChar(this.scrollTarget) + 1);
+            this.scrollTarget = -1;
+        }
+
+
+        // EN: Hit-test the authored link range without executing text or markup URLs.
+        // RU: Проверить попадание в диапазон ссылки без выполнения текста или адреса в разметке.
+        private function click(event:*):void {
+            var body:* = this.body;
+            var pt:* = body.globalToLocal(new Point(event.stageX, event.stageY));
+            var source:* = body.text;
+            var scalar:Number = body.getCharIndexAtPoint(pt.x, pt.y);
+            var spans:* = this.spanList;
+            var span:* = null;
+            var follow:* = this.follow;
+            var index:Number = 0;
+            var i:Number = 0;
+            if (scalar >= 0 && body.selectionBeginIndex == body.selectionEndIndex) {
+                index = source.scalarOffset(scalar);
+                for (i = 0; i < spans.length; i = i + 1) {
+                    span = spans[i];
+                    if (span[3] != "" && index >= span[0] && index < span[1]) {
+                        follow(span[3]);
+                        break;
+                    }
+                }
+            }
+            event.stopPropagation();
+        }
+    }
+}

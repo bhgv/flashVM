@@ -14,7 +14,14 @@ package desktop {
         public function TutorialAssets(port:*) {
             this.sections = this.parseRows(this.readText(port, "tutorials/sections.tsv"));
             this.lessons = this.parseRows(this.readText(port, "tutorials/lessons.tsv"));
-            this.paths = this.parseRows(this.readText(port, "locations.tsv"));
+            var rows:* = this.parseRows(this.readText(port, "locations.tsv"));
+            var paths:* = {};
+            var row:* = null;
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                row = rows[index];
+                paths["@" + row[0]] = row[1];
+            }
+            this.paths = paths;
         }
 
 
@@ -45,62 +52,94 @@ package desktop {
         }
 
 
-        // EN: Read the resource through its copied topic path from the installed manifest.
-        // RU: Прочитать ресурс через скопированный тематический путь установленного указателя.
-        private function topic(port:*, path:String):String {
-            var records:* = this.paths;
-            var record:* = null;
-            for (var index:Number = 0; index < records.length; index = index + 1) {
-                record = records[index];
-                if (record[0] == path) {
-                    return this.readText(port, record[1] + "/" + path);
-                }
-            }
-            return "";
+        // EN: Read the named resource from its installed ZIP volume.
+        // RU: Прочитать ресурс из его ZIP-тома установленной справки.
+        public function topic(port:*, path:String):String {
+            var paths:* = this.paths;
+            var volume:* = paths["@" + path];
+            return volume == null ? "" : this.readText(port, volume + "/" + path);
         }
 
 
-        // EN: Resolve the selected lesson's bundled and already compiled SVG diagram.
-        // RU: Найти подготовленную SVG-схему выбранного урока в пакете.
-        public function picture(port:*, key:String):String {
-            return this.topic(port, "tutorials/images/" + key + ".svg.draw");
-        }
-
-
-        // EN: Resolve a localized API article and fall back to its packaged declaration.
-        // RU: Найти статью API на нужном языке либо использовать объявление из каталога.
-        public function reference(port:*, entry:*, edition:Number, locale:Number):String {
+        // EN: Resolve an archive-relative reference, including legacy guide and image links.
+        // RU: Найти ссылку в архиве, включая старые адреса руководств и рисунков.
+        public function link(base:*, address:*, edition:Number, locale:Number):String {
+            var paths:* = this.paths;
+            var parts:* = base.split("/");
+            var relative:* = address.split("/");
+            var part:* = "";
+            var path:* = "";
+            var leaf:* = relative[relative.length - 1];
             var profile:String = edition == 1 ? "limbo" : edition == 4 ? "as3" : "avm1";
-            var language:String = locale == 0 ? "en" : "ru";
-            var name:String = entry[0];
-            var page:String = this.topic(port, "reference/" + profile + "/" + language + "/" + name + ".md");
-            if (page == "" && locale != 0) {
-                page = this.topic(port, "reference/" + profile + "/en/" + name + ".md");
-            }
-            if (page == "") {
-                page = entry[4] + "\n\n" + entry[5];
-                if (entry[7] != "") {
-                    page = page + "\n\n" + this.topic(port, "guides/" + entry[7] + (locale == 0 ? "" : ".ru") + ".md");
+            var language:String = address.indexOf("/ru/") >= 0 ? "ru" :
+                address.indexOf("/en/") >= 0 || locale == 0 ? "en" : "ru";
+            parts.pop();
+            for (var i:Number = 0; i < relative.length; i = i + 1) {
+                part = relative[i];
+                if (part == "..") {
+                    parts.pop();
+                } else if (part != "" && part != ".") {
+                    parts.push(part);
                 }
             }
-            return page.split("**").join("").split("`").join("");
+            path = parts.join("/");
+            if (paths["@" + path] != null) {
+                return path;
+            }
+            if (leaf.lastIndexOf(".svg") == leaf.length - 4) {
+                path = (base.indexOf("tutorials/") == 0 ? "tutorials/images/" : "images/") + leaf;
+                return paths["@" + path] == null ? "" : path;
+            }
+            if (leaf.lastIndexOf(".md") != leaf.length - 3) {
+                return "";
+            }
+            path = "reference/" + profile + "/" + language + "/" + leaf;
+            if (paths["@" + path] != null) {
+                return path;
+            }
+            path = "guides/" + leaf;
+            return paths["@" + path] == null ? "" : path;
         }
 
 
-        // EN: Resolve one installed lesson and return its text with navigation links removed.
-        // RU: Найти установленный урок и вернуть текст без файловых ссылок навигации.
-        public function lesson(port:*, key:String, locale:Number):String {
-            var source:* = this.topic(port, "tutorials/" + key + (locale == 0 ? ".md" : ".ru.md"));
-            var lines:* = source.split("\n");
-            var line:* = "";
-            var result:String = "";
-            for (var index:Number = 1; index < lines.length; index = index + 1) {
-                line = lines[index];
-                if (line.charAt(0) != "[" && line.substr(0, 2) != "![") {
-                    result = result + line.split("**").join("").split("`").join("") + "\n";
-                }
+        // EN: Return the topic identity for the reader, even if it needs a declaration fallback.
+        // RU: Вернуть путь статьи для ридера, даже если нужен запасной текст объявления.
+        public function referencePath(entry:*, edition:Number, locale:Number):String {
+            var profile:String = edition == 1 ? "limbo" : edition == 4 ? "as3" : "avm1";
+            return "reference/" + profile + "/" + (locale == 0 ? "en" : "ru") + "/" + entry[0] + ".md";
+        }
+
+
+        // EN: Compose localized help for a declaration missing an authored page.
+        // RU: Собрать локализованную справку для объявления без готовой статьи.
+        public function reference(port:*, entry:*, edition:Number, locale:Number):String {
+            var path:String = this.referencePath(entry, edition, locale);
+            var page:String = this.topic(port, path);
+            if (page != "") {
+                return page;
             }
-            return source == "" ? "" : result;
+            var name:* = entry[0];
+            var dot:Number = name.lastIndexOf(".");
+            var ru:Boolean = locale != 0;
+            page = "# " + name + "\n\n";
+            if (!ru && entry[5] != "") {
+                page = page + entry[5] + "\n\n";
+            }
+            if (entry[4] != "") {
+                page = page + (ru ? "## Объявление\n\n" : "## Declaration\n\n") + "```\n" + entry[4] + "\n```\n\n";
+            }
+            if (ru && this.topic(port, this.referencePath(entry, edition, 0)) != "") {
+                page = page + "[English](../en/" + name + ".md)\n\n";
+            }
+            if (entry[7] != "") {
+                page = page + (ru ? "[Руководство по реализации](" : "[Implementation guide](") +
+                    entry[7] + (ru ? ".ru" : "") + ".md)\n\n";
+            }
+            if (dot >= 0) {
+                name = name.substr(0, dot);
+                page = page + "[" + name + "](" + name + ".md)\n";
+            }
+            return page;
         }
     }
 }

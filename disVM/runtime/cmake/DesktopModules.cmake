@@ -68,12 +68,19 @@ if(DVM_DESKTOP_BYTECODE)
         DEPENDS ${paired_as_sources} "${root}/ide/build_paired_view.py" "${root}/ide/build_tutorials.py"
             "${root}/ide/assets/fvm-welcome.svg" "${DVM_AS_VIEW_COMPILER}"
             "${DVM_FIR_COMPILER}" "${DVM_FIR_OPTIMIZER}" "${DVM_SWF_LINKER}" VERBATIM)
+    file(GLOB swf9_catalog_cases "${root}/flashVM/scripts/swf9_*cases.py")
     file(GLOB as3_grammar "${root}/compiler/as3/frontend/grammar/*.atg")
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/help-volumes/.manifest"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_desktop_help.py" "${CMAKE_CURRENT_BINARY_DIR}/help-volumes"
         DEPENDS ${paired_tutorials} ${paired_reference} "${root}/ide/reference/shortcuts.txt"
             "${root}/ide/build_desktop_help.py" "${root}/ide/build_tutorials.py"
-            "${root}/ide/build_editor_catalog.py" "${root}/ide/editor_reference_data.py"
+            "${root}/ide/build_editor_catalog.py" "${root}/ide/as3_catalog.py" "${root}/ide/editor_reference_data.py"
+            "${root}/flashVM/src/avm2/builtin_names.cpp" "${root}/flashVM/src/avm2/native_library_table.inc"
+            "${root}/flashVM/src/avm2/display_options.cpp" "${root}/flashVM/src/avm2/extension_methods.cpp"
+            "${root}/flashVM/src/avm2/text_field.cpp" "${root}/flashVM/src/avm2/graphics_gradient.cpp"
+            "${root}/flashVM/src/avm2/payload_events.cpp" "${root}/flashVM/src/avm2/loader_values.cpp"
+            "${root}/flashVM/src/avm2/keyboard_constants.inc"
+            ${swf9_catalog_cases}
             "${root}/ide/reference_parameters.py" "${root}/ide/build_editor_reference.py"
             "${root}/flashVM/VERSION.txt" "${root}/ide/syntax/limbolex.atg"
             "${root}/compiler/as1/frontend/as1.atg" "${root}/compiler/as2/frontend/as2.atg"
