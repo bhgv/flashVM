@@ -167,30 +167,34 @@
         SourceMark operation;
     .)
     IntegerShift<result>
-    {
-        IF(source_project_active() && (AbcWordAhead("as") || AbcWordAhead("is")))
-        AbcTypeOperation<result>
-        | IF(source_project_active() && (Sym==inSym || Sym==instanceofSym))
-        ( "in" (. query = O_ABC_IN; .) | "instanceof" (. query = O_ABC_INSTANCE_OF; .) )
-        (. capture(); operation = source_mark(); .)
-        IntegerShift<&right>
-        (. source_restore(operation); *result = source_abc_relation(query, *result, right); .)
-        |
-        (
-            "<" (. relation = SOURCE_LESS; .)
-            | ">" (. relation = SOURCE_GREATER; .)
-            | "<=" (. relation = SOURCE_LESS_EQUAL; .)
-            | ">=" (. relation = SOURCE_GREATER_EQUAL; .)
-        )
-        (.
-            capture();
-            operation = source_mark();
-        .)
-        IntegerShift<&right>
-        (.
-            source_restore(operation);
-            *result = source_numeric_relation(*result, right, relation);
-        .)
+    { IF(Sym == LessSym || Sym == GreaterSym || Sym == LessEqualSym || Sym == GreaterEqualSym ||
+         (source_project_active() && (Sym == inSym || Sym == instanceofSym ||
+           AbcWordAhead("as") || AbcWordAhead("is"))))
+      (
+          IF(source_project_active() && (AbcWordAhead("as") || AbcWordAhead("is")))
+          AbcTypeOperation<result>
+          | IF(source_project_active() && (Sym==inSym || Sym==instanceofSym))
+          ( "in" (. query = O_ABC_IN; .) | "instanceof" (. query = O_ABC_INSTANCE_OF; .) )
+          (. capture(); operation = source_mark(); .)
+          IntegerShift<&right>
+          (. source_restore(operation); *result = source_abc_relation(query, *result, right); .)
+          |
+          (
+              "<" (. relation = SOURCE_LESS; .)
+              | ">" (. relation = SOURCE_GREATER; .)
+              | "<=" (. relation = SOURCE_LESS_EQUAL; .)
+              | ">=" (. relation = SOURCE_GREATER_EQUAL; .)
+          )
+          (.
+              capture();
+              operation = source_mark();
+          .)
+          IntegerShift<&right>
+          (.
+              source_restore(operation);
+              *result = source_numeric_relation(*result, right, relation);
+          .)
+      )
     }
   .
 

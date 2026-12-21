@@ -366,8 +366,10 @@ PRODUCTIONS
     "," label                                                           (. capture(B_NO); .)
     | "jump"                                                            (. fir_build_op(O_JUMP); .)
     label                                                               (. capture(B_YES); .)
+    /* EN: A return may own one SSA value. A subsequent block starts with a label.
+     * RU: У return может быть одно значение SSA. Следующий блок начинается с метки. */
     | "return"                                                          (. fir_build_op(O_RETURN); .)
-    [ A ]
+    [ IF(Sym == valueSym) A ]
     /* EN: A protected body starts at the normal edge and ends at the handler.
      * RU: Защищённое тело начинается на обычном ребре и заканчивается перед обработчиком. */
     | "abc.try" (. fir_build_op(O_ABC_TRY); .)

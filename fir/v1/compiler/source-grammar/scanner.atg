@@ -197,6 +197,14 @@ static int AbcLocalAhead(int token)
 }
 
 
+/* EN: Recognize the current property, descendant or computed selector token.
+ * RU: Распознать текущую лексему свойства, потомков или вычисляемого ключа. */
+static int AbcSelectorAhead(int token)
+{
+    return token == PointSym || token == PointPointSym || token == LbrackSym;
+}
+
+
 /* EN: Choose an evaluated RHS for is/as. Locals, calls, indexing, contextual
  * value keywords and grouped expressions select the general expression rule.
  * Unqualified and dotted type names keep the static dependency path.

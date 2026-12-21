@@ -89,6 +89,31 @@ static int class_signatures(FILE *output, FirModule *module, char *error, size_t
 }
 
 
+/* EN: Check that the implicit visibility before asinc leaves the task prefix
+ * for the method parser, preserving the package launcher and private worker.
+ * RU: Проверить, что неявная видимость оставляет префикс asinc разбору метода
+ * и сохраняет метод запуска в пакете и закрытый рабочий метод. */
+static int implicit_asinc_visibility(char *error, size_t capacity)
+{
+    FirAbcSourceUnit unit = {0};
+    FirAbcClassSource declarations = {0};
+    FILE *output = fir_temporary();
+    const char *text = "package demo { public class Example {"
+        "asinc function compute():int { return 7; } } }";
+    const int ok = output && lower(text, output, &unit, &declarations, error, capacity) &&
+        declarations.count == 2 && !strcmp(declarations.members[0].name, "compute") &&
+        declarations.members[0].visibility == FIR_ABC_INTERNAL &&
+        declarations.members[0].body && declarations.members[1].visibility == FIR_ABC_PRIVATE &&
+        declarations.members[1].body;
+    fir_abc_class_dispose(&declarations);
+    if (output)
+    {
+        fclose(output);
+    }
+    return ok;
+}
+
+
 /* EN: Lower nested collection literals and verify the printed FIR can be read back.
  * RU: Понизить вложенные литералы коллекций и проверить чтение напечатанного FIR. */
 static int literal_roundtrip(FirModule *module, char *error, size_t capacity)
@@ -144,6 +169,7 @@ int main(void)
     const int ok = module && function && klass &&
         package_function(function, module, error, sizeof(error)) &&
         class_signatures(klass, module, error, sizeof(error)) &&
+        implicit_asinc_visibility(error, sizeof(error)) &&
         literal_roundtrip(module, error, sizeof(error)) &&
         rejects("package demo { public function typed():Number {} }",
             "may finish without returning its declared value") &&

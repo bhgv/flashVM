@@ -2,19 +2,21 @@
  * EN: Parse package, class and scalar source declarations.
  * RU: Разобрать пакеты, классы и объявления скалярного исходника.
  */
-  /* EN: Route a visibility-qualified declaration to the slot or function parser.
-   * RU: Разобрать поле или функцию с указанной видимостью. */
+  /* EN: Route a declaration to its slot or function parser. The optional
+   * visibility ends before contextual asinc and namespace declaration heads.
+   * RU: Разобрать поле или функцию. Указание видимости заканчивается перед
+   * контекстным префиксом asinc или объявлением пространства имён. */
   AbcClassMember =
     (. char qualifier[FIR_TEXT] = ""; FirAbcVisibility visibility = FIR_ABC_INTERNAL;
        int static_member = 0, override_member = 0, final_member = 0; unsigned metadata; .)
     AbcAnnotations<&metadata> (. source_class_metadata(metadata); .)
     AbcClassModifiers<&static_member,&override_member,&final_member>
-    [ "public" (. visibility = FIR_ABC_VISIBLE; .)
-      | IF(AbcWordAhead("private")) ident (. visibility = FIR_ABC_PRIVATE; .)
-      | IF(AbcWordAhead("protected")) ident (. visibility = FIR_ABC_PROTECTED; .)
-      | IF(AbcWordAhead("internal")) ident
-      | IF(Sym == identSym && !AbcWordAhead("namespace") && AsincAhead() != 2) AbcPart<qualifier>
-        (. visibility = FIR_ABC_VISIBLE; .) ]
+    [ IF(Sym == publicSym || (Sym == identSym && !AbcWordAhead("namespace") && AsincAhead() != 2))
+      ( "public" (. visibility = FIR_ABC_VISIBLE; .)
+        | IF(AbcWordAhead("private")) ident (. visibility = FIR_ABC_PRIVATE; .)
+        | IF(AbcWordAhead("protected")) ident (. visibility = FIR_ABC_PROTECTED; .)
+        | IF(AbcWordAhead("internal")) ident
+        | AbcPart<qualifier> (. visibility = FIR_ABC_VISIBLE; .) ) ]
     AbcClassModifiers<&static_member,&override_member,&final_member>
     ( IF(visibility != FIR_ABC_PROTECTED && !override_member && !static_member && !final_member &&
           !qualifier[0] && AbcWordAhead("namespace")) AbcScopedNamespace<1>
@@ -159,10 +161,12 @@
     AbcName<name> ";" (. source_project_import(name, at); .)
   .
 
-  /* EN: Combine scanner-produced name parts. Wildcard imports remain a syntax error.
-   * RU: Собрать имя из частей сканера. Импорт с маской остаётся ошибкой синтаксиса. */
+  /* EN: Keep dot-delimited receiver paths and qualified names together. A single
+   * dot commits to the next name part. Descendant and namespace tokens stay separate.
+   * RU: Читать цепочки имён через точку целиком. Одиночная точка требует имя.
+   * Лексемы потомков и пространства имён остаются отдельными. */
   AbcName<char *name> =
-    AbcPart<name> { "." AbcPart<name> }
+    AbcPart<name> { IF(Sym == PointSym) "." AbcPart<name> }
   .
 
   /* EN: Append one consumed identifier to the caller's initialized buffer.

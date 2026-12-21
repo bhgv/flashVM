@@ -124,7 +124,8 @@
     }
   .
 
-  /* Sums associate left and retain the existing arithmetic semantics. */
+  /* EN: After a product, a sign introduces a binary operator at this precedence.
+   * RU: После произведения знак начинает бинарную операцию этого приоритета. */
   NumericSum<int *result> =
                                                                         (.
                                                                             int right = 0, op = 0;
@@ -132,6 +133,7 @@
                                                                         .)
     Product<result>
     {
+        IF(Sym == PlusSym || Sym == MinusSym)
         (
             "+"                                                         (.
                                                                             op = '+';
@@ -353,7 +355,7 @@
     | IF(source_project_active() && depth<64 && Sym==LessSym) AbcXml<result>
     | IF(source_project_active() && Sym==textlitSym) textlit (. capture(); *result = source_table_text(1); .)
     | IF(source_project_document() && AbcWordAhead("this") && S_CurrentCh(AfterToken()) != '.')
-      AbcWord<"this"> (. *result = source_abc_self(); .) { AbcSelector<result> }
+      AbcWord<"this"> (. *result = source_abc_self(); .) [ IF(AbcSelectorAhead(Sym)) AbcSelectors<result> ]
     | IF(source_project_document() && (AbcWordAhead("this") || AbcWordAhead("super"))) AbcRead<result>
     | IF(source_as3_profile() && (Sym==PlusPlusSym || Sym==MinusMinusSym))
       TableIncrementOperator<&direction> (. operation = source_mark(); .)
@@ -368,9 +370,9 @@
           .)
           | IF(source_project_active() && Sym==LparenSym && depth<64) AbcCall<name,target,result>
           | IF(source_project_active() && Sym==PointSym && depth<64 && source_abc_static_candidate(name))
-            AbcStaticRead<name,target,result> { AbcSelector<result> }
-          | IF(source_project_active() && depth<64 && (Sym==PointSym || Sym==LbrackSym || Sym==PointPointSym))
-            (. *result = source_read(name); .) AbcSelector<result> { AbcSelector<result> }
+            AbcStaticRead<name,target,result> [ IF(AbcSelectorAhead(Sym)) AbcSelectors<result> ]
+          | IF(source_project_active() && depth<64 && AbcSelectorAhead(Sym))
+            (. *result = source_read(name); .) AbcSelectors<result>
           | IF(1) (. *result = source_scalar_read(name); .)
       )
     | Literal<result,0>
