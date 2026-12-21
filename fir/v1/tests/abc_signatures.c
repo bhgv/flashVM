@@ -114,6 +114,27 @@ static int implicit_asinc_visibility(char *error, size_t capacity)
 }
 
 
+/* EN: Accept a namespace qualifier even if its spelling is a shared Limbo token.
+ * RU: Принять имя пространства, даже если общий сканер считает его лексемой Limbo. */
+static int shared_namespace_qualifier(char *error, size_t capacity)
+{
+    FirAbcSourceUnit unit = {0};
+    FirAbcClassSource declarations = {0};
+    FILE *output = fir_temporary();
+    const char *text = "package demo { public class Example {"
+        "namespace value = \"urn:members\"; value function read():int { return 7; } } }";
+    const int ok = output && lower(text, output, &unit, &declarations, error, capacity) &&
+        declarations.count == 1 && strstr(declarations.members[0].name, "urn:members") &&
+        declarations.members[0].body;
+    fir_abc_class_dispose(&declarations);
+    if (output)
+    {
+        fclose(output);
+    }
+    return ok;
+}
+
+
 /* EN: Lower nested collection literals and verify the printed FIR can be read back.
  * RU: Понизить вложенные литералы коллекций и проверить чтение напечатанного FIR. */
 static int literal_roundtrip(FirModule *module, char *error, size_t capacity)
@@ -170,7 +191,9 @@ int main(void)
         package_function(function, module, error, sizeof(error)) &&
         class_signatures(klass, module, error, sizeof(error)) &&
         implicit_asinc_visibility(error, sizeof(error)) &&
+        shared_namespace_qualifier(error, sizeof(error)) &&
         literal_roundtrip(module, error, sizeof(error)) &&
+        rejects("package demo { bogus public function unused():void {} }", "public") &&
         rejects("package demo { public function typed():Number {} }",
             "may finish without returning its declared value") &&
         rejects("package demo { public function typed():Number { return; } }",

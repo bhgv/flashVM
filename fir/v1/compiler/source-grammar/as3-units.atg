@@ -47,11 +47,13 @@
     )
   .
 
-  /* EN: Collect imports and package-scoped XML namespace declarations and directives.
-   * RU: Собрать импорты, объявления и директивы пространств XML в пакете. */
+  /* EN: Collect imports and XML namespaces only while the next token starts
+   * a supported declaration. The enclosing package diagnoses other tokens.
+   * RU: Читать импорты и пространства XML, пока лексема начинает допустимое
+   * объявление. Ошибку на других лексемах сообщает правило пакета. */
   AbcPackagePreamble =
-    { IF(AbcWordAhead("namespace") || AbcWordAhead("use")) AbcScopedNamespace<0>
-      | AbcImport }
+    { IF(Sym == importSym || AbcWordAhead("namespace") || AbcWordAhead("use"))
+      ( IF(Sym == importSym) AbcImport | AbcScopedNamespace<0> ) }
   .
 
   /* EN: Compile a package function, using the wildcard for an omitted result.

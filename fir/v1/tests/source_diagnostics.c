@@ -1,4 +1,7 @@
-/* Exercise the public C99 API against real Coco/R scanner/parser output. */
+/* Copyright (c) 2026 bhgv
+ * EN: Exercise public diagnostics and rollback with the generated source parser.
+ * RU: Проверить публичную диагностику и откат с генерируемым парсером исходников.
+ */
 #include "fir.h"
 #include <stdlib.h>
 #include <string.h>
@@ -48,6 +51,27 @@ static void span(FirSourceDiagnostic d, size_t offset, size_t length, size_t lin
 }
 
 
+/* EN: Require legacy profiles to reject unsupported statement heads in place.
+ * RU: Проверить отказ на начальной лексеме оператора, недоступного в профиле. */
+static void unsupported_statements(void)
+{
+    const char prefix[] = "if (1 < 2) { ";
+    const char *statements[] = {"return;", "delete target.name;", "int(7);"};
+    const size_t widths[] = {6, 6, 3};
+    char source[80];
+    for (size_t i = 0; i < sizeof(statements) / sizeof(statements[0]); ++i)
+    {
+        const int length = snprintf(source, sizeof(source), "%s%s } trace(7);", prefix, statements[i]);
+        require(length >= 0 && (size_t)length < sizeof(source), "statement fixture size");
+        const FirSourceDiagnostic d = rejected(source, (size_t)length, FIR_AS3, FIR_DIAG_SYNTAX, 128);
+        span(d, sizeof(prefix) - 1, widths[i], 1, sizeof(prefix));
+    }
+    const char legacy[] = "trace(7); return;";
+    const FirSourceDiagnostic d = rejected(legacy, sizeof(legacy) - 1, FIR_AS2, FIR_DIAG_SYNTAX, 128);
+    span(d, 10, 6, 1, 11);
+}
+
+
 /* Interleave failures and successes to expose stale parser/diagnostic roots. */
 int main(void)
 {
@@ -59,6 +83,7 @@ int main(void)
     char *large = (char *)malloc(65537);
     require(large != NULL, "large fixture");
     memset(large, ' ', 65537);
+    unsupported_statements();
     for (cycle = 0; cycle < 8; ++cycle)
     {
         FILE *input, *output;

@@ -175,9 +175,11 @@ if(BUILD_TESTING)
   add_executable(fir1_source_diagnostics tests/source_diagnostics.c)
   target_link_libraries(fir1_source_diagnostics PRIVATE fir1_source_api)
   add_test(NAME fir1_source_diagnostics COMMAND fir1_source_diagnostics)
+  set_tests_properties(fir1_source_diagnostics PROPERTIES TIMEOUT 10)
   add_executable(fir1_abc_signatures tests/abc_signatures.c)
   target_link_libraries(fir1_abc_signatures PRIVATE fir1_ir fir1_source_api)
   add_test(NAME fir1_abc_signatures COMMAND fir1_abc_signatures)
+  set_tests_properties(fir1_abc_signatures PROPERTIES TIMEOUT 10)
   add_test(NAME fir1_asinc_rejection COMMAND ${Python3_EXECUTABLE}
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/asinc_rejection.py" $<TARGET_FILE:fir1_source>)
   add_test(NAME fir1_source_json COMMAND ${Python3_EXECUTABLE}

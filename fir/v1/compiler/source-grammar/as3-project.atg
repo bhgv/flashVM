@@ -4,14 +4,17 @@
  */
   /* EN: Route a declaration to its slot or function parser. The optional
    * visibility ends before contextual asinc and namespace declaration heads.
+   * The shared scanner's type and value tokens can also name AS3 namespaces.
    * RU: Разобрать поле или функцию. Указание видимости заканчивается перед
-   * контекстным префиксом asinc или объявлением пространства имён. */
+   * префиксом asinc или объявлением пространства имён. Лексемы общего
+   * сканера type и value также допустимы как имена пространств AS3. */
   AbcClassMember =
     (. char qualifier[FIR_TEXT] = ""; FirAbcVisibility visibility = FIR_ABC_INTERNAL;
        int static_member = 0, override_member = 0, final_member = 0; unsigned metadata; .)
     AbcAnnotations<&metadata> (. source_class_metadata(metadata); .)
     AbcClassModifiers<&static_member,&override_member,&final_member>
-    [ IF(Sym == publicSym || (Sym == identSym && !AbcWordAhead("namespace") && AsincAhead() != 2))
+    [ IF(Sym == publicSym || Sym == typeSym || Sym == valueSym ||
+         (Sym == identSym && !AbcWordAhead("namespace") && AsincAhead() != 2))
       ( "public" (. visibility = FIR_ABC_VISIBLE; .)
         | IF(AbcWordAhead("private")) ident (. visibility = FIR_ABC_PRIVATE; .)
         | IF(AbcWordAhead("protected")) ident (. visibility = FIR_ABC_PROTECTED; .)
@@ -231,10 +234,16 @@
     ";"
   .
 
-  /* Scalar AS3 reuses the typed CFG used by the Limbo numerics. */
+  /* EN: Read one statement using the current source profile. If the profile
+   * rejects a statement starter, keep the diagnostic and advance past it.
+   * Leave the enclosing block delimiter or EOF for the caller.
+   * RU: Разобрать оператор по правилам текущего профиля. При отказе сохранить
+   * диагностику и пропустить его начальную лексему. Оставить конец блока или
+   * файла вызывающему правилу. */
   Statement =
                                                                         (.
                                                                             int value = 0;
+                                                                            const long start = S_NextPos;
                                                                             source_statement();
                                                                             if (Sym != ifSym && Sym != whileSym && Sym != forSym && Sym != doSym)
                                                                                 fir_source_statement_line(S_NextLine);
@@ -266,6 +275,12 @@
         | ASUpdate ";"
         | ";"
     )
+    (.
+        if (S_NextPos == start && Sym != RbraceSym && Sym != EOF_Sym)
+        {
+            Get();
+        }
+    .)
   .
 
   /* EN: Share prefix updates between statements and loop headers.
