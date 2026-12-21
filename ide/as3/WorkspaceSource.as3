@@ -351,6 +351,7 @@ package desktop {
                 field.multiline = true;
                 field.selectable = true;
                 field.addEventListener("textInput", completion.textInput);
+                field.addEventListener("change", this.editedSource);
                 this.field = field;
             }
             this.base = revision;
@@ -368,7 +369,7 @@ package desktop {
 
         // EN: Present a compiler frame only on its exact clean revision.
         // RU: Показать кадр компилятора только для совпавшей ревизии без локальных правок.
-        public function diagnostic(pane:*, frame:*):Boolean {
+        public function diagnostic(pane:*, frame:*, active:Boolean, mouse:*):Boolean {
             var field:* = this.field;
             var overlay:* = this.diagnosticOverlay;
             if (frame != null && (field == null || frame.substr(53, 8) != this.base || this.dirty())) {
@@ -378,7 +379,17 @@ package desktop {
                 overlay = new SourceDiagnostic();
                 this.diagnosticOverlay = overlay;
             }
-            return overlay != null && overlay.show(pane, field, frame);
+            return overlay != null && overlay.show(pane, field, frame, active, mouse);
+        }
+
+
+        // EN: Dismiss this revision's note when the retained TextField reports an edit.
+        // RU: Скрыть пояснение текущей ревизии при уведомлении поля о правке.
+        private function editedSource(event:*):void {
+            var overlay:* = this.diagnosticOverlay;
+            if (overlay != null) {
+                overlay.edited();
+            }
         }
 
 
@@ -390,13 +401,11 @@ package desktop {
         }
 
 
-        // EN: Route stage coordinates to the current buffer's local diagnostic balloon.
-        // RU: Передать координаты сцены балуну диагностики текущего буфера.
-        public function diagnosticPointer(x:Number, y:Number):void {
+        // EN: Route the stage point to the current buffer's note and report a visible change.
+        // RU: Передать точку сцены пояснению текущего буфера и сообщить об изменении.
+        public function diagnosticPointer(point:*):Boolean {
             var overlay:* = this.diagnosticOverlay;
-            if (overlay != null) {
-                overlay.move(this.field, x, y);
-            }
+            return overlay != null && overlay.move(this.field, point);
         }
 
 

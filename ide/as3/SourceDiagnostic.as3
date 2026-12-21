@@ -1,24 +1,21 @@
 /* Copyright (c) 2026 bhgv
- * EN: Draw the current compiler range and message over the source viewport.
- * RU: Показать текущий диапазон и пояснение компилятора в области исходника.
+ * EN: Draw the revision-matched compiler range and retain its message in the source pane.
+ * RU: Рисовать диапазон проверенной ревизии и держать пояснение в окне исходника.
  */
 package desktop {
     import flash.display.Sprite;
-    import flash.geom.Point;
-    import flash.text.TextField;
-
     public final class SourceDiagnostic extends Sprite {
-        private var label:*; // EN/RU: Multiline explanation / многострочное пояснение.
+        private var balloon:*; // EN/RU: Passive note and outline / пассивное пояснение и контур.
         private var report:String = ""; // EN/RU: Exact revision and annotation / точная ревизия и отметка.
         private var geometry:String = ""; // EN/RU: Last painted viewport / последний показанный вид.
         private var serial:String = ""; // EN/RU: Current annotation number / номер текущей отметки.
         private var dismissed:String = ""; // EN/RU: Hidden message number / номер скрытого пояснения.
         private var start:Number = 0; // EN/RU: First UTF-16 position / начало в UTF-16.
         private var end:Number = 0; // EN/RU: Exclusive UTF-16 end / конец в UTF-16.
-        private var balloon:*; // EN/RU: Independently movable message / отдельно перемещаемое пояснение.
-        private var mark:* = null; // EN/RU: First visible marked row / первая видимая отмеченная строка.
-        private var pointer:* = null; // EN/RU: Last pointer in field coordinates / указатель в координатах поля.
-        private var placement:* = null; // EN/RU: Last drawn balloon bounds / последние границы балуна.
+        private var line:Number = 0; // EN/RU: One-based compiler line / строка компилятора от единицы.
+        private var revealPending:Boolean = false; // EN/RU: Wait for the editable field / дождаться доступного поля.
+        private var anchors:* = null; // EN/RU: First and last visible rows / первая и последняя видимые строки.
+        private var caret:* = null; // EN/RU: Visible band of the focused caret / видимая полоса каретки с фокусом.
 
 
         // EN: Create a passive overlay. Clicks and caret input reach the editor underneath.
@@ -27,28 +24,19 @@ package desktop {
             super();
             this.mouseEnabled = false;
             this.mouseChildren = false;
-            var label:* = new TextField();
-            label.multiline = true;
-            label.wordWrap = true;
-            label.textColor = 0x551d20;
-            label.selectable = false;
-            this.label = label;
-            var bubble:* = new Sprite();
-            bubble.addChild(label);
-            this.balloon = bubble;
-            this.addChild(bubble);
+            this.balloon = new SourceDiagnosticBalloon();
+            this.addChild(this.balloon);
             this.visible = false;
         }
 
 
-        // EN: Apply a revision-checked frame to the pane. Scroll to each new mark once.
-        // RU: Отметить окно по кадру проверенной ревизии. Один раз показать новую позицию.
-        public function show(pane:*, field:*, frame:*):Boolean {
+        // EN: Apply a revision-checked frame. Reveal a new mark when the source has keyboard input.
+        // RU: Применить кадр проверенной ревизии. Открыть новую отметку, когда доступен ввод.
+        public function show(pane:*, field:*, frame:*, active:Boolean, mouse:*):Boolean {
             var overlay:* = this;
             var wasVisible:Boolean = this.visible;
             var text:* = null;
             var serial:String = "";
-            var first:Number = 0;
             if (frame == null) {
                 this.visible = false;
                 this.geometry = "";
@@ -56,50 +44,62 @@ package desktop {
                 return wasVisible;
             }
             if (overlay.parent != pane) {
-                pane.addChild(overlay);
+                pane.paintScrollbars();
+                pane.addChild(this);
+            } else if (pane.getChildIndex(overlay) != pane.numChildren - 1) {
+                pane.setChildIndex(overlay, pane.numChildren - 1);
             }
             if (frame != this.report) {
                 text = field.text;
                 serial = frame.substr(77, 8);
-                first = text.scalarOffset(Number("0x" + frame.substr(61, 8)));
+                this.start = text.scalarOffset(Number("0x" + frame.substr(61, 8)));
                 this.end = text.scalarOffset(Number("0x" + frame.substr(69, 8)));
-                this.start = first;
+                this.line = Number("0x" + frame.substr(45, 8));
                 this.report = frame;
                 if (serial != this.serial) {
                     this.serial = serial;
-                    this.reveal(field);
+                    this.revealPending = true;
                 }
             }
-            var key:String = frame + "|" + field.scrollV + "|" + field.scrollH + "|" + field.x + "|" +
-                field.width + "|" + field.height + "|" + field.caretIndex + "|" + this.dismissed;
+            if (active && this.revealPending) {
+                this.revealPending = false;
+                this.reveal(field);
+            }
+            var key:String = frame + "|" + field.scrollV + "|" + field.scrollH + "|" + field.x + "|" + field.y +
+                "|" + field.width + "|" + field.height + "|" + field.caretIndex + "|" + active + "|" + this.dismissed;
             if (key == this.geometry) {
                 return false;
             }
             this.geometry = key;
             this.visible = true;
-            this.paint(field, frame.substr(85));
+            this.paint(field);
+            var balloon:* = this.balloon;
+            balloon.measure(pane.paneWidth(), frame.substr(85));
+            this.move(field, mouse);
             return true;
         }
 
 
-        // EN: Bring the shaped text location into the viewport and place the caret at its start.
-        // RU: Прокрутить к позиции по раскладке текста и поставить каретку в начало диапазона.
+        // EN: Put the focused caret at the reported position, preserving two preceding lines where possible.
+        // RU: Поставить каретку в позицию ошибки, сохранив по возможности две предыдущие строки.
         private function reveal(field:*):void {
+            var screen:* = field.stage;
+            if (screen != null && screen.focus != field) {
+                screen.focus = field;
+            }
             var first:Number = this.start;
-            var line:Number = field.getLineIndexOfChar(Math.min(first, Math.max(0, field.length - 1)));
-            if (line >= 0) {
-                field.scrollV = Math.max(1, line);
-            }
-            var extent:* = field.getCharBoundaries(first);
-            if (extent != null && (extent.x < 0 || extent.x + extent.width > field.width)) {
-                field.scrollH = Math.max(0, field.scrollH + extent.x - field.width / 2);
-            }
             field.setSelection(first, first);
+            var line:Number = this.line > 0 ? this.line : this.row(field, first) + 1;
+            field.scrollV = Math.max(1, line - 2);
+            var extent:* = this.position(field, first, this.row(field, first));
+            if (extent != null && (extent[0] < 2 || extent[0] + extent[2] > field.width - 2)) {
+                field.scrollH = Math.max(0, field.scrollH + extent[0] - field.width / 2);
+            }
         }
 
 
-        // EN: Let Escape dismiss the message and F8 bring it back. Keep the range visible.
-        // RU: Убрать пояснение по Escape и вернуть по F8. Отметка диапазона остаётся.
+        // EN: Hide the current message without discarding its range. F8 revisits the range.
+        // RU: Скрыть текущее пояснение, сохранив диапазон. F8 возвращает к диапазону.
         public function key(field:*, code:Number):Boolean {
             if (this.report == "" || (code != 27 && code != 119)) {
                 return false;
@@ -114,174 +114,134 @@ package desktop {
             return true;
         }
 
-        // EN: Reposition only when the pointer hits the message or a hidden message can fit again.
-        // RU: Переместить балун при попадании указателя либо снова показать его, когда он помещается.
-        public function move(field:*, x:Number, y:Number):void {
-            if (!this.visible || this.serial == this.dismissed || this.report == "") {
-                return;
-            }
-            this.pointer = field.globalToLocal(new Point(x, y));
-            var place:* = this.placement;
-            var pointer:* = this.pointer;
-            var label:* = this.label;
-            if (place == null || this.hits(pointer, place)) {
-                this.showBalloon(field, label.text);
-            }
+
+        // EN: Retire the message at the beginning of a source edit, even if the draft returns to this text.
+        // RU: Скрыть пояснение при начале правки, даже если исходник вернётся к тому же тексту.
+        public function edited():void {
+            this.dismissed = this.serial;
         }
 
 
-        // EN: Underline each visible row and attach a wrapped note to the first visible fragment.
-        // RU: Подчеркнуть видимые строки и привязать пояснение к первой видимой части.
-        private function paint(field:*, message:String):void {
+        // EN: Reposition the passive balloon from the last stage-space pointer. Leave the range intact.
+        // RU: Переместить пассивный балун по последней точке мыши на сцене. Диапазон не менять.
+        public function move(field:*, mouse:*):Boolean {
+            var overlay:* = this;
+            var pane:* = overlay.parent;
+            var balloon:* = this.balloon;
+            if (!this.visible || pane == null) {
+                return false;
+            }
+            if (this.dismissed == this.serial || this.anchors == null) {
+                return balloon.hide();
+            }
+            var local:* = mouse == null ? null : pane.globalToLocal(mouse);
+            return balloon.layout(pane.paneWidth(), field.y, Math.min(pane.paneHeight() - 4, field.y + field.height - 2),
+                this.anchors, this.caret, local);
+        }
+
+
+        // EN: Draw the visible half-open range and retain both vertical-arrow anchors.
+        // RU: Нарисовать видимый полуинтервал и запомнить обе точки для вертикальной стрелки.
+        private function paint(field:*):void {
             var graphics:* = this.graphics;
             var first:Number = this.start;
             var stop:Number = this.end;
-            var line:Number = Math.max(field.scrollV - 1, field.getLineIndexOfChar(first));
+            var line:Number = Math.max(field.scrollV - 1, this.row(field, first));
+            var firstAnchor:* = null;
+            var lastAnchor:* = null;
+            var base:Number = 0;
             var at:Number = 0;
             var until:Number = 0;
-            var left:Number = 0;
-            var right:Number = 0;
             var from:* = null;
             var to:* = null;
-            var anchor:* = null;
+            var left:Number = 0;
+            var right:Number = 0;
+            var y:Number = 0;
+            var height:Number = 0;
             graphics.clear();
             while (line < field.numLines) {
-                at = Math.max(first, field.getLineOffset(line));
-                if (at > stop) {
+                base = field.getLineOffset(line);
+                at = Math.max(first, base);
+                if (at > stop || (base == stop && first < stop)) {
                     break;
                 }
-                until = Math.max(at, Math.min(stop - 1, field.getLineOffset(line) + field.getLineLength(line) - 1));
-                from = field.getCharBoundaries(at);
-                to = field.getCharBoundaries(until);
-                if (from != null && from.y + from.height > field.height) {
+                until = Math.max(at, Math.min(stop - 1, base + field.getLineLength(line) - 1));
+                from = this.position(field, at, line);
+                to = this.position(field, until, line);
+                if (from != null && from[1] >= field.height - 2) {
                     break;
                 }
-                if (from != null && to != null && from.y >= 0) {
-                    left = Math.max(0, from.x);
-                    right = Math.min(field.width, to.x + Math.max(2, to.width));
-                    if (left < right) {
-                        DesktopSkin.box(graphics, field.x + left, field.y + from.y, right - left, from.height, 0xfcb913, 0.18);
-                        DesktopSkin.box(graphics, field.x + left, field.y + from.y + from.height - 2,
-                            right - left, 2, 0xbf3a1e, 1);
-                        if (anchor == null) {
-                            anchor = [left, from.y, from.height];
+                if (from != null && to != null && from[1] >= 0) {
+                    left = Math.max(2, Math.min(from[0], to[0]));
+                    right = Math.min(field.width - 2, Math.max(from[0] + from[2], to[0] + to[2]) + 2);
+                    y = field.y + from[1];
+                    height = Math.min(from[3], field.height - 2 - from[1]);
+                    if (left < right && height >= 2) {
+                        DesktopSkin.box(graphics, field.x + left, y, right - left, height, 0xfcbb93, 0.28);
+                        DesktopSkin.box(graphics, field.x + left, y + height - 2, right - left, 2, 0xbf391e, 1);
+                        lastAnchor = [field.x + Math.min(right, Math.max(left, from[0] + 2)), y, height];
+                        if (firstAnchor == null) {
+                            firstAnchor = lastAnchor;
                         }
                     }
                 }
                 line = line + 1;
             }
-            this.mark = anchor;
-            this.showBalloon(field, message);
+            this.anchors = firstAnchor == null ? null : [firstAnchor, lastAnchor];
+            this.caret = this.caretBand(field);
         }
 
 
-        // EN: Wrap the note and choose a side that leaves the caret row and pointer uncovered.
-        // RU: Перенести пояснение и выбрать сторону, оставляющую открытыми каретку и указатель.
-        private function showBalloon(field:*, message:String):void {
-            var label:* = this.label;
-            var balloon:* = this.balloon;
-            var graphics:* = balloon.graphics;
-            var anchor:* = this.mark;
-            var previous:* = this.placement;
-            if (this.dismissed == this.serial || (anchor == null && this.start < field.length) ||
-                field.height < 48 || field.width < 32) {
-                balloon.visible = false;
-                this.placement = null;
-                return;
-            }
-            var width:Number = Math.min(390, field.width - 6);
-            label.width = Math.max(1, width - 12);
-            label.text = message;
-            var height:Number = Math.min(field.height - 12, Math.max(24, Math.ceil(label.textHeight) + 10));
-            var below:Boolean = previous == null || previous[4];
-            var place:* = this.candidate(field, anchor, width, height, below);
-            var other:* = null;
-            if (place == null || place[3] < height) {
-                other = this.candidate(field, anchor, width, height, !below);
-                if (other != null && (place == null || other[3] > place[3])) {
-                    place = other;
-                }
-            }
-            this.placement = place;
-            balloon.visible = place != null;
-            if (place == null) {
-                return;
-            }
-            var x:Number = place[0];
-            var y:Number = place[1];
-            height = place[3];
-            below = place[4];
-            balloon.x = field.x + x;
-            balloon.y = field.y + y;
-            graphics.clear();
-            var edge:Number = below ? 0 : height;
-            var tailX:Number = anchor == null ? 0 : this.anchorX(field, anchor) - x;
-            DesktopSkin.rounded(graphics, 0, 0, width, height, 5, [0xffeaf0, 1, 0xbf3a1e, 1]);
-            if (anchor != null) {
-                graphics.lineStyle(1, 0xbf3a1e);
-                graphics.beginFill(0xffeaf0);
-                graphics.moveTo(tailX - 4, edge);
-                graphics.lineTo(tailX, anchor[1] - y + (below ? anchor[2] : 0));
-                graphics.lineTo(tailX + 4, edge);
-                graphics.endFill();
-                graphics.lineStyle();
-            }
-            label.x = 6;
-            label.y = 3;
-            label.height = height - 6;
+        // EN: Find the shaped caret row or the final row for EOF.
+        // RU: Найти строку позиции каретки или последнюю строку для конца файла.
+        private function row(field:*, index:Number):Number {
+            return index < field.length ? field.getLineIndexOfChar(index) : field.numLines - 1;
         }
 
 
-        // EN: Find a rectangle on one side of the mark which keeps the pointer vertical.
-        // RU: Найти прямоугольник с одной стороны отметки, сохраняя вертикальную стрелку.
-        private function candidate(field:*, anchor:*, width:Number, height:Number, below:Boolean):* {
-            var x:Number = anchor == null ? 12 : this.anchorX(field, anchor);
-            var y:Number = anchor == null ? 2 : anchor[1];
-            var row:Number = anchor == null ? 0 : anchor[2];
-            var top:Number = below ? y + row + 7 : 2;
-            var bottom:Number = below ? field.height - 2 : y - 7;
-            var caret:* = field.getCharBoundaries(Math.min(field.caretIndex, Math.max(0, field.length - 1)));
-            if (caret != null && caret.y + caret.height > top && caret.y < bottom) {
-                if (below) {
-                    bottom = caret.y - 2;
-                } else {
-                    top = caret.y + caret.height + 2;
-                }
+        // EN: Return field-local glyph bounds, including an insertion point at EOL or at EOF.
+        // RU: Вернуть границы глифа в поле, включая позицию вставки в конце строки или файла.
+        private function position(field:*, index:Number, line:Number):* {
+            var bounds:* = field.getCharBoundaries(index);
+            var metrics:* = null;
+            if (bounds != null) {
+                return [bounds.x, bounds.y, bounds.width, bounds.height];
             }
-            var left:Number = anchor == null ? 3 : Math.max(3, x - width + 6);
-            var right:Number = anchor == null ? field.width - width - 3 : Math.min(field.width - width - 3, x - 6);
-            var pointer:* = this.pointer;
-            var across:Number = Math.max(left, Math.min(right, x - 18));
-            var h:Number = Math.min(height, bottom - top);
-            var down:Number = below ? top : bottom - h;
-            if (h < 20 || left > right) {
+            if (line < field.scrollV - 1 || line >= field.numLines) {
                 return null;
             }
-            var place:* = [across, down, width, h, below];
-            if (pointer != null && this.hits(pointer, place)) {
-                if (pointer.x + 5 <= right) {
-                    place[0] = Math.max(left, pointer.x + 5);
-                } else if (pointer.x - width - 5 >= left) {
-                    place[0] = Math.min(right, pointer.x - width - 5);
-                } else {
+            if (index > field.getLineOffset(line)) {
+                bounds = field.getCharBoundaries(index - 1);
+                if (bounds != null) {
+                    return [bounds.x + bounds.width, bounds.y, 0, bounds.height];
+                }
+            }
+            var y:Number = 2;
+            for (var row:Number = field.scrollV - 1; row < line; row = row + 1) {
+                metrics = field.getLineMetrics(row);
+                y = y + metrics.height;
+                if (y >= field.height - 2) {
                     return null;
                 }
             }
-            return place;
-        }
-
-        // EN: Keep the tail near the reported character even beside a viewport edge.
-        // RU: Удержать стрелку рядом с символом, в том числе у края области исходника.
-        private function anchorX(field:*, anchor:*):Number {
-            return Math.max(9, Math.min(field.width - 9, anchor[0] + 2));
+            metrics = field.getLineMetrics(line);
+            return [2 + metrics.x - field.scrollH, y, 0, metrics.height];
         }
 
 
-        // EN: Compare the pointer with the copied field-local rectangle.
-        // RU: Сопоставить мышь со скопированным прямоугольником поля.
-        private function hits(pointer:*, placement:*):Boolean {
-            return pointer.x >= placement[0] && pointer.x <= placement[0] + placement[2] &&
-                pointer.y >= placement[1] && pointer.y <= placement[1] + placement[3];
+        // EN: Keep the focused caret row clear, including the end of empty source lines.
+        // RU: Оставить открытой строку с активной кареткой, в том числе в конце пустой строки.
+        private function caretBand(field:*):* {
+            var stage:* = field.stage;
+            if (stage == null || stage.focus != field) {
+                return null;
+            }
+            var index:Number = field.caretIndex;
+            var bounds:* = this.position(field, index, this.row(field, index));
+            if (bounds == null || bounds[1] < 0 || bounds[1] >= field.height - 2) {
+                return null;
+            }
+            return [field.y + bounds[1], field.y + Math.min(field.height - 2, bounds[1] + bounds[3])];
         }
     }
 }

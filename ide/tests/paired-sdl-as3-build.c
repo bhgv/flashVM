@@ -98,7 +98,7 @@ static void advance(SDL_Renderer *renderer)
         click(110, 93);
         break;
     case 9:
-        if (!color_visible(renderer, 0x623b36) || !title(renderer, 0x4b657d, &x, &y) ||
+        if (!color_visible(renderer, 0xffeaf0) || !title(renderer, 0x4b657d, &x, &y) ||
             !title(renderer, 0x3d5369, &inactive_x, &inactive_y)) { return; }
         puts("PASS AS3 Compile showed an error in the unsaved dependency");
         dependency(x, y, "value + 19");
@@ -113,7 +113,7 @@ static void advance(SDL_Renderer *renderer)
         click(110, 124);
         break;
     case 12:
-        if (color_visible(renderer, 0x623b36) || !title(renderer, 0x4b657d, &x, &y)) { return; }
+        if (color_visible(renderer, 0xffeaf0) || !title(renderer, 0x4b657d, &x, &y)) { return; }
         click(25, 94);
         break;
     case 13:

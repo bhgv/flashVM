@@ -596,6 +596,7 @@ package {
             var sources:* = this.sources;
             var vectors:* = sources.vectors;
             var hit:* = null;
+            this.redraw = sources.diagnosticPointer(pane, event.stageX, event.stageY) || this.redraw;
             if (this.fileTicket == "" && this.ticket != "" && !confirm.visible && !removal.visible) {
                 hit = this.windowAt(pane);
                 if (hit != null) {
@@ -614,7 +615,7 @@ package {
             var sources:* = this.sources;
             movie.capturedPointer(event, 1);
             gesture.move(event.stageX, event.stageY);
-            sources.diagnosticPointer(this.activeSlot, event.stageX, event.stageY);
+            this.redraw = sources.diagnosticPointer(event.target, event.stageX, event.stageY) || this.redraw;
         }
         private function endDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;

@@ -24,7 +24,7 @@ package desktop {
         private var sourceField:* = null; // EN/RU: Retained editor field / сохранённое поле редактора.
         private var terminalOutput:* = null; // EN/RU: Retained terminal transcript / сохранённый журнал терминала.
         private var terminalInput:* = null; // EN/RU: Retained terminal entry / сохранённое поле ввода терминала.
-        private var diagnosticField:* = null; // EN/RU: Confirmed compiler note / подтверждённое сообщение компилятора.
+        private var suggestionField:* = null; // EN/RU: Lexical suggestion / лексическая подсказка.
         private var scrollLayer:*; // EN/RU: Retained text scrollbars / полосы прокрутки текста.
         private var scrollShape:String = ""; // EN/RU: Last painted track geometry / геометрия показанных дорожек.
         private var bars:*; // EN/RU: Current vertical and horizontal geometry / геометрия полос.
@@ -179,7 +179,7 @@ package desktop {
             var label:* = this.titleField;
             label.width = Math.max(0, width - 56);
             var source:* = this.sourceField;
-            var note:* = this.diagnosticField;
+            var note:* = this.suggestionField;
             label.height = source == null && this.terminalOutput == null ? height - 8 : 20;
             if (source != null) {
                 source.width = Math.max(1, width - 23 - this.sourceReserve);
@@ -213,7 +213,7 @@ package desktop {
             var kind:String = editable ? "input" : "dynamic";
             var changed:Boolean = this.sourceField != field || field.type != kind || this.sourceReserve != reserve;
             var label:* = this.titleField;
-            var note:* = this.diagnosticField;
+            var note:* = this.suggestionField;
             if (this.sourceField != field) {
                 this.sourceField = field;
                 label.height = 20;
@@ -292,12 +292,11 @@ package desktop {
         }
 
 
-        // EN: Show a diagnostic or lexical suggestion below the source.
-        // RU: Показать диагностику или лексическую подсказку ниже исходника.
-        public function showSourceStatus(text:String, suggestion:Boolean):Boolean {
-            var note:* = this.diagnosticField;
+        // EN: Show a lexical suggestion below the source.
+        // RU: Показать лексическую подсказку ниже исходника.
+        public function showSourceSuggestion(text:String):Boolean {
+            var note:* = this.suggestionField;
             var source:* = this.sourceField;
-            var color:Number = suggestion ? 0x35526b : 0x623b36;
             if (note == null && text == "") {
                 return false;
             }
@@ -308,17 +307,17 @@ package desktop {
                 note.width = source.width;
                 note.height = 25;
                 note.background = true;
+                note.backgroundColor = 0x35526b;
                 note.textColor = 0xffe6d3;
                 note.mouseEnabled = false;
                 note.selectable = false;
                 this.addChild(note);
-                this.diagnosticField = note;
+                this.suggestionField = note;
             }
-            if (note.text == text && note.backgroundColor == color) {
+            if (note.text == text) {
                 return false;
             }
             note.text = text;
-            note.backgroundColor = color;
             note.visible = text != "";
             source.height = this.high - (note.visible ? 66 : 46);
             return true;

@@ -1,0 +1,189 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Measure and place the AS2-style compiler balloon in an AS3 source pane.
+ * RU: Измерять и размещать балун компилятора в окне AS3 по правилам AS2.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+
+    public final class SourceDiagnosticBalloon extends Sprite {
+        private var label:*; // EN/RU: Passive wrapped message / пассивное сообщение с переносом.
+        private var noteWidth:Number = 0; // EN/RU: Measured note width / измеренная ширина.
+        private var noteHeight:Number = 0; // EN/RU: Measured note height / измеренная высота.
+        private var placement:* = null; // EN/RU: Last rendered rectangle and tip / последние рамка и кончик.
+
+
+        // EN: Use the AS2 note font, insets and passive input behavior.
+        // RU: Использовать кегль и отступы AS2, оставив ввод редактору.
+        public function SourceDiagnosticBalloon() {
+            super();
+            this.mouseEnabled = false;
+            this.mouseChildren = false;
+            this.visible = false;
+            var label:* = new TextField();
+            var format:* = new TextFormat();
+            format.size = 11;
+            format.color = 0x551e20;
+            label.defaultTextFormat = format;
+            label.multiline = true;
+            label.selectable = false;
+            label.x = 8;
+            label.y = 4;
+            this.label = label;
+            this.addChild(label);
+        }
+
+
+        // EN: Measure the preferred rectangle against the pane, including the shelf width.
+        // RU: Измерить предпочтительный прямоугольник по ширине окна вместе с полкой.
+        public function measure(paneWidth:Number, message:String):void {
+            var label:* = this.label;
+            var limit:Number = Math.max(28, Math.min(390, paneWidth - 12));
+            label.wordWrap = false;
+            label.width = limit - 16;
+            label.text = message;
+            this.noteWidth = Math.min(limit, Math.max(46, Math.ceil(label.textWidth) + 20));
+            label.width = this.noteWidth - 16;
+            label.wordWrap = true;
+            this.noteHeight = Math.min(100, Math.max(24, Math.ceil(label.textHeight) + 11));
+        }
+
+
+        // EN: Anchor above the first or below the last visible row. Coordinates are pane-local.
+        // RU: Привязаться над первой или под последней видимой строкой в координатах окна.
+        public function layout(width:Number, top:Number, bottom:Number, anchors:*, caret:*, mouse:*):Boolean {
+            var previous:* = this.placement;
+            var below:Boolean = previous == null || previous[6];
+            var place:* = this.candidate(width, top, bottom, anchors, caret, mouse, below);
+            var other:* = null;
+            if (place == null || place[3] < this.noteHeight) {
+                other = this.candidate(width, top, bottom, anchors, caret, mouse, !below);
+                if (other != null && (place == null || other[3] > place[3])) {
+                    place = other;
+                }
+            }
+            return this.place(place);
+        }
+
+
+        // EN: Hide the note and forget its last position for the next reveal.
+        // RU: Скрыть пояснение и забыть его положение до следующего открытия.
+        public function hide():Boolean {
+            return this.place(null);
+        }
+
+
+        // EN: Choose one side while keeping both the caret row and the mouse out of the outline.
+        // RU: Выбрать сторону, оставляя строку каретки и мышь вне контура.
+        private function candidate(width:Number, top:Number, bottom:Number, anchors:*,
+                                   caret:*, mouse:*, below:Boolean):* {
+            var left:Number = 6;
+            var right:Number = width - this.noteWidth - 6;
+            var preferred:Number = right;
+            var anchorX:Number = 0;
+            var anchorY:Number = 0;
+            var anchor:* = null;
+            if (anchors != null) {
+                anchor = anchors[below ? 1 : 0];
+                anchorX = Math.max(17, Math.min(width - 17, anchor[0]));
+                anchorY = anchor[1];
+                left = Math.max(left, anchorX - this.noteWidth + 11);
+                right = Math.min(right, anchorX - 11);
+                preferred = anchorX - 18;
+                if (below) {
+                    anchorY = anchorY + anchor[2];
+                    top = anchorY + 8;
+                    if (caret != null && caret[1] > anchorY) {
+                        bottom = Math.min(bottom, caret[0] - 2);
+                    }
+                } else {
+                    bottom = anchorY - 8;
+                    if (caret != null && caret[0] < anchorY) {
+                        top = Math.max(top, caret[1] + 2);
+                    }
+                }
+            }
+            var height:Number = Math.min(this.noteHeight, Math.floor(bottom - top));
+            if (left > right || height < 24) {
+                return null;
+            }
+            var y:Number = anchors != null ? (below ? top : bottom - height) : (below ? bottom - height : top);
+            var previous:* = this.placement;
+            if (previous != null && previous[6] == below) {
+                preferred = previous[0];
+            }
+            var x:Number = Math.max(left, Math.min(right, preferred));
+            if (mouse != null && mouse.y >= y - 5 && mouse.y <= y + height + 5 &&
+                mouse.x >= x - 5 && mouse.x <= x + this.noteWidth + 5) {
+                if (mouse.x + 6 <= right) {
+                    x = Math.max(left, mouse.x + 6);
+                } else if (mouse.x - this.noteWidth - 6 >= left) {
+                    x = Math.min(right, mouse.x - this.noteWidth - 6);
+                } else {
+                    y = below ? mouse.y + 6 : mouse.y - height - 6;
+                }
+            }
+            var arrowHit:Boolean = mouse != null && anchors != null && Math.abs(mouse.x - anchorX) <= 5 &&
+                (below ? (mouse.y > anchorY && mouse.y < y) : (mouse.y < anchorY && mouse.y > y + height));
+            if (y < top || y + height > bottom || arrowHit ||
+                (caret != null && y < caret[1] && y + height > caret[0])) {
+                return null;
+            }
+            return [x, y, this.noteWidth, height, anchorX, anchorY, below];
+        }
+
+
+        // EN: Apply a new rectangle if necessary, with the tip in the same path as its outline.
+        // RU: Применить новый прямоугольник, включая стрелку в единый контур.
+        private function place(next:*):Boolean {
+            var previous:* = this.placement;
+            var label:* = this.label;
+            if (next == null && previous == null ||
+                next != null && previous != null && next.join("/") == previous.join("/")) {
+                return false;
+            }
+            this.placement = next;
+            this.visible = next != null;
+            if (next != null) {
+                this.x = next[0];
+                this.y = next[1];
+                label.height = next[3] - 7;
+                this.outline(next[2], next[3], next[4] - next[0], next[5] - next[1], next[6], next[4] != 0);
+            }
+            return true;
+        }
+
+
+        // EN: Draw the same continuous rounded path and vertical arrow as in AS2.
+        // RU: Нарисовать единый закруглённый контур с вертикальной стрелкой, как в AS2.
+        private function outline(width:Number, height:Number, tipX:Number, tipY:Number,
+                                 below:Boolean, arrow:Boolean):void {
+            var g:* = this.graphics;
+            var radius:Number = 5;
+            g.clear();
+            g.lineStyle(1, 0xbf391e);
+            g.beginFill(0xffeaf0);
+            g.moveTo(radius, 0);
+            if (arrow && below) {
+                g.lineTo(tipX - 5, 0);
+                g.lineTo(tipX, tipY);
+                g.lineTo(tipX + 5, 0);
+            }
+            g.lineTo(width - radius, 0);
+            g.curveTo(width, 0, width, radius);
+            g.lineTo(width, height - radius);
+            g.curveTo(width, height, width - radius, height);
+            if (arrow && !below) {
+                g.lineTo(tipX + 5, height);
+                g.lineTo(tipX, tipY);
+                g.lineTo(tipX - 5, height);
+            }
+            g.lineTo(radius, height);
+            g.curveTo(0, height, 0, height - radius);
+            g.lineTo(0, radius);
+            g.curveTo(0, 0, radius, 0);
+            g.endFill();
+        }
+    }
+}

@@ -3,6 +3,8 @@
  * RU: Сопоставлять редакторы с опубликованными снимками и упорядочивать обмены исходниками.
  */
 package desktop {
+    import flash.geom.Point;
+
     public final class WorkspaceSources {
         private var russian:Boolean = false; // EN/RU: Confirmed interface locale / подтверждённый язык.
         private var navigating:Boolean = false; // EN/RU: Local replies pending / ожидаются локальные ответы.
@@ -13,6 +15,8 @@ package desktop {
         private var buffers:*; // EN/RU: One retained buffer per editor slot / буфер на каждое окно редактора.
         private var stagedDiagnostics:*; // EN/RU: Incoming diagnostic frames / входящие кадры диагностики.
         private var diagnostics:*; // EN/RU: Diagnostics in the visible view / диагностика видимого снимка.
+        private var pointer:* = null; // EN/RU: Last pointer in stage coordinates / последняя точка мыши на сцене.
+        private var diagnosticHover:Number = 0; // EN/RU: Last hovered pane / последнее окно под указателем.
         private var retiring:*; // EN/RU: Workers awaiting retirement / завершающиеся потоки.
         private var scene:*; // EN/RU: Current visible panes by slot / видимые окна по номерам.
         private var layout:*; // EN/RU: Current shelf owner / владелец видимой полки.
@@ -34,7 +38,7 @@ package desktop {
         public function WorkspaceSources() {
             this.staged = {};
             this.stagedDiagnostics = {};
-            this.diagnostics = {};
+            this.diagnostics = [];
             this.bound = [];
             this.buffers = {};
             this.retiring = [];
@@ -77,14 +81,33 @@ package desktop {
             return buffer is WorkspaceSource && buffer.diagnosticKey(code);
         }
 
-        // EN: Update the focused editor's local message without consulting Dis.
-        // RU: Переместить сообщение активного редактора без обращения к Dis.
-        public function diagnosticPointer(slot:Number, x:Number, y:Number):void {
+        // EN: Remember the stage point, reposition the note in the entered and departed panes.
+        // RU: Запомнить точку сцены, переместить пояснения в новом и покинутом окнах.
+        public function diagnosticPointer(target:*, x:Number, y:Number):Boolean {
+            var point:* = this.pointer;
+            var messages:* = this.diagnostics;
             var buffers:* = this.buffers;
-            var buffer:* = buffers[slot];
-            if (buffer is WorkspaceSource) {
-                buffer.diagnosticPointer(x, y);
+            if (point == null) {
+                point = new Point(x, y);
+                this.pointer = point;
+            } else {
+                point.x = x;
+                point.y = y;
             }
+            if (messages.length == 0) {
+                this.diagnosticHover = 0;
+                return false;
+            }
+            while (target != null && !(target is DesktopPane)) {
+                target = target.parent;
+            }
+            var slot:Number = target == null ? 0 : target.slot;
+            var previous:Number = this.diagnosticHover;
+            var buffer:* = buffers[previous];
+            var changed:Boolean = previous != slot && buffer is WorkspaceSource && buffer.diagnosticPointer(point);
+            this.diagnosticHover = slot;
+            buffer = buffers[slot];
+            return (buffer is WorkspaceSource && buffer.diagnosticPointer(point)) || changed;
         }
 
 
@@ -114,7 +137,7 @@ package desktop {
             var vectors:* = this.vectors;
             vectors.begin();
             this.staged = {};
-            this.stagedDiagnostics = {};
+            this.stagedDiagnostics = [];
         }
 
 
@@ -444,8 +467,8 @@ package desktop {
                         if (suggestion == "") {
                             suggestion = navigation.status(buffer.field);
                         }
-                        paneChanged = pane.showSourceStatus(suggestion, true) || paneChanged;
-                        paneChanged = buffer.diagnostic(pane, frame) || paneChanged;
+                        paneChanged = pane.showSourceSuggestion(suggestion) || paneChanged;
+                        paneChanged = buffer.diagnostic(pane, frame, editable && slot == active, this.pointer) || paneChanged;
                     }
                     if (pane != null) {
                         paneChanged = pane.paintScrollbars() || paneChanged;

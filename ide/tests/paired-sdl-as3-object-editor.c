@@ -99,6 +99,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static SDL_Point message; /* EN/RU: Interior sample of the balloon / точка внутри балуна. */
     const SDL_Rect contour = {207, 123, 48, 46};
     const SDL_Rect source = {264, 409, 191, 170};
+    const SDL_Rect shelf = {102, 409, 160, 170};
     if (!present)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
@@ -139,15 +140,15 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
     }
     else if (phase == 3 && !hovered && marked(renderer, source, 0xffeaf0, &message) &&
-             diagnostic(renderer, 0xbf3a1e))
+             marked(renderer, shelf, 0xffeaf0, NULL) && diagnostic(renderer, 0xbf391e))
     {
         hovered = 1;
-        puts("PASS the bound AS2 compiler marked the source and displayed its diagnostic balloon");
+        puts("PASS the bound compiler marked the source with a balloon that can span the shelf");
         fflush(stdout);
         hover(message.x, message.y);
     }
     else if (phase == 3 && hovered == 1 && pixel(renderer, message.x, message.y) != 0xffeaf0 &&
-             diagnostic(renderer, 0xbf3a1e))
+             diagnostic(renderer, 0xbf391e))
     {
         hovered = 2;
         puts("PASS the diagnostic balloon moved away from the mouse pointer");
@@ -159,7 +160,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
     }
-    else if (phase == 4 && !diagnostic(renderer, 0xffeaf0) && diagnostic(renderer, 0xbf3a1e))
+    else if (phase == 4 && !diagnostic(renderer, 0xffeaf0) && diagnostic(renderer, 0xbf391e))
     {
         ++phase;
         chord(SDLK_F8, SDL_SCANCODE_F8, KMOD_NONE);
