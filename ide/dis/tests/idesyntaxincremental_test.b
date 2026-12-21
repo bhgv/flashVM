@@ -78,6 +78,37 @@ compare(jobs: chan of syntax->Request, answers: chan of syntax->Result,
 }
 
 
+# EN: Check the paired desktop's direct inspector against the worker path.
+# RU: Сверить прямой анализ парного стола с результатом рабочего процесса.
+checkinspect()
+{
+    text := "var α=1; var second=2; var third=3;\n";
+    initial := syntax->inspect(syntax->Request(1, 0, syntax->ActionScript, text, 0));
+    require(initial.status == syntax->Ok && initial.reused == 0, "direct inspector loaded");
+    initial.tokens[0] = syntax->Token(99, -1, -1);
+    repeat := syntax->inspect(syntax->Request(2, 1, syntax->ActionScript, text, 0));
+    require(repeat.scanned == 0 && repeat.reused == len repeat.tokens &&
+            repeat.tokens[0].kind == 4 && repeat.revision == 1, "direct inspector keeps private tokens");
+    job := syntax->Request(3, 1, syntax->ActionScript, text + "third", 0);
+    appended := syntax->inspect(job);
+    (jobs, answers) := syntax->start();
+    require(jobs != nil, "direct inspector fresh oracle loaded");
+    jobs <-= job;
+    fresh := <-answers;
+    require(appended.status == syntax->Ok && fresh.status == syntax->Ok &&
+            appended.reused > 0 && len appended.tokens == len fresh.tokens, "direct inspector reuses an append");
+    for (i := 0; i < len fresh.tokens; i++) {
+        a := appended.tokens[i];
+        b := fresh.tokens[i];
+        require(a.kind == b.kind && a.first == b.first && a.last == b.last,
+                "direct inspector matches fresh token spans");
+    }
+    stop(jobs, answers);
+    changed := syntax->inspect(syntax->Request(4, 2, syntax->Limbo, job.text, 0));
+    require(changed.status == syntax->Ok && changed.reused == 0, "direct inspector rescans after profile switch");
+}
+
+
 # Cover merges/splits, comment delimiters, escaped/incomplete literals and Unicode deltas.
 # Every step changes the same worker's baseline; profile switches must force full scanning.
 init()
@@ -85,6 +116,7 @@ init()
     sys = load Sys Sys->PATH;
     syntax = load Idesyntax Idesyntax->PATH;
     require(syntax != nil, "service loaded");
+    checkinspect();
     (jobs, answers) := syntax->start();
     require(jobs != nil, "incremental worker loaded");
     texts := array[] of {

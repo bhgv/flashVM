@@ -53,8 +53,12 @@ Idesyntax: module
     # stop also receives an acknowledgement. No frame clock, renderer or OS thread claim.
     start: fn(): (chan of Request, chan of Result);
 
-    # Scan one copied snapshot in the caller's owning process using its private
-    # generated lexer. No other process is started. Bounds and result match start().
+    # Scan on a single caller's owning process. Use a private loaded module for
+    # that owner. Reuse its last successful snapshot and lazily loaded scanners,
+    # returning a private token array to the caller. No extra process is started.
+    # Разобрать снимок в одном процессе-владельце с личным экземпляром модуля.
+    # Успешный снимок и сканеры используются повторно. Результат получает копию
+    # токенов. Дополнительный процесс не запускается.
     inspect: fn(job: Request): Result;
 
     # Start the same worker with a buffered, single-producer cancellation channel.

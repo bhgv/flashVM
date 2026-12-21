@@ -3,6 +3,11 @@ include "idesyntax.m";
 include "limbolex.m";
 include "aslex.m";
 
+inspectlimbo: LimbolexParser; # Limbo scanner owned by the caller's module instance.
+inspectas: AslexParser;      # ActionScript scanner owned by the same module instance.
+inspectbase: Request;        # Last successful snapshot for direct inspection.
+inspectcatalog: Result;      # Private token intervals matching inspectbase.
+
 
 # Resolve independent scanner module instances before spawning. No handwritten fallback.
 # Returned channels carry copied values; each scanner's mutable tables have one owner.
@@ -13,22 +18,28 @@ start(): (chan of Request, chan of Result)
 }
 
 
-# EN: Scan job on the caller's isolated owner; allocate only the requested lexer.
-# RU: Разобрать job в отделённом процессе вызывающего, загрузив нужный сканер.
+# EN: Reuse the caller's last successful lexical snapshot without exposing its tokens.
+# RU: Повторно использовать последний успешный снимок, сохраняя его токены закрытыми.
 inspect(job: Request): Result
 {
-    limbo: LimbolexParser;
-    actionscript: AslexParser;
-    if (!job.stop && job.language == Limbo) {
-        limbo = load LimbolexParser LimbolexParser->PATH;
-    } else if (!job.stop && job.language == ActionScript) {
-        actionscript = load AslexParser AslexParser->PATH;
+    if (job.stop) {
+        return Result(job.ticket, job.revision, job.language, Invalid, nil, 0, 0, 0);
     }
-    empty := Result(job.ticket, job.revision, job.language, Invalid, nil, 0, 0, 0);
-    if (limbo == nil && actionscript == nil) {
-        return empty;
+    if (job.language == Limbo && inspectlimbo == nil) {
+        inspectlimbo = load LimbolexParser LimbolexParser->PATH;
+    } else if (job.language == ActionScript && inspectas == nil) {
+        inspectas = load AslexParser AslexParser->PATH;
     }
-    return scan(job, Request(0, 0, 0, "", 0), empty, nil, limbo, actionscript);
+    if ((job.language == Limbo && inspectlimbo == nil) ||
+        (job.language == ActionScript && inspectas == nil)) {
+        return Result(job.ticket, job.revision, job.language, Invalid, nil, 0, 0, 0);
+    }
+    result := scan(job, inspectbase, inspectcatalog, nil, inspectlimbo, inspectas);
+    if (result.status == Ok) {
+        inspectbase = job;
+        inspectcatalog = result;
+    }
+    return copyresult(result);
 }
 
 

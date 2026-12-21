@@ -192,6 +192,59 @@ def compact_scanner(source):
     return source
 
 
+# EN: Partition the generated ASCII keywords by first byte. Keep original
+# priority within each bucket so a duplicate spelling still selects the same token.
+# RU: Сгруппировать сгенерированные ключевые слова ASCII по первому байту.
+# Сохранить исходный приоритет совпадающих слов внутри каждой группы.
+def index_keywords(source):
+    table = re.search(r"^literals = array\[([0-9]+)\] of \(string,int\);\n"
+                      r'((?:literals\[\d+\] = \("[A-Za-z]+",\d+\);\n)+)', source, re.M)
+    if table is None:
+        return source
+    words = re.findall(r'literals\[\d+\] = \("([A-Za-z]+)",(\d+)\);', table[2])
+    if len(words) != int(table[1]):
+        return source
+    buckets = [[] for _ in range(128)]
+    for word, token in words:
+        buckets[ord(word[0])].append((word, token))
+    ordered = []
+    offsets = []
+    for bucket in buckets:
+        offsets.append(len(ordered))
+        ordered.extend(bucket)
+    offsets.append(len(ordered))
+    entries = [f'("{word}",{token})' for word, token in ordered]
+    generated = array_source("literaloffset", offsets, 16) + array_source("literals", entries, 5)
+    source = source[:table.start()] + generated + source[table.end():]
+    source, declaration = re.subn(r"^literals: array of \(string, int\);$",
+                                  "literals: array of (string, int);\nliteraloffset: array of int;",
+                                  source, flags=re.M)
+    original = """ text := LookAheadName();
+ for (i := 0; i < len literals; i++) {
+  (word, token) := literals[i];
+  if (text == word) return token;
+ }
+ return best;
+"""
+    minimum = min(len(word) for word, _ in words)
+    maximum = max(len(word) for word, _ in words)
+    lookup = f""" if (S_NextLen >= {minimum} && S_NextLen <= {maximum}) {{
+  initial := fold(int input[S_NextPos]);
+  if (initial < {len(buckets)} && literaloffset[initial] != literaloffset[initial+1]) {{
+   text := LookAheadName();
+   for (i := literaloffset[initial]; i < literaloffset[initial+1]; i++) {{
+    (word, token) := literals[i];
+    if (text == word) return token;
+   }}
+  }}
+ }}
+ return best;
+"""
+    if declaration != 1 or source.count(original) != 1:
+        raise RuntimeError("Coco/R keyword table anchors changed")
+    return source.replace(original, lookup)
+
+
 # EN: Build the selected grammar and publish a private scanner module on success.
 # RU: Собрать выбранную грамматику и записать модуль сканера после успеха.
 def main():
@@ -229,7 +282,7 @@ def main():
         " # Incomplete editor input retains Errors without synchronous diagnostics.",
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text("# Copyright (c) 2026 bhgv\n" + compact_scanner(source) + FACADE)
+    args.output.write_text("# Copyright (c) 2026 bhgv\n" + index_keywords(compact_scanner(source)) + FACADE)
 
 
 if __name__ == "__main__":

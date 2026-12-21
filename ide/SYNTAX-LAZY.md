@@ -13,9 +13,10 @@ AS mixed-range TextFormat/HTML and mixed fonts remain outside this implementatio
 
 The source of recognition is [limbolex.atg](syntax/limbolex.atg) and
 [aslex.atg](syntax/aslex.atg), built by our selected Coco/R Limbo generator.
-[generate.py](syntax/generate.py) adds only reset/next exports and suppresses the
-scanner's synchronous incomplete-input diagnostic. Recognition tables and input
-matching remain generated. Scanner outputs live in the build directory.
+[generate.py](syntax/generate.py) adds the token cursor and suppresses synchronous
+diagnostics for incomplete input. It groups generated ASCII keywords by first
+byte and checks the token length before searching a group. Recognition and token
+IDs come from Coco/R. Scanner outputs live in the build directory.
 The older [AS worker prototype](as2/syntax-worker.as) remains independent and is
 not used as a fallback or the authoritative source of these catalogs.
 
@@ -27,6 +28,12 @@ both owners. One generated module instance per profile belongs to each worker.
 This is a scheduled Dis process, independent of Flash timeline frames; it does
 not claim parallel execution of multiple VM owners on OS threads. Native raster
 workers remain a separate immutable-job pipeline.
+
+The paired desktop's read-only source worker calls `inspect` on its private
+module instance. The module retains the last valid snapshot and generated
+scanners. Highlighting and completion reuse compatible token intervals, and each
+reply receives its own array.
+[Inspector contract](dis/bridge/idesyntax.m) · [Paired worker](dis/app/desktop-text.b)
 
 `start` returns unbuffered job/result channels. For every accepted job, receive
 one result before submitting another; stop also has an acknowledgement. Missing
