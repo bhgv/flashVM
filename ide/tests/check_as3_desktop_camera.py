@@ -231,6 +231,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "object-editor":
         expected = ["PASS AS3 selected artwork on an existing scene timeline",
                     "PASS the bound AS2 compiler marked the source and displayed its diagnostic balloon",
+                    "PASS the diagnostic balloon moved away from the mouse pointer",
                     "PASS Escape hid the message and F8 reopened it on the same error",
                     "PASS Build Run opened a movie for the bound AS2 rotation script", expected[-1]]
     if scenario == "help-examples":

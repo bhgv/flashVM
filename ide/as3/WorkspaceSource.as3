@@ -390,6 +390,16 @@ package desktop {
         }
 
 
+        // EN: Route stage coordinates to the current buffer's local diagnostic balloon.
+        // RU: Передать координаты сцены балуну диагностики текущего буфера.
+        public function diagnosticPointer(x:Number, y:Number):void {
+            var overlay:* = this.diagnosticOverlay;
+            if (overlay != null) {
+                overlay.move(this.field, x, y);
+            }
+        }
+
+
         // EN: Queue retirement of both exchanges and the local index when this slot generation disappears.
         // RU: Завершить оба обмена и локальный индекс при исчезновении поколения окна.
         public function retire():void {

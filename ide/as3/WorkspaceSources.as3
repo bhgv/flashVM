@@ -77,6 +77,16 @@ package desktop {
             return buffer is WorkspaceSource && buffer.diagnosticKey(code);
         }
 
+        // EN: Update the focused editor's local message without consulting Dis.
+        // RU: Переместить сообщение активного редактора без обращения к Dis.
+        public function diagnosticPointer(slot:Number, x:Number, y:Number):void {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            if (buffer is WorkspaceSource) {
+                buffer.diagnosticPointer(x, y);
+            }
+        }
+
 
         // EN: Resolve a native source or terminal hit without stealing auxiliary fields.
         // RU: Разрешить попадание в исходник или терминал, сохраняя ввод вспомогательных полей.

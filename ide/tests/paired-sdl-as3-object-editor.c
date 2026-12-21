@@ -25,7 +25,7 @@ static void secondary(int x, int y)
 
 /* EN: Match an exact overlay color within a bounded region of the recorded IDE.
  * RU: Найти точный цвет наложения внутри ограниченной области записываемой IDE. */
-static int marked(SDL_Renderer *renderer, SDL_Rect region, unsigned color)
+static int marked(SDL_Renderer *renderer, SDL_Rect region, unsigned color, SDL_Point *point)
 {
     unsigned char pixels[191 * 170 * 3];
     const size_t size = (size_t)region.w * region.h * 3;
@@ -40,6 +40,18 @@ static int marked(SDL_Renderer *renderer, SDL_Rect region, unsigned color)
         if (sample == color || (color == 0x1687df &&
             pixels[i + 2] > pixels[i] + 35 && pixels[i + 1] > pixels[i] + 15))
         {
+            if (point)
+            {
+                const size_t interior = i + (region.w * 5 + 5) * 3;
+                if (i / 3 % region.w + 5 >= (size_t)region.w || interior >= size ||
+                    pixels[interior] != pixels[i] || pixels[interior + 1] != pixels[i + 1] ||
+                    pixels[interior + 2] != pixels[i + 2])
+                {
+                    continue;
+                }
+                point->x = region.x + (int)(interior / 3 % region.w);
+                point->y = region.y + (int)(interior / 3 / region.w);
+            }
             return 1;
         }
     }
@@ -51,7 +63,18 @@ static int marked(SDL_Renderer *renderer, SDL_Rect region, unsigned color)
 static int diagnostic(SDL_Renderer *renderer, unsigned color)
 {
     const SDL_Rect source = {264, 409, 191, 170};
-    return marked(renderer, source, color);
+    return marked(renderer, source, color, NULL);
+}
+
+/* EN: Move the native pointer without clicking or changing caret focus.
+ * RU: Переместить нативный указатель без щелчка и смены фокуса каретки. */
+static void hover(int x, int y)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEMOTION;
+    event.motion.x = x;
+    event.motion.y = y;
+    post(&event);
 }
 
 
@@ -72,7 +95,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase = -2; /* EN/RU: Begin with the existing scene's selection / начать с выделения в готовой сцене. */
+    static int hovered; /* EN/RU: Pointer replay phase / этап проверки указателя. */
+    static SDL_Point message; /* EN/RU: Interior sample of the balloon / точка внутри балуна. */
     const SDL_Rect contour = {207, 123, 48, 46};
+    const SDL_Rect source = {264, 409, 191, 170};
     if (!present)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
@@ -88,7 +114,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         click(226, 144);
     }
-    else if (phase == 0 && marked(renderer, contour, 0x1687df))
+    else if (phase == 0 && marked(renderer, contour, 0x1687df, NULL))
     {
         ++phase;
         puts("PASS AS3 selected artwork on an existing scene timeline");
@@ -112,11 +138,25 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         type_text("this._rotation += ;");
         chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
     }
-    else if (phase == 3 && diagnostic(renderer, 0xffeaf0) && diagnostic(renderer, 0xbf3a1e))
+    else if (phase == 3 && !hovered && marked(renderer, source, 0xffeaf0, &message) &&
+             diagnostic(renderer, 0xbf3a1e))
     {
-        ++phase;
+        hovered = 1;
         puts("PASS the bound AS2 compiler marked the source and displayed its diagnostic balloon");
         fflush(stdout);
+        hover(message.x, message.y);
+    }
+    else if (phase == 3 && hovered == 1 && pixel(renderer, message.x, message.y) != 0xffeaf0 &&
+             diagnostic(renderer, 0xbf3a1e))
+    {
+        hovered = 2;
+        puts("PASS the diagnostic balloon moved away from the mouse pointer");
+        fflush(stdout);
+        hover(920, 580);
+    }
+    else if (phase == 3 && hovered == 2 && diagnostic(renderer, 0xffeaf0))
+    {
+        ++phase;
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
     }
     else if (phase == 4 && !diagnostic(renderer, 0xffeaf0) && diagnostic(renderer, 0xbf3a1e))

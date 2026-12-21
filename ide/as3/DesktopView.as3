@@ -611,8 +611,10 @@ package {
         private function moveDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
             var movie:* = this.movie;
+            var sources:* = this.sources;
             movie.capturedPointer(event, 1);
             gesture.move(event.stageX, event.stageY);
+            sources.diagnosticPointer(this.activeSlot, event.stageX, event.stageY);
         }
         private function endDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;

@@ -4,6 +4,7 @@
  */
 package desktop {
     import flash.display.Sprite;
+    import flash.geom.Point;
     import flash.text.TextField;
 
     public final class SourceDiagnostic extends Sprite {
@@ -14,6 +15,10 @@ package desktop {
         private var dismissed:String = ""; // EN/RU: Hidden message number / номер скрытого пояснения.
         private var start:Number = 0; // EN/RU: First UTF-16 position / начало в UTF-16.
         private var end:Number = 0; // EN/RU: Exclusive UTF-16 end / конец в UTF-16.
+        private var balloon:*; // EN/RU: Independently movable message / отдельно перемещаемое пояснение.
+        private var mark:* = null; // EN/RU: First visible marked row / первая видимая отмеченная строка.
+        private var pointer:* = null; // EN/RU: Last pointer in field coordinates / указатель в координатах поля.
+        private var placement:* = null; // EN/RU: Last drawn balloon bounds / последние границы балуна.
 
 
         // EN: Create a passive overlay. Clicks and caret input reach the editor underneath.
@@ -28,7 +33,10 @@ package desktop {
             label.textColor = 0x551d20;
             label.selectable = false;
             this.label = label;
-            this.addChild(label);
+            var bubble:* = new Sprite();
+            bubble.addChild(label);
+            this.balloon = bubble;
+            this.addChild(bubble);
             this.visible = false;
         }
 
@@ -63,7 +71,7 @@ package desktop {
                 }
             }
             var key:String = frame + "|" + field.scrollV + "|" + field.scrollH + "|" + field.x + "|" +
-                field.width + "|" + field.height + "|" + this.dismissed;
+                field.width + "|" + field.height + "|" + field.caretIndex + "|" + this.dismissed;
             if (key == this.geometry) {
                 return false;
             }
@@ -106,12 +114,26 @@ package desktop {
             return true;
         }
 
+        // EN: Reposition only when the pointer hits the message or a hidden message can fit again.
+        // RU: Переместить балун при попадании указателя либо снова показать его, когда он помещается.
+        public function move(field:*, x:Number, y:Number):void {
+            if (!this.visible || this.serial == this.dismissed || this.report == "") {
+                return;
+            }
+            this.pointer = field.globalToLocal(new Point(x, y));
+            var place:* = this.placement;
+            var pointer:* = this.pointer;
+            var label:* = this.label;
+            if (place == null || this.hits(pointer, place)) {
+                this.showBalloon(field, label.text);
+            }
+        }
+
 
         // EN: Underline each visible row and attach a wrapped note to the first visible fragment.
         // RU: Подчеркнуть видимые строки и привязать пояснение к первой видимой части.
         private function paint(field:*, message:String):void {
             var graphics:* = this.graphics;
-            var label:* = this.label;
             var first:Number = this.start;
             var stop:Number = this.end;
             var line:Number = Math.max(field.scrollV - 1, field.getLineIndexOfChar(first));
@@ -148,48 +170,118 @@ package desktop {
                 }
                 line = line + 1;
             }
-            label.visible = this.dismissed != this.serial && (anchor != null || first >= field.length) &&
-                field.height >= 48 && field.width >= 32;
-            if (label.visible) {
-                this.bubble(graphics, field, anchor, message);
-            }
+            this.mark = anchor;
+            this.showBalloon(field, message);
         }
 
 
-        // EN: Wrap the message within field and point above or below the marked line.
-        // RU: Перенести пояснение по ширине поля и указать на строку сверху или снизу.
-        private function bubble(graphics:*, field:*, anchor:*, message:String):void {
+        // EN: Wrap the note and choose a side that leaves the caret row and pointer uncovered.
+        // RU: Перенести пояснение и выбрать сторону, оставляющую открытыми каретку и указатель.
+        private function showBalloon(field:*, message:String):void {
             var label:* = this.label;
+            var balloon:* = this.balloon;
+            var graphics:* = balloon.graphics;
+            var anchor:* = this.mark;
+            var previous:* = this.placement;
+            if (this.dismissed == this.serial || (anchor == null && this.start < field.length) ||
+                field.height < 48 || field.width < 32) {
+                balloon.visible = false;
+                this.placement = null;
+                return;
+            }
             var width:Number = Math.min(390, field.width - 6);
-            var anchorX:Number = anchor == null ? 12 : anchor[0] + 2;
-            var anchorY:Number = anchor == null ? 2 : anchor[1];
-            var row:Number = anchor == null ? 0 : anchor[2];
             label.width = Math.max(1, width - 12);
             label.text = message;
             var height:Number = Math.min(field.height - 12, Math.max(24, Math.ceil(label.textHeight) + 10));
-            var below:Boolean = anchorY + row + height + 7 <= field.height || anchorY < height + 7;
-            height = Math.min(height, below ? field.height - anchorY - row - 7 : anchorY - 7);
-            if (height < 20) {
-                label.visible = false;
+            var below:Boolean = previous == null || previous[4];
+            var place:* = this.candidate(field, anchor, width, height, below);
+            var other:* = null;
+            if (place == null || place[3] < height) {
+                other = this.candidate(field, anchor, width, height, !below);
+                if (other != null && (place == null || other[3] > place[3])) {
+                    place = other;
+                }
+            }
+            this.placement = place;
+            balloon.visible = place != null;
+            if (place == null) {
                 return;
             }
-            var x:Number = field.x + Math.max(3, Math.min(field.width - width - 3, anchorX - 18));
-            var y:Number = field.y + (below ? anchorY + row + 7 : anchorY - height - 7);
-            var edge:Number = below ? y : y + height;
-            var tailX:Number = Math.max(x + 6, Math.min(x + width - 6, field.x + anchorX));
-            DesktopSkin.rounded(graphics, x, y, width, height, 5, [0xffeaf0, 1, 0xbf3a1e, 1]);
+            var x:Number = place[0];
+            var y:Number = place[1];
+            height = place[3];
+            below = place[4];
+            balloon.x = field.x + x;
+            balloon.y = field.y + y;
+            graphics.clear();
+            var edge:Number = below ? 0 : height;
+            var tailX:Number = anchor == null ? 0 : this.anchorX(field, anchor) - x;
+            DesktopSkin.rounded(graphics, 0, 0, width, height, 5, [0xffeaf0, 1, 0xbf3a1e, 1]);
             if (anchor != null) {
                 graphics.lineStyle(1, 0xbf3a1e);
                 graphics.beginFill(0xffeaf0);
                 graphics.moveTo(tailX - 4, edge);
-                graphics.lineTo(field.x + anchorX, field.y + anchorY + (below ? row : 0));
+                graphics.lineTo(tailX, anchor[1] - y + (below ? anchor[2] : 0));
                 graphics.lineTo(tailX + 4, edge);
                 graphics.endFill();
                 graphics.lineStyle();
             }
-            label.x = x + 6;
-            label.y = y + 3;
+            label.x = 6;
+            label.y = 3;
             label.height = height - 6;
+        }
+
+
+        // EN: Find a rectangle on one side of the mark which keeps the pointer vertical.
+        // RU: Найти прямоугольник с одной стороны отметки, сохраняя вертикальную стрелку.
+        private function candidate(field:*, anchor:*, width:Number, height:Number, below:Boolean):* {
+            var x:Number = anchor == null ? 12 : this.anchorX(field, anchor);
+            var y:Number = anchor == null ? 2 : anchor[1];
+            var row:Number = anchor == null ? 0 : anchor[2];
+            var top:Number = below ? y + row + 7 : 2;
+            var bottom:Number = below ? field.height - 2 : y - 7;
+            var caret:* = field.getCharBoundaries(Math.min(field.caretIndex, Math.max(0, field.length - 1)));
+            if (caret != null && caret.y + caret.height > top && caret.y < bottom) {
+                if (below) {
+                    bottom = caret.y - 2;
+                } else {
+                    top = caret.y + caret.height + 2;
+                }
+            }
+            var left:Number = anchor == null ? 3 : Math.max(3, x - width + 6);
+            var right:Number = anchor == null ? field.width - width - 3 : Math.min(field.width - width - 3, x - 6);
+            var pointer:* = this.pointer;
+            var across:Number = Math.max(left, Math.min(right, x - 18));
+            var h:Number = Math.min(height, bottom - top);
+            var down:Number = below ? top : bottom - h;
+            if (h < 20 || left > right) {
+                return null;
+            }
+            var place:* = [across, down, width, h, below];
+            if (pointer != null && this.hits(pointer, place)) {
+                if (pointer.x + 5 <= right) {
+                    place[0] = Math.max(left, pointer.x + 5);
+                } else if (pointer.x - width - 5 >= left) {
+                    place[0] = Math.min(right, pointer.x - width - 5);
+                } else {
+                    return null;
+                }
+            }
+            return place;
+        }
+
+        // EN: Keep the tail near the reported character even beside a viewport edge.
+        // RU: Удержать стрелку рядом с символом, в том числе у края области исходника.
+        private function anchorX(field:*, anchor:*):Number {
+            return Math.max(9, Math.min(field.width - 9, anchor[0] + 2));
+        }
+
+
+        // EN: Compare the pointer with the copied field-local rectangle.
+        // RU: Сопоставить мышь со скопированным прямоугольником поля.
+        private function hits(pointer:*, placement:*):Boolean {
+            return pointer.x >= placement[0] && pointer.x <= placement[0] + placement[2] &&
+                pointer.y >= placement[1] && pointer.y <= placement[1] + placement[3];
         }
     }
 }
