@@ -104,7 +104,7 @@ void play(State &preview, PairedMovieGuest &guest)
     {
         fvm_detail::vector<unsigned char> swf;
         preview.swf.swap(swf);
-        if (!guest.open(swf, preview.mode))
+        if (!guest.open(swf, preview.mode, preview.font))
         {
             return;
         }

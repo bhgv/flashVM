@@ -1,0 +1,18 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Stop the document timeline on its first frame and report the position.
+ * RU: Остановить таймлайн документа на первом кадре и показать позицию.
+ */
+package {
+    import flash.display.MovieClip;
+
+    public final class TimelineExample extends MovieClip {
+
+        // EN: A source-only Test Movie has one frame. Timeline indices start at one.
+        // RU: Тестовый фильм из одного исходника содержит один кадр. Нумерация начинается с единицы.
+        public function TimelineExample() {
+            super();
+            this.gotoAndStop(1);
+            trace("Timeline: " + this.currentFrame + "/" + this.totalFrames);
+        }
+    }
+}

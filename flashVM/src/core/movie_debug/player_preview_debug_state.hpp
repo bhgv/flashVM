@@ -84,6 +84,7 @@ struct MovieDebug
     fvm_detail::vector<unsigned char> symbols; /* Copied SWD or native ABC project index. */
     FVM_AbcPreviewSources abc;              /* Copied unit names, immutable after thread startup. */
     int abc_index;                          /* ABC catalog decode result, immutable after startup. */
+    PairedMovieFont font;                   /* Font bytes copied before the isolated owner starts. */
     FVM_ExecutionMode mode;                 /* Copied editor dispatch preference. */
     bool start_at_source;                   /* The AS controller requests a mapped first stop. */
     unsigned long period;                   /* Guest frame interval, milliseconds. */

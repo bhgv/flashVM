@@ -33,6 +33,7 @@ struct State
     FVM_PortSync *sync;                     /* Short native mailbox lock and wake condition. */
     FVM_PortThread *thread;                 /* Owned by the editor; joined once on close. */
     fvm_detail::vector<unsigned char> swf;  /* Owned SWF bytes, immutable until moved by the worker. */
+    PairedMovieFont font;                   /* Font bytes copied before the isolated owner starts. */
     FVM_ExecutionMode mode;                 /* Editor's dispatch mode, copied before startup. */
     Pointer inputs[PointerCapacity];        /* FIFO prefix of copied pointer transitions. */
     size_t input_count;                     /* Number of queued transitions. */

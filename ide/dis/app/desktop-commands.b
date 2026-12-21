@@ -335,6 +335,7 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         }
     } else if (command.action == desk->NewEditor || command.action == desk->VectorEditor ||
         command.action == Idetools->NewLimboApplication || command.action == Idetools->NewAS3Application ||
+        command.action == Idetools->OpenHelpExample ||
         (command.action >= Idetools->NewLimbo && command.action <= Idetools->NewAS3)) {
         created := 0;
         for (index = 0; index < len windows; index++) {
@@ -344,6 +345,15 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
                     kind = panes->Vector;
                 }
                 (draftname, initial) := applicationdraft(command.action, index + 1);
+                if (command.action == Idetools->OpenHelpExample) {
+                    initial = installedexamplesource(desktop, event.text);
+                    if (initial == "") {
+                        objectnote(desktop, frametext(desktop, "Help example source is unavailable.",
+                            "Исходник примера справки недоступен."), 0);
+                        break;
+                    }
+                    draftname = event.text + ".as3";
+                }
                 owner := panes->startnotified(kind, "", initial, desktop.notices, index + 1);
                 if (owner == nil) {
                     panecall(windows[1], panes->SetText, "Cannot start an editor owner.", nil);
@@ -351,7 +361,7 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
                 }
                 family := sourcefamily(kind, "");
                 desktop.draftnames[index] = draftname;
-                if (command.action == Idetools->NewAS3Application) {
+                if (command.action == Idetools->NewAS3Application || command.action == Idetools->OpenHelpExample) {
                     family = 3;
                 }
                 if (command.action >= Idetools->NewLimbo && command.action <= Idetools->NewAS3) {
@@ -377,7 +387,7 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
             }
         }
         if (!created && index == len windows) {
-            panecall(windows[1], panes->SetText, "Desktop window limit reached (8).", nil);
+            objectnote(desktop, frametext(desktop, "Desktop window limit reached.", "Достигнут предел числа окон."), 0);
         }
     } else if (command.action == Idetools->UseLimbo) {
         uselimbodraft(desktop);
@@ -453,4 +463,23 @@ applicationdraft(action, slot: int): (string, string)
             "init()\n{\n    sys := load Sys Sys->PATH;\n    sys->print(\"" + name + " ready\\n\");\n}\n");
     }
     return ("", "");
+}
+
+# EN: Read a bounded example from the installed AS3 volume. A class identifier
+# names one ZIP member; an invalid, missing, or unreadable member returns empty.
+# RU: Прочитать пример ограниченного размера из тома AS3. Идентификатор класса
+# задаёт один файл ZIP. При неверном имени или ошибке чтения вернуть пустую строку.
+installedexamplesource(desktop: ref DesktopState, name: string): string
+{
+    for (i := 0; i < len name; i++) {
+        c := name[i];
+        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (i > 0 && c >= '0' && c <= '9'))) {
+            return "";
+        }
+    }
+    (status, source) := desktop.files->read(desktop.sys, "/ide-assets/help/as3/examples/as3/" + name + ".as3", 16384);
+    if (status != Idefileops->Ok) {
+        return "";
+    }
+    return source;
 }

@@ -35,25 +35,93 @@ static int copied(const char *line)
 }
 
 
+/* EN: Remove exactly the descending flag from a copy of the active editor.
+ * RU: Удалить флаг убывания из копии исходника активного редактора. */
+static int prepare_ascending_example(void)
+{
+    static const char flags[] = " | Array.DESCENDING";
+    char *source = SDL_GetClipboardText();
+    char *flag = source ? strstr(source, flags) : NULL;
+    const int ready = flag && strstr(source, "class ArraySort") &&
+        strstr(source, "scores.sort(Array.NUMERIC | Array.DESCENDING)");
+    if (ready)
+    {
+        memmove(flag, flag + sizeof(flags) - 1, strlen(flag + sizeof(flags) - 1) + 1);
+        if (SDL_SetClipboardText(source) != 0)
+        {
+            fputs("Cannot set the help draft clipboard\n", stderr);
+            exit(2);
+        }
+    }
+    SDL_free(source);
+    return ready;
+}
+
+
+/* EN: Edit the installed source copy, then launch it from the normal Build menu.
+ * RU: Изменить копию исходника из поставки и запустить её из штатного меню сборки. */
+static void edit_example(SDL_Renderer *renderer, int *step)
+{
+    const int edit_open = pixel(renderer, 950, 93) == 0xffd488;
+    if (*step == 0 && pixel(renderer, 100, 385) == 0x2546d4 &&
+        pixel(renderer, 265, 424) == 0xf2f3f1)
+    {
+        SDL_SetClipboardText("");
+        click(962, 93);
+    }
+    else if (*step == 1 && edit_open)
+    {
+        click(861, 156);
+    }
+    else if ((*step == 2 || *step == 4) && !edit_open)
+    {
+        click(962, 93);
+    }
+    else if (*step == 3 && edit_open)
+    {
+        click(861, 220);
+    }
+    else if (*step == 5 && edit_open && prepare_ascending_example())
+    {
+        click(861, 253);
+    }
+    else if (*step == 6 && !edit_open)
+    {
+        click(962, 125);
+    }
+    else if (*step == 7 && pixel(renderer, 950, 125) == 0xffd488)
+    {
+        click(780, 156);
+    }
+    else
+    {
+        return;
+    }
+    fprintf(stderr, "AS3 editable help replay step %d\n", ++*step);
+}
+
+
 /* EN: Search in the chosen language and wait for trace from the packaged guest.
  * RU: Найти статью на нужном языке и дождаться trace из гостевого фильма. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static const char *queries[] = {
         "original order in place", "байтов UTF-8 без",
-        "Starts a solid fill", "flash.utils.Timer.start"
+        "Starts a solid fill", "flash.utils.Timer.start", "Dispatcher.dispatchEvent",
+        "MovieClip.gotoAndStop", "TextField.setTextFormat", "original order in place"
     };
     static const char *expected[] = {
-        "Array.sort: 20,10,3", "ByteArray: IDE", "Graphics: rectangle 80", "Timer: 1"
+        "Array.sort: 20,10,3", "ByteArray: IDE", "Graphics: rectangle 80", "Timer: 1",
+        "Event: complete, accepted=false", "Timeline: 1/1", "TextField: Draft 5 true", "Array.sort: 3,10,20"
     };
-    static int choose, phase, reported;
+    static int choose, phase, reported, edit_step;
     static void (SDLCALL *present)(SDL_Renderer *);
     if (!present)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
         memcpy(&present, &symbol, sizeof(present));
         const char *entry = getenv("FVM_HELP_EXAMPLE");
-        if (!present || !entry || strlen(entry) != 1 || entry[0] < '0' || entry[0] > '3')
+        if (!present || !entry || strlen(entry) != 1 || entry[0] < '0' || entry[0] > '7')
         {
             exit(2);
         }
@@ -106,7 +174,11 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 7 && pixel(renderer, 525, 144) == 0xf6f9fc)
     {
         ++phase;
-        click(470, 153);
+        click(choose == 7 ? 321 : 470, choose == 7 ? 503 : 153);
+    }
+    else if (phase == 8 && choose == 7 && edit_step < 8)
+    {
+        edit_example(renderer, &edit_step);
     }
     else if (phase == 8 && pixel(renderer, 800, 542) == 0xf2f3f1)
     {
@@ -120,7 +192,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         if (copied(expected[choose]))
         {
             ++phase;
-            printf("PASS AS3 searched and ran %s\n", expected[choose]);
+            printf("PASS AS3 %s %s\n", choose == 7 ? "edited and ran" : "searched and ran", expected[choose]);
             fflush(stdout);
             close_native_window(renderer);
         }
@@ -128,6 +200,11 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         {
             chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         }
+    }
+    else if (phase == 10 && choose == 7 && pixel(renderer, 870, 52) == 0x293d53)
+    {
+        ++phase;
+        click(630, 119);
     }
     if (phase != reported)
     {

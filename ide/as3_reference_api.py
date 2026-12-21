@@ -26,6 +26,12 @@ FORMAL_NOTES = {  # Meaning derived from the exact receiving API / значен�
                                  "Сначала передайте начальный индекс, затем число удаляемых элементов. Остальные аргументы вставляются по порядку. Отрицательный индекс отсчитывается от конца."),
     ("Array.sort", "args"): ("Pass option flags, a comparison function, or a comparison function followed by flags. A comparator returns a negative number, zero, or a positive number.",
                               "Передайте флаги, функцию сравнения или функцию и затем флаги. Функция сравнения возвращает отрицательное число, ноль или положительное число."),
+    ("flash.display.MovieClip.gotoAndStop", "frame"): (
+        "One-based frame number or exact label within the selected scene.",
+        "Номер кадра от единицы либо точная метка в выбранной сцене."),
+    ("flash.events.EventDispatcher.dispatchEvent", "event"): (
+        "Event instance with the type and the bubbling and cancellation flags for this dispatch.",
+        "Объект Event с типом и флагами всплытия и отмены для этой отправки."),
     ("flash.display.Graphics.beginFill", "color"): ("RGB color packed as 0xRRGGBB.", "Цвет RGB в виде 0xRRGGBB."),
     ("flash.display.Graphics.beginFill", "alpha"): ("Opacity from 0 (transparent) through 1 (opaque).",
                                                    "Непрозрачность от 0 (прозрачно) до 1 (непрозрачно)."),

@@ -31,6 +31,20 @@ struct PairedMovieView
 };
 
 
+/* EN: Own a copy of the owner's configured default face for transfer.
+ * RU: Владеть копией основного шрифта владельца для передачи. */
+struct PairedMovieFont
+{
+    fvm_detail::string name;                 /* Empty if the owner has no default face. */
+    fvm_detail::vector<unsigned char> bytes; /* Private serialized font data. */
+    long index;                             /* Collection index, used only with bytes. */
+
+    /* EN: Copy from the source context on its owner thread. May allocate.
+     * RU: Скопировать шрифт в потоке владельца контекста. Возможно выделение памяти. */
+    void capture(const FVM_Context &owner);
+};
+
+
 /* [GC:] EN: Own the guest heap, display and trace. No managed reference leaves this owner.
  * RU: Владеть кучей гостя, изображением и журналом. Ссылки не покидают этого владельца. */
 struct PairedMovieGuest : PairedMovieView
@@ -43,9 +57,11 @@ struct PairedMovieGuest : PairedMovieView
     PairedMovieGuest();                        /* Start without any native or managed handles. */
     ~PairedMovieGuest();                       /* Destroy on the thread that opened the guest. */
 
-    /* EN: Prepare an ordinary VM using a borrowed complete SWF and copied dispatch policy.
-     * RU: Подготовить штатную VM из готового SWF с заданным режимом исполнения. */
-    bool open(const fvm_detail::vector<unsigned char> &, FVM_ExecutionMode);
+    /* EN: Start a VM from the borrowed SWF bytes, dispatch mode and font snapshot.
+     * Register the face in the guest before it executes. Return false on startup failure.
+     * RU: Запустить VM из байтов SWF с заданным режимом и снимком шрифта.
+     * Зарегистрировать шрифт до начала исполнения. При ошибке запуска вернуть false. */
+    bool open(const fvm_detail::vector<unsigned char> &, FVM_ExecutionMode, const PairedMovieFont &);
 
     /* EN: Destroy the exact guest. Repeated closure is harmless.
      * RU: Освободить ресурсы ролика. Повторное закрытие безопасно. */

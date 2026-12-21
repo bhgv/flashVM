@@ -1,0 +1,31 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Cancel a custom event from a listener and check the dispatch result.
+ * RU: Отменить пользовательское событие из обработчика и проверить результат отправки.
+ */
+package {
+    import flash.display.MovieClip;
+    import flash.events.Event;
+    import flash.events.EventDispatcher;
+
+    public final class DispatchExample extends MovieClip {
+
+        // EN: Dispatch a cancelable event. Its listener runs before dispatchEvent returns.
+        // RU: Отправить отменяемое событие. Обработчик выполнится до возврата из dispatchEvent.
+        public function DispatchExample() {
+            super();
+            var dispatcher:* = new EventDispatcher();
+            dispatcher.addEventListener("complete", this.completed);
+            var done:Event = new Event("complete", false, true);
+            var accepted:Boolean = dispatcher.dispatchEvent(done);
+            dispatcher.removeEventListener("complete", this.completed);
+            trace("Event: " + done.type + ", accepted=" + accepted);
+        }
+
+
+        // EN: Prevent the default action associated with the received event.
+        // RU: Запретить действие по умолчанию для полученного события.
+        private function completed(event:Event):void {
+            event.preventDefault();
+        }
+    }
+}

@@ -91,18 +91,19 @@ def write_tree(root, movies):
 
     articles = {}
     searchable = {"en": [], "ru": []}
+    def package_article(key, article):
+        profile, locale, symbol = key
+        if profile == "as3" and symbol in movies:
+            name, expected = EXAMPLES[symbol]
+            source = (SOURCES / f"{name}.as3").read_text(encoding="utf-8").rstrip()
+            article = replace_example(article, locale, source, expected)
+        write_article("reference/" + "/".join(key) + ".md", article, api_topic(profile, symbol))
+        articles[key] = article
+
     for key, article in language_articles():
-        profile, _, name = key
-        write_article("reference/" + "/".join(key) + ".md", article, api_topic(profile, name))
-        articles[key] = article
+        package_article(key, article)
     for key, article in generated_articles(records["as3"], articles):
-        if key[2] in movies:
-            name = EXAMPLES[key[2]][0]
-            source = (SOURCES / (name + ".as3")).read_text(encoding="utf-8").rstrip()
-            expected = EXAMPLES[key[2]][1]
-            article = replace_example(article, key[1], source, expected)
-        write_article("reference/" + "/".join(key) + ".md", article, "as3")
-        articles[key] = article
+        package_article(key, article)
     if movies:
         missing = {("as3", locale, symbol) for locale in ("en", "ru") for symbol in movies} - articles.keys()
         if missing:
@@ -112,7 +113,8 @@ def write_tree(root, movies):
             name = EXAMPLES[symbol][0]
             path = f"examples/as3/{name}.hex"
             write(path, movies[symbol].hex(), "as3")
-            aliases.append((symbol, path))
+            write(f"examples/as3/{name}.as3", (SOURCES / f"{name}.as3").read_text(encoding="utf-8"), "as3")
+            aliases.append((symbol, path, name))
         write("examples/as3.tsv", table(aliases))
     guides = {"en": [], "ru": []}
     for locale, name, title, article in guide_articles():

@@ -356,6 +356,10 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     try
     {
         copied = movie && fvm_paired_preview_bytes(args[0], movie->swf);
+        if (copied)
+        {
+            movie->font.capture(*owner);
+        }
         if (copied && argc >= 3)
         {
             copied = fvm_paired_hex_bytes(args[2], FVM_SWD_MAX_BYTES, movie->symbols);

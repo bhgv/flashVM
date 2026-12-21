@@ -207,6 +207,7 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
             fvm_paired_preview_bytes(args[0], preview->swf);
         if (ready)
         {
+            preview->font.capture(*owner);
             preview->mode = execution.mode;
             preview->sync = fvm_port_sync_create();
             preview->thread = preview->sync ? fvm_port_thread_start(run, preview) : 0;

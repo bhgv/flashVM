@@ -12,6 +12,9 @@ EXAMPLES = {  # API page, document class and expected trace / статья, кл
     "flash.utils.ByteArray.readUTFBytes": ("ReadUTFBytes", "ByteArray: IDE"),
     "flash.display.Graphics.beginFill": ("GraphicsFill", "Graphics: rectangle 80"),
     "flash.utils.Timer.start": ("TimerOnce", "Timer: 1"),
+    "flash.events.EventDispatcher.dispatchEvent": ("DispatchExample", "Event: complete, accepted=false"),
+    "flash.display.MovieClip.gotoAndStop": ("TimelineExample", "Timeline: 1/1"),
+    "flash.text.TextField.setTextFormat": ("FormatText", "TextField: Draft 5 true"),
 }
 
 

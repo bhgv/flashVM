@@ -27,3 +27,5 @@ var style:TextFormat = new TextFormat();
 style.color = 0x155979;
 field.setTextFormat(style, 0, 3);
 ```
+
+The movie underlines and colors the first character of `Draft`. The output checks the field's length and the color returned by [getTextFormat](flash.text.TextField.getTextFormat.md).

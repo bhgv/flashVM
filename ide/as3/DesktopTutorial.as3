@@ -23,7 +23,7 @@ package desktop {
         private var clipboardLink:String = ""; // EN/RU: Chosen external address / выбранный внешний адрес.
         public var launchExample:*; // EN/RU: Existing Test Movie entry point / штатный запуск тестового фильма.
         public var search:*; // EN/RU: Full-text search panel / панель полнотекстового поиска.
-        private var examplePath:String = ""; // EN/RU: Associated installed movie / связанный фильм из пакета.
+        private var example:HelpExampleActions; // EN/RU: Article example controls / кнопки примера статьи.
         private var body:*; // EN/RU: Read-only text of one lesson / текст урока для чтения.
         private var rows:*; // EN/RU: Eight reusable list actions / восемь переиспользуемых строк.
         private var copyHint:*; // EN/RU: Copy shortcut and acknowledgement / сочетание и подтверждение копирования.
@@ -55,7 +55,9 @@ package desktop {
             this.bar = [this.button("×", 568, 10, 36), this.button("Back", 16, 48, 72),
                 this.button("EN", 490, 48, 50), this.button("RU", 554, 48, 50),
                 this.button("<", 16, 398, 65), this.button(">", 539, 398, 65),
-                this.button("Search AS3", 100, 48, 132), this.button("Run example", 244, 48, 180)];
+                this.button("Search AS3", 100, 48, 132)];
+            this.example = new HelpExampleActions(this.button("Run example", 244, 48, 180),
+                this.button("Open example in editor", 91, 398, 232));
             var search:* = new HelpSearch(this.searchResult);
             this.search = search;
             this.addChild(search);
@@ -198,7 +200,7 @@ package desktop {
             var hint:* = this.copyHint;
             var search:* = this.search;
             var searchButton:* = bar[6];
-            var runButton:* = bar[7];
+            var example:* = this.example;
             var russianArticle:Boolean = this.locale != 0;
             var svg:Boolean = false;
             this.clipboardLink = "";
@@ -229,10 +231,8 @@ package desktop {
             if (body.visible) {
                 body.show(note == "" ? this.unavailable() : note, this.fragment, svg);
             }
-            this.examplePath = assets.example(path);
             searchButton.setCaption(russianArticle ? "Поиск AS3" : "Search AS3");
-            runButton.setCaption(russianArticle ? "Запустить пример" : "Run example");
-            runButton.visible = !search.visible && this.examplePath != "" && this.launchExample != null;
+            example.show(assets.example(path), russianArticle, this.launchExample != null);
             this.selectLanguages(bar, russianArticle ? 1 : 0);
             back.visible = path != "" || section != null;
             earlier.visible = this.page > 0 || path != "";
@@ -263,10 +263,9 @@ package desktop {
             var visits:* = this.visits;
             var search:* = this.search;
             var back:* = bar[1];
-            var run:* = bar[7];
-            var launch:* = this.launchExample;
+            var example:* = this.example;
             var hint:* = this.copyHint;
-            var movie:String = "";
+            var action:String = "";
             var step:Number = target == bar[4] ? -1 : 1;
             var index:Number = 0;
             var locale:Number = 0;
@@ -281,7 +280,7 @@ package desktop {
             if (target == bar[6]) {
                 search.open(assets, port, this.readingLanguage());
                 back.visible = true;
-                run.visible = false;
+                example.hide();
                 return "handled";
             }
             if (search.visible) {
@@ -295,14 +294,14 @@ package desktop {
                 }
                 return "";
             }
-            if (target == bar[7] && this.examplePath != "" && launch != null) {
-                movie = assets.topic(port, this.examplePath);
-                if (movie != "") {
-                    launch(movie);
-                } else {
-                    hint.text = this.readingLanguage() == 0 ? "Example unavailable" : "Пример недоступен";
-                }
+            action = example.choose(target, assets, port, this.launchExample);
+            if (action == "example-unavailable") {
+                hint.text = this.readingLanguage() == 0 ? "Example unavailable" : "Пример недоступен";
                 return "handled";
+            }
+            if (action != "") {
+                this.visible = action == "handled";
+                return action;
             }
             if (target == bar[1]) {
                 if (visits.length > 0) {

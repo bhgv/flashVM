@@ -5,6 +5,7 @@
 #include "player_movie_guest.hpp"
 #include "flashvm/movie_preview.h"
 #include "../../standard/async_worker.h"
+#include "../../standard/text_state.hpp"
 #include "flashvm/async.h"
 #include "flashvm/avm1.h"
 #include "flashvm/clip_actions.h"
@@ -12,6 +13,7 @@
 #include "flashvm/gc_roots.h"
 #include "flashvm/stage.h"
 #include "flashvm/standard.h"
+#include "flashvm/standard_text.h"
 #include "flashvm/swf.h"
 #include "flashvm/timers.h"
 #include <cmath>
@@ -160,11 +162,23 @@ bool fvm_paired_preview_bytes(const FVM_Value &text, fvm_detail::vector<unsigned
 }
 
 
-/* [GC:] EN: Copy only the requested dispatch mode into a guest with standard
- * AVM1. Prepare its root and finite stage before it can receive input or ticks.
- * RU: Перенести только режим исполнения в VM со стандартным AVM1.
- * Подготовить корень и ограниченную сцену до ввода и тактов. */
-bool PairedMovieGuest::open(const fvm_detail::vector<unsigned char> &bytes, FVM_ExecutionMode mode)
+/* EN/RU: See player_movie_guest.hpp. / См. player_movie_guest.hpp. */
+void PairedMovieFont::capture(const FVM_Context &owner)
+{
+    const fvm_detail::map<fvm_detail::string, FVM_FontSource *>::const_iterator source =
+        owner.fonts.find(owner.default_font);
+    if (source != owner.fonts.end())
+    {
+        name = owner.default_font;
+        bytes = source->second->bytes;
+        index = source->second->index;
+    }
+}
+
+
+/* EN/RU: See player_movie_guest.hpp. / См. player_movie_guest.hpp. */
+bool PairedMovieGuest::open(const fvm_detail::vector<unsigned char> &bytes, FVM_ExecutionMode mode,
+    const PairedMovieFont &font)
 {
     FVM_Config config;
     FVM_SWFStageBounds bounds;
@@ -199,6 +213,9 @@ bool PairedMovieGuest::open(const fvm_detail::vector<unsigned char> &bytes, FVM_
     workers.mode = mode;
     fvm_async_worker_setup(context, &workers);
     return fvm_standard_install(context) == FVM_OK &&
+        (font.bytes.empty() ||
+         fvm_standard_text_register_font(context, font.name.c_str(), font.bytes.begin(), font.bytes.size(),
+             font.index) == FVM_OK) &&
         fvm_async_install(context) == FVM_OK &&
         fvm_avm1_set_trace_rooted(context, collect_trace, this, 0) == FVM_OK &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&

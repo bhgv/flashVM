@@ -40,6 +40,7 @@ Idetools: module
     ApplyScriptTest: con 75; # Apply and preview a script / применить скрипт и показать ролик.
     DebugStop: con 72; # End an IDE-owned run or detach from an external target.
     NewLimboApplication, NewAS3Application: con iota + 73; # Open an editable, runnable application draft.
+    OpenHelpExample: con 76; # Open an independent AS3 draft from installed help.
     identity: fn(index: int): int; # Stable MovieClip ID for one toolbar ordinal.
     index: fn(action: int): int; # Toolbar ordinal for a command, zero if palette-only.
     Files, Edit, Search, Undo, Redo, Find, Replace, SaveAs, NewLimbo, NewAS1, NewAS2, NewAS3, Recent: con iota + 20; # App actions; existing1..19 stay unchanged.

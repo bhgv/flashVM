@@ -22,17 +22,24 @@ def main():
     parser.add_argument("--builder", required=True, type=Path)
     args = parser.parse_args()
     with ZipFile(args.help / "catalog.zip") as catalog, ZipFile(args.help / "as3.zip") as volume:
-        lookup = dict(row.split("\t") for row in catalog.read("examples/as3.tsv").decode().splitlines())
+        lookup = {row[0]: row[1:] for row in
+                  (line.split("\t") for line in catalog.read("examples/as3.tsv").decode().splitlines())}
         if set(lookup) != set(EXAMPLES):
             raise RuntimeError("The installed runnable example list differs from the checked source list")
         packaged = {}
         for symbol, (name, trace) in EXAMPLES.items():
-            packaged[name] = bytes.fromhex(volume.read(lookup[symbol]).decode("ascii"))
-            source = (SOURCES / f"{name}.as3").read_text(encoding="utf-8").rstrip()
+            movie, draft = lookup[symbol]
+            if draft != name:
+                raise RuntimeError(f"The draft name differs from the document class: {symbol}")
+            packaged[name] = bytes.fromhex(volume.read(movie).decode("ascii"))
+            path = f"examples/as3/{draft}.as3"
+            source = volume.read(path).decode()
+            if source != (SOURCES / f"{name}.as3").read_text(encoding="utf-8"):
+                raise RuntimeError(f"The editable source differs from the compiled source: {path}")
             for locale in ("en", "ru"):
                 path = f"reference/as3/{locale}/{symbol}.md"
                 article = volume.read(path).decode()
-                if source not in article or trace not in article:
+                if f"```actionscript\n{source.rstrip()}\n```" not in article or trace not in article:
                     raise RuntimeError(f"The article and runnable source differ: {path}")
                 index = catalog.read(f"search/as3-{locale}.tsv").decode()
                 if f"\t{path}\t" not in index:

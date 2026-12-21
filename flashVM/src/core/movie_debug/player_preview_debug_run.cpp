@@ -392,7 +392,7 @@ void run(Session &session)
     MovieDebug &movie = session.movie;
     const fvm_detail::vector<unsigned char> &symbols = movie.symbols;
     double deadline;
-    if (!session.guest.open(movie.swf, movie.mode) || session.assets.bind() != FVM_OK)
+    if (!session.guest.open(movie.swf, movie.mode, movie.font) || session.assets.bind() != FVM_OK)
     {
         return;
     }

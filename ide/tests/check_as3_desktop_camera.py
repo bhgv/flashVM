@@ -231,8 +231,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "object-editor":
         expected = ["PASS AS3 opened and applied AS2 to the clicked contour on an existing timeline", expected[-1]]
     if scenario == "help-examples":
-        output = ("Array.sort: 20,10,3", "ByteArray: IDE", "Graphics: rectangle 80", "Timer: 1")
-        expected = [f"PASS AS3 searched and ran {output[int(env['FVM_HELP_EXAMPLE'])]}", expected[-1]]
+        output = ("Array.sort: 20,10,3", "ByteArray: IDE", "Graphics: rectangle 80", "Timer: 1",
+                  "Event: complete, accepted=false", "Timeline: 1/1", "TextField: Draft 5 true")
+        expected = ["PASS AS3 edited and ran Array.sort: 3,10,20" if example == len(output) else
+                    f"PASS AS3 searched and ran {output[example]}", expected[-1]]
     if scenario == "source-catalog":
         expected = ["PASS AS3 followed the localized ZIP reference link on a white page",
                     "PASS AS3 read the Russian constant declaration, behavior and working sorting example from ZIP",
@@ -438,6 +440,8 @@ def main():
     parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "pen", "selection", "drawing", "outline",
                                               "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
+    parser.add_argument("--example", type=int, choices=range(8), action="append",
+                        help="Run selected help examples (7 checks editing); default is all")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
         work = Path(directory)
@@ -467,8 +471,11 @@ def main():
                 replay(args.out.resolve(), work, mode, args.scenario, "Scroll.b", args.timeout)
             elif args.scenario == "help-examples":
                 (work / "Outline.as3").write_text(SOURCE, encoding="utf-8")
-                for index in range(4):
+                for index in args.example or range(8):
                     replay(args.out.resolve(), work, mode, args.scenario, "Outline.as3", args.timeout, example=index)
+                    if index == 7 and ((work / "ArraySort.as3").exists() or
+                                       (work / "Outline.as3").read_text(encoding="utf-8") != SOURCE):
+                        raise RuntimeError(f"{mode} opening an editable example changed workspace sources")
             elif args.scenario == "source-catalog":
                 (work / "Outline.as3").write_text(SOURCE, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Outline.as3", args.timeout)

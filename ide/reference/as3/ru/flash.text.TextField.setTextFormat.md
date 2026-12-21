@@ -27,3 +27,5 @@ var style:TextFormat = new TextFormat();
 style.color = 0x155979;
 field.setTextFormat(style, 0, 3);
 ```
+
+Фильм подчёркивает и окрашивает первый символ строки `Draft`. В выводе проверяются длина поля и цвет, возвращённый методом [getTextFormat](flash.text.TextField.getTextFormat.md).

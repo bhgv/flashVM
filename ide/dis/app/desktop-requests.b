@@ -392,15 +392,16 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         shelftarget := int event.text;
         namedfile := filetool && shelftarget >= 1 && shelftarget <= len windows &&
             event.text == string shelftarget && windows[shelftarget - 1] != nil;
+        helpdraft := event.second == Idetools->OpenHelpExample && event.text != "" && len event.text <= 48;
         if (event.first == desk->ChromeTool &&
-            (event.text == "" || namedfile || namedtask || namedframe || namedsymbols || watchpage || watchedit ||
+            (helpdraft || event.text == "" || namedfile || namedtask || namedframe || namedsymbols || watchpage || watchedit ||
              stablefile != 0 || command.debugpoint != "") &&
             ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
              (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
              (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
              (event.second >= Idetools->DebugFlash && event.second <= Idetools->BuildTerminal) ||
              (event.second >= Idetools->RunBuffer && event.second <= Idetools->DebugBuffer) ||
-             event.second == Idetools->UseLimbo || event.second == Idetools->ApplyScriptTest ||
+             helpdraft || event.second == Idetools->UseLimbo || event.second == Idetools->ApplyScriptTest ||
              event.second == Idetools->NewLimboApplication || event.second == Idetools->NewAS3Application ||
              event.second == Idetools->DebugRestart || event.second == Idetools->DebugStop ||
              event.second == Idetools->DebugWatch || event.second == Idetools->DebugTransport ||

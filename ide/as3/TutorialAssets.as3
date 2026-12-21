@@ -27,7 +27,7 @@ package desktop {
             var examples:* = {};
             for (index = 0; index < rows.length; index = index + 1) {
                 row = rows[index];
-                examples["@" + row[0]] = row[1];
+                examples["@" + row[0]] = row;
             }
             this.examples = examples;
         }
@@ -76,13 +76,12 @@ package desktop {
         }
 
 
-        // EN: Return only a movie associated with the exact installed AS3 reference page.
-        // RU: Вернуть фильм, связанный именно с этой статьёй установленной справки AS3.
-        public function example(article:*):String {
+        // EN: Resolve an installed movie and its optional draft class for the exact AS3 article.
+        // RU: Найти фильм и необязательный класс черновика для точной статьи AS3 из поставки.
+        public function example(article:*):* {
             var examples:* = this.examples;
             var name:* = article.substring(article.lastIndexOf("/") + 1, article.length - 3);
-            var path:* = examples["@" + name];
-            return article.indexOf("reference/as3/") == 0 && path != null ? path : "";
+            return article.indexOf("reference/as3/") == 0 ? examples["@" + name] : null;
         }
 
 

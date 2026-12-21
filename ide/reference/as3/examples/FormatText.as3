@@ -1,0 +1,27 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Style one character already in a TextField and inspect its color.
+ * RU: Оформить один символ в имеющемся тексте TextField и проверить его цвет.
+ */
+package {
+    import flash.display.MovieClip;
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+
+    public final class FormatText extends MovieClip {
+
+        // EN: Apply a partial format after assigning text, then add the field to the stage.
+        // RU: Применить форматирование части строки после записи текста и добавить поле на сцену.
+        public function FormatText() {
+            super();
+            var field:TextField = new TextField();
+            field.text = "Draft";
+            var style:TextFormat = new TextFormat();
+            style.color = 0x155979;
+            style.underline = true;
+            field.setTextFormat(style, 0, 1);
+            this.addChild(field);
+            var first:TextFormat = field.getTextFormat(0, 1);
+            trace("TextField: " + field.text + " " + field.length + " " + (first.color == 0x155979));
+        }
+    }
+}

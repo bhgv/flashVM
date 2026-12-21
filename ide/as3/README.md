@@ -120,10 +120,13 @@ articles.
 **Search AS3** looks through the selected language across API reference,
 implementation guides, and lessons. Exact API names appear before matches in
 signatures or article text. Opening a result reveals the first visible match.
-**Run example** opens the installed Array, ByteArray, Graphics or Timer example in
-Test Movie. Its trace appears in **Output**, where Ctrl+C copies the selection or
-the whole log. The source shown in the article is the source compiled into that
-example during package construction.
+**Run example** opens the installed example in Test Movie, with trace in
+**Output**. Ctrl+C copies the selection or the whole log. The examples cover
+Array, ByteArray, Graphics, Timer, event dispatch, the MovieClip timeline,
+and TextField. **Open example in editor** opens the exact source from the ZIP
+in a new unsaved AS3 window. In the Array.sort example, remove
+`| Array.DESCENDING`, then choose **Build → Run**. The output changes
+from `20,10,3` to `3,10,20`. You can still run the original from the article.
 
 Both the [AS2 presentation](../as2/) and AS3 use `desktop-paired.dis`.
 
