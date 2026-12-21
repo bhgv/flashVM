@@ -46,25 +46,13 @@ static void brush_event(int sample)
 }
 
 
-/* EN: Allow the Save receipt to reach the movie before posting Undo.
- * RU: Дать подтверждению сохранения дойти до фильма перед отправкой Undo. */
-static Uint32 SDLCALL undo_after_receipt(Uint32 delay, void *data)
-{
-    (void)delay;
-    (void)data;
-    chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
-    return 0;
-}
-
-
-/* EN: Wait for the real SVG file to contain a committed filled brush path.
- * RU: Дождаться сохранения настоящего заполняемого контура кисти в SVG. */
-static Uint32 SDLCALL undo_after_save(Uint32 delay, void *data)
+/* EN: Wait for the real SVG file, then submit native close through the ready queue.
+ * RU: Дождаться настоящего SVG на диске, затем поставить в очередь штатное закрытие. */
+static Uint32 SDLCALL close_after_save(Uint32 delay, void *data)
 {
     char text[8192];
     FILE *source = fopen("Scene.svg", "r");
     size_t size;
-    (void)data;
     if (!source)
     {
         return delay;
@@ -78,10 +66,11 @@ static Uint32 SDLCALL undo_after_save(Uint32 delay, void *data)
     }
     puts("PASS AS3 saved the brush as a filled SVG path");
     fflush(stdout);
-    if (!SDL_AddTimer(400, undo_after_receipt, NULL))
-    {
-        exit(2);
-    }
+    SDL_Event event = {0};
+    event.type = SDL_WINDOWEVENT;
+    event.window.event = SDL_WINDOWEVENT_CLOSE;
+    event.window.windowID = *(const Uint32 *)data;
+    post(&event);
     return 0;
 }
 
@@ -97,18 +86,6 @@ static Uint32 SDLCALL gate(Uint32 delay, void *data)
             return delay;
         }
         brush_event(0);
-    }
-    else
-    {
-        if (access("dis-resumed", F_OK))
-        {
-            return delay;
-        }
-        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
-        if (!SDL_AddTimer(20, undo_after_save, NULL))
-        {
-            exit(2);
-        }
     }
     return 0;
 }
@@ -166,6 +143,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase = -1;
+    static Uint32 window_id;
     int sample = phase;
     int visible;
     if (!present)
@@ -204,44 +182,53 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             fputs("AS3 brush disappeared on release while Dis was stopped\n", stderr);
             exit(2);
         }
+        click(112, 54);
         FILE *marker = fopen("table-shifted", "w");
-        if (!marker || fclose(marker) || !SDL_AddTimer(1000, gate, NULL))
+        if (!marker || fclose(marker))
         {
             exit(2);
         }
         phase++;
     }
-    else if (phase == Samples + 1 && !blue(renderer, Samples / 2))
+    else if (phase == Samples + 1 && blue(renderer, Samples / 2) &&
+             pixel(renderer, 102, 48) == 0xaed4f2)
+    {
+        puts("PASS AS3 switched from Brush to Selection with the stroke still visible");
+        fflush(stdout);
+        phase++;
+        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
+    }
+    else if (phase == Samples + 2 && !blue(renderer, Samples / 2))
     {
         puts("PASS AS3 brush remained visible on release and Undo cleared it");
         fflush(stdout);
         phase++;
-        click(112, 54);
+        chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
     }
-    else if (phase == Samples + 2 && pixel(renderer, 102, 48) == 0xaed4f2)
+    else if (phase == Samples + 3 && blue(renderer, Samples / 2))
     {
         phase++;
         pull_edge();
     }
-    else if (phase == Samples + 3 && pixel(renderer, 262, 108) == 0xe18437)
+    else if (phase == Samples + 4 && pixel(renderer, 262, 108) == 0xe18437)
     {
         puts("PASS AS3 Selection pulled a straight edge into a curve");
         fflush(stdout);
         phase++;
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
     }
-    else if (phase == Samples + 4 && pixel(renderer, 262, 108) == 0xffffff &&
+    else if (phase == Samples + 5 && pixel(renderer, 262, 108) == 0xffffff &&
         pixel(renderer, 240, 138) == 0xe18437)
     {
         puts("PASS Undo restored the straight edge");
         fflush(stdout);
         phase++;
-        close_native_window(renderer);
-    }
-    else if (phase == Samples + 5 && pixel(renderer, 870, 52) == 0x293d53)
-    {
-        phase++;
-        click(630, 119);
+        window_id = SDL_GetWindowID(SDL_RenderGetWindow(renderer));
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        if (!SDL_AddTimer(20, close_after_save, &window_id))
+        {
+            exit(2);
+        }
     }
     present(renderer);
 }

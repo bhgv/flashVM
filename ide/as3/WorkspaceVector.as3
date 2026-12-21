@@ -24,7 +24,7 @@ package desktop {
         private var tools:*; // EN/RU: Document tool controls / инструменты документа.
         private var figures:*; // EN/RU: Figure controls in the right gutter / фигуры на правом поле.
         private var mode:Number = 0; // EN/RU: Bound vector editor role / роль привязанного окна.
-        public var floating:*; // EN/RU: Palette plane / слой палитр.
+        public var layout:*; // EN/RU: Palette plane / слой палитр.
         public var library:String = ""; // EN/RU: Clip catalog / каталог клипов.
         private var properties:*; // EN/RU: Top strip / верхний ряд.
         private var palette:*; // EN/RU: Resident scene companion / постоянное окно сцены.
@@ -169,12 +169,14 @@ package desktop {
             if (pane != null && this.drawn != null) {
                 this.show(pane);
             } else if (oldPane != null) {
-                palette.detach();
+                palette.attach(this.layout);
                 oldPane.removeChild(viewport);
                 oldPane.removeChild(tools);
                 oldPane.removeChild(figures);
                 oldPane.removeChild(this.properties);
                 oldPane.removeChild(this.transform);
+            } else if (pane == null) {
+                palette.attach(this.layout);
             }
         }
 
@@ -228,7 +230,6 @@ package desktop {
                 this.drawnRevision, this.bounds);
             figures.bounds = this.bounds;
             figures.paletteOwner = palette;
-            palette.setDocked(VectorTools.dockWidth(pane.paneWidth()) > 0);
             tools.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene, settings);
             figures.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene, settings);
             properties.show(pane, this.drawnRevision, tool, color, fill, this.drawnOpacity, scene, settings);
@@ -236,7 +237,7 @@ package desktop {
             pane.addChild(figures);
             pane.addChild(properties);
             pane.addChild(transform);
-            palette.place(pane, this.floating, this.drawnRevision, this.drawnTimeline, this.library, this.mode);
+            palette.place(pane, this.layout, this.drawnRevision, this.drawnTimeline, this.library, this.mode);
         }
 
 
@@ -286,6 +287,20 @@ package desktop {
             this.inkRevision = this.drawnRevision;
         }
 
+
+        // EN: Report the released ink or the newer geometry still awaiting local validation.
+        // RU: Сообщить об отпущенном мазке или о геометрии, ожидающей локальную проверку.
+        public function workingInk():Boolean {
+            return this.ink != null || this.needsGeometry();
+        }
+
+        // EN: Issue the deferred selection only against the currently painted pane.
+        // RU: Передать отложенное выделение только для текущего показанного окна.
+        public function selectionRequest(ticket:String, code:Number):String {
+            var pane:* = this.pane;
+            return pane == null || this.drawnRevision != this.revision ? "" :
+                ScenePalette.command(ticket, pane.slot, this.drawnRevision, code);
+        }
 
         // EN: Retire the borrowed preview only on the owning timeline.
         // RU: Снять заимствованный предпросмотр на таймлайне владельца.
@@ -353,24 +368,34 @@ package desktop {
             var rasters:* = this.rasters;
             var raw:* = null;
             var views:* = null;
+            var previous:* = null;
+            var retainPaths:Boolean = false;
             if (this.flight != null && out.pending() != 0) {
                 raw = out.recv(1);
                 if (raw != null && raw != "!") {
                     if (this.flight == this.requested) {
                         this.bounds = raw.substr(1);
+                        previous = this.drawn == null ? null : VectorRasters.exposures(this.drawn);
                         this.cached = true;
                         this.drawn = this.flight;
                         this.drawnRevision = this.revision;
+                        retainPaths = this.drawnPaint == this.requestedPaint;
                         this.drawnPaint = this.requestedPaint;
                         this.drawnOpacity = this.requestedOpacity;
                         this.drawnTimeline = this.requestedTimeline;
                         views = VectorRasters.exposures(this.drawn);
                         raw = VectorRasters.geometry(views[0]);
                         this.geometry = VectorDrawing.pages(raw);
-                        VectorDrawing.styled(this.geometry, this.paths, this.drawnPaint,
-                            rasters.resolve(views[0], raw));
-                        this.paintExposure(this.previous, views[1]);
-                        this.paintExposure(this.following, views[2]);
+                        if (!retainPaths || previous == null || !VectorRasters.samePaths(previous[0], views[0])) {
+                            VectorDrawing.styled(this.geometry, this.paths, this.drawnPaint,
+                                rasters.resolve(views[0], raw));
+                        }
+                        if (previous == null || previous[1] != views[1]) {
+                            this.paintExposure(this.previous, views[1]);
+                        }
+                        if (previous == null || previous[2] != views[2]) {
+                            this.paintExposure(this.following, views[2]);
+                        }
                         if (this.ink != null && this.drawnRevision != this.inkRevision) {
                             this.clearInk();
                         }

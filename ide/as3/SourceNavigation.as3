@@ -8,6 +8,7 @@ package desktop {
     import flash.text.TextField;
     import flash.text.TextFormat;
     import flashvm.Channel;
+    import flashvm.StyxTerminal;
 
 
     // EN: One instance belongs to a single live editor generation.
@@ -36,11 +37,14 @@ package desktop {
         private var first:Number = 0; // EN/RU: First visible declaration / первое показанное объявление.
         private var step:Number = 1; // EN/RU: Rows fitting the pane / число вмещаемых строк.
         private var filter:Number = 0; // EN/RU: All/functions/types/values / все, функции, типы, значения.
+        private var edition:Number = 0; // EN/RU: Packaged language catalog / каталог языка.
+        private var tab:Number = 0; // EN/RU: Tags, built-ins or extensions / теги, API или расширения.
+        private var catalog:* = null; // EN/RU: Pending copy for this language / копия для передачи.
         private var profile:Number = 0; // EN/RU: Parser language / язык разбора.
         private var panelWidth:Number = 0; // EN/RU: Current dock width / текущая ширина.
         private var panelHeight:Number = 0; // EN/RU: Current dock height / текущая высота.
         private var drawn:String = ""; // EN/RU: Last layout and content / последняя разметка и содержимое.
-        private var opened:Boolean = false; // EN/RU: Retained document preference / состояние панели документа.
+        private var opened:Boolean = true; // EN/RU: Retained document preference / состояние панели документа.
         private var focusQuery:Boolean = false; // EN/RU: Explicit request for input focus / запрос фокуса фильтра.
         private var editable:Boolean = false; // EN/RU: Currently active source / активный исходник.
         private var russian:Boolean = false; // EN/RU: Confirmed interface locale / язык интерфейса.
@@ -68,9 +72,12 @@ package desktop {
 
         // EN: Set the lexical language from the owner's document kind.
         // RU: Установить язык разбора по типу исходника владельца.
-        public function language(profile:Number):void {
-            if (this.profile != profile) {
-                this.profile = profile;
+        public function language(edition:Number):void {
+            if (this.edition != edition) {
+                this.edition = edition;
+                this.profile = Math.min(edition, 2);
+                this.catalog = null;
+                this.first = 0;
                 this.command = "";
                 this.snapshot = null;
                 this.shown = "";
@@ -257,7 +264,7 @@ package desktop {
         // EN: Identify the current page; name edits reset to its first page.
         // RU: Идентифицировать текущую страницу. Изменение запроса возвращает на первую.
         private function pageHeader(query:String):String {
-            return "o" + this.profile + this.filter + SourceExchange.word(this.first) +
+            return (this.tab == 0 ? "o" + this.profile + this.filter : "l" + this.edition + this.tab) + SourceExchange.word(this.first) +
                 SourceExchange.word(this.step) + SourceExchange.word(query.length) + query;
         }
 
@@ -296,10 +303,9 @@ package desktop {
                     }
                 }
             }
-            if (editable && this.requested == null && !this.active && !this.offer(field) && width > 0 &&
-                field.length <= 131072 && (this.listed != text || this.shown != header) &&
-                this.send(header + (this.indexed == text ? "=" : "+" + text))) {
-                this.indexed = text;
+            if ((editable || this.tab == 0) && this.requested == null && !this.active &&
+                (!editable || !this.offer(field)) && width > 0 && (this.tab != 0 || field.length <= 131072) && (this.listed != text || this.shown != header) &&
+                this.page(header, text)) {
                 this.requested = [text, header];
             }
             if (this.visible != (width > 0)) {
@@ -315,7 +321,7 @@ package desktop {
                 pane.addChild(this);
                 changed = true;
             }
-            this.x = pane.paneWidth() - width - 7;
+            this.x = 5;
             this.y = 25;
             this.panelWidth = width;
             this.panelHeight = height;
@@ -326,9 +332,45 @@ package desktop {
                 this.focusQuery = false;
             }
             var valid:Boolean = this.listed == text && this.shown == header;
-            return this.paint(width, height, valid, field.length > 131072) || changed;
+            return this.paint(width, height, valid, this.tab == 0 && field.length > 131072) || changed;
         }
 
+
+        // EN: Send the packaged tab data once per language and keep page filtering on the worker.
+        // RU: Передать каталог один раз для языка, фильтровать страницы в потоке.
+        private function page(header:String, text:*):Boolean {
+            if (this.tab == 0) {
+                if (!this.send(header + (this.indexed == text ? "=" : "+" + text))) {
+                    return false;
+                }
+                this.indexed = text;
+                return true;
+            }
+            var port:* = StyxTerminal;
+            var languages:* = ["", "limbo", "as1", "as2", "as3"];
+            if (this.catalog == null) {
+                this.catalog = port == null || port.readHelpFile == null ? "" :
+                    port.readHelpFile("catalog/" + languages[this.edition] + ".tsv");
+                if (this.catalog == null) {
+                    this.catalog = "";
+                }
+            }
+            if (!this.send(header + "+" + this.catalog)) {
+                return false;
+            }
+            this.catalog = "";
+            return true;
+        }
+
+        // EN: Scroll the open shelf without moving the desktop.
+        // RU: Прокручивать открытую полку без сдвига рабочего стола.
+        public function wheel(event:*):Boolean {
+            if (!this.visible || event.ctrlKey) {
+                return false;
+            }
+            this.first = Math.max(0, Math.min(Math.max(0, this.count - this.step), this.first - event.delta));
+            return true;
+        }
 
         // EN: Accept worker offsets only for the exact copied draft and page.
         // RU: Принять смещения потока только для совпавшего черновика и страницы.
@@ -365,7 +407,7 @@ package desktop {
         // EN: Repaint only when the dock size or accepted results change.
         // RU: Перерисовывать после смены размера либо подтверждённых результатов.
         private function paint(width:Number, height:Number, valid:Boolean, limited:Boolean):Boolean {
-            var key:String = width + "/" + height + "/" + valid + "/" + limited + "/" + this.russian + "/" + this.filter;
+            var key:String = this.tab + "/" + width + "/" + height + "/" + valid + "/" + limited + "/" + this.russian + "/" + this.filter;
             if (key == this.drawn) {
                 return false;
             }
@@ -382,15 +424,21 @@ package desktop {
             }
             this.graphics.clear();
             DesktopSkin.box(this.graphics, 0, 0, width, height, 0xdce5ee, 1);
-            this.tile(ru ? "Структура файла" : "Outline", 4, 3, width - 25, 20, 0xdce5ee);
-            this.tile("×", width - 20, 3, 18, 19, 0xf3f6fa);
-            for (i = 0; i < 4; i = i + 1) {
+            var tabs:* = ru ? ["Теги", "API", "Расш."] : ["Tags", "API", "Ext."];
+            var tabWidth:Number = Math.floor((width - 20) / 3);
+            for (i = 0; i < 3; i = i + 1) {
+                this.tile(tabs[i], 4 + i * tabWidth, 3, tabWidth - 1, 20,
+                    i == this.tab ? 0xaed4f2 : 0xf3f6fa);
+            }
+            this.tile("×", width - 17, 3, 16, 19, 0xf3f6fa);
+            for (i = 0; this.tab == 0 && i < 4; i = i + 1) {
                 this.tile(labels[i], 5 + i * cell, 49, cell - 1, 21, i == this.filter ? 0xaed4f2 : 0xf3f6fa);
             }
             if (valid && rows.length > 0) {
                 for (i = 0; i < rows.length; i = i + 1) {
                     line = rows[i];
-                    text = line.substr(line.indexOf("\t") + 1) + "   " + Number("0x" + line.substr(16, 8));
+                    text = this.tab == 0 ? line.substr(line.indexOf("\t") + 1) + "   " +
+                        Number("0x" + line.substr(16, 8)) : line.split("\t")[0];
                     this.tile(text, 5, 73 + i * 18, width - 10, 18, i % 2 == 0 ? 0xf6f8fc : 0xe9eff5);
                 }
             } else {
@@ -426,7 +474,16 @@ package desktop {
             var query:* = this.query;
             var rows:* = this.rows;
             var history:* = this.history;
+            var entry:* = null;
             if (row < 0 || row >= rows.length || this.listed != field.text || this.shown != this.pageHeader(query.text)) {
+                return;
+            }
+            if (this.tab != 0) {
+                entry = rows[row].split("\t");
+                this.note = entry[1] == "" ? entry[0] : entry[1];
+                this.start = field.selectionBeginIndex;
+                this.end = field.selectionEndIndex;
+                this.snapshot = field.text;
                 return;
             }
             if (field.text != this.snapshot) {
@@ -456,9 +513,15 @@ package desktop {
             }
             var pt:* = panel.globalToLocal(new Point(event.stageX, event.stageY));
             var width:Number = this.panelWidth;
-            if (pt.y < 24 && pt.x >= width - 20) {
-                this.closePanel(field);
-            } else if (pt.y >= 49 && pt.y < 70 && pt.x >= 5 && pt.x < width - 5) {
+            if (pt.y < 24) {
+                if (pt.x >= width - 17) {
+                    this.closePanel(field);
+                } else {
+                    this.tab = Math.max(0, Math.min(2, Math.floor((pt.x - 4) / Math.floor((width - 20) / 3))));
+                    this.first = 0;
+                    this.note = "";
+                }
+            } else if (this.tab == 0 && pt.y >= 49 && pt.y < 70 && pt.x >= 5 && pt.x < width - 5) {
                 this.filter = Math.min(3, Math.floor((pt.x - 5) / Math.floor((width - 10) / 4)));
                 this.first = 0;
             } else if (pt.y >= this.panelHeight - 19) {

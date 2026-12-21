@@ -21,6 +21,7 @@ package desktop {
         private var flushing:Boolean = false; // EN/RU: Flush before a desktop command / публикация правок до команды.
         private var writeFailed:Boolean = false; // EN/RU: Upload refused / отказ принять правки.
         private var wrote:Boolean = false; // EN/RU: A command's barrier wrote at least one source / правки опубликованы перед командой.
+        private var readSlot:Number = 0; // EN/RU: Last background source read / последнее фоновое чтение.
         private var selection:Number = 0; // EN/RU: Slot whose caret must also be copied / окно, чей курсор нужно передать.
         private var restoreFocus:String = ""; // EN/RU: Pending keyboard focus by identity / получатель фокуса по привязке.
         public var search:* = new ProjectSearch(); // EN/RU: Cross-file cursor / межфайловый поиск.
@@ -79,6 +80,10 @@ package desktop {
         // RU: Принять колесо над сохранённым видом текста до навигации по столу.
         public function wheelText(event:*):Boolean {
             var pane:* = this.textWheelTarget(event.target);
+            var dock:* = pane is SourceNavigation ? pane : pane.parent;
+            if (dock is SourceNavigation && dock.wheel(event)) {
+                return true;
+            }
             return pane is DesktopPane && pane.wheelText(event);
         }
 
@@ -99,11 +104,12 @@ package desktop {
             var wire:* = frame;
             var target:* = this.staged;
             var slot:Number = Number("0x" + wire.substr(37, 8));
-            var language:String = wire.substr(93, 2);
+            var language:String = wire.substr(93, 5);
             if (slot >= 1 && slot <= 8 && wire.length >= 93) {
                 target[slot] = "s" + wire.substr(37, 8) + wire.substr(53, 8) + wire.substr(45, 8) +
-                    (language == "li" ? "1" : language == "as" ? "2" : "0") +
-                    (language == "as" && wire.charAt(96) == "c" ? "c" : "-") +
+                    (language == "limbo" ? "1" : language.substr(0, 3) == "as1" ? "2" :
+                     language.substr(0, 3) == "as2" ? "3" : language.substr(0, 3) == "as3" ? "4" : "0") +
+                    (language.substr(0, 2) == "as" && wire.charAt(96) == "c" ? "c" : "-") +
                     (wire.indexOf("\n", 93) < 0 ? "" : wire.substr(wire.indexOf("\n", 93) + 1));
             }
         }
@@ -166,7 +172,7 @@ package desktop {
             var panes:* = layout.panes;
             var vectors:* = this.vectors;
             var previews:* = this.previews;
-            vectors.commit(panes, layout.floating);
+            vectors.commit(panes, layout);
             var headers:* = this.staged;
             var buffers:* = this.buffers;
             var retired:* = this.retiring;
@@ -199,7 +205,7 @@ package desktop {
                         buffers[slot] = buffer;
                         // EN: Focus a newly opened script only after its first source reply.
                         // RU: Передать фокус новому скрипту только после получения исходника.
-                        if (bound[slot] && slot == layout.activeSlot) {
+                        if (kind == "s" && slot == layout.activeSlot) {
                             this.restoreFocus = identity;
                         }
                     }
@@ -262,6 +268,13 @@ package desktop {
             this.selection = selection;
         }
 
+
+        // EN/RU: Give keyboard focus to the newly selected source / передать клавиатуру выбранному исходнику.
+        public function focusSource(slot:Number):void {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            this.restoreFocus = buffer is WorkspaceSource ? buffer.identity : "";
+        }
 
         // EN: Re-read and refocus the searched document, including a selection-only change.
         // RU: Перечитать окно поиска и вернуть ему фокус, даже если изменилось лишь выделение.
@@ -357,8 +370,16 @@ package desktop {
                     if (buffer.advance()) {
                         this.flight = buffer;
                     }
-                } else if (buffer != null && buffer.fetch()) {
+                } else if (buffer is WorkspaceSource && buffer.fetch()) {
                     this.flight = buffer;
+                }
+                for (index = 0; index < 8 && this.flight == null && scene != null; index = index + 1) {
+                    slot = this.readSlot % 8 + 1;
+                    this.readSlot = slot;
+                    buffer = buffers[slot];
+                    if (slot != active && scene[slot] != null && buffer is WorkspaceSource && buffer.fetch()) {
+                        this.flight = buffer;
+                    }
                 }
             }
             if (analyzer != null && analyzer.receiveAnalysis()) {
@@ -385,7 +406,7 @@ package desktop {
                             paneChanged = navigation.update(pane, buffer.field, editable && slot == active, this.russian) || paneChanged;
                         }
                         this.navigating = this.navigating || navigation.pending();
-                        if (editable && slot == active && buffer.identity == this.restoreFocus && reply == "read") {
+                        if (editable && slot == active && buffer.identity == this.restoreFocus && buffer.field.stage != null) {
                             field = buffer.field;
                             parentStage = field.stage;
                             parentStage.focus = field;

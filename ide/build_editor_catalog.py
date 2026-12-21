@@ -48,6 +48,13 @@ AS3_DECLARATIONS = (  # AS3 language references implemented as editor help data 
     ("Vector.length", "property", "length:uint", "Number of elements in the vector."),
     ("Vector.push", "method", "push(...args):uint", "Append values of the element type and return the new length."),
     ("trace", "function", "trace(...arguments):void", "Write values to the AS3 runtime's debug output."),
+    ("flashvm", "module", "flashvm", "FlashVM runtime services for ActionScript 3."),
+    ("flashvm.Async", "class", "import flashvm.Async;", "Worker scheduling and wait primitives."),
+    ("flashvm.Channel", "class", "import flashvm.Channel;", "Send copied values between owners."),
+    ("flashvm.Ref", "class", "import flashvm.Ref;", "A reference to a value owned by a worker."),
+    ("flashvm.StyxTerminal", "class", "import flashvm.StyxTerminal;", "The paired Styx terminal endpoint."),
+    ("flashvm.Task", "class", "import flashvm.Task;", "A running asynchronous task."),
+    ("flashvm.TaskResult", "class", "import flashvm.TaskResult;", "The result of polling a task."),
 )
 AS3_PACKAGES = {  # Standard namespaces used in AS3 editing / стандартные пространства имён AS3 для редактора.
     "flash.accessibility": "Accessibility AccessibilityImplementation AccessibilityProperties",

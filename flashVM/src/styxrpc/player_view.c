@@ -334,20 +334,20 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
             return -1;
         }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
-        if (view->drag_key && view->displayed_scene == input_revision(context, "sceneRevision"))
+        if (!view->stage_bound && view->drag_key && view->displayed_scene == input_revision(context, "sceneRevision"))
         {
             advance_drag_input(view);
         }
         if (view->gesture_activity != view->activity)
         {
             view->gesture_activity = view->activity;
-            if (view->displayed_scene && offer_pointer_input(view) &&
+            if (!view->stage_bound && view->displayed_scene && offer_pointer_input(view) &&
                 fvm_styxrpc_playback_dispatch(playback, dispatch_gesture, NULL) != FVM_OK)
             {
                 return -1;
             }
         }
-        if (view->drag_key)
+        if (!view->stage_bound && view->drag_key)
         {
             advance_drag_input(view);
             revision = input_revision(context, "frameRevision");

@@ -4,6 +4,7 @@
  */
 package desktop {
     import flash.geom.Point;
+    import flashvm.StyxTerminal;
 
     public final class PaneGesture {
         public var wheelPending:Boolean = false; // EN/RU: Await layout, ignore notices / ждать раскладку, пропускать уведомления.
@@ -17,6 +18,8 @@ package desktop {
         private var pressY:Number;
         private var left:Number;
         private var top:Number;
+        private var origin:* = null; // EN/RU: Pointer and pane origin in stage pixels / начало жеста и окна на сцене.
+        private var renderedDrag:Boolean = false; // EN/RU: Native layers own the preview / предпросмотр в нативных слоях.
         private var wide:Number;
         private var high:Number;
         private var sequence:Number = 0; // EN/RU: Placement sequence / номер размещения.
@@ -96,6 +99,12 @@ package desktop {
             this.top = target.y;
             this.wide = width;
             this.high = height;
+            this.origin = [x, y, plane.localToGlobal(new Point(target.x, target.y))];
+        }
+
+        // EN/RU: Keep document presentation out of a window drag / отложить показ документа до отпускания окна.
+        public function movingWindow():Boolean {
+            return this.pane != null || this.paneControl is ScenePalette;
         }
 
         public function captured():Boolean {
@@ -106,6 +115,12 @@ package desktop {
         }
 
         public function clear():void {
+            var port:* = StyxTerminal;
+            if (this.renderedDrag && port != null && port.previewPaneDrag != null) {
+                port.previewPaneDrag();
+            }
+            this.renderedDrag = false;
+            this.origin = null;
             var ink:* = this.ink;
             var camera:* = this.camera;
             var tableLayout:* = this.tableLayout;
@@ -220,13 +235,31 @@ package desktop {
                 target.previewSize(Math.max(220, Math.min(2048, Math.round(this.wide + dx))),
                                    Math.max(140, Math.min(2048, Math.round(this.high + dy))));
             } else {
-                near = plane.globalToLocal(new Point(84, 0));
+                near = plane.globalToLocal(new Point(-this.wide, 0));
                 far = plane.globalToLocal(new Point(900, 564));
                 target.x = Math.max(-2048, Math.min(2048, Math.max(near.x, Math.min(far.x, this.left + dx))));
                 target.y = Math.max(40, Math.min(14140, Math.max(near.y, Math.min(far.y, this.top + dy))));
             }
             var mini:* = this.movingAtlas;
+            var port:* = StyxTerminal;
+            var origin:* = this.origin;
+            var position:* = null;
+            var key:Number = 0;
             mini.place(target.slot, target);
+            if (!this.resize && (dx != 0 || dy != 0 || this.renderedDrag)) {
+                position = plane.localToGlobal(new Point(target.x, target.y));
+                key = target is WorkspaceGroup ? target.rootKey : target.slot;
+                if (port != null && port.previewPaneDrag != null) {
+                    this.renderedDrag = port.previewPaneDrag(key, origin[0], origin[1],
+                        position.x - origin[2].x, position.y - origin[2].y, this.atShelf(target));
+                }
+            }
+        }
+
+        // EN: Dock once only the right edge remains under the left rail.
+        // RU: Свернуть, когда у левой полки остаётся только правый край окна.
+        private function atShelf(target:*):Boolean {
+            return target is DesktopPane && target.localToGlobal(new Point(this.wide, 0)).x <= 100;
         }
 
         // EN: Finish a stroke or pane gesture. A title released over the shelf keeps its pre-drag position.
@@ -264,8 +297,7 @@ package desktop {
                 this.mapDrag = false;
                 this.camera = null;
                 if (before[0] != after[0] || before[2] != after[2]) {
-                    message = "fvd1:00000001000000010001002e" + ticket + "00000004" +
-                        this.word(after[0]) + this.word(after[2]);
+                    message = this.cameraRequest(ticket, after);
                 }
                 return message == "" ? null : [message, false];
             }
@@ -273,14 +305,14 @@ package desktop {
                 message = ink.release(x, y);
                 return message == "" ? null : [message, false];
             }
-            if (target is DesktopPane && !this.resize && x >= 0 && x < 80 && y >= 0 && y < 600) {
+            this.move(x, y);
+            if (!this.resize && this.atShelf(target) && target.x != this.left) {
                 target.x = this.left;
                 target.y = this.top;
                 sources.captureDock(target.slot);
                 this.clear();
                 return [this.dockRequest(ticket, target), true];
             }
-            this.move(x, y);
             this.clear();
             var key:Number = target is WorkspaceGroup ? target.rootKey : target.slot;
             var position:String = this.word(key) + this.word(Math.round(target.x)) +
@@ -414,6 +446,12 @@ package desktop {
                 }
             }
             return message == "" ? null : [message, action == "dock"];
+        }
+
+        // EN/RU: Persist the shared table position / сохранить положение общего стола.
+        public function cameraRequest(ticket:String, camera:*):String {
+            return "fvd1:00000001000000010001002e" + ticket + "00000004" +
+                this.word(camera[0]) + this.word(camera[2]);
         }
 
         // EN: Restore the pane at the selected shelf slot through ChromeSelect.

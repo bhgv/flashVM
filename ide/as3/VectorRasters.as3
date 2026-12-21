@@ -9,6 +9,17 @@ package desktop {
     public final class VectorRasters {
         private var cache:*; // EN/RU: Last decoded resource at each slot / последний декодированный ресурс слота.
 
+        // EN: A plain tool switch changes only the low half of the first word.
+        // RU: При смене инструмента меняется только младшая половина первого слова.
+        public static function samePaths(before:*, after:*):Boolean {
+            if (before == after) {
+                return true;
+            }
+            return before.length == after.length && before.charAt(0) == "0" &&
+                before.substr(0, 4) == after.substr(0, 4) && before.substr(8) == after.substr(8);
+        }
+
+
         // EN: Start an empty cache on the display owner.
         // RU: Создать пустой кэш у владельца отрисовки.
         public function VectorRasters() {

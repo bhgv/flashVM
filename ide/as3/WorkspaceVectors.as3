@@ -5,6 +5,7 @@
 package desktop {
     public final class WorkspaceVectors {
         private var committed:*; // EN/RU: Last complete scene headers / заголовки последней полной сцены.
+        private var deferredTool:* = null; // EN/RU: Latest selection press and its owner / ожидающее нажатие и владелец.
         private var headers:*; // EN/RU: Staged slot generation and revision / подготовленные поколения и ревизии.
         private var transfers:*; // EN/RU: In-progress vector streams by slot / входящие потоки по слотам.
         private var owners:*; // EN/RU: Resident vector windows / постоянные владельцы векторных окон.
@@ -148,7 +149,7 @@ package desktop {
 
         // EN: Bind vector owners to a complete scene. Reusing the slot alone cannot reuse its worker.
         // RU: Привязать владельцев к полному снимку. Повторный слот сам по себе не сохраняет поток.
-        public function commit(panes:*, floating:*):void {
+        public function commit(panes:*, layout:*):void {
             var owners:* = this.owners;
             var retiring:* = this.retiring;
             var headers:* = this.headers;
@@ -185,7 +186,7 @@ package desktop {
                             data = null;
                         }
                     }
-                    owner.floating = floating;
+                    owner.layout = layout;
                     owner.library = header[6];
                     owner.place(panes[slot], data, header[1], header[2], header[3], header[4], header[5]);
                 }
@@ -194,6 +195,42 @@ package desktop {
             this.begin();
         }
 
+
+        // EN: Retain a selection click from the ink transaction until its confirmed snapshot arrives.
+        // RU: Сохранить выбор инструмента во время мазка до подтверждённого снимка.
+        public function deferSelection(target:*, x:Number, y:Number):Boolean {
+            if (!(target is VectorTools)) {
+                return false;
+            }
+            var choice:* = target.selectionHit(x, y);
+            var owners:* = this.owners;
+            var owner:* = choice == null ? null : owners[choice[0]];
+            if (owner == null || !owner.workingInk()) {
+                return false;
+            }
+            this.deferredTool = [owner, choice[0], choice[1]];
+            return true;
+        }
+
+        // EN: Rebuild the command with the current ticket and the same live document generation.
+        // RU: Собрать команду с текущим билетом и тем же живым поколением документа.
+        public function selectionRequest(ticket:String):String {
+            var choice:* = this.deferredTool;
+            var owners:* = this.owners;
+            if (choice == null) {
+                return "";
+            }
+            var owner:* = choice[0];
+            if (owner != owners[choice[1]]) {
+                this.deferredTool = null;
+                return "";
+            }
+            if (owner.workingInk()) {
+                return "";
+            }
+            this.deferredTool = null;
+            return owner.selectionRequest(ticket, choice[2]);
+        }
 
         // EN: Offer the catalog entries against the acknowledged generation and revision.
         // RU: Предложить записи каталога по подтверждённым поколению и ревизии.

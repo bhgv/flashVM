@@ -240,6 +240,10 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
                 {
                     success = fvm_desktop_window_present(view->window, &frame->surface,
                         frame->surface.stride * frame->surface.height);
+                    if (success && view->trace_frames)
+                    {
+                        fprintf(stderr, "FVM_PAIRED_DRAG %u %d %d\n", frame->drag_key, frame->dx, frame->dy);
+                    }
                     view->drag_painted_x = frame->dx;
                     view->drag_painted_y = frame->dy;
                     view->drag_painted_hidden = frame->hidden;

@@ -623,7 +623,7 @@ static void queue_pointer(FVM_DesktopWindow *view, FVM_MouseEventType type, unsi
     int from_touch)
 {
     FVM_DesktopEvent *event;
-    if (view->direct_input && type == FVM_MOUSE_EVENT_MOVE)
+    if ((view->direct_input || view->drag_motion) && type == FVM_MOUSE_EVENT_MOVE)
     {
         if (!button)
         {

@@ -4,6 +4,7 @@
  */
 package desktop {
     import flash.display.Sprite;
+    import flash.geom.Point;
     import flashvm.StyxTerminal;
 
     public final class WorkspaceLayout {
@@ -18,7 +19,10 @@ package desktop {
         private var paneRoots:*; // EN/RU: Root display object for a visible slot / корневой объект видимого окна.
         private var taskDetails:*; // EN/RU: Copied title, extent and dock state / копии заголовка, размера и состояния.
         private var tablePlane:*; // EN/RU: Transformed table roots / преобразуемые корни стола.
-        public var floating:* = new Sprite(); // EN/RU: Screen-space palettes / экранные палитры.
+        private var paletteCards:* = new Sprite(); // EN/RU: Auxiliary window cards / карточки вспомогательных окон.
+        public var front:Number = 0; // EN/RU: Last raised root / последнее поднятое окно.
+        private var companions:* = {}; // EN/RU: Auxiliary roots and their cards / вспомогательные окна и карточки.
+        public var companionPreviews:* = new ShelfPreviews(); // EN/RU: Copied auxiliary thumbnails / копии эскизов.
         private var pinned:*; // EN/RU: Maximized viewport roots / развёрнутые окна области просмотра.
         public var atlas:*; // EN/RU: Clickable map / интерактивная карта.
         private var cards:*; // EN/RU: Task strip / полоса задач.
@@ -32,7 +36,8 @@ package desktop {
         // RU: Учитывать видимую высоту полки независимо от масштаба стола.
         public function railLimit():Number {
             var cards:* = this.cards;
-            return Math.max(0, cards.numChildren * 72 - 600);
+            var extras:* = this.paletteCards;
+            return Math.max(0, (cards.numChildren + extras.numChildren) * 72 - 600);
         }
 
 
@@ -42,6 +47,8 @@ package desktop {
             var cards:* = this.cards;
             this.railOffset = offset;
             cards.y = -offset;
+            var extras:* = this.paletteCards;
+            extras.y = cards.y + cards.numChildren * 72;
         }
 
 
@@ -61,9 +68,6 @@ package desktop {
             pinned.mouseEnabled = false;
             paneLayer.addChild(tablePlane);
             paneLayer.addChild(pinned);
-            var floating:* = this.floating;
-            floating.mouseEnabled = false;
-            paneLayer.addChild(floating);
             this.atlas = new DesktopAtlas();
             this.viewport(0, 100, 0);
             var shelf:* = new Sprite();
@@ -75,6 +79,9 @@ package desktop {
             strip.mouseEnabled = false;
             shelf.addChild(strip);
             this.cards = strip;
+            var extras:* = this.paletteCards;
+            extras.mouseEnabled = false;
+            shelf.addChild(extras);
             shelf.addChild(this.atlas);
             this.shelf = shelf;
             this.panes = {};
@@ -86,6 +93,102 @@ package desktop {
             this.confirmation = new WorkspaceConfirm();
         }
 
+
+        // EN: Auxiliary windows use the regular transformed plane and a separate shelf range.
+        // RU: Вспомогательные окна используют общий слой стола и отдельные строки полки.
+        public function palettePlane():* {
+            return this.tablePlane;
+        }
+
+        // EN: Register the auxiliary card and refresh the projected window.
+        // RU: Зарегистрировать карточку и обновить окно на карте.
+        public function palette(panel:*, refresh:Boolean):void {
+            var key:Number = panel.windowKey();
+            var companions:* = this.companions;
+            var record:* = companions[key];
+            var extras:* = this.paletteCards;
+            var button:* = null;
+            if (record == null) {
+                button = new ToolbarButton(panel.caption(), 8 + extras.numChildren * 72);
+                button.asCard();
+                extras.addChild(button);
+                record = [panel, button, null];
+                companions[key] = record;
+                this.moveRail(this.railOffset);
+            }
+            button = record[1];
+            button.setCaption(panel.caption());
+            button.showSelection(panel.visible);
+            var previews:* = this.companionPreviews;
+            var atlas:* = this.atlas;
+            if (panel.visible && previews.capture(this, key, panel.identity, panel, 0, refresh)) {
+                record[2] = true;
+            } else if (record[2] !== panel.visible) {
+                record[2] = panel.visible;
+                previews.bind(this, key, panel.identity);
+            } else if (panel.visible) {
+                atlas.place(key, panel);
+            }
+        }
+
+        // EN: Return the auxiliary window behind a shelf button.
+        // RU: Найти вспомогательное окно по кнопке полки.
+        public function paletteTarget(target:*):* {
+            var companions:* = this.companions;
+            var pair:* = null;
+            for (var key:Number = 41; key <= 48; key = key + 1) {
+                pair = companions[key];
+                if (pair != null && pair[1] == target) {
+                    return pair[0];
+                }
+            }
+            return null;
+        }
+
+        // EN: Raise the actual root on press, leaving document activation to the owning reply.
+        // RU: Поднять корневое окно на нажатии, оставив активацию документа его владельцу.
+        public function raise(hit:*):void {
+            var roots:* = this.paneRoots;
+            var root:* = hit is DesktopPane ? roots[hit.slot] : hit;
+            var plane:* = root.parent;
+            if (plane != null) {
+                plane.setChildIndex(root, plane.numChildren - 1);
+                this.front = root is ScenePalette ? root.windowKey() : root is WorkspaceGroup ? root.rootKey : root.slot;
+            }
+        }
+
+        // EN: Preserve the chosen auxiliary root when a new snapshot replaces the table.
+        // RU: Сохранить выбранное вспомогательное окно при новом снимке стола.
+        public function restoreFront(previous:WorkspaceLayout):void {
+            var companions:* = this.companions;
+            var record:* = this.activeSlot == previous.activeSlot ? companions[previous.front] : null;
+            var panel:* = record == null ? null : record[0];
+            if (panel != null && panel.visible) {
+                this.raise(panel);
+            } else if (this.activeSlot != 0) {
+                this.focus(this.activeSlot);
+            }
+        }
+
+        // EN: Reveal a distant auxiliary window by moving the shared camera.
+        // RU: Показать далёкое вспомогательное окно, сдвинув общую камеру.
+        public function revealPalette(panel:*):Boolean {
+            var camera:* = this.camera;
+            var pt:* = panel.localToGlobal(new Point(0, 0));
+            var scale:Number = camera[1] / 100;
+            var atlas:* = this.atlas;
+            var x:Number = Math.round(Math.max(pt.x + panel.paneWidth() * scale - 930,
+                Math.min(0, pt.x - 85)));
+            var y:Number = Math.round(Math.max(pt.y + panel.paneHeight() * scale - 595, Math.min(0, pt.y - 5)));
+            var pan:Number = Math.max(-4096, Math.min(4096, camera[2] - x));
+            var scroll:Number = Math.max(0, Math.min(atlas.limit(camera[1]), camera[0] + y));
+            if (pan == camera[2] && scroll == camera[0]) {
+                return false;
+            }
+            this.translate(scroll, camera[1], pan);
+            this.settle();
+            return true;
+        }
 
         // EN: Decode the physical table size from BeginView before projecting the map.
         // RU: Прочитать размеры стола из BeginView до расчёта карты.
@@ -269,7 +372,15 @@ package desktop {
             var button:* = buttons[slot];
             var roots:* = this.paneRoots;
             var atlas:* = this.atlas;
-            if (button != null) {
+            var companions:* = this.companions;
+            var pair:* = companions[slot];
+            var panel:* = null;
+            if (pair != null) {
+                panel = pair[0];
+                button = pair[1];
+                button.thumbnail(image);
+                atlas.card(slot, panel.visible ? panel : null, image);
+            } else if (button != null) {
                 button.thumbnail(image);
                 atlas.card(slot, roots[slot], image);
             }
@@ -394,7 +505,6 @@ package desktop {
             var panes:* = this.panes;
             var roots:* = this.paneRoots;
             var buttons:* = this.buttons;
-            var layer:* = null;
             var root:* = roots[slot];
             var pane:* = null;
             var button:* = null;
@@ -410,8 +520,7 @@ package desktop {
                 }
             }
             if (root != null) {
-                layer = root.parent;
-                layer.setChildIndex(root, layer.numChildren - 1);
+                this.raise(root);
             }
         }
 

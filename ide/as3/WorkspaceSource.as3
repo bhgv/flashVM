@@ -59,11 +59,12 @@ package desktop {
 
         // EN: Update the scanner profile assigned by the committed document metadata.
         // RU: Обновить профиль сканера из подтверждённых метаданных исходника.
-        public function language(profile:Number):void {
+        public function language(edition:Number):void {
             var navigation:* = this.navigation;
+            var profile:Number = Math.min(edition, 2);
+            navigation.language(edition);
             if (profile != this.syntaxProfile) {
                 this.syntaxProfile = profile;
-                navigation.language(profile);
                 this.analyzedText = null;
                 this.paintedText = null;
                 this.cancelCompletion();
@@ -370,9 +371,12 @@ package desktop {
                 (this.base != "" && Number("0x" + this.observed) <= Number("0x" + this.base))))) {
                 return false;
             }
+            if (!worker.offer("r" + this.identity + this.observed + "0000000000000000")) {
+                return false;
+            }
             this.attempted = this.observed;
             this.reread = false;
-            return worker.offer("r" + this.identity + this.observed + "0000000000000000");
+            return true;
         }
 
 

@@ -40,7 +40,7 @@ static int selected_word(const char *expected)
 static void pick(void)
 {
     SDL_SetClipboardText("");
-    click(380, 115);
+    click(184, 115);
     chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
 }
 
@@ -49,23 +49,22 @@ static void pick(void)
  * RU: Заменить только фильтр полки, сохранив текст исходника. */
 static void filter(const char *query)
 {
-    click(365, 66);
+    click(169, 66);
     select_all();
     type_text(query);
 }
 
 
-/* EN: Open the outline from the Symbols shelf once Dis has acknowledged the pause.
- * RU: Открыть структуру из полки «Имена» после подтверждения остановки Dis. */
-static Uint32 SDLCALL open_outline(Uint32 delay, void *unused)
+/* EN: Turn the first page after Dis has acknowledged the pause.
+ * RU: Перелистнуть первую страницу после подтверждения остановки Dis. */
+static Uint32 SDLCALL next_page(Uint32 delay, void *unused)
 {
     (void)unused;
     if (access("dis-paused", F_OK))
     {
         return delay;
     }
-    click(961, 285);
-    click(850, 543);
+    click(246, 218);
     return 0;
 }
 
@@ -75,11 +74,11 @@ static Uint32 SDLCALL open_outline(Uint32 delay, void *unused)
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
-    static int phase;
+    static int phase = -3;
     const unsigned row = 0xf6f8fc;
     const unsigned panel = 0xdce5ee;
     const unsigned active = 0xaed4f2;
-    const unsigned result = pixel(renderer, 447, 112);
+    const unsigned result = pixel(renderer, 251, 112);
     if (!present)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
@@ -91,28 +90,44 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     switch (phase)
     {
+    case -3:
+        if (result == row && source_visible(renderer, 300, 23))
+        {
+            phase++;
+            click(178, 45);
+        }
+        break;
+    case -2:
+        if (result == row && pixel(renderer, 175, 40) == active && pixel(renderer, 125, 40) != active)
+        {
+            phase++;
+            click(225, 45);
+        }
+        break;
+    case -1:
+        if (result == row && pixel(renderer, 225, 40) == active)
+        {
+            phase++;
+            puts("PASS AS3 source shelf opened the installed API and extension catalogs");
+            fflush(stdout);
+            click(122, 45);
+        }
+        break;
     case 0:
-        if (source_visible(renderer, 120, 23))
+        if (result == row && pixel(renderer, 125, 40) == active)
         {
             phase++;
             gate("table-ready");
-            if (!SDL_AddTimer(20, open_outline, NULL))
+            if (!SDL_AddTimer(20, next_page, NULL))
             {
                 exit(2);
             }
         }
         break;
     case 1:
-        if (result == row && pixel(renderer, 440, 215) == row)
+        if (result == row && pixel(renderer, 107, 215) == row)
         {
-            phase++;
-            click(442, 218);
-        }
-        break;
-    case 2:
-        if (result == row && pixel(renderer, 310, 215) == row)
-        {
-            phase++;
+            phase += 2;
             pick();
         }
         break;
@@ -120,11 +135,11 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         if (selected_word("alpha03"))
         {
             phase++;
-            click(399, 90);
+            click(203, 90);
         }
         break;
     case 4:
-        if (result == row && pixel(renderer, 411, 100) == active)
+        if (result == row && pixel(renderer, 215, 100) == active)
         {
             phase++;
             pick();
@@ -134,11 +149,11 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         if (selected_word("Outline"))
         {
             phase++;
-            click(439, 90);
+            click(243, 90);
         }
         break;
     case 6:
-        if (result == row && pixel(renderer, 448, 100) == active)
+        if (result == row && pixel(renderer, 252, 100) == active)
         {
             phase++;
             pick();
@@ -148,13 +163,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         if (selected_word("rocket"))
         {
             phase++;
-            click(355, 90);
+            click(159, 90);
             filter("CHOOSE");
         }
         break;
     case 8:
-        if (result == row && pixel(renderer, 373, 100) == active &&
-            pixel(renderer, 447, 134) != 0xe9eff5)
+        if (result == row && pixel(renderer, 177, 100) == active &&
+            pixel(renderer, 251, 134) != 0xe9eff5)
         {
             phase++;
             pick();
@@ -200,11 +215,11 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         if (selected_word("Цель"))
         {
             phase++;
-            click(449, 46);
+            click(255, 46);
         }
         break;
     case 15:
-        if (pixel(renderer, 299, 45) != panel)
+        if (pixel(renderer, 103, 45) != panel)
         {
             phase++;
             SDL_SetClipboardText("");

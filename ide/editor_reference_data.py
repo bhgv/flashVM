@@ -103,6 +103,8 @@ def edition(language, name):
     root = name.split(".", 1)[0]
     if language == "limbo":
         return "2" if root in LIMBO_EXTENSION_ROOTS else "1"
+    if language == "as3" and root == "flashvm":
+        return "2"
     if language in {"as1", "as2"} and (name == "Table" or root in AVM1_EXTENSION_ROOTS or name in AVM1_EXTENSION_MEMBERS):
         return "2"
     return "1"
@@ -159,6 +161,8 @@ def limbo_manuals():
 # RU: Вернуть статью ASDoc для стандартного пакета, класса, члена или глобальной функции.
 def as3_reference(name, kind):
     parts = name.split(".")
+    if parts[0] == "flashvm":
+        return ""
     if kind == "module":
         return AS3_DICTIONARY + "/".join(parts) + "/package-detail.html"
     if kind in {"class", "type"}:

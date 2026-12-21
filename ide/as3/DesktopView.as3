@@ -9,6 +9,8 @@ package {
     import desktop.ToolbarButton;
     import desktop.WorkspaceConfirm;
     import desktop.DesktopPane;
+    import desktop.WorkspaceGroup;
+    import desktop.ScenePalette;
     import desktop.DesktopMenu;
     import desktop.DesktopCommands;
     import desktop.PaneGesture;
@@ -113,6 +115,7 @@ package {
             var control:* = null;
             var menu:* = this.popup;
             var confirm:* = this.confirmation;
+            var vectors:* = sources.vectors;
             if (removal.visible) {
                 if (!this.waiting && event.type == "click") {
                     this.pending = removal.removalRequest(pane, this.ticket);
@@ -129,6 +132,10 @@ package {
                         this.waiting = true;
                     }
                 }
+                return;
+            }
+            if (this.fileTicket == "" && this.ticket != "" && event.type == "click" &&
+                vectors.deferSelection(pane, event.stageX, event.stageY)) {
                 return;
             }
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
@@ -148,12 +155,34 @@ package {
                 this.activate(pane, event);
             }
         }
+        // EN/RU: Resolve the window behind any descendant hit / найти окно по попаданию в дочерний контрол.
+        private function windowAt(target:*):* {
+            while (target != null && target != this && !(target is DesktopPane) &&
+                !(target is WorkspaceGroup) && !(target is ScenePalette)) {
+                target = target.parent;
+            }
+            return target == this ? null : target;
+        }
+
         // EN/RU: Activate a borrowed control / передать нажатие заимствованному контролу.
         private function activate(target:*, pointer:*):void {
             var layout:* = this.layout;
             var gesture:* = this.gesture;
             var menu:* = this.popup;
             var dialog:* = this.dialog;
+            var auxiliary:* = layout.paletteTarget(target);
+            var camera:* = null;
+            if (auxiliary != null && this.fileTicket == "" && !this.waiting && this.ticket != "") {
+                auxiliary.reveal();
+                if (layout.revealPalette(auxiliary)) {
+                    camera = layout.tableCamera();
+                    this.pending = gesture.cameraRequest(this.ticket, camera);
+                    this.waiting = true;
+                }
+                menu.dismiss();
+                return;
+            }
+            var window:* = this.windowAt(target);
             var docked:Number = layout.shelfSlot(target);
             var tool:String = this.fileTicket == "" && !this.waiting && this.ticket != "" ?
                 menu.command(target, this.terminal, layout, this.sources, this.activeSlot) : "";
@@ -171,12 +200,12 @@ package {
                 this.pending = gesture.restoreRequest(this.ticket, docked);
                 this.waiting = true;
                 menu.dismiss();
-            } else if (target is DesktopPane && !this.waiting) {
+            } else if (window is DesktopPane && !this.waiting) {
                 menu.dismiss();
                 menu.shelfDesktop(false);
                 this.updateMenu();
-                if (this.ticket != "" && this.activeSlot != target.slot) {
-                    this.pending = gesture.focusRequest(this.ticket, target.slot);
+                if (this.ticket != "" && this.activeSlot != window.slot) {
+                    this.pending = gesture.focusRequest(this.ticket, window.slot);
                     this.waiting = true;
                 }
             } else if (target == this.filesButton || target == this.buildButton || target == this.helpButton) {
@@ -311,7 +340,7 @@ package {
             }
             var gesture:* = this.gesture;
             var confirm:* = this.confirmation;
-            var changed:Boolean = sources.update(this.activeSlot, !this.waiting && this.fileTicket == "" && !confirm.visible);
+            var changed:Boolean = !gesture.movingWindow() && sources.update(this.activeSlot, !this.waiting && this.fileTicket == "" && !confirm.visible);
             changed = gesture.preview.turn() || changed;
             var result:Number = 0;
             var tools:* = this.commands;
@@ -333,6 +362,11 @@ package {
                 }
             }
             var dialog:* = this.dialog;
+            var vectors:* = sources.vectors;
+            if (!this.waiting && this.fileTicket == "" && !confirm.visible && !gesture.captured()) {
+                this.pending = vectors.selectionRequest(this.ticket);
+                this.waiting = this.pending != "";
+            }
             if (this.pending == "camera") {
                 this.pending = gesture.preview.flush(port, this.ticket, this.layout);
             } else if (this.pending == "geometry") {
@@ -439,7 +473,9 @@ package {
                 this.docking = false;
                 staging.bind();
                 this.redraw = true;
+                staging.companionPreviews = current.companionPreviews;
                 sources.commit(staging);
+                staging.restoreFront(current);
                 menu.document(sources, this.activeSlot);
                 tools.attachWatch(staging.panes);
                 if (tools.awaitingView() && this.pending == "") {
@@ -492,6 +528,8 @@ package {
             var layout:* = this.layout;
             this.activeSlot = slot;
             layout.focus(slot);
+            var sources:* = this.sources;
+            sources.focusSource(slot);
             var menu:* = this.popup;
             menu.shelfDesktop(false);
             this.updateMenu();
@@ -504,9 +542,17 @@ package {
             var pane:* = event.target;
             var confirm:* = this.confirmation;
             var menu:* = this.popup;
-            if (!this.waiting && this.fileTicket == "" && this.ticket != "" && !confirm.visible && !removal.visible) {
-                gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources,
-                    this.layout, pane == this && !menu.visible, event.ctrlKey);
+            var layout:* = this.layout;
+            var hit:* = null;
+            if (this.fileTicket == "" && this.ticket != "" && !confirm.visible && !removal.visible) {
+                hit = this.windowAt(pane);
+                if (hit != null) {
+                    layout.raise(hit);
+                }
+                if (!this.waiting) {
+                    gesture.begin(pane, event.stageX, event.stageY, this.ticket, this.sources,
+                        layout, pane == this && !menu.visible, event.ctrlKey);
+                }
             }
         }
         // EN/RU: Preview motion until release / показывать движение до отпускания.

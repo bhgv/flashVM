@@ -32,17 +32,20 @@ the path dialog with the current path filled in. AS3 submits commands
 with the committed view ticket through the existing channel. The file path
 dialog appears when Limbo publishes the request, and accepts a path or
 cancellation. AS3 draws ordinary opened panes from the committed snapshot. Click a
-pane to focus it, drag its title bar to move it, or drag the bottom-right
-corner to resize it. Double-click the title or click its square to maximize
+pane to raise it on press. Drag its title bar to move it, or drag the
+bottom-right corner to resize it. During a title drag, FlashVM composes
+the moving pane from the retained native layers used by the AS2 desktop. Double-click the title or click its square to maximize
 the pane or restore its previous size. Click the dash or drag the title to
-the left shelf to dock an ordinary pane at its original position.
-Drag a card along the left shelf to reorder it, or onto the table to restore
+the left until its right edge is within 20 pixels of the shelf to dock it
+at its original position. Drag a card along the left shelf to reorder it, or onto the table to restore
 its window. Escape cancels a held reorder. The left shelf shows the workspace documents
 in Limbo's order. Source, terminal and SVG cards show a small copy of the
 displayed pane. The copy follows text, terminal output, accepted SVG geometry
 and window size. The last visible copy is retained when the pane is docked. Selecting a
 card activates its document, restores it if docked, or selects its MDI tab.
-Limbo confirms these changes in a desktop snapshot.
+Limbo confirms these changes in a desktop snapshot. The **Scene** window
+shares the table's pan and zoom. Minimize it from its title bar and bring
+it back with its own left-shelf card. The minimap shows it while visible.
 Drag empty table space to pan the windows together. Escape cancels the drag
 and release commits the camera position. Roll the mouse wheel over the table
 background or a window frame to scroll
@@ -109,11 +112,14 @@ restores a previous selection and vertical scroll position. Editing the
 draft clears the history of up to 64 jumps. The same menu is available in
 the object script editor.
 
-**Symbols → File outline** opens a dock alongside the source. Search by
-name or filter the list to functions, types or values. Click a row to
-select its declaration and scroll to that position. The arrows below the
-list change pages. Enter in the filter opens the first result and Escape
-closes the dock. **Return to position** also applies to outline jumps.
+The AS1, AS2, AS3 and Limbo editors open a left shelf with **Tags**, **API**
+and **Extensions** tabs. Search for declarations by name or filter tags
+to functions, types or values. Selecting a tag takes you to the
+declaration. Selecting a catalog entry shows its signature for the
+editor's language. The wheel and page arrows scroll the list. Enter in
+the filter chooses the first result. Escape closes the shelf and
+**Symbols → File outline** reopens it. **Return to position** also applies
+to outline jumps.
 
 A local FlashVM worker indexes the draft on the first jump or outline query.
 Both use the same index until the text changes. The limit is 131072

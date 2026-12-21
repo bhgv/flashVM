@@ -62,7 +62,8 @@ static FVM_Result mark_stage_pane(FVM_Context *c, FVM_Object *receiver, unsigned
     }
     if (fvm_object_set(c, args->object, "_dragRasterKey", args + 1) != FVM_OK ||
         fvm_object_set(c, args->object, "_dragRasterWidth", args + 2) != FVM_OK ||
-        fvm_object_set(c, args->object, "_dragRasterHeight", args + 3) != FVM_OK)
+        fvm_object_set(c, args->object, "_dragRasterHeight", args + 3) != FVM_OK ||
+        input_number(c, args->object, "_dragRasterHeader", 24) != FVM_OK)
     {
         return FVM_ERROR;
     }
@@ -163,6 +164,54 @@ static FVM_Result grow_stage_ink(FVM_Context *c, FVM_Object *receiver, unsigned 
 }
 
 
+/* EN: Move the marked pane through the same retained layers used by the AVM1 drag.
+ * RU: Перемещать отмеченное окно в тех же сохранённых слоях, что и при жесте AVM1. */
+static FVM_Result preview_stage_drag(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_PairedView *view = state;
+    FVM_Value start[6];
+    FVM_Result result;
+    (void)receiver;
+    if (!count)
+    {
+        cancel_drag(view, 1);
+        view->painted = 0;
+        fvm_value_boolean(out, 1);
+        return FVM_OK;
+    }
+    fvm_value_boolean(out, 0);
+    if (!view->stage_bound || count != 6 || !valid_frame_revision(args) ||
+        args[0].number < 1 || args[0].number > FVM_DESKTOP_RASTER_MAX_KEY ||
+        args[3].type != FVM_VALUE_NUMBER || args[4].type != FVM_VALUE_NUMBER ||
+        args[5].type != FVM_VALUE_BOOLEAN)
+    {
+        return FVM_OK;
+    }
+    if (!view->drag_key)
+    {
+        memcpy(start, args, 3 * sizeof(*start));
+        fvm_value_number(start + 3, 0);
+        fvm_value_number(start + 4, 0);
+        fvm_value_number(start + 5, 0);
+        result = begin_drag(c, receiver, 6, start, out, state);
+        if (result != FVM_OK || !out->boolean)
+        {
+            return result;
+        }
+    }
+    if (view->drag_key == (unsigned)args[0].number &&
+        fvm_movie_drag_translation(view->displayed_recording, view->drag_key,
+            args[3].number, args[4].number, &view->drag_dx, &view->drag_dy))
+    {
+        view->drag_hidden = args[5].boolean;
+        view->stage_motion = 1;
+        fvm_value_boolean(out, 1);
+    }
+    return FVM_OK;
+}
+
+
 /* EN: Preserve ordinary stage invalidations. During motion publish_frame defers them to release.
  * RU: Сохранить изменения сцены. Во время движения publish_frame отложит их до отпускания. */
 static int stage_publication(FVM_PairedView *view, FVM_Context *c, int input)
@@ -170,7 +219,7 @@ static int stage_publication(FVM_PairedView *view, FVM_Context *c, int input)
     FVM_Value host, revision, result;
     int changed = !view->painted || (input && !view->stage_motion);
     view->stage_motion = 0;
-    if (!view->stage_bound || !changed)
+    if (!view->stage_bound || !changed || view->drag_key)
     {
         return 1;
     }
@@ -188,7 +237,8 @@ static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_Pai
     if (fvm_object_define_method_rooted(c, port, "markCameraPane", mark_stage_pane, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "bindCamera", bind_stage_camera, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "publishCamera", move_stage_camera, view, NULL) != FVM_OK ||
-        fvm_object_define_method_rooted(c, port, "growInk", grow_stage_ink, view, NULL) != FVM_OK)
+        fvm_object_define_method_rooted(c, port, "growInk", grow_stage_ink, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "previewPaneDrag", preview_stage_drag, view, NULL) != FVM_OK)
     {
         return FVM_ERROR;
     }

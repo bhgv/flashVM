@@ -18,8 +18,8 @@ static FVM_Result input_number(FVM_Context *c, FVM_Object *receiver, const char 
 #include "player_view_ink.inc"
 #include "player_view_frame.inc"
 #ifdef FVM_STYXRPC_ASYNC_RASTER
-#include "player_view_avm2_camera.inc"
 #include "player_view_drag_input.inc"
+#include "player_view_avm2_camera.inc"
 #else
 /* EN: A renderer without jobs declines native drag capture.
  * RU: Растер без рабочих задач отклоняет нативный захват перетаскивания. */

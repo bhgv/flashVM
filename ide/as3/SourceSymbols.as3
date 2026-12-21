@@ -16,6 +16,7 @@ package desktop {
         private var filtered:* = null; // EN/RU: Last filtered result / последний результат фильтра.
         private var query:String = ""; // EN/RU: Normalized filter text / нормализованный фильтр.
         private var kind:Number = 0; // EN/RU: Selected declaration category / категория объявлений.
+        private var catalogs:* = []; // EN/RU: Installed catalogs by language / установленные каталоги по языкам.
         private var functions:*; // EN/RU: Function declarations / объявления функций.
 
 
@@ -140,7 +141,7 @@ package desktop {
             var job:* = inbox.recv();
             var reply:String = "";
             while (job != null && job != "") {
-                reply = job.charAt(0) == "o" ? index.outline(job) : index.find(job);
+                reply = job.charAt(0) == "o" ? index.outline(job) : job.charAt(0) == "l" ? index.library(job) : index.find(job);
                 outbox.send(reply);
                 job = inbox.recv();
             }
@@ -178,6 +179,40 @@ package desktop {
                     SourceExchange.word(token[2]) + token[3] + "\t" + label.substr(0, 100));
             }
             return rows.join("\n");
+        }
+
+
+        // EN: Filter the installed declarations and return signatures for one visible page.
+        // RU: Отфильтровать установленные объявления и вернуть сигнатуры одной страницы.
+        public function library(job:*):String {
+            var edition:Number = Number(job.charAt(1));
+            var tab:String = job.charAt(2);
+            var first:Number = Number("0x" + job.substr(3, 8));
+            var count:Number = Number("0x" + job.substr(11, 8));
+            var length:Number = Number("0x" + job.substr(19, 8));
+            var query:* = job.substr(27, length).toLowerCase();
+            var catalogs:* = this.catalogs;
+            if (catalogs[edition] == null) {
+                catalogs[edition] = job.substr(28 + length).split("\n");
+            }
+            var lines:* = catalogs[edition];
+            var matches:* = [];
+            var row:* = null;
+            var name:* = null;
+            var i:Number = 0;
+            for (i = 0; i < lines.length; i = i + 1) {
+                row = lines[i].split("\t");
+                if (row.length == 9 && row[1] != "keyword" && row[4] == tab) {
+                    name = row[0];
+                    if (query == "" || name.toLowerCase().indexOf(query) >= 0) {
+                        matches.push(name + "\t" + row[2]);
+                    }
+                }
+            }
+            first = Math.min(first, Math.max(0, Math.ceil(matches.length / count) - 1) * count);
+            var page:* = matches.slice(first, first + count);
+            page.unshift(SourceExchange.word(matches.length) + SourceExchange.word(first));
+            return page.join("\n");
         }
 
 

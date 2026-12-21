@@ -436,6 +436,23 @@ package desktop {
             }
             return "";
         }
+        // EN: Find a selection tool hit even while the released stroke is being published.
+        // RU: Найти нажатие на инструмент выделения, пока публикуется отпущенный штрих.
+        public function selectionHit(x:Number, y:Number):* {
+            var controls:* = this;
+            var at:* = controls.globalToLocal(new Point(x, y));
+            var hits:* = this.hits;
+            var hit:* = null;
+            for (var i:Number = 0; i < hits.length; i = i + 1) {
+                hit = hits[i];
+                if ((hit[4] == 18 || hit[4] == 19) && at.x >= hit[0] && at.x < hit[0] + hit[2] &&
+                    at.y >= hit[1] && at.y < hit[1] + hit[3]) {
+                    return [this.slot, hit[4]];
+                }
+            }
+            return null;
+        }
+
         // EN: Route popup commands locally and send only completed colors.
         // RU: Обработать редактирование палитры локально, передать только готовый цвет.
         private function dockAction(ticket:String, pane:*, hit:*, x:Number, line:Boolean):String {

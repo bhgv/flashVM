@@ -228,9 +228,11 @@ package desktop {
             }
             this.sourceReserve = reserve;
             if (changed) {
+                field.x = 6 + reserve;
                 field.width = Math.max(1, this.wide - 23 - reserve);
                 field.mouseEnabled = editable;
                 if (note != null) {
+                    note.x = field.x;
                     note.width = field.width;
                 }
             }
@@ -301,7 +303,7 @@ package desktop {
             }
             if (note == null) {
                 note = new TextField();
-                note.x = 6;
+                note.x = 6 + this.sourceReserve;
                 note.y = this.high - 30;
                 note.width = source.width;
                 note.height = 25;
