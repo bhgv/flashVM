@@ -10,6 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from as3_catalog import generated_articles
 from build_editor_catalog import catalog_records
+from build_help_examples import EXAMPLES, SOURCES, compile_examples
 from build_editor_reference import guide_articles, language_articles
 from build_tutorials import TUTORIALS, illustration, tutorial_sections
 from editor_reference_data import (
@@ -59,7 +60,7 @@ def api_topic(profile, name, guide=False):
 
 # EN: Write logical UTF-8 resources and record the owning topic of each file.
 # RU: Записать ресурсы UTF-8 и сохранить тему каждого файла.
-def write_tree(root):
+def write_tree(root, movies):
     topics = {}
     figures = {}
     image_link = re.compile(r"!\[[^\]]*\]\([^)]*?images/([\w.-]+\.svg)\)")
@@ -89,13 +90,30 @@ def write_tree(root):
     write("shortcuts.txt", (REFERENCE / "shortcuts.txt").read_text(encoding="utf-8"))
 
     articles = {}
+    searchable = {"en": [], "ru": []}
     for key, article in language_articles():
         profile, _, name = key
         write_article("reference/" + "/".join(key) + ".md", article, api_topic(profile, name))
         articles[key] = article
     for key, article in generated_articles(records["as3"], articles):
+        if key[2] in movies:
+            name = EXAMPLES[key[2]][0]
+            source = (SOURCES / (name + ".as3")).read_text(encoding="utf-8").rstrip()
+            expected = EXAMPLES[key[2]][1]
+            article = replace_example(article, key[1], source, expected)
         write_article("reference/" + "/".join(key) + ".md", article, "as3")
         articles[key] = article
+    if movies:
+        missing = {("as3", locale, symbol) for locale in ("en", "ru") for symbol in movies} - articles.keys()
+        if missing:
+            raise ValueError(f"runnable AS3 examples without help articles: {sorted(missing)}")
+        aliases = []
+        for symbol in sorted(movies):
+            name = EXAMPLES[symbol][0]
+            path = f"examples/as3/{name}.hex"
+            write(path, movies[symbol].hex(), "as3")
+            aliases.append((symbol, path))
+        write("examples/as3.tsv", table(aliases))
     guides = {"en": [], "ru": []}
     for locale, name, title, article in guide_articles():
         title_key = name.split(".", 1)[0]
@@ -104,6 +122,13 @@ def write_tree(root):
 
     # EN: Build search keys once for each profile and locale, retaining original Markdown.
     # RU: Подготовить поисковые ключи каждого профиля и языка, сохранив Markdown.
+    for locale, entries in searchable.items():
+        signatures = {row[1]: row[3] for row in records["as3"]}
+        for (profile, language, name), article in articles.items():
+            if profile == "as3" and language == locale:
+                entries.append((name, f"reference/as3/{locale}/{name}.md", signatures.get(name, ""), article))
+        for title, path, _, article in guides[locale]:
+            entries.append((title, f"guides/{path}", "", article))
     for profile, lang in PROFILES.items():
         for locale in ("en", "ru"):
             index = []
@@ -134,15 +159,35 @@ def write_tree(root):
         topic = "lesson-" + "-".join(re.findall(r"[a-z0-9]+", english.lower()))
         sections.append((english, russian, len(lessons), len(entries)))
         lessons.extend(entries)
-        for key, _, _ in entries:
-            for suffix in (".md", ".ru.md"):
+        for key, english, russian in entries:
+            for locale, title, suffix in (("en", english, ".md"), ("ru", russian, ".ru.md")):
                 name = key + suffix
-                write(f"tutorials/{name}", (TUTORIALS / name).read_text(encoding="utf-8"), topic)
+                path = f"tutorials/{name}"
+                lesson = (TUTORIALS / name).read_text(encoding="utf-8")
+                write(path, lesson, topic)
+                searchable[locale].append((title, path, "", lesson))
             write_figure(write, TUTORIALS / "images" / f"{key}.svg", "tutorials/images", topic)
+    for locale, entries in searchable.items():
+        write(f"search/as3-{locale}.tsv", table(sorted(entries)))
     write("tutorials/sections.tsv", table(sections))
     write("tutorials/lessons.tsv", table(lessons))
     write("locations.tsv", table((path, owners[0]) for path, owners in sorted(topics.items()) if owners[0] != "catalog"))
     return topics
+
+
+
+# EN: Show the exact packaged source and its expected trace in the API article.
+# RU: Показать точный исходник из поставки и ожидаемый вывод в статье API.
+def replace_example(article, locale, source, expected):
+    heading = "Пример" if locale == "ru" else "Example"
+    label = "Ожидаемый вывод" if locale == "ru" else "Expected output"
+    prefix, marker, remainder = article.partition(f"## {heading}\n\n```actionscript\n")
+    if not marker:
+        raise ValueError(f"missing runnable example section: {article.splitlines()[0]}")
+    _, end, suffix = remainder.partition("\n```")
+    if not end:
+        raise ValueError(f"unterminated runnable example: {article.splitlines()[0]}")
+    return prefix + marker + source + end + f"\n\n{label}\n\n```\n{expected}\n```" + suffix
 
 
 def write_figure(write, svg, directory, topic, copies=()):
@@ -153,9 +198,9 @@ def write_figure(write, svg, directory, topic, copies=()):
 
 # EN: Write reproducible ZIPs, then describe their guest mount points.
 # RU: Создать воспроизводимые ZIP и описать точки их монтирования у гостя.
-def pack_tree(root, stage):
+def pack_tree(root, stage, movies):
     groups = {}
-    for path, owners in sorted(write_tree(root).items()):
+    for path, owners in sorted(write_tree(root, movies).items()):
         for topic in owners:
             groups.setdefault(topic, []).append(path)
     mounts = []
@@ -201,7 +246,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="directory for compressed help volumes")
     parser.add_argument("--install", type=Path, help="copy previously generated volumes")
+    parser.add_argument("--disvm", type=Path, help="native desktop compiler runner for runnable examples")
+    parser.add_argument("--examples-builder", type=Path, help="compiled help example build module")
     args = parser.parse_args()
+    if bool(args.disvm) != bool(args.examples_builder):
+        parser.error("--disvm and --examples-builder must be supplied together")
     output = args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     if args.install:
@@ -211,7 +260,10 @@ def main():
             work = Path(temporary)
             volumes = work / "volumes"
             volumes.mkdir()
-            pack_tree(work / "files", volumes)
+            compiled = compile_examples((args.disvm.resolve(),), args.examples_builder.resolve(), "--jit", work) \
+                if args.disvm else {}
+            movies = {symbol: compiled[name] for symbol, (name, _) in EXAMPLES.items()} if compiled else {}
+            pack_tree(work / "files", volumes, movies)
             install(volumes, output)
 
 

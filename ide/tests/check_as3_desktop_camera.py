@@ -147,7 +147,7 @@ def paused_input(process, work, settle=False, timeout=15):
 
 # EN: Require visible transitions and native adoption, not just receipt of SDL events.
 # RU: Проверить видимые переходы и принятие растера помимо доставки событий SDL.
-def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS3"):
+def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS3", example=None):
     assets = out / ("desktop-ide" if view == "AS2" else "desktop-ide-as3")
     document = "/" + filename
     command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
@@ -155,13 +155,15 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                "--", "--native-spawn", mode, assets / "desktop-paired.dis")
     env = dict(os.environ, LD_PRELOAD=str(work / "camera.so"), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                FVM_PAIRED_FRAME_TIMING="1", FVM_IDE_CRASH_DIR=str(work / "reports"))
+    if example is not None:
+        env["FVM_HELP_EXAMPLE"] = str(example)
     if scenario == "image-import" and mode == "--jit":
         env["FVM_REPLAY_IMAGE_PALETTE"] = "1"
     for marker in ("table-ready", "dis-paused", "table-shifted", "dis-resumed"):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "source-catalog", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+        shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "pen", "outline", "text-scroll"),
             timeout=60 if scenario == "pen" else 15)
         try:
@@ -228,6 +230,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 terminal kept scrollback and followed new output only from the end", expected[-1]]
     if scenario == "object-editor":
         expected = ["PASS AS3 opened and applied AS2 to the clicked contour on an existing timeline", expected[-1]]
+    if scenario == "help-examples":
+        output = ("Array.sort: 20,10,3", "ByteArray: IDE", "Graphics: rectangle 80", "Timer: 1")
+        expected = [f"PASS AS3 searched and ran {output[int(env['FVM_HELP_EXAMPLE'])]}", expected[-1]]
     if scenario == "source-catalog":
         expected = ["PASS AS3 followed the localized ZIP reference link on a white page",
                     "PASS AS3 read the Russian constant declaration, behavior and working sorting example from ZIP",
@@ -272,6 +277,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "source-catalog":
         print(f"PASS {mode} AS3 bilingual ZIP declarations, parameter and example text, double-click insertion and SVG tutorial",
               flush=True)
+        return
+    if scenario == "help-examples":
+        print(f"PASS {mode} {expected[0][5:]}", flush=True)
         return
     if scenario == "object-editor":
         print(f"PASS {mode} {expected[0][5:]}", flush=True)
@@ -428,7 +436,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "pen", "selection", "drawing", "outline",
-                                              "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
@@ -457,6 +465,10 @@ def main():
             elif args.scenario == "terminal-scroll":
                 (work / "Scroll.b").write_text(SCROLL_PROGRAM, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Scroll.b", args.timeout)
+            elif args.scenario == "help-examples":
+                (work / "Outline.as3").write_text(SOURCE, encoding="utf-8")
+                for index in range(4):
+                    replay(args.out.resolve(), work, mode, args.scenario, "Outline.as3", args.timeout, example=index)
             elif args.scenario == "source-catalog":
                 (work / "Outline.as3").write_text(SOURCE, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Outline.as3", args.timeout)

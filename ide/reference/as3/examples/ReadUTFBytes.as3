@@ -1,0 +1,21 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Read an unprefixed UTF-8 string from a byte buffer.
+ * RU: Прочитать UTF-8 без префикса длины из буфера байтов.
+ */
+package {
+    import flash.display.MovieClip;
+    import flash.utils.ByteArray;
+
+    public final class ReadUTFBytes extends MovieClip {
+
+        // EN: Write bytes, rewind and consume the exact encoded byte count.
+        // RU: Записать байты, вернуться в начало и прочитать точное число байтов.
+        public function ReadUTFBytes() {
+            super();
+            var data:* = new ByteArray();
+            data.writeUTFBytes("IDE");
+            data.position = 0;
+            trace("ByteArray: " + data.readUTFBytes(3));
+        }
+    }
+}

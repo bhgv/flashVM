@@ -98,6 +98,7 @@ package {
                 port.enableNotifications(this.terminalEvent);
             }
             var guest:* = this.movie;
+            menu.helpExamples(guest);
             var panels:* = guest.auxiliaryWindows();
             this.auxiliary = panels.concat(closeTools.auxiliaryWindows(), [menu.tutorialWindow()]);
             this.syncAuxiliary(layout, false);
@@ -399,9 +400,13 @@ package {
             if (gesture.movingWindow()) {
                 return -1;
             }
+            var help:Number = menu.helpTurn();
             var next:* = tools.nextTurn(menu.debugRail, movie, port,
-                this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || this.redraw,
+                this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || this.redraw || help == 0,
                 sources.busy() || (this.pending != "" && this.pending != "camera"));
+            if (next !== true && help > 0) {
+                next = tools.reportDelay(next, help);
+            }
             var windowsChanged:Boolean = this.syncAuxiliary(layout, next === true);
             return gesture.preview.delay(port, this.pending, windowsChanged ? true : next);
         }

@@ -1,0 +1,32 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Deliver a one-shot timer event through the guest event loop.
+ * RU: Доставить событие однократного таймера через цикл гостя.
+ */
+package {
+    import flash.display.MovieClip;
+    import flash.events.TimerEvent;
+    import flash.utils.Timer;
+
+    public final class TimerOnce extends MovieClip {
+        private var timer:*; // EN/RU: Live timer until the first event / таймер до первого события.
+
+
+        // EN: Register for the single timed delivery before starting the timer.
+        // RU: Подписаться на единственное событие до запуска таймера.
+        public function TimerOnce() {
+            super();
+            var timer:* = new Timer(40, 1);
+            this.timer = timer;
+            timer.addEventListener("timerComplete", this.complete);
+            timer.start();
+        }
+
+
+        // EN: Report the actual callback, which is dispatched after construction.
+        // RU: Вывести результат фактического вызова после создания фильма.
+        private function complete(event:TimerEvent):void {
+            var timer:* = this.timer;
+            trace("Timer: " + timer.currentCount);
+        }
+    }
+}

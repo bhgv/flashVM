@@ -1,0 +1,273 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Search installed AS3 help snapshots away from the display owner.
+ * RU: Искать по установленным снимкам справки AS3 вне потока отображения.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class HelpSearch extends Sprite {
+        private var query:*; // EN/RU: Search input / поле запроса.
+        private var submitButton:*; // EN/RU: Submit button / кнопка запуска поиска.
+        private var previous:*; // EN/RU: Previous result page / предыдущая страница.
+        private var next:*; // EN/RU: Next result page / следующая страница.
+        private var status:*; // EN/RU: Counts and search states / счётчик и ход поиска.
+        private var buttons:* = []; // EN/RU: Reusable result rows / переиспользуемые строки.
+        private var rows:* = []; // EN/RU: Accepted response / принятый ответ.
+        private var indexes:* = [null, null]; // EN/RU: Copied ZIP indexes by locale / копии указателей ZIP по языкам.
+        private var page:Number = 0; // EN/RU: Current result page / текущая страница результатов.
+        private var locale:Number = 0; // EN/RU: Search language / язык поиска.
+        private var task:* = null; // EN/RU: Exact running search / выполняемый поиск.
+        private var assets:*; // EN/RU: Borrowed archive reader / штатный ридер архива.
+        private var port:*; // EN/RU: Paired help port / канал справки.
+        private var chosen:*; // EN/RU: Opens one validated result / открывает выбранный результат.
+        private var searched:String = ""; // EN/RU: Query attached to results / запрос для результатов.
+
+
+        // EN: Build a compact search view with a local input and result buttons.
+        // RU: Собрать панель с локальным полем ввода и кнопками результатов.
+        public function HelpSearch(chosen:*) {
+            super();
+            this.chosen = chosen;
+            this.y = 80;
+            this.visible = false;
+            DesktopSkin.box(this.graphics, 2, 0, 616, 356, 0xffffff, 1);
+            var input:* = new TextField();
+            input.x = 16;
+            input.y = 10;
+            input.width = 441;
+            input.height = 25;
+            input.type = "input";
+            input.border = true;
+            input.borderColor = 0x9dabba;
+            input.background = true;
+            input.backgroundColor = 0xffffff;
+            input.textColor = 0x233d53;
+            input.maxChars = 96;
+            this.query = input;
+            this.addChild(input);
+            input.addEventListener("keyDown", this.key);
+            this.submitButton = this.button("Find", 466, 8, 138);
+            this.previous = this.button("<", 16, 317, 64);
+            this.next = this.button(">", 540, 317, 64);
+            var status:* = new TextField();
+            status.x = 100;
+            status.y = 321;
+            status.width = 420;
+            status.height = 22;
+            status.selectable = false;
+            status.mouseEnabled = false;
+            status.textColor = 0x233d53;
+            this.status = status;
+            this.addChild(status);
+            var buttons:* = this.buttons;
+            for (var index:Number = 0; index < 8; index = index + 1) {
+                buttons.push(this.button("", 16, 43 + index * 33, 588));
+            }
+            this.addEventListener("click", this.click);
+        }
+
+
+        // EN: Add a light control at panel-relative coordinates.
+        // RU: Добавить светлую кнопку в координатах панели.
+        private function button(title:String, x:Number, y:Number, width:Number):* {
+            var button:* = new ToolbarButton(title, y);
+            button.x = x;
+            button.setWidth(width);
+            button.paper();
+            this.addChild(button);
+            return button;
+        }
+
+
+        // EN: Display the saved query and focus its input.
+        // RU: Показать сохранённый запрос и передать фокус полю поиска.
+        public function open(assets:*, port:*, locale:Number):void {
+            var field:* = this.query;
+            var stage:* = field.stage;
+            this.assets = assets;
+            this.port = port;
+            this.visible = true;
+            this.language(locale);
+            if (stage != null) {
+                stage.focus = field;
+            }
+        }
+
+
+        // EN: Invalidate any result that arrives after the search panel closes.
+        // RU: Отозвать результат, который придёт после закрытия панели поиска.
+        public function dismiss():void {
+            this.visible = false;
+            this.stopSearch();
+        }
+
+
+        // EN: Search the other language with the same query when the user switches it.
+        // RU: Повторить запрос на другом языке при его переключении.
+        public function language(locale:Number):void {
+            var button:* = this.submitButton;
+            this.locale = locale;
+            button.setCaption(locale == 0 ? "Find" : "Найти");
+            this.submit();
+        }
+
+
+        // EN: Handle a submitted query before the desktop's global shortcuts.
+        // RU: Обработать отправку запроса до общих горячих клавиш рабочего стола.
+        private function key(event:*):void {
+            if (event.keyCode == 13) {
+                this.submit();
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }
+
+
+        // EN: Keep pointer actions in the search panel and bind the chosen exact result.
+        // RU: Обработать щелчок внутри панели и выбрать соответствующий результат.
+        private function click(event:*):void {
+            var target:* = event.target;
+            var buttons:* = this.buttons;
+            var rows:* = this.rows;
+            var at:Number = buttons.indexOf(target);
+            var choose:* = this.chosen;
+            if (target == this.submitButton) {
+                this.submit();
+            } else if (target == this.previous || target == this.next) {
+                this.page = this.page + (target == this.previous ? -1 : 1);
+                this.paint();
+            } else if (at >= 0 && this.page * 8 + at < rows.length) {
+                choose(rows[this.page * 8 + at][1], this.searched);
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Dispatch a copied index and query, leaving only the latest request eligible.
+        // RU: Отправить копию указателя и запроса, сохранив актуальность только последнего.
+        private function submit():void {
+            var query:* = this.query;
+            var assets:* = this.assets;
+            var indexes:* = this.indexes;
+            var locale:Number = this.locale;
+            var status:* = this.status;
+            var needle:* = query.text;
+            var task:* = null;
+            this.stopSearch();
+            this.rows = [];
+            this.page = 0;
+            this.searched = needle;
+            this.paint();
+            if (needle.split(" ").join("") == "") {
+                status.text = locale == 0 ? "Name, signature or article text" : "Имя, сигнатура или текст статьи";
+                return;
+            }
+            if (indexes[locale] == null) {
+                indexes[locale] = assets.index(this.port, locale);
+            }
+            if (indexes[locale] == "") {
+                status.text = locale == 0 ? "Search index unavailable" : "Указатель поиска недоступен";
+                return;
+            }
+            task = HelpSearch.find(indexes[locale], needle);
+            this.task = task;
+            status.text = locale == 0 ? "Searching…" : "Поиск…";
+        }
+
+
+        // EN/RU: Retire the captured search handle / отозвать выполняемый поиск.
+        private function stopSearch():void {
+            var task:* = this.task;
+            if (task != null) {
+                task.cancel();
+                this.task = null;
+            }
+        }
+
+
+        // EN: Check only the current local task. Return a deadline while it is active.
+        // RU: Проверить только текущую локальную задачу. Вернуть срок, пока она выполняется.
+        public function turn():Number {
+            var task:* = this.task;
+            var status:* = this.status;
+            var result:* = null;
+            if (!this.visible || task == null) {
+                return -1;
+            }
+            result = task.poll();
+            if (!result.done) {
+                return 45;
+            }
+            this.task = null;
+            if (result.status != 0 || result.value == null) {
+                status.text = this.locale == 0 ? "Search unavailable" : "Поиск недоступен";
+            } else {
+                this.rows = result.value;
+                this.paint();
+            }
+            return 0;
+        }
+
+
+        // EN: Rank exact and prefix names above other names, signatures, and article prose.
+        // RU: Ранжировать точные имена и префиксы выше частичных имён, сигнатур и текста статей.
+        public static asinc function find(data:*, query:*):* {
+            var lines:* = data.split("\n");
+            var needle:* = query.toLowerCase();
+            var buckets:* = [[], [], [], [], []];
+            var result:* = [];
+            var fields:* = null;
+            var title:* = null;
+            var bucket:* = null;
+            var rank:Number = 0;
+            var row:Number = 0;
+            for (row = 0; row < lines.length; row = row + 1) {
+                fields = lines[row].split("\t");
+                if (fields.length != 4) {
+                    continue;
+                }
+                title = fields[0].toLowerCase();
+                rank = title == needle ? 0 : title.indexOf(needle) == 0 ? 1 :
+                    title.indexOf(needle) > 0 ? 2 : fields[2].toLowerCase().indexOf(needle) >= 0 ? 3 :
+                    fields[3].toLowerCase().indexOf(needle) >= 0 ? 4 : -1;
+                if (rank >= 0) {
+                    bucket = buckets[rank];
+                    if (bucket.length < 48) {
+                        bucket.push([fields[0], fields[1]]);
+                    }
+                }
+            }
+            for (rank = 0; rank < buckets.length && result.length < 48; rank = rank + 1) {
+                result = result.concat(buckets[rank]);
+            }
+            return result.slice(0, 48);
+        }
+
+
+        // EN: Render only the selected result page and its usable controls.
+        // RU: Нарисовать выбранную страницу результатов и доступные команды.
+        private function paint():void {
+            var rows:* = this.rows;
+            var buttons:* = this.buttons;
+            var button:* = null;
+            var at:Number = 0;
+            var previous:* = this.previous;
+            var next:* = this.next;
+            var status:* = this.status;
+            previous.visible = this.page > 0;
+            next.visible = (this.page + 1) * 8 < rows.length;
+            status.text = rows.length > 0 ? (this.page * 8 + 1) + "–" +
+                Math.min(rows.length, (this.page + 1) * 8) + " / " + rows.length :
+                this.locale == 0 ? "No results" : "Совпадений нет";
+            for (var index:Number = 0; index < buttons.length; index = index + 1) {
+                button = buttons[index];
+                at = this.page * 8 + index;
+                button.visible = at < rows.length;
+                if (button.visible) {
+                    button.setCaption(rows[at][0]);
+                }
+            }
+        }
+    }
+}

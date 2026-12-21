@@ -21,6 +21,9 @@ package desktop {
         private var address:String = ""; // EN/RU: Current archive-relative path / путь в архиве.
         private var fragment:String = ""; // EN/RU: Heading target / якорь заголовка.
         private var clipboardLink:String = ""; // EN/RU: Chosen external address / выбранный внешний адрес.
+        public var launchExample:*; // EN/RU: Existing Test Movie entry point / штатный запуск тестового фильма.
+        public var search:*; // EN/RU: Full-text search panel / панель полнотекстового поиска.
+        private var examplePath:String = ""; // EN/RU: Associated installed movie / связанный фильм из пакета.
         private var body:*; // EN/RU: Read-only text of one lesson / текст урока для чтения.
         private var rows:*; // EN/RU: Eight reusable list actions / восемь переиспользуемых строк.
         private var copyHint:*; // EN/RU: Copy shortcut and acknowledgement / сочетание и подтверждение копирования.
@@ -51,7 +54,11 @@ package desktop {
             this.body = text;
             this.bar = [this.button("×", 568, 10, 36), this.button("Back", 16, 48, 72),
                 this.button("EN", 490, 48, 50), this.button("RU", 554, 48, 50),
-                this.button("<", 16, 398, 65), this.button(">", 539, 398, 65)];
+                this.button("<", 16, 398, 65), this.button(">", 539, 398, 65),
+                this.button("Search AS3", 100, 48, 132), this.button("Run example", 244, 48, 180)];
+            var search:* = new HelpSearch(this.searchResult);
+            this.search = search;
+            this.addChild(search);
             var hint:* = this.field(330, 399, 198, 22);
             hint.selectable = false;
             hint.mouseEnabled = false;
@@ -105,6 +112,8 @@ package desktop {
         // EN: Open the clicked declaration or a related installed lesson in the reader.
         // RU: Открыть выбранное объявление либо связанный урок в окне справки.
         public function context(port:*, entry:*, edition:Number, tutorial:Boolean):void {
+            var search:* = this.search;
+            search.dismiss();
             this.port = port;
             this.visits = [];
             this.address = "";
@@ -180,12 +189,16 @@ package desktop {
             var count:Number = this.count();
             var heading:String = this.locale == 0 ? "Tutorials" : "Уроки";
             var note:String = "";
-            var english:* = bar[2];
-            var russian:* = bar[3];
+            var back:* = bar[1];
+            var earlier:* = bar[4];
+            var later:* = bar[5];
             var article:* = this.article;
             var path:String = "";
             var base:* = this.address;
             var hint:* = this.copyHint;
+            var search:* = this.search;
+            var searchButton:* = bar[6];
+            var runButton:* = bar[7];
             var russianArticle:Boolean = this.locale != 0;
             var svg:Boolean = false;
             this.clipboardLink = "";
@@ -216,12 +229,15 @@ package desktop {
             if (body.visible) {
                 body.show(note == "" ? this.unavailable() : note, this.fragment, svg);
             }
-            english.showSelection(!russianArticle);
-            russian.showSelection(russianArticle);
-            this.showButton(bar[1], path != "" || section != null);
-            this.showButton(bar[4], this.page > 0 || path != "");
-            this.showButton(bar[5], (this.page + 1) * 8 < count || path != "");
-            hint.visible = note != "";
+            this.examplePath = assets.example(path);
+            searchButton.setCaption(russianArticle ? "Поиск AS3" : "Search AS3");
+            runButton.setCaption(russianArticle ? "Запустить пример" : "Run example");
+            runButton.visible = !search.visible && this.examplePath != "" && this.launchExample != null;
+            this.selectLanguages(bar, russianArticle ? 1 : 0);
+            back.visible = path != "" || section != null;
+            earlier.visible = this.page > 0 || path != "";
+            later.visible = (this.page + 1) * 8 < count || path != "";
+            hint.visible = note != "" && !search.visible;
             hint.text = "Ctrl+C";
             for (var index:Number = 0; index < rows.length; index = index + 1) {
                 row = rows[index];
@@ -235,13 +251,6 @@ package desktop {
         }
 
 
-        // EN: Show or hide a borrowed navigation control for the current page.
-        // RU: Показать или скрыть переданную кнопку текущей страницы.
-        private function showButton(button:*, shown:Boolean):void {
-            button.visible = shown;
-        }
-
-
         // EN: Route a tutorial button without sending underlying workspace commands.
         // RU: Обработать кнопку урока без команды к нижележащей рабочей области.
         public function command(target:*, port:*):String {
@@ -252,6 +261,12 @@ package desktop {
             var row:* = null;
             var sections:* = assets == null ? null : assets.sections;
             var visits:* = this.visits;
+            var search:* = this.search;
+            var back:* = bar[1];
+            var run:* = bar[7];
+            var launch:* = this.launchExample;
+            var hint:* = this.copyHint;
+            var movie:String = "";
             var step:Number = target == bar[4] ? -1 : 1;
             var index:Number = 0;
             var locale:Number = 0;
@@ -259,7 +274,34 @@ package desktop {
                 return "";
             }
             if (target == bar[0]) {
+                search.dismiss();
                 this.visible = false;
+                return "handled";
+            }
+            if (target == bar[6]) {
+                search.open(assets, port, this.readingLanguage());
+                back.visible = true;
+                run.visible = false;
+                return "handled";
+            }
+            if (search.visible) {
+                if (target == bar[1]) {
+                    search.dismiss();
+                    this.paint(port);
+                } else if (target == bar[2] || target == bar[3]) {
+                    locale = target == bar[2] ? 0 : 1;
+                    search.language(locale);
+                    this.selectLanguages(bar, locale);
+                }
+                return "";
+            }
+            if (target == bar[7] && this.examplePath != "" && launch != null) {
+                movie = assets.topic(port, this.examplePath);
+                if (movie != "") {
+                    launch(movie);
+                } else {
+                    hint.text = this.readingLanguage() == 0 ? "Example unavailable" : "Пример недоступен";
+                }
                 return "handled";
             }
             if (target == bar[1]) {
@@ -303,6 +345,19 @@ package desktop {
         }
 
 
+        // EN: Dismiss search on Escape before the desktop dismisses the reader.
+        // RU: Закрыть поиск по Escape раньше общей команды закрытия ридера.
+        public function searchEscape():Boolean {
+            var search:* = this.search;
+            if (!this.visible || !search.visible) {
+                return false;
+            }
+            search.dismiss();
+            this.paint(this.port);
+            return true;
+        }
+
+
         // EN: Restore or acknowledge the locale from the workspace owner.
         // RU: Восстановить или принять язык от владельца рабочей области.
         public function language(value:Number, port:*):void {
@@ -329,6 +384,39 @@ package desktop {
                 this.clipboardLink = "";
             }
             return true;
+        }
+
+
+        // EN: Use the open article's locale, or the desktop preference on the index.
+        // RU: Использовать язык открытой статьи, а в указателе язык рабочего стола.
+        private function readingLanguage():Number {
+            var path:* = this.address;
+            return path == "" ? this.locale : path.indexOf("/ru/") >= 0 || path.indexOf(".ru.md") > 0 ? 1 : 0;
+        }
+
+
+        // EN: Mark the active language while searching without changing desktop preferences.
+        // RU: Отметить активный язык поиска без изменения настроек рабочего стола.
+        private function selectLanguages(bar:*, locale:Number):void {
+            var english:* = bar[2];
+            var russian:* = bar[3];
+            english.showSelection(locale == 0);
+            russian.showSelection(locale != 0);
+        }
+
+
+        // EN: Open the matching packaged document and reveal its first visible text match.
+        // RU: Открыть найденный документ из пакета и показать первое видимое совпадение.
+        private function searchResult(path:String, query:String):void {
+            var search:* = this.search;
+            var visits:* = this.visits;
+            var body:* = this.body;
+            visits.push(this.address);
+            search.dismiss();
+            this.address = path;
+            this.fragment = "";
+            this.paint(this.port);
+            body.findText(query);
         }
 
 

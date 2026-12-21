@@ -117,6 +117,14 @@ or replace the source selection. Right-click for its reference or a related
 lesson. The light reader opens English and Russian Markdown from the installed
 ZIP volumes, shows their SVG illustrations and follows links to other bundled
 articles.
+**Search AS3** looks through the selected language across API reference,
+implementation guides, and lessons. Exact API names appear before matches in
+signatures or article text. Opening a result reveals the first visible match.
+**Run example** opens the installed Array, ByteArray, Graphics or Timer example in
+Test Movie. Its trace appears in **Output**, where Ctrl+C copies the selection or
+the whole log. The source shown in the article is the source compiled into that
+example during package construction.
+
 Both the [AS2 presentation](../as2/) and AS3 use `desktop-paired.dis`.
 
 The source editor has a vertical scrollbar on the right and a horizontal

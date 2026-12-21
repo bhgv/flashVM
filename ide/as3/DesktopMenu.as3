@@ -82,6 +82,23 @@ package desktop {
             return panel;
         }
 
+        // EN: Route installed examples through the ordinary Test Movie owner.
+        // RU: Запускать примеры из поставки через владельца штатного тестового фильма.
+        public function helpExamples(movie:*):void {
+            var reader:* = this.tutorial;
+            reader.launchExample = movie.launchPackaged;
+        }
+
+
+        // EN: Check the local help search deadline without contacting the paired service.
+        // RU: Проверить срок локальной задачи поиска без обращения к парной службе.
+        public function helpTurn():Number {
+            var reader:* = this.tutorial;
+            var search:* = reader.search;
+            return search.turn();
+        }
+
+
         // EN: Install labels without accepting a path from the display heap.
         // RU: Принять подписи без передачи пути из кучи отображения.
         public function recent(frame:*, port:*, rail:*, sources:*, dialog:*):void {
@@ -403,7 +420,9 @@ package desktop {
             var tutorial:* = this.tutorial;
             if (!this.visible) {
                 if (tutorialFront && tutorial.visible && code == 27) {
-                    tutorial.visible = false;
+                    if (!tutorial.searchEscape()) {
+                        tutorial.visible = false;
+                    }
                     return "handled";
                 }
                 if (welcome.visible && code == 27) {

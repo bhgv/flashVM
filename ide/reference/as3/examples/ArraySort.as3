@@ -1,0 +1,19 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Sort numeric scores and print their order.
+ * RU: Отсортировать числовые оценки и вывести их порядок.
+ */
+package {
+    import flash.display.MovieClip;
+
+    public final class ArraySort extends MovieClip {
+
+        // EN: Combine numeric and descending flags and report the changed array.
+        // RU: Объединить флаги числовой сортировки и убывания, показать изменённый массив.
+        public function ArraySort() {
+            super();
+            var scores:* = [20, 3, 10];
+            scores.sort(Array.NUMERIC | Array.DESCENDING);
+            trace("Array.sort: " + scores.join(","));
+        }
+    }
+}

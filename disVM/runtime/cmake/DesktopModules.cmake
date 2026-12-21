@@ -70,9 +70,19 @@ if(DVM_DESKTOP_BYTECODE)
             "${DVM_FIR_COMPILER}" "${DVM_FIR_OPTIMIZER}" "${DVM_SWF_LINKER}" VERBATIM)
     file(GLOB swf9_catalog_cases "${root}/flashVM/scripts/swf9_*cases.py")
     file(GLOB as3_grammar "${root}/compiler/as3/frontend/grammar/*.atg")
+    if(DVM_RUNTIME_COMPILER)
+        set(help_example_source "${root}/ide/reference/as3/examples/build.b")
+        set(help_example_builder "${CMAKE_CURRENT_BINARY_DIR}/desktop-help-examples.dis")
+        add_custom_command(OUTPUT "${help_example_builder}"
+            COMMAND "$<TARGET_FILE:limbo_dis>" ${includes} -o "${help_example_builder}" "${help_example_source}"
+            DEPENDS limbo_dis "${help_example_source}" ${module_headers} VERBATIM)
+        file(GLOB help_example_sources "${root}/ide/reference/as3/examples/*.as3")
+        set(help_example_args --disvm "$<TARGET_FILE:disvm>" --examples-builder "${help_example_builder}")
+        set(help_example_dependencies disvm "${help_example_builder}" ${help_example_sources})
+    endif()
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/help-volumes/.manifest"
-        COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_desktop_help.py" "${CMAKE_CURRENT_BINARY_DIR}/help-volumes"
-        DEPENDS ${paired_tutorials} ${paired_reference} "${root}/ide/reference/shortcuts.txt"
+        COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_desktop_help.py" "${CMAKE_CURRENT_BINARY_DIR}/help-volumes" ${help_example_args}
+        DEPENDS ${help_example_dependencies} "${root}/ide/build_help_examples.py" ${paired_tutorials} ${paired_reference} "${root}/ide/reference/shortcuts.txt"
             "${root}/ide/build_desktop_help.py" "${root}/ide/build_tutorials.py"
             "${root}/ide/build_editor_catalog.py" "${root}/ide/as3_catalog.py" "${root}/ide/editor_reference_data.py"
             "${root}/ide/as3_reference_api.py" "${root}/ide/as3_reference_examples.py"

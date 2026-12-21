@@ -1,0 +1,21 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Draw one rectangle using a solid fill.
+ * RU: Нарисовать прямоугольник одноцветной заливкой.
+ */
+package {
+    import flash.display.MovieClip;
+
+    public final class GraphicsFill extends MovieClip {
+
+        // EN: Draw on the guest display surface and report the drawn width.
+        // RU: Нарисовать на поверхности гостя и вывести ширину фигуры.
+        public function GraphicsFill() {
+            super();
+            var ink:* = this.graphics;
+            ink.beginFill(0x336699, 1);
+            ink.drawRect(20, 20, 80, 36);
+            ink.endFill();
+            trace("Graphics: rectangle " + this.width);
+        }
+    }
+}

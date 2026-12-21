@@ -11,6 +11,8 @@ Array.pop	method	instance	pop():*
 Array.push	method	instance	push(...values):uint
 Array.reverse	method	instance	reverse():Array
 Array.shift	method	instance	shift():*
+Array.sort	method	instance	sort(...args):*
+Array.sortOn	method	instance	sortOn(names:*, options:* = 0, ...rest):*
 Array.splice	method	instance	splice(...items):*
 Boolean.length	constant	static	length:int = 1
 Date.UTC	method	static	UTC(year:*, month:*, date:* = 1, hours:* = 0, minutes:* = 0, seconds:* = 0, ms:* = 0, ...rest):Number

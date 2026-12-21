@@ -78,7 +78,7 @@ package desktop {
             output.height = 93;
             output.multiline = true;
             output.wordWrap = true;
-            output.textColor = 0xd4e8e4;
+            output.textColor = 0x203d4b;
             output.selectable = true;
             this.transcript = output;
             this.addChild(output);
@@ -104,6 +104,16 @@ package desktop {
                 new AuxiliaryWindow(this.inspector, 51, "Movie Watch", [400, 107, 406, 333], [0, 0], true),
                 new AuxiliaryWindow(this.sourceView, 52, "Movie Source", [190, 103, 620, 425], [0, 0], true)
             ];
+        }
+
+
+        // EN: Queue a packaged help movie in the ordinary isolated preview.
+        // RU: Поставить фильм из установленной справки в штатный изолированный предпросмотр.
+        public function launchPackaged(artifact:String):void {
+            this.artifact = artifact;
+            this.launchDebug = false;
+            this.symbols = "";
+            this.compileGeneration = "";
         }
 
 
@@ -227,6 +237,12 @@ package desktop {
             var inspector:* = this.inspector;
             var source:* = this.sourceView;
             var tasks:* = this.tasks;
+            var output:* = this.transcript;
+            if (this.keyboard == 50 && event.ctrlKey && event.keyCode == 67 && port != null) {
+                port.editorClipboard(output.selectedText == "" ? output.text : output.selectedText);
+                event.preventDefault();
+                return true;
+            }
             if (this.keyboard == 52) {
                 if (event.ctrlKey && (event.keyCode == 65 || event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88)) {
                     source.clipboard(port, event.keyCode);

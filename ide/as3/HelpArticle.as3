@@ -74,6 +74,30 @@ package desktop {
         }
 
 
+        // EN: Reveal and select the first visible match in the formatted document.
+        // RU: Показать и выделить первое текстовое совпадение после форматирования документа.
+        public function findText(query:*):Boolean {
+            var pages:* = this.pages;
+            var body:* = this.body;
+            var needle:* = query.toLowerCase();
+            var text:* = null;
+            var at:Number = -1;
+            for (var index:Number = 0; index < pages.length; index = index + 1) {
+                text = pages[index][0];
+                at = text.toLowerCase().indexOf(needle);
+                if (at >= 0) {
+                    this.page = index;
+                    this.scrollTarget = at;
+                    this.paint();
+                    body.alwaysShowSelection = true;
+                    body.setSelection(at, at + query.length);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
         // EN: Scroll by one viewport or cross to the preceding/following bounded page.
         // RU: Прокрутить экран либо перейти на соседнюю ограниченную страницу.
         public function turn(step:Number):void {
