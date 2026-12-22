@@ -75,6 +75,7 @@ if [[ "$arch" != riscv64 ]]; then
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario outline
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario text-scroll
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario terminal-scroll
+    python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario object-editor --timeout "$timeout"
 fi
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario chrome --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario source-flow --timeout "$timeout"

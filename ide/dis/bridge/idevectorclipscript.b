@@ -209,29 +209,48 @@ sceneclipreplace(doc: ref Document, slot, serial, profile: int, before, after: s
     return (withclipmetadata(doc, result), result);
 }
 
-# EN: Preserve the cover and check the exact edited metadata before committing.
-# RU: Сохранить обложку и проверить точные новые метаданные перед записью.
+# EN: Replace checked scene rows while preserving the original SVG cover byte for byte.
+# RU: Заменить проверенные строки сцены, сохранив обложку SVG без изменений.
 withclipmetadata(doc: ref Document, result: string): string
 {
-    opening := "  <metadata id=\"" + SceneId + "\">\n";
     project := doc.project;
-    for (at := 0; at+len opening <= len project; at++) {
-        if (project[at] != ' ') {
-            continue;
+    cover := ref Reader(project, 0, 0);
+    if (len project != 0 && project[0] == 16rfeff) {
+        cover.at++;
+    }
+    (name, attrs, short) := tag(cover);
+    if (name == "?xml" && short) {
+        (name, attrs, short) = tag(cover);
+    }
+    if (cover.bad || name != "svg" || short) {
+        return "";
+    }
+    (name, attrs, short) = tag(cover);
+    while (!cover.bad && name == "defs" && !short && len attrs == 0) {
+        if (paintdefinition(cover) == nil) {
+            return "";
         }
-        if (project[at:at+len opening] == opening) {
-            first := at+len opening;
-            last := first+len doc.scene;
-            if (last > len project || project[first:last] != doc.scene) {
-                continue;
-            }
-            candidate := project[:first] + result + project[last:];
-            (status, revised) := parse(candidate);
-            if (status == Ok && revised.scene == result) {
-                return candidate;
-            }
-            break;
-        }
+        (name, attrs, short) = tag(cover);
+    }
+    if (cover.bad || name != "metadata" || short) {
+        return "";
+    }
+    first := cover.at+1;
+    last := first+len doc.scene;
+    closing := "</metadata>\n";
+    if (last+len closing > len project || project[first:last] != doc.scene ||
+        project[last:last+len closing] != closing) {
+        return "";
+    }
+    candidate := project[:first] + result + project[last:];
+    if (len candidate > MaxSVG || len array of byte candidate > MaxSVG) {
+        return "";
+    }
+    # Reuse the metadata validator while retaining the already checked cover.
+    # Повторно проверить метаданные, сохранив уже проверенную обложку.
+    (valid, checked) := readscene(ref Reader(candidate, cover.at, 0), attrs);
+    if (valid && checked == result) {
+        return candidate;
     }
     return "";
 }

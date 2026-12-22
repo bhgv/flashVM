@@ -377,11 +377,13 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
 }
 
 
-# EN: Send the identity and source revision for a staged editor pane.
-# RU: Передать идентичность и ревизию исходника подготовленной панели редактора.
+# EN: Send the identity and source revision for a staged editor pane. For a newly
+# created AS3-view bound draft, emptydraft certifies an empty buffer and caret zero.
+# RU: Передать идентичность и ревизию исходника. Для нового привязанного окна
+# в представлении AS3 флаг emptydraft подтверждает пустой буфер и каретку в начале.
 textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
              owner: chan of Idedeskpane->Request, previous: array of chan of Idedeskpane->Request,
-             identity: array of int, snapshot: Idedeskpane->Reply, active: int, draft: string, bound: int)
+             identity: array of int, snapshot: Idedeskpane->Reply, active: int, draft: string, bound, emptydraft: int)
 {
     index := slot - 1;
     if (previous[index] != owner) {
@@ -419,6 +421,9 @@ textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
     }
     if (bound) {
         language += "c";
+        if (emptydraft) {
+            language += "e";
+        }
     }
     send(codec, output, Idedesktop->SourceView, ticket, slot, snapshot.revision,
         codec->hexword(identity[index]) + codec->hexword(snapshot.saved) +

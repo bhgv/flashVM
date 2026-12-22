@@ -153,6 +153,7 @@ package desktop {
                     (language == "limbo" ? "1" : language.substr(0, 3) == "as1" ? "2" :
                      language.substr(0, 3) == "as2" ? "3" : language.substr(0, 3) == "as3" ? "4" : "0") +
                     (language.substr(0, 2) == "as" && wire.charAt(96) == "c" ? "c" : "-") +
+                    (language.substr(0, 2) == "as" && language.substr(3, 2) == "ce" ? "e" : "-") +
                     (wire.indexOf("\n", 93) < 0 ? "" : wire.substr(wire.indexOf("\n", 93) + 1));
             }
         }
@@ -253,9 +254,12 @@ package desktop {
                         }
                     }
                     if (kind != "t") {
-                        buffer.documentPath = key.substr(27);
+                        buffer.documentPath = key.substr(28);
                         buffer.observed = key.substr(17, 8);
                         buffer.language(Number(key.substr(25, 1)));
+                        if (key.charAt(27) == "e") {
+                            buffer.seedEmpty();
+                        }
                     }
                 }
                 previews.bind(layout, slot, this.shelfIdentity(slot, false));

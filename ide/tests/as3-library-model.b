@@ -275,6 +275,33 @@ checktiming(vector: Idevector, panes: Idedeskpane, doc: ref Idevector->Document,
 }
 
 
+# EN: Rewrite a bound script while preserving a comment containing identical metadata.
+# RU: Заменить код клипа, сохранив комментарий с точной копией метаданных.
+checkscriptcover(vector: Idevector)
+{
+    opening := "  <metadata id=\"flashvm-scene-v1\">\n";
+    closing := "</metadata>\n";
+    geometry := "M 10 10 L 90 10 L 90 50 L 10 50 Z \n";
+    definition := "G|1|Art|1\nA|0|2581959|1|0|~|" + geometry;
+    stage := "L|Main|1\nK|1\nP|badge|1|2581959|1|0|~|" + geometry;
+    declaration := "C|1|1|Badge|80|40|";
+    rows := definition + declaration + "~\n" + stage;
+    prefix := "<svg>\n<!-- Копия\n" + opening + rows + closing + "-->\n";
+    suffix := closing + "</svg>";
+    (status, doc) := vector->parse(prefix + opening + rows + suffix);
+    if (status != vector->Ok) {
+        raise "fail: script cover fixture";
+    }
+    script := "73746f7028293b";
+    (project, changed) := vector->sceneclipreplace(doc, 1, 1, 2, "~", script);
+    (read, updated) := vector->parse(project);
+    if (changed != definition + declaration + script + "\n" + stage ||
+        project != prefix + opening + changed + suffix || read != vector->Ok || updated.scene != changed) {
+        raise "fail: script edit must retain the SVG cover and comment";
+    }
+}
+
+
 # EN: Compare independent owners, artwork admission, and two stale writes.
 # RU: Проверить независимых владельцев, правку графики и две устаревшие записи.
 init()
@@ -332,6 +359,7 @@ init()
     snapshot(stillviewer, panes->Shutdown, "", nil);
     (nil, draft, nil) := vector->librarydraft(doc, 2);
     checkplaystart(panes, doc);
+    checkscriptcover(vector);
     checktiming(vector, panes, doc, draft);
     checkframesource(vector, panes, doc, draft);
     checkplacement(vector, panes, doc, draft);

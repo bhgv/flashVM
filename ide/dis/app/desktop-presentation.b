@@ -225,9 +225,23 @@ presentdesktop(desktop: ref DesktopState)
                 for (slot := 0; slot < len windows; slot++) {
                     if (windows[slot] != nil && (shown[slot].kind == panes->Editor ||
                         shown[slot].kind == panes->Terminal || shown[slot].kind == panes->Vector)) {
+                        emptydraft := 0;
+                        if (desktop.snapshotmode == "paired-as3" && shown[slot].kind == panes->Editor &&
+                            desktop.textowners[slot] != windows[slot]) {
+                            draft := objectdraft(desktop, slot+1);
+                            emptydraft = draft != nil && draft.base == "~" && shown[slot].body == "" &&
+                                shown[slot].revision == shown[slot].saved && shown[slot].rangefirst == 0 &&
+                                shown[slot].rangelast == 0;
+                        }
                         textmetadata(codec, output, desktop.view.ticket, slot + 1, windows[slot],
                             desktop.textowners, desktop.textids,
-                            shown[slot], desktop.active, desktop.draftnames[slot], bounddraftmode(desktop, slot+1));
+                            shown[slot], desktop.active, desktop.draftnames[slot], bounddraftmode(desktop, slot+1),
+                            emptydraft);
+                        if (emptydraft) {
+                            # The new owner's empty buffer is included in the published metadata.
+                            # Пустой буфер нового владельца передан в метаданных снимка.
+                            desktop.textloaded[slot] = desktop.textids[slot];
+                        }
                     }
                 }
             }

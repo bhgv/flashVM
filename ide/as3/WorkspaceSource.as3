@@ -322,12 +322,7 @@ package desktop {
         public function receive():String {
             var worker:* = this.exchange;
             var reply:* = worker.poll();
-            var field:* = this.field;
-            var completion:* = this.completion;
             var revision:String = "";
-            var text:* = null;
-            var anchor:Number = 0;
-            var caret:Number = 0;
             if (reply == null) {
                 return "";
             }
@@ -345,6 +340,26 @@ package desktop {
             if (revision != this.observed || this.dirty()) {
                 return "ignored";
             }
+            this.install(revision, reply.substr(41), Number("0x" + reply.substr(17, 8)),
+                Number("0x" + reply.substr(25, 8)));
+            return "read";
+        }
+
+
+        // EN: Admit the initial empty source certified by its committed SourceView.
+        // RU: Принять начальный пустой исходник, подтверждённый снимком SourceView.
+        public function seedEmpty():void {
+            if (this.field == null) {
+                this.install(this.observed, "", 0, 0);
+            }
+        }
+
+
+        // EN: Attach accepted source bytes, revision and scalar selection to this editor.
+        // RU: Присоединить принятый исходник, ревизию и выделение в символах к редактору.
+        private function install(revision:String, text:String, anchor:Number, caret:Number):void {
+            var field:* = this.field;
+            var completion:* = this.completion;
             if (field == null) {
                 field = new TextField();
                 field.textColor = 0x143126;
@@ -355,15 +370,11 @@ package desktop {
                 this.field = field;
             }
             this.base = revision;
-            this.contents = reply.substr(41);
-            if (field.text != this.contents) {
-                field.text = this.contents;
+            this.contents = text;
+            if (field.text != text) {
+                field.text = text;
             }
-            text = this.contents;
-            anchor = Number("0x" + reply.substr(17, 8));
-            caret = Number("0x" + reply.substr(25, 8));
             field.setSelection(text.scalarOffset(anchor), text.scalarOffset(caret));
-            return "read";
         }
 
 
