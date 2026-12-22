@@ -44,12 +44,18 @@ static Uint32 SDLCALL gesture(Uint32 delay, void *data)
         scroll_table(1);
         break;
     case 3:
-        click(970, 586);
+        chord(SDLK_o, SDL_SCANCODE_O, KMOD_CTRL);
         break;
     case 4:
-        click(970, 405);
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
         break;
     case 5:
+        click(970, 586);
+        break;
+    case 6:
+        click(970, 405);
+        break;
+    case 7:
     {
         SDL_Event event = {0};
         event.type = SDL_MOUSEBUTTONDOWN;
@@ -90,6 +96,8 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     const unsigned above = pixel(renderer, 240, 80);
     const unsigned card_now = pixel(renderer, 32, 49);
     const unsigned rail_now = pixel(renderer, 967, 30);
+    const int dialog = pixel(renderer, 660, 283) == 0x293d53;
+    const int reversed = center == orange && above == orange && outline(renderer, 402);
     int ready = 0;
     if (!present)
     {
@@ -106,13 +114,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         rail = rail_now;
         ready = 1;
     }
-    else if (phase > 0 && phase < 6 && card == card_now && rail == rail_now)
+    else if (phase > 0 && phase < 8 && card == card_now && rail == rail_now)
     {
         ready = (phase == 1 && above == orange && center != orange && outline(renderer, 404)) ||
-            (phase == 2 && center == orange && above == orange && outline(renderer, 402)) ||
-            (phase == 3 && center != orange && above != orange && outline(renderer, 562)) ||
-            (phase == 4 && center == orange && above != orange && outline(renderer, 401)) ||
-            (phase == 5 && center == orange && above == orange && outline(renderer, 402));
+            ((phase == 2 || phase == 4 || phase == 7) && !dialog && reversed) ||
+            (phase == 3 && dialog && reversed) ||
+            (phase == 5 && center != orange && above != orange && outline(renderer, 562)) ||
+            (phase == 6 && center == orange && above != orange && outline(renderer, 401));
     }
     present(renderer);
     if (ready)
@@ -125,9 +133,14 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
                 exit(2);
             }
         }
+        if (phase == 4)
+        {
+            /* The file dialog sends two complete layouts from Dis. / Диалог проводит два полных снимка Dis. */
+            puts("PASS AS3 retained the wheel reversal across the file dialog layouts");
+        }
         printf("AS3 table phase %d\n", phase);
         fflush(stdout);
-        if (++phase == 6)
+        if (++phase == 8)
         {
             close_native_window(renderer);
         }

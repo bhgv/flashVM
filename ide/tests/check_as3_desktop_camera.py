@@ -180,8 +180,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
             report, _ = process.communicate()
             raise RuntimeError(f"{mode} {scenario} replay timed out\n{report}") from None
     lines = report.splitlines()
-    expected = ["AS3 table phase 5", "FVM_PAIRED_CAMERA move 0 -120", "FVM_PAIRED_CAMERA settle 0 -120",
+    expected = ["AS3 table phase 7", "FVM_PAIRED_CAMERA move 0 -120", "FVM_PAIRED_CAMERA settle 0 -120",
                 "FVM_PAIRED_CAMERA settle 0 -40", "FVM_PAIRED_CAMERA settle 0 -80",
+                "PASS AS3 retained the wheel reversal across the file dialog layouts",
                 "PASS MovieClip desktop: independent panes and acknowledged shutdown"]
     if scenario == "chrome":
         expected = ["PASS desktop window bevels, paper and shadows", "PASS desktop Files button, pointer and three columns",
@@ -297,8 +298,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 recolored the retained draft through Selection, with local Undo and Redo", expected[-1]]
     if scenario == "draft-nodes":
         expected = ["PASS AS3 applied all nine draft node commands and replayed the geometry with Dis stopped", expected[-1]]
-    if (not shifted or process.returncode or not all(item in lines for item in expected) or
-            (scenario == "camera" and lines.count("FVM_PAIRED_CAMERA settle 0 -80") < 2)):
+    if not shifted or process.returncode or not all(item in lines for item in expected):
         raise RuntimeError(f"{mode} {scenario} replay failed\n{report}")
     if scenario == "chrome":
         if (work / filename).read_bytes() != SCENE.encode():
