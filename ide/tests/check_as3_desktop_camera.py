@@ -243,7 +243,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                      "PASS Escape hid the message and F8 reopened it on the same error",
                      "PASS Build Run opened a movie for the bound AS2 rotation script",
                      "PASS Debug opened the exact bound AS2 source at a scene stop",
-                     "PASS Debug continued the bound AS2 MovieClip and produced its trace"]) + [expected[-1]]
+                     "PASS Debug continued the bound AS2 MovieClip and produced its trace",
+                     "PASS Debug closed the movie after continuation"]) + [expected[-1]]
     if scenario == "help-examples":
         output = ("Array.sort: 20,10,3", "ByteArray: IDE", "Graphics: rectangle 80", "Timer: 1",
                   "Event: complete, accepted=false", "Timeline: 1/1", "TextField: Draft 5 true")

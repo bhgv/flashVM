@@ -268,7 +268,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 14 && pixel(renderer, 600, 144) != 0x212f3d)
     {
         ++phase;
-        click(300, 180);
+        /* Escape returns the keyboard to the stopped movie. / Escape возвращает фокус ролику. */
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
     }
     else if (phase == 15 && pixel(renderer, 193, 73) == 0x335144)
@@ -280,10 +280,16 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     else if (phase == 16 && rotation_traced(from_console))
     {
-        ++phase;
+        phase = 161;
         puts("PASS Debug continued the bound AS2 MovieClip and produced its trace");
         fflush(stdout);
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+    }
+    else if (phase == 161 && pixel(renderer, 193, 73) != 0x335144 &&
+             pixel(renderer, 193, 73) != 0x395769)
+    {
+        phase = 17;
+        puts("PASS Debug closed the movie after continuation");
         close_native_window(renderer);
     }
     else if (phase == 16)

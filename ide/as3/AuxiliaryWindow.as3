@@ -228,6 +228,16 @@ package desktop {
         }
 
 
+        // EN: Return keyboard focus to returnKey on the current table before the body closes.
+        // RU: Вернуть фокус окну returnKey на текущем столе до закрытия тела.
+        public function returnFocus(returnKey:Number):void {
+            var layout:* = this.layout;
+            if (layout != null) {
+                layout.unfocusPalette(this, returnKey);
+            }
+        }
+
+
         // EN: Minimize only the presentation. Keep the model and its owner alive.
         // RU: Свернуть представление, оставив модель и её поток живыми.
         private function minimized(event:*):void {

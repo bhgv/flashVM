@@ -279,8 +279,8 @@ native compiler. A failed build keeps the draft and the stopped VM available.
 A successful replacement stops at entry. Breakpoints in the same source
 paths are restored at their original line numbers when those lines still
 map to code. Debug drafts belong to the guest session. Apply leaves the
-workspace file bytes on disk intact. Escape returns from the source to the
-movie.
+workspace file bytes on disk intact. Escape returns keyboard focus to the
+movie. Press F5 to continue from the current stop.
 
 **Build → Attach** connects to a separate FlashVM mounted by Limbo at
 `/debug-target`. The workspace header shows the attached state and the

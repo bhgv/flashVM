@@ -170,11 +170,15 @@ package desktop {
             }
         }
 
-        // EN: Restore document keyboard routing when an auxiliary window is hidden.
-        // RU: Вернуть клавиатуру документу при сворачивании вспомогательного окна.
-        public function unfocusPalette(panel:*):void {
+        // EN: Release panel keyboard focus. If it was in front, activate the visible
+        // return window by key, or route keys to the active document.
+        // RU: Освободить фокус panel. Если окно было впереди, активировать видимое
+        // окно возврата по ключу либо направить клавиши активному документу.
+        public function unfocusPalette(panel:*, returnKey:Number = 0):void {
             var screen:* = panel.stage;
             var target:* = screen == null ? null : screen.focus;
+            var companions:* = this.companions;
+            var record:* = null;
             while (target != null && target != panel) {
                 target = target.parent;
             }
@@ -182,7 +186,12 @@ package desktop {
                 screen.focus = null;
             }
             if (this.front == panel.windowKey()) {
-                this.front = this.activeSlot;
+                record = companions[returnKey];
+                if (record != null && record[0].visible) {
+                    this.raise(record[0]);
+                } else {
+                    this.front = this.activeSlot;
+                }
             }
         }
 

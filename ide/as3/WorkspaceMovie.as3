@@ -256,6 +256,7 @@ package desktop {
                 } else if (event.keyCode == 27 || (event.ctrlKey && event.keyCode == 71)) {
                     if (!source.busy()) {
                         source.hide();
+                        source.parent.returnFocus(49);
                     }
                     event.preventDefault();
                 } else if (event.keyCode == 116 && event.shiftKey) {
