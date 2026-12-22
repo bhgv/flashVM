@@ -20,6 +20,31 @@ BRUSH_OVERLAP = (
     "M 280 150 L 485 150 L 485 205 L 280 205 Z "
     "M 385 165 L 385 188 L 420 188 L 420 165 Z "
 )
+# EN: Format the brush's integer cubic caps from the endpoints of its captured segment.
+# RU: Воспроизвести целые кубические торцы кисти по паре отсчётов.
+def brush_segment(x, y, rise, radius):
+    length = (4 + rise * rise) ** 0.5
+    tx, ty = 2 * radius / length, rise * radius / length
+    ends = ((ty, -tx), (tx, ty), (-ty, tx), (-tx, -ty))
+    points = []
+    for dx, dy, start in ((x + 2, y + rise, 0), (x, y, 2)):
+        for edge in (start, start + 1):
+            ax, ay = ends[edge]
+            bx, by = ends[(edge + 1) % 4]
+            factor = 0.55228475
+            controls = (dx + ax + factor * bx, dy + ay + factor * by,
+                        dx + bx + factor * ax, dy + by + factor * ay, dx + bx, dy + by)
+            points.append("C " + " ".join(str(int(value + 0.5)) for value in controls))
+    offset_x, offset_y = int(x + ty + 0.5), int(y - tx + 0.5)
+    top_x, top_y = int(x + 2 + ty + 0.5), int(y + rise - tx + 0.5)
+    bottom_x, bottom_y = int(x - ty + 0.5), int(y + tx + 0.5)
+    return (f"M {offset_x} {offset_y} L {top_x} {top_y} {points[0]} {points[1]} "
+            f"L {bottom_x} {bottom_y} {points[2]} {points[3]} Z ")
+
+
+# EN/RU: Both traces exceed the exact cutter's command budget / оба мазка превышают лимит точного объединения.
+BRUSH_CAPSULES = "".join(brush_segment(x, 270, 0, 8) for x in range(140, 484, 2))
+THIN_CAPSULES = "".join(brush_segment(x, 324 + (x - 140) // 2, 1, 4) for x in range(140, 484, 2))
 ROTATE_SOURCE = "this._rotation += 5; this.gotoAndPlay(1);"
 AS2_TEST_MOVIE = (
     '<svg xmlns="http://www.w3.org/2000/svg">\n  <metadata id="flashvm-scene-v1">\n'
@@ -27,10 +52,13 @@ AS2_TEST_MOVIE = (
     "L|Spin|1\nK|1\nP|wheel|0|2267477|0|1|~|M 12 5 L 125 5 L 125 33 L 12 33 Z \n"
     "E|1\nL|Paint|1\nK|1\n"
     f"P|brush|0|2382532|0|1|~|{BRUSH_OVERLAP}\n"
+    f"P|stroke|0|2382532|0|1|~|{BRUSH_CAPSULES}\n"
+    f"P|thin|0|2382532|0|1|~|{THIN_CAPSULES}\n"
     "P|spinner|1|0|0|1|~|M 625 338 L 755 338 L 755 428 L 625 428 Z \n"
     f'</metadata>\n<path fill="#245ac4" d="{BRUSH_OVERLAP}"/>\n</svg>\n'
 )
 MOVIE_REPORTS = ("PASS AS2 Test SWF filled overlaps and kept the intentional hole",
+                 "PASS AS2 Test SWF kept the round brush stroke continuous",
                  "PASS AS2 Test SWF presented animation during continuous pointer motion")
 
 # EN/RU: One bordered fill across the held key's brush track / заливка с обводкой поперёк мазка.

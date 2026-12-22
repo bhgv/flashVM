@@ -343,6 +343,7 @@ include "idevectortiming.b";
 include "idevectortweenpreview.b";
 include "idevectortweenresample.b";
 include "idevectorswlexport.b";
+include "idevectorswlshape.b";
 include "idevectorfile.b";
 include "idevectorstyles.b";
 include "idevectorappearance.b";

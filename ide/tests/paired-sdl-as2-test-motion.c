@@ -83,6 +83,27 @@ static int solid_brush(SDL_Renderer *renderer)
 }
 
 
+/* EN: Count blue centerline pixels in the horizontal and diagonal tracks.
+ * The 1000 by 600 guest is fitted to the preview's 338-pixel height at (190, 103).
+ * RU: Сосчитать синие пиксели на осевых линиях горизонтального и наклонного мазков.
+ * Ролик 1000 на 600 вписан в высоту 338 пикселей с началом в (190, 103). */
+static int stroke_pixels(SDL_Renderer *renderer, int diagonal)
+{
+    int covered = 0;
+    for (int position = 160; position <= 460; position += 2)
+    {
+        const int row = diagonal ? 324 + (position - 140) / 2 : 270;
+        const int x = 190 + 338 * position / 600;
+        const int y = 103 + 338 * row / 600;
+        if (pixel(renderer, x, y) == 0x245ac4)
+        {
+            ++covered;
+        }
+    }
+    return covered;
+}
+
+
 /* EN: Launch Test SWF through the real Scene palette and inspect presented frames continuously.
  * RU: Запустить Test SWF через штатную палитру сцены и следить за показанными кадрами. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -123,6 +144,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             if (solid_brush(renderer))
             {
                 puts("PASS AS2 Test SWF filled overlaps and kept the intentional hole");
+            }
+            const int horizontal = stroke_pixels(renderer, 0);
+            const int diagonal = stroke_pixels(renderer, 1);
+            fprintf(stderr, "AS2 movie round brush centerlines %d/151 and %d/151\n", horizontal, diagonal);
+            if (horizontal == 151 && diagonal == 151)
+            {
+                puts("PASS AS2 Test SWF kept the round brush stroke continuous");
             }
             SDL_AtomicSet(&motion, 1);
             if (!SDL_AddTimer(MotionStepMs, move_pointer, (void *)(uintptr_t)start))

@@ -70,7 +70,9 @@ sceneplan(doc: ref Document, as3: int): (string, string)
         } else if (row[0] == 'V') {
             (unused, fields) := sys->tokenize(row[2:], "|");
             id := int hd fields;
-            plan.definitions = swlshape(id, assets[id-1].art) :: plan.definitions;
+            if (!swlplanfill(plan, id, assets[id-1].art)) {
+                return ("", "The brush layers exceeded the SWF character limit.");
+            }
         } else if (row[0] == 'T') {
             fields := sceneitems(sys, row, "|", 7);
             id := int fields[1];
@@ -276,7 +278,9 @@ swlplacement(sys: Sys, plan: ref ScenePlan, words: list of string, depth: int): 
             return (0, "");
         }
         id = plan.next++;
-        plan.definitions = swlshape(id, path) :: plan.definitions;
+        if (!swlplanfill(plan, id, path)) {
+            return (0, "");
+        }
     } else {
         asset := plan.assets[id-1];
         reader := ref Reader("", 0, 0);
@@ -380,77 +384,13 @@ swltweenitem(sys: Sys, plan: ref ScenePlan, left, right: list of string, actions
                     return 0;
                 }
                 id := plan.next++;
-                plan.definitions = swlshape(id, art) :: plan.definitions;
+                if (!swlplanfill(plan, id, art)) {
+                    return 0;
+                }
                 actions[frame] += "D " + string depth + "\nP " + string id + " " + string depth +
                     " 1 0 0 1 0 0 " + hd left + "\n";
             }
         }
     }
     return 1;
-}
-
-
-# EN: Write one SWL shape with the native paint and path representation.
-# RU: Записать контур SWL со штатным оформлением и представлением пути.
-swlshape(id: int, shape: ref Shape): string
-{
-    fill := -1;
-    stroke := -1;
-    filla := 255;
-    strokea := 255;
-    gradient := -1;
-    if (shape.fill) {
-        fill = shape.color;
-    }
-    if (shape.width > 0) {
-        stroke = shape.color;
-    }
-    if (shape.paint != nil) {
-        stroke = shape.paint[0];
-        filla = (shape.paint[1]*255+50)/100;
-        strokea = (shape.paint[2]*255+50)/100;
-        gradient = shape.paint[3];
-    }
-    result := "S " + string id + " " + string fill + " " + string filla + " " + string gradient + " " +
-        string stroke + " " + string strokea + " " + string shape.width + " ";
-    commands := "MLQZC";
-    nodes := swlfillpath(shape);
-    for (i := 0; i < len nodes; i++) {
-        node := nodes[i];
-        result += commands[node.verb:node.verb+1] + " ";
-        if (node.verb == Close) {
-            continue;
-        }
-        if (node.verb == Quadratic || node.verb == Cubic) {
-            result += string node.cx + " " + string node.cy + " ";
-        }
-        if (node.verb == Cubic) {
-            result += string node.c2x + " " + string node.c2y + " ";
-        }
-        result += string node.x + " " + string node.y + " ";
-    }
-    return result + ";\n";
-}
-
-
-# EN: Convert compound unoutlined SVG fills to disjoint SWF boundaries.
-# Keep genuine holes. Never replace the borrowed editable path.
-# RU: Преобразовать составную заливку SVG без обводки в неперекрывающиеся границы SWF.
-# Сохранить настоящие отверстия и не заменять заимствованный редактируемый контур.
-swlfillpath(shape: ref Shape): array of Node
-{
-    nodes := shape.nodes;
-    if (!shape.fill || shape.width != 0) {
-        return nodes;
-    }
-    for (i := 1; i < len nodes; i++) {
-        if (nodes[i].verb == Move) {
-            boundary := cutpaths(array[] of {CutResult(nodes, shape.joins)}, CutUnion, nil);
-            if (boundary != nil && len boundary.nodes != 0) {
-                return boundary.nodes;
-            }
-            return nodes;
-        }
-    }
-    return nodes;
 }
