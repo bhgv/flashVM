@@ -366,8 +366,9 @@ NUMERIC_BYTES = {  # Width, literal, and description of the value written by the
     "UnsignedByte": (1, "42", "an unsigned byte", "беззнаковый байт"),
     "Boolean": (1, "true", "a Boolean value as one byte", "логическое значение одним байтом"),
 }
+UNSIGNED_READ_PREFIX = "Unsigned"  # EN/RU: Signed writer's matching read suffix / префикс чтения без знака.
 for type_, (size, literal, english, russian) in NUMERIC_BYTES.items():
-    write_type = type_.removeprefix("Unsigned")
+    write_type = type_[len(UNSIGNED_READ_PREFIX):] if type_.startswith(UNSIGNED_READ_PREFIX) else type_
     setup = f"import flash.utils.ByteArray;\nvar data:ByteArray = new ByteArray();\ndata.write{write_type}({literal});"
     OPERATIONS[f"flash.utils.ByteArray.read{type_}"] = (
         f"Reads {english} at position and advances the cursor by {size} byte(s).",
