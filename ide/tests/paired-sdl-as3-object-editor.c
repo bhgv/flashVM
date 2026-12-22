@@ -80,10 +80,10 @@ static void hover(int x, int y)
 
 /* EN: Confirm the launched movie executed member access in its MovieClip context.
  * RU: Сверить выполнение обращения к полю в контексте MovieClip запущенного ролика. */
-static int rotation_traced(void)
+static int rotation_traced(int from_console)
 {
     char *text = SDL_GetClipboardText();
-    int rotated = text && strstr(text, "ROTATION:2");
+    int rotated = text && strstr(text, from_console ? "ROTATION:3" : "ROTATION:2");
     SDL_free(text);
     return rotated;
 }
@@ -96,6 +96,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase = -2; /* EN/RU: Begin with the existing scene's selection / начать с выделения в готовой сцене. */
     static Uint32 opened;
+    static int from_console; /* EN/RU: Run with the Build console focused / запуск из активного журнала. */
     static int hovered; /* EN/RU: Pointer replay phase / этап проверки указателя. */
     static SDL_Point message; /* EN/RU: Interior sample of the balloon / точка внутри балуна. */
     const SDL_Rect contour = {207, 123, 48, 46};
@@ -105,6 +106,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
         memcpy(&present, &symbol, sizeof(present));
+        from_console = getenv("FVM_OBJECT_BUILD_FROM_CONSOLE") != NULL;
     }
     if (phase == -2 && pixel(renderer, 226, 144) == 0xe04444)
     {
@@ -175,7 +177,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         fflush(stdout);
         click(302, 420);
         select_all();
-        type_text("this._rotation += 2;");
+        type_text(from_console ? "this._rotation +=3;" : "this._rotation += 2;");
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         type_text("this.gotoAndPlay(1);");
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
@@ -185,7 +187,20 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     else if (phase == 6 && pixel(renderer, 431, 8) == 0x28554a && !diagnostic(renderer, 0xffeaf0))
     {
-        ++phase;
+        if (from_console)
+        {
+            phase = 61;
+            click(150, 133);
+        }
+        else
+        {
+            ++phase;
+            click(968, 346);
+        }
+    }
+    else if (phase == 61 && pixel(renderer, 150, 121) == 0x2546d4)
+    {
+        phase = 7;
         click(968, 346);
     }
     else if (phase == 7 && pixel(renderer, 970, 356) == 0xffca6d &&
@@ -202,10 +217,11 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         click(800, 542);
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
     }
-    else if (phase == 9 && rotation_traced())
+    else if (phase == 9 && rotation_traced(from_console))
     {
         ++phase;
-        puts("PASS Build Run opened a movie for the bound AS2 rotation script");
+        puts(from_console ? "PASS Build Run from the console opened the bound AS2 rotation script" :
+             "PASS Build Run opened a movie for the bound AS2 rotation script");
         fflush(stdout);
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
     }
@@ -213,7 +229,12 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
     }
-    else if (phase == 10 && pixel(renderer, 300, 392) == 0x6ba3be)
+    else if (phase == 10 && from_console && pixel(renderer, 193, 73) != 0x26374a)
+    {
+        phase = 17;
+        close_native_window(renderer);
+    }
+    else if (phase == 10 && !from_console && pixel(renderer, 300, 392) == 0x6ba3be)
     {
         ++phase;
         click(302, 420);
@@ -257,7 +278,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         click(800, 542);
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
     }
-    else if (phase == 16 && rotation_traced())
+    else if (phase == 16 && rotation_traced(from_console))
     {
         ++phase;
         puts("PASS Debug continued the bound AS2 MovieClip and produced its trace");

@@ -160,35 +160,37 @@ focusobjectdraft(desktop: ref DesktopState, slot: int)
 }
 
 # EN: Validate the flushed revision. test selects apply, run, compile only or debug.
+# Return one if the editor acquired a source diagnostic and should be revealed.
 # RU: Проверить опубликованную ревизию. test задаёт применение, запуск, проверку или отладку.
-saveobjectscript(desktop: ref DesktopState, slot, revision, test: int)
+# Вернуть единицу, если в редакторе появилась отметка ошибки и его нужно показать.
+saveobjectscript(desktop: ref DesktopState, slot, revision, test: int): int
 {
     draft := objectdraft(desktop, slot);
     if (draft == nil || desktop.windows[draft.parentslot-1] != draft.parent) {
         objectnote(desktop, frametext(desktop, "The original scene has been closed.", "Исходная сцена закрыта."), 0);
-        return;
+        return 0;
     }
     if (test == 3 && draft.profile != 2) {
         objectnote(desktop, frametext(desktop, "Debugging scene-bound source is available for AS2.",
             "Отладка привязанного к сцене кода доступна для AS2."), 0);
-        return;
+        return 0;
     }
     panes := desktop.panes;
     source := panecall(draft.editor, panes->FetchSource, "", nil);
     if (source.status != Idecore->Ok || source.revision != revision) {
-        return;
+        return 0;
     }
     (encoded, line, offset, length, error) := checkscripttext(desktop, source.transfer, draft.profile);
     if (error != "") {
         panecall(draft.editor, panes->MarkDiagnostic, error, ref Uibridge->Message(Uibridge->Request,
             1, line, revision, offset, length, ""));
         panecall(desktop.windows[1], panes->SetText, error, nil);
-        return;
+        return 1;
     }
     panecall(draft.editor, panes->MarkDiagnostic, "", nil);
     if (test == 2) {
         objectnote(desktop, frametext(desktop, "Script compiled.", "Скрипт скомпилирован."), 1);
-        return;
+        return 0;
     }
     operation := panes->ApplyObjectScript;
     if (!draft.clip) {
@@ -200,7 +202,7 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int)
     if (result.status != Idecore->Ok) {
         objectnote(desktop, frametext(desktop, "Scene or source changed. Reopen the script.",
             "Сцена или код изменились. Откройте скрипт заново."), 0);
-        return;
+        return 0;
     }
     draft.base = encoded;
     panecall(draft.editor, panes->AcceptBoundSource, "",
@@ -214,14 +216,15 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int)
         (movie, symbols, sources, problem) := debugvector(desktop, draft.parentslot, result.revision);
         if (movie == nil) {
             objectnote(desktop, problem, 0);
-            return;
+            return 0;
         }
         publishrun(desktop, RunBoundDebug, 0, result.path, sources, symbols, movie);
     } else if (test == 1) {
         queuevectorpreview(desktop, draft.parentslot, result.revision, draft.profile == 3, result.path);
-        return;
+        return 0;
     }
     objectnote(desktop, notice, 1);
+    return 0;
 }
 
 objectnote(desktop: ref DesktopState, note: string, accepted: int)

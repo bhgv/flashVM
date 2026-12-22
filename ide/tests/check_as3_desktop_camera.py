@@ -149,7 +149,8 @@ def paused_input(process, work, settle=False, timeout=15):
 
 # EN: Require visible transitions and native adoption, not just receipt of SDL events.
 # RU: Проверить видимые переходы и принятие растера помимо доставки событий SDL.
-def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS3", example=None, brush_mode=None):
+def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS3", example=None, brush_mode=None,
+           object_console=False):
     assets = out / ("desktop-ide" if view == "AS2" else "desktop-ide-as3")
     document = "/" + filename
     command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
@@ -157,6 +158,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                "--", "--native-spawn", mode, assets / "desktop-paired.dis")
     env = dict(os.environ, LD_PRELOAD=str(work / "camera.so"), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                FVM_PAIRED_FRAME_TIMING="1", FVM_IDE_CRASH_DIR=str(work / "reports"))
+    if object_console:
+        env["FVM_OBJECT_BUILD_FROM_CONSOLE"] = "1"
     if example is not None:
         env["FVM_HELP_EXAMPLE"] = str(example)
     if brush_mode is not None:
@@ -233,13 +236,14 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "terminal-scroll":
         expected = ["PASS AS3 terminal kept scrollback and followed new output only from the end", expected[-1]]
     if scenario == "object-editor":
-        expected = ["PASS AS3 selected artwork on an existing scene timeline",
-                    "PASS the bound compiler marked the source with a balloon that can span the shelf",
-                    "PASS the diagnostic balloon moved away from the mouse pointer",
-                    "PASS Escape hid the message and F8 reopened it on the same error",
-                    "PASS Build Run opened a movie for the bound AS2 rotation script",
-                    "PASS Debug opened the exact bound AS2 source at a scene stop",
-                    "PASS Debug continued the bound AS2 MovieClip and produced its trace", expected[-1]]
+        expected = (["PASS Build Run from the console opened the bound AS2 rotation script"] if object_console else
+                    ["PASS AS3 selected artwork on an existing scene timeline",
+                     "PASS the bound compiler marked the source with a balloon that can span the shelf",
+                     "PASS the diagnostic balloon moved away from the mouse pointer",
+                     "PASS Escape hid the message and F8 reopened it on the same error",
+                     "PASS Build Run opened a movie for the bound AS2 rotation script",
+                     "PASS Debug opened the exact bound AS2 source at a scene stop",
+                     "PASS Debug continued the bound AS2 MovieClip and produced its trace"]) + [expected[-1]]
     if scenario == "help-examples":
         output = ("Array.sort: 20,10,3", "ByteArray: IDE", "Graphics: rectangle 80", "Timer: 1",
                   "Event: complete, accepted=false", "Timeline: 1/1", "TextField: Draft 5 true")
@@ -322,7 +326,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         return
     if scenario == "object-editor":
         timings = ", ".join(line for line in lines if line.startswith("Object script opened in "))
-        print(f"PASS {mode} AS3 bound AS2 diagnostic, Run and source-level Debug. {timings}", flush=True)
+        label = "bound AS2 Run from the Build console" if object_console else "bound AS2 diagnostic, Run and source-level Debug"
+        print(f"PASS {mode} AS3 {label}. {timings}", flush=True)
         return
     if scenario == "drawing":
         print(f"PASS {mode} AS3 compact colors, numeric transform duplicate and visual Undo", flush=True)
@@ -530,6 +535,7 @@ def main():
     parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline",
                                               "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
+    parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
     parser.add_argument("--example", type=int, choices=range(8), action="append",
                         help="Run selected help examples (7 checks editing); default is all")
     args = parser.parse_args()
@@ -606,7 +612,8 @@ def main():
             else:
                 fixture = {"scene": OBJECTS, "windows": SCENE, "auxiliary": MIXED_KEYS, "object-editor": ONION_SCENE, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
-                replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout)
+                replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout,
+                       object_console=args.scenario == "object-editor" and args.object_console)
 
 
 if __name__ == "__main__":

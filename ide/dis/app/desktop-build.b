@@ -79,6 +79,24 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
         panecall(console, panes->SetText, "Select a source editor to build or show its error.", nil);
         return (2, "");
     }
+    # EN: Keep the scene binding even when a tool window has focus.
+    # RU: Сохранять привязку к сцене, пока активно окно инструментов.
+    if (objectdraft(desktop, source) != nil) {
+        if (action == Idetools->BuildDiagnostic) {
+            return (source, "");
+        }
+        mode := 2;
+        if (action == Idetools->RunBuffer) {
+            mode = 1;
+        } else if (action == Idetools->DebugBuffer) {
+            mode = 3;
+        }
+        current := panecall(windows[source-1], panes->Snapshot, "", nil);
+        if (saveobjectscript(desktop, source, current.revision, mode)) {
+            return (source, "");
+        }
+        return (0, "");
+    }
     operation := panes->Build;
     intent := "";
     if (action == Idetools->RunBuffer) {
