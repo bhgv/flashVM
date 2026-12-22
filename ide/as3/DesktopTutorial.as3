@@ -193,8 +193,7 @@ package desktop {
             var earlier:* = bar[3];
             var later:* = bar[4];
             var article:* = this.article;
-            var path:String = "";
-            var base:* = this.address;
+            var path:String = this.address;
             var hint:* = this.copyHint;
             var search:* = this.search;
             var searchButton:* = bar[5];
@@ -202,9 +201,8 @@ package desktop {
             var russianArticle:Boolean = this.locale != 0;
             var svg:Boolean = false;
             this.clipboardLink = "";
-            if (base != "") {
-                path = base;
-                note = assets.topic(port, path);
+            if (path != "") {
+                note = assets.readerPage(port, path);
                 if (note == "" && article != null && path == assets.referencePath(article, this.referenceEdition, this.locale)) {
                     note = assets.reference(port, article, this.referenceEdition, this.locale);
                 }
@@ -217,7 +215,7 @@ package desktop {
             }
             if (path != "") {
                 this.address = path;
-                russianArticle = path.indexOf("/ru/") >= 0 || path.indexOf(".ru.md") > 0;
+                russianArticle = assets.isSource(path) ? this.locale != 0 : path.indexOf("/ru/") >= 0 || path.indexOf(".ru.md") > 0;
                 svg = path.substr(path.length - 4) == ".svg";
                 if (svg) {
                     note = "# " + path.substr(path.lastIndexOf("/") + 1) + "\n\n![](" + path.substr(path.lastIndexOf("/") + 1) + ")";
@@ -375,10 +373,11 @@ package desktop {
         public function copy(port:*):Boolean {
             var body:* = this.body;
             var hint:* = this.copyHint;
+            var assets:* = this.assets;
             if (!this.visible || !hint.visible || port == null || port.editorClipboard == null) {
                 return false;
             }
-            if (port.editorClipboard(this.clipboardLink == "" ? body.text() : this.clipboardLink)) {
+            if (port.editorClipboard(this.clipboardLink == "" ? assets.clipboardText(port, this.address, body.text()) : this.clipboardLink)) {
                 hint.text = this.locale == 0 ? "Copied" : "Скопировано";
                 this.clipboardLink = "";
             }
@@ -473,7 +472,8 @@ package desktop {
             }
             if (address.indexOf(first) >= 0) {
                 path = address.split(first).join(second);
-            } else if (address.indexOf("tutorials/") == 0 || address.indexOf("guides/") == 0) {
+            } else if (!assets.isSource(address) && (address.indexOf("tutorials/") == 0 ||
+                address.indexOf("guides/") == 0 || address.indexOf("course/") == 0)) {
                 path = locale == 0 ? address.split(".ru.md").join(".md") :
                     address.substring(0, address.length - 3) + ".ru.md";
             }

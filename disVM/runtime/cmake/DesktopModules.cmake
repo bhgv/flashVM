@@ -62,6 +62,15 @@ if(DVM_DESKTOP_BYTECODE)
         "${root}/ide/tutorials/catalog.json")
     file(GLOB_RECURSE paired_reference "${root}/ide/reference/*.md" "${root}/ide/reference/*.tsv"
         "${root}/ide/reference/*.svg" "${root}/flashVM/doc/*.md")
+    set(course_packager "${root}/ide/build_course_help.py")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env PYTHONDONTWRITEBYTECODE=1
+        "${PYTHON_EXECUTABLE}" "${course_packager}" --dependencies
+        RESULT_VARIABLE course_result OUTPUT_VARIABLE course_files OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT course_result EQUAL 0)
+        message(FATAL_ERROR "Cannot resolve AS3 course links")
+    endif()
+    string(REPLACE "\n" ";" course_files "${course_files}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${course_packager}" ${course_files})
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swd"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_paired_view.py" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
             --as2 "${DVM_AS_VIEW_COMPILER}" --fir "${paired_fir_directory}" --swl "${DVM_SWF_LINKER}" --symbols
@@ -83,6 +92,7 @@ if(DVM_DESKTOP_BYTECODE)
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/help-volumes/.manifest"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_desktop_help.py" "${CMAKE_CURRENT_BINARY_DIR}/help-volumes" ${help_example_args}
         DEPENDS ${help_example_dependencies} "${root}/ide/build_help_examples.py" ${paired_tutorials} ${paired_reference} "${root}/ide/reference/shortcuts.txt"
+            "${course_packager}" ${course_files}
             "${root}/ide/build_desktop_help.py" "${root}/ide/build_tutorials.py"
             "${root}/ide/build_editor_catalog.py" "${root}/ide/as3_catalog.py" "${root}/ide/editor_reference_data.py"
             "${root}/ide/as3_reference_api.py" "${root}/ide/as3_reference_examples.py"

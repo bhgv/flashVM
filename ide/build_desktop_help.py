@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from as3_catalog import generated_articles
+from build_course_help import write_course
 from build_editor_catalog import catalog_records
 from build_help_examples import EXAMPLES, SOURCES, compile_examples
 from build_editor_reference import guide_articles, language_articles
@@ -88,6 +89,7 @@ def write_tree(root, movies):
     for path in sorted((REFERENCE / "providers").glob("*.tsv")):
         write(f"providers/{path.name}", path.read_text(encoding="utf-8"))
     write("shortcuts.txt", (REFERENCE / "shortcuts.txt").read_text(encoding="utf-8"))
+    course_lessons, aliases = write_course(write)
 
     articles = {}
     searchable = {"en": [], "ru": []}
@@ -108,14 +110,13 @@ def write_tree(root, movies):
         missing = {("as3", locale, symbol) for locale in ("en", "ru") for symbol in movies} - articles.keys()
         if missing:
             raise ValueError(f"runnable AS3 examples without help articles: {sorted(missing)}")
-        aliases = []
         for symbol in sorted(movies):
             name = EXAMPLES[symbol][0]
             path = f"examples/as3/{name}.hex"
             write(path, movies[symbol].hex(), "as3")
             write(f"examples/as3/{name}.as3", (SOURCES / f"{name}.as3").read_text(encoding="utf-8"), "as3")
             aliases.append((symbol, path, name))
-        write("examples/as3.tsv", table(aliases))
+    write("examples/as3.tsv", table(aliases))
     guides = {"en": [], "ru": []}
     for locale, name, title, article in guide_articles():
         title_key = name.split(".", 1)[0]
@@ -165,7 +166,7 @@ def write_tree(root, movies):
             for locale, title, suffix in (("en", english, ".md"), ("ru", russian, ".ru.md")):
                 name = key + suffix
                 path = f"tutorials/{name}"
-                lesson = (TUTORIALS / name).read_text(encoding="utf-8")
+                lesson = course_lessons[path] if path in course_lessons else (TUTORIALS / name).read_text(encoding="utf-8")
                 write(path, lesson, topic)
                 searchable[locale].append((title, path, "", lesson))
             write_figure(write, TUTORIALS / "images" / f"{key}.svg", "tutorials/images", topic)

@@ -6,7 +6,7 @@ package desktop {
     public final class TutorialAssets {
         public var sections:*; // EN/RU: Bilingual section titles and ranges / названия разделов и диапазоны.
         public var lessons:*; // EN/RU: Ordered lesson keys and titles / ключи и названия уроков.
-        private var examples:*; // EN/RU: Runnable article paths / пути запускаемых примеров.
+        private var examples:*; // EN/RU: Installed movies and source drafts / фильмы и черновики из поставки.
         private var paths:*; // EN/RU: Relative packaged paths and topics / относительные пути и темы.
 
 
@@ -69,6 +69,33 @@ package desktop {
         }
 
 
+        // EN: Recognize the packaged course source types that are shown verbatim.
+        // RU: Определить типы исходников курса, которые показываются без обработки разметки.
+        public function isSource(path:String):Boolean {
+            var dot:Number = path.lastIndexOf(".");
+            var suffix:String = dot < 0 ? "" : path.substr(dot);
+            return path.indexOf("course/") == 0 && (suffix == ".as3" || suffix == ".b" || suffix == ".swlp");
+        }
+
+
+        // EN: Use the reader's existing code style for a packaged source page.
+        // RU: Показать исходник из поставки в штатном стиле примеров ридера.
+        public function readerPage(port:*, path:String):String {
+            var page:String = this.topic(port, path);
+            if (page != "" && this.isSource(path)) {
+                return "# " + path.substr(path.lastIndexOf("/") + 1) + "\n\n```\n" + page + "\n```";
+            }
+            return page;
+        }
+
+
+        // EN: Copy an exact course file, or return the already displayed page text.
+        // RU: Скопировать файл курса целиком либо вернуть уже показанный текст страницы.
+        public function clipboardText(port:*, path:String, displayed:String):String {
+            return this.isSource(path) ? this.topic(port, path) : displayed;
+        }
+
+
         // EN: Copy the installed AS3 full-text search index for one language.
         // RU: Скопировать полнотекстовый указатель справки AS3 на выбранном языке.
         public function index(port:*, locale:Number):String {
@@ -76,12 +103,12 @@ package desktop {
         }
 
 
-        // EN: Resolve an installed movie and its optional draft class for the exact AS3 article.
-        // RU: Найти фильм и необязательный класс черновика для точной статьи AS3 из поставки.
+        // EN: Find an installed movie or draft class by reference symbol or exact course file.
+        // RU: Найти фильм или класс черновика по символу справочника либо точному пути файла курса.
         public function example(article:*):* {
             var examples:* = this.examples;
             var name:* = article.substring(article.lastIndexOf("/") + 1, article.length - 3);
-            return article.indexOf("reference/as3/") == 0 ? examples["@" + name] : null;
+            return article.indexOf("reference/as3/") == 0 ? examples["@" + name] : examples["@" + article];
         }
 
 

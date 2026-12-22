@@ -17,16 +17,16 @@ package desktop {
         }
 
 
-        // EN: Apply the current article and its language. A legacy row has no draft class.
-        // RU: Применить строку текущей статьи и её язык. В старой строке класса черновика нет.
+        // EN: Apply the current example's available movie and editable source actions.
+        // RU: Показать доступные команды фильма и редактирования исходника примера.
         public function show(row:*, russian:Boolean, canRun:Boolean):void {
             var run:* = this.runButton;
             var edit:* = this.editButton;
             this.row = row;
             run.setCaption(russian ? "Запустить пример" : "Run example");
             edit.setCaption(russian ? "Открыть пример в редакторе" : "Open example in editor");
-            run.visible = row != null && canRun;
-            edit.visible = row != null && row.length == 3;
+            run.visible = row != null && row[1] != "" && canRun;
+            edit.visible = row != null && row.length == 3 && row[2] != "";
         }
 
 

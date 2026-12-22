@@ -167,7 +167,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+        shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll"),
             timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
         try:
@@ -243,6 +243,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                   "Event: complete, accepted=false", "Timeline: 1/1", "TextField: Draft 5 true")
         expected = ["PASS AS3 edited and ran Array.sort: 3,10,20" if example == len(output) else
                     f"PASS AS3 searched and ran {output[example]}", expected[-1]]
+    if scenario == "course-links":
+        expected = ["PASS AS3 followed Steps.as3 in the course and opened the installed source as an editor draft", expected[-1]]
     if scenario == "source-catalog":
         expected = ["PASS AS3 grouped symbols inside the expanded API class",
                     "PASS AS3 followed the localized ZIP reference link on a white page",
@@ -306,6 +308,15 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         return
     if scenario == "help-examples":
         print(f"PASS {mode} {expected[0][5:]}", flush=True)
+        return
+    if scenario == "course-links":
+        source = Path(__file__).resolve().parents[1] / "as3/course/Steps.as3"
+        for copy in ("CourseReader.txt", "CourseEditor.txt"):
+            if (work / copy).read_bytes() != source.read_bytes():
+                raise RuntimeError(f"{mode} {copy} changed the bundled course source")
+        if (work / "Steps.as3").exists():
+            raise RuntimeError(f"{mode} opening the course example created a file without Save")
+        print(f"PASS {mode} Steps.as3 lesson link, exact reader copy and editable draft", flush=True)
         return
     if scenario == "object-editor":
         print(f"PASS {mode} AS3 bound AS2 diagnostic, Escape/F8 and Build Run with rotation", flush=True)
@@ -514,7 +525,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline",
-                                              "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     parser.add_argument("--example", type=int, choices=range(8), action="append",
                         help="Run selected help examples (7 checks editing); default is all")
@@ -554,6 +565,10 @@ def main():
                         raise RuntimeError(f"{mode} opening an editable example changed workspace sources")
             elif args.scenario == "source-catalog":
                 (work / "Outline.as3").write_text(SOURCE, encoding="utf-8")
+                replay(args.out.resolve(), work, mode, args.scenario, "Outline.as3", args.timeout)
+            elif args.scenario == "course-links":
+                (work / "Outline.as3").write_text(SOURCE, encoding="utf-8")
+                (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
                 replay(args.out.resolve(), work, mode, args.scenario, "Outline.as3", args.timeout)
             elif args.scenario == "source-flow":
                 (work / "Draft.as3").write_text(LONG_DRAFT, encoding="utf-8")
