@@ -183,7 +183,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     switch (phase)
     {
     case 0:
-        if (source_visible(renderer, 120, 23))
+        if (source_visible(renderer, 172, 23))
         {
             ++phase;
             if (!SDL_AddTimer(1800, open_build, NULL))
