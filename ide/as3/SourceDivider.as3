@@ -1,0 +1,74 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Resize one code editor's symbol shelf in its local coordinates.
+ * RU: Менять ширину полки символов редактора в его локальных координатах.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+
+    public final class SourceDivider extends Sprite {
+        private var drag:* = null; // EN/RU: Press offset and rollback preference / смещение и исходная ширина.
+        private var paintedHeight:Number = 0; // EN/RU: Last painted drag extent / последняя высота границы.
+
+
+        // EN: Lay out the visible divider without taking the shelf header's controls.
+        // RU: Разместить границу, сохранив доступ к кнопкам заголовка.
+        public function paint(width:Number, height:Number):void {
+            var graphics:* = this.graphics;
+            this.x = width - 2;
+            this.y = 25;
+            if (this.paintedHeight != height) {
+                this.paintedHeight = height;
+                graphics.clear();
+                DesktopSkin.box(graphics, 0, 0, 4, height, 0xa2b6c4, 1);
+            }
+        }
+
+
+        // EN: Capture the pointer's position on the shelf and its pre-drag width.
+        // RU: Запомнить позицию указателя на полке и исходную ширину.
+        public function grabFrame(ticket:String, x:Number, y:Number, extend:Boolean):Boolean {
+            var divider:* = this;
+            var shelf:* = divider.parent;
+            var at:* = shelf.globalToLocal(new Point(x, y));
+            this.drag = [at.x - shelf.reserve(shelf.parent), shelf.preferredWidth];
+            return true;
+        }
+
+
+        // EN: Preview a width in the transformed pane's own coordinate system.
+        // RU: Показать ширину в координатах преобразованного окна.
+        public function moveFrame(x:Number, y:Number):void {
+            var drag:* = this.drag;
+            var divider:* = this;
+            var shelf:* = divider.parent;
+            var at:* = null;
+            if (drag != null) {
+                at = shelf.globalToLocal(new Point(x, y));
+                shelf.preferredWidth = Math.max(90, Math.round(at.x - drag[0]));
+            }
+        }
+
+
+        // EN: Finish the local width adjustment without a Dis placement request.
+        // RU: Завершить локальное изменение ширины без запроса размещения в Dis.
+        public function releaseFrame(ticket:String, x:Number, y:Number):String {
+            this.moveFrame(x, y);
+            this.drag = null;
+            return "";
+        }
+
+
+        // EN: Roll back on cancellation or replacement of the pane.
+        // RU: Вернуть ширину при отмене или замене окна.
+        public function clearFrame():void {
+            var drag:* = this.drag;
+            var divider:* = this;
+            var shelf:* = divider.parent;
+            if (drag != null && shelf != null) {
+                shelf.preferredWidth = drag[1];
+            }
+            this.drag = null;
+        }
+    }
+}

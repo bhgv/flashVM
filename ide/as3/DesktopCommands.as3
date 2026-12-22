@@ -241,6 +241,23 @@ package desktop {
         }
 
 
+        // EN: Queue a real debugger command for the requested row in the clicked editor.
+        // RU: Поставить команду отладчику для выбранной строки окна.
+        public function gutterPoint(sources:*, slot:Number, hit:*):Boolean {
+            var point:String = this.attached && hit[2] != "" ?
+                sources.sourcePoint(slot, this.flashDebug, hit[0]) : "";
+            if (point == "") {
+                this.searchResult(this.attached ? "This source is unavailable in the current debugger." :
+                    "Start or attach a debugger to set a breakpoint.");
+                return false;
+            }
+            this.searchResult("");
+            this.action = hit[1] ? "0000002c" : "0000002b";
+            this.point = point;
+            return true;
+        }
+
+
         // EN: Resolve desktop keys to the same Limbo tool codes used by the menus.
         // RU: Сопоставить клавиши рабочего стола кодам команд Limbo из меню.
         public function shortcut(code:Number, ctrl:Boolean, shift:Boolean, source:Boolean, pane:Boolean,

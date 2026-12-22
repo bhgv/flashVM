@@ -31,9 +31,9 @@ static int saved(const char *ending)
  * RU: Дождаться видимой подсветки ключевых слов сохранённого черновика вне заголовка и полок. */
 static int keyword(SDL_Renderer *renderer)
 {
-    const SDL_Rect region = {265, 37, 46, 142};
-    unsigned char pixels[46 * 142 * 3];
-    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 46 * 3) != 0)
+    const SDL_Rect region = {316, 37, 90, 142};
+    unsigned char pixels[90 * 142 * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 90 * 3) != 0)
     {
         return 0;
     }
@@ -83,7 +83,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     if (phase == 0 && source_visible(renderer, 300, 23))
     {
         ++phase;
-        click(310, 44);
+        click(344, 44);
         chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
         type_text(suffix);
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
@@ -93,7 +93,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         puts("PASS AS3 saved a multi-part draft with a supplementary character");
         fflush(stdout);
-        click(310, 44);
+        click(344, 44);
         chord(SDLK_HOME, SDL_SCANCODE_HOME, KMOD_CTRL);
     }
     else if (phase == 2 && keyword(renderer))
@@ -101,7 +101,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         puts("PASS AS3 painted the saved multi-part draft");
         fflush(stdout);
-        click(310, 44);
+        click(344, 44);
         chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
         type_text("\nrow0");
         chord(SDLK_SPACE, SDL_SCANCODE_SPACE, KMOD_CTRL);

@@ -135,7 +135,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         click(247, 190);
     }
     else if (phase == 2 && pixel(renderer, 300, 392) == 0x6ba3be &&
-             pixel(renderer, 267, 418) == 0 && pixel(renderer, 268, 418) == 0xf2f3f1)
+             pixel(renderer, 308, 418) == 0 && pixel(renderer, 309, 418) == 0xf2f3f1)
     {
         ++phase;
         fprintf(stderr, "AS3 object editor phase %d\n", phase);
@@ -176,7 +176,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         puts("PASS Escape hid the message and F8 reopened it on the same error");
         fflush(stdout);
-        click(302, 420);
+        click(343, 420);
         select_all();
         type_text(from_console ? "this._rotation +=3;" : "this._rotation += 2;");
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
@@ -238,7 +238,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 10 && !from_console && pixel(renderer, 300, 392) == 0x6ba3be)
     {
         ++phase;
-        click(302, 420);
+        click(343, 420);
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
     }
     else if (phase == 11 && pixel(renderer, 193, 73) == 0x395769)

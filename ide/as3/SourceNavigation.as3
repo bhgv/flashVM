@@ -55,6 +55,8 @@ package desktop {
         private var russian:Boolean = false; // EN/RU: Confirmed interface locale / язык интерфейса.
         private var libraryTap:String = ""; // EN/RU: Last exact clicked declaration / последнее объявление под щелчком.
         private var tappedAt:Number = 0; // EN/RU: First click timestamp / время первого щелчка.
+        private var divider:* = new SourceDivider(); // EN/RU: Local drag handle / локальная граница полки.
+        public var preferredWidth:Number = 0; // EN/RU: Per-editor width, zero for automatic / ширина редактора или ноль.
 
 
         // EN: Keep the query resident while the result rows and panes are replaced.
@@ -72,6 +74,7 @@ package desktop {
             query.height = 21;
             this.query = query;
             this.addChild(query);
+            this.addChild(this.divider);
             this.addEventListener("click", this.click);
             this.addEventListener("rightClick", this.rightClick);
             this.visible = false;
@@ -267,6 +270,7 @@ package desktop {
         // RU: Выделить место рядом с исходником, сохранив видимость текста.
         public function reserve(pane:*):Number {
             return !this.opened || this.profile == 0 || pane.paneHeight() < 136 ? 0 :
+                this.preferredWidth > 0 ? Math.min(this.preferredWidth, Math.max(90, pane.paneWidth() - 140)) :
                 Math.min(216, Math.floor(pane.paneWidth() * 0.44));
         }
 
@@ -298,7 +302,7 @@ package desktop {
             var width:Number = this.reserve(pane);
             var height:Number = Math.max(111, pane.paneHeight() - 57);
             var capacity:Number = Math.max(1, Math.min(24, Math.floor((height - 93) / 18)));
-            if (this.step != capacity || this.panelWidth != width || this.filterText != query.text) {
+            if (this.step != capacity || this.filterText != query.text) {
                 this.first = 0;
             }
             this.step = capacity;
@@ -344,6 +348,8 @@ package desktop {
             this.y = 25;
             this.panelWidth = width;
             this.panelHeight = height;
+            var divider:* = this.divider;
+            divider.paint(width, height - 25);
             query.width = width - 10;
             query.type = editable ? "input" : "dynamic";
             if (editable && this.focusQuery && screen != null) {
@@ -443,7 +449,7 @@ package desktop {
             var parts:* = null;
             var mark:String = "";
             var indent:Number = 0;
-            while (this.numChildren > 1) {
+            while (this.numChildren > 2) {
                 this.removeChildAt(this.numChildren - 1);
             }
             this.graphics.clear();

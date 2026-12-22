@@ -84,7 +84,7 @@ static Uint32 SDLCALL finish_scroll(Uint32 delay, void *window_id)
  * RU: Снять отсчёт с левого края области исходника за пределами курсора. */
 static unsigned body(SDL_Renderer *renderer)
 {
-    const SDL_Rect region = {276, 35, 44, 32};
+    const SDL_Rect region = {328, 35, 44, 32};
     unsigned char pixels[44 * 32 * 3];
     unsigned hash = 0;
     if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 44 * 3) != 0)
@@ -140,7 +140,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     switch (phase)
     {
     case 0:
-        if (vertical == 34 && pixel(renderer, 275, 244) == thumb && source_visible(renderer, 300, 23))
+        if (vertical == 34 && pixel(renderer, 327, 244) == thumb && source_visible(renderer, 300, 23))
         {
             ++phase;
             chrome = current_chrome;
@@ -158,11 +158,11 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             ++phase;
             scrolled = vertical;
             vertical_body = body(renderer);
-            wheel(310, 244, -3);
+            wheel(345, 244, -3);
         }
         break;
     case 2:
-        if (vertical == scrolled && pixel(renderer, 275, 244) != thumb && body(renderer) != vertical_body)
+        if (vertical == scrolled && pixel(renderer, 327, 244) != thumb && body(renderer) != vertical_body)
         {
             ++phase;
             button(SDL_MOUSEBUTTONDOWN, 456, 228);

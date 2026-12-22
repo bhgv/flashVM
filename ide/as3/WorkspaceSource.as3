@@ -11,7 +11,10 @@ package desktop {
         public var navigation:* = new SourceNavigation(); // EN/RU: Symbol cursor / переходы по именам.
         public var identity:String; // EN/RU: Slot and generation words / слова номера и поколения.
         public var observed:String = ""; // EN/RU: Last advertised revision / последняя опубликованная ревизия.
+        public var savedRevision:String = ""; // EN/RU: Owner's saved revision / сохранённая владельцем ревизия.
         public var field:* = null; // EN/RU: Movie owner's editable source field / поле исходника владельца фильма.
+        public var gutter:* = new SourceGutter(); // EN/RU: Resident gutter / колонка строк.
+        public var lineMarks:* = new SourceLineMarks(); // EN/RU: Local row history / локальная история строк.
         private var base:String = ""; // EN/RU: Accepted source revision / принятая ревизия.
         private var contents:String = ""; // EN/RU: Text at the accepted revision / текст принятой ревизии.
         private var attempted:String = ""; // EN/RU: Last attempted read revision / ревизия последнего запроса чтения.
@@ -75,14 +78,14 @@ package desktop {
 
         // EN: Capture the slot generation and one-based source line at the caret.
         // RU: Скопировать поколение окна и номер строки под курсором, считая с единицы.
-        public function sourcePoint(flash:Boolean):String {
+        public function sourcePoint(flash:Boolean, line:Number = 0):String {
             var input:* = this.field;
             var text:* = null;
             if (input == null || this.syntaxProfile != (flash ? 2 : 1)) {
                 return "";
             }
             text = input.text;
-            return this.identity + SourceExchange.word(text.substr(0, input.caretIndex).split("\n").length);
+            return this.identity + SourceExchange.word(line > 0 ? line : text.substr(0, input.caretIndex).split("\n").length);
         }
 
 
@@ -371,10 +374,31 @@ package desktop {
             }
             this.base = revision;
             this.contents = text;
+            var marks:* = this.lineMarks;
+            marks.open(text);
             if (field.text != text) {
                 field.text = text;
             }
             field.setSelection(text.scalarOffset(anchor), text.scalarOffset(caret));
+        }
+
+
+        // EN: Update the gutter from the live draft and the acknowledged save revision.
+        // RU: Обновить колонку по живому черновику и подтверждённой сохранённой ревизии.
+        public function paintGutter(pane:*, points:*, width:Number):Boolean {
+            var gutter:* = this.gutter;
+            var marks:* = this.lineMarks;
+            var field:* = this.field;
+            if (width <= 0) {
+                gutter.visible = false;
+                return false;
+            }
+            if (this.base == this.savedRevision) {
+                marks.save(this.contents);
+            }
+            marks.update(field.text);
+            gutter.visible = true;
+            return gutter.paint(pane, field, marks, points, width);
         }
 
 

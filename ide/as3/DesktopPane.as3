@@ -334,7 +334,7 @@ package desktop {
         // EN: Recognize only the writable source or transcript, apart from auxiliary text fields.
         // RU: Распознать только исходник или журнал отдельно от вспомогательных полей.
         public function textWheelTarget(target:*):Boolean {
-            return target != null && target == this.scrollField();
+            return target != null && (target == this.scrollField() || target is SourceGutter);
         }
 
 
@@ -390,12 +390,13 @@ package desktop {
         // RU: Принять колесо над видом, Shift или нижнюю дорожку для движения по горизонтали.
         public function wheelText(event:*):Boolean {
             var field:* = this.scrollField();
-            if (event.ctrlKey || field == null || (event.target != field && event.target != this)) {
+            var gutter:Boolean = event.target is SourceGutter;
+            if (event.ctrlKey || field == null || (event.target != field && event.target != this && !gutter)) {
                 return false;
             }
             var at:* = this.scrollPoint(field, event.stageX, event.stageY);
             var source:Boolean = this.sourceField != null;
-            if (at[0] < 0 || at[0] >= field.width + 10 || at[1] < 0 ||
+            if ((!gutter && at[0] < 0) || at[0] >= field.width + 10 || at[1] < 0 ||
                 at[1] >= field.height + (source ? 10 : 0) || (at[0] >= field.width && at[1] >= field.height)) {
                 return false;
             }

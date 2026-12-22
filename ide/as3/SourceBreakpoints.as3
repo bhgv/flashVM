@@ -1,0 +1,96 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Assemble and index the debugger-confirmed source breakpoint catalog.
+ * RU: Собирать и индексировать подтверждённый отладчиком список точек останова.
+ */
+package desktop {
+    public final class SourceBreakpoints {
+        private var paths:* = {}; // EN/RU: Exact paths and marked rows / точные пути и отмеченные строки.
+        private var aliases:* = {}; // EN/RU: Server-certified basename aliases / подтверждённые короткие имена.
+        private var pending:* = null; // EN/RU: One ordered catalog / один последовательный список.
+
+
+        // EN: Replace visible points only on receipt of the complete counted ASCII catalog.
+        // RU: Заменить показанные точки лишь после приёма полного списка ASCII.
+        public function receive(frame:*):Boolean {
+            var flags:String = frame.substr(29, 8);
+            var offset:Number = Number("0x" + frame.substr(37, 8));
+            var length:Number = Number("0x" + frame.substr(45, 8));
+            var part:String = frame.substr(53);
+            if (offset == 0 && length == 0) {
+                length = part.length;
+            }
+            if (offset == 0) {
+                this.pending = [flags, length, ""];
+            }
+            var pending:* = this.pending;
+            if (pending == null || flags != pending[0] || length > 40960 || length != pending[1] ||
+                offset != pending[2].length || offset + part.length > length) {
+                this.pending = null;
+                return false;
+            }
+            pending[2] = pending[2] + part;
+            if (pending[2].length != length) {
+                return false;
+            }
+            this.install(pending[2]);
+            this.pending = null;
+            return true;
+        }
+
+
+        // EN: Index both Flash source rows and the Dis debugger's mapped line records.
+        // RU: Индексировать строки Flash и позиции строк отладчика Dis.
+        private function install(text:*):void {
+            var rows:* = text.split("\n");
+            var paths:* = {};
+            var aliases:* = {};
+            var fields:* = null;
+            var marked:* = null;
+            var file:String = "";
+            var line:Number = 0;
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                fields = rows[index].split(" ");
+                line = Number(fields[0] == "L" ? fields[1] : fields[0]);
+                if (line > 0 && (fields.length == 3 || fields.length == 4) && fields[2] != "-") {
+                    file = this.path(MovieDebugData.text(fields[2]));
+                    marked = paths[file];
+                    if (marked == null) {
+                        marked = {};
+                        paths[file] = marked;
+                    }
+                    marked[line] = true;
+                    if (fields[0] != "L" && fields[1] == "1") {
+                        aliases[file.substr(file.lastIndexOf("/"))] = marked;
+                    }
+                }
+            }
+            this.paths = paths;
+            this.aliases = aliases;
+        }
+
+
+        // EN: Normalize separators with the same case-sensitive VFS rule as AS2.
+        // RU: Нормализовать разделители по правилам VFS с учётом регистра, как в AS2.
+        private function path(value:*):String {
+            var path:* = value.split("\\").join("/");
+            var start:Number = 0;
+            while (path.charAt(start) == "/") {
+                start = start + 1;
+            }
+            return "/" + path.substr(start);
+        }
+
+
+        // EN: Return exact-path points, with the owner's unique alias as fallback.
+        // RU: Вернуть точки точного пути либо подтверждённого уникального имени.
+        public function lines(name:String):* {
+            if (name == "") {
+                return null;
+            }
+            var path:* = this.path(name);
+            var paths:* = this.paths;
+            var aliases:* = this.aliases;
+            return paths[path] == null ? aliases[path.substr(path.lastIndexOf("/"))] : paths[path];
+        }
+    }
+}

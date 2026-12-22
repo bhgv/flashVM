@@ -57,7 +57,8 @@ package desktop {
                 this.move(x, y);
                 return;
             }
-            if ((target is VectorTimeline || target is ScenePalette || target is AuxiliaryWindow || target is DesktopPane) && target.grabFrame(ticket, x, y, extend)) {
+            if ((target is VectorTimeline || target is ScenePalette || target is AuxiliaryWindow ||
+                target is DesktopPane || target is SourceDivider) && target.grabFrame(ticket, x, y, extend)) {
                 this.paneControl = target;
                 return;
             }

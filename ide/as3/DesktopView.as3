@@ -22,6 +22,7 @@ package {
     import desktop.WorkspaceMovie;
     import desktop.DesktopSkin;
     import desktop.SourceExchange;
+    import desktop.SourceGutter;
     // EN/RU: Own the SWF 9 desktop view / владеть представлением рабочего стола SWF 9.
     public class DesktopView extends Sprite {
         private var filesButton:ToolbarButton; // EN/RU: Files menu control / кнопка меню Files.
@@ -190,6 +191,10 @@ package {
                 return;
             }
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
+                if (pane is SourceGutter && event.type == "click") {
+                    this.sourceGutterClick(pane, event);
+                    return;
+                }
                 if (menu.objectPointer(event, sources, this.activeSlot)) {
                     return;
                 }
@@ -210,6 +215,21 @@ package {
                 this.activate(pane, event);
             }
         }
+
+        // EN: Route a gutter click without changing the source selection.
+        // RU: Обработать нажатие в колонке без изменения выделения исходника.
+        private function sourceGutterClick(gutter:*, event:*):void {
+            var sources:* = this.sources;
+            var tools:* = this.commands;
+            var hit:* = sources.gutterAction(gutter, event);
+            if (hit != null && tools.admit("0000002b", this.waiting, this.confirmation) &&
+                tools.gutterPoint(sources, gutter.slot, hit)) {
+                this.waiting = true;
+                sources.flush(0);
+            }
+            this.redraw = true;
+        }
+
         // EN/RU: Resolve the window behind any descendant hit / найти окно по попаданию в дочерний контрол.
         private function windowAt(target:*):* {
             while (target != null && target != this && !(target is DesktopPane) &&
@@ -582,6 +602,7 @@ package {
             var sources:* = this.sources;
             var menu:* = this.popup;
             var brushSave:* = this.brushSave;
+            var points:* = sources.breakpoints;
             if (wire.length < 53 || wire.substr(0, 21) != "fvd1:0000000700000000") {
                 return;
             }
@@ -620,6 +641,8 @@ package {
                 sources.stageTerminal(wire);
             } else if (code == "00010034") {
                 sources.terminalOutput(wire);
+            } else if (code == "0001003a") {
+                this.redraw = points.receive(wire) || this.redraw;
             } else if (code == "0001003d") {
                 if (movie.receive(wire)) {
                     this.releaseCommands(false);

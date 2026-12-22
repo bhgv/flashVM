@@ -1,0 +1,145 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Draw logical line numbers and independent source marks beside native text.
+ * RU: Рисовать номера строк и независимые отметки рядом с нативным текстом.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.geom.Rectangle;
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+
+    public final class SourceGutter extends Sprite {
+        private var labels:* = []; // EN/RU: Reused labels for visible rows / переиспользуемые номера строк.
+        private var bands:* = []; // EN/RU: Visible row hit bands / видимые полосы попадания строк.
+        private var key:String = ""; // EN/RU: Last paint input / последняя геометрия рендера.
+        private var points:* = null; // EN/RU: Confirmed source breakpoints / подтверждённые точки.
+        private var fontSize:Number = 0; // EN/RU: Last rendered font size / последний показанный кегль.
+        public var slot:Number = 0; // EN/RU: Owning editor slot / номер редактора-владельца.
+
+
+        // EN: Keep the gutter background as the only mouse target.
+        // RU: Оставить фон колонки единственной целью мыши.
+        public function SourceGutter() {
+            super();
+            this.mouseChildren = false;
+        }
+
+
+        // EN: Reserve a fixed mark lane plus space for the document's largest line number.
+        // RU: Выделить фиксированное поле отметок и место для наибольшего номера строки.
+        public function extent(field:*):Number {
+            var digits:* = String(field.numLines);
+            return Math.max(41, 28 + Math.ceil(digits.length * Number(field.defaultTextFormat.size) * 0.68));
+        }
+
+
+        // EN: Anchor to the native field and repaint only when its visible rows or marks change.
+        // RU: Привязаться к нативному полю и обновить только изменившиеся строки или отметки.
+        public function paint(pane:*, field:*, marks:*, points:*, width:Number):Boolean {
+            var gutter:* = this;
+            var mounted:Boolean = gutter.parent != pane;
+            if (mounted) {
+                pane.addChild(this);
+            }
+            this.slot = pane.slot;
+            this.x = field.x - width;
+            this.y = field.y;
+            var height:Number = field.height;
+            var size:Number = Number(field.defaultTextFormat.size);
+            var signature:String = width + "/" + height + "/" + size + "/" + field.scrollV + "/" +
+                field.numLines + "/" + marks.revision;
+            if (signature == this.key && points === this.points) {
+                return mounted;
+            }
+            this.key = signature;
+            this.points = points;
+            gutter.scrollRect = new Rectangle(0, 0, width, height);
+            var graphics:* = this.graphics;
+            graphics.clear();
+            DesktopSkin.box(graphics, 0, 0, width, height, 0xe7edf1, 1);
+            DesktopSkin.box(graphics, width - 1, 0, 1, height, 0xb7c5ce, 1);
+            var bands:* = [];
+            var top:Number = 2;
+            var first:Number = field.scrollV - 1;
+            var row:Number = first;
+            var metrics:* = null;
+            var state:Number = 0;
+            var number:* = null;
+            var labels:* = this.labels;
+            var middle:Number = 0;
+            while (row < field.numLines && top < height - 2) {
+                metrics = field.getLineMetrics(row);
+                middle = Math.floor(top + metrics.height / 2);
+                state = marks.state(row + 1);
+                if (state % 4 != 0) {
+                    DesktopSkin.box(graphics, 0, top, 3, metrics.height, state % 4 == 1 ? 0xf39932 : 0x3278cf, 1);
+                }
+                if (points != null && points[row + 1]) {
+                    graphics.beginFill(0xc92e42);
+                    graphics.drawCircle(10, middle, 4);
+                    graphics.endFill();
+                }
+                if (state >= 4) {
+                    DesktopSkin.box(graphics, 16, middle - 4, 6, 8, 0x246dcc, 1);
+                }
+                number = this.label(row - first, size);
+                number.text = String(row + 1);
+                number.y = top - 2;
+                number.width = width - 28;
+                number.visible = true;
+                top = top + Math.max(1, metrics.height);
+                bands.push([row + 1, top]);
+                row = row + 1;
+            }
+            for (var at:Number = row - first; at < labels.length; at = at + 1) {
+                number = labels[at];
+                number.visible = false;
+            }
+            this.fontSize = size;
+            this.bands = bands;
+            return true;
+        }
+
+
+        // EN: Reuse the text field corresponding to a visible row position.
+        // RU: Переиспользовать поле для позиции видимой строки.
+        private function label(index:Number, size:Number):* {
+            var labels:* = this.labels;
+            var number:* = labels[index];
+            var style:* = null;
+            if (number == null) {
+                number = new TextField();
+                number.x = 24;
+                number.height = 40;
+                number.textColor = 0x425968;
+                number.mouseEnabled = false;
+                number.selectable = false;
+                this.addChild(number);
+                labels[index] = number;
+            }
+            if (this.fontSize != size || number.defaultTextFormat.size != size) {
+                style = new TextFormat();
+                style.size = size;
+                style.align = "right";
+                number.defaultTextFormat = style;
+            }
+            return number;
+        }
+
+
+        // EN: Resolve a stage click to a one-based source line and its marker lane.
+        // RU: Сопоставить нажатие со строкой исходника и полем отметки.
+        public function hit(x:Number, y:Number, bookmark:Boolean):* {
+            var gutter:* = this;
+            var point:* = gutter.globalToLocal(new Point(x, y));
+            var bands:* = this.bands;
+            for (var i:Number = 0; i < bands.length; i = i + 1) {
+                if (point.y >= 2 && point.y < bands[i][1]) {
+                    return [bands[i][0], bookmark || (point.x >= 15 && point.x < 24)];
+                }
+            }
+            return null;
+        }
+    }
+}

@@ -28,6 +28,7 @@ package desktop {
         private var readSlot:Number = 0; // EN/RU: Last background source read / последнее фоновое чтение.
         private var selection:Number = 0; // EN/RU: Slot whose caret must also be copied / окно, чей курсор нужно передать.
         private var restoreFocus:String = ""; // EN/RU: Pending keyboard focus by identity / получатель фокуса по привязке.
+        public var breakpoints:* = new SourceBreakpoints(); // EN/RU: Debugger-confirmed rows / подтверждённые отладчиком строки.
         public var search:* = new ProjectSearch(); // EN/RU: Cross-file cursor / межфайловый поиск.
         public var reference:*; // EN/RU: Desktop help dispatcher / обработчик справки стола.
         public var vectors:*; // EN/RU: Vector pane owners and staged geometry / владельцы окон и подготовленная геометрия.
@@ -153,7 +154,7 @@ package desktop {
                     (language == "limbo" ? "1" : language.substr(0, 3) == "as1" ? "2" :
                      language.substr(0, 3) == "as2" ? "3" : language.substr(0, 3) == "as3" ? "4" : "0") +
                     (language.substr(0, 2) == "as" && wire.charAt(96) == "c" ? "c" : "-") +
-                    (language.substr(0, 2) == "as" && language.substr(3, 2) == "ce" ? "e" : "-") +
+                    (language.substr(0, 2) == "as" && language.substr(3, 2) == "ce" ? "e" : "-") + wire.substr(61, 8) +
                     (wire.indexOf("\n", 93) < 0 ? "" : wire.substr(wire.indexOf("\n", 93) + 1));
             }
         }
@@ -254,8 +255,9 @@ package desktop {
                         }
                     }
                     if (kind != "t") {
-                        buffer.documentPath = key.substr(28);
+                        buffer.documentPath = key.substr(36);
                         buffer.observed = key.substr(17, 8);
+                        buffer.savedRevision = key.substr(28, 8);
                         buffer.language(Number(key.substr(25, 1)));
                         if (key.charAt(27) == "e") {
                             buffer.seedEmpty();
@@ -376,6 +378,9 @@ package desktop {
             var search:* = this.search;
             var paneChanged:Boolean = false;
             var reserve:Number = 0;
+            var gutterWidth:Number = 0;
+            var gutter:* = null;
+            var points:* = this.breakpoints;
             var slot:Number = 0;
             var index:Number = 0;
             for (index = retired.length - 1; index >= 0; index = index - 1) {
@@ -449,7 +454,9 @@ package desktop {
                         navigation = buffer.navigation;
                         navigation.reference = this.reference;
                         reserve = navigation.reserve(pane);
-                        paneChanged = pane.bindSource(buffer.field, editable && slot == active, reserve) || paneChanged;
+                        gutter = buffer.gutter;
+                        gutterWidth = buffer.debuggable() ? gutter.extent(buffer.field) : 0;
+                        paneChanged = pane.bindSource(buffer.field, editable && slot == active, reserve + gutterWidth) || paneChanged;
                         if (reserve > 0 || navigation.visible || navigation.pending()) {
                             paneChanged = navigation.update(pane, buffer.field, editable && slot == active, this.russian) || paneChanged;
                         }
@@ -473,6 +480,7 @@ package desktop {
                         }
                         paneChanged = pane.showSourceSuggestion(suggestion) || paneChanged;
                         paneChanged = buffer.diagnostic(pane, frame, editable && slot == active, this.pointer) || paneChanged;
+                        paneChanged = buffer.paintGutter(pane, points.lines(buffer.documentPath), gutterWidth) || paneChanged;
                     }
                     if (pane != null) {
                         paneChanged = pane.paintScrollbars() || paneChanged;
@@ -550,10 +558,31 @@ package desktop {
 
         // EN: Read the focused source's exact slot generation and caret line, if available.
         // RU: Прочитать поколение активного исходника и строку курсора, если они доступны.
-        public function sourcePoint(slot:Number, flash:Boolean):String {
+        public function sourcePoint(slot:Number, flash:Boolean, line:Number = 0):String {
             var buffers:* = this.buffers;
             var buffer:* = buffers[slot];
-            return buffer is WorkspaceSource ? buffer.sourcePoint(flash) : "";
+            return buffer is WorkspaceSource ? buffer.sourcePoint(flash, line) : "";
+        }
+
+
+        // EN: Toggle a local bookmark or resolve the confirmed state of a clicked breakpoint.
+        // RU: Переключить закладку или узнать подтверждённое состояние выбранной точки.
+        public function gutterAction(gutter:*, event:*):* {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[gutter.slot];
+            var hit:* = gutter.hit(event.stageX, event.stageY, event.ctrlKey);
+            var marks:* = null;
+            if (!(buffer is WorkspaceSource) || buffer.gutter != gutter || hit == null) {
+                return null;
+            }
+            if (hit[1]) {
+                marks = buffer.lineMarks;
+                marks.bookmark(hit[0]);
+                return null;
+            }
+            var points:* = this.breakpoints;
+            var lines:* = points.lines(buffer.documentPath);
+            return [hit[0], lines != null && lines[hit[0]], buffer.documentPath];
         }
 
 

@@ -40,7 +40,7 @@ static void advance(SDL_Renderer *renderer)
     {
         click(870, 317);
     }
-    else if (phase == 8 && !scene && pixel(renderer, 301, 398) == 0x6ba3be && source_visible(renderer, 120, 395))
+    else if (phase == 8 && !scene && pixel(renderer, 301, 398) == 0x6ba3be && source_visible(renderer, 172, 395))
     {
         select_all();
         type_text("trace(\"FRAME_PROOF\");stop();");
@@ -80,7 +80,7 @@ static void advance(SDL_Renderer *renderer)
         puts("PASS AS3 Output copied the exact AS2 frame trace");
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
     }
-    else if (phase == 12 && pixel(renderer, 310, 224) != 0xe04444 && source_visible(renderer, 120, 395))
+    else if (phase == 12 && pixel(renderer, 310, 224) != 0xe04444 && source_visible(renderer, 172, 395))
     {
         click(965, 93);
     }
