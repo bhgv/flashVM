@@ -111,55 +111,67 @@ number(r: ref Reader): int
 }
 
 
-# EN: Skip the same ASCII whitespace admitted by the XML numeric scanner.
-# RU: Пропустить те же пробельные ASCII-символы, что и при разборе чисел XML.
-pathspace(r: ref PathReader)
+# EN: Return the first byte at or after at outside XML numeric whitespace.
+# RU: Вернуть позицию первого непробельного байта начиная с at.
+pathspace(bytes: array of byte, at: int): int
 {
-    bytes := r.bytes;
-    while (r.at < len bytes) {
-        c := int bytes[r.at];
+    end := len bytes;
+    while (at < end) {
+        c := int bytes[at];
         if (c != ' ' && c != '\t' && c != '\r' && c != '\n') {
             break;
         }
-        r.at++;
+        at++;
     }
+    return at;
 }
 
 
-# EN: Read an exact signed coordinate before its per-axis check. Only zero fractional digits are allowed.
-# RU: Прочитать точную знаковую координату до проверки оси. Дробные цифры могут быть только нулями.
+# EN: Read an exact signed coordinate before its per-axis check. Commit the
+# scalar cursor once, and retain the sticky failure for rejected input.
+# RU: Прочитать точную знаковую координату до проверки оси. Записать позицию
+# один раз и сохранить признак ошибки при неверном вводе.
 pathcoordinate(r: ref PathReader): int
 {
-    bytes := r.bytes;
-    pathspace(r);
-    sign := 1;
-    if (r.at < len bytes && int bytes[r.at] == '-') {
-        r.at++;
-        sign = -1;
-        pathspace(r);
+    if (r.bad) {
+        return 0;
     }
-    first := r.at;
+    bytes := r.bytes;
+    end := len bytes;
+    at := pathspace(bytes, r.at);
+    sign := 1;
+    if (at < end && int bytes[at] == '-') {
+        sign = -1;
+        at = pathspace(bytes, at+1);
+    }
+    first := at;
     value := 0;
-    while (r.at < len bytes && int bytes[r.at] >= '0' && int bytes[r.at] <= '9') {
-        value = value * 10 + int bytes[r.at++] - '0';
+    while (at < end) {
+        digit := int bytes[at] - '0';
+        if (digit < 0 || digit > 9) {
+            break;
+        }
+        value = value * 10 + digit;
         if (value > 5000) {
             r.bad = 1;
             return 0;
         }
+        at++;
     }
-    if (r.at == first) {
+    if (at == first) {
         r.bad = 1;
+        return 0;
     }
-    if (r.at < len bytes && int bytes[r.at] == '.') {
-        r.at++;
-        first = r.at;
-        while (r.at < len bytes && int bytes[r.at] == '0') {
-            r.at++;
+    if (at < end && int bytes[at] == '.') {
+        first = ++at;
+        while (at < end && int bytes[at] == '0') {
+            at++;
         }
-        if (r.at == first || (r.at < len bytes && int bytes[r.at] >= '1' && int bytes[r.at] <= '9')) {
+        if (at == first || (at < end && int bytes[at] >= '1' && int bytes[at] <= '9')) {
             r.bad = 1;
         }
     }
+    r.at = at;
     return sign * value;
 }
 
@@ -321,13 +333,16 @@ pathdata(text: string, parent: ref Reader): array of Node
     # RU: Один раз преобразовать вход и разобрать грамматику ASCII у владельца документа.
     bytes := array of byte text;
     r := ref PathReader(bytes, 0, 0);
-    nodes := array[MaxNodes] of Node;
+    nodes := array[64] of Node;
     count := 0;
     open := 0;
     drawn := 0;
     for (;;) {
-        pathspace(r);
-        if (r.bad || r.at == len bytes) {
+        if (r.bad) {
+            break;
+        }
+        r.at = pathspace(bytes, r.at);
+        if (r.at == len bytes) {
             break;
         }
         if (count == MaxNodes) {
@@ -369,6 +384,11 @@ pathdata(text: string, parent: ref Reader): array of Node
             }
         } else {
             r.bad = 1;
+        }
+        if (count == len nodes) {
+            grown := array[2*count] of Node;
+            grown[0:] = nodes;
+            nodes = grown;
         }
         nodes[count++] = Node(verb, x, y, cx, cy, c2x, c2y);
     }

@@ -3,6 +3,9 @@
 # RU: Кодировать заливки ранних SWF с сохранением покрытия составной кисти.
 
 
+SwlContourNodes: con 8; # Maximum commands in a compact contour / предел команд компактного контура.
+
+
 # EN: Keep contours with intersecting bounds in separate opaque shape layers.
 # RU: Размещать контуры с пересекающимися рамками в отдельных непрозрачных слоях.
 SwlFillLayer: adt {
@@ -23,7 +26,8 @@ swlplanfill(plan: ref ScenePlan, id: int, shape: ref Shape): int
     if (len parts < 2) {
         path := "";
         if (parts == nil) {
-            path = swlpathnodes(swlfillpath(shape));
+            nodes := swlfillpath(shape);
+            path = swlpathnodes(nodes, 0, len nodes);
         } else {
             path = parts[0].path;
         }
@@ -59,6 +63,8 @@ swlopaquelayers(shape: ref Shape): array of SwlFillLayer
         return nil;
     }
     layers := array[len nodes/4] of SwlFillLayer;
+    points := array[3*SwlContourNodes+1] of CutPoint;
+    ends := array[SwlContourNodes] of int;
     used := 0;
     winding := 0;
     last := 0;
@@ -67,8 +73,7 @@ swlopaquelayers(shape: ref Shape): array of SwlFillLayer
         while (last < len nodes && nodes[last].verb != Move) {
             last++;
         }
-        contour := nodes[first:last];
-        (sign, box) := swlwinding(contour);
+        (sign, box) := swlwinding(nodes, first, last, points, ends);
         if (!sign || (winding && winding != sign)) {
             return nil;
         }
@@ -81,7 +86,7 @@ swlopaquelayers(shape: ref Shape): array of SwlFillLayer
             layers[used++] = SwlFillLayer(nil, "");
         }
         layers[layer].boxes = box :: layers[layer].boxes;
-        layers[layer].path += swlpathnodes(contour);
+        layers[layer].path += swlpathnodes(nodes, first, last);
     }
     return layers[:used];
 }
@@ -104,21 +109,23 @@ swlboxoverlap(boxes: list of CutBox, next: CutBox): int
 
 # EN: Check that the closed contour turns once around an interior point.
 # Every Bézier must turn monotonically over an angle smaller than a half-turn.
+# Use caller-owned point and end buffers to check nodes[start:stop].
 # Rounded nib controls can move off a convex hull after integer rounding.
 # RU: Проверить один оборот замкнутого контура вокруг внутренней точки.
 # Каждая кривая должна монотонно проходить угол меньше половины оборота.
+# Для nodes[start:stop] использовать буферы точек и концов вызывающей стороны.
 # После округления ручки круглой кисти могут выйти из выпуклой оболочки.
-swlwinding(nodes: array of Node): (int, CutBox)
+swlwinding(nodes: array of Node, start, stop: int,
+    points: array of CutPoint, ends: array of int): (int, CutBox)
 {
     box: CutBox;
-    if (len nodes < 4 || len nodes > 8 || nodes[0].verb != Move || nodes[len nodes-1].verb != Close) {
+    length := stop-start;
+    if (length < 4 || length > SwlContourNodes || nodes[start].verb != Move || nodes[stop-1].verb != Close) {
         return (0, box);
     }
-    points := array[3*len nodes+1] of CutPoint;
-    ends := array[len nodes] of int;
     count := 0;
-    for (i := 0; i < len nodes-1; i++) {
-        node := nodes[i];
+    for (i := 0; i < length-1; i++) {
+        node := nodes[start+i];
         if (node.verb == Close) {
             return (0, box);
         }
@@ -131,14 +138,14 @@ swlwinding(nodes: array of Node): (int, CutBox)
         points[count++] = cutpoint(node.x, node.y);
         ends[i] = count-1;
     }
-    ends[len nodes-1] = count;
+    ends[length-1] = count;
     points[count] = points[0];
     first := points[0];
     box = CutBox(first.x, first.y, first.x, first.y);
     sum := CutPoint(0.0, 0.0);
     for (i = 0; i < count; i++) {
         point := points[i];
-        sum = cutoffset(sum, point, 1.0);
+        sum = CutPoint(sum.x+point.x, sum.y+point.y);
         if (point.x < box.left) {
             box.left = point.x;
         }
@@ -157,7 +164,7 @@ swlwinding(nodes: array of Node): (int, CutBox)
         point := points[i];
         points[i] = CutPoint(point.x*real count - sum.x, point.y*real count - sum.y);
     }
-    (direction, turns) := swlturns(points[:count+1]);
+    (direction, turns) := swlturns(points, count+1);
     if (direction == 0 || turns != direction) {
         return (0, box);
     }
@@ -165,11 +172,14 @@ swlwinding(nodes: array of Node): (int, CutBox)
     # control-point cross products when they all agree.
     # RU: Производная угла Безье сохраняет знак согласованных попарных
     # векторных произведений управляющих точек в порядке обхода.
-    for (i = 1; i < len ends; i++) {
-        for (u := ends[i-1]; u < ends[i]; u++) {
-            for (v := u+1; v <= ends[i]; v++) {
-                side := cutcross(points[u], points[v])*real direction;
-                if (side < 0.0 || (side == 0.0 && cutdot(points[u], points[v]) <= 0.0)) {
+    for (i = 1; i < length; i++) {
+        end := ends[i];
+        for (u := ends[i-1]; u < end; u++) {
+            a := points[u];
+            for (v := u+1; v <= end; v++) {
+                b := points[v];
+                side := (a.x*b.y-a.y*b.x)*real direction;
+                if (side < 0.0 || (side == 0.0 && a.x*b.x+a.y*b.y <= 0.0)) {
                     return (0, box);
                 }
             }
@@ -179,20 +189,20 @@ swlwinding(nodes: array of Node): (int, CutBox)
 }
 
 
-# EN: Count complete turns of a control polygon about the origin. Reject a
-# reversal, an edge through the origin or a vertex coinciding with it.
-# RU: Сосчитать обороты управляющего многоугольника вокруг начала координат.
+# EN: Count complete turns of the used control points about the origin.
+# Reject a reversal, an edge through the origin or a vertex coinciding with it.
+# RU: Сосчитать обороты used управляющих точек вокруг начала координат.
 # Отклонить разворот, ребро через начало координат и совпадающую с ним точку.
-swlturns(points: array of CutPoint): (int, int)
+swlturns(points: array of CutPoint, used: int): (int, int)
 {
     direction := 0;
     turns := 0;
-    for (i := 1; i < len points; i++) {
+    for (i := 1; i < used; i++) {
         a := points[i-1];
         b := points[i];
-        side := cutcross(a, b);
+        side := a.x*b.y-a.y*b.x;
         if (side == 0.0) {
-            if (cutdot(a, b) <= 0.0) {
+            if (a.x*b.x+a.y*b.y <= 0.0) {
                 return (0, 0);
             }
             continue;
@@ -239,13 +249,13 @@ swlshape(id: int, shape: ref Shape, path: string): string
 }
 
 
-# EN: Format the borrowed nodes without changing their cubic controls.
-# RU: Записать заимствованные узлы, сохраняя исходные ручки Безье.
-swlpathnodes(nodes: array of Node): string
+# EN: Format nodes[start:stop] without changing their cubic controls.
+# RU: Записать узлы nodes[start:stop], сохраняя исходные ручки Безье.
+swlpathnodes(nodes: array of Node, start, stop: int): string
 {
     result := "";
     commands := "MLQZC";
-    for (i := 0; i < len nodes; i++) {
+    for (i := start; i < stop; i++) {
         node := nodes[i];
         result += commands[node.verb:node.verb+1] + " ";
         if (node.verb == Close) {

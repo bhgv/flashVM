@@ -348,23 +348,30 @@ readscene(r: ref Reader, attrs: array of string): (int, string)
         r.text[r.at+1-len opening:r.at+1] != opening) {
         return (0, "");
     }
-    first := ++r.at;
-    while (r.at < len r.text && r.text[r.at] != '<') {
-        c := r.text[r.at++];
+    text := r.text;
+    end := len text;
+    first := r.at+1;
+    at := first;
+    while (at < end) {
+        c := text[at];
+        if (c == '<') {
+            break;
+        }
         if ((c != '\n' && (c < ' ' || c > '~')) || c == '&' || c == '>') {
             return (0, "");
         }
+        at++;
     }
     closing := "</metadata>\n";
-    if (r.at + len closing > len r.text || r.text[r.at:r.at+len closing] != closing) {
+    if (at + len closing > end || text[at:at+len closing] != closing) {
         return (0, "");
     }
     sys := load Sys Sys->PATH;
-    rows := r.text[first:r.at];
+    rows := text[first:at];
     if (sys == nil || !scenevalid(sys, rows, r)) {
         return (0, "");
     }
-    r.at += len closing;
+    r.at = at + len closing;
     return (1, rows);
 }
 
