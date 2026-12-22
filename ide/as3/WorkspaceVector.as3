@@ -49,6 +49,7 @@ package desktop {
         private var rejected:* = null; // EN/RU: Geometry refused by validation / отклонённая геометрия.
         private var drawnRevision:Number = 0; // EN/RU: Revision accepted with the painted frame / ревизия отрисованного кадра.
         private var brush:*; // EN/RU: Unsaved brush geometry owned by AS / несохранённые контуры кисти в AS.
+        private var sceneInk:* = new TimelineBrush(); // EN/RU: Released brush exposure / экспозиция отпущенной кисти.
         private var brushTool:Number = 0; // EN/RU: Local brush or selection override / локальная кисть или стрелка.
         private var savingInk:Number = -1; // EN/RU: Base revision of explicit document synchronization / ревизия явного сохранения.
         private var inkSaveFailed:Boolean = false; // EN/RU: Last export was refused / последнее сохранение отклонено.
@@ -228,6 +229,8 @@ package desktop {
             var pen:* = this.pen;
             pane.vectorCaption(this.russian, guides.hand ? "Hand" : pen.active ? "Pen" : "");
             pen.bind(this.paths, this.drawnRevision, stroke, weight, this.drawnTimeline, this.mode);
+            var sceneBrush:* = this.sceneInk;
+            sceneBrush.present(pen.target);
             pane.addChild(viewport);
             palette.guides = guides;
             palette.bounds = this.bounds;
@@ -288,8 +291,15 @@ package desktop {
             var flags:Number = VectorDrawing.word(this.geometry, 24);
             var stroke:Number = (flags & 32) != 0 ? Math.floor(flags / 256) : color;
             var pen:* = this.pen;
-            if (tool == 1 && Math.floor(flags / 4) % 8 == 3 && !pen.active && !guides.hand) {
-                return null;
+            var sceneBrush:* = this.sceneInk;
+            if (tool == 1 && !pen.active && !guides.hand) {
+                if (pen.scene && ((brush.dirty() && !sceneBrush.active()) ||
+                    !sceneBrush.accepts(pen.target, this.drawnRevision))) {
+                    return null;
+                }
+                if (!pen.scene && Math.floor(flags / 4) % 8 == 3) {
+                    return null;
+                }
             }
             return [pane.slot, this.viewport, this.paths, this.revision,
                 color, VectorDrawing.word(this.geometry, 16), tool, flags & 1,
@@ -303,7 +313,11 @@ package desktop {
         public function brushSurface(origin:Number):* {
             var brush:* = this.brush;
             var mode:Number = Math.floor(VectorDrawing.word(this.geometry, 24) / 4) % 8;
-            return brush.surface(this.geometry, mode, origin);
+            var pen:* = this.pen;
+            var surface:* = brush.surface(this.geometry, pen.scene ? 0 : mode, origin);
+            surface.exposure = pen.target;
+            surface.revision = this.drawnRevision;
+            return surface;
         }
 
 
@@ -329,6 +343,10 @@ package desktop {
         public function holdInk(preview:*, samples:*, origin:String, color:Number,
                                 width:Number, square:Boolean, end:Number):void {
             var brush:* = this.brush;
+            var sceneBrush:* = this.sceneInk;
+            if (preview.exposure != "") {
+                sceneBrush.capture(preview.exposure, preview.revision, preview.layer);
+            }
             brush.queue(preview, samples, origin, color, width, square, end);
         }
 
@@ -341,10 +359,20 @@ package desktop {
         }
 
 
+        // EN: Report a scoped draft. If ready, require its oldest fit to be available.
+        // RU: Проверить черновик таймлайна. При ready требовать первый рассчитанный контур.
+        public function timelineInk(ready:Boolean):Boolean {
+            var brush:* = this.brush;
+            var sceneBrush:* = this.sceneInk;
+            return sceneBrush.active() && (!ready || brush.first() != null);
+        }
+
+
         // EN: Switch the local brush, selection or node tool before any document reply.
         // RU: Включить кисть, выделение или узлы до получения ответа от документа.
         public function chooseInkTool(code:Number):Boolean {
-            if (!this.dirtyInk() || (code != 1 && code != 18 && code != 19)) {
+            var sceneBrush:* = this.sceneInk;
+            if (sceneBrush.active() || !this.dirtyInk() || (code != 1 && code != 18 && code != 19)) {
                 return false;
             }
             var brush:* = this.brush;
@@ -431,7 +459,8 @@ package desktop {
         // RU: Отменить или повторить локальный мазок в истории владельца вида.
         public function localInkHistory(forward:Boolean):Boolean {
             var brush:* = this.brush;
-            if (this.savingInk >= 0 || !brush.history(forward)) {
+            var sceneBrush:* = this.sceneInk;
+            if (sceneBrush.active() || this.savingInk >= 0 || !brush.history(forward)) {
                 return false;
             }
             this.refreshInkEdit();
@@ -518,7 +547,9 @@ package desktop {
         // RU: Выдать один локальный мазок при явном сохранении или экспорте.
         public function inkForSave():* {
             var brush:* = this.brush;
-            if (this.workingInk() || this.savingInk >= 0 || this.inkSaveFailed) {
+            var scene:* = this.sceneInk;
+            if ((scene.active() ? this.needsGeometry() : this.workingInk()) ||
+                this.savingInk >= 0 || this.inkSaveFailed) {
                 return null;
             }
             var entry:* = brush.first();
@@ -526,6 +557,9 @@ package desktop {
                 return null;
             }
             this.savingInk = this.drawnRevision;
+            if (scene.active()) {
+                return [this.slot, scene.revision, this.identity, scene.encode(entry), "j"];
+            }
             var modes:String = entry[6];
             return [this.slot, this.drawnRevision, this.identity, entry[1] + SourceExchange.word(entry[3]) +
                 String(entry[4]) + (modes == "" ? "" : "@" + modes + ":") + BrushPath.encode(entry[0])];
@@ -542,9 +576,15 @@ package desktop {
         // EN: Refuse only the in-flight write to this slot. Keep its local stroke.
         // RU: Отклонить только ожидающую запись в этот слот. Сохранить локальный мазок.
         public function rejectInkWrite(slot:Number):void {
+            var sceneBrush:* = this.sceneInk;
+            var brush:* = this.brush;
             if (slot == this.slot && this.savingInk >= 0) {
                 this.savingInk = -1;
                 this.inkSaveFailed = true;
+                if (sceneBrush.active()) {
+                    sceneBrush.finish(this.drawnRevision, false);
+                    brush.adopted();
+                }
             }
         }
 
@@ -671,7 +711,9 @@ package desktop {
             var previous:* = null;
             var brush:* = this.brush;
             var retainPaths:Boolean = false;
+            var sceneBrush:* = this.sceneInk;
             if (brush.turn()) {
+                sceneBrush.prune();
                 this.shelfEpoch = this.shelfEpoch + 1;
                 changed = true;
             }
@@ -704,6 +746,7 @@ package desktop {
                         }
                         if (this.savingInk >= 0) {
                             if (this.drawnRevision > this.savingInk) {
+                                sceneBrush.finish(this.drawnRevision, true);
                                 brush.adopted();
                                 if (!brush.dirty()) {
                                     this.brushTool = 0;

@@ -13,12 +13,13 @@ sceneartrequest(cursor: ref SceneCursor, request: Request): int
         return 0;
     }
     if (request.operation == DrawStroke) {
-        return event.first == StrokeFigure || event.first == StrokePath || event.first == StrokePencil;
+        return event.first == StrokeFigure || event.first == StrokePath ||
+            event.first == StrokePencil || event.first == StrokeSceneBrush;
     }
     return request.operation == VectorControl &&
-        (event.code == 2 || event.code == 3 || event.code == 7 || event.code == 8 ||
+        (event.code == 1 || event.code == 2 || event.code == 3 || event.code == 7 || event.code == 8 ||
         event.code == 15 || event.code == 16 || event.code == 17 || (event.code >= DrawFillColor &&
-        event.code <= DrawDefaultColors && event.code != DrawBrushMode));
+        event.code <= DrawBrushTip && event.code != DrawBrushMode));
 }
 
 
@@ -43,6 +44,8 @@ sceneartstyle(vector: Idevector, doc: ref Idevector->Document, event: ref Uibrid
         return Idecore->Invalid;
     }
     case event.code {
+    1 =>
+        vectorstyle(vector, doc, 'B');
     2 =>
         vectorstyle(vector, doc, 'R');
     3 =>
@@ -71,16 +74,30 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     event := request.event;
     layers := cursor.layers;
     selected := layers.selected;
-    name := layers.names[selected];
     wire := request.text;
-    start := 9 + len name;
-    if (event.flags != doc.revision || cursor.document != doc || cursor.tick != nil ||
-        !(layers.mask & (1 << selected)) || len wire <= start + 1 ||
-        wire[0] != '@' || wire[9:start] != name || wire[start] != ':') {
+    color := doc.color;
+    path := "";
+    frame := 0;
+    brush := event.first == StrokeSceneBrush;
+    if (event.flags != doc.revision || cursor.document != doc || cursor.tick != nil) {
         return Idecore->Conflict;
     }
-    (validframe, frame) := codec->parseword(array of byte wire[1:9], 0);
-    if (!validframe || frame != cursor.frame) {
+    if (brush) {
+        (selected, frame, color, path) = scenebrushscope(codec, layers, wire);
+    } else {
+        name := layers.names[selected];
+        start := 9 + len name;
+        if (len wire <= start + 1 || wire[0] != '@' || wire[9:start] != name || wire[start] != ':') {
+            return Idecore->Conflict;
+        }
+        (validframe, displayed) := codec->parseword(array of byte wire[1:9], 0);
+        if (!validframe || displayed != cursor.frame) {
+            return Idecore->Conflict;
+        }
+        frame = displayed;
+        path = wire[start+1:];
+    }
+    if (selected < 0 || !(layers.mask & (1 << selected)) || frame < 1 || frame > cursor.extent) {
         return Idecore->Conflict;
     }
     rows := doc.scene[layers.offset:];
@@ -89,11 +106,10 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         return Idecore->Conflict;
     }
     draft := vector->create();
-    draft.color = doc.color;
+    draft.color = color;
     draft.strokeColor = doc.strokeColor;
     draft.fill = doc.fill;
     width := doc.width;
-    path := wire[start+1:];
     if (event.first == StrokeFigure) {
         if (doc.tool != vector->Rectangle && doc.tool != vector->Ellipse) {
             return Idecore->Conflict;
@@ -115,12 +131,31 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         }
         path = path[1:];
     }
-    status := vector->penpath(draft, path, width);
+    status := vector->Ok;
+    if (brush) {
+        # EN/RU: Adopt a closed AS outline, without a second fit / принять готовый замкнутый контур AS.
+        draft.tool = vector->Brush;
+        status = vector->brushoutline(draft, path, 0, 1, 1);
+    } else {
+        status = vector->penpath(draft, path, width);
+    }
     if (status != vector->Ok) {
         return vectorstatus(status);
     }
-    (valid, added) := vector->keyartcommit("", vector->svg(draft));
-    if (!valid || added == "") {
+    added := "";
+    if (brush) {
+        # EN/RU: Reuse checked key rows directly / использовать готовые проверенные строки ключа.
+        art := vector->flatrows(draft);
+        if (len art > 4) {
+            added = art[4:];
+        }
+    } else {
+        (valid, rowsadded) := vector->keyartcommit("", vector->svg(draft));
+        if (valid) {
+            added = rowsadded;
+        }
+    }
+    if (added == "") {
         return Idecore->Invalid;
     }
     at := keynumberend(rows, first + 2);
@@ -136,4 +171,38 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         added = "\n" + added;
     }
     return editscenerows(cursor, vector, doc, rows[:tail] + added + rows[tail:]);
+}
+
+
+# EN: Decode the captured scope as UTF-8 bytes from ASCII fragments.
+# The scene revision fences the captured layer name and frame from structural edits.
+# RU: Восстановить экспозицию UTF-8 из фрагментов ASCII.
+# Ревизия защищает зафиксированные слой и кадр от структурных правок.
+scenebrushscope(codec: Uibridge, layers: ref SceneLayerState, wire: string): (int, int, int, string)
+{
+    bytes := array of byte wire;
+    (valid, size) := codec->parseword(bytes, 0);
+    if (!valid || size < 11 || size > 4*Idevector->MaxObjectId+10 || len bytes <= 16 + 2*size) {
+        return (-1, 0, 0, "");
+    }
+    scope := array[size] of byte;
+    for (i := 0; i < size; i++) {
+        value := inkhex(bytes, 8 + 2*i, 2);
+        if (value < 0) {
+            return (-1, 0, 0, "");
+        }
+        scope[i] = byte value;
+    }
+    (frameok, frame) := codec->parseword(scope, 1);
+    (colorok, color) := codec->parseword(bytes, 8 + 2*size);
+    if (!frameok || !colorok || color < 0 || color > 16rffffff || scope[0] != byte '@' || scope[size-1] != byte ':') {
+        return (-1, 0, 0, "");
+    }
+    name := string scope[9:size-1];
+    for (layer := 0; layer < len layers.names; layer++) {
+        if (name == layers.names[layer]) {
+            return (layer, frame, color, wire[16+2*size:]);
+        }
+    }
+    return (-1, 0, 0, "");
 }

@@ -242,7 +242,7 @@ package desktop {
                 }
                 return;
             }
-            if (scene && tool != 2 && tool != 3) {
+            if (scene && tool != 1 && tool != 2 && tool != 3) {
                 this.button(0, 0, 98, 18, 63, 14739684, false, "Next layer");
                 return;
             }
@@ -250,10 +250,12 @@ package desktop {
                 this.button(0, 0, 18, 18, 7, 0xe9edf2, false, "");
                 this.button(19, 0, 48, 18, 1000, 0xe9edf2, false, "Size " + this.weight);
                 this.button(68, 0, 18, 18, 8, 0xe9edf2, false, "");
-                this.button(93, 0, 93, 18, 1001, 0xe2ebf6, this.armed, choices[this.mode] + "  v");
+                if (!scene) {
+                    this.button(93, 0, 93, 18, 1001, 0xe2ebf6, this.armed, choices[this.mode] + "  v");
+                }
                 this.button(w < 254 ? 0 : 191, w < 254 ? 19 : 0, 62, 18, 1002, 0xe9edf2,
                     this.square, this.square ? "Square" : "Round");
-                if (this.armed) {
+                if (!scene && this.armed) {
                     for (i = 0; i < choices.length; i = i + 1) {
                         this.button(93, 20 + i * 19, 93, 19, 1020 + i, 0xf2f5fa, i == this.mode, choices[i]);
                     }
@@ -458,6 +460,9 @@ package desktop {
                     if (pen.active && code == 17) {
                         return pen.scene && pen.target == "" ? "" :
                             ink.pathData(ticket, this.slot, this.revision, x, y, pen.finish(), pen.target);
+                    }
+                    if (code == 1 && this.lastTool == 1 && pen.scene && !pen.active && !guides.hand) {
+                        return "";
                     }
                     if (code == 23) {
                         guides.centerPage();

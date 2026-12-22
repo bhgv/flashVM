@@ -1,0 +1,107 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Bind asynchronous brush drafts to the exact exposure accepted at release.
+ * RU: Привязывать асинхронные мазки к точной экспозиции, принятой при отпускании.
+ */
+package desktop {
+    import flash.utils.ByteArray;
+
+    public final class TimelineBrush {
+        private var exposure:String = ""; // EN/RU: Frame and layer of the pending batch / кадр и слой ожидающих мазков.
+        public var revision:Number = 0; // EN/RU: Base or last acknowledged revision / исходная или подтверждённая ревизия.
+        private var overlays:* = []; // EN/RU: Retained raster or fitted previews / сохранённые растровые или векторные эскизы.
+
+
+        // EN: Report whether the pane owns any released scoped drafts.
+        // RU: Проверить, есть ли у окна отпущенные мазки таймлайна.
+        public function active():Boolean {
+            return this.exposure != "";
+        }
+
+
+        // EN: Queue quick successive strokes in the same exposure and revision.
+        // RU: Разрешить серию мазков в пределах той же экспозиции и ревизии.
+        public function accepts(target:String, current:Number):Boolean {
+            return !this.active() || (target == this.exposure && current == this.revision);
+        }
+
+
+        // EN: Retain the released preview until the corresponding document edit is resolved.
+        // RU: Удержать отпущенный эскиз до завершения соответствующей правки документа.
+        public function capture(target:String, current:Number, overlay:*):void {
+            if (!this.active()) {
+                this.exposure = target;
+                this.revision = current;
+            }
+            var overlays:* = this.overlays;
+            overlays.push(overlay);
+        }
+
+
+        // EN: Show pending brush paint only on its own frame and layer.
+        // RU: Показывать временные мазки только на их собственном кадре и слое.
+        public function present(target:String):void {
+            var overlays:* = this.overlays;
+            var overlay:* = null;
+            var visible:Boolean = target == this.exposure;
+            for (var i:Number = 0; i < overlays.length; i = i + 1) {
+                overlay = overlays[i];
+                overlay.visible = visible;
+            }
+        }
+
+
+        // EN: Send the fitted path, its captured RGB and a length-prefixed scope.
+        // RU: Передать готовый контур, зафиксированный цвет и экспозицию с длиной.
+        public function encode(entry:*):String {
+            var bytes:* = new ByteArray();
+            bytes.writeUTFBytes(this.exposure);
+            bytes.position = 0;
+            var scope:String = SourceExchange.word(bytes.length);
+            for (var i:Number = 0; i < bytes.length; i = i + 1) {
+                scope = scope + SourceExchange.word(bytes.readUnsignedByte()).substr(6);
+            }
+            return scope + SourceExchange.word(entry[3]) + BrushPath.encode(entry[0]);
+        }
+
+
+        // EN: Only our acknowledged edit can advance the base of the next stroke in this batch.
+        // RU: Только наша подтверждённая правка меняет основу следующего мазка серии.
+        public function finish(current:Number, accepted:Boolean):void {
+            var overlays:* = this.overlays;
+            if (this.active()) {
+                overlays.shift();
+                if (accepted) {
+                    this.revision = current;
+                }
+                if (overlays.length == 0) {
+                    this.reset();
+                }
+            }
+        }
+
+
+        // EN: Prune released overlays removed after a failed fit before matching any document receipt.
+        // RU: Удалить из очереди снятые после сбоя расчёта эскизы до сопоставления ответа документа.
+        public function prune():void {
+            var overlays:* = this.overlays;
+            var overlay:* = null;
+            for (var i:Number = overlays.length - 1; i >= 0; i = i - 1) {
+                overlay = overlays[i];
+                if (overlay.parent == null) {
+                    overlays.splice(i, 1);
+                }
+            }
+            if (overlays.length == 0) {
+                this.reset();
+            }
+        }
+
+
+        // EN: Drop an empty batch after failed fitting or the final document receipt.
+        // RU: Сбросить пустую серию после ошибки расчёта или последнего ответа документа.
+        public function reset():void {
+            this.exposure = "";
+            this.overlays = [];
+        }
+    }
+}

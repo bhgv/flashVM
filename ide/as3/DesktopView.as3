@@ -260,10 +260,17 @@ package {
             var vectors:* = sources.vectors;
             var confirm:* = this.confirmation;
             menu.dismiss();
-            if (this.fileTicket == "" && !confirm.visible && (action == "00000017" || action == "00000018") &&
-                vectors.inkHistory(this.activeSlot, action == "00000018")) {
-                this.redraw = true;
-                return;
+            if (this.fileTicket == "" && !confirm.visible && (action == "00000017" || action == "00000018")) {
+                owner = vectors.timelineInkOwner(slot);
+                if (owner != null && (this.brushSave == null || this.brushSave == owner)) {
+                    this.brushSave = owner;
+                    this.brushSaveAction = action;
+                    return;
+                }
+                if (vectors.inkHistory(slot, action == "00000018")) {
+                    this.redraw = true;
+                    return;
+                }
             }
             if (this.fileTicket == "" && !confirm.visible && vectors.inkCommand(slot, action, this.terminal)) {
                 this.redraw = true;
@@ -421,6 +428,9 @@ package {
             var dialog:* = this.dialog;
             var vectors:* = sources.vectors;
             if (!this.waiting && this.fileTicket == "" && !confirm.visible && !gesture.captured() && !vectors.editingInk()) {
+                if (this.brushSave == null) {
+                    this.brushSave = vectors.timelineInkOwner(0);
+                }
                 if (this.brushSave != null) {
                     this.saveLocalBrush();
                 } else {
@@ -471,7 +481,7 @@ package {
             if (owner.inkSaveRefused()) {
                 this.brushSave = null;
                 this.brushSaveAction = "";
-                tools.searchResult("Could not save the brush draft. The local drawing is kept.");
+                tools.searchResult("Could not save the brush stroke.");
                 this.redraw = true;
             } else if (!owner.dirtyInk()) {
                 action = this.brushSaveAction;
@@ -480,7 +490,9 @@ package {
                 if (action.indexOf("shelf:object-") == 0) {
                     menu.objectCommandSlot(this.activeSlot, owner);
                 }
-                this.requestTool(action);
+                if (action != "") {
+                    this.requestTool(action);
+                }
             } else {
                 docked = owner.inkDockedSlot();
                 if (docked > 0) {

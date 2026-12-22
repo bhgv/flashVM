@@ -383,9 +383,14 @@ desktop. Switch between **Layers**, **Timeline**, **Library** and **Movie**.
 A flat SVG stays flat on open. **Create timeline** or the first layer
 edit starts a 12-frame scene at 12 fps. Undo restores the original artwork.
 Choose an unlocked, visible layer and a frame to draw rectangles, ellipses,
-Pencil strokes or Pen paths directly on the scene or MovieClip canvas. Drag a
-rectangle or ellipse, or finish a Pen path by clicking its first anchor or
-using **Finish path**. Drag the Pencil to make an open path, or click to place
+Pencil strokes, Brush strokes or Pen paths directly on the scene or MovieClip
+canvas. The Brush paints a raster preview as you drag. A separate ActionScript
+`asinc` task fits the contour on release, and the original frame and layer
+receive one editable fill. The timeline Brush offers round and square tips in
+Normal mode.
+
+Drag a rectangle or ellipse between opposite corners. Finish a Pen path by
+clicking its first anchor or using **Finish path**. Drag the Pencil to make an open path, or click to place
 a round dot. It uses the stroke color and the width set with **−** and **+**.
 Press Escape during a drag to discard the preview. Drawing on a held frame
 updates the key that supplies it. Drawing between tween endpoints creates

@@ -392,6 +392,23 @@ package desktop {
         }
 
 
+        // EN: Find a scene draft in one pane, or the oldest ready fit of any pane when slot is zero.
+        // RU: Найти мазок таймлайна в одном окне, либо готовый мазок любого окна при нулевом slot.
+        public function timelineInkOwner(slot:Number):* {
+            var owners:* = this.owners;
+            var owner:* = null;
+            var first:Number = slot == 0 ? 1 : slot;
+            var last:Number = slot == 0 ? 8 : slot;
+            for (var index:Number = first; index <= last; index = index + 1) {
+                owner = owners[index];
+                if (owner != null && owner.timelineInk(slot == 0)) {
+                    return owner;
+                }
+            }
+            return null;
+        }
+
+
         // EN: Locate a local brush draft for an explicit document command.
         // RU: Найти локальный черновик кисти для явной команды к документу.
         public function dirtyInkOwner(slot:Number):* {

@@ -59,20 +59,41 @@ def verify_pencil(path):
     return result
 
 
+# EN: Require fitted closed outlines on the held key, with all other scene rows intact.
+# RU: Проверить замкнутые контуры в удерживаемом ключе и неизменность остальных строк.
+def verify_brush(path):
+    source = ElementTree.fromstring(MIXED_KEYS).find("{*}metadata").text.splitlines()
+    result = ElementTree.parse(path).find("{*}metadata").text.splitlines()
+    target = source.index("L|Actor|1")
+    if result[:target] + result[target + 2:] != source:
+        raise RuntimeError("Brush modified another exposure or saved a cancelled gesture")
+    stroke, dot = result[target:target + 2]
+    for shape in (stroke, dot):
+        if not shape.startswith("P|~|0|2382532|0|1|") or " C " not in shape or not shape.endswith(" Z"):
+            raise RuntimeError(f"Brush lost its filled closed outline: {shape}")
+    if stroke == dot:
+        raise RuntimeError("Brush saved the same outline twice")
+    return result
+
+
 # EN: Replay real SDL gestures in two installed engine modes, and compare the saved scene rows.
 # RU: Воспроизвести реальные жесты SDL в двух режимах и сравнить строки сохранённой сцены.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=70)
-    parser.add_argument("--pencil", action="store_true", help="exercise open Pencil strokes, taps and cancellation")
+    tools = parser.add_mutually_exclusive_group()
+    tools.add_argument("--brush", action="store_true", help="exercise raster Brush preview and fitted paths")
+    tools.add_argument("--pencil", action="store_true", help="exercise open Pencil strokes, taps and cancellation")
     args = parser.parse_args()
     out = args.out.resolve()
     assets = out / "desktop-ide-as3"
     with TemporaryDirectory(prefix="scene-art-") as directory:
         work = Path(directory)
         flags = shlex.split(subprocess.check_output(["sdl2-config", "--cflags"], text=True))
-        scenario = "pencil" if args.pencil else "art"
+        scenario = "ink" if args.pencil or args.brush else "art"
+        if args.brush:
+            flags.append("-DSCENE_BRUSH")
         source = Path(__file__).with_name(f"paired-sdl-as3-scene-{scenario}.c")
         library = work / "scene-art.so"
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", library, "-ldl"], check=True)
@@ -97,11 +118,16 @@ def main():
                 report = transcript.read_text()
                 if process.returncode or "PASS MovieClip desktop: independent panes and acknowledged shutdown" not in report:
                     raise RuntimeError(f"{mode} scene art replay failed\n{report}")
-            result = verify_pencil(drawing) if args.pencil else verify(drawing)
+            if args.brush:
+                result = verify_brush(drawing)
+            else:
+                result = verify_pencil(drawing) if args.pencil else verify(drawing)
             if baseline is not None and result != baseline:
                 raise RuntimeError("the two execution modes saved different scene metadata")
             baseline = result
             outcome = "Pencil stroke, tap and Undo/Redo on a held key" if args.pencil else "authored the held and sampled keys"
+            if args.brush:
+                outcome = "Brush preview before release, fitted fills, Undo/Redo and cancellation"
             print(f"PASS {mode} {outcome} with native SDL", flush=True)
 
 

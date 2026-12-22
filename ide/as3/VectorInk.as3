@@ -85,7 +85,7 @@ package desktop {
             this.scrolling = guides.grab(at.x, at.y);
             this.placing = this.scrolling || guides.begin(cursor.x, cursor.y, owner[11], this.tool);
             if (!this.placing && owner[13] && (pen.active || this.tool != 6) &&
-                (this.exposure == "" || (!pen.active && this.tool != 2 && this.tool != 3 && this.tool != 5))) {
+                (this.exposure == "" || (!pen.active && this.tool != 1 && this.tool != 2 && this.tool != 3 && this.tool != 5))) {
                 this.preview = null;
                 this.paths = null;
                 this.samples = null;
@@ -473,7 +473,7 @@ package desktop {
         public function saveStroke(ticket:String, entry:*):String {
             var header:String = "fvd1:00000001000000010001002a" + ticket + entry[2] +
                 "00000000" + SourceExchange.word(entry[0]) + SourceExchange.word(entry[1]);
-            return this.pathParts(entry[3], "h", header);
+            return this.pathParts(entry[3], entry.length == 5 ? entry[4] : "h", header);
         }
 
 

@@ -15,7 +15,7 @@ handlecapture(desktop: ref DesktopState, event: ref Uibridge->Message, stroke: r
     windows := desktop.windows;
 
     if (desktop.paired && event.kind == codec->Request && event.code == desk->InkStroke) {
-        if (stroke != nil && stroke.mode == panes->StrokeSavedOutline) {
+        if (stroke != nil && (stroke.mode == panes->StrokeSavedOutline || stroke.mode == panes->StrokeSceneBrush)) {
             persistlocalink(desktop, stroke);
             return 1;
         }

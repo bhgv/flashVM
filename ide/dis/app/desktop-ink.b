@@ -23,6 +23,7 @@ PairedInk: adt
 # elapsed-time digits to each five-digit point. Marker 'v' counts ASCII bytes
 # of one fitted path instead of samples. Marker 'c' counts the scoped Pencil
 # draft bytes, including the frame, layer and line or dot discriminator.
+# Marker 'j' is the fitted brush with its copied exposure and color.
 # Marker 'm' extends node selection.
 # The current input turn owns the assembly.
 # RU: Добавить фрагмент текущего билета. Панель, ревизия, смещение и число
@@ -30,6 +31,7 @@ PairedInk: adt
 # цифр времени к пяти цифрам каждой точки. Маркер 'v' считает байты ASCII
 # готового контура вместо отсчётов. Маркер 'c' считает байты черновика
 # карандаша, включая кадр, слой и признак линии или точки.
+# Маркер 'j' передаёт готовый мазок с экспозицией и цветом.
 # Маркер 'm' меняет выделение узлов.
 # Буфер принадлежит текущему циклу ввода.
 appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
@@ -52,7 +54,7 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
     }
     limit := Idevector->MaxNodes;
     if (int bytes[start] == 'v' || int bytes[start] == 'q' || int bytes[start] == 'g' ||
-        int bytes[start] == 'f' || int bytes[start] == 'h' || int bytes[start] == 'c') {
+        int bytes[start] == 'f' || int bytes[start] == 'h' || int bytes[start] == 'c' || int bytes[start] == 'j') {
         start++;
         width = 1;
         mode = Idedeskpane->StrokeOutline;
@@ -62,9 +64,12 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
         'h' => mode = Idedeskpane->StrokeSavedOutline;
         'f' => mode = Idedeskpane->StrokeFigure;
         'c' => mode = Idedeskpane->StrokePencil;
+        'j' => mode = Idedeskpane->StrokeSceneBrush;
         }
         limit *= 32; # One cubic verb and six bounded decimal coordinates.
-        if (mode == Idedeskpane->StrokeSavedOutline) {
+        if (mode == Idedeskpane->StrokeSceneBrush) {
+            limit += 16 + 8 * (Idevector->MaxObjectId + 10);
+        } else if (mode == Idedeskpane->StrokeSavedOutline) {
             limit = Idevector->MaxNodes * 40 + 14; # Exact topology and optional join digits / команды и типы узлов.
         }
     } else if (int bytes[start] == 's' || int bytes[start] == 'w') {
