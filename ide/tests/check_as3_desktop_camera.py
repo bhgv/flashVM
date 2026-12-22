@@ -219,7 +219,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "library-place":
         expected = ["PASS AS3 placed a library bitmap and replayed its history", expected[-1]]
     if scenario == "frame-source":
-        expected = ["PASS AS3 tested the edited AS2 frame", "PASS AS3 saved the edited frame through the right shelf",
+        expected = ["PASS AS3 Output copied the exact AS2 frame trace", "PASS AS3 saved the edited frame through the right shelf",
                     expected[-1]]
     if scenario == "timing":
         expected = ["PASS AS3 saved timeline fields through the right shelf", expected[-1]]
@@ -437,7 +437,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                 labels.append((frame, payload))
         if frame != 9 or actions != [(1, True, True), (3, False, True)] or labels != [(3, b"Arrival\0")]:
             raise RuntimeError(f"{mode} SWF 8 changed frame actions or label")
-        print(f"PASS {mode} AS3 loaded and saved AS2, tested the edit, preserved SVG and exported SWF 8", flush=True)
+        print(f"PASS {mode} AS3 loaded and saved AS2, verified the exact Output trace, preserved SVG and exported SWF 8", flush=True)
         return
     if scenario == "timing":
         wanted = MIXED_KEYS.replace("M|4|8", "M|24|17").replace("N|3|Arrival", "N|1|Launch\nN|3|Arrival")
