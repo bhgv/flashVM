@@ -83,6 +83,15 @@ package desktop {
         }
 
 
+        // EN: Keep the inspector column next to the ordinary rail in native pixels.
+        // RU: Держать колонку отладчика рядом с основной полкой в нативных пикселях.
+        public function clientArea(width:Number, height:Number):void {
+            var rail:* = this.rail;
+            rail.x = width - 174;
+            rail.resizeHeight(height);
+        }
+
+
         // EN: Handle text commands on the retained field after a shelf click changes focus.
         // RU: Обработать команды текста в сохранённом поле после смены фокуса щелчком по полке.
         public static function clipboard(field:*, port:*, code:Number):Boolean {

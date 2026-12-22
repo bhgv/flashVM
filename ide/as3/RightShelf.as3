@@ -23,6 +23,8 @@ package desktop {
         private var russian:Boolean = false; // EN/RU: Confirmed interface language / язык интерфейса.
         private var desktop:Boolean = false; // EN/RU: Explicit desktop target / явно выбранный рабочий стол.
         private var zoom:Number = 100;      // EN/RU: Acknowledged viewport percent / подтверждённый масштаб.
+        private var clientHeight:Number = 600; // EN/RU: Physical window height / нативная высота окна.
+        private var currentTheme:Number = 0; // EN/RU: Theme for the inspector column / тема колонки отладчика.
 
         public var railOffset:Number = 0; // EN/RU: Current shelf translation / сдвиг полки.
 
@@ -90,15 +92,31 @@ package desktop {
         }
 
 
+        // EN: Reposition an open submenu and repaint the column for the new window height.
+        // RU: Переместить открытое подменю и перерисовать колонку под новую высоту окна.
+        public function resizeHeight(height:Number):void {
+            var panel:* = this.panel;
+            if (height == this.clientHeight) {
+                return;
+            }
+            this.clientHeight = height;
+            this.theme(this.currentTheme);
+            if (panel.visible) {
+                this.open(this.panelRows);
+            }
+        }
+
+
         // EN: Repaint the rail surface while retaining the current widgets.
         // RU: Перерисовать фон полки, сохранив текущие виджеты.
         public function theme(theme:Number):void {
+            this.currentTheme = theme;
             this.graphics.clear();
             if (this.span == 60) {
                 return;
             }
             this.graphics.beginFill(theme == 1 ? 0x171d28 : 0x202e40);
-            this.graphics.drawRect(0, 0, this.span, 560);
+            this.graphics.drawRect(0, 0, this.span, Math.max(0, this.clientHeight - this.y));
             this.graphics.endFill();
         }
 
@@ -274,7 +292,7 @@ package desktop {
             var size:* = ShelfMenuSpec.grid(cells);
             var anchor:Number = controls[this.selected].y;
             panel.x = -6 - size[0];
-            panel.y = Math.max(-this.y, Math.min(592 - this.y - size[1], anchor - 8));
+            panel.y = Math.max(-this.y, Math.min(this.clientHeight - 8 - this.y - size[1], anchor - 8));
             DesktopSkin.popup(panel.graphics, size[0], size[1], anchor + 13 - panel.y);
             this.reconcile(panel, this.panelCells, cells, this.panelControls, false, size[0]);
             this.panelCells = cells;

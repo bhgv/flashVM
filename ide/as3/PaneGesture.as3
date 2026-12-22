@@ -159,7 +159,7 @@ package desktop {
         // EN: Capture a drag starting on the empty table, with all coordinates in stage pixels.
         // RU: Захватить жест на свободном столе. Все координаты заданы в пикселях сцены.
         private function beginTable(layout:*, x:Number, y:Number):void {
-            if (!this.captured() && x >= 80 && x < 940 && y >= 0 && y < 600) {
+            if (!this.captured() && layout.tableHit(x, y)) {
                 this.tableLayout = layout;
                 this.camera = layout.tableCamera();
                 this.movedTable = false;
@@ -336,12 +336,12 @@ package desktop {
         private function finishCard(ticket:String, x:Number, y:Number, card:*):String {
             var layout:* = card[0];
             var rank:Number = layout.cardRank(card[1]);
-            if (x >= 105 && x < 940 && y >= 0 && y < 600) {
+            if (x >= 105 && layout.tableHit(x, y)) {
                 layout.placeCard(card[1], card[2]);
                 this.suppressShelfTap = true;
                 return this.restoreRequest(ticket, card[3]);
             }
-            if (x >= 0 && x < 80 && y >= 0 && y < 600 && rank != card[2]) {
+            if (x >= 0 && x < 80 && y >= 0 && y < layout.clientHeight && rank != card[2]) {
                 return "fvd1:00000001000000010001002e" + ticket + "0000000a" +
                     this.word(card[3]) + this.word(layout.displacedSlot(card[2], rank));
             }
@@ -506,13 +506,13 @@ package desktop {
             var preview:* = this.preview;
             var target:* = event.ctrlKey ? sources.textWheelTarget(event.target) : event.target;
             var request:String = "";
-            if (target == view || target is DesktopPane) {
-                if (!event.ctrlKey && event.stageX >= 80 && event.stageX < 940) {
+            if ((target == view || target is DesktopPane) && layout.tableHit(event.stageX, event.stageY)) {
+                if (!event.ctrlKey) {
                     request = preview.scroll(ticket, layout, event.delta, busy, pending);
                     this.wheelPending = this.wheelPending || (!busy && request != "");
                     return request;
                 }
-                request = this.wheel(ticket, event.stageX, event.stageY, event.delta, event.ctrlKey);
+                request = this.wheel(ticket, layout, event.stageX, event.stageY, event.delta, event.ctrlKey);
                 if (request != "") {
                     this.wheelPending = this.wheelPending || !busy;
                     return preview.input(event, target == view ? null : target, layout, sources.vectors, busy, pending, request);
@@ -534,8 +534,8 @@ package desktop {
 
         // EN: Encode a wheel burst at stage coordinates for Limbo. Ctrl requests one zoom step.
         // RU: Закодировать порцию прокрутки в координатах сцены. Ctrl задаёт один шаг масштаба.
-        public function wheel(ticket:String, x:Number, y:Number, delta:Number, zoom:Boolean):String {
-            if (x < 80 || x >= 940 || y < 0 || y >= 600 || delta == 0) {
+        public function wheel(ticket:String, layout:*, x:Number, y:Number, delta:Number, zoom:Boolean):String {
+            if (!layout.tableHit(x, y) || delta == 0) {
                 return "";
             }
             var steps:Number = Math.max(1, Math.min(16, Math.floor(Math.abs(delta) / 3)));

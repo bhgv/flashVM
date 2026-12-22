@@ -1071,7 +1071,14 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     }
     if (view->min_width && event->type == SDL_WINDOWEVENT && event->window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
     {
-        queue_resize(view, event->window.data1, event->window.data2);
+        if (view->direct_input)
+        {
+            queue_resize(view, event->window.data1, event->window.data2);
+        }
+        else
+        {
+            ++view->input_serial;
+        }
     }
     if (event->type == SDL_MOUSEWHEEL)
     {

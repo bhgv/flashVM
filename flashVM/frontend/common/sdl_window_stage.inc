@@ -95,7 +95,7 @@ FVM_Result fvm_desktop_window_sync_stage(FVM_DesktopWindow *view, FVM_Context *c
         return result;
     }
 #endif
-    if (view->direct_input)
+    if (view->direct_input || view->min_width)
     {
         if (view->classic_stage && !view->min_width &&
             SDL_RenderSetLogicalSize(view->renderer, (int)view->logical_width, (int)view->logical_height) != 0)

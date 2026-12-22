@@ -37,22 +37,23 @@ package desktop {
 
         // EN: Paint the eight original desktop bands and mirrored frosted rails for the theme.
         // RU: Нарисовать восемь исходных полос фона и зеркальные полки выбранной темы.
-        public static function desk(shell:*, theme:Number):void {
+        public static function desk(shell:*, theme:Number, width:Number, height:Number):void {
             var g:* = shell.graphics;
             g.clear();
             for (var i:Number = 0; i < 8; i = i + 1) {
-                DesktopSkin.box(g, 0, 75 * i, 1000, 75, theme == 1 ? 0x10141b : 5462620 + 263172 * i, 1);
+                DesktopSkin.box(g, 0, height * i / 8, width, height / 8, theme == 1 ? 0x10141b : 5462620 + 263172 * i, 1);
             }
         }
 
 
         // EN: Composite stationary shelves above the table, below the cards.
         // RU: Наложить неподвижные полки поверх стола под карточками.
-        public static function rails(g:*):void {
+        public static function rails(g:*, width:Number, height:Number):void {
+            g.clear();
             var opacity:* = [0.60, 0.60, 0.60, 0.60, 0.58, 0.48, 0.27, 0.05];
             for (var j:Number = 0; j < 8; j = j + 1) {
-                DesktopSkin.box(g, j * 10, 0, 10, 600, 3422523 + (j % 3) * 65793, opacity[j]);
-                DesktopSkin.box(g, 940 + j * 7.5, 0, 7.5, 600, 3422523 + (j % 3) * 65793, opacity[7 - j]);
+                DesktopSkin.box(g, j * 10, 0, 10, height, 3422523 + (j % 3) * 65793, opacity[j]);
+                DesktopSkin.box(g, width - 60 + j * 7.5, 0, 7.5, height, 3422523 + (j % 3) * 65793, opacity[7 - j]);
             }
         }
 

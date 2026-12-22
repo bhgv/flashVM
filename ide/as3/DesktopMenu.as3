@@ -25,6 +25,9 @@ package desktop {
         private var trigger:* = null; // EN/RU: Selected common rail button / выбранная кнопка общей панели.
         private var objects:*; // EN/RU: Object script popup / меню скриптов объекта.
         private var section:String = ""; // EN/RU: Open common rail section / открытый раздел общей панели.
+        private var clientWidth:Number = 1000; // EN/RU: Physical viewport width / ширина области просмотра.
+        private var clientHeight:Number = 600; // EN/RU: Physical viewport height / высота области просмотра.
+        private var theme:Number = 0; // EN/RU: Confirmed desktop theme / подтверждённая тема стола.
 
         // EN: Create the hidden menu and its stock file actions.
         // RU: Создать скрытое меню и его штатные файловые команды.
@@ -73,6 +76,30 @@ package desktop {
             var objects:* = this.objects;
             parent.addChild(objects);
             objects.installNotice(parent);
+        }
+
+
+        // EN: Anchor commands, flyouts and the notice to the resized client area without scaling them.
+        // RU: Привязать команды, меню и уведомление к новому размеру окна без их масштабирования.
+        public function clientArea(shell:*, rail:*, width:Number, height:Number):void {
+            var shelf:* = this.shelf;
+            var debug:* = this.debugRail;
+            var objects:* = this.objects;
+            var welcome:* = this.welcome;
+            var button:* = null;
+            this.x = this.x + width - this.clientWidth;
+            this.clientWidth = width;
+            this.clientHeight = height;
+            for (var index:Number = 0; index < rail.length; index = index + 1) {
+                button = rail[index];
+                button.x = width - 52;
+            }
+            shelf.x = width - 60;
+            shelf.resizeHeight(height);
+            debug.clientArea(width, height);
+            objects.noticeWidth(width);
+            welcome.clientArea(width, height);
+            DesktopSkin.desk(shell, this.theme, width, height);
         }
 
         // EN/RU: Keep the tutorial in the auxiliary table / разместить учебник среди вспомогательных окон.
@@ -182,7 +209,8 @@ package desktop {
             if (code == "00010044") {
                 objects.notice(message, theme == 1);
             } else {
-                WorkspaceLayout.paintShell(shell, theme);
+                this.theme = theme;
+                DesktopSkin.desk(shell, theme, this.clientWidth, this.clientHeight);
                 shelf.theme(theme);
                 debug.theme(theme);
                 sources.editorSize(VectorDrawing.word(wire, 45));
@@ -220,8 +248,8 @@ package desktop {
             var w:Number = step * columns + 11;
             var h:Number = Math.ceil(cells.length / columns) * 32 + 11 + (files ? 72 : 0);
             var trigger:* = this.trigger;
-            this.x = 934 - w;
-            this.y = Math.max(0, Math.min(trigger.y - 8, 592 - h));
+            this.x = this.clientWidth - 66 - w;
+            this.y = Math.max(0, Math.min(trigger.y - 8, this.clientHeight - 8 - h));
             DesktopSkin.popup(this.graphics, w, h, trigger.y + 13 - this.y);
             var items:* = this.items;
             var codes:* = this.commands;

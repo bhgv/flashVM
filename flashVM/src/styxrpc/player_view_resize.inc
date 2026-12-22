@@ -100,15 +100,27 @@ static FVM_Result commit_viewport(FVM_Context *c, FVM_Object *object, unsigned c
     const FVM_Value *args, FVM_Value *out, void *state)
 {
     unsigned int width, height, bounds[4];
-    (void)state;
+    FVM_Result result;
     if (count != 2 || !pixel_extent(args, &width, &height) ||
         !resize_bounds(c, object, bounds) ||
         width < bounds[0] || height < bounds[1] || width > bounds[2] || height > bounds[3])
     {
         return FVM_INVALID_ARGUMENT;
     }
-    fvm_value_boolean(out, 1);
-    return input_number(c, object, "canvasExtent", width * PAIRED_EXTENT_BASE + height);
+    result = input_number(c, object, "canvasExtent", width * PAIRED_EXTENT_BASE + height);
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    if (result == FVM_OK && state)
+    {
+        FVM_PairedView *view = state;
+        /* Discard older recordings made for a different canvas, including while a guest plays. */
+        view->stage_rebound = 1;
+        view->painted = 0;
+    }
+#else
+    (void)state;
+#endif
+    fvm_value_boolean(out, result == FVM_OK);
+    return result;
 }
 
 
@@ -117,6 +129,11 @@ static FVM_Result commit_viewport(FVM_Context *c, FVM_Object *object, unsigned c
 static FVM_Object *resize_policy(FVM_Context *c, unsigned int bounds[4])
 {
     FVM_Value object, enabled;
+    if (fvm_get_global(c, "styxTerminal", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
+        resize_bounds(c, object.object, bounds))
+    {
+        return object.object;
+    }
     if (fvm_get_global(c, "hostInput", &object) != FVM_OK || object.type != FVM_VALUE_OBJECT ||
         fvm_object_get(c, object.object, "enabled", &enabled) != FVM_OK ||
         enabled.type != FVM_VALUE_BOOLEAN || !enabled.boolean ||

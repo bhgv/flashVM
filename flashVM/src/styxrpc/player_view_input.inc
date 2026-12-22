@@ -432,6 +432,16 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         {
             result = fvm_object_define_method_rooted(context, terminal.object, "editorClipboard",
                 editor_clipboard, view, NULL);
+            if (result == FVM_OK)
+            {
+                result = fvm_object_define_method_rooted(context, terminal.object, "enableResize",
+                    enable_resize, NULL, NULL);
+            }
+            if (result == FVM_OK)
+            {
+                result = fvm_object_define_method_rooted(context, terminal.object, "commitViewport",
+                    commit_viewport, view, NULL);
+            }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
             if (result == FVM_OK)
             {

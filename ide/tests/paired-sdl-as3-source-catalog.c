@@ -143,6 +143,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase;
+    int width, height; /* EN/RU: Actual SDL renderer output / фактический размер вывода SDL. */
     static unsigned long closed, expanded;
     if (!present)
     {
@@ -295,20 +296,44 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         ++phase;
         present(renderer);
-        SDL_SetWindowSize(SDL_RenderGetWindow(renderer), 1200, 720);
+        /* A wider aspect ratio exposes fixed-stage letterboxing. / Широкое окно выявляет чёрные поля. */
+        SDL_SetWindowSize(SDL_RenderGetWindow(renderer), 1376, 720);
         return;
     }
-    else if (phase == 22 && pixel(renderer, 1164, 35) == 0xffca6d)
+    else if (phase == 22 && pixel(renderer, 1346, 29) == 0xffca6d &&
+             pixel(renderer, 2, 700) != 0 && pixel(renderer, 1374, 700) != 0)
     {
         ++phase;
         gate("table-shifted");
         puts("PASS AS3 repainted the resized native window while Dis was paused");
         fflush(stdout);
     }
-    else if (phase == 23 && pixel(renderer, 1098, 15) == 0x4e5355)
+    else if (phase == 23 && pixel(renderer, 1291, 12) == 0x4e5355)
     {
         ++phase;
         puts("PASS AS3 enabled the open Files menu when the viewport reply arrived");
+        fflush(stdout);
+        click(1344, 20);
+    }
+    else if (phase == 24 && pixel(renderer, 1346, 29) != 0xffca6d)
+    {
+        ++phase;
+        puts("PASS AS3 clicked the Files control at the new right edge");
+        fflush(stdout);
+        present(renderer);
+        SDL_SetWindowSize(SDL_RenderGetWindow(renderer), 1000, 600);
+        return;
+    }
+    else if (phase == 25 && SDL_GetRendererOutputSize(renderer, &width, &height) == 0 &&
+             width == 1000 && height == 600 && pixel(renderer, 948, 9) != 0)
+    {
+        ++phase;
+        click(968, 20);
+    }
+    else if (phase == 26 && pixel(renderer, 970, 29) == 0xffca6d && pixel(renderer, 915, 12) == 0x4e5355)
+    {
+        ++phase;
+        puts("PASS AS3 restored the native width and its Files hit target");
         fflush(stdout);
         close_native_window(renderer);
     }

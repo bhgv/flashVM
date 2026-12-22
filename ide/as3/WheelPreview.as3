@@ -93,7 +93,7 @@ package desktop {
         // EN: Shelf movement stays local and does not steal table zoom or move the minimap.
         // RU: Прокрутка полок остаётся локальной и не меняет масштаб стола или миникарту.
         public function rail(event:*, layout:*, menu:*):Boolean {
-            if (event.ctrlKey || (event.stageX >= 80 && event.stageX < 940)) {
+            if (event.ctrlKey || layout.tableHit(event.stageX, event.stageY)) {
                 return false;
             }
             var lanes:* = this.lanes;
@@ -338,12 +338,12 @@ package desktop {
                 this.sent = this.sent + step;
                 this.original = [pane, pane.paneWidth(), pane.paneHeight()];
                 this.paint(pane, vectors);
-                return gesture.wheel(ticket, this.anchorX, this.anchorY, step, true);
+                return gesture.wheel(ticket, layout, this.anchorX, this.anchorY, step, true);
             }
             this.original = null;
             this.deferred = null;
             this.slot = 0;
-            return next == null ? "" : gesture.wheel(ticket, next[0], next[1], next[2], next[3]);
+            return next == null ? "" : gesture.wheel(ticket, layout, next[0], next[1], next[2], next[3]);
         }
     }
 }

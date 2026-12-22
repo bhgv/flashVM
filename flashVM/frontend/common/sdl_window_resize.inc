@@ -49,7 +49,7 @@ int fvm_desktop_window_follow_size(FVM_DesktopWindow *view, unsigned min_width, 
     {
         return 1;
     }
-    if ((min_width && (!view->direct_input || !min_height || max_width < min_width || max_height < min_height ||
+    if ((min_width && (!min_height || max_width < min_width || max_height < min_height ||
                       max_width > FVM_DESKTOP_MAX_PIXELS || max_height > FVM_DESKTOP_MAX_PIXELS)) ||
         SDL_RenderSetLogicalSize(view->renderer, min_width ? 0 : (int)view->logical_width,
             min_width ? 0 : (int)view->logical_height) != 0)
@@ -66,7 +66,7 @@ int fvm_desktop_window_follow_size(FVM_DesktopWindow *view, unsigned min_width, 
         SDL_SetWindowMaximumSize(view->window, (int)max_width, (int)max_height);
         SDL_SetWindowMinimumSize(view->window, (int)min_width, (int)min_height);
         SDL_GetWindowSize(view->window, &width, &height);
-        if (width != (int)view->logical_width || height != (int)view->logical_height)
+        if (view->direct_input && (width != (int)view->logical_width || height != (int)view->logical_height))
         {
             queue_resize(view, width, height);
         }

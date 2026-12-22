@@ -40,6 +40,14 @@ package desktop {
             this.receipt = field;
         }
 
+        // EN: Keep the notice in view and let longer messages use the available width.
+        // RU: Удержать уведомление в окне и дать длинным сообщениям доступную ширину.
+        public function noticeWidth(width:Number):void {
+            var field:* = this.receipt;
+            field.x = Math.min(430, Math.floor(width * 0.43));
+            field.width = width - field.x - 10;
+        }
+
         public function notice(text:String, accepted:Boolean):void {
             var field:* = this.receipt;
             field.text = text;

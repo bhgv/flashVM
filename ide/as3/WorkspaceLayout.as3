@@ -27,6 +27,10 @@ package desktop {
         public var atlas:*; // EN/RU: Clickable map / интерактивная карта.
         private var cards:*; // EN/RU: Task strip / полоса задач.
         private var camera:*; // EN/RU: Physical scroll, scale percent and signed pan / прокрутка, масштаб в процентах и знаковый сдвиг.
+        private var glass:*; // EN/RU: Stationary glass rails under the cards / фон полок под карточками.
+        public var clientWidth:Number = 1000; // EN/RU: Native width in stage pixels / ширина нативного окна.
+        public var clientHeight:Number = 600; // EN/RU: Native height in stage pixels / высота нативного окна.
+        public var confirmedExtent:String = ""; // EN/RU: Encoded dimensions from BeginView / размеры из BeginView.
 
 
         public var railOffset:Number = 0; // EN/RU: Current shelf translation / сдвиг полки.
@@ -37,7 +41,7 @@ package desktop {
         public function railLimit():Number {
             var cards:* = this.cards;
             var extras:* = this.paletteCards;
-            return Math.max(0, (cards.numChildren + extras.numChildren) * 72 - 600);
+            return Math.max(0, (cards.numChildren + extras.numChildren) * 72 - this.clientHeight);
         }
 
 
@@ -73,7 +77,8 @@ package desktop {
             var shelf:* = new Sprite();
             shelf.mouseEnabled = false;
             var glass:* = new Sprite();
-            DesktopSkin.rails(glass.graphics);
+            this.glass = glass;
+            DesktopSkin.rails(glass.graphics, this.clientWidth, this.clientHeight);
             shelf.addChild(glass);
             var strip:* = new Sprite();
             strip.mouseEnabled = false;
@@ -91,6 +96,30 @@ package desktop {
             this.paneRoots = {};
             this.taskDetails = [];
             this.confirmation = new WorkspaceConfirm();
+        }
+
+
+        // EN: Place fixed rails in the native client area while keeping windows in table coordinates.
+        // RU: Разместить полки в клиентской области, сохраняя координаты окон на столе.
+        public function clientArea(width:Number, height:Number):void {
+            if (width == this.clientWidth && height == this.clientHeight) {
+                return;
+            }
+            var glass:* = this.glass;
+            var atlas:* = this.atlas;
+            this.clientWidth = width;
+            this.clientHeight = height;
+            DesktopSkin.rails(glass.graphics, width, height);
+            atlas.x = width - 52;
+            atlas.y = Math.max(0, Math.min(400, height - 200));
+            this.moveRail(Math.min(this.railOffset, this.railLimit()));
+        }
+
+
+        // EN: Test the work surface between both shelves using the current native extent.
+        // RU: Проверить попадание на стол между полками по текущему размеру окна.
+        public function tableHit(x:Number, y:Number):Boolean {
+            return x >= 80 && x < this.clientWidth - 60 && y >= 0 && y < this.clientHeight;
         }
 
 
@@ -242,9 +271,9 @@ package desktop {
             var pt:* = panel.localToGlobal(new Point(0, 0));
             var scale:Number = camera[1] / 100;
             var atlas:* = this.atlas;
-            var x:Number = Math.round(Math.max(pt.x + panel.paneWidth() * scale - 930,
+            var x:Number = Math.round(Math.max(pt.x + panel.paneWidth() * scale - (this.clientWidth - 70),
                 Math.min(0, pt.x - 85)));
-            var y:Number = Math.round(Math.max(pt.y + panel.paneHeight() * scale - 595, Math.min(0, pt.y - 5)));
+            var y:Number = Math.round(Math.max(pt.y + panel.paneHeight() * scale - (this.clientHeight - 5), Math.min(0, pt.y - 5)));
             var pan:Number = Math.max(-4096, Math.min(4096, camera[2] - x));
             var scroll:Number = Math.max(0, Math.min(atlas.limit(camera[1]), camera[0] + y));
             if (pan == camera[2] && scroll == camera[0]) {
@@ -259,6 +288,7 @@ package desktop {
         // RU: Прочитать размеры стола из BeginView до расчёта карты.
         public function dimensions(wire:*):void {
             var atlas:* = this.atlas;
+            this.confirmedExtent = wire.substr(37, 16);
             atlas.size(VectorDrawing.word(wire, 37), VectorDrawing.word(wire, 45));
         }
 
@@ -363,13 +393,6 @@ package desktop {
                 this.settle();
             }
             return true;
-        }
-
-
-        // EN: Paint the fixed background behind both desktop planes.
-        // RU: Нарисовать неподвижный фон под обоими слоями рабочего стола.
-        public static function paintShell(shell:*, theme:Number):void {
-            DesktopSkin.desk(shell, theme);
         }
 
 

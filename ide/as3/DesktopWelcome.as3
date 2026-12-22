@@ -7,6 +7,8 @@ package desktop {
     import flash.text.TextField;
 
     public final class DesktopWelcome extends Sprite {
+        private var clientHeight:Number = 600; // EN/RU: Native centering area / высота области центрирования.
+        private var cardHeight:Number = 147; // EN/RU: Current painted card height / высота карточки.
         private var choices:*; // EN/RU: Workspace action controls / команды рабочей области.
         private var codes:*; // EN/RU: Limbo tool codes in control order / коды Limbo в порядке контролов.
         private var recent:*; // EN/RU: Five borrowed labels by slot / пять подписей по слотам.
@@ -79,11 +81,21 @@ package desktop {
         // RU: Центрировать карточку, оставив место только для доступных недавних файлов.
         private function backdrop(count:Number):void {
             var h:Number = 147 + (count > 0 ? 19 + 19 * count : 0);
-            this.y = Math.floor((600 - h) / 2);
+            this.cardHeight = h;
+            this.y = Math.max(0, Math.floor((this.clientHeight - h) / 2));
             this.graphics.clear();
             DesktopSkin.box(this.graphics, 0, 0, 320, h, 5399174, 1);
             DesktopSkin.box(this.graphics, 1, 1, 318, h - 2, 1647409, 1);
             DesktopSkin.box(this.graphics, 1, 1, 318, 19, 3688546, 1);
+        }
+
+
+        // EN: Recenter the existing card within the native window.
+        // RU: Переместить готовую карточку в центр нативного окна.
+        public function clientArea(width:Number, height:Number):void {
+            this.clientHeight = height;
+            this.x = Math.max(0, Math.floor((width - 320) / 2));
+            this.y = Math.max(0, Math.floor((height - this.cardHeight) / 2));
         }
 
 

@@ -262,7 +262,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS AS3 read the English function signature, parameter units and timer example from ZIP",
                     "PASS AS3 edited and saved with help minimized",
                     "PASS AS3 repainted the resized native window while Dis was paused",
-                    "PASS AS3 enabled the open Files menu when the viewport reply arrived", expected[-1]]
+                    "PASS AS3 enabled the open Files menu when the viewport reply arrived",
+                    "PASS AS3 clicked the Files control at the new right edge",
+                    "PASS AS3 restored the native width and its Files hit target", expected[-1]]
     if scenario == "source-flow":
         expected = ["PASS AS3 saved a multi-part draft with a supplementary character",
                     "PASS AS3 painted the saved multi-part draft",

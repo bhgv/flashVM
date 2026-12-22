@@ -41,6 +41,11 @@ remote has compact controls at a fixed size. Wheel events beyond the table edge
 leave the view unchanged, and the next step in the opposite direction scrolls
 immediately. Closing with unsaved edits offers **Discard** and **Cancel**.
 
+The paired AS3 desktop fills the SDL client area at the current table scale.
+The right shelf and minimap follow the right edge. The native resize is painted
+from the current view before the Dis layout reply. The latest client width and
+height are then submitted with the current layout ticket.
+
 Opening a MovieClip or frame source editor adds a button to the left shelf
 and a rectangle to the right minimap. Floating debugger controls, the movie,
 Watch, Output and source windows use the same controls. Selecting either
