@@ -38,6 +38,7 @@ package desktop {
         private var previous:Number = -1; // EN/RU: Last packed point / последняя упакованная точка.
         private var selectionOwner:* = null; // EN/RU: Exact window generation / поколение окна.
         private var lastSelection:* = null; // EN/RU: Last arrow click for double click / прошлый щелчок стрелки.
+        private var exposure:String = ""; // EN/RU: Press-time frame and layer / кадр и слой нажатия.
         public var slot:Number = 0; // EN/RU: Exact destination pane / точный слот назначения.
 
 
@@ -66,6 +67,7 @@ package desktop {
             this.paths = paths;
             this.viewport = viewport;
             this.tool = owner[6];
+            this.exposure = pen.target;
             this.selectionOwner = this.tool == 6 ? owner[14] : null;
             this.extend = extend && this.tool == 7;
             this.outline = owner[16];
@@ -82,7 +84,8 @@ package desktop {
             this.guides = guides;
             this.scrolling = guides.grab(at.x, at.y);
             this.placing = this.scrolling || guides.begin(cursor.x, cursor.y, owner[11], this.tool);
-            if (!this.placing && owner[13] && this.tool != 6) {
+            if (!this.placing && owner[13] && (pen.active || this.tool != 6) &&
+                (this.exposure == "" || (!pen.active && this.tool != 2 && this.tool != 3))) {
                 this.preview = null;
                 this.paths = null;
                 this.samples = null;
@@ -166,7 +169,7 @@ package desktop {
             this.previous = packed;
             if (this.square) {
                 old = old < 0 ? packed : old;
-                this.squareInk(ink, old, x, y, page[9]);
+                BrushSurface.squareInk(ink, old, x, y, page[9], this.color);
             }
             if (old < 0) {
                 old = packed;
@@ -199,42 +202,6 @@ package desktop {
             if (sweep == null) {
                 this.stroke = 0;
             }
-        }
-
-
-        // EN: Add the convex sweep between two square nib positions on this owner.
-        // RU: Дорисовать выпуклый проход двух квадратных отпечатков у владельца.
-        private function squareInk(ink:*, old:Number, x:Number, y:Number, size:Number):void {
-            var a:Number = old % 1001;
-            var b:Number = Math.floor(old / 1001);
-            var lo:Number = Math.floor(size / 2);
-            var hi:Number = size - lo;
-            var swap:Number = 0;
-            if (a > x) {
-                swap = a;
-                a = x;
-                x = swap;
-                swap = b;
-                b = y;
-                y = swap;
-            }
-            ink.beginFill(this.color);
-            ink.moveTo(a - lo, b - lo);
-            if (b <= y) {
-                ink.lineTo(a + hi, b - lo);
-            } else {
-                ink.lineTo(x - lo, y - lo);
-            }
-            ink.lineTo(x + hi, y - lo);
-            ink.lineTo(x + hi, y + hi);
-            if (b <= y) {
-                ink.lineTo(x - lo, y + hi);
-            } else {
-                ink.lineTo(a + hi, b + hi);
-            }
-            ink.lineTo(a - lo, b + hi);
-            ink.lineTo(a - lo, b - lo);
-            ink.endFill();
         }
 
 
@@ -398,7 +365,7 @@ package desktop {
                 path = pen.release();
                 this.pen = null;
                 this.cancel();
-                return this.pathParts(path, "q", this.head);
+                return path == "" ? "" : this.pathParts(this.exposure + path, "q", this.head);
             }
             if (pivot != null) {
                 packed = SourceExchange.word(pivot[0] + 1001 * pivot[1]);
@@ -421,7 +388,7 @@ package desktop {
             if (this.tool == 2 || this.tool == 3) {
                 outline = VectorDrawing.figurePath(this.tool, samples[0], samples[1]);
                 this.cancel();
-                return this.pathParts(outline, "f", this.head);
+                return outline == "" ? "" : this.pathParts(this.exposure + outline, "f", this.head);
             }
             var data:* = samples.join("");
             var modifier:String = pivot != null ? "p" : this.extend ? "m" : "";
@@ -476,10 +443,10 @@ package desktop {
 
         // EN: Finish from the visible checkmark using its current owner and ticket.
         // RU: Завершить по галочке с текущим окном и билетом.
-        public function pathData(ticket:String, slot:Number, revision:Number, x:Number, y:Number, data:String):String {
+        public function pathData(ticket:String, slot:Number, revision:Number, x:Number, y:Number, data:String, exposure:String):String {
             this.head = "fvd1:00000001000000010001002a" + ticket + SourceExchange.word(Math.floor(x)) +
                 SourceExchange.word(Math.floor(y)) + SourceExchange.word(slot) + SourceExchange.word(revision);
-            return this.pathParts(data, "q", this.head);
+            return data == "" ? "" : this.pathParts(exposure + data, "q", this.head);
         }
 
 

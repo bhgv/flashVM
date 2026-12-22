@@ -382,8 +382,14 @@ Drag **Scene** by its title. The palette stays on screen as you pan the
 desktop. Switch between **Layers**, **Timeline**, **Library** and **Movie**.
 A flat SVG stays flat on open. **Create timeline** or the first layer
 edit starts a 12-frame scene at 12 fps. Undo restores the original artwork.
-To draw on an unlocked key, use **Layers → Edit key artwork** and commit
-the draft with **Key → Apply Artwork**.
+Choose an unlocked, visible layer and a frame to draw rectangles, ellipses
+or Pen paths directly on the scene or MovieClip canvas. Drag a rectangle or
+ellipse, or finish a Pen path by clicking its first anchor or using **Finish
+path**. Drawing on a held frame updates the key that supplies it. Drawing
+between tween endpoints creates a key at that frame with the sampled artwork.
+Each finished figure is one Undo step. **Layers → Edit key artwork** still
+opens a separate SVG editor with the full set of path tools. Use
+**Key → Apply Artwork** in that editor to commit its changes.
 
 The left column contains Select, Nodes, Brush, Pen, Rectangle, Ellipse,
 Polyline, Undo, Redo, width −/+, Fill and Finish. Drag between opposite

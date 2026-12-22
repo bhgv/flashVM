@@ -196,6 +196,7 @@ include "idedeskpane-library-removal.b";
 include "idedeskpane-library-update.b";
 include "idedeskpane-layers.b";
 include "idedeskpane-keys.b";
+include "idedeskpane-sceneart.b";
 include "idedeskpane-layerstructure.b";
 include "idedeskpane-ink.b";
 include "idedeskpane-diagnostic.b";

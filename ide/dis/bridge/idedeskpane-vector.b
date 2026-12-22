@@ -167,6 +167,12 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             request.event.flags == doc.revision && request.event.kind == Uibridge->Request) {
             vector->finish(doc);
             vectorhistory(cursor, vector, doc, request.event.code == 6);
+        } else if (doc.project != "" && sceneartrequest(cursor, request)) {
+            if (request.operation == DrawStroke) {
+                status = sceneartstroke(cursor, vector, doc, request, codec);
+            } else {
+                status = sceneartstyle(vector, doc, request.event);
+            }
         } else if (doc.project != "" && vectorselectionrequest(request)) {
             if (request.operation == DrawStroke) {
                 status = portablestroke(vector, doc, request, 0);

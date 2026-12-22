@@ -12,6 +12,7 @@ package desktop {
     // EN: Map visible button presses to the existing Limbo vector control request.
     // RU: Передавать нажатия кнопок через штатный запрос векторного редактора Limbo.
     public final class VectorTools extends Sprite {
+        private var penOwner:*; // EN/RU: Owner of the coordinated Pen controls / владелец всех инструментов пера.
         private var pen:*; // EN/RU: Local path / локальный контур.
         public var bounds:String = ""; // EN/RU: Selected coordinates / координаты выделения.
         public var paletteOwner:*; // EN/RU: Objects tab / вкладка объектов.
@@ -47,11 +48,12 @@ package desktop {
 
         // EN: Keep the three hit strips separate from the paper.
         // RU: Отделить три полоски кнопок от области рисования.
-        public function VectorTools(bar:Number, guides:*, pen:*) {
+        public function VectorTools(bar:Number, guides:*, pen:*, owner:*) {
             super();
             this.bar = bar;
             this.pen = pen;
             this.guides = guides;
+            this.penOwner = owner;
             this.mouseChildren = false;
         }
 
@@ -240,7 +242,7 @@ package desktop {
                 }
                 return;
             }
-            if (scene) {
+            if (scene && tool != 2 && tool != 3) {
                 this.button(0, 0, 98, 18, 63, 14739684, false, "Next layer");
                 return;
             }
@@ -416,6 +418,7 @@ package desktop {
         // RU: Выполнять разметку локально. В Dis передавать только операции документа.
         public function request(ticket:String, x:Number, y:Number, shift:Boolean, ink:*):String {
             var pen:* = this.pen;
+            var owner:* = this.penOwner;
             var palette:* = this.paletteOwner;
             var controls:* = this;
             var pane:* = controls.parent;
@@ -445,11 +448,16 @@ package desktop {
                         guides.hand = false;
                         pen.active = !pen.active;
                         pen.reset();
+                        if (pen.scene) {
+                            owner.repaintPen();
+                            return "";
+                        }
                         this.refresh(pane);
                         return ScenePalette.command(ticket, this.slot, this.revision, 17);
                     }
                     if (pen.active && code == 17) {
-                        return ink.pathData(ticket, this.slot, this.revision, x, y, pen.finish());
+                        return pen.scene && pen.target == "" ? "" :
+                            ink.pathData(ticket, this.slot, this.revision, x, y, pen.finish(), pen.target);
                     }
                     if (code == 23) {
                         guides.centerPage();

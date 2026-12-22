@@ -230,5 +230,41 @@ package desktop {
             }
             return true;
         }
+
+
+        // EN: Add the convex sweep between two square nib positions on this owner.
+        // RU: Дорисовать выпуклый проход двух квадратных отпечатков у владельца.
+        public static function squareInk(ink:*, old:Number, x:Number, y:Number, size:Number, color:Number):void {
+            var a:Number = old % 1001;
+            var b:Number = Math.floor(old / 1001);
+            var lo:Number = Math.floor(size / 2);
+            var hi:Number = size - lo;
+            var swap:Number = 0;
+            if (a > x) {
+                swap = a;
+                a = x;
+                x = swap;
+                swap = b;
+                b = y;
+                y = swap;
+            }
+            ink.beginFill(color);
+            ink.moveTo(a - lo, b - lo);
+            if (b <= y) {
+                ink.lineTo(a + hi, b - lo);
+            } else {
+                ink.lineTo(x - lo, y - lo);
+            }
+            ink.lineTo(x + hi, y - lo);
+            ink.lineTo(x + hi, y + hi);
+            if (b <= y) {
+                ink.lineTo(x - lo, y + hi);
+            } else {
+                ink.lineTo(a + hi, b + hi);
+            }
+            ink.lineTo(a - lo, b + hi);
+            ink.lineTo(a - lo, b - lo);
+            ink.endFill();
+        }
     }
 }

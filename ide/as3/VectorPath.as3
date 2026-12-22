@@ -11,6 +11,8 @@ package desktop {
     // RU: Дополнять сохраняемый рисунок принятыми сегментами. Двигаются только текущая дуга и ручка.
     public final class VectorPath extends Sprite {
         public var active:Boolean = false; // EN/RU: Armed pen / выбранное перо.
+        public var scene:Boolean = false; // EN/RU: Timeline canvas / холст таймлайна.
+        public var target:String = ""; // EN/RU: Exact scene exposure header / заголовок точной экспозиции.
         private var anchors:* = []; // EN/RU: Accepted anchor and handle pairs / принятые опоры с ручками.
         private var current:*; // EN/RU: Pending pair / текущая пара.
         private var closing:Boolean; // EN/RU: Near the first anchor / около начала.
@@ -35,12 +37,15 @@ package desktop {
         }
 
 
-        // EN: Reset on document replacement and restyle only when the acknowledged paint changes.
-        // RU: Сбрасывать при смене ревизии и обновлять стиль только при изменении подтверждённой краски.
-        public function bind(paths:*, revision:Number, color:Number, weight:Number):void {
-            if (this.revision != revision) {
+        // EN: Reset an unfinished pen on revision or exposure changes. Bind its preview and paint to the same canvas.
+        // RU: Сбросить незаконченное перо при смене ревизии или экспозиции. Привязать эскиз и краску к одному холсту.
+        public function bind(paths:*, revision:Number, color:Number, weight:Number, timeline:String, mode:Number):void {
+            var target:String = VectorPath.exposure(timeline, mode);
+            if (this.revision != revision || this.scene != (timeline != "") || this.target != target) {
                 this.reset();
             }
+            this.scene = timeline != "";
+            this.target = target;
             this.revision = revision;
             if (this.color != color || this.weight != weight) {
                 this.color = color;
@@ -51,6 +56,20 @@ package desktop {
             if (display.parent != paths) {
                 paths.addChild(this);
             }
+        }
+
+
+        // EN: Fence a completed figure with the visible frame and layer, including cursor moves without a revision change.
+        // RU: Привязать готовую фигуру к видимому кадру и слою, включая перемещения курсора без смены ревизии.
+        private static function exposure(timeline:String, mode:Number):String {
+            var marker:String = timeline.charAt(0);
+            if (mode > 1 || (marker != "t" && marker != "u")) {
+                return "";
+            }
+            var fields:* = timeline.substr(25).split("|");
+            var layer:String = fields.length > 1 ? fields[1] : "";
+            return layer.charAt(0) == "v" && layer.charAt(1) != "l" ?
+                "@" + timeline.substr(1, 8) + layer.substr(15) + ":" : "";
         }
 
 

@@ -80,9 +80,9 @@ package desktop {
             viewport.addChild(this.paths);
             viewport.addChild(this.guides);
             this.viewport = viewport;
-            this.tools = new VectorTools(0, this.guides, this.pen);
-            this.figures = new VectorTools(1, this.guides, this.pen);
-            this.properties = new VectorTools(2, this.guides, this.pen);
+            this.tools = new VectorTools(0, this.guides, this.pen, this);
+            this.figures = new VectorTools(1, this.guides, this.pen, this);
+            this.properties = new VectorTools(2, this.guides, this.pen, this);
             this.palette = new ScenePalette(identity);
             this.inbox = input;
             this.outbox = output;
@@ -193,6 +193,13 @@ package desktop {
         }
 
 
+        // EN: Repaint the toolbar and property strip together after a local Pen switch.
+        // RU: Вместе перерисовать инструменты и свойства после локального переключения пера.
+        public function repaintPen():void {
+            this.show(this.pane);
+        }
+
+
         // EN: Place the clipped picture and its controls on the same display owner.
         // RU: Поместить изображение и инструменты у одного владельца отображения.
         private function show(pane:*):void {
@@ -220,7 +227,7 @@ package desktop {
             guides.place(viewport, this.paths, true);
             var pen:* = this.pen;
             pane.vectorCaption(this.russian, guides.hand ? "Hand" : pen.active ? "Pen" : "");
-            pen.bind(this.paths, this.drawnRevision, stroke, weight);
+            pen.bind(this.paths, this.drawnRevision, stroke, weight, this.drawnTimeline, this.mode);
             pane.addChild(viewport);
             palette.guides = guides;
             palette.bounds = this.bounds;
