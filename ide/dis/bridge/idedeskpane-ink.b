@@ -106,7 +106,7 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
             if (origin < 0 || origin > 601600) {
                 return Idecore->Invalid;
             }
-            return vectorstatus(vector->brushoutline(doc, string bytes[5:], origin, deferred));
+            return vectorstatus(vector->brushoutline(doc, string bytes[5:], origin, 0, deferred));
         }
         if (e.first == StrokeSavedOutline && len bytes > 14) {
             origin := inkhex(bytes, 0, 5);
@@ -121,7 +121,7 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
             doc.color = color;
             doc.tool = Idevector->Brush;
             doc.brushMode = mode;
-            status := vector->brushoutline(doc, string bytes[14:], origin, deferred);
+            status := vector->brushoutline(doc, string bytes[14:], origin, 1, deferred);
             doc.color = prior;
             doc.tool = tool;
             doc.brushMode = priormode;
@@ -155,7 +155,7 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
         width = 11;
     }
     if (e.first == StrokeOutline) {
-        return vectorstatus(vector->brushoutline(doc, request.text, -1, deferred));
+        return vectorstatus(vector->brushoutline(doc, request.text, -1, 0, deferred));
     }
     count := len bytes / width;
     if (count < 2 || count > Idevector->MaxNodes || len bytes != width * count) {

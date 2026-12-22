@@ -168,8 +168,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
         shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
-            process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "pen", "outline", "text-scroll"),
-            timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "pen", "source-catalog") else 15)
+            process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll"),
+            timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
         try:
             report, _ = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -284,6 +284,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS AS3 kept the fitted outline clipped with Dis stopped", expected[-1]]
     if scenario == "brush-selection":
         expected = ["PASS AS3 recolored the retained draft through Selection, with local Undo and Redo", expected[-1]]
+    if scenario == "draft-nodes":
+        expected = ["PASS AS3 applied all nine draft node commands and replayed the geometry with Dis stopped", expected[-1]]
     if (not shifted or process.returncode or not all(item in lines for item in expected) or
             (scenario == "camera" and lines.count("FVM_PAIRED_CAMERA settle 0 -80") < 2)):
         raise RuntimeError(f"{mode} {scenario} replay failed\n{report}")
@@ -475,6 +477,16 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
             raise RuntimeError(f"{mode} expected only the original fill and the recolored path")
         print(f"PASS {mode} AS3 Selection recolored the retained brush with Dis stopped, undid, redid and saved", flush=True)
         return
+    if scenario == "draft-nodes":
+        wanted = ElementTree.parse(work / "expected-draft.svg").find("{*}path")
+        paths = ElementTree.parse(work / filename).findall("{*}path")
+        saved = [item for item in paths if item.get("fill") == "#245ac4"]
+        if (len(saved) != 1 or len(paths) != 2 or paths[0].get("fill") != "#e18437" or
+                saved[0].get("d", "").split() != wanted.get("d", "").split() or
+                saved[0].get("data-flashvm-joins") != wanted.get("data-flashvm-joins")):
+            raise RuntimeError(f"{mode} expected the original figure and the exact open draft with its join modes")
+        print(f"PASS {mode} AS3 nine draft node commands, Undo/Redo with Dis stopped and exact SVG Save", flush=True)
+        return
     if scenario == "ink":
         paths = ElementTree.parse(work / filename).findall("{*}path")
         brush = [path for path in paths if path.get("fill") == "#245ac4"]
@@ -501,7 +513,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
-    parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "brush-modes", "brush-selection", "pen", "selection", "drawing", "outline",
+    parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline",
                                               "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     parser.add_argument("--example", type=int, choices=range(8), action="append",

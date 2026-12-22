@@ -376,10 +376,19 @@ package desktop {
 
         // EN: Capture a drag targeting the local stroke, including exposed node handles.
         // RU: Захватить жест по локальному мазку, включая видимые ручки узлов.
-        public function beginInkEdit(pane:*, x:Number, y:Number):Boolean {
+        public function beginInkEdit(pane:*, x:Number, y:Number, extend:Boolean):Boolean {
             var brush:* = this.brush;
-            return this.savingInk < 0 && (this.brushTool == 6 || this.brushTool == 7) &&
-                this.canvasHit(pane, x, y) && brush.begin(x, y);
+            if (this.savingInk >= 0 || (this.brushTool != 6 && this.brushTool != 7) || !this.canvasHit(pane, x, y)) {
+                return false;
+            }
+            var selected:* = brush.selectedStroke();
+            if (brush.begin(x, y, extend)) {
+                return true;
+            }
+            if (selected != null) {
+                this.refreshInkEdit();
+            }
+            return false;
         }
 
 
@@ -434,7 +443,7 @@ package desktop {
         public function copyInk():* {
             var brush:* = this.brush;
             var entry:* = brush.selectedStroke();
-            return entry == null ? null : [entry[0], entry[1], entry[3], entry[4]];
+            return entry == null ? null : [entry[0], entry[1], entry[3], entry[4], entry[6]];
         }
 
         // EN/RU: Remove a local figure without addressing the scene / удалить локальную фигуру без обращения к сцене.
@@ -444,8 +453,25 @@ package desktop {
             if (entry == null) {
                 return false;
             }
-            if (this.savingInk < 0 && (whole || this.brushTool != 7)) {
+            if (!whole && this.brushTool == 7) {
+                return this.editInkNode(25);
+            }
+            if (this.savingInk < 0) {
                 brush.splice(this.geometry, entry, null);
+                this.refreshInkEdit();
+            }
+            return true;
+        }
+
+        // EN: Consume a toolbar command only when the node tool owns a local outline.
+        // RU: Обработать команду панели, только если режим узлов работает с локальным контуром.
+        public function editInkNode(code:Number):Boolean {
+            var brush:* = this.brush;
+            if (this.brushTool != 7 || brush.selectedStroke() == null) {
+                return false;
+            }
+            if (this.savingInk < 0) {
+                brush.nodeCommand(this.geometry, code);
                 this.refreshInkEdit();
             }
             return true;
@@ -493,8 +519,9 @@ package desktop {
                 return null;
             }
             this.savingInk = this.drawnRevision;
-            return [this.slot, this.drawnRevision, this.identity,
-                entry[1] + SourceExchange.word(entry[3]) + String(entry[4]) + BrushPath.encode(entry[0])];
+            var modes:String = entry[6];
+            return [this.slot, this.drawnRevision, this.identity, entry[1] + SourceExchange.word(entry[3]) +
+                String(entry[4]) + (modes == "" ? "" : "@" + modes + ":") + BrushPath.encode(entry[0])];
         }
 
 

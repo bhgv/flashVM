@@ -6,8 +6,8 @@ package desktop {
     public final class BrushPath {
 
 
-        // EN: Decode the fitter's closed M/L/C/Z paths once, on adoption.
-        // RU: Один раз разобрать замкнутые пути M/L/C/Z при принятии результата расчёта.
+        // EN: Decode the fitter's M/L/C/Z path once, on adoption.
+        // RU: Один раз разобрать путь M/L/C/Z при принятии результата расчёта.
         public static function decode(path:String):* {
             var words:* = path.split(" ");
             var commands:* = [];
@@ -98,12 +98,17 @@ package desktop {
         }
 
 
-        // EN: Get the closest anchor or handle. Prefer anchors when controls coincide.
-        // RU: Найти ближайший узел или ручку, отдавая приоритет опоре при совпадении.
-        public static function handle(commands:*, x:Number, y:Number, radius:Number):* {
+        // EN: Pick in page coordinates. An anchor's center takes precedence over a nearby control.
+        // A modified click can skip the current anchor to reach a coincident open endpoint.
+        // RU: Выбрать узел в координатах листа. Центр опоры имеет приоритет над соседней ручкой.
+        // При нажатии с модификатором можно выбрать совпадающий конец рядом с текущей опорой.
+        public static function handle(commands:*, x:Number, y:Number, radius:Number, skip:*):* {
             var best:Number = radius * radius;
             var command:* = null;
             var point:* = null;
+            var anchor:Boolean = false;
+            var priority:Boolean = false;
+            var bestAnchor:Boolean = false;
             var distance:Number = 0;
             var dx:Number = 0;
             var dy:Number = 0;
@@ -111,11 +116,18 @@ package desktop {
             for (var index:Number = 0; index < commands.length; index = index + 1) {
                 command = commands[index];
                 for (at = 1; at < command.length; at = at + 2) {
+                    if (skip != null && skip[0] == index && skip[1] == at) {
+                        continue;
+                    }
                     dx = x - command[at];
                     dy = y - command[at + 1];
                     distance = dx * dx + dy * dy;
-                    if (distance < best || (distance == best && at == command.length - 2)) {
+                    anchor = at == command.length - 2;
+                    priority = anchor && distance <= 16;
+                    if ((priority && !bestAnchor) ||
+                        (priority == bestAnchor && (distance < best || (distance == best && anchor)))) {
                         best = distance;
+                        bestAnchor = priority;
                         point = [index, at];
                     }
                 }
@@ -124,9 +136,16 @@ package desktop {
         }
 
 
+        // EN: Identify an anchor by its command index and endpoint offset.
+        // RU: Определить опору по индексу команды и смещению её конца.
+        public static function isAnchor(commands:*, handle:*):Boolean {
+            return handle != null && handle[1] == commands[handle[0]].length - 2;
+        }
+
+
         // EN: Publish guides for the selected path. Keep guides and fill in the same page coordinates.
         // RU: Показать ручки выделенного контура в тех же координатах листа, что и заливка.
-        public static function guide(ink:*, commands:*, active:*):void {
+        public static function guide(ink:*, commands:*, active:*, extra:*):void {
             var command:* = null;
             var anchor:Boolean = false;
             var marked:Boolean = false;
@@ -161,7 +180,8 @@ package desktop {
                 command = commands[index];
                 for (at = 1; at < command.length; at = at + 2) {
                     anchor = at == command.length - 2;
-                    marked = active != null && active[0] == index && active[1] == at;
+                    marked = (active != null && active[0] == index && active[1] == at) ||
+                        (extra != null && extra[0] == index && extra[1] == at);
                     size = anchor ? 4 : 3;
                     ink.lineStyle(1, anchor ? 0x1687df : 0x7d3fd8);
                     ink.beginFill(marked ? 0x1687df : 0xffffff);
@@ -172,73 +192,10 @@ package desktop {
         }
 
 
-        // EN: Copy only commands affected by the handle, including incident cubic arms and a closed seam.
-        // RU: Скопировать только команды этой ручки, включая соседние ручки кубик и замкнутый стык.
-        public static function moveHandle(commands:*, handle:*, dx:Number, dy:Number):* {
-            var index:Number = handle[0];
-            var at:Number = handle[1];
-            var result:* = commands.slice();
-            var command:* = commands[index];
-            var next:Number = index + 1;
-            var other:Number = -1;
-            var first:Number = index;
-            if (at == command.length - 2) {
-                if (command[0] == "M") {
-                    other = next;
-                    while (commands[other][0] != "Z") {
-                        other = other + 1;
-                    }
-                    other = other - 1;
-                } else if (commands[next][0] == "Z") {
-                    while (commands[first][0] != "M") {
-                        first = first - 1;
-                    }
-                    other = first;
-                }
-                if (other >= 0 && BrushPath.sameAnchor(command, commands[other])) {
-                    result[other] = BrushPath.moveAnchor(commands[other], dx, dy);
-                    if (other < index) {
-                        next = other + 1;
-                    }
-                }
-                if (commands[next][0] == "C") {
-                    result[next] = BrushPath.movePair(result[next], 1, dx, dy);
-                }
-                result[index] = BrushPath.moveAnchor(result[index], dx, dy);
-            } else {
-                result[index] = BrushPath.movePair(command, at, dx, dy);
-            }
-            return result;
-        }
-
-
-        // EN/RU: Compare the two absolute endpoints / сравнить две абсолютные конечные точки.
-        private static function sameAnchor(left:*, right:*):Boolean {
-            return left[left.length - 2] == right[right.length - 2] && left[left.length - 1] == right[right.length - 1];
-        }
-
-
-        // EN: Shift an anchor and its incoming cubic handle together.
-        // RU: Сдвинуть опору и её входящую ручку кубики вместе.
-        private static function moveAnchor(command:*, dx:Number, dy:Number):* {
-            var result:* = BrushPath.movePair(command, command.length - 2, dx, dy);
-            return command[0] == "C" ? BrushPath.movePair(result, 3, dx, dy) : result;
-        }
-
-
-        // EN: Copy a command with its one page-clamped coordinate pair changed.
-        // RU: Скопировать команду, изменив одну пару координат в пределах листа.
-        private static function movePair(command:*, at:Number, dx:Number, dy:Number):* {
-            var result:* = command.slice();
-            result[at] = Math.max(0, Math.min(1000, result[at] + dx));
-            result[at + 1] = Math.max(0, Math.min(600, result[at + 1] + dy));
-            return result;
-        }
-
-
         // EN: Paint the current bounds or handles above every live stroke.
         // RU: Показать рамку или ручки поверх всех локальных мазков.
-        public static function selection(paths:*, overlay:*, motion:*, selected:*, selecting:Boolean, nodes:Boolean, handle:*):void {
+        public static function selection(paths:*, overlay:*, motion:*, selected:*, selecting:Boolean, nodes:Boolean,
+                                         handle:*, extra:*):void {
             var shape:* = null;
             var box:* = null;
             motion.visible = false;
@@ -249,7 +206,7 @@ package desktop {
                 return;
             }
             if (nodes) {
-                BrushPath.guide(overlay.graphics, selected[0], handle);
+                BrushPath.guide(overlay.graphics, selected[0], handle, extra);
             } else {
                 shape = selected[2];
                 box = shape.getBounds(paths);

@@ -150,7 +150,7 @@ package {
                 vectors.deferSelection(pane, event.stageX, event.stageY, this.waiting)) {
                 return;
             }
-            if (this.fileTicket == "" && event.type == "click" && gesture.draftTransform(pane, event)) {
+            if (this.fileTicket == "" && event.type == "click" && gesture.draftControl(pane, event)) {
                 this.redraw = true;
                 return;
             }
@@ -688,7 +688,8 @@ package {
                 if (hit != null) {
                     layout.raise(hit);
                 }
-                if (!vectors.beginDeferredPick(pane, event.stageX, event.stageY, this.waiting) && !this.waiting) {
+                if (!vectors.beginDeferredPick(pane, event.stageX, event.stageY, this.waiting,
+                    event.ctrlKey || event.shiftKey) && !this.waiting) {
                     gesture.begin(hit is AuxiliaryWindow ? hit : pane, event.stageX, event.stageY, this.ticket, this.sources,
                         layout, pane == this && !menu.visible, event.ctrlKey);
                 }

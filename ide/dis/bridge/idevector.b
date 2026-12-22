@@ -367,6 +367,7 @@ include "idevectorcancel.b";
 
 include "idevectorbrushgeometry.b";
 include "idevectormergedrawing.b";
+include "idevectorsavedbrush.b";
 include "idevectorbrushcommit.b";
 include "idevectorpainttopology.b";
 include "idevectorcutcurve.b";

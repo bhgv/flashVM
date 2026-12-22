@@ -230,10 +230,10 @@ package desktop {
 
         // EN: Capture a canvas press during an arrow switch. Borrow the exact document owner.
         // RU: Запомнить нажатие на холсте при переключении на стрелку с точным владельцем.
-        public function beginDeferredPick(pane:*, x:Number, y:Number, waiting:Boolean):Boolean {
+        public function beginDeferredPick(pane:*, x:Number, y:Number, waiting:Boolean, extend:Boolean):Boolean {
             var owners:* = this.owners;
             var owner:* = pane is DesktopPane ? owners[pane.slot] : null;
-            if (owner != null && owner.beginInkEdit(pane, x, y)) {
+            if (owner != null && owner.beginInkEdit(pane, x, y, extend)) {
                 this.inkOwner = owner;
                 this.localBrushChanged = true;
                 return true;
@@ -316,10 +316,11 @@ package desktop {
             }
             var path:String = BrushPath.encode(value[0]);
             var color:String = SourceExchange.word(value[2]).substr(2);
+            var modes:String = value[4] == "" ? "" : " data-flashvm-joins=\"" + value[4] + "\"";
             var label:String = value[3] == 0 ?
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"600\"><path fill=\"#" +
-                    color + "\" d=\"" + path + "\"/></svg>" :
-                "FlashVM brush draft " + String(value[3]) + " " + value[1] + " #" + color + "\n" + path;
+                    color + "\"" + modes + " d=\"" + path + "\"/></svg>" :
+                "FlashVM brush draft " + String(value[3]) + " " + value[1] + " #" + color + modes + "\n" + path;
             if (port != null && port.editorClipboard(label)) {
                 this.copiedInk = [label, value];
                 if (action == "0000000f") {

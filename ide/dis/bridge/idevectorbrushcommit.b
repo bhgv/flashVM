@@ -119,7 +119,7 @@ brushlimitedfill(doc: ref Document, raw: ref Shape, nodes: array of Node): int
             }
         }
     }
-    current := ref Shape(raw.color, 0, 1, nodes, nil, 0, nil, "", nil, nil);
+    current := ref Shape(raw.color, 0, 1, nodes, nil, 0, raw.joins, "", nil, nil);
     for (i := 0; i < count && len current.nodes; i++) {
         shape := doc.shapes[i];
         if (!brushoverlaps(current, array[] of {shape})) {
@@ -134,11 +134,14 @@ brushlimitedfill(doc: ref Document, raw: ref Shape, nodes: array of Node): int
             boundary = shape.nodes;
         }
         if (boundary != nil) {
-            result := cutpaths(array[] of {CutResult(current.nodes, nil), CutResult(boundary, shape.joins)}, operation, doc.work);
+            result := cutpaths(array[] of {CutResult(current.nodes, current.joins), CutResult(boundary, shape.joins)}, operation, doc.work);
             if (result == nil) {
                 return Limit;
             }
             current.nodes = result.nodes;
+            if (current.joins != nil) {
+                current.joins = result.modes;
+            }
         }
     }
     for (i = 0; i < count && len current.nodes; i++) {
@@ -151,11 +154,14 @@ brushlimitedfill(doc: ref Document, raw: ref Shape, nodes: array of Node): int
         if (outline == nil) {
             return Limit;
         }
-        result := cutboolean(array[] of {CutResult(current.nodes, nil), CutResult(outline, nil)}, 0, doc.work);
+        result := cutboolean(array[] of {CutResult(current.nodes, current.joins), CutResult(outline, nil)}, 0, doc.work);
         if (result == nil) {
             return Limit;
         }
         current.nodes = result.nodes;
+        if (current.joins != nil) {
+            current.joins = result.modes;
+        }
     }
     if (!len current.nodes) {
         doc.shapes = doc.shapes[:count];

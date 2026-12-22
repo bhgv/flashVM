@@ -226,8 +226,18 @@ package desktop {
             var y:Number = w < 254 ? 19 : 0;
             var value:Number = 0;
             var pen:* = this.pen;
+            var labels:* = null;
             if (pen.active) {
                 this.button(0, 0, 96, 18, 17, 0xe9edf2, false, "Finish path");
+                return;
+            }
+            if (tool == 7) {
+                labels = this.russian ? ["Узел+", "Удал.", "Разр.", "Соед.", "Отр.", "Крив.", "Угол", "Глад.", "Сим."] :
+                    ["Add", "Del", "Break", "Join", "Line", "Curve", "Cusp", "Smooth", "Sym"];
+                step = Math.floor(w / labels.length);
+                for (i = 0; i < labels.length; i = i + 1) {
+                    this.button(i * step, 0, step - 1, 18, 24 + i, 14739684, false, labels[i]);
+                }
                 return;
             }
             if (scene) {
@@ -252,13 +262,6 @@ package desktop {
                 this.button(0, 0, 72, 18, 15, 0xe9edf2, this.currentFill, "Fill shape");
                 if (tool == 4) {
                     this.button(75, 0, 96, 18, 17, 0xe9edf2, false, "Finish path");
-                }
-                return;
-            }
-            if (tool == 7) {
-                step = Math.min(32, Math.floor(w / 9));
-                for (i = 0; i < 9; i = i + 1) {
-                    this.button(i * step, 0, step - 1, 18, 24 + i, 14739684, false, "");
                 }
                 return;
             }
@@ -382,10 +385,11 @@ package desktop {
         }
 
 
-        // EN: Open the transform inspector for the local selection at stage coordinates.
-        // RU: Открыть инспектор локального выделения по координатам нажатия на сцене.
-        public function draftTransform(x:Number, y:Number):Boolean {
+        // EN: Dispatch a node command or the transform button for the pane's local selection.
+        // RU: Вызвать команду узлов или открыть преобразования для локального выделения окна.
+        public function draftControl(x:Number, y:Number):Boolean {
             var transform:* = this.transformOwner;
+            var draft:* = null;
             if (this.bar != 2 || transform == null || transform.draftOwner == null) {
                 return false;
             }
@@ -395,10 +399,13 @@ package desktop {
             var hit:* = null;
             for (var i:Number = 0; i < hits.length; i = i + 1) {
                 hit = hits[i];
-                if (hit[4] == 1040 && at.x >= hit[0] && at.x < hit[0] + hit[2] &&
-                    at.y >= hit[1] && at.y < hit[1] + hit[3]) {
-                    transform.toggle();
-                    return true;
+                if (at.x >= hit[0] && at.x < hit[0] + hit[2] && at.y >= hit[1] && at.y < hit[1] + hit[3]) {
+                    if (hit[4] == 1040) {
+                        transform.toggle();
+                        return true;
+                    }
+                    draft = transform.draftOwner;
+                    return hit[4] >= 24 && hit[4] <= 32 && draft.editInkNode(hit[4]);
                 }
             }
             return false;

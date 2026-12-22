@@ -1,0 +1,50 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep one asynchronous brush fit per vector pane and report completed previews in release order.
+ * RU: Держать один асинхронный расчёт кисти на окно и выдавать результат в порядке отпускания.
+ */
+package desktop {
+    public final class BrushFitQueue {
+        public var jobs:* = []; // EN/RU: Released gestures borrowed only by the pane / отпущенные жесты владельца окна.
+        private var task:* = null; // EN/RU: Independent AS worker for the first job / отдельный AS-поток первой задачи.
+
+
+        // EN: Retain a preview with its copied brush input and begin fitting if idle.
+        // RU: Сохранить предпросмотр с копией входа кисти и начать расчёт, если очередь простаивает.
+        public function put(job:*):void {
+            var jobs:* = this.jobs;
+            jobs.push(job);
+            this.start();
+        }
+
+
+        // EN: On a completion wake, return the borrowed preview and copied path. Null means no receipt.
+        // RU: По сигналу завершения вернуть предпросмотр и копию контура. Null означает отсутствие результата.
+        public function take():* {
+            var task:* = this.task;
+            if (task == null) {
+                return null;
+            }
+            var result:* = task.poll();
+            if (!result.done) {
+                return null;
+            }
+            var jobs:* = this.jobs;
+            var job:* = jobs.shift();
+            this.task = null;
+            this.start();
+            return [job, result.value];
+        }
+
+
+        // EN: Submit only the head's copied samples to the separate AS worker.
+        // RU: Передать отдельному AS-потоку только копию отсчётов первой задачи.
+        private function start():void {
+            var jobs:* = this.jobs;
+            var job:* = null;
+            if (this.task == null && jobs.length > 0) {
+                job = jobs[0];
+                this.task = BrushOutline.fit(job[1], job[4], job[5], job[6]);
+            }
+        }
+    }
+}

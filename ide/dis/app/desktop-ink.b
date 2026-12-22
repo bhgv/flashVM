@@ -59,6 +59,9 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
         'f' => mode = Idedeskpane->StrokeFigure;
         }
         limit *= 32; # One cubic verb and six bounded decimal coordinates.
+        if (mode == Idedeskpane->StrokeSavedOutline) {
+            limit = Idevector->MaxNodes * 40 + 14; # Exact topology and optional join digits / команды и типы узлов.
+        }
     } else if (int bytes[start] == 's' || int bytes[start] == 'w') {
         if (count != 2) {
             return nil;

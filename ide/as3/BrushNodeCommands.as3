@@ -1,0 +1,269 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Apply the node toolbar's topology and tangent commands to one immutable brush outline.
+ * RU: Применять команды топологии и касательных панели узлов к одному неизменяемому контуру кисти.
+ */
+package desktop {
+    public final class BrushNodeCommands {
+
+
+        // EN: Return a replacement path, join digits and selected anchor. Null means no change.
+        // RU: Вернуть новый путь, цифры режимов и выбранную опору. Null означает отсутствие правки.
+        public static function apply(path:*, joins:String, handle:*, extra:*, code:Number):* {
+            if (handle == null || code < 24 || code > 32) {
+                return null;
+            }
+            var index:Number = handle[0];
+            var lead:* = path[index];
+            var anchor:Boolean = handle[1] == lead.length - 2;
+            if (!anchor && code < 30) {
+                return null;
+            }
+            if (!anchor && handle[1] == 1) {
+                index = index - 1;
+            }
+            var span:* = BrushNodes.span(path, index);
+            if (span[3] && index == span[1]) {
+                index = span[0];
+            }
+            var edited:* = path.slice();
+            var digits:* = joins == "" ? [] : joins.split("");
+            while (digits.length < path.length) {
+                digits.push("0");
+            }
+            if (code == 25) {
+                index = BrushNodeCommands.remove(edited, digits, index, span);
+            } else if (code == 26) {
+                index = BrushNodeCommands.breakAt(edited, digits, index, span);
+            } else if (code == 27) {
+                index = extra == null ? -1 : BrushNodeCommands.join(edited, digits, index, extra[0]);
+            } else if (code >= 30) {
+                index = BrushNodeCommands.link(edited, digits, index, code - 30);
+            } else {
+                index = BrushNodeCommands.segment(edited, digits, index, span[1], code);
+            }
+            if ((index < 0 && edited.length != 0) || edited.length > 4096) {
+                return null;
+            }
+            return [edited, digits.join(""), index < 0 ? null : [index, edited[index].length - 2]];
+        }
+
+
+        // EN: Take the arithmetic midpoint used by the AS2 integer subdivision.
+        // RU: Вычислить середину с округлением, как при делении сегмента в AS2.
+        private static function midpoint(a:*, b:*):* {
+            return [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)];
+        }
+
+
+        // EN: Make a line, make a cubic, or subdivide the outgoing explicit segment. Return the new anchor.
+        // RU: Выпрямить, превратить в кубику либо разделить следующий явный сегмент. Вернуть выбранную опору.
+        private static function segment(path:*, modes:*, index:Number, last:Number, code:Number):Number {
+            if (index >= last) {
+                return -1;
+            }
+            var next:* = path[index + 1];
+            var a:* = BrushNodes.point(path[index]);
+            var b:* = BrushNodes.point(next);
+            var end:* = null;
+            var p0:* = null;
+            var p1:* = null;
+            var p2:* = null;
+            var left:* = null;
+            var right:* = null;
+            if (code == 28 || code == 29) {
+                if ((next[0] == "C") == (code == 29)) {
+                    return -1;
+                }
+                path[index + 1] = code == 28 ? ["L", b[0], b[1]] : BrushNodes.cubic(path[index], next);
+                if (code == 28) {
+                    modes[index] = "0";
+                    end = BrushNodes.arms(path, index + 1);
+                    modes[end[0]] = "0";
+                }
+                return index;
+            }
+            var q:* = BrushNodeCommands.midpoint(a, b);
+            var first:* = ["L", q[0], q[1]];
+            var second:* = next;
+            if (next[0] == "C") {
+                p0 = BrushNodeCommands.midpoint(a, next.slice(1, 3));
+                p1 = BrushNodeCommands.midpoint(next.slice(1, 3), next.slice(3, 5));
+                p2 = BrushNodeCommands.midpoint(next.slice(3, 5), b);
+                left = BrushNodeCommands.midpoint(p0, p1);
+                right = BrushNodeCommands.midpoint(p1, p2);
+                q = BrushNodeCommands.midpoint(left, right);
+                first = ["C", p0[0], p0[1], left[0], left[1], q[0], q[1]];
+                second = ["C", right[0], right[1], p2[0], p2[1], b[0], b[1]];
+            }
+            path.splice(index + 1, 1, first, second);
+            modes.splice(index + 1, 0, "0");
+            return index + 1;
+        }
+
+
+        // EN: Delete one logical vertex, treating both seam commands as one vertex.
+        // RU: Удалить одну логическую вершину, считая обе команды шва одним узлом.
+        private static function remove(path:*, modes:*, index:Number, span:*):Number {
+            var first:Number = span[0];
+            var last:Number = span[1];
+            var closed:Boolean = span[2];
+            var seam:Boolean = span[3];
+            var vertices:Number = last - first + 1 - (seam ? 1 : 0);
+            var count:Number = last - first + 1 + (closed ? 1 : 0);
+            var previous:Number = -1;
+            var next:* = null;
+            if (vertices <= (closed ? 3 : 2)) {
+                path.splice(first, count);
+                modes.splice(first, count);
+                previous = Math.min(first, path.length - 1);
+                return previous >= 0 && path[previous][0] == "Z" ? previous - 1 : previous;
+            }
+            if (index == first) {
+                if (seam) {
+                    path.splice(last, 1);
+                    modes.splice(last, 1);
+                }
+                next = BrushNodes.point(path[first + 1]);
+                path.splice(first, 2, ["M", next[0], next[1]]);
+                modes.splice(first, 2, "0");
+                return first;
+            }
+            path.splice(index, 1);
+            modes.splice(index, 1);
+            return index - 1;
+        }
+
+
+        // EN: Open a closed ring at one anchor or split an open span at an interior vertex.
+        // RU: Разомкнуть кольцо в опоре или разделить открытый подконтур во внутренней вершине.
+        private static function breakAt(path:*, modes:*, index:Number, span:*):Number {
+            var first:Number = span[0];
+            var last:Number = span[1];
+            var point:* = BrushNodes.point(path[index]);
+            var start:* = null;
+            if (!span[2]) {
+                if (index == first || index == last) {
+                    return -1;
+                }
+                path.splice(index + 1, 0, ["M", point[0], point[1]]);
+                modes[index] = "0";
+                modes.splice(index + 1, 0, "0");
+                return index;
+            }
+            var nodes:* = [["M", point[0], point[1]]].concat(path.slice(index + 1, last + 1));
+            var digits:* = ["0"].concat(modes.slice(index + 1, last + 1));
+            if (!span[3]) {
+                start = BrushNodes.point(path[first]);
+                nodes.push(["L", start[0], start[1]]);
+                digits.push(modes[first]);
+            } else if (index != first) {
+                digits[digits.length - 1] = modes[first];
+            }
+            nodes = nodes.concat(path.slice(first + 1, index + 1));
+            digits = digits.concat(modes.slice(first + 1, index + 1));
+            digits[digits.length - 1] = "0";
+            BrushNodeCommands.writeSpan(path, first, last + 2, nodes);
+            BrushNodeCommands.writeSpan(modes, first, last + 2, digits);
+            return first;
+        }
+
+
+        // EN: Reverse a private open span and exchange each cubic's incoming and outgoing controls.
+        // RU: Развернуть частный открытый подконтур и поменять местами ручки каждой кубики.
+        private static function reverse(path:*, digits:*):* {
+            var i:Number = path.length - 1;
+            var p:* = BrushNodes.point(path[i]);
+            var nodes:* = [["M", p[0], p[1]]];
+            var modes:* = [digits[i]];
+            var from:* = null;
+            while (i > 0) {
+                from = path[i];
+                p = BrushNodes.point(path[i - 1]);
+                nodes.push(from[0] == "C" ? ["C", from[3], from[4], from[1], from[2], p[0], p[1]] : ["L", p[0], p[1]]);
+                modes.push(digits[i - 1]);
+                i = i - 1;
+            }
+            return [nodes, modes];
+        }
+
+
+        // EN: Join two selected ends in the same figure. Preserve unrelated subpaths and their order.
+        // RU: Соединить два выделенных конца одной фигуры, сохранив остальные подконтуры и их порядок.
+        private static function join(path:*, digits:*, a:Number, b:Number):Number {
+            var first:Number = Math.min(a, b);
+            var second:Number = Math.max(a, b);
+            var left:* = BrushNodes.span(path, first);
+            var right:* = BrushNodes.span(path, second);
+            if (first == second || left[2] || right[2] ||
+                (first != left[0] && first != left[1]) || (second != right[0] && second != right[1])) {
+                return -1;
+            }
+            if (left[0] == right[0]) {
+                path.splice(left[1] + 1, 0, ["Z"]);
+                digits.splice(left[1] + 1, 0, "0");
+                return left[0];
+            }
+            var prefix:* = [path.slice(left[0], left[1] + 1), digits.slice(left[0], left[1] + 1)];
+            var suffix:* = [path.slice(right[0], right[1] + 1), digits.slice(right[0], right[1] + 1)];
+            if (first == left[0]) {
+                prefix = BrushNodeCommands.reverse(prefix[0], prefix[1]);
+            }
+            if (second == right[1]) {
+                suffix = BrushNodeCommands.reverse(suffix[0], suffix[1]);
+            }
+            var tail:Number = prefix[0].length - 1;
+            var follow:* = suffix[0];
+            var head:* = follow[0];
+            if (BrushNodes.same(prefix[0][tail], head)) {
+                suffix[0] = follow.slice(1);
+                suffix[1] = suffix[1].slice(1);
+            } else {
+                follow[0] = ["L", head[1], head[2]];
+            }
+            path.splice(right[0], right[1] - right[0] + 1);
+            digits.splice(right[0], right[1] - right[0] + 1);
+            BrushNodeCommands.writeSpan(path, left[0], left[1] + 1, prefix[0].concat(suffix[0]));
+            BrushNodeCommands.writeSpan(digits, left[0], left[1] + 1, prefix[1].concat(suffix[1]));
+            return left[0] + tail;
+        }
+
+
+        // EN: Replace a private interval without passing page-sized arrays as call arguments.
+        // RU: Заменить диапазон частного массива, не раскладывая весь лист по аргументам вызова.
+        private static function writeSpan(path:*, start:Number, end:Number, replacement:*):void {
+            var tail:* = replacement.concat(path.slice(end));
+            path.length = start;
+            for (var index:Number = 0; index < tail.length; index = index + 1) {
+                path.push(tail[index]);
+            }
+        }
+
+
+        // EN: Set the selected tangent mode and align both arms immediately for Smooth or Symmetric.
+        // RU: Задать тип касательной и сразу выровнять ручки гладкого либо симметричного узла.
+        private static function link(path:*, modes:*, index:Number, mode:Number):Number {
+            var arms:* = BrushNodes.arms(path, index);
+            var before:Number = arms[1];
+            var after:Number = arms[2];
+            var incoming:* = null;
+            var outgoing:* = null;
+            var opposite:* = null;
+            if (mode == 0 && modes[index] == "0") {
+                return -1;
+            }
+            if (mode != 0 && before >= 0 && after >= 0) {
+                incoming = BrushNodes.cubic(path[before - 1], path[before]);
+                outgoing = BrushNodes.cubic(path[index], path[after]);
+                opposite = BrushNodes.reflect(BrushNodes.point(path[index]), outgoing.slice(1, 3),
+                    incoming.slice(3, 5), mode);
+                if (opposite == null) {
+                    return -1;
+                }
+                path[before] = BrushNodes.withPoint(incoming, 3, opposite);
+                path[after] = outgoing;
+            }
+            modes[index] = String(mode);
+            return index;
+        }
+    }
+}

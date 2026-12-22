@@ -423,11 +423,11 @@ package desktop {
             return this.placement(ticket, position, target.slot, "00000001");
         }
 
-        // EN: Dispatch a transform control bound to a local selection during document traffic.
-        // RU: Передать нажатие на инспектор локального выделения во время обмена с документом.
-        public function draftTransform(pane:*, event:*):Boolean {
+        // EN: Dispatch a local toolbar or inspector click even during document traffic.
+        // RU: Передать нажатие локальной панели или инспектору даже во время обмена с документом.
+        public function draftControl(pane:*, event:*):Boolean {
             if (pane is VectorTools) {
-                return pane.draftTransform(event.stageX, event.stageY);
+                return pane.draftControl(event.stageX, event.stageY);
             }
             if (!(pane is VectorTransform) || pane.draftOwner == null) {
                 return false;
