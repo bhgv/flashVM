@@ -9,25 +9,31 @@ scenelibrary(doc: ref Document): string
     sys := load Sys Sys->PATH;
     catalog := "";
     bitmaps := "";
-    rows := doc.scene;
-    for (at := 0; at < len rows;) {
-        end := librarylineend(rows, at);
-        if (rows[at] == 'B') {
-            bar := at + 2;
+    (nil, rows) := sys->tokenize(doc.scene, "\n");
+    child := 0;
+    for (; rows != nil; rows = tl rows) {
+        row := hd rows;
+        if (row[0] == 'L' && !child) {
+            break;
+        }
+        if (row[0] == 'B') {
+            bar := 2;
             for (field := 0; field < 2; field++) {
-                while (rows[bar++] != '|') {
+                while (row[bar++] != '|') {
                 }
             }
-            bitmaps += rows[at:bar-1] + "\n";
-        } else if (rows[at] == 'C' || rows[at] == 'T') {
-            words := sceneitems(sys, rows[at:end-1], "|", 7);
+            bitmaps += row[:bar-1] + "\n";
+        } else if (row[0] == 'C' || row[0] == 'T') {
+            words := sceneitems(sys, row, "|", 7);
             linkage := 3;
-            if (rows[at] == 'T') {
+            if (row[0] == 'T') {
                 linkage = 4;
+                child = 1;
             }
             catalog += words[0] + "|" + words[1] + "|" + words[linkage] + "\n";
+        } else if (row[0] == 'E') {
+            child = 0;
         }
-        at = end;
     }
     return catalog + bitmaps;
 }

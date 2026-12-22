@@ -58,7 +58,8 @@ AS2_TEST_MOVIE = (
 )
 MOVIE_REPORTS = ("PASS AS2 Test SWF filled overlaps and kept the intentional hole",
                  "PASS AS2 Test SWF kept the round brush stroke continuous",
-                 "PASS AS2 Test SWF presented animation during continuous pointer motion")
+                 "PASS AS2 Test SWF presented animation during continuous pointer motion",
+                 "AS2 Test SWF repeat first frame in")
 
 # EN/RU: One bordered fill across the held key's brush track / заливка с обводкой поперёк мазка.
 OBSTACLE = "P|back|0|14779447|24|1|~:2236962,100,100,-1|M 440 330 L 560 330 L 560 450 L 440 450 Z "
@@ -220,7 +221,7 @@ def main():
                 if not all(observation in report for observation in MOVIE_REPORTS) or drawing.read_text() != fixture:
                     raise RuntimeError(f"{mode} Test SWF lost pixels, paused on input or rewrote the scene\n{report}")
                 for line in report.splitlines():
-                    if line.startswith(("AS2 Test SWF first frame", "AS2 Test SWF presented")):
+                    if line.startswith(("AS2 Test SWF first frame", "AS2 Test SWF repeat first frame", "AS2 Test SWF presented")):
                         print(f"{mode} {line}", flush=True)
                 result = fixture
             elif args.brush_mode:

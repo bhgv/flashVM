@@ -456,7 +456,8 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
         (op >= 140 && op <= 145) || (op >= 150 && op <= 155) || op == panes->CreateTimeline || op == panes->ReadImageImport || op == 20 || op == 23)) {
         return;
     }
-    if (desktop.active != slot) {
+    wasactive := desktop.active == slot;
+    if (!wasactive) {
         desktop.request.operation = desk->Activate;
         desktop.request.ticket = event.flags;
         desktop.request.window = slot;
@@ -478,6 +479,13 @@ palettecommand(desktop: ref DesktopState, event: ref Uibridge->Message)
         if (librarydraftstate(desktop, slot) == nil) {
             if (op == panes->PreviewScene || op == panes->PreviewSceneAS3) {
                 previewswfscene(desktop, slot, op == panes->PreviewSceneAS3);
+                if (desktop.snapshotmode == "paired-as3" && wasactive) {
+                    # The frozen test starts without changing the displayed scene.
+                    # Снимок запускается без изменений в показанной сцене.
+                    desktop.refresh = 0;
+                    desktop.pointercredit = 1;
+                    return;
+                }
             } else {
                 beginvectorfield(desktop, slot, op);
             }

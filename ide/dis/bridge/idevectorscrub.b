@@ -20,7 +20,23 @@ scrubshape(sys: Sys, name: string, fields: list of string): ref Shape
     if (reader.bad || len nodes == 0) {
         return nil;
     }
-    paint: array of int;
+    (valid, paint) := scrubpaint(sys, appearance);
+    if (!valid) {
+        return nil;
+    }
+    if (name == "~") {
+        name = "";
+    }
+    return ref Shape(rgb, width, fill, nodes, nil, 0, nil, name, paint, nil);
+}
+
+
+# EN: Decode the optional checked paint in appearance. Return nil paint when absent
+# and zero status for an invalid explicit paint field.
+# RU: Прочитать необязательное оформление из appearance. При отсутствии вернуть
+# nil, при некорректном явном оформлении вернуть нулевой статус.
+scrubpaint(sys: Sys, appearance: string): (int, array of int)
+{
     for (at := 0; at < len appearance && appearance[at] != ';'; at++) {
         if (appearance[at] == ':') {
             end := at+1;
@@ -29,16 +45,12 @@ scrubshape(sys: Sys, name: string, fields: list of string): ref Shape
             }
             values := sceneitems(sys, appearance[at+1:end], ",", 4);
             if (values == nil) {
-                return nil;
+                return (0, nil);
             }
-            paint = array[] of {int values[0], int values[1], int values[2], int values[3]};
-            break;
+            return (1, array[] of {int values[0], int values[1], int values[2], int values[3]});
         }
     }
-    if (name == "~") {
-        name = "";
-    }
-    return ref Shape(rgb, width, fill, nodes, nil, 0, nil, name, paint, nil);
+    return (1, nil);
 }
 
 

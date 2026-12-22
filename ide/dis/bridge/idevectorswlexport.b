@@ -10,6 +10,7 @@ ScenePlan: adt {
     definitions: list of string;   # Completed SWL records in reverse order / записи SWL в обратном порядке.
     next: int;                     # Fresh direct shape ID above the slot range / очередной ID выше диапазона слоёв.
     as3: int;                      # Plan a SWF 9 project / план проекта SWF 9.
+    native: Fircompiler;           # Optional native path reader / штатный разбор контура.
 };
 
 
@@ -34,7 +35,7 @@ sceneplan(scene: string, as3: int): (string, string)
     if (!valid) {
         return ("", "This scene could not be represented by the native SWF plan.");
     }
-    plan := ref ScenePlan(assets, nil, 2*SceneSlots + 1, as3);
+    plan := ref ScenePlan(assets, nil, 2*SceneSlots + 1, as3, load Fircompiler Fircompiler->PATH);
     (groupactions, initialactions, classes) := swlclipactions(sys, rows);
     linkage := "";
     links := 0;
@@ -271,12 +272,10 @@ swlplacement(sys: Sys, plan: ref ScenePlan, words: list of string, depth: int): 
     body := tl tl words;
     matrix := "1 0 0 1 0 0";
     if (id == 0) {
-        path := scrubshape(sys, "", body);
-        if (path == nil || plan.next > 65535) {
+        if (plan.next > 65535 || !swlplacedshape(sys, plan, plan.next, body)) {
             return (0, "");
         }
         id = plan.next++;
-        swlplanshape(plan, id, path);
     } else {
         asset := plan.assets[id-1];
         reader := ref Reader("", 0, 0);

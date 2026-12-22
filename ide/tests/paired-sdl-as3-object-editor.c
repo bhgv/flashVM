@@ -99,6 +99,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static int from_console; /* EN/RU: Run with the Build console focused / запуск из активного журнала. */
     static int hovered; /* EN/RU: Pointer replay phase / этап проверки указателя. */
     static SDL_Point message; /* EN/RU: Interior sample of the balloon / точка внутри балуна. */
+    static int source_x, source_y; /* EN/RU: Placed Movie Source body / положение тела Movie Source. */
     const SDL_Rect contour = {207, 123, 48, 46};
     const SDL_Rect source = {264, 409, 191, 170};
     const SDL_Rect shelf = {102, 409, 160, 170};
@@ -245,7 +246,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
     }
-    else if (phase == 12 && pixel(renderer, 600, 144) == 0x212f3d)
+    else if (phase == 12 && title(renderer, 0x212f3d, &source_x, &source_y))
     {
         ++phase;
         SDL_SetClipboardText("");
@@ -265,7 +266,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
         }
     }
-    else if (phase == 14 && pixel(renderer, 600, 144) != 0x212f3d)
+    else if (phase == 14 && pixel(renderer, source_x, source_y) != 0x212f3d)
     {
         ++phase;
         /* Escape returns the keyboard to the stopped movie. / Escape возвращает фокус ролику. */

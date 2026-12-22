@@ -90,7 +90,7 @@ previewswfscene(desktop: ref DesktopState, slot, as3: int)
 queuevectorpreview(desktop: ref DesktopState, slot, revision, as3, debug: int, path: string)
 {
     if (desktop.previewbusy) {
-        objectnote(desktop, frametext(desktop, "The scene is building.", "Сцена собирается."), 1);
+        previewnotice(desktop, "The scene is building.", "Сцена собирается.");
         return;
     }
     panes := desktop.panes;
@@ -110,7 +110,7 @@ queuevectorpreview(desktop: ref DesktopState, slot, revision, as3, debug: int, p
         return;
     }
     desktop.previewbusy = 1;
-    objectnote(desktop, frametext(desktop, "The scene is building.", "Сцена собирается."), 1);
+    previewnotice(desktop, "The scene is building.", "Сцена собирается.");
     spawn buildvectorpreview(desktop.sys,
         ref VectorPreview(slot, owner, as3, debug, path, snapshot.transfer, nil, nil, "", ""),
         desktop.previewanswers);
@@ -123,10 +123,26 @@ publishvectorpreview(desktop: ref DesktopState, preview: ref VectorPreview, path
 {
     if (preview.debug) {
         publishrun(desktop, RunBoundDebug, 0, path, preview.sources, preview.symbols, preview.movie);
-        objectnote(desktop, frametext(desktop, "Debug Movie started.", "Отладочный ролик запущен."), 1);
+        previewnotice(desktop, "Debug Movie started.", "Отладочный ролик запущен.");
     } else {
         publishrun(desktop, 2, 0, path, "", nil, preview.movie);
-        objectnote(desktop, frametext(desktop, "Test Movie started.", "Тестовый ролик запущен."), 1);
+        previewnotice(desktop, "Test Movie started.", "Тестовый ролик запущен.");
+    }
+}
+
+
+# EN: Post a launch status without replacing the AS3 Build console pane.
+# The paired view displays the notice on the current desktop ticket.
+# RU: Показать состояние запуска без замены окна журнала сборки AS3.
+# Парное представление показывает сообщение на текущем билете стола.
+previewnotice(desktop: ref DesktopState, english, russian: string)
+{
+    note := frametext(desktop, english, russian);
+    if (desktop.snapshotmode == "paired-as3") {
+        desktop.objectmessage = note;
+        desktop.objectaccepted = 1;
+    } else {
+        objectnote(desktop, note, 1);
     }
 }
 

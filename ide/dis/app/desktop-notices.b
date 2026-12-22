@@ -371,6 +371,13 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                         desktop.previewcache = preview;
                     }
                     publishvectorpreview(desktop, preview, preview.path);
+                    if (desktop.snapshotmode == "paired-as3" && stroke == nil &&
+                        !desktop.pointing && !desktop.drawing) {
+                        # The result changes only the preview and notice, not the pane snapshots.
+                        # Результат меняет лишь предпросмотр и уведомление, сохраняя снимки окон.
+                        desktop.refresh = 0;
+                        desktop.pointercredit = 1;
+                    }
                 }
                 viewchanged = 1;
             }

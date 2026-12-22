@@ -314,7 +314,13 @@ package desktop {
             var stop:Number = Number(snapshot[4]);
             var line:Number = Number(snapshot[5]);
             var tasks:* = this.tasks;
+            var port:* = this.terminal;
             tasks.snapshot(snapshot[11]);
+            if (stop != this.debugStop && port.setMoviePreviewFrames != null) {
+                // EN: Running Debug frames share their layout, just like Test Movie frames.
+                // RU: Кадры выполняемого Debug сохраняют раскладку, как кадры Test Movie.
+                port.setMoviePreviewFrames(stop == 0);
+            }
             this.debugStop = stop;
             this.debugLine = line;
             this.debugUnit = Number(snapshot[8]);

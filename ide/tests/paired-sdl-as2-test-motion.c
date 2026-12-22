@@ -7,7 +7,7 @@
 #include <dlfcn.h>
 #include <stdint.h>
 
-#if defined(__riscv)
+#if defined(__riscv) || defined(__aarch64__)
 enum {
     MotionMs = 9000,  /* EN/RU: Window on the emulated target / интервал на эмулируемой машине. */
     MotionStepMs = 50, /* EN/RU: Pointer sample cadence / период движения указателя. */
@@ -33,7 +33,7 @@ static Uint32 SDLCALL move_pointer(Uint32 delay, void *data)
         SDL_AtomicSet(&motion, 2);
         return 0;
     }
-#if defined(__riscv)
+#if defined(__riscv) || defined(__aarch64__)
     /* EN: Bound synthetic input when the emulator has not consumed its previous sample.
      * RU: Не накапливать искусственные события, пока эмулятор не обработал предыдущий отсчёт. */
     if (SDL_HasEvent(SDL_MOUSEMOTION))
@@ -185,10 +185,19 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 4:
-        if (pixel(renderer, 310, 202) != 0x245ac4)
+        if (pixel(renderer, 310, 202) != 0x245ac4 && pixel(renderer, 742, 103) == 0x324b61)
         {
-            close_native_window(renderer);
             phase = 5;
+            launch = SDL_GetTicks();
+            click(766, 109);
+        }
+        break;
+    case 5:
+        if (pixel(renderer, 193, 157) == 0xffffff && solid_brush(renderer) && pose(renderer) != 0)
+        {
+            fprintf(stderr, "AS2 Test SWF repeat first frame in %u ms\n", SDL_GetTicks() - launch);
+            close_native_window(renderer);
+            phase = 6;
         }
         break;
     default:

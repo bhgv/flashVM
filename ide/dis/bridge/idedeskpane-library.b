@@ -309,14 +309,13 @@ vectorpresentation(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
         }
         layers := cursor.layers;
         if (layers != nil && len layers.names > 1) {
-            starts := layerstarts(doc.scene[layers.offset:], len layers.names);
-            for (i := 0; i < len layers.names; i++) {
-                at := layers.offset + starts[i];
-                end := at + 4 + len layers.names[i];
-                if (doc.scene[end] == '|') {
-                    end += 2;
+            sys := load Sys Sys->PATH;
+            (nil, rows) := sys->tokenize(doc.scene[layers.offset:], "\n");
+            for (; rows != nil; rows = tl rows) {
+                row := hd rows;
+                if (row[0] == 'L') {
+                    catalog += row + "\n";
                 }
-                catalog += doc.scene[at:end] + "\n";
             }
         }
         prefix = "b" + codec->hexword(len catalog) + catalog;
