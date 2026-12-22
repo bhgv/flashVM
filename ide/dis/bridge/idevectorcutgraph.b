@@ -291,10 +291,12 @@ cutboolean(paths: array of CutResult, unite: int, work: ref Work): ref CutResult
 
 
 # EN: Prepare bounded source curves for union, difference or intersection.
+# A one-source union resolves its own nonzero winding before export.
 # RU: Подготовить ограниченный набор кривых для объединения, разности или пересечения.
+# Объединение одного источника разрешает его ненулевой обход перед экспортом.
 cutpaths(paths: array of CutResult, operation: int, work: ref Work): ref CutResult
 {
-    if (len paths < 2 || len paths > 16 || (operation != CutUnion && len paths != 2)) {
+    if (len paths < 1 || len paths > 16 || (operation != CutUnion && len paths != 2)) {
         return nil;
     }
     math := load Math Math->PATH;

@@ -414,8 +414,9 @@ swlshape(id: int, shape: ref Shape): string
     result := "S " + string id + " " + string fill + " " + string filla + " " + string gradient + " " +
         string stroke + " " + string strokea + " " + string shape.width + " ";
     commands := "MLQZC";
-    for (i := 0; i < len shape.nodes; i++) {
-        node := shape.nodes[i];
+    nodes := swlfillpath(shape);
+    for (i := 0; i < len nodes; i++) {
+        node := nodes[i];
         result += commands[node.verb:node.verb+1] + " ";
         if (node.verb == Close) {
             continue;
@@ -429,4 +430,27 @@ swlshape(id: int, shape: ref Shape): string
         result += string node.x + " " + string node.y + " ";
     }
     return result + ";\n";
+}
+
+
+# EN: Convert compound unoutlined SVG fills to disjoint SWF boundaries.
+# Keep genuine holes. Never replace the borrowed editable path.
+# RU: Преобразовать составную заливку SVG без обводки в неперекрывающиеся границы SWF.
+# Сохранить настоящие отверстия и не заменять заимствованный редактируемый контур.
+swlfillpath(shape: ref Shape): array of Node
+{
+    nodes := shape.nodes;
+    if (!shape.fill || shape.width != 0) {
+        return nodes;
+    }
+    for (i := 1; i < len nodes; i++) {
+        if (nodes[i].verb == Move) {
+            boundary := cutpaths(array[] of {CutResult(nodes, shape.joins)}, CutUnion, nil);
+            if (boundary != nil && len boundary.nodes != 0) {
+                return boundary.nodes;
+            }
+            return nodes;
+        }
+    }
+    return nodes;
 }

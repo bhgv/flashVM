@@ -98,6 +98,8 @@ struct FVM_PairedView
     unsigned long stage_revision; /* EN/RU: AVM2 sequence / счётчик AVM2. */
     int stage_bound;               /* EN/RU: Stage opts in / сцена подключена. */
     int stage_motion;              /* EN/RU: Camera input / ввод камеры. */
+    int stage_rebound;             /* EN/RU: A replacement hit tree / заменённое дерево ввода. */
+    int stage_movie_preview;       /* EN/RU: Test Movie is running / открыт тестовый ролик. */
     unsigned long camera_revision; /* Latest frame published with only a camera translation. */
     unsigned long camera_from;     /* Frame at the start of this sequence of translations. */
     unsigned long camera_cache_from; /* Camera sequence owning the returned native planes. */

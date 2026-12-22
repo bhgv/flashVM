@@ -179,8 +179,10 @@ It writes a standalone SWF 8 with a 1000×600 stage and the
 [configured playback timing](#set-the-movie-timing).
 Visibility, paint order, named placements, tween poses, labels, stops and button
 releases carry over. Images retain their encoded bytes. SWL stores paths as SWF DefineShape3
-records. It converts cubic contours to quadratic segments and derives edge
-deltas from absolute positions rounded to twips. An I/O error
+records. Before packing a compound fill without an outline, the exporter
+resolves overlaps into fill boundaries while retaining holes. Paths outside the
+boundary solver's limits keep their original contours. SWL converts cubic
+contours to quadratic segments and derives edge deltas from absolute positions rounded to twips. An I/O error
 after creation can leave a partial new file. The assembled movie is limited to 4 MiB before compression.
 Shape records use the same packed bytes in both dispatch modes.
 

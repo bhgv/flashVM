@@ -74,5 +74,22 @@ package desktop {
             }
             return ids != null && ids.length > 1 ? "   Timeline (" + ids.length + " tasks)" : "";
         }
+
+
+        // EN: Paint the borrowed debugger header from a guest message, stop token and source line.
+        // Return whether the displayed caption changed, including the copied task list.
+        // RU: Показать в заголовке отладчика сообщение гостя, номер остановки и строку исходника.
+        // Вернуть признак изменения заголовка с учётом скопированного списка задач.
+        public function updateStatus(status:*, message:*, stop:Number, line:Number):Boolean {
+            var text:String = stop > 0 ? "Debug Movie   Source line " + line + "   Stop " + stop :
+                "Debug Movie   " + message;
+            text = text + this.caption();
+            if (status.text == text) {
+                return false;
+            }
+            status.backgroundColor = stop > 0 ? 0x395769 : 0x335144;
+            status.text = text;
+            return true;
+        }
     }
 }

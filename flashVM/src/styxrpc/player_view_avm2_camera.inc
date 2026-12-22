@@ -40,6 +40,7 @@ static FVM_Result bind_stage_camera(FVM_Context *c, FVM_Object *receiver, unsign
         view->camera_settling = 1;
     }
     view->stage_bound = 1;
+    view->stage_rebound = 1;
     view->painted = 0;
     fvm_value_boolean(out, 1);
     return FVM_OK;
@@ -212,21 +213,43 @@ static FVM_Result preview_stage_drag(FVM_Context *c, FVM_Object *receiver, unsig
 }
 
 
-/* EN: Preserve ordinary stage invalidations. During motion publish_frame defers them to release.
- * RU: Сохранить изменения сцены. Во время движения publish_frame отложит их до отпускания. */
+/* EN: Set whether an ordinary Movie Preview is running. The AVM2 display owner passes one boolean.
+ * RU: Установить режим обычного предпросмотра ролика. Владелец сцены AVM2 передаёт один флаг. */
+static FVM_Result set_stage_movie_preview(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_PairedView *view = state;
+    (void)c;
+    (void)receiver;
+    if (count != 1 || args[0].type != FVM_VALUE_BOOLEAN)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    view->stage_movie_preview = args[0].boolean;
+    fvm_value_boolean(out, 1);
+    return FVM_OK;
+}
+
+
+/* EN: During movie testing, advance only the frame revision for redraws of the same layout.
+ * This keeps completed animation frames eligible for presentation during pointer motion.
+ * RU: При тестировании ролика перерисовка прежней раскладки меняет лишь ревизию кадра,
+ * чтобы готовые кадры анимации можно было показать во время движения указателя. */
 static int stage_publication(FVM_PairedView *view, FVM_Context *c, int input)
 {
-    FVM_Value host, revision, result;
+    FVM_Value host, fields[2], result;
     int changed = !view->painted || (input && !view->stage_motion);
     view->stage_motion = 0;
     if (!view->stage_bound || !changed || view->drag_key)
     {
         return 1;
     }
-    stage_revision(view, &revision);
+    stage_revision(view, fields);
+    fvm_value_boolean(fields + 1, view->stage_movie_preview && !view->stage_rebound);
     view->painted = 1;
+    view->stage_rebound = 0;
     return fvm_get_global(c, "hostInput", &host) == FVM_OK && host.type == FVM_VALUE_OBJECT &&
-        publish_frame(c, host.object, 1, &revision, &result, view) == FVM_OK;
+        publish_frame(c, host.object, 2, fields, &result, view) == FVM_OK;
 }
 
 
@@ -237,6 +260,7 @@ static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_Pai
     if (fvm_object_define_method_rooted(c, port, "markCameraPane", mark_stage_pane, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "bindCamera", bind_stage_camera, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "publishCamera", move_stage_camera, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "setMoviePreviewFrames", set_stage_movie_preview, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "growInk", grow_stage_ink, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "previewPaneDrag", preview_stage_drag, view, NULL) != FVM_OK)
     {

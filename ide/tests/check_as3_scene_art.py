@@ -13,6 +13,26 @@ from xml.etree import ElementTree
 
 from check_as3_desktop_camera import MIXED_KEYS
 
+# EN/RU: Two same-direction brush pieces and one intentional, oppositely wound hole.
+# Две одинаково направленные части мазка и настоящее встречное отверстие.
+BRUSH_OVERLAP = (
+    "M 140 150 L 350 150 L 350 205 L 140 205 Z "
+    "M 280 150 L 485 150 L 485 205 L 280 205 Z "
+    "M 385 165 L 385 188 L 420 188 L 420 165 Z "
+)
+ROTATE_SOURCE = "this._rotation += 5; this.gotoAndPlay(1);"
+AS2_TEST_MOVIE = (
+    '<svg xmlns="http://www.w3.org/2000/svg">\n  <metadata id="flashvm-scene-v1">\n'
+    f"M|20|1\nT|1|Spinner|1|Spinner|130|90\nS|1|{ROTATE_SOURCE.encode().hex()}\n"
+    "L|Spin|1\nK|1\nP|wheel|0|2267477|0|1|~|M 12 5 L 125 5 L 125 33 L 12 33 Z \n"
+    "E|1\nL|Paint|1\nK|1\n"
+    f"P|brush|0|2382532|0|1|~|{BRUSH_OVERLAP}\n"
+    "P|spinner|1|0|0|1|~|M 625 338 L 755 338 L 755 428 L 625 428 Z \n"
+    f'</metadata>\n<path fill="#245ac4" d="{BRUSH_OVERLAP}"/>\n</svg>\n'
+)
+MOVIE_REPORTS = ("PASS AS2 Test SWF filled overlaps and kept the intentional hole",
+                 "PASS AS2 Test SWF presented animation during continuous pointer motion")
+
 # EN/RU: One bordered fill across the held key's brush track / заливка с обводкой поперёк мазка.
 OBSTACLE = "P|back|0|14779447|24|1|~:2236962,100,100,-1|M 440 330 L 560 330 L 560 450 L 440 450 Z "
 PROTECTED_KEYS = MIXED_KEYS.replace(next(row for row in MIXED_KEYS.splitlines()
@@ -126,6 +146,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=70)
     tools = parser.add_mutually_exclusive_group()
+    tools.add_argument("--as2-test-motion", action="store_true", help="verify Test SWF during pointer motion")
     tools.add_argument("--brush-mode", choices=("fills", "behind"), help="verify timeline brush protection")
     tools.add_argument("--brush", action="store_true", help="exercise raster Brush preview and fitted paths")
     tools.add_argument("--pencil", action="store_true", help="exercise open Pencil strokes, taps and cancellation")
@@ -140,7 +161,8 @@ def main():
             scenario = "protection"
         if args.brush:
             flags.append("-DSCENE_BRUSH")
-        source = Path(__file__).with_name(f"paired-sdl-as3-scene-{scenario}.c")
+        source = Path(__file__).with_name(
+            "paired-sdl-as2-test-motion.c" if args.as2_test_motion else f"paired-sdl-as3-scene-{scenario}.c")
         library = work / "scene-art.so"
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", library, "-ldl"], check=True)
         env = dict(os.environ, LD_PRELOAD=str(library), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
@@ -150,7 +172,8 @@ def main():
         transcript = work / "desktop.log"
         baseline = None
         for mode in ("--no-jit", "--jit"):
-            drawing.write_text(PROTECTED_KEYS if args.brush_mode else MIXED_KEYS, encoding="utf-8")
+            fixture = AS2_TEST_MOVIE if args.as2_test_motion else PROTECTED_KEYS if args.brush_mode else MIXED_KEYS
+            drawing.write_text(fixture, encoding="utf-8")
             command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
                        mode, "--window", "--", "--at", "/rpc", "--assets", assets, "--document", "/Scene.svg",
                        "--", "--native-spawn", mode, assets / "desktop-paired.dis")
@@ -166,7 +189,11 @@ def main():
                 report = transcript.read_text()
                 if process.returncode or "PASS MovieClip desktop: independent panes and acknowledged shutdown" not in report:
                     raise RuntimeError(f"{mode} scene art replay failed\n{report}")
-            if args.brush_mode:
+            if args.as2_test_motion:
+                if not all(observation in report for observation in MOVIE_REPORTS) or drawing.read_text() != fixture:
+                    raise RuntimeError(f"{mode} Test SWF lost pixels, paused on input or rewrote the scene\n{report}")
+                result = fixture
+            elif args.brush_mode:
                 result = verify_protection(drawing, args.brush_mode)
             elif args.brush:
                 result = verify_brush(drawing)
@@ -180,6 +207,8 @@ def main():
                 outcome = "Brush preview before release, fitted fills, Undo/Redo and cancellation"
             if args.brush_mode:
                 outcome = f"{args.brush_mode} protected the preview and the saved timeline contour"
+            if args.as2_test_motion:
+                outcome = "AS2 Test SWF brush fill and animation under mouse motion"
             print(f"PASS {mode} {outcome} with native SDL", flush=True)
 
 
