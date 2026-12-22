@@ -91,7 +91,7 @@ FVM_Result fvm_movieclip_scene_prepare_removals(FVM_Object &clip, FVM_ExecutionW
     result = fvm_movieclip_scene_children(&clip, &children);
     unsigned int version = 0;
     const bool notify_first = fvm_movieclip_movie_version(context, &clip, &version) == FVM_OK &&
-        version == FVM_SWF_VERSION_9;
+        version >= FVM_SWF_VERSION_9;
     FVM_ObjectRootScope child_slots(context, children);
     FVM_ObjectRootScope clip_state(context, data);
     FVM_Value navigation;

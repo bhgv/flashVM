@@ -126,7 +126,7 @@ bool FrameConstruction::project(FVM_Object &clip, FVM_Object &domain, FVM_Object
     unsigned int version = 0;
     FVM_Object *data = 0;
     if (fvm_movieclip_library_version(context_, &library, &version) != FVM_OK ||
-        version != FVM_SWF_VERSION_9 || state(&clip, data) != FVM_OK)
+        version < FVM_SWF_VERSION_9 || state(&clip, data) != FVM_OK)
     {
         return false;
     }

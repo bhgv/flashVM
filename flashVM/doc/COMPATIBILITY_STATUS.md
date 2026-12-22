@@ -1,5 +1,17 @@
 # Реестр выполнения / Compatibility status
 
+## v0.2450
+
+The IDE writes compound SVG fills with the nonzero winding rule for both AS2 and AS3
+movies. The linker emits a SWF 10 DefineShape4 record for that rule. The player
+accepts SWF 10 scenes with this extension under its existing tag and script
+profiles. [Scene linker](../../linker/swl_link_scene.md)
+
+IDE сохраняет ненулевое правило составных заливок SVG в роликах AS2 и AS3. Линкер
+записывает для этого DefineShape4 в SWF 10. Плеер принимает сцены SWF 10 с
+этим расширением в пределах действующих профилей тегов и сценариев.
+[Линкер сцен](../../linker/swl_link_scene.ru.md)
+
 ## v0.1971
 
 The optional host layer profile retains local MovieClip images for Clutter3D

@@ -6,6 +6,9 @@
 #define SWL_SCENE_H
 #include "internal.h"
 
+#define SWL_SCENE_WINDING_TAG 83 /* DefineShape4. / Фигура с правилом обхода. */
+#define SWL_SCENE_WINDING_VERSION 10 /* First SWF with UsesFillWindingRule. / Первая версия с этим флагом. */
+
 
 /* EN: Borrow one token stream for the duration of a scene link.
  * RU: Заимствовать поток токенов на время сборки сцены. */
@@ -66,9 +69,9 @@ void swl_scene_rect(Buffer *body, const double box[4]);
 void swl_scene_matrix(Buffer *body, const double matrix[6]);
 
 
-/* EN: Read a bitmap or contour shape and append its DefineShape3 body.
- * RU: Прочитать растровую фигуру либо контур и добавить тело DefineShape3. */
-void swl_scene_shape(SceneInput *input, Buffer *body, int bitmap);
+/* EN: Append the shape body selected by code ('B', 'S' or 'W').
+ * RU: Добавить тело фигуры, заданной командой code ('B', 'S' или 'W'). */
+void swl_scene_shape(SceneInput *input, Buffer *body, char code);
 
 
 /* EN: Encode one logical record's operands and return its SWF tag.

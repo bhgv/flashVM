@@ -212,15 +212,8 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int): int
     if (!draft.clip) {
         notice = framesaved(desktop, draft.parentslot, draft.serial);
     }
-    if (test == 3) {
-        (movie, symbols, sources, problem) := debugvector(desktop, draft.parentslot, result.revision);
-        if (movie == nil) {
-            objectnote(desktop, problem, 0);
-            return 0;
-        }
-        publishrun(desktop, RunBoundDebug, 0, result.path, sources, symbols, movie);
-    } else if (test == 1) {
-        queuevectorpreview(desktop, draft.parentslot, result.revision, draft.profile == 3, result.path);
+    if (test == 1 || test == 3) {
+        queuevectorpreview(desktop, draft.parentslot, result.revision, draft.profile == 3, test == 3, result.path);
         return 0;
     }
     objectnote(desktop, notice, 1);

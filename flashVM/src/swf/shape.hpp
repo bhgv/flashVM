@@ -96,10 +96,11 @@ struct FVM_SWFShape
     fvm_detail::map<unsigned int, fvm_detail::string> text_fonts; /* Face names shared by all authored runs. */
     FVM_Affine text_matrix; /* Transform between authored text space and shape space. */
     bool static_text; /* The shape came from DefineText or DefineText2. */
+    bool nonzero_winding; /* Shape4 fills use the sum of directed crossings. */
 
 
     /* Start an unidentified resource with empty bounds. */
-    FVM_SWFShape() : id(0), text_matrix(), static_text(false)
+    FVM_SWFShape() : id(0), text_matrix(), static_text(false), nonzero_winding(false)
     {
         bounds.x_min = bounds.y_min = bounds.x_max = bounds.y_max = 0;
     }
@@ -107,7 +108,7 @@ struct FVM_SWFShape
 
 
 /* Decode DefineShape/2/3 and bounded DefineShape4 styles and edge records with bounded allocations and coordinates. */
-FVM_Result fvm_swf_read_shape(const unsigned char *, size_t, unsigned int tag, FVM_SWFShape &);
+FVM_Result fvm_swf_read_shape(const unsigned char *, size_t, unsigned int tag, unsigned int version, FVM_SWFShape &);
 
 
 /* EN: Read a font's unstyled SHAPE into one owned fill in twips divided by 20.

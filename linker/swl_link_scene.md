@@ -2,7 +2,7 @@
 
 [Русский](swl_link_scene.ru.md)
 
-Build a complete SWF 8 from a prepared scene. This entry point serves callers that already chose the exposed artwork, frame actions, and character IDs. SWL packs contours, fills, bitmap records, placement matrices, nested timelines and linkage names.
+Build a complete SWF from a prepared scene. SWL writes version 8 unless the plan includes a `W` contour, which requires version 10. This entry point serves callers that already chose the exposed artwork, frame actions, and character IDs. SWL packs contours, fills, bitmap records, placement matrices, nested timelines and linkage names.
 
 ```c
 #include "swl.h"
@@ -27,6 +27,7 @@ The header is `SWLP1 fps frames`. The stage is 1000 × 600 pixels at an integer 
 | Command | Operands |
 | --- | --- |
 | `S` | ID, fill RGB, fill alpha, second gradient RGB, stroke RGB, stroke alpha, stroke width in pixels, and an `M L Q C Z` path followed by `;`. Use `-1` to disable a color and `0..255` for alpha. Curve control points precede the endpoint. |
+| `W` | Same operands as `S`. Use the nonzero fill rule for SVG artwork. Contours with the same winding retain their overlap. Opposing contours cancel where the resulting winding is zero. |
 | `B` | Shape ID, bitmap ID, width and height in pixels. |
 | `J` | Bitmap ID and previously checked base64 media. |
 | `P` | ID, depth, matrix `a b c d x y`, and instance name or `~` for omitted. ID 0 changes the transform at an existing depth. Translation is in pixels. |

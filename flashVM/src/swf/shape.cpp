@@ -287,7 +287,7 @@ FVM_Result read_records(FVM_SWFReader &reader, unsigned int tag,
 }
 /* EN: Decode a complete shape before publishing its native descriptor.
  * RU: Декодировать фигуру целиком до публикации её дескриптора. */
-FVM_Result decode(const unsigned char *bytes, size_t size, unsigned int tag, FVM_SWFShape &out)
+FVM_Result decode(const unsigned char *bytes, size_t size, unsigned int tag, unsigned int version, FVM_SWFShape &out)
 {
     FVM_SWFReader reader(bytes, size);
     out.id = (unsigned int)reader.integer(2);
@@ -303,10 +303,12 @@ FVM_Result decode(const unsigned char *bytes, size_t size, unsigned int tag, FVM
             return FVM_INVALID_ARGUMENT;
         }
         unsigned long flags = reader.integer(1);
-        if (!reader.good() || (flags & FVM_SWF_SHAPE4_RESERVED_MASK))
+        unsigned long allowed = version >= FVM_SWF_VERSION_10 ? FVM_SWF_SHAPE4_WINDING : 0;
+        if (!reader.good() || (flags & (FVM_SWF_SHAPE4_RESERVED_MASK & ~allowed)))
         {
             return FVM_INVALID_ARGUMENT;
         }
+        out.nonzero_winding = (flags & FVM_SWF_SHAPE4_WINDING) != 0;
     }
     fvm_detail::vector<FVM_SWFShapePaint> fills, lines;
     unsigned long fill_count = 0, line_count = 0;
@@ -322,7 +324,8 @@ FVM_Result decode(const unsigned char *bytes, size_t size, unsigned int tag, FVM
 
 /* Publish a decoded solid shape only after complete validation; allocation failures leave it
  * intact. */
-FVM_Result fvm_swf_read_shape(const unsigned char *bytes, size_t size, unsigned int tag, FVM_SWFShape &out)
+FVM_Result fvm_swf_read_shape(const unsigned char *bytes, size_t size, unsigned int tag, unsigned int version,
+    FVM_SWFShape &out)
 {
     if (!bytes || (tag != FVM_SWF_TAG_DEFINE_SHAPE && tag != FVM_SWF_TAG_DEFINE_SHAPE2 &&
                    tag != FVM_SWF_TAG_DEFINE_SHAPE3 && tag != FVM_SWF_TAG_DEFINE_SHAPE4))
@@ -332,13 +335,14 @@ FVM_Result fvm_swf_read_shape(const unsigned char *bytes, size_t size, unsigned 
     try
     {
         FVM_SWFShape value;
-        FVM_Result r = decode(bytes, size, tag, value);
+        FVM_Result r = decode(bytes, size, tag, version, value);
         if (r != FVM_OK)
         {
             return r;
         }
         out.id = value.id;
         out.bounds = value.bounds;
+        out.nonzero_winding = value.nonzero_winding;
         out.paints.swap(value.paints);
         return FVM_OK;
     }

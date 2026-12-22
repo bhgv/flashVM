@@ -186,8 +186,11 @@ int swl_scene_record(SceneInput *input, Buffer *body, char code)
     {
         case 'S':
         case 'B':
-            swl_scene_shape(input, body, code == 'B');
+            swl_scene_shape(input, body, code);
             return 32;
+        case 'W':
+            swl_scene_shape(input, body, code);
+            return SWL_SCENE_WINDING_TAG;
         case 'J':
             image(input, body);
             return 21;

@@ -4135,7 +4135,7 @@ fvm_base_registered_class(FVM_Context *c, FVM_Object *registry, const fvm_detail
 FVM_Result fvm_base_registered_class_version(
     FVM_Context *c, FVM_Object *registry, const fvm_detail::string &key, unsigned int version, FVM_Object **out)
 {
-    if (!c || !registry || registry->owner != c || !out || version > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION)
+    if (!c || !registry || registry->owner != c || !out || version > FVM_SWF_SCENE_PLAYBACK_MAX_VERSION)
     {
         return FVM_INVALID_ARGUMENT;
     }

@@ -6,6 +6,7 @@
 #include "decode.hpp"
 #include "document.hpp"
 #include "avm2_profile.hpp"
+#include "geometry.hpp"
 #include <cstring>
 #include <climits>
 #include "zlib.h"
@@ -25,6 +26,18 @@ unsigned int read16(const unsigned char *p)
 unsigned long read32(const unsigned char *p)
 {
     return (unsigned long)p[0] | ((unsigned long)p[1] << 8) | ((unsigned long)p[2] << 16) | ((unsigned long)p[3] << 24);
+}
+
+
+/* EN: Recognize the supported SWF 10 extension in a bounded Shape4 header.
+ * RU: Найти поддерживаемое расширение SWF 10 в пределах заголовка Shape4. */
+bool winding_shape(const unsigned char *data, size_t size)
+{
+    FVM_SWFReader reader(data, size);
+    FVM_PathBounds bounds;
+    return reader.integer(2) != 0 && fvm_swf_read_rect(reader, bounds) &&
+        fvm_swf_read_rect(reader, bounds) && (reader.integer(1) & FVM_SWF_SHAPE4_WINDING) &&
+        reader.good();
 }
 
 
@@ -57,6 +70,7 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
     unsigned int frame = 1;
     FVM_SWFAVM2Profile profile;
     FVM_Result admission = FVM_OK;
+    bool has_winding = false;
     while (pos < size)
     {
         if (size - pos < 2)
@@ -89,6 +103,11 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
         {
             return document_status;
         }
+        if (parsed.version == FVM_SWF_VERSION_10 && code == FVM_SWF_TAG_DEFINE_SHAPE4 &&
+            winding_shape(p + pos, length))
+        {
+            has_winding = true;
+        }
         if (avm2 && (document.attributes & FVM_SWF_FILE_ATTRIBUTES_AS3))
         {
             avm2->enabled = true;
@@ -98,7 +117,7 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
             }
             if (admission == FVM_OK)
             {
-                admission = parsed.version == FVM_SWF_VERSION_9 ?
+                admission = (parsed.version == FVM_SWF_VERSION_9 || parsed.version == FVM_SWF_VERSION_10) ?
                     profile.accept(code, p + pos, length, frame, scripts.size(), limit) : FVM_UNSUPPORTED;
                 if (admission != FVM_OK && admission != FVM_UNSUPPORTED)
                 {
@@ -133,7 +152,7 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
             {
                 return document_status;
             }
-            if (parsed.version > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION)
+            if (parsed.version > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION && !has_winding)
             {
                 return FVM_UNSUPPORTED;
             }
@@ -170,7 +189,7 @@ FVM_Result fvm_swf_inspect_canonical(const unsigned char *data, size_t size, FVM
 {
     if (!data || size < 14 || !info || info->struct_size != sizeof(*info) ||
         data[0] != 'F' || data[1] != 'W' || data[2] != 'S' ||
-        data[3] < FVM_SWF_VERSION_1 || data[3] > FVM_SWF_AVM1_PLAYBACK_MAX_VERSION ||
+        data[3] < FVM_SWF_VERSION_1 || data[3] > FVM_SWF_SCENE_PLAYBACK_MAX_VERSION ||
         read32(data + 4) != size)
     {
         return FVM_INVALID_ARGUMENT;

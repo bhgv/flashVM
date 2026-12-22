@@ -40,14 +40,17 @@ VectorPreview: adt {
     slot: int;                          # Scene slot / номер окна сцены.
     owner: chan of Idedeskpane->Request; # Exact original pane / исходный владелец окна.
     as3: int;                            # SWF VM profile / профиль SWF.
+    debug: int;                          # Build with AVM1 symbols / Сборка с символами AVM1.
     path: string;                        # Original document path / путь документа.
     scene: string;                       # Frozen SVG scene rows / снимок строк сцены SVG.
     movie: array of byte;               # Linked SWF / собранный SWF.
+    symbols: array of byte;             # Debug SWD / символы отладки SWD.
+    sources: string;                    # Debug source map / карта исходников отладки.
     error: string;                      # Linker failure / ошибка сборки.
 };
 
-# EN: Link a frozen test snapshot off the desktop input loop.
-# RU: Собрать снимок для теста вне цикла ввода рабочего стола.
+# EN: Link the pending immutable scene snapshot for Test or Debug on a worker.
+# RU: Собрать неизменяемый снимок для теста или отладки в фоновой задаче.
 buildvectorpreview(sys: Sys, pending: ref VectorPreview, answers: chan of ref VectorPreview)
 {
     {
@@ -58,6 +61,8 @@ buildvectorpreview(sys: Sys, pending: ref VectorPreview, answers: chan of ref Ve
             (plan, problem) := vector->sceneplan(pending.scene, pending.as3);
             if (problem != "") {
                 pending.error = problem;
+            } else if (pending.debug) {
+                (pending.movie, pending.symbols, pending.sources, pending.error) = linkvectordebug(sys, plan);
             } else {
                 (pending.movie, pending.error) = linkvectorplan(sys, plan, pending.as3);
             }
@@ -74,16 +79,18 @@ buildvectorpreview(sys: Sys, pending: ref VectorPreview, answers: chan of ref Ve
 previewswfscene(desktop: ref DesktopState, slot, as3: int)
 {
     source := desktop.shown[slot - 1];
-    queuevectorpreview(desktop, slot, source.revision, as3, source.path);
+    queuevectorpreview(desktop, slot, source.revision, as3, 0, source.path);
 }
 
 
-# EN: Admit one preview from an exact pane revision and hand its plan to the worker.
-# RU: Принять один тест заданной ревизии и передать её план потоку сборки.
-queuevectorpreview(desktop: ref DesktopState, slot, revision, as3: int, path: string)
+# EN: Fetch the exact revision in slot for Test (AS2 or AS3) or Debug (AS2).
+# Reuse the matching linked movie or let the worker build it from scene rows.
+# RU: Получить точную ревизию окна для теста AS2/AS3 или отладки AS2.
+# Использовать подходящую сборку из кэша либо собрать строки сцены в фоне.
+queuevectorpreview(desktop: ref DesktopState, slot, revision, as3, debug: int, path: string)
 {
     if (desktop.previewbusy) {
-        objectnote(desktop, frametext(desktop, "Test Movie is building.", "Собирается тестовый ролик."), 1);
+        objectnote(desktop, frametext(desktop, "The scene is building.", "Сцена собирается."), 1);
         return;
     }
     panes := desktop.panes;
@@ -95,32 +102,46 @@ queuevectorpreview(desktop: ref DesktopState, slot, revision, as3: int, path: st
         return;
     }
     cached := desktop.previewcache;
+    if (debug) {
+        cached = desktop.debugpreviewcache;
+    }
     if (cached != nil && cached.as3 == as3 && cached.scene == snapshot.transfer) {
-        publishrun(desktop, 2, 0, path, "", nil, cached.movie);
+        publishvectorpreview(desktop, cached, path);
         return;
     }
     desktop.previewbusy = 1;
-    objectnote(desktop, frametext(desktop, "Test Movie is building.", "Собирается тестовый ролик."), 1);
-    spawn buildvectorpreview(desktop.sys, ref VectorPreview(slot, owner, as3, path, snapshot.transfer, nil, ""),
+    objectnote(desktop, frametext(desktop, "The scene is building.", "Сцена собирается."), 1);
+    spawn buildvectorpreview(desktop.sys,
+        ref VectorPreview(slot, owner, as3, debug, path, snapshot.transfer, nil, nil, "", ""),
         desktop.previewanswers);
 }
 
 
-# EN: Link the exact scene with one AVM1 source unit per authored AS2 script.
-# RU: Собрать точную сцену с отдельной единицей AVM1 для каждого исходника AS2.
-debugvector(desktop: ref DesktopState, slot, revision: int): (array of byte, array of byte, string, string)
+# EN: Start a linked preview for path, with source and symbols for Debug.
+# RU: Запустить собранную сцену для path, передав исходники и символы для отладки.
+publishvectorpreview(desktop: ref DesktopState, preview: ref VectorPreview, path: string)
 {
-    panes := desktop.panes;
-    snapshot := panecall(desktop.windows[slot-1], panes->VectorControl, "",
-        ref Uibridge->Message(Uibridge->Request, 0, panes->ReadScenePlan, revision, 0, 0, ""));
-    if (snapshot.status != Idecore->Ok) {
-        return (nil, nil, "", snapshot.transfer);
+    if (preview.debug) {
+        publishrun(desktop, RunBoundDebug, 0, path, preview.sources, preview.symbols, preview.movie);
+        objectnote(desktop, frametext(desktop, "Debug Movie started.", "Отладочный ролик запущен."), 1);
+    } else {
+        publishrun(desktop, 2, 0, path, "", nil, preview.movie);
+        objectnote(desktop, frametext(desktop, "Test Movie started.", "Тестовый ролик запущен."), 1);
     }
+}
+
+
+# EN: Link the SWL plan with a source unit for each AS2 script. Return the movie,
+# symbols and source map, or a diagnostic on failure. Runs on the build worker.
+# RU: Собрать план SWL с единицей на каждый скрипт AS2. Вернуть ролик, символы
+# и карту исходников либо ошибку. Выполняется фоновым сборщиком.
+linkvectordebug(sys: Sys, transfer: string): (array of byte, array of byte, string, string)
+{
     native := load Fircompiler Fircompiler->PATH;
     if (native == nil) {
         return (nil, nil, "", "The native SWF linker is unavailable.");
     }
-    (plan, manifest, sources, problem) := compileexportactions(desktop.sys, native, snapshot.transfer, 1);
+    (plan, manifest, sources, problem) := compileexportactions(sys, native, transfer, 1);
     if (problem != "") {
         return (nil, nil, "", problem);
     }

@@ -50,6 +50,15 @@ probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int,
     }
     if (art != nil) {
         radius := real art.width / 2.0 + real (slot == 0) * 2.0;
+        if (len art.nodes > 64) {
+            # The control hull contains every sampled point on Bézier curves.
+            # Рамка управляющих точек содержит все точки кривых Безье.
+            (left, top, right, bottom) := editbounds(art);
+            if (real hit.x < real left-radius || real hit.x > real right+radius ||
+                real hit.y < real top-radius || real hit.y > real bottom+radius) {
+                return (0, nil);
+            }
+        }
         (distance, inside) := editquery(nil, art, hit.x, hit.y, radius);
         if (inside || distance <= radius*radius) {
             return (1, quad);

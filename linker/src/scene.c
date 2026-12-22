@@ -150,6 +150,11 @@ static void timeline(SceneInput *input, Buffer *output, unsigned frames, int spr
             --frames;
         }
         append(output, (unsigned)tag, &body);
+        if (tag == SWL_SCENE_WINDING_TAG && !output->failed)
+        {
+            /* Shape definitions are root-only; output is the FWS buffer here. */
+            output->data[3] = SWL_SCENE_WINDING_VERSION;
+        }
         if (code == 'E' && !frames)
         {
             free(body.data);

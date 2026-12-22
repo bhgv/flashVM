@@ -317,7 +317,7 @@ fvm_swf_shape_build(FVM_Context *c, const FVM_SWFShape &shape, FVM_Object **out,
         {
             part->properties["linePixelHinting"] = number(1);
         }
-        part->properties["even_odd"] = number(1);
+        part->properties["even_odd"] = number(paint.stroke || !shape.nonzero_winding);
         if (paint.gradient_type)
         {
             r = gradient(c, paint, part);

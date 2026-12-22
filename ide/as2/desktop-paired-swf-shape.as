@@ -37,7 +37,11 @@ desktopSWFShape = function(encode) {
             if (!path) {
                 path = encode(art[3]);
             }
-            var fields = ["S", id, fill, alpha, gradient, stroke, opacity, art[1]];
+            var command = "S";
+            if (art[2] && path.indexOf("M", 1) >= 0) {
+                command = "W";
+            }
+            var fields = [command, id, fill, alpha, gradient, stroke, opacity, art[1]];
             record = fields.join(" ") + " " + path + " ;";
         }
         return record;

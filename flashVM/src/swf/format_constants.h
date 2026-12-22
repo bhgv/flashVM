@@ -74,6 +74,7 @@
 #define FVM_SWF_TAG_DEFINE_SCENE_AND_FRAME_LABEL_DATA 86U /* SWF 9 root scene names and frame labels. */
 /* Shape4 header bits reserved by SWF 8 (including the later SWF 10 winding flag). */
 #define FVM_SWF_SHAPE4_RESERVED_MASK 0xfcU
+#define FVM_SWF_SHAPE4_WINDING 0x04U /* SWF 10 nonzero fill winding flag. */
 /* Gradient header bit layout shared by GRADIENT and FOCALGRADIENT. */
 #define FVM_SWF_GRADIENT_SPREAD_SHIFT 6U
 /* Interpolation selector starts above the low stop-count nibble. */
@@ -120,6 +121,7 @@
 /* SWF version 8 compatibility boundary. */
 #define FVM_SWF_VERSION_8 8U
 #define FVM_SWF_VERSION_9 9U
+#define FVM_SWF_VERSION_10 10U /* Earliest version with the Shape4 winding flag. */
 /* Solid fill style discriminator. */
 #define FVM_SWF_FILL_SOLID 0x00U
 /* Linear gradient fill style. */
@@ -179,7 +181,8 @@
 #define FVM_SWF_TAG_DO_ABC_DEFINE 72U /* Legacy tag containing bare ABC. */
 #define FVM_SWF_TAG_DO_ABC 82U /* Flags and terminated name followed by ABC. */
 #define FVM_SWF_ABC_MIN_VERSION FVM_SWF_VERSION_9 /* Earliest SWF with AVM2 scripts. */
-#define FVM_SWF_AVM1_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_9 /* Highest supported playback version. */
+#define FVM_SWF_AVM1_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_9 /* AVM1 library and connection profile. */
+#define FVM_SWF_SCENE_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_10 /* Timeline and retained scene metadata. */
 /* Flags represented in the root document without enabling new host operations. */
 #define FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS (FVM_SWF_FILE_ATTRIBUTES_METADATA | FVM_SWF_FILE_ATTRIBUTES_NETWORK)
 #endif

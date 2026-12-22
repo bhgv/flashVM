@@ -2,7 +2,8 @@
 
 [Русский](swl_link_abc_scene.ru.md) · [Declaration](include/swl.h) · [Implementation](src/scene.c)
 
-Link ABC 46.16 blocks and an authored display list into one SWF 9. Use
+Link ABC 46.16 blocks and an authored display list. The result uses SWF 9,
+or SWF 10 if the plan includes a [nonzero fill contour](swl_link_scene.md#plan-syntax). Use
 `swl_link_abc_scene(plan, size, blocks, count, document_class, compressed,
 writer, user, error, capacity)` from `swl.h` with `swl_core`.
 

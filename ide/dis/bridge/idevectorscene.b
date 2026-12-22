@@ -18,20 +18,31 @@ SceneActionHex: con 16384;      # Two lowercase hex digits per byte of an 8 KiB 
 # RU: Проверить точное количество непустых полей, даже если разбор пропускает повторы.
 sceneitems(sys: Sys, line, separators: string, count: int): array of string
 {
-    boundaries := 1;
-    for (i := 0; i < len line; i++) {
-        if (line[i] == separators[0]) {
-            boundaries++;
-        }
-    }
     (n, words) := sys->tokenize(line, separators);
-    if (n != count || boundaries != count) {
+    if (n != count) {
         return nil;
     }
     output := array[n] of string;
-    for (i = 0; i < n; i++) {
+    length := n-1;
+    for (i := 0; i < n; i++) {
         output[i] = hd words;
         words = tl words;
+        length += len output[i];
+    }
+    if (len separators == 1) {
+        if (length != len line) {
+            return nil;
+        }
+    } else {
+        boundaries := 1;
+        for (i = 0; i < len line; i++) {
+            if (line[i] == separators[0]) {
+                boundaries++;
+            }
+        }
+        if (boundaries != count) {
+            return nil;
+        }
     }
     return output;
 }
@@ -351,17 +362,21 @@ readscene(r: ref Reader, attrs: array of string): (int, string)
     text := r.text;
     end := len text;
     first := r.at+1;
-    at := first;
-    while (at < end) {
-        c := text[at];
+    bytes := array of byte text[first:];
+    length := 0;
+    while (length < len bytes) {
+        c := int bytes[length];
         if (c == '<') {
             break;
         }
         if ((c != '\n' && (c < ' ' || c > '~')) || c == '&' || c == '>') {
             return (0, "");
         }
-        at++;
+        length++;
     }
+    # Each accepted byte is one ASCII scalar in the original string.
+    # Каждый принятый байт соответствует одному символу ASCII исходной строки.
+    at := first+length;
     closing := "</metadata>\n";
     if (at + len closing > end || text[at:at+len closing] != closing) {
         return (0, "");

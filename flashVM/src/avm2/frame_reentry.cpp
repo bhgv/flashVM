@@ -83,7 +83,7 @@ void FramePhases::hold_constructed_seek(FVM_Context &context, FVM_Object &clip, 
 {
     unsigned int version = 0;
     if (dispatching_constructed(context) && attached_to_stage(&clip) &&
-        fvm_movieclip_movie_version(&context, &clip, &version) == FVM_OK && version == FVM_SWF_VERSION_9)
+        fvm_movieclip_movie_version(&context, &clip, &version) == FVM_OK && version >= FVM_SWF_VERSION_9)
     {
         data.properties[HoldPlayhead] = number(1);
     }

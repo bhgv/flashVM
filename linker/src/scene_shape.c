@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Assemble DefineShape3 styles and connected contour edges.
- * RU: Собирать стили и связанные рёбра контуров DefineShape3.
+ * EN: Assemble SWF styles and connected contour edges.
+ * RU: Собирать стили SWF и связанные рёбра контуров.
  */
 #include "scene.h"
 #include <math.h>
@@ -325,10 +325,10 @@ static void bitmap_shape(SceneInput *input, Buffer *body)
  * bounds scan separate from emission so no intermediate point array is needed.
  * RU: Прочитать фигуру, рамку, заливку, обводку и рёбра. Два прохода
  * позволяют обойтись без промежуточного массива точек. */
-void swl_scene_shape(SceneInput *input, Buffer *body, int bitmap)
+void swl_scene_shape(SceneInput *input, Buffer *body, char code)
 {
     swl_word(body, swl_scene_int(input, 1, 65535));
-    if (bitmap)
+    if (code == 'B')
     {
         bitmap_shape(input, body);
         return;
@@ -350,6 +350,12 @@ void swl_scene_shape(SceneInput *input, Buffer *body, int bitmap)
     double padded[4] = {box[0] - width / 2, box[1] - width / 2,
                         box[2] + width / 2, box[3] + width / 2};
     swl_scene_rect(body, stroke < 0 ? box : padded);
+    if (code == 'W')
+    {
+        swl_scene_rect(body, box);
+        /* UsesFillWindingRule, with normal scaling when a stroke is present. */
+        swl_byte(body, 4 | (stroke >= 0));
+    }
     swl_byte(body, fill >= 0);
     if (fill >= 0)
     {
@@ -375,6 +381,11 @@ void swl_scene_shape(SceneInput *input, Buffer *body, int bitmap)
     if (stroke >= 0)
     {
         swl_word(body, (unsigned)(20 * width));
+        if (code == 'W')
+        {
+            /* Default LINESTYLE2 round caps and joins. / Круглые торцы и соединения. */
+            swl_word(body, 0);
+        }
         rgba(body, stroke, opacity);
     }
     swl_byte(body, 16 * (fill >= 0) + (stroke >= 0));

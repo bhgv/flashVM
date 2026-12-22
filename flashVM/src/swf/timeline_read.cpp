@@ -271,7 +271,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 return FVM_INVALID_ARGUMENT;
             }
             FVM_SWFShape shape;
-            FVM_Result r = fvm_swf_read_shape(p + at, count, tag, shape);
+            FVM_Result r = fvm_swf_read_shape(p + at, count, tag, version, shape);
             if (r != FVM_OK)
             {
                 return r;

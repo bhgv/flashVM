@@ -2,7 +2,8 @@
 
 [English](swl_link_abc_scene.md) · [Объявление](include/swl.h) · [Реализация](src/scene.c)
 
-Связывает блоки ABC 46.16 и авторский список показа в SWF 9.
+Связывает блоки ABC 46.16 и авторский список показа. Сборка использует SWF 9
+или SWF 10, если в плане есть [контур с правилом ненулевого обхода](swl_link_scene.ru.md).
 Вызовите `swl_link_abc_scene(plan, size, blocks, count, document_class,
 compressed, writer, user, error, capacity)` из `swl.h` с `swl_core`.
 

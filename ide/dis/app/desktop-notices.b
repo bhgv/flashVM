@@ -365,9 +365,12 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 if (preview.movie == nil) {
                     objectnote(desktop, preview.error, 0);
                 } else {
-                    desktop.previewcache = preview;
-                    publishrun(desktop, 2, 0, preview.path, "", nil, preview.movie);
-                    objectnote(desktop, frametext(desktop, "Test Movie started.", "Тестовый ролик запущен."), 1);
+                    if (preview.debug) {
+                        desktop.debugpreviewcache = preview;
+                    } else {
+                        desktop.previewcache = preview;
+                    }
+                    publishvectorpreview(desktop, preview, preview.path);
                 }
                 viewchanged = 1;
             }

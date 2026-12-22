@@ -70,9 +70,7 @@ sceneplan(scene: string, as3: int): (string, string)
         } else if (row[0] == 'V') {
             (unused, fields) := sys->tokenize(row[2:], "|");
             id := int hd fields;
-            if (!swlplanfill(plan, id, assets[id-1].art)) {
-                return ("", "The brush layers exceeded the SWF character limit.");
-            }
+            swlplanshape(plan, id, assets[id-1].art);
         } else if (row[0] == 'T') {
             fields := sceneitems(sys, row, "|", 7);
             id := int fields[1];
@@ -278,9 +276,7 @@ swlplacement(sys: Sys, plan: ref ScenePlan, words: list of string, depth: int): 
             return (0, "");
         }
         id = plan.next++;
-        if (!swlplanfill(plan, id, path)) {
-            return (0, "");
-        }
+        swlplanshape(plan, id, path);
     } else {
         asset := plan.assets[id-1];
         reader := ref Reader("", 0, 0);
@@ -384,9 +380,7 @@ swltweenitem(sys: Sys, plan: ref ScenePlan, left, right: list of string, actions
                     return 0;
                 }
                 id := plan.next++;
-                if (!swlplanfill(plan, id, art)) {
-                    return 0;
-                }
+                swlplanshape(plan, id, art);
                 actions[frame] += "D " + string depth + "\nP " + string id + " " + string depth +
                     " 1 0 0 1 0 0 " + hd left + "\n";
             }

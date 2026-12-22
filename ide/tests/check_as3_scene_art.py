@@ -51,8 +51,7 @@ AS2_TEST_MOVIE = (
     f"M|20|1\nT|1|Spinner|1|Spinner|130|90\nS|1|{ROTATE_SOURCE.encode().hex()}\n"
     "L|Spin|1\nK|1\nP|wheel|0|2267477|0|1|~|M 12 5 L 125 5 L 125 33 L 12 33 Z \n"
     "E|1\nL|Paint|1\nK|1\n"
-    f"P|brush|0|2382532|0|1|~|{BRUSH_OVERLAP}\n"
-    f"P|stroke|0|2382532|0|1|~|{BRUSH_CAPSULES}\n"
+    f"P|brush|0|2382532|0|1|~|{BRUSH_OVERLAP}{BRUSH_CAPSULES}\n"
     f"P|thin|0|2382532|0|1|~|{THIN_CAPSULES}\n"
     "P|spinner|1|0|0|1|~|M 625 338 L 755 338 L 755 428 L 625 428 Z \n"
     f'</metadata>\n<path fill="#245ac4" d="{BRUSH_OVERLAP}"/>\n</svg>\n'

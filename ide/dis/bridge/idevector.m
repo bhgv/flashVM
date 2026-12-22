@@ -205,7 +205,6 @@ Idevector: module
     flatrows: fn(doc: ref Document): string; # Editable layer source / источник слоя.
     sceneclipmake: fn(doc: ref Document, x, y: int): (string, string, int);
     # EN/RU: Wrap a visible path inside a placed MovieClip / обернуть видимый контур внутри клипа.
-    swllegacyfills: fn(plan: string, debug: int): (string, string);
     scenenestclip: fn(doc: ref Document, frame, x, y, nested, open: int): (string, string, int);
     # Frozen SWLP1 text or diagnostic. AS3 retains clip sources next to its class bindings.
     # План SWLP1 или ошибка. Для AS3 исходники следуют за привязками классов клипов.
