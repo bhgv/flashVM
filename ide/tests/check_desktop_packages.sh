@@ -66,6 +66,7 @@ if [[ "$arch" != riscv64 ]]; then
     python3 ide/tests/check_as3_course.py "$out/disvm-runtime" "$build/disvm-runtime/own-limbo/limbo_dis"
     PYTHONPATH=ide/tests python3 -c 'import sys; from check_as3_library import installed_model; installed_model(*sys.argv[1:])' "$out" "$build"
     python3 ide/tests/check_as3_desktop_camera.py "$out"
+    python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario wide --timeout "$timeout"
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario scene
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario ink
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario pen

@@ -296,26 +296,27 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         ++phase;
         present(renderer);
-        /* A wider aspect ratio exposes fixed-stage letterboxing. / Широкое окно выявляет чёрные поля. */
-        SDL_SetWindowSize(SDL_RenderGetWindow(renderer), 1376, 720);
+        /* A 4K viewport exceeds the old size cap. / Размер 4K превышает старый предел. */
+        SDL_SetWindowSize(SDL_RenderGetWindow(renderer), 3840, 2160);
         return;
     }
-    else if (phase == 22 && pixel(renderer, 1346, 29) == 0xffca6d &&
-             pixel(renderer, 2, 700) != 0 && pixel(renderer, 1374, 700) != 0)
+    else if (phase == 22 && SDL_GetRendererOutputSize(renderer, &width, &height) == 0 &&
+             width == 3840 && height == 2160 && pixel(renderer, 3810, 29) == 0xffca6d &&
+             pixel(renderer, 2, 2140) != 0 && pixel(renderer, 3838, 2140) != 0)
     {
         ++phase;
         gate("table-shifted");
         puts("PASS AS3 repainted the resized native window while Dis was paused");
         fflush(stdout);
     }
-    else if (phase == 23 && pixel(renderer, 1291, 12) == 0x4e5355)
+    else if (phase == 23 && pixel(renderer, 3755, 12) == 0x4e5355)
     {
         ++phase;
         puts("PASS AS3 enabled the open Files menu when the viewport reply arrived");
         fflush(stdout);
-        click(1344, 20);
+        click(3808, 20);
     }
-    else if (phase == 24 && pixel(renderer, 1346, 29) != 0xffca6d)
+    else if (phase == 24 && pixel(renderer, 3810, 29) != 0xffca6d)
     {
         ++phase;
         puts("PASS AS3 clicked the Files control at the new right edge");

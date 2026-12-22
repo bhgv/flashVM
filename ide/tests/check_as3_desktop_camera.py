@@ -170,7 +170,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "auxiliary", "chrome", "selection", "drawing", "terminal-scroll", "source-flow", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+        shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "terminal-scroll", "source-flow", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll"),
             timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
         try:
@@ -187,6 +187,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "chrome":
         expected = ["PASS desktop window bevels, paper and shadows", "PASS desktop Files button, pointer and three columns",
                     "PASS desktop Files dismissed", expected[-1]]
+    if scenario == "wide":
+        expected = ["PASS AS3 maximized SVG followed 2560 and 3840 pixel viewports",
+                    "PASS AS3 kept the normal SVG pane beyond x=2048 across full layouts", expected[-1]]
     if scenario == "windows":
         expected = ["PASS AS3 Scene minimized and restored through its own shelf card and minimap tile",
                     "PASS AS3 exposed a covered window on mouse down before releasing",
@@ -304,6 +307,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         if (work / filename).read_bytes() != SCENE.encode():
             raise RuntimeError(f"{mode} {view} opening Files changed the drawing")
         print(f"PASS {mode} {view} window, rail, Files grid, pointer and dismissal", flush=True)
+        return
+    if scenario == "wide":
+        print(f"PASS {mode} AS3 maximized SVG resize and normal pane placement on the 4K desktop", flush=True)
         return
     if scenario == "windows":
         print(f"PASS {mode} AS3 window order, native drag, Scene shelf and camera", flush=True)
@@ -535,7 +541,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
-    parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline",
+    parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "wide", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline",
                                               "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")

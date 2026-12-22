@@ -124,10 +124,10 @@ extern "C" int fvm_movie_raster_can_drag(const FVM_MovieRaster *job, unsigned ke
 
 
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
-extern "C" int fvm_movie_drag_translation(const FVM_MovieRaster *job, unsigned key, double dx, double dy,
-    int *x, int *y)
+extern "C" int fvm_movie_drag_preview_translation(const FVM_MovieRaster *job, unsigned key,
+    double dx, double dy, int *x, int *y)
 {
-    if (!job || !job->desktop || !(dx >= -drag_shift_limit && dx <= drag_shift_limit &&
+    if (!(dx >= -drag_shift_limit && dx <= drag_shift_limit &&
         dy >= -drag_shift_limit && dy <= drag_shift_limit))
     {
         return 0;
@@ -141,6 +141,14 @@ extern "C" int fvm_movie_drag_translation(const FVM_MovieRaster *job, unsigned k
     *x = (int)(std::floor(pane->left + dx) - std::floor(pane->left));
     *y = (int)(std::floor(pane->top + dy) - std::floor(pane->top));
     return 1;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" int fvm_movie_drag_translation(const FVM_MovieRaster *job, unsigned key, double dx, double dy,
+    int *x, int *y)
+{
+    return job && job->desktop && fvm_movie_drag_preview_translation(job, key, dx, dy, x, y);
 }
 
 

@@ -36,6 +36,22 @@ package desktop {
         public var railOffset:Number = 0; // EN/RU: Current shelf translation / сдвиг полки.
 
 
+        // EN: Return the desktop extent admitted by Dis and the native raster.
+        // RU: Вернуть предел размеров стола для Dis и нативного растра.
+        public static function viewportLimit():Number {
+            return 4096;
+        }
+
+
+        // EN: Place a captured root in table coordinates within the admitted strip.
+        // RU: Разместить захваченный корень в координатах допустимой полосы стола.
+        public function moveRoot(root:*, x:Number, y:Number):void {
+            var atlas:* = this.atlas;
+            root.x = Math.max(-2048, Math.min(this.clientWidth - 128, Math.round(x)));
+            root.y = Math.max(40, Math.min(40 + atlas.tableHeight() - root.paneHeight(), Math.round(y)));
+        }
+
+
         // EN: Reserve the visible rail area independently of the workspace scale.
         // RU: Учитывать видимую высоту полки независимо от масштаба стола.
         public function railLimit():Number {
@@ -517,7 +533,8 @@ package desktop {
                 dialog.addDescriptor(id, wire);
                 return;
             }
-            if (wire.length < 72 || wide < 1 || high < 1 || wide > 2048 || high > 2048) {
+            var extent:Number = WorkspaceLayout.viewportLimit();
+            if (wire.length < 72 || wide < 1 || high < 1 || wide > extent || high > extent) {
                 return;
             }
             if (key >= 1 && key <= 8) {

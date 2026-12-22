@@ -1,4 +1,4 @@
-# Pure geometry for admitted IDE sizes240..2048 x160..2048 and zoom10..180.
+# Pure geometry for admitted IDE sizes240..4096 x160..4096 and zoom10..180.
 # The finite strip and fixed overview own no document/native handles.
 Ideatlas: module
 {

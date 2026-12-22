@@ -48,10 +48,17 @@ package desktop {
         }
 
 
+        // EN: Return the logical height of the strip shared with the layout owner.
+        // RU: Вернуть логическую высоту полосы владельца раскладки.
+        public function tableHeight():Number {
+            return 7 * this.high;
+        }
+
+
         // EN: Bound the physical scroll at the end of the seventh page for a percent zoom.
         // RU: Ограничить прокрутку концом седьмой страницы с учётом масштаба в процентах.
         public function limit(zoom:Number):Number {
-            return Math.max(0, Math.floor(7 * this.high * zoom / 100) - this.high);
+            return Math.max(0, Math.floor(this.tableHeight() * zoom / 100) - this.high);
         }
 
 

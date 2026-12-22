@@ -288,8 +288,7 @@ package desktop {
             var current:* = plane.globalToLocal(new Point(x, y));
             var position:* = null;
             var origin:* = start[6];
-            this.x = Math.max(-2048, Math.min(2048, Math.round(start[4] + current.x - start[2])));
-            this.y = Math.max(40, Math.min(14140, Math.round(start[5] + current.y - start[3])));
+            layout.moveRoot(this, start[4] + current.x - start[2], start[5] + current.y - start[3]);
             layout.palette(this, false);
             if (port != null && port.previewPaneDrag != null && (this.nativeDrag || x != start[0] || y != start[1])) {
                 position = plane.localToGlobal(new Point(this.x, this.y));

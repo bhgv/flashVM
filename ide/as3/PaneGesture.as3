@@ -11,7 +11,7 @@ package desktop {
         public var preview:* = new WheelPreview(); // EN/RU: Pending vector zoom / ожидающий масштаб графики.
         private var movedTable:Boolean = false; // EN/RU: AS2 four-pixel drag threshold / порог жеста AS2 в четыре пикселя.
         private var mapDrag:Boolean = false; // EN/RU: Navigate via map / навигация через карту.
-        private var movingAtlas:* = null; // EN/RU: Map during a title drag / карта при переносе окна.
+        private var movingLayout:* = null; // EN/RU: Layout during a title drag / раскладка при переносе окна.
         private var pane:* = null; // EN/RU: Captured pane / захваченное окно.
         private var resize:Boolean; // EN/RU: Dragging the corner / перетаскивание угла.
         private var pressX:Number;
@@ -91,7 +91,7 @@ package desktop {
                 return;
             }
             this.pane = target;
-            this.movingAtlas = layout.atlas;
+            this.movingLayout = layout;
             this.resize = corner;
             this.pressX = point.x;
             this.pressY = point.y;
@@ -147,7 +147,7 @@ package desktop {
                 this.camera = null;
             }
             this.pane = null;
-            this.movingAtlas = null;
+            this.movingLayout = null;
         }
 
         public function slot():Number {
@@ -224,6 +224,7 @@ package desktop {
             var dy:Number = Math.round(point.y - this.pressY);
             var near:* = null;
             var far:* = null;
+            var layout:* = this.movingLayout;
             if (dx == 0 && dy == 0) {
                 if (this.resize) {
                     target.previewSize(this.wide, this.high);
@@ -236,11 +237,11 @@ package desktop {
                                    Math.max(140, Math.min(2048, Math.round(this.high + dy))));
             } else {
                 near = plane.globalToLocal(new Point(-this.wide, 0));
-                far = plane.globalToLocal(new Point(900, 564));
-                target.x = Math.max(-2048, Math.min(2048, Math.max(near.x, Math.min(far.x, this.left + dx))));
-                target.y = Math.max(40, Math.min(14140, Math.max(near.y, Math.min(far.y, this.top + dy))));
+                far = plane.globalToLocal(new Point(layout.clientWidth - 100, layout.clientHeight - 36));
+                layout.moveRoot(target, Math.max(near.x, Math.min(far.x, this.left + dx)),
+                    Math.max(near.y, Math.min(far.y, this.top + dy)));
             }
-            var mini:* = this.movingAtlas;
+            var mini:* = layout.atlas;
             var port:* = StyxTerminal;
             var origin:* = this.origin;
             var position:* = null;
@@ -390,11 +391,13 @@ package desktop {
         // EN: Roll back pointer previews after the host cancels a provisional press.
         // RU: Отменить предпросмотр после отмены пробного нажатия хостом.
         public function cancelPointer(event:*):void {
-            var atlas:* = this.movingAtlas;
+            var layout:* = this.movingLayout;
+            var atlas:* = null;
             var target:* = this.pane;
             if (target != null) {
                 target.x = this.left;
                 target.y = this.top;
+                atlas = layout.atlas;
                 atlas.place(target.slot, target);
                 if (this.resize) {
                     target.previewSize(this.wide, this.high);

@@ -99,7 +99,9 @@ Idedesktop: module
     StyleManualSize: con 536870912; # Root has authored width and height in table pixels.
     MinWindowWidth: con 220; # Smallest usable horizontally resized pane.
     MinWindowHeight: con 140; # Smallest usable vertically resized pane.
-    MaxWindowExtent: con 2048; # Upper bound in table pixels on either axis.
+    MaxWindowExtent: con 2048; # Upper bound for manual pane resizing in table pixels.
+    MaxViewportExtent: con 4096; # Native desktop dimension and maximum maximized pane extent.
+    MaxRootTop: con 7 * MaxViewportExtent; # Loose wire bound for seven pages; the layout clips to the current table.
     Ok, Invalid, Conflict: con iota; # Explicit layout/input admission.
     OpenFile, SaveFile, Compile, NewEditor, Debugger, Help, Quit, CloseEditor, ClipboardTool, ShowAll, MaxNorm, Focus, CancelClose, CopySelection, CutSelection, PasteSelection: con iota + 1; # Tool/activation actions.
 

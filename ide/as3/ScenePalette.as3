@@ -481,9 +481,8 @@ package desktop {
             var panel:* = this;
             var plane:* = panel.parent;
             var point:* = plane.globalToLocal(new Point(x, y));
-            this.x = Math.max(-2048, Math.min(2048, Math.round(drag[2] + point.x - drag[0])));
-            this.y = Math.max(40, Math.min(14140, Math.round(drag[3] + point.y - drag[1])));
             var layout:* = this.layout;
+            layout.moveRoot(panel, drag[2] + point.x - drag[0], drag[3] + point.y - drag[1]);
             layout.palette(this, false);
             var port:* = StyxTerminal;
             var position:* = plane.localToGlobal(new Point(this.x, this.y));

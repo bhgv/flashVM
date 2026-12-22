@@ -36,12 +36,14 @@ for header admission. Covered headers cannot resize a window behind an overlay.
 Window size is independent of source text. This changes window extents; it does
 not change document bytes or imply a font-scale operation.
 
-Maximizing or resizing the desktop preserves existing window sizes. The debugger
-remote has compact controls at a fixed size. Wheel events beyond the table edge
-leave the view unchanged, and the next step in the opposite direction scrolls
-immediately. Closing with unsaved edits offers **Discard** and **Cancel**.
+Maximizing or resizing the desktop preserves normal window sizes. Maximized
+windows follow the new viewport. The debugger remote has compact controls at a
+fixed size. Wheel events beyond the table edge leave the view unchanged, and
+the next step in the opposite direction scrolls immediately. Closing with
+unsaved edits offers **Discard** and **Cancel**.
 
-The paired AS3 desktop fills the SDL client area at the current table scale.
+The paired AS3 desktop fills the SDL client area at the current table scale,
+up to 4096 pixels per side.
 The right shelf and minimap follow the right edge. The native resize is painted
 from the current view before the Dis layout reply. The latest client width and
 height are then submitted with the current layout ticket.

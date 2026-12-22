@@ -31,9 +31,30 @@ maximizeintable(window: ref Window, width, height, pan, scroll, zoom, desired: i
     if (desired) {
         window.maxleft = 84 - pan * 100 / zoom;
         window.maxtop = scroll * 100 / zoom;
-        window.maxwide = (width - tools->RightWidth - 92) * 100 / zoom;
-        window.maxhigh = (height - 12) * 100 / zoom;
+        fitmaximized(window, width, height, zoom);
     }
+}
+
+
+# EN: Refit the existing maximized pane at the current canvas size. If the
+# table zoom requires an oversized local plane, place the pane in the viewport.
+# RU: Вписать развёрнутое окно в текущий холст. Если масштаб стола требует
+# слишком большого локального слоя, разместить окно в области просмотра.
+fitmaximized(window: ref Window, width, height, zoom: int)
+{
+    wide := width - tools->RightWidth - 92;
+    high := height - 12;
+    if (window.tablemax) {
+        if (wide * 100 / zoom <= MaxViewportExtent && high * 100 / zoom <= MaxViewportExtent) {
+            window.maxwide = wide * 100 / zoom;
+            window.maxhigh = high * 100 / zoom;
+            return;
+        }
+        window.tablemax = 0;
+        window.maxtop = 0;
+    }
+    window.maxwide = wide;
+    window.maxhigh = high;
 }
 
 

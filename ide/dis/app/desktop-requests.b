@@ -356,7 +356,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         if (event.first == desk->ChromeViewport && len event.text == 8) {
             (valid, pan) := codec->parseword(array of byte event.text, 0);
             pan = signedoffset(pan);
-            if (valid && pan >= -4096 && pan <= 4096 && event.second >= 0 && event.second <= 26000) {
+            if (valid && pan >= -4096 && pan <= 4096 && event.second >= 0) {
                 desktop.request.operation = desk->PlaceViewport;
                 desktop.request.ticket = desktop.view.ticket;
                 desktop.request.x = pan;

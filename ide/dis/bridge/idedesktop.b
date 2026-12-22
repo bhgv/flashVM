@@ -161,14 +161,14 @@ move(window: ref Window, dx, dy: int)
     if (dx < -2048) {
         dx = -2048;
     }
-    if (dx > 2048) {
-        dx = 2048;
+    if (dx > MaxViewportExtent) {
+        dx = MaxViewportExtent;
     }
     if (dy < -2600) {
         dy = -2600;
     }
-    if (dy > 2600) {
-        dy = 2600;
+    if (dy > MaxRootTop) {
+        dy = MaxRootTop;
     }
     window.dx = dx;
     window.dy = dy;
@@ -906,8 +906,8 @@ serve(requests: chan of Request)
                 }
                 changed = 1;
                 status = Ok;
-            } else if (request.operation == Resize && request.x >= 240 && request.x <= 2048 &&
-                       request.y >= 160 && request.y <= 2048) {
+            } else if (request.operation == Resize && request.x >= 240 && request.x <= MaxViewportExtent &&
+                       request.y >= 160 && request.y <= MaxViewportExtent) {
                 mapdrag = 0;
                 raildrag = 0;
                 dragging = 0;
@@ -918,6 +918,12 @@ serve(requests: chan of Request)
                 toolpress = 0;
                 width = request.x;
                 height = request.y;
+                for (slot := 0; slot < len stack; slot++) {
+                    root := stackwindow(windows, containers, slot);
+                    if (root != nil && root.maximized && root.container == nil) {
+                        fitmaximized(root, width, height, deskzoom);
+                    }
+                }
                 changed = 1;
                 status = Ok;
             } else if (request.operation == TextHit || request.operation == PaneHit) {

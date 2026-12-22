@@ -56,8 +56,8 @@ static FVM_Result mark_stage_pane(FVM_Context *c, FVM_Object *receiver, unsigned
     (void)state;
     if (count != 4 || args[0].type != FVM_VALUE_OBJECT || !valid_frame_revision(args + 1) ||
         args[1].number < 1 || args[1].number > FVM_DESKTOP_RASTER_MAX_KEY ||
-        !valid_frame_revision(args + 2) || args[2].number > 2048 ||
-        !valid_frame_revision(args + 3) || args[3].number > 2048)
+        !valid_frame_revision(args + 2) || args[2].number > PAIRED_MAX_PIXELS ||
+        !valid_frame_revision(args + 3) || args[3].number > PAIRED_MAX_PIXELS)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -202,7 +202,7 @@ static FVM_Result preview_stage_drag(FVM_Context *c, FVM_Object *receiver, unsig
         }
     }
     if (view->drag_key == (unsigned)args[0].number &&
-        fvm_movie_drag_translation(view->displayed_recording, view->drag_key,
+        fvm_movie_drag_preview_translation(view->displayed_recording, view->drag_key,
             args[3].number, args[4].number, &view->drag_dx, &view->drag_dy))
     {
         view->drag_hidden = args[5].boolean;

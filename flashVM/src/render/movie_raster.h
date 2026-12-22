@@ -34,6 +34,13 @@ FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *, unsigned key, FVM_Mov
  * RU: Собрать кадр со сдвигом в пикселях, опуская скрытую панель. */
 FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *, int dx, int dy, int hidden, FVM_RasterSurface *);
 
+/* EN: Convert a preview move to device pixels using the pane's retained origin.
+ * The recording may contain raw drawing commands or reusable table tiles.
+ * RU: Перевести сдвиг предпросмотра в пиксели устройства от сохранённой
+ * позиции окна. Подходят команды рисования и готовые плитки стола. */
+int fvm_movie_drag_preview_translation(const FVM_MovieRaster *, unsigned key,
+    double dx, double dy, int *x, int *y);
+
 /* EN: Convert a snapped move to a pixel displacement when all table tiles are
  * reusable. Return zero if the caller must capture the full scene.
  * RU: Перевести привязанный к столу сдвиг в пиксели при полном кэше плиток.

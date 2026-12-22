@@ -101,9 +101,10 @@ package {
             var port:* = StyxTerminal;
             this.terminal = port;
             var closeTools:* = this.commands;
+            var extent:Number = WorkspaceLayout.viewportLimit();
             if (port != null) {
                 closeTools.watchWindow(inputStage, port, this);
-                if (port.enableResize != null && port.enableResize(240, 160, 2048, 2048)) {
+                if (port.enableResize != null && port.enableResize(240, 160, extent, extent)) {
                     inputStage.scaleMode = "noScale";
                     inputStage.align = "TL";
                     inputStage.addEventListener("resize", this.resizeWindow);
@@ -127,8 +128,9 @@ package {
             var port:* = this.terminal;
             var menu:* = this.popup;
             var gesture:* = this.gesture;
-            var width:Number = Math.max(240, Math.min(2048, screen.stageWidth));
-            var height:Number = Math.max(160, Math.min(2048, screen.stageHeight));
+            var extent:Number = WorkspaceLayout.viewportLimit();
+            var width:Number = Math.max(240, Math.min(extent, screen.stageWidth));
+            var height:Number = Math.max(160, Math.min(extent, screen.stageHeight));
             if ((width == layout.clientWidth && height == layout.clientHeight) || !port.commitViewport(width, height)) {
                 return;
             }

@@ -31,7 +31,8 @@ windowplaces(codec: Uibridge, layout: chan of Idedesktop->Request,
         (seqok, next) := codec->parseword(data, offset + 48);
         if (!keyok || !xok || !yok || !focusok || !hideok || !zoomok || !seqok || next <= sequence ||
             !((key >= 1 && key <= 8) || (key >= 13 && key <= 19) || key == 28) ||
-            x < -2048 || x > 2048 || y < 0 || y > 14100 || focus < 0 || focus > 8 ||
+            x < -2048 || x > Idedesktop->MaxViewportExtent || y < 0 || y > Idedesktop->MaxRootTop ||
+            focus < 0 || focus > 8 ||
             hidden < 0 || hidden > 1 || (zoom != 0 && (zoom < 50 || zoom > 180))) {
             return (ack, view, 0);
         }
@@ -64,7 +65,8 @@ windowresize(codec: Uibridge, layout: chan of Idedesktop->Request,
     (wok, wide) := codec->parseword(data, 16);
     (hok, high) := codec->parseword(data, 24);
     x = signedoffset(x);
-    if (!xok || !yok || !wok || !hok || x < -2048 || x > 4096 || y < 0 || y > 14100 ||
+    if (!xok || !yok || !wok || !hok || x < -2048 || x > Idedesktop->MaxViewportExtent ||
+        y < 0 || y > Idedesktop->MaxRootTop ||
         wide < Idedesktop->MinWindowWidth || wide > Idedesktop->MaxWindowExtent ||
         high < Idedesktop->MinWindowHeight || high > Idedesktop->MaxWindowExtent) {
         return view;
