@@ -112,6 +112,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static int phase;
     static int changes;
     static Uint32 previous;
+    static Uint32 launch;
     if (!present)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
@@ -130,6 +131,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         if (pixel(renderer, 742, 103) == 0x324b61)
         {
             phase = 2;
+            launch = SDL_GetTicks();
             click(766, 109);
         }
         break;
@@ -138,6 +140,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             pixel(renderer, 310, 202) == 0x245ac4 && (previous = pose(renderer)) != 0)
         {
             const Uint32 start = SDL_GetTicks();
+            fprintf(stderr, "AS2 Test SWF first frame in %u ms\n", start - launch);
             fprintf(stderr, "AS2 movie blue samples %06x %06x %06x %06x\n",
                 pixel(renderer, 310, 202), pixel(renderer, 369, 202),
                 pixel(renderer, 417, 202), pixel(renderer, 444, 202));
@@ -177,8 +180,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             {
                 puts("PASS AS2 Test SWF presented animation during continuous pointer motion");
             }
-            click(490, 330);
-            chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+            click(775, 82);
             phase = 4;
         }
         break;

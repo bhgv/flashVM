@@ -359,6 +359,18 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 continue;
             }
             receivedinput = 1;
+        preview := <-desktop.previewanswers =>
+            desktop.previewbusy = 0;
+            if (windows[preview.slot-1] == preview.owner) {
+                if (preview.movie == nil) {
+                    objectnote(desktop, preview.error, 0);
+                } else {
+                    desktop.previewcache = preview;
+                    publishrun(desktop, 2, 0, preview.path, "", nil, preview.movie);
+                    objectnote(desktop, frametext(desktop, "Test Movie started.", "Тестовый ролик запущен."), 1);
+                }
+                viewchanged = 1;
+            }
         sample := <-desktop.profileanswers =>
             desktop.profileanswer = ref sample;
             if (stroke == nil && !desktop.pointing && !desktop.drawing) {

@@ -197,7 +197,6 @@ Idevector: module
     rasterparts: fn(doc: ref Document, parts: array of string): array of string;
     sceneexposure: fn(doc: ref Document, frame: int): (int, string, array of ref Shape); # Checked root vector scene.
     # EN/RU: Pick a visible clip in the root exposure / выбрать видимый клип корневой экспозиции.
-    sceneclipat: fn(doc: ref Document, frame, x, y, nested: int): int;
     # EN/RU: Read identity, linkage and one source / прочитать идентичность, имя и один исходник.
     sceneclipscript: fn(doc: ref Document, slot, profile: int): (int, string, string);
     # EN/RU: Replace one checked source in the complete SVG / заменить один исходник в полном SVG.
@@ -206,10 +205,11 @@ Idevector: module
     flatrows: fn(doc: ref Document): string; # Editable layer source / источник слоя.
     sceneclipmake: fn(doc: ref Document, x, y: int): (string, string, int);
     # EN/RU: Wrap a visible path inside a placed MovieClip / обернуть видимый контур внутри клипа.
-    scenenestclip: fn(doc: ref Document, frame, x, y, nested: int): (string, string, int);
+    swllegacyfills: fn(plan: string, debug: int): (string, string);
+    scenenestclip: fn(doc: ref Document, frame, x, y, nested, open: int): (string, string, int);
     # Frozen SWLP1 text or diagnostic. AS3 retains clip sources next to its class bindings.
     # План SWLP1 или ошибка. Для AS3 исходники следуют за привязками классов клипов.
-    sceneplan: fn(doc: ref Document, as3: int): (string, string);
+    sceneplan: fn(scene: string, as3: int): (string, string);
     # EN: Read bounds or suggested operand. Apply against the same selection in one Undo step.
     # RU: Прочитать рамку или номер второго контура. Применить к тому же выделению одним шагом.
     Bounds, Unite, Difference, Intersection: con iota;

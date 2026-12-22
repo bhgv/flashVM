@@ -305,45 +305,6 @@ exportscenefile(desktop: ref DesktopState, path: string): string
 }
 
 
-# EN: Read a frozen pane-owned plan and link it on the stock native path.
-# RU: Прочитать неизменяемый план владельца окна и собрать его штатным линкером.
-linkcurrentvector(desktop: ref DesktopState, slot, revision, as3: int): (array of byte, string)
-{
-    panes := desktop.panes;
-    result := panecall(desktop.windows[slot - 1], panes->VectorControl, "",
-        ref Uibridge->Message(desktop.codec->Request, 0, panes->ReadScenePlan, revision, as3*3, 0, ""));
-    if (result.status != Idecore->Ok) {
-        return (nil, result.transfer);
-    }
-    native := load Fircompiler Fircompiler->PATH;
-    if (native == nil) {
-        return (nil, "The native SWF linker is unavailable.");
-    }
-    if (as3) {
-        return compileas3scene(desktop.sys, native, result.transfer);
-    }
-    (plan, problem) := compileexportactions(desktop.sys, native, result.transfer);
-    if (problem != "") {
-        return (nil, problem);
-    }
-    return native->scene(array of byte plan, Fircompiler->SceneCws);
-}
-
-
-# EN: Lend the linked snapshot to the existing isolated Test Movie owner.
-# RU: Передать собранный снимок существующему отдельному владельцу Test Movie.
-previewswfscene(desktop: ref DesktopState, slot, as3: int)
-{
-    source := desktop.shown[slot - 1];
-    (movie, problem) := linkcurrentvector(desktop, slot, source.revision, as3);
-    if (movie == nil) {
-        panecall(desktop.windows[1], desktop.panes->SetText, problem, nil);
-        return;
-    }
-    publishrun(desktop, 2, 0, source.path, "", nil, movie);
-}
-
-
 # EN: Split generated sprite bindings and exact UTF-8 bodies from a frozen SWF 9 plan.
 # RU: Разделить сгенерированные привязки спрайтов и точные тела UTF-8 из плана SWF 9.
 compileas3scene(sys: Sys, native: Fircompiler, plan: string): (array of byte, string)
@@ -459,41 +420,4 @@ as3buttoncontrol(name: string, destination, parents: int): string
         method += " if (target != null) { target = target.parent; }";
     }
     return constructor + method + " if (target is MovieClip) { target.gotoAndStop(" + string destination + "); } }";
-}
-
-
-# EN: Resolve exact scene frame sources with the stock AVM1 frame compiler.
-# Refuse the whole artifact on a diagnostic before opening an output path.
-# RU: Собрать точные исходники кадров штатным компилятором кадров AVM1.
-# При диагностике отклонить весь артефакт до открытия файла.
-compileexportactions(sys: Sys, native: Fircompiler, plan: string): (string, string)
-{
-    (unused, lines) := sys->tokenize(plan, "\n");
-    linked := "";
-    for (; lines != nil; lines = tl lines) {
-        line := hd lines;
-        if (len line > 3 && line[:3] == "A @") {
-            language := Fircompiler->AS2;
-            start := 3;
-            if (len line > 5 && line[:5] == "A @1 ") {
-                language = Fircompiler->AS1;
-                start = 5;
-            }
-            source := framehexsource(array of byte (line[start:] + "\n"), 0);
-            if (source == nil) {
-                return ("", "Invalid frame source in the scene.");
-            }
-            (status, actions, nil, diagnostic, nil, number, nil, nil, nil, note) :=
-                native->compile(language, Fircompiler->Actions, 0, source, "");
-            if (status != Fircompiler->Ok) {
-                if (note != "") {
-                    diagnostic = note;
-                }
-                return ("", "Frame script line " + string number + " " + diagnostic);
-            }
-            line = "A " + runhex(actions);
-        }
-        linked += line + "\n";
-    }
-    return (linked, "");
 }

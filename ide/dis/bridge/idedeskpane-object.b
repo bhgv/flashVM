@@ -18,8 +18,8 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         if (event.flags != doc.revision || doc.revision == Sys->Maxint || event.text != "") {
             return (Idecore->Conflict, "");
         }
-        if (!wrapobject(cursor, vector, doc, event.first, event.second, 0) &&
-            !wrapobject(cursor, vector, doc, event.first, event.second, 1)) {
+        if (!wrapobject(cursor, vector, doc, event.first, event.second, 0, 0) &&
+            !wrapobject(cursor, vector, doc, event.first, event.second, 1, 0)) {
             return (Idecore->Invalid, "");
         }
         return (Idecore->Ok, "");
@@ -29,12 +29,8 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         if (event.flags != doc.revision || profile < 1 || profile > 3 || string profile != event.text) {
             return (Idecore->Conflict, "");
         }
-        slot := vector->sceneclipat(doc, cursor.frame, event.first, event.second, event.id == 1);
+        slot := wrapobject(cursor, vector, doc, event.first, event.second, event.id == 1, 1);
         (serial, name, source) := vector->sceneclipscript(doc, slot, profile);
-        if (!serial) {
-            slot = wrapobject(cursor, vector, doc, event.first, event.second, event.id == 1);
-            (serial, name, source) = vector->sceneclipscript(doc, slot, profile);
-        }
         if (!serial) {
             return (Idecore->Invalid, "");
         }
@@ -63,19 +59,19 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
 
 # EN: Promote editable artwork to a clip as one undoable scene change.
 # RU: Преобразовать редактируемый контур в клип одной операцией отмены.
-wrapobject(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, x, y, nested: int): int
+wrapobject(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, x, y, nested, open: int): int
 {
     project, rows: string;
     slot := 0;
-    if (doc.revision == Sys->Maxint) {
-        return 0;
-    }
     if (doc.scene != "") {
-        (project, rows, slot) = vector->scenenestclip(doc, cursor.frame, x, y, nested);
-    } else if (!nested) {
+        (project, rows, slot) = vector->scenenestclip(doc, cursor.frame, x, y, nested, open);
+    } else if (!nested && doc.revision < Sys->Maxint) {
         (project, rows, slot) = vector->sceneclipmake(doc, x, y);
     }
     if (project == "") {
+        return slot;
+    }
+    if (doc.revision == Sys->Maxint) {
         return 0;
     }
     recordobject(cursor, doc);

@@ -162,8 +162,15 @@ advanceDesktopSVGTest = function(editor) {
             if (frame * (changed + !!(frame - editor.movieFrame))) {
                 editor.movieFrame = frame;
                 var painted = _root.paintDesktopMovieWindow(window);
-                if (!editor.movieStandalone) {
-                    var controls = _root.paintDesktopSVGScenePanel(editor);
+                var palette = editor.scenePalette;
+                var status = palette.controls.status;
+                if (!editor.movieStandalone * !!status * !(editor.sceneTab - 4) *
+                    !editor.sceneNotice * !editor.frame[9][5]) {
+                    var label = "Testing frame " + frame;
+                    if (status.text != label) {
+                        status.text = label;
+                        var published = _root.presentDesktopEditor(palette);
+                    }
                 }
                 var shown = _root.presentDesktopEditor(window.pane);
             }

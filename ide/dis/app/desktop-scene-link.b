@@ -5,6 +5,7 @@
 SceneLinkPath: con "/ide-link-scene"; # Execute-only node owned by the IDE.
 SceneLinkSlots: con 4;                # Simultaneous test or export workers per session.
 SceneLinkExpiry: con 120000;          # Milliseconds of idle time before a cancelled worker's slot is reclaimed.
+SceneLinkWait: con 3000;               # Finish before the native execute deadline.
 SceneLinkHeader: con 96;              # Maximum ASCII command prefix, including newline.
 
 
@@ -18,6 +19,7 @@ SceneLink: adt
     received: int;          # Exact prefix of plan already written.
     plan: array of byte;    # Input bytes allocated on begin, freed after linking.
     movie: array of byte;   # Complete owned result, immutable until release.
+    done: chan of (array of byte, string); # Single completion from the link worker.
 };
 
 
@@ -45,24 +47,77 @@ scenelinknumber(text: string): int
 }
 
 
-# EN: Handle one non-begin command against its exact transaction. Reads are
-# offset based, and writes accept only the remaining sequential prefix.
-# RU: Выполнить команду над точной транзакцией. Чтение использует смещение,
-# запись принимает очередной неполученный префикс.
-scenelinktransfer(native: Fircompiler, link: ref SceneLink, fields: list of string,
-    data: array of byte, start: int): array of byte
+# EN: Normalize and link the borrowed snapshot off the executable node's request loop.
+# RU: Подготовить заливки и собрать снимок вне цикла запросов исполняемого узла.
+buildscenelink(native: Fircompiler, vector: Idevector, input: array of byte, mode: int,
+    done: chan of (array of byte, string))
 {
-    command := hd fields;
-    arguments := tl tl fields;
-    if (command == "F" && arguments == nil && link.plan != nil && link.received == len link.plan) {
-        (movie, message) := native->scene(link.plan, link.mode);
-        link.plan = nil;
+    movie: array of byte;
+    message := "";
+    {
+        if (mode != Fircompiler->SceneBounds) {
+            (checked, problem) := vector->swllegacyfills(string input, mode == Fircompiler->SceneDebug);
+            message = problem;
+            input = array of byte checked;
+        }
+        if (message == "") {
+            (movie, message) = native->scene(input, mode);
+        }
+    } exception {
+        * => message = "The scene linker worker stopped during the build.";
+    }
+    done <-= (movie, message);
+}
+
+
+# EN: Wake a waiting execute call before the broker's deadline.
+# RU: Разбудить ожидание до истечения срока запроса у брокера.
+scenelinktimer(sys: Sys, alarm: chan of int)
+{
+    sys->sleep(SceneLinkWait);
+    alarm <-= 1;
+}
+
+
+# EN: Wait for either one worker event or a bounded renewal of this exact request.
+# RU: Ждать одного события сборщика либо продления запроса по тому же идентификатору.
+scenelinkwait(sys: Sys, link: ref SceneLink): array of byte
+{
+    alarm := chan[1] of int;
+    spawn scenelinktimer(sys, alarm);
+    alt {
+    (movie, message) := <-link.done =>
+        link.done = nil;
         link.movie = movie;
         if (movie == nil) {
             link.id = 0;
             return scenelinkreply(1, message);
         }
         return scenelinkreply(0, string len movie);
+    <-alarm =>
+        return scenelinkreply(2, "");
+    }
+}
+
+
+# EN: Handle one non-begin command against its exact transaction. Reads are
+# offset based, and writes accept only the remaining sequential prefix.
+# RU: Выполнить команду над точной транзакцией. Чтение использует смещение,
+# запись принимает очередной неполученный префикс.
+scenelinktransfer(sys: Sys, native: Fircompiler, vector: Idevector, link: ref SceneLink, fields: list of string,
+    data: array of byte, start: int): array of byte
+{
+    command := hd fields;
+    arguments := tl tl fields;
+    if (command == "F" && arguments == nil && link.plan != nil && link.received == len link.plan) {
+        input := link.plan;
+        link.plan = nil;
+        link.done = chan[1] of (array of byte, string);
+        spawn buildscenelink(native, vector, input, link.mode, link.done);
+        return scenelinkwait(sys, link);
+    }
+    if (command == "W" && arguments == nil && link.done != nil) {
+        return scenelinkwait(sys, link);
     }
     if (command == "D" && arguments == nil) {
         link.id = 0;
@@ -100,7 +155,7 @@ scenelinktransfer(native: Fircompiler, link: ref SceneLink, fields: list of stri
 # Return the newest issued ID with the result for this execute fid.
 # RU: Обработать ограниченный запрос, освобождая просроченные слоты.
 # Вернуть последний выданный ID и ответ данного fid.
-scenelinkrequest(sys: Sys, native: Fircompiler, slots: array of ref SceneLink, serial: int,
+scenelinkrequest(sys: Sys, native: Fircompiler, vector: Idevector, slots: array of ref SceneLink, serial: int,
     data: array of byte): (array of byte, int)
 {
     now := sys->millisec();
@@ -143,13 +198,13 @@ scenelinkrequest(sys: Sys, native: Fircompiler, slots: array of ref SceneLink, s
         if (serial <= 0) {
             serial = 1;
         }
-        slots[available] = ref SceneLink(serial, now, argument, 0, array[length] of byte, nil);
+        slots[available] = ref SceneLink(serial, now, argument, 0, array[length] of byte, nil, nil);
         return (scenelinkreply(0, string serial), serial);
     }
     for (index = 0; index < len slots; ++index) {
         link := slots[index];
         if (link != nil && link.id == argument) {
-            result := scenelinktransfer(native, link, fields, data, end+1);
+            result := scenelinktransfer(sys, native, vector, link, fields, data, end+1);
             if (link.id == 0) {
                 slots[index] = nil;
             } else {
@@ -171,7 +226,8 @@ servescenelinker(control: Processctl, ready: chan of int)
     sys := load Sys Sys->PATH;
     exec := load Styxexec Styxexec->PATH;
     native := load Fircompiler Fircompiler->PATH;
-    if (exec == nil || native == nil) {
+    vector := load Idevector Idevector->PATH;
+    if (exec == nil || native == nil || vector == nil) {
         ready <-= 0;
         return;
     }
@@ -191,7 +247,7 @@ servescenelinker(control: Processctl, ready: chan of int)
         if (request == nil) {
             return;
         }
-        (reply, issued) := scenelinkrequest(sys, native, slots, serial, request.bytes);
+        (reply, issued) := scenelinkrequest(sys, native, vector, slots, serial, request.bytes);
         serial = issued;
         if (len reply > len request.bytes) {
             node.refuse(request);

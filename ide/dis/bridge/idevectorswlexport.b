@@ -23,13 +23,13 @@ PlanKey: adt {
 
 # EN: Build a frozen plan and preserve each MovieClip as a separate timeline.
 # RU: Собрать неизменяемый план, сохраняя самостоятельный таймлайн каждого MovieClip.
-sceneplan(doc: ref Document, as3: int): (string, string)
+sceneplan(scene: string, as3: int): (string, string)
 {
-    if (doc == nil || doc.scene == "") {
+    if (scene == "") {
         return ("", "Open an SVG timeline before exporting a scene.");
     }
     sys := load Sys Sys->PATH;
-    (unused, rows) := sys->tokenize(doc.scene, "\n");
+    (unused, rows) := sys->tokenize(scene, "\n");
     (valid, root, assets) := scrubassets(sys, rows);
     if (!valid) {
         return ("", "This scene could not be represented by the native SWF plan.");

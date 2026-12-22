@@ -126,7 +126,7 @@ runDesktopProgramMovie = function(mode, path, fields) {
         editor.movieLanguage = "as2";
     }
     editor.sceneTesting = true;
-    editor.sceneDebug = mode == 3;
+    editor.sceneDebug = mode == 3 || mode == 6;
     editor.sceneTrace = "";
     editor.movieOutput = "Opening compiled movie…";
     editor.sceneMovieRate = 12;
@@ -135,7 +135,12 @@ runDesktopProgramMovie = function(mode, path, fields) {
     var output = _root.showDesktopSVGTestOutput(editor);
     var data = fields[3];
     if (editor.sceneDebug) {
-        var manifest = _root.desktopABCProjectSources(editor, fields[2], fields[1]);
+        var manifest = "";
+        if (mode == 6) {
+            manifest = _root.desktopABCProjectSources(editor, fields[1], "");
+        } else {
+            manifest = _root.desktopABCProjectSources(editor, fields[2], fields[1]);
+        }
         data = data + "\n" + fields[2] + "\n\n" + manifest;
     }
     var started = _root.launchDesktopSVGGuest(editor, data);

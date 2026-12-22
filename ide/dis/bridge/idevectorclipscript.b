@@ -113,10 +113,9 @@ childcliphit(sys: Sys, assets: array of ref ScrubAsset, hit: ref ClipHit): ref C
     return scenescopehit(sys, asset.rows, assets, 1 + hit.age % asset.extent, hit.age, int lx, int ly);
 }
 
-sceneclipat(doc: ref Document, frame, x, y, nested: int): int
+sceneclipselected(sys: Sys, doc: ref Document, hit: ref ClipHit, assets: array of ref ScrubAsset,
+    nested: int): int
 {
-    sys := load Sys Sys->PATH;
-    (hit, assets) := scenehitat(sys, doc, frame, x, y);
     if (hit == nil) {
         return 0;
     }

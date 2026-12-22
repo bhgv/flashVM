@@ -53,6 +53,11 @@ desktopSWFLinkTransfer = function(files, strings, text, id, plan, mode) {
     var failure = "Could not transfer the frozen scene to SWL";
     if (ready) {
         reply = files.exec(service, "F " + id + "\n", 512);
+        // EN: The server waits on a completion event within each execute deadline.
+        // RU: Сервис ждёт события завершения в пределах срока каждого запроса.
+        while (reply[0] == 2) {
+            reply = files.exec(service, "W " + id + "\n", 512);
+        }
         ready = Math.max(0, reply.length - 1) * !reply[0];
         if (ready) {
             total = text(reply, strings, 1) * 1;

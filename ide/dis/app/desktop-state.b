@@ -40,6 +40,9 @@ DesktopState: adt
     notices: chan of int;                            # Pane identities with updates / Номера окон с обновлениями.
     parkednotices: chan of int;                      # Idle notice source during stroke assembly / Канал без отправителя при сборке штриха.
     terminalnotices: chan of int;                    # Terminal output notices / Уведомления о выводе терминала.
+    previewanswers: chan of ref VectorPreview;       # Completed Test Movie builds / Готовые сборки Test Movie.
+    previewcache: ref VectorPreview;                 # Last Test Movie snapshot / последний снимок тестового ролика.
+    previewbusy: int;                                # One build in flight / Одна активная сборка.
     terminaldirty: int;                              # Repaint deferred during a gesture / Перерисовка, отложенная на время жеста.
     windows: array of chan of Idedeskpane->Request;  # Pane owners by slot / Владельцы окон по номерам.
     shown: array of Idedeskpane->Reply;              # Last copied pane snapshots / Последние снимки окон.

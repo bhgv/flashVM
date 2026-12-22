@@ -45,7 +45,7 @@ paintDesktopSVGScenePanel = function(editor) {
         var signature = editor.sceneTab + "|" + editor.timelineGridMode + "|" +
             editor.sceneListTop[editor.sceneTab] + "|" + editor.timelineOrigin + "|" + editor.timelineLayerTop +
             "|" + editor.libraryCursor + "|" + editor.librarySlot + "|" +
-            !!editor.scenePlaying + "|" + !!editor.sceneTesting + "|" + editor.movieFrame + "|" +
+            !!editor.scenePlaying + "|" + !!editor.sceneTesting + "|" +
             !!editor.frameDraft + "|" + !!editor.onionEnabled + "|" + view.join("|") + "|" + editor.sceneNotice;
         if (!(editor.sceneTab - 5)) {
             var rulers = _root.desktopSVGRulerState(editor);

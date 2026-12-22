@@ -446,7 +446,10 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             parts = sceneviewparts(cursor, vector, doc, codec);
             colors = vectorpaint(codec, doc.shapes);
             colors = vectorpresentation(cursor, vector, doc, codec, colors);
-        } else {
+        } else if (notices == nil || identity <= 0 || request.operation != VectorControl ||
+            request.event == nil ||
+            (request.event.code != ReadObjectScript && request.event.code != ApplyObjectScript &&
+             request.event.code != ApplyFrameSource && request.event.code != ReadScenePlan)) {
             parts = vector->wireparts(doc);
         }
         drawing := "";

@@ -408,11 +408,13 @@ package {
             changed = gesture.preview.turn() || changed;
             var result:Number = 0;
             var tools:* = this.commands;
+            var movie:* = this.movie;
             var close:Number = tools.afterReceipts(this.waiting || this.ticket == "" || this.stagedLayout != null, this.fileTicket != "", confirm.visible);
             if (close == 1) {
                 this.finishDialog(false);
             } else if (close == 2) {
                 gesture.cancelPointer(null);
+                movie.requestClose();
                 this.requestTool("00000007");
             }
             if (tools.active()) {
@@ -449,7 +451,6 @@ package {
                 }
             }
             var menu:* = this.popup;
-            var movie:* = this.movie;
             var layout:* = this.layout;
             movie.keyboard = layout.front;
             // EN: Hold composed window layers until release, even while the guest has new frames.

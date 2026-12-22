@@ -15,6 +15,7 @@ package desktop {
         private var fragments:String = ""; // EN/RU: Counted incoming launch data / входящие части запуска.
         private var extent:Number = 0; // EN/RU: Total ASCII launch bytes / длина записи запуска ASCII.
         private var transferMode:String = ""; // EN/RU: One incoming launch mode / режим входящего запуска.
+        private var sourceIndex:String = ""; // EN/RU: Source index for the pending guest / индекс исходников ожидающего гостя.
         private var symbols:String = ""; // EN/RU: Symbols for the pending debug guest / символы ожидающего гостя.
         private var launchDebug:Boolean = false; // EN/RU: Pending movie starts in the debugger / ожидающий запуск под отладчиком.
         private var debugStop:Number = 0; // EN/RU: Last copied stop token / последний номер остановки.
@@ -121,7 +122,7 @@ package desktop {
         // RU: Копировать последовательные части отдельного запроса Test Movie или Debug Movie.
         public function receive(frame:*):Boolean {
             var mode:String = frame.substr(29, 8);
-            if (mode != "00000002" && mode != "00000003") {
+            if (mode != "00000002" && mode != "00000003" && mode != "00000006") {
                 return false;
             }
             var offset:Number = Number("0x" + frame.substr(37, 8));
@@ -149,8 +150,9 @@ package desktop {
                 this.fragments = "";
                 if (fields.length == 4 || (mode == "00000003" && fields.length == 5)) {
                     this.artifact = fields[3];
-                    this.launchDebug = mode == "00000003";
+                    this.launchDebug = mode != "00000002";
                     this.symbols = this.launchDebug ? fields[2] : "";
+                    this.sourceIndex = mode == "00000006" ? fields[1] : this.symbols;
                     this.compileGeneration = fields.length == 5 ? fields[4] : "";
                     return this.artifact != "";
                 }
@@ -158,14 +160,12 @@ package desktop {
             return false;
         }
 
-
         // EN: Capture a primary press only when it begins on the displayed guest bitmap.
         // RU: Захватить основное нажатие только при попадании в показанный кадр гостя.
         private function pressMovie(event:MouseEvent):void {
             this.captured = this.point(event, 2);
             event.stopPropagation();
         }
-
 
         // EN: Continue a captured guest gesture even when the pointer leaves its window.
         // RU: Продолжить захваченный жест гостя за пределами его окна.
@@ -177,7 +177,6 @@ package desktop {
                 }
             }
         }
-
 
         // EN: Deliver hover and motion in the guest viewport.
         // RU: Передать наведение и движение в области гостя.
@@ -210,11 +209,15 @@ package desktop {
         // RU: Завершить видимый ролик только после нажатия кнопки закрытия.
         private function clickMovie(event:MouseEvent):void {
             if (event.target == this.closeButton) {
-                this.closing = true;
+                this.requestClose();
             }
             event.stopPropagation();
         }
 
+
+        // EN: Retire the current guest on the next owner turn.
+        // RU: Завершить текущего гостя на следующем проходе владельца.
+        public function requestClose():void { this.closing = true; }
 
         // EN: Keep the movie's own commands above the modal preview and retire them on close.
         // RU: Показывать команды ролика поверх модального просмотра и снимать их при закрытии.
@@ -358,7 +361,7 @@ package desktop {
                 this.debugStop = 0;
                 inspector.reset(false);
                 tasks.snapshot(null);
-                source.install(this.debugging ? this.symbols : "", this.debugging ? this.compileGeneration : "");
+                source.install(this.debugging ? this.sourceIndex : "", this.debugging ? this.compileGeneration : "");
                 status.visible = this.debugging;
                 if (this.visible) {
                     if (this.debugging) {

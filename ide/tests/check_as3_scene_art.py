@@ -220,6 +220,9 @@ def main():
             if args.as2_test_motion:
                 if not all(observation in report for observation in MOVIE_REPORTS) or drawing.read_text() != fixture:
                     raise RuntimeError(f"{mode} Test SWF lost pixels, paused on input or rewrote the scene\n{report}")
+                for line in report.splitlines():
+                    if line.startswith(("AS2 Test SWF first frame", "AS2 Test SWF presented")):
+                        print(f"{mode} {line}", flush=True)
                 result = fixture
             elif args.brush_mode:
                 result = verify_protection(drawing, args.brush_mode)

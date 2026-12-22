@@ -209,6 +209,9 @@ runhex(bytes: array of byte): string
 }
 
 
+RunBoundDebug: con 6; # AVM1 scene with a source index and SWD / сцена AVM1 с индексом исходников и SWD.
+
+
 # EN: Send the exact compiled source and optional movie pair to the paired view.
 # RU: Передать точный собранный исходник и необязательную пару ролика в парную IDE.
 publishrun(desktop: ref DesktopState, mode, session: int, path, source: string, symbols, image: array of byte)

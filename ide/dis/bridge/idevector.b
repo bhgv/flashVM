@@ -6,6 +6,7 @@ include "sys.m";
 include "idevector.m";
 include "uibridge.m";
 include "math.m";
+include "fircompiler.m";
 
 
 # Allocate every scalar explicitly; arrays hold immutable path references only.

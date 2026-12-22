@@ -95,6 +95,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase = -2; /* EN/RU: Begin with the existing scene's selection / начать с выделения в готовой сцене. */
+    static Uint32 opened;
     static int hovered; /* EN/RU: Pointer replay phase / этап проверки указателя. */
     static SDL_Point message; /* EN/RU: Interior sample of the balloon / точка внутри балуна. */
     const SDL_Rect contour = {207, 123, 48, 46};
@@ -127,6 +128,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         ++phase;
         fprintf(stderr, "AS3 object editor phase %d\n", phase);
+        opened = SDL_GetTicks();
         click(247, 190);
     }
     else if (phase == 2 && pixel(renderer, 300, 392) == 0x6ba3be &&
@@ -134,6 +136,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         ++phase;
         fprintf(stderr, "AS3 object editor phase %d\n", phase);
+        fprintf(stderr, "Object script opened in %u ms\n", SDL_GetTicks() - opened);
         type_text("// Ж 🚀");
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         type_text("this._rotation += ;");
@@ -205,13 +208,68 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         puts("PASS Build Run opened a movie for the bound AS2 rotation script");
         fflush(stdout);
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
-        close_native_window(renderer);
     }
     else if (phase == 9)
     {
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
     }
-    else if (phase == 10 && pixel(renderer, 870, 52) == 0x293d53)
+    else if (phase == 10 && pixel(renderer, 300, 392) == 0x6ba3be)
+    {
+        ++phase;
+        click(302, 420);
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (phase == 11 && pixel(renderer, 193, 73) == 0x395769)
+    {
+        ++phase;
+        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+    }
+    else if (phase == 12 && pixel(renderer, 600, 144) == 0x212f3d)
+    {
+        ++phase;
+        SDL_SetClipboardText("");
+        chord(SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 13)
+    {
+        char *text = SDL_GetClipboardText();
+        const int matching = text && strstr(text, "this._rotation += 2;") && strstr(text, "this.gotoAndPlay(1);");
+        SDL_free(text);
+        if (matching)
+        {
+            ++phase;
+            puts("PASS Debug opened the exact bound AS2 source at a scene stop");
+            fflush(stdout);
+            chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        }
+    }
+    else if (phase == 14 && pixel(renderer, 600, 144) != 0x212f3d)
+    {
+        ++phase;
+        click(300, 180);
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (phase == 15 && pixel(renderer, 193, 73) == 0x335144)
+    {
+        ++phase;
+        SDL_SetClipboardText("");
+        click(800, 542);
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 16 && rotation_traced())
+    {
+        ++phase;
+        puts("PASS Debug continued the bound AS2 MovieClip and produced its trace");
+        fflush(stdout);
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        close_native_window(renderer);
+    }
+    else if (phase == 16)
+    {
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 17 && pixel(renderer, 870, 52) == 0x293d53)
     {
         ++phase;
         click(630, 119);

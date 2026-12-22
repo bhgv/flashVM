@@ -119,6 +119,8 @@ startdesktop(paired: int): ref DesktopState
         desktop.mdirevision = registered.revision;
     }
     desktop.debugpanes = array[] of {0, 0, 0, 0, 0}; # Stable source/stack/Watch/profile/StyxRPC pane identities.
+    desktop.previewanswers = chan[1] of ref VectorPreview;
+    desktop.previewbusy = 0;
     desktop.debuganswers = chan[1] of Idedebug->Reply; # One outstanding read/control response.
     desktop.watchslotout = 0; # Zero unless a Watch message is pending, including an empty stop.
     desktop.watchreloaded = 0;

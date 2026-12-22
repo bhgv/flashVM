@@ -159,13 +159,18 @@ focusobjectdraft(desktop: ref DesktopState, slot: int)
     }
 }
 
-# EN: Validate the flushed revision. test is zero to apply, one to apply and run, or two to compile only.
-# RU: Проверить опубликованную ревизию. test равен нулю для применения, единице для запуска, двум для проверки.
+# EN: Validate the flushed revision. test selects apply, run, compile only or debug.
+# RU: Проверить опубликованную ревизию. test задаёт применение, запуск, проверку или отладку.
 saveobjectscript(desktop: ref DesktopState, slot, revision, test: int)
 {
     draft := objectdraft(desktop, slot);
     if (draft == nil || desktop.windows[draft.parentslot-1] != draft.parent) {
         objectnote(desktop, frametext(desktop, "The original scene has been closed.", "Исходная сцена закрыта."), 0);
+        return;
+    }
+    if (test == 3 && draft.profile != 2) {
+        objectnote(desktop, frametext(desktop, "Debugging scene-bound source is available for AS2.",
+            "Отладка привязанного к сцене кода доступна для AS2."), 0);
         return;
     }
     panes := desktop.panes;
@@ -205,13 +210,16 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int)
     if (!draft.clip) {
         notice = framesaved(desktop, draft.parentslot, draft.serial);
     }
-    if (test) {
-        (movie, problem) := linkcurrentvector(desktop, draft.parentslot, result.revision, draft.profile == 3);
+    if (test == 3) {
+        (movie, symbols, sources, problem) := debugvector(desktop, draft.parentslot, result.revision);
         if (movie == nil) {
             objectnote(desktop, problem, 0);
             return;
         }
-        publishrun(desktop, 2, 0, result.path, "", nil, movie);
+        publishrun(desktop, RunBoundDebug, 0, result.path, sources, symbols, movie);
+    } else if (test == 1) {
+        queuevectorpreview(desktop, draft.parentslot, result.revision, draft.profile == 3, result.path);
+        return;
     }
     objectnote(desktop, notice, 1);
 }

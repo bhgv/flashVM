@@ -294,3 +294,113 @@ swlfillpath(shape: ref Shape): array of Node
     }
     return nodes;
 }
+
+
+# EN: Give the AS2 scene planner the same filled-contour export as the AS3 planner.
+# RU: Применять к контурам плана AS2 ту же экспортную заливку, что и в плане AS3.
+swllegacyfills(input: string, debug: int): (string, string)
+{
+    sys := load Sys Sys->PATH;
+    start := 0;
+    if (debug) {
+        while (start+1 < len input && (input[start] != '\n' || input[start+1] != '\n')) {
+            start++;
+        }
+        start += 2;
+    }
+    if (start+6 > len input || input[start:start+6] != "SWLP1 ") {
+        return (input, "");
+    }
+    (count, rows) := sys->tokenize(input[start:], "\n");
+    maxid := 0;
+    for (rest := rows; rest != nil; rest = tl rest) {
+        row := hd rest;
+        if (len row > 2 && row[1] == ' ' &&
+            (row[0] == 'S' || row[0] == 'B' || row[0] == 'J' || row[0] == 'H' || row[0] == 'T')) {
+            for (end := 2; end < len row && row[end] >= '0' && row[end] <= '9'; end++) {
+            }
+            id := int row[2:end];
+            if (id > maxid) {
+                maxid = id;
+            }
+        }
+    }
+    plan := ref ScenePlan(nil, nil, maxid+1, 0);
+    records := array[count+1] of array of byte;
+    records[0] = array of byte input[:start];
+    length := len records[0];
+    changed := 0;
+    for (index := 1; rows != nil; rows = tl rows) {
+        row := hd rows;
+        (id, shape) := swllegacyshape(sys, row);
+        if (shape != nil) {
+            if (!swlplanfill(plan, id, shape)) {
+                return ("", "The brush layers exceeded the SWF character limit.");
+            }
+            row = "";
+            for (parts := plan.definitions; parts != nil; parts = tl parts) {
+                row = hd parts + row;
+            }
+            plan.definitions = nil;
+            changed = 1;
+        } else {
+            row += "\n";
+        }
+        records[index++] = array of byte row;
+        length += len records[index-1];
+        if (length > Fircompiler->MaxScenePlan) {
+            return ("", "The brush layers exceeded the SWF plan size limit.");
+        }
+    }
+    if (!changed) {
+        return (input, "");
+    }
+    bytes := array[length] of byte;
+    offset := 0;
+    for (i := 0; i < len records; i++) {
+        bytes[offset:] = records[i];
+        offset += len records[i];
+    }
+    return (string bytes, "");
+}
+
+
+# EN: Only filled compound contours require the legacy SWF conversion.
+# RU: Преобразование для ранних SWF требуется только составным заливкам.
+swllegacyshape(sys: Sys, row: string): (int, ref Shape)
+{
+    if (len row < 16 || row[:2] != "S " || row[len row-1] != ';') {
+        return (0, nil);
+    }
+    end := 2;
+    for (fields := 0; fields < 7 && end < len row; fields++) {
+        while (end < len row && row[end] != ' ') {
+            end++;
+        }
+        end++;
+    }
+    if (end >= len row || row[end] != 'M') {
+        return (0, nil);
+    }
+    for (next := end+1; next < len row && row[next] != 'M'; next++) {
+    }
+    if (next == len row) {
+        return (0, nil);
+    }
+    args := sceneitems(sys, row[2:end-1], " ", 7);
+    if (args == nil || args[2] != "255" || args[3] != "-1" || args[4] != "-1" || args[6] != "0") {
+        return (0, nil);
+    }
+    id := int args[0];
+    fill := int args[1];
+    if (id < 1 || id > 65535 || args[0] != string id || fill < 0 || fill > 16rffffff ||
+        args[1] != string fill) {
+        return (0, nil);
+    }
+    reader := ref Reader("", 0, 0);
+    nodes := pathdata(row[end:len row-1], reader);
+    if (reader.bad || len nodes == 0) {
+        return (0, nil);
+    }
+    return (id, ref Shape(fill, 0, 1, nodes, nil, 0, nil, "", nil, nil));
+}

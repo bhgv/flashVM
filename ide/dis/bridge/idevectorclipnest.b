@@ -2,10 +2,16 @@
 # EN: Wrap a held direct path on the root or a nested timeline and report its clip slot.
 # RU: Обернуть удерживаемый контур на главной или вложенной шкале и вернуть слот клипа.
 
-scenenestclip(doc: ref Document, frame, x, y, nested: int): (string, string, int)
+scenenestclip(doc: ref Document, frame, x, y, nested, open: int): (string, string, int)
 {
     sys := load Sys Sys->PATH;
     (hit, assets) := scenehitat(sys, doc, frame, x, y);
+    if (open) {
+        slot := sceneclipselected(sys, doc, hit, assets, nested);
+        if (slot != 0) {
+            return ("", "", slot);
+        }
+    }
     parent := 0;
     if (nested) {
         for (depth := 0; hit != nil && hit.slot != 0 && depth < SceneSlots; depth++) {
