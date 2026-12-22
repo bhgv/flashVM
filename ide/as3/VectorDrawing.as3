@@ -20,6 +20,35 @@ package desktop {
                 return "M " + left + " " + top + " L " + right + " " + top + " L " +
                     right + " " + bottom + " L " + left + " " + bottom + " Z";
             }
+            return VectorDrawing.ellipsePath(left, top, right, bottom);
+        }
+
+
+        // EN: Encode captured page samples once, preserving the open line or the tap's filled round nib.
+        // RU: Записать отсчёты листа один раз, сохраняя открытую линию или круглую точку от нажатия.
+        public static function pencilPath(samples:*, width:Number):String {
+            if (samples.length == 0) {
+                return "";
+            }
+            var packed:Number = Number("0x" + samples[0]);
+            var x:Number = packed % 1001;
+            var y:Number = Math.floor(packed / 1001);
+            var radius:Number = Math.max(1, Math.round(width / 2));
+            if (samples.length == 1) {
+                return "d" + VectorDrawing.ellipsePath(x - radius, y - radius, x + radius, y + radius);
+            }
+            var parts:* = ["lM " + x + " " + y];
+            for (var index:Number = 1; index < samples.length; index = index + 1) {
+                packed = Number("0x" + samples[index]);
+                parts.push(" L " + packed % 1001 + " " + Math.floor(packed / 1001));
+            }
+            return parts.join("");
+        }
+
+
+        // EN: Serialize a closed cubic ellipse in logical document units.
+        // RU: Записать замкнутый кубический эллипс в логических единицах документа.
+        private static function ellipsePath(left:Number, top:Number, right:Number, bottom:Number):String {
             var x:Number = Math.floor((left + right) / 2);
             var y:Number = Math.floor((top + bottom) / 2);
             var rx:Number = Math.floor((right - left) / 2);

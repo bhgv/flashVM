@@ -61,6 +61,7 @@ Idedeskpane: module
     CreateTimeline: con 105; # Promote editable SVG / создать сцену из рисунка.
     StrokeLocalOutline: con 9; # Five hex digits of brush origin, then an AS contour / начало мазка и контур AS.
     StrokeSavedOutline: con 13; # Origin and captured color before the contour / начало и цвет перед контуром.
+    StrokePencil: con 14; # Exposure, line or dot flag, path / экспозиция, признак линии или точки, контур.
     StrokeFigure: con 10; # Complete primitive contour with the figure's one-unit line / готовый примитив с линией в одну единицу.
     StrokeSelect: con 7; # Two AS3 arrow points / две точки стрелки AS3.
     StrokeWhole: con 8; # Double click on the same point / двойной щелчок в той же точке.

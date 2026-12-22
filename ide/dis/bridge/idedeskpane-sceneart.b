@@ -13,11 +13,11 @@ sceneartrequest(cursor: ref SceneCursor, request: Request): int
         return 0;
     }
     if (request.operation == DrawStroke) {
-        return event.first == StrokeFigure || event.first == StrokePath;
+        return event.first == StrokeFigure || event.first == StrokePath || event.first == StrokePencil;
     }
     return request.operation == VectorControl &&
         (event.code == 2 || event.code == 3 || event.code == 7 || event.code == 8 ||
-        event.code == 15 || event.code == 17 || (event.code >= DrawFillColor &&
+        event.code == 15 || event.code == 16 || event.code == 17 || (event.code >= DrawFillColor &&
         event.code <= DrawDefaultColors && event.code != DrawBrushMode));
 }
 
@@ -53,6 +53,8 @@ sceneartstyle(vector: Idevector, doc: ref Idevector->Document, event: ref Uibrid
         vectorstyle(vector, doc, 187);
     15 =>
         vectorstyle(vector, doc, 'F');
+    16 =>
+        vectorstyle(vector, doc, 'P');
     17 =>
         vector->finish(doc);
     }
@@ -91,13 +93,29 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     draft.strokeColor = doc.strokeColor;
     draft.fill = doc.fill;
     width := doc.width;
+    path := wire[start+1:];
     if (event.first == StrokeFigure) {
         if (doc.tool != vector->Rectangle && doc.tool != vector->Ellipse) {
             return Idecore->Conflict;
         }
         width = 1;
+    } else if (event.first == StrokePencil) {
+        if (doc.tool != vector->Pen) {
+            return Idecore->Conflict;
+        }
+        if (len path < 2 || (path[0] != 'l' && path[0] != 'd')) {
+            return Idecore->Invalid;
+        }
+        draft.fill = path[0] == 'd';
+        if (draft.fill) {
+            if (doc.strokeColor >= 0) {
+                draft.color = doc.strokeColor;
+            }
+            width = 0;
+        }
+        path = path[1:];
     }
-    status := vector->penpath(draft, wire[start+1:], width);
+    status := vector->penpath(draft, path, width);
     if (status != vector->Ok) {
         return vectorstatus(status);
     }

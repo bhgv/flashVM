@@ -21,12 +21,16 @@ PairedInk: adt
 # EN: Append a fragment for the current ticket. Payload is eight hex digits
 # each for pane, revision, sample offset and total. Optional 't' adds six
 # elapsed-time digits to each five-digit point. Marker 'v' counts ASCII bytes
-# of one fitted path instead of samples. Marker 'm' extends node selection.
+# of one fitted path instead of samples. Marker 'c' counts the scoped Pencil
+# draft bytes, including the frame, layer and line or dot discriminator.
+# Marker 'm' extends node selection.
 # The current input turn owns the assembly.
 # RU: Добавить фрагмент текущего билета. Панель, ревизия, смещение и число
 # точек задаются по восемь шестнадцатеричных цифр. Маркер 't' добавляет шесть
 # цифр времени к пяти цифрам каждой точки. Маркер 'v' считает байты ASCII
-# готового контура вместо отсчётов. Маркер 'm' меняет выделение узлов.
+# готового контура вместо отсчётов. Маркер 'c' считает байты черновика
+# карандаша, включая кадр, слой и признак линии или точки.
+# Маркер 'm' меняет выделение узлов.
 # Буфер принадлежит текущему циклу ввода.
 appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
           stroke: ref PairedInk): ref PairedInk
@@ -48,7 +52,7 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
     }
     limit := Idevector->MaxNodes;
     if (int bytes[start] == 'v' || int bytes[start] == 'q' || int bytes[start] == 'g' ||
-        int bytes[start] == 'f' || int bytes[start] == 'h') {
+        int bytes[start] == 'f' || int bytes[start] == 'h' || int bytes[start] == 'c') {
         start++;
         width = 1;
         mode = Idedeskpane->StrokeOutline;
@@ -57,6 +61,7 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
         'g' => mode = Idedeskpane->StrokeLocalOutline;
         'h' => mode = Idedeskpane->StrokeSavedOutline;
         'f' => mode = Idedeskpane->StrokeFigure;
+        'c' => mode = Idedeskpane->StrokePencil;
         }
         limit *= 32; # One cubic verb and six bounded decimal coordinates.
         if (mode == Idedeskpane->StrokeSavedOutline) {

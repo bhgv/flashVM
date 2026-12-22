@@ -43,19 +43,37 @@ def verify(path):
     return result
 
 
+# EN: Verify both Pencil results stay in the held key, with the cancelled drag absent.
+# RU: Проверить оба результата карандаша в удерживаемом ключе и отсутствие отменённого штриха.
+def verify_pencil(path):
+    source = ElementTree.fromstring(MIXED_KEYS).find("{*}metadata").text.splitlines()
+    result = ElementTree.parse(path).find("{*}metadata").text.splitlines()
+    insert = source.index("L|Actor|1")
+    line, dot = result[insert:insert + 2]
+    if result[:insert] + result[insert + 2:] != source:
+        raise RuntimeError("Pencil modified a different key or retained the cancelled drag")
+    if not line.startswith("P|~|0|2382532|8|0|~|M ") or line.count(" L ") < 3 or " Z" in line:
+        raise RuntimeError(f"Pencil stroke lost its open geometry or stroke paint: {line}")
+    if not dot.startswith("P|~|0|2382532|0|1|~|M ") or dot.count(" C ") != 4 or not dot.rstrip().endswith(" Z"):
+        raise RuntimeError(f"Pencil tap lost the round filled nib: {dot}")
+    return result
+
+
 # EN: Replay real SDL gestures in two installed engine modes, and compare the saved scene rows.
 # RU: Воспроизвести реальные жесты SDL в двух режимах и сравнить строки сохранённой сцены.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=70)
+    parser.add_argument("--pencil", action="store_true", help="exercise open Pencil strokes, taps and cancellation")
     args = parser.parse_args()
     out = args.out.resolve()
     assets = out / "desktop-ide-as3"
     with TemporaryDirectory(prefix="scene-art-") as directory:
         work = Path(directory)
         flags = shlex.split(subprocess.check_output(["sdl2-config", "--cflags"], text=True))
-        source = Path(__file__).with_name("paired-sdl-as3-scene-art.c")
+        scenario = "pencil" if args.pencil else "art"
+        source = Path(__file__).with_name(f"paired-sdl-as3-scene-{scenario}.c")
         library = work / "scene-art.so"
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", library, "-ldl"], check=True)
         env = dict(os.environ, LD_PRELOAD=str(library), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
@@ -79,11 +97,12 @@ def main():
                 report = transcript.read_text()
                 if process.returncode or "PASS MovieClip desktop: independent panes and acknowledged shutdown" not in report:
                     raise RuntimeError(f"{mode} scene art replay failed\n{report}")
-            result = verify(drawing)
+            result = verify_pencil(drawing) if args.pencil else verify(drawing)
             if baseline is not None and result != baseline:
                 raise RuntimeError("the two execution modes saved different scene metadata")
             baseline = result
-            print(f"PASS {mode} authored the held and sampled keys with native SDL", flush=True)
+            outcome = "Pencil stroke, tap and Undo/Redo on a held key" if args.pencil else "authored the held and sampled keys"
+            print(f"PASS {mode} {outcome} with native SDL", flush=True)
 
 
 if __name__ == "__main__":

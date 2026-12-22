@@ -85,7 +85,7 @@ package desktop {
             this.scrolling = guides.grab(at.x, at.y);
             this.placing = this.scrolling || guides.begin(cursor.x, cursor.y, owner[11], this.tool);
             if (!this.placing && owner[13] && (pen.active || this.tool != 6) &&
-                (this.exposure == "" || (!pen.active && this.tool != 2 && this.tool != 3))) {
+                (this.exposure == "" || (!pen.active && this.tool != 2 && this.tool != 3 && this.tool != 5))) {
                 this.preview = null;
                 this.paths = null;
                 this.samples = null;
@@ -120,7 +120,7 @@ package desktop {
                 if (this.tool == 1) {
                     this.capturePaper(owner, paths, viewport, clip, true);
                 } else {
-                    ink.lineStyle(owner[5], owner[4], 0.65);
+                    ink.lineStyle(owner[5], this.color, 0.65);
                     ink.moveTo(cursor.x, cursor.y);
                 }
             } else {
@@ -366,6 +366,11 @@ package desktop {
                 this.pen = null;
                 this.cancel();
                 return path == "" ? "" : this.pathParts(this.exposure + path, "q", this.head);
+            }
+            if (this.tool == 5 && this.exposure != "") {
+                path = VectorDrawing.pencilPath(samples, this.outlineWidth);
+                this.cancel();
+                return path == "" ? "" : this.pathParts(this.exposure + path, "c", this.head);
             }
             if (pivot != null) {
                 packed = SourceExchange.word(pivot[0] + 1001 * pivot[1]);
