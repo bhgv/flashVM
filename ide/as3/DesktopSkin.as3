@@ -241,7 +241,8 @@ package desktop {
                 "Move|Переместить", "Export|Экспорт", "Align left|По левому краю",
                 "Align center|По центру", "Align right|По правому краю", "Align top|По верхнему краю",
                 "Align middle|По середине", "Align bottom|По нижнему краю",
-                "Fill:on|Заливка: вкл.", "Fill:off|Заливка: выкл.",
+                "Normal|Обычная", "Fills|По заливкам", "Behind|Позади", "Selection|Выделение", "Inside|Внутри",
+                "Round|Круглая", "Square|Квадратная", "Fill:on|Заливка: вкл.", "Fill:off|Заливка: выкл.",
                 "Shape fill:on|Заливка: вкл.", "Shape fill:off|Заливка: выкл.", "Stroke:1|Обводка: 1"
             ];
             var marker:String = "";

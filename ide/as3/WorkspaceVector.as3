@@ -314,9 +314,8 @@ package desktop {
             var brush:* = this.brush;
             var mode:Number = Math.floor(VectorDrawing.word(this.geometry, 24) / 4) % 8;
             var pen:* = this.pen;
-            var surface:* = brush.surface(this.geometry, pen.scene ? 0 : mode, origin);
-            surface.exposure = pen.target;
-            surface.revision = this.drawnRevision;
+            var surface:* = brush.surface(this.geometry, pen.scene && mode > 2 ? 0 : mode, origin);
+            surface.bindExposure(pen.target, this.drawnRevision);
             return surface;
         }
 
@@ -364,7 +363,7 @@ package desktop {
         public function timelineInk(ready:Boolean):Boolean {
             var brush:* = this.brush;
             var sceneBrush:* = this.sceneInk;
-            return sceneBrush.active() && (!ready || brush.first() != null);
+            return (ready && this.inkSaveFailed) || (sceneBrush.active() && (!ready || brush.first() != null));
         }
 
 
@@ -712,8 +711,10 @@ package desktop {
             var brush:* = this.brush;
             var retainPaths:Boolean = false;
             var sceneBrush:* = this.sceneInk;
-            if (brush.turn()) {
+            var brushResult:Number = brush.turn();
+            if (brushResult != 0) {
                 sceneBrush.prune();
+                this.inkSaveFailed = this.inkSaveFailed || brushResult < 0;
                 this.shelfEpoch = this.shelfEpoch + 1;
                 changed = true;
             }

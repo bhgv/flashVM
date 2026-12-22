@@ -8,7 +8,16 @@ package desktop {
         // with the same winding and stays valid while the document worker merges overlaps.
         // RU: Подогнать упрощённую осевую линию. Сложный проход разложить на готовые заливки
         // с одинаковым обходом, пока воркер документа объединяет перекрытия.
-        public static asinc function fit(samples:*, diameter:Number, square:Boolean, released:Number):String {
+        public static asinc function fit(samples:*, diameter:Number, square:Boolean, released:Number,
+                                         geometry:*, mode:Number, earlier:*):String {
+            var path:String = BrushOutline.outline(samples, diameter, square, released);
+            return path == "" || geometry == null ? path : BrushProtection.clip(path, geometry, mode, earlier);
+        }
+
+
+        // EN: Fit the captured centerline before applying any exposure protection.
+        // RU: Построить контур по зафиксированной осевой линии до применения защиты.
+        private static function outline(samples:*, diameter:Number, square:Boolean, released:Number):String {
             var points:* = BrushSamples.prepare(samples, released);
             var radius:Number = diameter / 2;
             var tail:Number = points.length - 1;
@@ -142,7 +151,7 @@ package desktop {
 
         // EN: Sweep one round or square nib from a to b. Dots use the same caps.
         // RU: Провести круглую или квадратную кисть от a до b. Точка использует те же края.
-        private static function segment(a:*, b:*, radius:Number, square:Boolean):String {
+        public static function segment(a:*, b:*, radius:Number, square:Boolean):String {
             var dx:Number = b[0] - a[0];
             var dy:Number = b[1] - a[1];
             var distance:Number = Math.sqrt(dx * dx + dy * dy);

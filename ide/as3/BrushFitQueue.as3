@@ -5,6 +5,9 @@
 package desktop {
     public final class BrushFitQueue {
         public var jobs:* = []; // EN/RU: Released gestures borrowed only by the pane / отпущенные жесты владельца окна.
+        private var scope:String = ""; // EN/RU: Last fitted timeline exposure / экспозиция последних мазков.
+        private var revision:Number = -1; // EN/RU: Scope's original snapshot / исходная ревизия экспозиции.
+        private var earlier:* = []; // EN/RU: Fitted outlines newer than the snapshot / мазки новее снимка.
         private var task:* = null; // EN/RU: Independent AS worker for the first job / отдельный AS-поток первой задачи.
 
 
@@ -31,6 +34,10 @@ package desktop {
             var jobs:* = this.jobs;
             var job:* = jobs.shift();
             this.task = null;
+            var earlier:* = this.earlier;
+            if (this.scope != "" && result.value != null && result.value != "" && result.value != "!") {
+                earlier.push(result.value);
+            }
             this.start();
             return [job, result.value];
         }
@@ -41,9 +48,17 @@ package desktop {
         private function start():void {
             var jobs:* = this.jobs;
             var job:* = null;
+            var surface:* = null;
             if (this.task == null && jobs.length > 0) {
                 job = jobs[0];
-                this.task = BrushOutline.fit(job[1], job[4], job[5], job[6]);
+                surface = job[0];
+                if (this.scope != surface.exposure || this.revision != surface.revision) {
+                    this.scope = surface.exposure;
+                    this.revision = surface.revision;
+                    this.earlier = [];
+                }
+                this.task = BrushOutline.fit(job[1], job[4], job[5], job[6],
+                    surface.protection(), surface.mode, surface.mode == 2 ? this.earlier : []);
             }
         }
     }

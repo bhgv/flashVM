@@ -60,23 +60,23 @@ package desktop {
         }
 
 
-        // EN: On a completion wake, replace only the matching preview on the display owner.
-        // RU: По сигналу завершения заменить только соответствующий предпросмотр у владельца вида.
-        public function turn():Boolean {
+        // EN: Replace the matching preview. Return 0 while pending, 1 on adoption or -1 on invalid protection.
+        // RU: Заменить соответствующий эскиз. Вернуть 0 при ожидании, 1 при принятии, -1 при отказе защиты.
+        public function turn():Number {
             var fits:* = this.fits;
             var receipt:* = fits.take();
             var paths:* = this.paths;
             if (receipt == null) {
-                return false;
+                return 0;
             }
             var job:* = receipt[0];
             var surface:* = job[0];
-            if (receipt[1] != null && receipt[1] != "") {
+            if (receipt[1] != null && receipt[1] != "" && receipt[1] != "!") {
                 this.append(surface, receipt[1], job[2], job[3]);
             } else {
                 paths.removeChild(surface.layer);
             }
-            return true;
+            return receipt[1] == "!" ? -1 : 1;
         }
 
 

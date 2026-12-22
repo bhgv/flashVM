@@ -17,6 +17,7 @@ package desktop {
         public var origin:Number; // EN/RU: Press coordinates packed in page units / упакованная точка нажатия.
         public var exposure:String = ""; // EN/RU: Timeline scope captured at press / экспозиция на момент нажатия.
         public var revision:Number = 0; // EN/RU: Press-time document revision / ревизия на момент нажатия.
+        private var captured:*; // EN/RU: Immutable press-time copy for the fit / неизменяемый снимок для подгонки.
         private var page:*; // EN/RU: Validated document geometry / подтверждённая геометрия листа.
         private var paths:*; // EN/RU: Page transform shared by the draft / преобразование листа.
         private var base:* = null; // EN/RU: Vector mask of protected document shapes / векторная маска рисунка.
@@ -69,6 +70,24 @@ package desktop {
             this.base = base;
             this.aperture = aperture;
             this.preceding = preceding;
+        }
+
+
+        // EN: Freeze the timeline exposure and only retain a snapshot for a protected gesture.
+        // RU: Зафиксировать экспозицию, сохранив снимок только для мазка с защитой.
+        public function bindExposure(target:String, revision:Number):void {
+            this.exposure = target;
+            this.revision = revision;
+            if (target != "" && this.mode != 0) {
+                this.captured = this.page;
+            }
+        }
+
+
+        // EN: Copy only the captured timeline geometry to the protection worker.
+        // RU: Скопировать потоку защиты только зафиксированную геометрию таймлайна.
+        public function protection():* {
+            return this.exposure != "" && this.mode != 0 ? this.captured : null;
         }
 
 

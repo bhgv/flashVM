@@ -386,8 +386,11 @@ Choose an unlocked, visible layer and a frame to draw rectangles, ellipses,
 Pencil strokes, Brush strokes or Pen paths directly on the scene or MovieClip
 canvas. The Brush paints a raster preview as you drag. A separate ActionScript
 `asinc` task fits the contour on release, and the original frame and layer
-receive one editable fill. The timeline Brush offers round and square tips in
-Normal mode.
+receive one editable fill. Both tips work in **Normal**, **Fills**, and
+**Behind**. **Fills** protects visible strokes while **Behind** protects visible
+fills and strokes on this exposure. The ActionScript worker clips the finished
+outline before it reaches the document owner. A fully protected drag creates
+no key edit.
 
 Drag a rectangle or ellipse between opposite corners. Finish a Pen path by
 clicking its first anchor or using **Finish path**. Drag the Pencil to make an open path, or click to place

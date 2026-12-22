@@ -19,7 +19,7 @@ sceneartrequest(cursor: ref SceneCursor, request: Request): int
     return request.operation == VectorControl &&
         (event.code == 1 || event.code == 2 || event.code == 3 || event.code == 7 || event.code == 8 ||
         event.code == 15 || event.code == 16 || event.code == 17 || (event.code >= DrawFillColor &&
-        event.code <= DrawBrushTip && event.code != DrawBrushMode));
+        event.code <= DrawBrushTip));
 }
 
 
@@ -29,6 +29,9 @@ sceneartstyle(vector: Idevector, doc: ref Idevector->Document, event: ref Uibrid
 {
     if (event.flags != doc.revision || len doc.points || event.text != "") {
         return Idecore->Conflict;
+    }
+    if (event.code == DrawBrushMode && (event.first < 0 || event.first > 2)) {
+        return Idecore->Invalid;
     }
     if (event.code >= DrawFillColor) {
         selected := doc.edit;

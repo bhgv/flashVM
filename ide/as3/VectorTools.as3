@@ -250,13 +250,12 @@ package desktop {
                 this.button(0, 0, 18, 18, 7, 0xe9edf2, false, "");
                 this.button(19, 0, 48, 18, 1000, 0xe9edf2, false, "Size " + this.weight);
                 this.button(68, 0, 18, 18, 8, 0xe9edf2, false, "");
-                if (!scene) {
-                    this.button(93, 0, 93, 18, 1001, 0xe2ebf6, this.armed, choices[this.mode] + "  v");
-                }
+                this.button(93, 0, 93, 18, 1001, 0xe2ebf6, this.armed,
+                    choices[scene && this.mode > 2 ? 0 : this.mode] + "  v");
                 this.button(w < 254 ? 0 : 191, w < 254 ? 19 : 0, 62, 18, 1002, 0xe9edf2,
                     this.square, this.square ? "Square" : "Round");
-                if (!scene && this.armed) {
-                    for (i = 0; i < choices.length; i = i + 1) {
+                if (this.armed) {
+                    for (i = 0; i < (scene ? 3 : choices.length); i = i + 1) {
                         this.button(93, 20 + i * 19, 93, 19, 1020 + i, 0xf2f5fa, i == this.mode, choices[i]);
                     }
                 }

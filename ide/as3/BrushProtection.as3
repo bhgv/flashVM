@@ -1,0 +1,167 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Clip fitted timeline brush paths to the captured visible geometry in the fit worker.
+ * RU: Отсекать готовые мазки по зафиксированной видимой геометрии в потоке подгонки.
+ */
+package desktop {
+    public final class BrushProtection {
+
+
+        // EN: Subtract strokes in Fills, and both strokes and fills in Behind. The caller owns all copies.
+        // RU: Вычесть обводки в режиме «По заливкам», а в режиме «Позади» также заливки. Входные копии у вызывающего.
+        public static function clip(path:String, geometry:*, mode:Number, earlier:*):String {
+            var result:String = path;
+            var outline:* = BrushPath.decode(path);
+            var box:* = BrushTransform.bounds(outline);
+            var flags:Number = Math.floor(VectorDrawing.word(geometry, 0) / 65536);
+            var header:Number = (flags & 1) != 0 ? 72 : 48;
+            var stride:Number = (flags & 2) != 0 ? 56 : 40;
+            var count:Number = VectorDrawing.word(geometry, header);
+            var at:Number = header + 8;
+            var width:Number = 0;
+            var length:Number = 0;
+            var fill:Boolean = false;
+            var nodes:* = null;
+            var fitted:* = null;
+            for (var index:Number = 0; index < count && result != "" && result != "-"; index = index + 1) {
+                width = VectorDrawing.word(geometry, at + 8);
+                fill = mode == 2 && VectorDrawing.word(geometry, at + 16) != 0;
+                length = VectorDrawing.word(geometry, at + 24);
+                if (width > 0 || fill) {
+                    nodes = VectorGeometry.read(geometry, at + 32, length, stride);
+                    if (fill && BrushProtection.touches(box, nodes, 0)) {
+                        result = BrushProtection.subtract(result, nodes);
+                    }
+                    if (width > 0 && result != "" && result != "-" && BrushProtection.touches(box, nodes, width / 2)) {
+                        result = BrushProtection.stroke(result, box, nodes, width / 2);
+                    }
+                }
+                at = at + 32 + length * stride;
+            }
+            if (mode == 2) {
+                for (index = 0; index < earlier.length && result != "" && result != "-"; index = index + 1) {
+                    fitted = BrushPath.decode(earlier[index]);
+                    nodes = BrushProtection.numeric(fitted);
+                    if (BrushProtection.touches(box, nodes, 0)) {
+                        result = BrushProtection.subtract(result, nodes);
+                    }
+                }
+            }
+            return result == "-" ? "" : result == "" ? "!" : result;
+        }
+
+
+        // EN: Test whether a path's hull can intersect the brush box after optional stroke padding.
+        // RU: Проверить, может ли оболочка контура с запасом на обводку пересечь рамку кисти.
+        private static function touches(box:*, nodes:*, radius:Number):Boolean {
+            var left:Number = 5000;
+            var top:Number = 3000;
+            var right:Number = -4000;
+            var bottom:Number = -2400;
+            var node:* = null;
+            var at:Number = 0;
+            for (var index:Number = 0; index < nodes.length; index = index + 1) {
+                node = nodes[index];
+                for (at = 1; at < node.length; at = at + 2) {
+                    left = Math.min(left, node[at]);
+                    right = Math.max(right, node[at]);
+                    top = Math.min(top, node[at + 1]);
+                    bottom = Math.max(bottom, node[at + 1]);
+                }
+            }
+            return left - radius <= box[2] && right + radius >= box[0] &&
+                top - radius <= box[3] && bottom + radius >= box[1];
+        }
+
+
+        // EN: Reuse the boolean worker's numeric M/L/Z/C command encoding for fitted brush paths.
+        // RU: Использовать числовое кодирование M/L/Z/C булевой операции для контуров кисти.
+        private static function numeric(commands:*):* {
+            var result:* = [];
+            var names:* = {"M":0, "L":1, "Z":3};
+            var command:* = null;
+            for (var i:Number = 0; i < commands.length; i = i + 1) {
+                command = commands[i];
+                if (command[0] == "C") {
+                    result.push([4, command[5], command[6], command[1], command[2], command[3], command[4]]);
+                } else {
+                    result.push([names[command[0]]].concat(command.slice(1)));
+                }
+            }
+            return result;
+        }
+
+
+        // EN: Subtract copied coverage. Preserve the worker's empty sentinel and strip its final separator.
+        // RU: Вычесть скопированную область. Сохранить признак пустой области и убрать конечный разделитель.
+        private static function subtract(path:String, mask:*):String {
+            var source:* = BrushProtection.numeric(BrushPath.decode(path));
+            var result:String = VectorBoolean.combine([source, mask], 1);
+            return result.length > 1 ? result.substr(0, result.length - 1) : result;
+        }
+
+
+        // EN: Subtract round segment coverage in command order, sampling curved centerlines before cutting.
+        // RU: Вычесть круглые отпечатки по порядку команд, предварительно разбив осевую кривую.
+        private static function stroke(path:String, box:*, nodes:*, radius:Number):String {
+            var result:String = path;
+            var first:* = [0, 0];
+            var prior:* = first;
+            var next:* = null;
+            var origin:* = null;
+            var node:* = null;
+            var verb:Number = 0;
+            var steps:Number = 0;
+            var step:Number = 0;
+            for (var i:Number = 0; i < nodes.length && result != "" && result != "-"; i = i + 1) {
+                node = nodes[i];
+                verb = node[0];
+                if (verb == 0) {
+                    first = [node[1], node[2]];
+                    prior = first;
+                } else {
+                    origin = prior;
+                    if (verb == 3) {
+                        result = BrushProtection.sweep(result, box, prior, first, radius);
+                        prior = first;
+                    } else {
+                        steps = verb == 1 ? 1 : 16;
+                        for (step = 1; step <= steps && result != "" && result != "-"; step = step + 1) {
+                            next = BrushProtection.point(node, origin, step / steps);
+                            result = BrushProtection.sweep(result, box, prior, next, radius);
+                            prior = next;
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
+
+        // EN: Sample an absolute SVG centerline command at t.
+        // RU: Вычислить отсчёт абсолютной осевой команды SVG при t.
+        private static function point(node:*, origin:*, t:Number):* {
+            var s:Number = 1 - t;
+            if (node[0] == 1 || t == 1) {
+                return [node[1], node[2]];
+            }
+            if (node[0] == 2) {
+                return [s*s*origin[0] + 2*s*t*node[3] + t*t*node[1],
+                    s*s*origin[1] + 2*s*t*node[4] + t*t*node[2]];
+            }
+            return [s*s*s*origin[0] + 3*s*s*t*node[3] + 3*s*t*t*node[5] + t*t*t*node[1],
+                s*s*s*origin[1] + 3*s*s*t*node[4] + 3*s*t*t*node[6] + t*t*t*node[2]];
+        }
+
+
+        // EN: Ignore disjoint spans before constructing the same round nib used by the brush fitter.
+        // RU: Отсеять далёкие отрезки до построения круглого отпечатка тем же кодом, что у кисти.
+        private static function sweep(path:String, box:*, a:*, b:*, radius:Number):String {
+            if (Math.min(a[0], b[0]) - radius > box[2] || Math.max(a[0], b[0]) + radius < box[0] ||
+                Math.min(a[1], b[1]) - radius > box[3] || Math.max(a[1], b[1]) + radius < box[1]) {
+                return path;
+            }
+            var cover:String = BrushOutline.segment(a, b, radius, false);
+            return BrushProtection.subtract(path, BrushProtection.numeric(BrushPath.decode(cover)));
+        }
+    }
+}

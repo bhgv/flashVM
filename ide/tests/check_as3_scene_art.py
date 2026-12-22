@@ -13,6 +13,11 @@ from xml.etree import ElementTree
 
 from check_as3_desktop_camera import MIXED_KEYS
 
+# EN/RU: One bordered fill across the held key's brush track / заливка с обводкой поперёк мазка.
+OBSTACLE = "P|back|0|14779447|24|1|~:2236962,100,100,-1|M 440 330 L 560 330 L 560 450 L 440 450 Z "
+PROTECTED_KEYS = MIXED_KEYS.replace(next(row for row in MIXED_KEYS.splitlines()
+                                        if row.startswith("P|back|")), OBSTACLE)
+
 
 # EN: Split the saved metadata into its original and newly authored path rows.
 # RU: Разделить метаданные на исходные и вновь нарисованные контуры.
@@ -76,6 +81,44 @@ def verify_brush(path):
     return result
 
 
+# EN: Read the clipped SVG's polygon winding at one page sample.
+# RU: Проверить обход многоугольников отсечённого SVG в одной точке листа.
+def filled_at(rings, x, y):
+    winding = 0
+    for ring in rings:
+        for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+            if min(y0, y1) <= y < max(y0, y1) and x0 + (y - y0) * (x1 - x0) / (y1 - y0) > x:
+                winding += 1 if y1 > y0 else -1
+    return winding != 0
+
+
+# EN: Compare untouched rows and prove the fitted path has gaps instead of merely hiding under paint.
+# RU: Сверить исходные строки и проверить разрывы контура в защищённых областях.
+def verify_protection(path, mode):
+    original = ElementTree.fromstring(PROTECTED_KEYS).find("{*}metadata").text.splitlines()
+    result = ElementTree.parse(path).find("{*}metadata").text.splitlines()
+    at = original.index("L|Actor|1")
+    if len(result) != len(original) + 1 or result[:at] + result[at + 1:] != original:
+        raise RuntimeError("protected brush changed a pre-existing shape or key")
+    prefix = "P|~|0|2382532|0|1|~|"
+    if not result[at].startswith(prefix):
+        raise RuntimeError(f"protected brush did not save one editable fill: {result[at]}")
+    rings = []
+    for part in result[at][len(prefix):].split("Z"):
+        words = part.split()
+        if words:
+            if words[0] != "M" or any(word != "L" for word in words[3::3]):
+                raise RuntimeError("brush did not export the clipped polygon")
+            rings.append([(int(words[i + 1]), int(words[i + 2])) for i in range(0, len(words), 3)])
+    ys = [y for ring in rings for _, y in ring]
+    y = (min(ys) + max(ys)) / 2
+    expected = (True, False, mode == "fills", False, True)
+    actual = tuple(filled_at(rings, x, y) for x in (400, 440, 500, 560, 600))
+    if actual != expected:
+        raise RuntimeError(f"wrong fitted protection in {mode}: {actual} (expected {expected})")
+    return result
+
+
 # EN: Replay real SDL gestures in two installed engine modes, and compare the saved scene rows.
 # RU: Воспроизвести реальные жесты SDL в двух режимах и сравнить строки сохранённой сцены.
 def main():
@@ -83,6 +126,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=70)
     tools = parser.add_mutually_exclusive_group()
+    tools.add_argument("--brush-mode", choices=("fills", "behind"), help="verify timeline brush protection")
     tools.add_argument("--brush", action="store_true", help="exercise raster Brush preview and fitted paths")
     tools.add_argument("--pencil", action="store_true", help="exercise open Pencil strokes, taps and cancellation")
     args = parser.parse_args()
@@ -92,17 +136,21 @@ def main():
         work = Path(directory)
         flags = shlex.split(subprocess.check_output(["sdl2-config", "--cflags"], text=True))
         scenario = "ink" if args.pencil or args.brush else "art"
+        if args.brush_mode:
+            scenario = "protection"
         if args.brush:
             flags.append("-DSCENE_BRUSH")
         source = Path(__file__).with_name(f"paired-sdl-as3-scene-{scenario}.c")
         library = work / "scene-art.so"
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", library, "-ldl"], check=True)
         env = dict(os.environ, LD_PRELOAD=str(library), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+        if args.brush_mode:
+            env["FVM_SCENE_BRUSH_MODE"] = args.brush_mode
         drawing = work / "Scene.svg"
         transcript = work / "desktop.log"
         baseline = None
         for mode in ("--no-jit", "--jit"):
-            drawing.write_text(MIXED_KEYS, encoding="utf-8")
+            drawing.write_text(PROTECTED_KEYS if args.brush_mode else MIXED_KEYS, encoding="utf-8")
             command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
                        mode, "--window", "--", "--at", "/rpc", "--assets", assets, "--document", "/Scene.svg",
                        "--", "--native-spawn", mode, assets / "desktop-paired.dis")
@@ -118,7 +166,9 @@ def main():
                 report = transcript.read_text()
                 if process.returncode or "PASS MovieClip desktop: independent panes and acknowledged shutdown" not in report:
                     raise RuntimeError(f"{mode} scene art replay failed\n{report}")
-            if args.brush:
+            if args.brush_mode:
+                result = verify_protection(drawing, args.brush_mode)
+            elif args.brush:
                 result = verify_brush(drawing)
             else:
                 result = verify_pencil(drawing) if args.pencil else verify(drawing)
@@ -128,6 +178,8 @@ def main():
             outcome = "Pencil stroke, tap and Undo/Redo on a held key" if args.pencil else "authored the held and sampled keys"
             if args.brush:
                 outcome = "Brush preview before release, fitted fills, Undo/Redo and cancellation"
+            if args.brush_mode:
+                outcome = f"{args.brush_mode} protected the preview and the saved timeline contour"
             print(f"PASS {mode} {outcome} with native SDL", flush=True)
 
 
