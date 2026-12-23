@@ -93,7 +93,7 @@ package desktop {
                 key = frame + "/" + pins[index][0];
                 state = states[key];
                 if (state == null) {
-                    state = MovieWatchViewport.cardState(index, cards);
+                    state = MovieWatchViewport.cardState(index);
                     states[key] = state;
                 }
                 card = new MovieWatchCard(pins[index], state, snapshot, this.read, ru, this.stopped, this.drawLinks);

@@ -38,12 +38,10 @@ package desktop {
         }
 
 
-        // EN: Place a new card below the previous actual rectangle in its column.
-        // RU: Разместить новую карточку под фактической границей предыдущей в столбце.
-        public static function cardState(index:Number, cards:*):* {
-            var above:* = index >= 2 ? cards[index - 2] : null;
-            var top:Number = above == null ? 8 : Math.max(8, above.y + above.cardHeight + 13);
-            return [index % 2 == 0 ? 13 : 216, top, {}, 0, "", ""];
+        // EN: Reserve a full page of rows at each default position so expansion never moves or hides another card.
+        // RU: Оставить место для полной страницы строк, чтобы раскрытие не сдвигало и не закрывало соседнюю карточку.
+        public static function cardState(index:Number):* {
+            return [index % 2 == 0 ? 13 : 216, 8 + Math.floor(index / 2) * 130, {}, 0, "", ""];
         }
 
 
@@ -82,7 +80,7 @@ package desktop {
             for (var index:Number = 0; index < cards.length; index = index + 1) {
                 card = cards[index];
                 state = card.state;
-                position = MovieWatchViewport.cardState(index, cards);
+                position = MovieWatchViewport.cardState(index);
                 card.x = position[0];
                 card.y = position[1];
                 state[0] = card.x;

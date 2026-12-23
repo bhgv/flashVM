@@ -300,6 +300,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = (["PASS Build Run from the console opened the bound AS2 rotation script"] if object_console else
                     ["PASS AS3 selected artwork on an existing scene timeline",
                      "PASS the bound AS2 editor displayed its single this completion",
+                     "PASS object code reopened the same unsaved draft with keyboard focus",
                      "PASS the bound compiler marked the source with a balloon that can span the shelf",
                      "PASS the diagnostic balloon moved away from the mouse pointer",
                      "PASS Escape hid the message and F8 reopened it on the same error",
@@ -413,7 +414,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} bound AS2 completion, Movie Watch layout, SVG control help and Continue/Pause", flush=True)
         return
     if scenario == "object-editor":
-        timings = ", ".join(line for line in lines if line.startswith("Object script opened in "))
+        timings = ", ".join(line for line in lines if line.startswith(("Object script opened in ", "Object script reopened ")))
         label = "bound AS2 Run from the Build console" if object_console else "bound AS2 diagnostic, Run and source-level Debug"
         print(f"PASS {mode} AS3 {label}. {timings}", flush=True)
         return

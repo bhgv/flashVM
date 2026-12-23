@@ -185,7 +185,14 @@ presentdesktop(desktop: ref DesktopState)
         desktop.recentlabels = labels;
     }
     if (desktop.focusbase != 0) {
-        send(codec, output, desk->ChromeEvent, desktop.focusbase, desktop.view.ticket, desktop.active, "");
+        camera := "";
+        if (desktop.viewportbase == desktop.focusbase) {
+            # EN/RU: Reopen a visible source and reveal it without rebuilding its retained layout.
+            # Поднять видимый редактор и показать его без пересборки сохранённой раскладки.
+            camera = codec->hexword(desktop.view.scroll) + codec->hexword(desktop.view.pan);
+            desktop.viewportbase = 0;
+        }
+        send(codec, output, desk->ChromeEvent, desktop.focusbase, desktop.view.ticket, desktop.active, camera);
         desktop.publishedticket = desktop.view.ticket;
         desktop.focusbase = 0;
     } else if (desktop.viewportbase != 0) {

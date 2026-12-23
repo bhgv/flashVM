@@ -168,7 +168,8 @@ static const char *advance_watch_navigation(SDL_Renderer *renderer)
         click(610, 468);
         break;
     case 5:
-        if (pixel(renderer, 519, 350) != 0x315773 || pixel(renderer, 519, 458) == 0x315773)
+        // EN/RU: Fit places the compact alias card above the toolbar / вписывание оставляет карточку alias над панелью.
+        if (pixel(renderer, 519, 388) != 0x315773 || pixel(renderer, 519, 458) == 0x315773)
         {
             return NULL;
         }
@@ -183,7 +184,8 @@ static const char *advance_watch_navigation(SDL_Renderer *renderer)
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         break;
     case 7:
-        if (pixel(renderer, 583, 299) != 0x4dcdec)
+        // EN/RU: Check the cyan marker beside the exact count field / проверить метку у поля count.
+        if (pixel(renderer, 570, 333) != 0x4dcdec)
         {
             return NULL;
         }
@@ -206,7 +208,7 @@ static const char *advance_watch_navigation(SDL_Renderer *renderer)
         click(829, 211);
         break;
     case 10:
-        if (pixel(renderer, 519, 350) != 0x315773)
+        if (pixel(renderer, 519, 388) != 0x315773)
         {
             return NULL;
         }

@@ -104,6 +104,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     const SDL_Rect contour = {207, 123, 48, 46};
     const SDL_Rect source = {264, 409, 191, 170};
     const SDL_Rect shelf = {102, 409, 160, 170};
+    const SDL_Rect source_title = {292, 376, 60, 16};
     const unsigned step_stop = phase == 131 ? movie_stop_stamp(renderer) : 0;
     if (!present)
     {
@@ -159,11 +160,43 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         char *text = SDL_GetClipboardText();
         const int matched = text && !strcmp(text, "this");
         SDL_free(text);
+        if (matched)
+        {
+            phase = 22;
+            click(33, 48);
+        }
+    }
+    else if (phase == 22 && pixel(renderer, 226, 144) == 0xe04444)
+    {
+        phase = 23;
+        secondary(226, 144);
+    }
+    else if (phase == 23 && pixel(renderer, 228, 145) == 0x293d53)
+    {
+        phase = 24;
+        opened = SDL_GetTicks();
+        click(247, 190);
+    }
+    else if (phase == 24 && marked(renderer, source_title, 0x2546d4, NULL))
+    {
+        phase = 25;
+        select_all();
+        SDL_SetClipboardText("");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 25)
+    {
+        char *text = SDL_GetClipboardText();
+        const int matched = text && !strcmp(text, "this");
+        SDL_free(text);
         if (!matched)
         {
             present(renderer);
             return;
         }
+        fprintf(stderr, "Object script reopened with the same draft in %u ms\n", SDL_GetTicks() - opened);
+        puts("PASS object code reopened the same unsaved draft with keyboard focus");
+        fflush(stdout);
         phase = 3;
         type_text("// Ж 🚀");
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);

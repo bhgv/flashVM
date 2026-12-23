@@ -100,8 +100,11 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
                     selected := deskcall(desktop.layout, desktop.request);
                     if (selected.status == desktop.desk->Ok) {
                         desktop.view = selected;
-                        if (selected.scroll == prior.scroll && selected.pan == prior.pan && selected.zoom == prior.zoom) {
+                        if (selected.zoom == prior.zoom) {
                             desktop.focusbase = event.flags;
+                            if (selected.scroll != prior.scroll || selected.pan != prior.pan) {
+                                desktop.viewportbase = event.flags;
+                            }
                         }
                     }
                     break;

@@ -736,7 +736,8 @@ package {
                 this.redraw = true;
                 staging.companionPreviews = current.companionPreviews;
                 sources.commit(staging);
-                if (this.resizingSource > 0 && this.resizingSource == this.activeSlot) {
+                if ((this.resizingSource > 0 && this.resizingSource == this.activeSlot) ||
+                    (this.activeSlot != current.activeSlot && sources.boundSource(this.activeSlot))) {
                     sources.focusSource(this.activeSlot);
                 }
                 this.syncAuxiliary(staging, false);
@@ -751,6 +752,9 @@ package {
             } else if (code == "0001002e" && view == this.ticket && (wire.length == 53 || wire.length == 69)) {
                 this.ticket = wire.substr(37, 8);
                 mode = Number("0x" + wire.substr(45, 8));
+                if (wire.length == 69 && mode > 0) {
+                    current.acknowledgeViewport(wire);
+                }
                 if (mode > 0) {
                     this.applyFocus(mode);
                 } else if (!gesture.preview.acknowledge(current, wire)) {
