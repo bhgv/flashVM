@@ -190,7 +190,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+        shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "help-examples", "course-links", "movieclip-lesson", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll"),
             timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
         try:
@@ -294,6 +294,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                   "Event: complete, accepted=false", "Timeline: 1/1", "TextField: Draft 5 true")
         expected = ["PASS AS3 edited and ran Array.sort: 3,10,20" if example == len(output) else
                     f"PASS AS3 searched and ran {output[example]}", expected[-1]]
+    if scenario == "movieclip-lesson":
+        expected = ["PASS AS3 read the MovieClip exercise and followed its offline linkage guide", expected[-1]]
     if scenario == "course-links":
         expected = ["PASS AS3 followed Steps.as3 in the course and opened the installed source as an editor draft", expected[-1]]
     if scenario == "source-catalog":
@@ -363,6 +365,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         return
     if scenario == "help-examples":
         print(f"PASS {mode} {expected[0][5:]}", flush=True)
+        return
+    if scenario == "movieclip-lesson":
+        print(f"PASS {mode} AS3 MovieClip lesson steps, code and offline guide link", flush=True)
         return
     if scenario == "course-links":
         source = Path(__file__).resolve().parents[1] / "as3/course/Steps.as3"
@@ -592,7 +597,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "wide", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline", "source-gutter", "movie-source",
-                                              "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "course-links", "movieclip-lesson", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
     parser.add_argument("--example", type=int, choices=range(8), action="append",
@@ -640,6 +645,10 @@ def main():
             elif args.scenario == "source-catalog":
                 (work / "Outline.as3").write_text(SOURCE, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Outline.as3", args.timeout)
+            elif args.scenario == "movieclip-lesson":
+                (work / "Lesson.as2").write_text("trace(1);\n", encoding="ascii")
+                (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
+                replay(args.out.resolve(), work, mode, args.scenario, "Lesson.as2", args.timeout)
             elif args.scenario == "course-links":
                 (work / "Outline.as3").write_text(SOURCE, encoding="utf-8")
                 (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")

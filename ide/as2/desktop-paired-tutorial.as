@@ -32,9 +32,17 @@ desktopTutorialSource = function(key, language) {
                     chart = _root.desktopHelpFigure("tutorials/images/", paragraph.substring(start + 9, stop));
                 }
             } else {
-                if (paragraph.length * !!paragraph.indexOf("[")) {
-                    var clean = paragraph.split("**").join("").split("`").join("");
-                    var added = blocks.push(clean);
+                if (paragraph.substr(0, 3) == "```") {
+                    var firstLine = paragraph.indexOf("\n");
+                    var lastLine = paragraph.lastIndexOf("\n```");
+                    if (firstLine >= 0 && lastLine > firstLine) {
+                        var codeAdded = blocks.push(paragraph.substring(firstLine + 1, lastLine));
+                    }
+                } else {
+                    if (paragraph.length > 0 && paragraph.indexOf("[") != 0 && paragraph != "<!-- pagebreak -->") {
+                        var clean = paragraph.split("**").join("").split("`").join("");
+                        var added = blocks.push(clean);
+                    }
                 }
             }
             at = at + 1;

@@ -76,6 +76,7 @@ if [[ "$arch" != riscv64 ]]; then
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario text-scroll
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario source-gutter --timeout "$timeout"
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario movie-source --timeout "$timeout"
+    python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario movieclip-lesson --timeout "$timeout"
     cc -std=c99 -shared -fPIC "${flags[@]}" ide/tests/paired-sdl-as3-dis-debug.c -o "$build/dis-watch.so" -ldl
     python3 ide/tests/check_as3_desktop_dis_debug.py --disvm "$disvm" --player "$player" \
         --assets "$out/desktop-ide-as3" --native-events "$build/dis-watch.so" --watch-pages \

@@ -62,6 +62,7 @@ if(DVM_DESKTOP_BYTECODE)
         "${root}/ide/tutorials/catalog.json")
     file(GLOB_RECURSE paired_reference "${root}/ide/reference/*.md" "${root}/ide/reference/*.tsv"
         "${root}/ide/reference/*.svg" "${root}/flashVM/doc/*.md")
+    list(APPEND paired_reference "${root}/ide/MOVIECLIP-AUTHORING.md" "${root}/ide/MOVIECLIP-AUTHORING.ru.md")
     set(course_packager "${root}/ide/build_course_help.py")
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env PYTHONDONTWRITEBYTECODE=1
         "${PYTHON_EXECUTABLE}" "${course_packager}" --dependencies

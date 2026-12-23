@@ -1,8 +1,8 @@
 # MovieClip artwork, code and linkage
 
-[Русский](MOVIECLIP-AUTHORING.ru.md) · [Vector editor](VECTOR-EDITOR.md) · [Illustrated lessons](tutorials/README.md#library)
+[Русский](MOVIECLIP-AUTHORING.ru.md) · [Vector editor](VECTOR-EDITOR.md) · [MovieClip coding exercise](tutorials/edit-movieclip-code.md)
 
-A MovieClip definition holds shared artwork, layers, keys, labels and AS2 source. Each instance has its own placement and playhead. Frame scripts run with the current instance as `this`. The IDE stores the definition in the SVG project and exports it as a SWF sprite.
+A MovieClip definition holds shared artwork, layers, keys, labels and scripts. Each instance has its own placement and playhead. Frame scripts run with the current instance as `this`. The IDE stores the definition in the SVG project and exports it as a SWF sprite.
 
 ## Create and edit a definition
 
@@ -39,7 +39,9 @@ A figure converted to a MovieClip keeps its **Movie → Button** action on the t
 
 ## Apply a script
 
-**Accept**, **Ctrl+Enter**, or **Ctrl+S** in the code window checks and stores up to 8192 UTF-8 bytes of source. Accept closes the draft after successful validation. A compilation error keeps the draft open and preserves the previous accepted script. **Cancel**, **Esc**, and the title-bar close button discard the draft. Save the SVG project to persist the applied source.
+In the AS3 desktop, choose **Apply** to validate and apply the source. **File → Apply and test** also opens Movie Preview and Output. A compilation error is marked in the source and preserves the previously applied script. Save the SVG project to persist the applied source.
+
+In the AS2 desktop, **Accept**, **Ctrl+Enter** or **Ctrl+S** checks and stores up to 8192 UTF-8 bytes of source. On success, the draft closes. **Cancel**, **Esc** and the title-bar close button discard the draft.
 
 Drag the source window by its title or maximize it with the square button in
 its own title bar. This works for MovieClip source and for frame source opened

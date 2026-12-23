@@ -6,6 +6,7 @@ from as3_reference_api import declarations
 from editor_reference_data import AVM1_NATIVE_REFERENCES, NATIVE_DOCS, REFERENCE, guide_map
 
 ROOT = REFERENCE.parents[1]  # Repository holding Markdown sources / корень дерева Markdown.
+IDE_GUIDES = frozenset({"MOVIECLIP-AUTHORING"})  # IDE guide names / имена руководств IDE.
 GUIDES = frozenset({  # Shared concept and provider pages used by the command reference / общие понятия и контракты.
     *AVM1_NATIVE_REFERENCES.values(), *NATIVE_DOCS.values(), *guide_map().values(),
     *(record.guide for record in declarations().values() if record.guide),
@@ -38,11 +39,19 @@ def repository_links(page, article):
             target.parent == REFERENCE / "images"
             or any(parent.name in {"en", "ru"} for parent in target.relative_to(REFERENCE).parents)
         )
-        if name in GUIDES or bundled:
+        if name in GUIDES or name in IDE_GUIDES:
             return match[0]
         fragment = match[1].partition("#")[2]
         if fragment:
             fragment = "#" + fragment
+        if page.parent == ROOT / "ide":
+            if target.parent == ROOT / "ide/tutorials":
+                return "](../tutorials/" + target.name + fragment + ")"
+            if target.parent in (REFERENCE / "en", REFERENCE / "ru"):
+                locale = target.parent.name
+                return "](../reference/avm1/" + locale + "/" + target.name + fragment + ")"
+        if bundled:
+            return match[0]
         return "](https://github.com/bhgv/flashVM/blob/master/" + target.relative_to(ROOT).as_posix() + fragment + ")"
     return WORD.sub(replace, article)
 
@@ -67,9 +76,10 @@ def language_articles():
 # EN: Shared guides remain separate Markdown files, with names matching local links.
 # RU: Отдельные файлы руководств Markdown сохраняют имена из местных ссылок.
 def guide_articles():
-    for name in sorted(GUIDES):
+    for name in sorted(GUIDES | IDE_GUIDES):
+        directory = ROOT / ("ide" if name in IDE_GUIDES else "flashVM/doc")
         for locale, suffix in (("en", ".md"), ("ru", ".ru.md")):
-            page = ROOT / "flashVM/doc" / (name + suffix)
+            page = directory / (name + suffix)
             if page.is_file():
                 article = reference_article(page)
                 title = re.sub(r"^# ", "", article.splitlines()[0])

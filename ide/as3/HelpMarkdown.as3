@@ -24,6 +24,13 @@ package desktop {
                     code = !code;
                     continue;
                 }
+                if (!code && line == "<!-- pagebreak -->") {
+                    if (page[0].length > 0 || page[2] != "") {
+                        pages.push(page);
+                        page = ["", [], "", {}];
+                    }
+                    continue;
+                }
                 split = code ? -1 : line.indexOf("](");
                 end = split < 0 ? -1 : line.lastIndexOf(")");
                 if (page[0].length > 0 && (page[0].length + line.length > 2400 ||

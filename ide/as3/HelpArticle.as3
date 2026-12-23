@@ -116,10 +116,12 @@ package desktop {
         }
 
 
-        // EN/RU: Return page text for the clipboard / получить текст страницы для буфера.
+        // EN: Copy the selected passage or the full page when nothing is selected.
+        // RU: Скопировать выделенный фрагмент или всю страницу без выделения.
         public function text():String {
             var body:* = this.body;
-            return body.text;
+            var selection:String = body.selectedText;
+            return selection == "" ? body.text : selection;
         }
 
 
