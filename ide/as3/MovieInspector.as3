@@ -7,7 +7,7 @@ package desktop {
     import flash.text.TextField;
     public final class MovieInspector extends Sprite {
         private var canvas:*; // EN/RU: Named Watch display / холст именованных наблюдений.
-        private var guestPage:*; // EN/RU: Port and current paused guest / порт и остановленный гость.
+        private var guestPage:*; // EN/RU: Port and current guest / порт и текущий гость.
         private var graph:* = new WatchGraph(); // EN/RU: Stop-local links / связи текущей остановки.
         private var stack:*; // EN/RU: Stack caption field / список кадров стека.
         private var valueInput:*; // EN/RU: Draft scalar input / поле черновика скаляра.
@@ -34,7 +34,6 @@ package desktop {
         private var tab:Number = 0; // EN/RU: Selected inspector view / выбранный вид инспектора.
         private var layerRows:* = null; // EN/RU: Frozen authoring layer headers / заголовки слоёв снимка.
         private var russian:Boolean = false; // EN/RU: Inspector language / язык инспектора.
-
 
         // EN: Build a persistent inspector with values refreshed at each retained stop.
         // RU: Создать постоянный инспектор со значениями, обновляемыми на остановках.
@@ -63,20 +62,37 @@ package desktop {
             entry.wordWrap = false;
             entry.visible = false;
             this.valueInput = entry;
-            this.canvas = new MovieWatchCanvas(this.pageCard);
+            this.canvas = new MovieWatchCanvas(this.pageCard, this.cardCommand);
             this.addChild(this.canvas);
         }
-
 
         // EN/RU: Read a page only while the copied stop is current / прочитать страницу текущей остановки.
         private function pageCard(id:String):void {
             var endpoint:* = this.guestPage;
             var watch:* = this.watch;
-            if (endpoint != null) {
+            if (endpoint != null && this.retainedStop > 0) {
                 watch.displayPage(id, endpoint[0], endpoint[1]);
                 this.paint();
             }
         }
+
+        // EN: Dispatch a named card action with the current guest. Reuse its stop-scoped value editor.
+        // RU: Передать команду карточки текущему гостю, переиспользуя редактор значений остановки.
+        private function cardCommand(command:String, path:String):void {
+            var endpoint:* = this.guestPage;
+            var watch:* = this.watch;
+            var target:* = null;
+            if (endpoint == null || this.tab != 4) {
+                return;
+            }
+            target = watch.cardAction(command, path, endpoint[0], endpoint[1], this.graph, this, this.retainedStop > 0);
+            if (target != null) {
+                this.openValue(target);
+            } else if (command != "links" && command != "5" && command != "path") {
+                this.paint();
+            }
+        }
+
 
         // EN: Fit the graph between the tabs and the live breakpoint controls.
         // RU: Уместить граф между вкладками и строкой точек останова.
@@ -148,14 +164,14 @@ package desktop {
             if (this.task != task) {
                 canvas.reset();
             }
-            this.guestPage = stop > 0 ? [port, guest] : null;
+            this.guestPage = live ? [port, guest] : null;
             this.task = task;
             this.retainedStop = stop;
             this.raw = raw;
             this.visible = this.open && live;
             if (stop > 0) {
                 this.decode(raw);
-                restore = restore && this.sameStack(oldFrames);
+                restore = restore && MovieDebugData.sameStack(oldFrames, this.frames, this.selected);
                 if (!restore) {
                     this.selected = 0;
                 }
@@ -172,26 +188,6 @@ package desktop {
                 this.locationText = "";
                 stack.text = "";
                 locals.text = "";
-            }
-            return true;
-        }
-
-
-        // EN: Compare copied stack shape and functions, ignoring instruction offsets that change on a step.
-        // RU: Сравнить состав стека и функции, пропустив смещения инструкций, меняющиеся при шаге.
-        private function sameStack(previous:*):Boolean {
-            var frames:* = this.frames;
-            var before:* = null;
-            var now:* = null;
-            if (previous == null || frames.length != previous.length || this.selected >= frames.length) {
-                return false;
-            }
-            for (var i:Number = 0; i < frames.length; i = i + 1) {
-                before = previous[i];
-                now = frames[i];
-                if (before == null || now == null || before.substr(before.indexOf(" ")) != now.substr(now.indexOf(" "))) {
-                    return false;
-                }
             }
             return true;
         }
@@ -263,7 +259,11 @@ package desktop {
             var panel:* = this;
             var canvas:* = this.canvas;
             var useWatch:Boolean = !this.visible || !this.watchShown;
+            if (this.tab == 4 && code == 27 && canvas.dismissMenu()) {
+                return true;
+            }
             if (ctrl && code == 122) {
+                canvas.dismissMenu();
                 this.open = !this.open;
                 this.visible = this.open && this.live;
                 return true;
@@ -450,9 +450,14 @@ package desktop {
         private function refreshCanvas():void {
             var canvas:* = this.canvas;
             var watch:* = this.watch;
+            var endpoint:* = this.guestPage;
+            var port:* = endpoint == null ? null : endpoint[0];
             canvas.visible = this.tab == 4;
             if (canvas.visible) {
-                watch.display(canvas, this.selected, this.russian, this.retainedStop > 0);
+                watch.display(canvas, this.selected, this.russian, this.retainedStop > 0,
+                    this.retainedStop > 0 && port != null && port.editMovieDebugValue != null);
+            } else {
+                canvas.dismissMenu();
             }
         }
 
@@ -461,21 +466,16 @@ package desktop {
         private function paint():void {
             var graph:* = this.graph;
             graph.close();
-            var frames:* = this.frames;
             var values:* = this.values;
             var stack:* = this.stack;
             var locals:* = this.locals;
             var watch:* = this.watch;
             var tabs:* = this.tabs;
-            var text:String = "Call stack\n";
             tabs.highlight(this.tab);
             stack.visible = this.tab != 4;
             locals.visible = this.tab != 4;
             this.refreshCanvas();
-            for (var index:Number = 0; frames != null && index < frames.length; index = index + 1) {
-                text = text + (index == this.selected ? "> " : "  ") + "#" + index + " " + frames[index] + "\n";
-            }
-            stack.text = text;
+            stack.text = MovieDebugData.stackText(this.frames, this.selected);
             if (this.tab == 3) {
                 locals.wordWrap = true;
                 locals.text = MovieWatchTabs.layers(this.layerRows, this.russian);

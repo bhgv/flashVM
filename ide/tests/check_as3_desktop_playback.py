@@ -61,6 +61,8 @@ WATCH_MARKERS = (
     "PASS AS3 Watch opened the nested object in the caller's array",
     "PASS AS3 Watch kept the caller and refreshed the expanded object after Step Over",
     "PASS AS3 Watch cards showed named aliases, an array reference and an expanded self cycle",
+    "PASS AS3 Watch copied, formatted and edited the clicked nested field in place",
+    "PASS AS3 Watch pinned and removed the exact field directly from its card",
     "PASS AS3 resumed and closed the stepped movie",
 )  # EN/RU: Required guest UI receipts / обязательные подтверждения из интерфейса гостя.
 

@@ -43,7 +43,6 @@ package desktop {
             var children:* = context[0][id];
             var child:* = null;
             var index:Number = 0;
-            var objectId:Number = id == "-" ? 0 : Number(id.substr(1));
             if (rows.length >= 512) {
                 return;
             }
@@ -59,11 +58,52 @@ package desktop {
                 }
             }
             ancestors.pop();
-            if (this.stopped && !context[3][id] &&
-                (objectId > 16 || (context[2] & (1 << (objectId - 1))) == 0)) {
+            if (this.canRead(id)) {
                 rows.push([null, path, depth + 1, false, id]);
             }
         }
+
+        // EN/RU: Check whether this stop has another object page / проверить наличие страницы на остановке.
+        private function canRead(id:String):Boolean {
+            var context:* = this.context;
+            var objectId:Number = id == "-" ? 0 : Number(id.substr(1));
+            return this.stopped && objectId > 0 && !context[3][id] &&
+                (objectId > 16 || (context[2] & (1 << (objectId - 1))) == 0);
+        }
+
+
+        // EN: Return a named row under a card-local click. The header addresses the pin itself.
+        // RU: Вернуть именованную строку под указателем. Заголовок указывает на само закрепление.
+        public function actionTarget(y:Number):* {
+            var pin:* = this.pin;
+            var state:* = this.state;
+            var rows:* = this.rows;
+            var index:Number = state[3] + Math.floor((y - 19) / 15);
+            var entry:* = null;
+            var row:* = null;
+            var path:String = pin[0];
+            var parts:* = null;
+            if (y < 18) {
+                row = pin[2];
+            } else if (y >= 19 && y < 94 && index < rows.length) {
+                entry = rows[index];
+                row = entry[0];
+                path = entry[1];
+                if (row == null) {
+                    return null;
+                }
+            } else {
+                return null;
+            }
+            parts = path.split("/");
+            for (var i:Number = 0; i < parts.length; i = i + 1) {
+                if (parts[i] == "" || parts[i].length >= 80) {
+                    return null;
+                }
+            }
+            return [path, row, row != null && this.canRead(row[0])];
+        }
+
 
         // EN: Redraw five rows and keep the footer controls inside the card.
         // RU: Перерисовать пять строк и удерживать кнопки страниц внутри карточки.

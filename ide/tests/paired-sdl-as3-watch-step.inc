@@ -309,6 +309,109 @@ static void advance_watch_step(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 Watch cards showed named aliases, an array reference and an expanded self cycle");
+        context_click(514, 273);
+        next = "open the menu on the count field";
+        break;
+    case 23:
+        if (pixel(renderer, 515, 274) != 0x293d53)
+        {
+            return;
+        }
+        SDL_SetClipboardText("");
+        click(548, 343);
+        next = "copy the exact array member path";
+        break;
+    case 24:
+        if (!copied_scalar("samples[2].count"))
+        {
+            return;
+        }
+        context_click(514, 273);
+        next = "open the format menu for the same field";
+        break;
+    case 25:
+        if (pixel(renderer, 515, 274) != 0x293d53)
+        {
+            return;
+        }
+        click(548, 402);
+        copy_watch_graph();
+        next = "format count in hexadecimal";
+        break;
+    case 26:
+        if (!copied_watch("count = 0x2a"))
+        {
+            return;
+        }
+        context_click(514, 273);
+        next = "open the edit menu for the nested field";
+        break;
+    case 27:
+        if (pixel(renderer, 515, 274) != 0x293d53)
+        {
+            return;
+        }
+        click(548, 322);
+        next = "edit count without switching out of Watch";
+        break;
+    case 28:
+        if (pixel(renderer, 700, 495) != 0x395769)
+        {
+            return;
+        }
+        before_step = stop;
+        edit_watch_scalar("73");
+        next = "submit count to the stopped caller's object";
+        break;
+    case 29:
+        if (!stop || before_step == stop || pixel(renderer, 700, 495) == 0x395769)
+        {
+            return;
+        }
+        copy_watch_graph();
+        next = "copy the expanded card after the confirmed write";
+        break;
+    case 30:
+        if (!copied_watch("count = 0x49"))
+        {
+            return;
+        }
+        puts("PASS AS3 Watch copied, formatted and edited the clicked nested field in place");
+        context_click(514, 273);
+        next = "open the menu to pin the nested field";
+        break;
+    case 31:
+        if (pixel(renderer, 515, 274) != 0x293d53)
+        {
+            return;
+        }
+        click(548, 282);
+        copy_watch_graph();
+        next = "pin the named field as its own card";
+        break;
+    case 32:
+        if (!copied_watch("[samples[2].count]"))
+        {
+            return;
+        }
+        context_click(514, 273);
+        next = "open the menu for the already pinned field";
+        break;
+    case 33:
+        if (pixel(renderer, 515, 274) != 0x293d53)
+        {
+            return;
+        }
+        click(548, 282);
+        copy_watch_graph();
+        next = "remove the pin directly from the clicked field";
+        break;
+    case 34:
+        if (!copied_watch("[samples[2]]") || copied_watch("[samples[2].count]"))
+        {
+            return;
+        }
+        puts("PASS AS3 Watch pinned and removed the exact field directly from its card");
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
         phase = 17;
         next = "continue the movie after stepping";

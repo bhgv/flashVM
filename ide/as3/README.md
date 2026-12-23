@@ -264,7 +264,7 @@ reported failure when execution ends. A retained stop shows the copied call
 stack and the selected frame's local values. Use Up and Down to change the
 frame and Ctrl+F11 to show or hide the inspector. Ctrl+T and Ctrl+Shift+T
 switch between the timeline and its workers. The header shows the selected
-task. Pause, continue, and Watch follow that task. Ctrl+F12 toggles Watch.
+task. Pause, continue, and Watch follow that task. Ctrl+F12 toggles Locals and Fields.
 Movie Watch and the debugger controls stay available during Continue.
 Movie Watch has Locals, Links, Fields, Layers and Watch tabs. Layers lists
 the authored layers captured for this debug launch, including MovieClips.
@@ -283,6 +283,14 @@ Double arrows identify shared objects. Directed arrows show field references.
 Click the relationship caption to read the next one. Ctrl+C copies the
 displayed values and named links. Watch keeps positions and open branches
 while taking fresh copies at the next stop.
+
+Right-click a card's title or one of its rows to open commands for that path.
+You can pin a nested field as its own card, remove a pin, copy its exact path
+or value, and change the format of a number or string. Object rows on a
+stopped guest can open the reference graph or read another page of fields.
+Choose **Edit value…** on a number, Boolean or string in a stopped local movie
+timeline. F7 applies the change to that field and refreshes the expanded card.
+Escape closes the context menu or discards the value draft.
 
 F2 edits a selected number, Boolean or string in the stopped timeline.
 F7 submits the value and Escape discards the draft. To set a breakpoint,

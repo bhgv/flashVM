@@ -20,13 +20,21 @@ package desktop {
         private var read:*; // EN/RU: Page request on the current stop / запрос страницы текущей остановки.
         private var summary:*; // EN/RU: Selected relationship caption / подпись связи.
         private var summaryIndex:Number = 0; // EN/RU: Visible relationship / показанная связь.
+        private var menu:* = new SourceReferenceMenu(); // EN/RU: Reusable card menu / общее меню карточек.
+        private var commands:*; // EN/RU: Commands of the current menu / команды открытого меню.
+        private var menuPath:String = ""; // EN/RU: Exact clicked path / точный путь под указателем.
+        private var pinned:*; // EN/RU: Current frame's pins by path / закрепления кадра по пути.
+        private var act:*; // EN/RU: Inspector scoped command / команда владельца инспектора.
+        private var stopped:Boolean; // EN/RU: A retained stop is live / действует остановка.
+        private var writable:Boolean; // EN/RU: The stopped timeline accepts writes / шкала принимает правку.
         private var russian:Boolean; // EN/RU: Display locale / язык отображения.
 
         // EN: Reserve a scrollable surface wholly below the tabs and above their footer.
         // RU: Разместить прокручиваемый холст целиком между вкладками и нижней строкой.
-        public function MovieWatchCanvas(read:*) {
+        public function MovieWatchCanvas(read:*, act:*) {
             super();
             this.read = read;
+            this.act = act;
             this.x = 4;
             this.y = 43;
             this.visible = false;
@@ -38,22 +46,26 @@ package desktop {
             this.addEventListener("mouseWheel", this.wheel);
             this.addEventListener("mouseDown", this.begin);
             this.addEventListener("click", this.click);
+            this.addEventListener("rightClick", this.openMenu);
             this.position();
         }
 
         // EN/RU: Discard positions when a different task owns the inspector / сбросить раскладку при смене задачи.
         public function reset():void {
+            this.dismissMenu();
             this.states = {};
             this.frame = -1;
         }
 
         // EN: Restore card geometry and expanded paths while rebinding copied values to the latest stop.
         // RU: Сохранить расположение и раскрытые пути карточек при обновлении копии значений.
-        public function show(frame:Number, pins:*, fields:*, formats:*, complete:Number, done:*, ru:Boolean, stopped:Boolean):void {
+        public function show(frame:Number, pins:*, fields:*, formats:*, complete:Number, done:*, ru:Boolean, capability:*):void {
             this.finish(null);
+            this.dismissMenu();
             var plane:* = this.plane;
             var states:* = this.states;
             var cards:* = [];
+            var pinned:* = {};
             var state:* = null;
             var key:String = "";
             var card:* = null;
@@ -62,19 +74,23 @@ package desktop {
                 plane.removeChildAt(0);
             }
             this.russian = ru;
+            this.stopped = capability[0];
+            this.writable = capability[1];
+            this.pinned = pinned;
             this.cards = cards;
             if (frame != this.frame) {
                 this.frame = frame;
                 this.scroll = 0;
             }
             for (var index:Number = 0; index < pins.length; index = index + 1) {
+                pinned["@" + pins[index][0]] = true;
                 key = frame + "/" + pins[index][0];
                 state = states[key];
                 if (state == null) {
                     state = [index % 2 == 0 ? 13 : 216, 8 + Math.floor(index / 2) * 130, {}, 0];
                     states[key] = state;
                 }
-                card = new MovieWatchCard(pins[index], state, [fields, formats, complete, done, frame], this.read, ru, stopped);
+                card = new MovieWatchCard(pins[index], state, [fields, formats, complete, done, frame], this.read, ru, this.stopped);
                 cards.push(card);
                 plane.addChild(card);
             }
@@ -87,6 +103,100 @@ package desktop {
             this.position();
             this.drawLinks();
         }
+
+        // EN: Dismiss before a tab or stop changes. Escape consumes only an open menu.
+        // RU: Закрыть меню до смены вкладки или остановки. Escape поглощается только открытым меню.
+        public function dismissMenu():Boolean {
+            var menu:* = this.menu;
+            if (!menu.visible) {
+                return false;
+            }
+            menu.dismiss();
+            this.commands = null;
+            this.menuPath = "";
+            return true;
+        }
+
+
+        // EN: Open the clicked card header or row. Hit coordinates include the viewport scroll.
+        // RU: Открыть меню заголовка или строки с учётом прокрутки холста.
+        private function openMenu(event:*):void {
+            var card:* = event.target;
+            var panel:* = this;
+            var point:* = new Point(event.stageX, event.stageY);
+            var menu:* = this.menu;
+            var target:* = null;
+            var pinned:* = this.pinned;
+            var local:* = null;
+            while (card != null && card != this && !(card is MovieWatchCard)) {
+                card = card.parent;
+            }
+            if (card != null && card != this) {
+                local = card.globalToLocal(point);
+                target = card.actionTarget(local.y);
+                if (target != null) {
+                    this.menuPath = target[0];
+                    menu.show(panel, panel.globalToLocal(point),
+                        this.items(target[1], pinned["@" + target[0]] == true, target[2]), this.chooseMenu, 20);
+                }
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: List the commands applicable to the copied type and current write capability.
+        // RU: Перечислить команды для типа копии и допустимых операций текущей остановки.
+        private function items(row:*, pinned:Boolean, more:Boolean):* {
+            var ru:Boolean = this.russian;
+            var labels:* = [pinned ? (ru ? "Снять с Watch" : "Remove from Watch") :
+                (ru ? "Закрепить поле" : "Watch this field")];
+            var commands:* = ["pin"];
+            this.commands = commands;
+            if (row != null) {
+                labels.push(ru ? "Копировать значение" : "Copy value");
+                commands.push("5");
+                if (this.writable && (row[1] == "number" || row[1] == "boolean" || row[1] == "string")) {
+                    labels.push(ru ? "Изменить значение…" : "Edit value…");
+                    commands.push("edit");
+                }
+            }
+            labels.push(ru ? "Копировать путь" : "Copy path");
+            commands.push("path");
+            if (row == null) {
+                return labels;
+            }
+            if (row[1] == "number") {
+                labels.push(ru ? "Исходный вид" : "Original value", ru ? "Десятичный" : "Decimal",
+                    ru ? "Шестнадцатеричный" : "Hexadecimal", ru ? "Двоичный" : "Binary");
+                commands.push("1", "2", "3", "4");
+            } else if (row[1] == "string") {
+                labels.push("UTF-8", "Latin-1", ru ? "Байты hex" : "Hex bytes");
+                commands.push("1", "7", "8");
+            } else if (this.stopped && row[0] != "-") {
+                labels.push(ru ? "Показать связи" : "Show links");
+                commands.push("links");
+                if (more) {
+                    labels.push(ru ? "Получить ещё поля" : "Read more fields");
+                    commands.push("more");
+                }
+            }
+            return labels;
+        }
+
+
+        // EN: Dispatch the exact item selected by the user. Reopening captures a new path.
+        // RU: Передать выбранную команду. При следующем открытии захватить новый путь.
+        private function chooseMenu(index:Number):void {
+            var commands:* = this.commands;
+            var act:* = this.act;
+            var path:String = this.menuPath;
+            this.menuPath = "";
+            this.commands = null;
+            if (commands != null && index < commands.length && path != "") {
+                act(commands[index], path);
+            }
+        }
+
 
         // EN: Match real object IDs only within this snapshot, preserving variable names and field paths.
         // RU: Сопоставлять реальные ID только внутри снимка, сохраняя имена переменных и поля.

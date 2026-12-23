@@ -141,6 +141,14 @@ package desktop {
         }
 
 
+        // EN: Resolve an exact card path in this frame, without queuing a page or changing selection.
+        // RU: Найти точный путь карточки в кадре без запроса страницы или смены выделения.
+        public function movieTrail(frame:Number, path:String, fields:*):* {
+            var trail:* = [];
+            return path != "" && this.resolve([frame, path], fields, true, trail) != null ? trail : null;
+        }
+
+
         // EN: Walk the current copied graph by exact path. Optionally collect a new navigation trail.
         // RU: Пройти текущий граф по точному пути. При запросе собрать новый стек переходов.
         private function resolve(pin:*, fields:*, movie:Boolean, trail:*):* {

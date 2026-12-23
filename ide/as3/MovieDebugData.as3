@@ -12,6 +12,36 @@ package desktop {
         private var units:* = null; // EN/RU: Already decoded source units / декодированные единицы исходника.
 
 
+        // EN: Compare copied stack shape and functions, ignoring instruction offsets that change on a step.
+        // RU: Сравнить состав стека и функции, пропустив смещения инструкций, меняющиеся при шаге.
+        public static function sameStack(previous:*, frames:*, selected:Number):Boolean {
+            var before:* = null;
+            var now:* = null;
+            if (previous == null || frames.length != previous.length || selected >= frames.length) {
+                return false;
+            }
+            for (var i:Number = 0; i < frames.length; i = i + 1) {
+                before = previous[i];
+                now = frames[i];
+                if (before == null || now == null || before.substr(before.indexOf(" ")) != now.substr(now.indexOf(" "))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+
+        // EN: Render numbered frames using the selection of this inspector.
+        // RU: Подписать кадры с учётом выбранной строки инспектора.
+        public static function stackText(frames:*, selected:Number):String {
+            var text:String = "Call stack\n";
+            for (var index:Number = 0; frames != null && index < frames.length; index = index + 1) {
+                text = text + (index == selected ? "> " : "  ") + "#" + index + " " + frames[index] + "\n";
+            }
+            return text;
+        }
+
+
         // EN: Project numbered frame and local records from the existing debugger snapshot.
         // RU: Извлечь нумерованные кадры и локальные значения из штатного снимка отладчика.
         public static function frameLocals(raw:String):* {
