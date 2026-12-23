@@ -1,8 +1,14 @@
 <shelf>
-  <command label="Up" label_ru="Вверх" action="up" />
-  <command label="Down" label_ru="Вниз" action="down" />
-  <command label="Open" label_ru="Внутрь" action="open" />
-  <command label="Parent" label_ru="К родителю" action="back" />
+  <command label="Continue" label_ru="Дальше" action="resume" />
+  <command label="Pause" label_ru="Пауза" action="pause" />
+  <row>
+    <command label="Up" label_ru="Вверх" action="up" />
+    <command label="Down" label_ru="Вниз" action="down" />
+  </row>
+  <row>
+    <command label="Open" label_ru="Внутрь" action="open" />
+    <command label="Parent" label_ru="Назад" action="back" />
+  </row>
   <command label="Next page" label_ru="Ещё" action="more" />
   <command label="Copy" label_ru="Копировать" action="copy" />
   <command label="Caller" label_ru="Вызывающий" action="older" />

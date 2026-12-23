@@ -34,8 +34,7 @@ package desktop {
         private var ranges:* = []; // EN/RU: Ordered UTF-16 ranges / упорядоченные интервалы UTF-16.
         private var defaultSize:Number = 12; // EN/RU: Field font before customization / исходный кегль поля.
         private var size:Number = 0; // EN/RU: Applied editor font size / текущий кегль редактора.
-        private var editMenu:* = new SourceReferenceMenu(); // EN/RU: Source context commands / команды исходника.
-        private var menuPort:* = null; // EN/RU: Clipboard owner for the active menu / владелец буфера меню.
+        private var editMenu:* = new SourceEditMenu(); // EN/RU: Source context commands / команды исходника.
         public var completion:* = new SourceCompletion(); // EN/RU: Per-draft completion / подсказки черновика.
 
 
@@ -140,30 +139,11 @@ package desktop {
         }
 
 
-        // EN: Offer completion and standard edits at the original caret.
-        // RU: Предложить автодополнение и правки у исходного курсора.
-        public function sourceMenu(pane:*, point:*, port:*, russian:Boolean):void {
+        // EN: Show the editor's actions using the exact event position and optional movie binding.
+        // RU: Показать команды редактора для точной позиции события и привязки ролика.
+        public function sourceMenu(pane:*, point:*, port:*, russian:Boolean, debug:*, target:*):void {
             var menu:* = this.editMenu;
-            this.menuPort = port;
-            menu.show(pane, point, russian ? ["Автодополнение", "Копировать", "Вырезать", "Вставить", "Выбрать всё"] :
-                ["Complete", "Copy", "Cut", "Paste", "Select all"], this.menuEdit);
-        }
-
-
-        // EN: Apply a copied menu command through the same editor path as its key.
-        // RU: Передать команду меню тем же путём, что и соответствующую клавишу.
-        private function menuEdit(command:Number):void {
-            var field:* = this.field;
-            var stage:* = field.stage;
-            var codes:* = [0, 67, 88, 86, 65];
-            if (stage != null && field.type == "input") {
-                stage.focus = field;
-                if (command == 0) {
-                    this.completionKey(field, 32, true);
-                } else {
-                    InspectorShelf.clipboard(field, this.menuPort, codes[command]);
-                }
-            }
+            menu.open(this, pane, point, port, russian, debug, target);
         }
 
 

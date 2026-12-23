@@ -264,6 +264,10 @@ stack and the selected frame's local values. Use Up and Down to change the
 frame and Ctrl+F11 to show or hide the inspector. Ctrl+T and Ctrl+Shift+T
 switch between the timeline and its workers. The header shows the selected
 task. Pause, continue, and Watch follow that task. Ctrl+F12 toggles Watch.
+Movie Watch and the debugger controls stay available during Continue.
+Movie Watch has Locals, Links, Watch and Layers tabs. Layers lists the
+authored layers of the scene captured for this debug launch, including
+MovieClip timelines. Values remain at the last stop until the next pause.
 In Watch, use Up and Down to select a value, Right to open its fields, Left
 to return, and Page Down to fetch more fields from the stopped VM. Ctrl+Up
 and Ctrl+Down switch frames while Watch is open. Ctrl+C copies the displayed
@@ -277,8 +281,12 @@ source. The open window follows subsequent AS2 and AS3 stops without taking
 keyboard focus from other windows. Use F5, F6, F11 and Shift+F11 in Movie Source
 or choose the corresponding commands on its right shelf. If the current source
 has an unapplied draft, the title follows the compiled stop and the draft keeps
-its text and selection. Click a line number to toggle a breakpoint, or use F9
-and Shift+F9 at the caret. A red dot appears only after the guest accepts the point. The
+its text and selection. Press F2 on the statement or function call, or open
+the line number's context menu to toggle its breakpoint. The same controls
+work in a matching open editor. The `>` in the gutter marks the next line.
+F9 sets the point and Shift+F9 clears it in Movie Source. At a stop, right-click
+a variable or property in the executing source and choose **Add to Watch**.
+A red dot appears only after the guest accepts the point. The
 status below the source reports lines with no mapped code. Apply draft changes
 before setting or clearing points against the new build. The view supports the
 desktop clipboard. For a build owned by the IDE, edit the snapshot and press

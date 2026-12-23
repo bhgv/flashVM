@@ -29,6 +29,7 @@ package desktop {
         private var selection:Number = 0; // EN/RU: Slot whose caret must also be copied / окно, чей курсор нужно передать.
         private var restoreFocus:String = ""; // EN/RU: Pending keyboard focus by identity / получатель фокуса по привязке.
         public var breakpoints:* = new SourceBreakpoints(); // EN/RU: Debugger-confirmed rows / подтверждённые отладчиком строки.
+        public var movieDebug:*; // EN/RU: Active movie source binding / активная привязка ролика к исходнику.
         public var search:* = new ProjectSearch(); // EN/RU: Cross-file cursor / межфайловый поиск.
         public var reference:*; // EN/RU: Desktop help dispatcher / обработчик справки стола.
         public var vectors:*; // EN/RU: Vector pane owners and staged geometry / владельцы окон и подготовленная геометрия.
@@ -384,6 +385,8 @@ package desktop {
             var gutterWidth:Number = 0;
             var gutter:* = null;
             var points:* = this.breakpoints;
+            var movie:* = this.movieDebug;
+            var unit:Number = 0;
             var slot:Number = 0;
             var index:Number = 0;
             for (index = retired.length - 1; index >= 0; index = index - 1) {
@@ -485,7 +488,10 @@ package desktop {
                         }
                         paneChanged = pane.showSourceSuggestion(suggestion) || paneChanged;
                         paneChanged = buffer.diagnostic(pane, frame, editable && slot == active, this.pointer) || paneChanged;
-                        paneChanged = buffer.paintGutter(pane, points.lines(buffer.documentPath), gutterWidth) || paneChanged;
+                        unit = movie.editorUnit(buffer);
+                        gutter.execution = movie.execution(unit);
+                        paneChanged = buffer.paintGutter(pane,
+                            unit > 0 ? movie.points(unit) : points.lines(buffer.documentPath), gutterWidth) || paneChanged;
                     }
                     if (pane != null) {
                         paneChanged = pane.paintScrollbars() || paneChanged;
@@ -582,14 +588,48 @@ package desktop {
 
         // EN: Present the source context menu without routing the secondary click to the canvas.
         // RU: Показать меню исходника, не передавая ПКМ холсту.
-        public function sourceMenu(event:*, port:*):Boolean {
+        public function sourceMenu(event:*, port:*, debugOnly:Boolean):Boolean {
             var field:* = event.target;
             var buffer:* = this.sourceAt(field);
+            var movie:* = this.movieDebug;
+            if (movie.sourceMenu(event, this.russian)) {
+                return true;
+            }
             if (buffer == null || field.type != "input") {
                 return false;
             }
             var pane:* = field.parent;
-            buffer.sourceMenu(pane, pane.globalToLocal(new Point(event.stageX, event.stageY)), port, this.russian);
+            var unit:Number = movie.editorUnit(buffer);
+            if (debugOnly && unit == 0) {
+                return false;
+            }
+            buffer.sourceMenu(pane, pane.globalToLocal(new Point(event.stageX, event.stageY)), port, this.russian,
+                movie, unit > 0 ? movie.target(event, unit) : null);
+            return true;
+        }
+
+
+        // EN: Return a bound AS2 draft's current generation for a launch that names its slot.
+        // RU: Вернуть поколение связанного черновика AS2 для запуска, указавшего его окно.
+        public function boundIdentity(slot:Number):String {
+            var buffers:* = this.buffers;
+            var bound:* = this.bound;
+            var buffer:* = buffers[slot];
+            return bound[slot] && buffer is WorkspaceSource ? buffer.identity : "";
+        }
+
+
+        // EN: Route a source row to the movie only when the editor still shows its compiled text.
+        // RU: Передать строку ролику, только когда редактор показывает точный собранный текст.
+        public function moviePoint(slot:Number, line:Number):Boolean {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            var movie:* = this.movieDebug;
+            var unit:Number = buffer is WorkspaceSource ? movie.editorUnit(buffer) : 0;
+            if (unit == 0) {
+                return false;
+            }
+            movie.toggle(unit, line);
             return true;
         }
 

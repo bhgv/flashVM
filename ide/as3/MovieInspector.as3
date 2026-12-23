@@ -26,10 +26,16 @@ package desktop {
         private var values:*; // EN/RU: Values grouped by frame number / значения по номерам кадров.
         private var selected:Number = 0; // EN/RU: Displayed frame / показанный кадр.
         private var open:Boolean = true; // EN/RU: Inspector visibility preference / видимость инспектора.
+        private var live:Boolean = false; // EN/RU: Running or paused session / запущенный или остановленный сеанс.
+        private var locationText:String = ""; // EN/RU: Last stopped location / последняя позиция остановки.
+        private var tabs:*; // EN/RU: Views of the current debug session / виды текущего сеанса отладки.
+        private var tab:Number = 0; // EN/RU: Selected inspector view / выбранный вид инспектора.
+        private var layerRows:* = null; // EN/RU: Frozen authoring layer headers / заголовки слоёв снимка.
+        private var russian:Boolean = false; // EN/RU: Inspector language / язык инспектора.
 
 
-        // EN: Build a two-column overlay shown only for a retained debugger stop.
-        // RU: Создать две колонки поверх фильма, видимые только на остановке отладчика.
+        // EN: Build a persistent inspector with values refreshed at each retained stop.
+        // RU: Создать постоянный инспектор со значениями, обновляемыми на остановках.
         public function MovieInspector() {
             super();
             this.visible = false;
@@ -39,9 +45,12 @@ package desktop {
             this.graphics.beginFill(0x192331);
             this.graphics.drawRect(0, 0, 406, 333);
             this.graphics.endFill();
-            this.stack = this.label(4, 25, 153, 275, 0x30445b);
-            this.locals = this.label(161, 25, 240, 275, 0x233d48);
+            this.stack = this.label(4, 43, 153, 257, 0x30445b);
+            this.locals = this.label(161, 43, 240, 257, 0x233d48);
             this.location = this.label(4, 3, 397, 20, 0x26374a);
+            var tabs:* = new MovieWatchTabs(this.chooseView);
+            this.tabs = tabs;
+            this.addChild(tabs);
             var entry:* = this.label(4, 304, 70, 24, 0x30445b);
             entry.type = "input";
             entry.multiline = false;
@@ -82,12 +91,21 @@ package desktop {
             var entry:* = this.lineEntry;
             var points:* = this.breakpoints;
             var watch:* = this.watch;
-            if (this.retainedStop == stop && this.raw == raw && this.task == task) {
-                return this.visible && this.watchShown && watch.pollPage(port, guest, this.paint);
+            var live:Boolean = guest != null;
+            var location:* = this.location;
+            var running:String = this.russian ? "Выполняется" : "Running";
+            var graph:* = this.graph;
+            var stack:* = this.stack;
+            var locals:* = this.locals;
+            if (this.live == live && this.retainedStop == stop && this.raw == raw && this.task == task) {
+                return stop > 0 && this.visible && this.watchShown && watch.pollPage(port, guest, this.paint);
             }
+            this.live = live;
             if (this.retainedStop != stop || this.task != task) {
                 this.hideValue();
-                this.selected = 0;
+                if (stop > 0) {
+                    this.selected = 0;
+                }
                 entry.text = line > 0 ? String(line) : "";
                 entry.visible = unit > 0;
                 points.prompt(unit);
@@ -96,14 +114,21 @@ package desktop {
             this.task = task;
             this.retainedStop = stop;
             this.raw = raw;
-            watch.snapshot(stop, raw, task);
-            this.visible = this.open && stop > 0;
+            this.visible = this.open && live;
             if (stop > 0) {
+                watch.snapshot(stop, raw, task);
                 this.decode(raw);
+                this.locationText = location.text;
                 this.paint();
+            } else if (live) {
+                location.text = this.locationText == "" ? running : running + " · " + this.locationText;
+                graph.close();
             } else {
                 this.frames = null;
                 this.values = null;
+                this.locationText = "";
+                stack.text = "";
+                locals.text = "";
             }
             return true;
         }
@@ -118,6 +143,7 @@ package desktop {
                 this.watch = new MovieWatch();
                 this.open = true;
                 this.watchShown = false;
+                this.tab = 0;
             }
             this.copy(0, "", 0, 0, 0, null, null);
         }
@@ -129,7 +155,7 @@ package desktop {
             var entry:* = this.lineEntry;
             var points:* = this.breakpoints;
             var line:Number = Number(entry.text);
-            if (!this.visible || this.unit == 0) {
+            if (!this.visible || this.retainedStop == 0 || this.unit == 0) {
                 return;
             }
             if (line < 1 || line > 4294967295 || String(line) != entry.text || Math.floor(line) != line) {
@@ -196,20 +222,26 @@ package desktop {
             var frames:* = this.frames;
             var watch:* = this.watch;
             var locals:* = this.locals;
+            var panel:* = this;
+            var useWatch:Boolean = !this.visible || !this.watchShown;
             if (ctrl && code == 122) {
                 this.open = !this.open;
-                this.visible = this.open && this.retainedStop > 0;
+                this.visible = this.open && this.live;
                 return true;
             }
-            if (this.retainedStop > 0 && ctrl && code == 123) {
-                this.watchShown = !this.visible || !this.watchShown;
+            if (this.live && ctrl && code == 123) {
                 this.open = true;
                 this.visible = true;
-                this.paint();
+                this.chooseView(useWatch ? 2 : 0);
+                panel.parent.reveal();
+                return true;
+            }
+            if (this.visible && ctrl && code == 67 && port != null && port.editorClipboard != null) {
+                port.editorClipboard(locals.text);
                 return true;
             }
             var action:Number = WatchValueFormat.command(code, ctrl, shift);
-            if (this.visible && this.watchShown) {
+            if (this.visible && this.retainedStop > 0 && this.watchShown && this.tab != 3) {
                 if (action == 14) {
                     return watch.showLinks(this.graph, this);
                 }
@@ -226,12 +258,9 @@ package desktop {
                     this.paint();
                     return true;
                 }
-                if (ctrl && code == 67 && port.editorClipboard != null) {
-                    port.editorClipboard(locals.text);
-                    return true;
-                }
             }
-            if (!this.visible || (ctrl && !this.watchShown) || (!ctrl && this.watchShown) ||
+            if (!this.visible || this.retainedStop == 0 || this.tab == 3 ||
+                (ctrl && !this.watchShown) || (!ctrl && this.watchShown) ||
                 (code != 38 && code != 40)) {
                 return false;
             }
@@ -244,10 +273,57 @@ package desktop {
         // EN: Choose visible guest commands for the current stop and focused control.
         // RU: Выбрать команды гостя для текущей остановки и контрола в фокусе.
         public function profile():String {
+            if (this.retainedStop == 0) {
+                return "debug-movie";
+            }
             if (this.valueTarget != null) {
                 return "debug-edit";
             }
             return !this.visible ? "debug-movie" : this.watchShown ? "debug-movie-watch" : "debug-stack";
+        }
+
+
+        // EN: Track the desktop locale for the tab labels and authored layer names.
+        // RU: Принять язык стола для подписей вкладок и состояния слоёв.
+        public function language(russian:Boolean):void {
+            var tabs:* = this.tabs;
+            if (russian != this.russian) {
+                this.russian = russian;
+                tabs.language(russian);
+                if (this.visible && this.tab == 3) {
+                    this.paint();
+                }
+            }
+        }
+
+
+        // EN: Capture the launch's authoring layers independently of runtime values.
+        // RU: Сохранить слои запуска отдельно от значений выполнения.
+        public function sceneLayers(rows:*):void {
+            this.layerRows = rows;
+        }
+
+
+        // EN: Pin an exact named path and reveal its Watch tab on explicit request.
+        // RU: Закрепить именованный путь и показать вкладку Watch по явной команде.
+        public function watchName(name:String):void {
+            var watch:* = this.watch;
+            var panel:* = this;
+            this.selected = 0;
+            watch.pinName(this.selected, name);
+            this.open = true;
+            this.visible = true;
+            this.chooseView(2);
+            panel.parent.reveal();
+        }
+
+
+        // EN: Switch tabs without replacing the guest snapshot or changing its state.
+        // RU: Переключить вкладку, не меняя снимок и состояние гостя.
+        private function chooseView(tab:Number):void {
+            this.tab = tab;
+            this.watchShown = tab == 1 || tab == 2;
+            this.paint();
         }
 
 
@@ -341,17 +417,31 @@ package desktop {
             var stack:* = this.stack;
             var locals:* = this.locals;
             var watch:* = this.watch;
+            var tabs:* = this.tabs;
             var text:String = "Call stack\n";
-            for (var index:Number = 0; index < frames.length; index = index + 1) {
+            tabs.highlight(this.tab);
+            for (var index:Number = 0; frames != null && index < frames.length; index = index + 1) {
                 text = text + (index == this.selected ? "> " : "  ") + "#" + index + " " + frames[index] + "\n";
             }
             stack.text = text;
+            if (this.tab == 3) {
+                locals.wordWrap = true;
+                locals.text = MovieWatchTabs.layers(this.layerRows, this.russian);
+                return;
+            }
+            if (values == null) {
+                locals.text = "";
+                return;
+            }
             locals.backgroundColor = this.watchShown ? 0x243b52 : 0x233d48;
             locals.wordWrap = !this.watchShown;
-            locals.text = this.watchShown ? watch.render(this.selected) : "Locals   #" + this.selected + "\n" +
+            locals.text = this.watchShown ? watch.render(this.selected, this.tab == 2) : "Locals   #" + this.selected + "\n" +
                 (values[this.selected] == null ? "No copied values" : values[this.selected]);
             if (this.watchShown) {
                 locals.scrollV = watch.scrollLine();
+            }
+            if (this.tab == 1 && this.retainedStop > 0) {
+                watch.showLinks(graph, this);
             }
         }
     }

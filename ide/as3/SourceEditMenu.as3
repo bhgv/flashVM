@@ -1,0 +1,65 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Bind ordinary editor actions and a copied movie-debug context to a single menu opening.
+ * RU: Привязывать обычные команды и снимок контекста отладки к одному открытию меню.
+ */
+package desktop {
+    public final class SourceEditMenu {
+        private var editor:* = null; // EN/RU: Exact open editor owner / владелец текущего редактора.
+        private var editMenu:* = new SourceReferenceMenu(); // EN/RU: Source context commands / команды исходника.
+        private var menuDebug:* = null; // EN/RU: Movie command owner / владелец команд ролика.
+        private var menuTarget:* = null; // EN/RU: Exact clicked source position / точная выбранная позиция исходника.
+        private var menuPort:* = null; // EN/RU: Clipboard owner for the active menu / владелец буфера меню.
+
+
+        // EN: Offer completion and standard edits at the original caret.
+        // RU: Предложить автодополнение и правки у исходного курсора.
+        public function open(editor:*, pane:*, point:*, port:*, russian:Boolean, debug:*, target:*):void {
+            var menu:* = this.editMenu;
+            this.editor = editor;
+            this.menuPort = port;
+            this.menuDebug = debug;
+            this.menuTarget = target;
+            var labels:* = russian ? ["Автодополнение", "Копировать", "Вырезать", "Вставить", "Выбрать всё"] :
+                ["Complete", "Copy", "Cut", "Paste", "Select all"];
+            if (target != null) {
+                labels.push(russian ? "Точка на строке" : "Toggle breakpoint");
+                if (target[3] != "") {
+                    labels.push(russian ? "Добавить в Watch" : "Add to Watch");
+                }
+            }
+            menu.show(pane, point, labels, this.menuEdit);
+        }
+
+
+        // EN: Apply a copied menu command through the same editor path as its key.
+        // RU: Передать команду меню тем же путём, что и соответствующую клавишу.
+        private function menuEdit(command:Number):void {
+            var editor:* = this.editor;
+            var field:* = editor.field;
+            var stage:* = field.stage;
+            var codes:* = [0, 67, 88, 86, 65];
+            var target:* = this.menuTarget;
+            var debug:* = this.menuDebug;
+            if (command >= codes.length) {
+                if (target != null && target[1] == debug.editorUnit(editor)) {
+                    if (command == codes.length) {
+                        debug.toggle(target[1], target[2]);
+                    } else {
+                        debug.addWatch(target);
+                    }
+                }
+                return;
+            }
+            if (stage != null && field.type == "input") {
+                stage.focus = field;
+                if (command == 0) {
+                    editor.completionKey(field, 32, true);
+                } else {
+                    InspectorShelf.clipboard(field, this.menuPort, codes[command]);
+                }
+            }
+        }
+
+
+    }
+}

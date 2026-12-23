@@ -62,7 +62,7 @@ void dvm_compile(
 void dvm_compile_debug_actions(const unsigned char *, size_t, unsigned unit, DvmCompileOutput *);
 
 
-#define DVM_AS3_MAX_UNITS 96U /* Entry and named inputs, including the desktop modules. */
+#define DVM_AS3_MAX_UNITS 128U /* Entry and named inputs, including the desktop modules. */
 #define DVM_AS3_SWC_LIMIT (4U * 1024U * 1024U) /* Counted SWC archive bytes. */
 
 

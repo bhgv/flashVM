@@ -106,7 +106,7 @@ queuevectorpreview(desktop: ref DesktopState, slot, revision, as3, debug: int, p
         cached = desktop.debugpreviewcache;
     }
     if (cached != nil && cached.as3 == as3 && cached.scene == snapshot.transfer) {
-        publishvectorpreview(desktop, cached, path);
+        publishvectorpreview(desktop, cached, path, owner);
         return;
     }
     desktop.previewbusy = 1;
@@ -119,15 +119,56 @@ queuevectorpreview(desktop: ref DesktopState, slot, revision, as3, debug: int, p
 
 # EN: Start a linked preview for path, with source and symbols for Debug.
 # RU: Запустить собранную сцену для path, передав исходники и символы для отладки.
-publishvectorpreview(desktop: ref DesktopState, preview: ref VectorPreview, path: string)
+publishvectorpreview(desktop: ref DesktopState, preview: ref VectorPreview, path: string, owner: chan of Idedeskpane->Request)
 {
     if (preview.debug) {
-        publishrun(desktop, RunBoundDebug, 0, path, preview.sources, preview.symbols, preview.movie);
+        if (desktop.snapshotmode == "paired-as3") {
+            metadata := debugscenelayers(desktop.sys, preview.scene);
+            for (slot := 1; slot <= len desktop.windows; slot++) {
+                draft := objectdraft(desktop, slot);
+                if (draft != nil && draft.parent == owner && draft.profile == 2) {
+                    metadata = "D|" + string slot + "\n" + metadata;
+                }
+            }
+            data := runhex(array of byte path) + "\n" + runhex(array of byte preview.sources) + "\n" +
+                runhex(preview.symbols) + "\n" + runhex(preview.movie) + "\n" + runhex(array of byte metadata);
+            sendrun(desktop, RunBoundDebug, data);
+        } else {
+            publishrun(desktop, RunBoundDebug, 0, path, preview.sources, preview.symbols, preview.movie);
+        }
         previewnotice(desktop, "Debug Movie started.", "Отладочный ролик запущен.");
     } else {
         publishrun(desktop, 2, 0, path, "", nil, preview.movie);
         previewnotice(desktop, "Test Movie started.", "Тестовый ролик запущен.");
     }
+}
+
+
+# EN: Copy only authored layer headers from the frozen scene, in timeline order.
+# RU: Скопировать только заголовки слоёв неизменяемой сцены в порядке таймлайнов.
+debugscenelayers(sys: Sys, scene: string): string
+{
+    (unused, rows) := sys->tokenize(scene, "\n");
+    data := "";
+    clip := "";
+    for (; rows != nil; rows = tl rows) {
+        row := hd rows;
+        if (len row < 3 || row[1] != '|') {
+            continue;
+        }
+        case row[0] {
+        'T' =>
+            (count, fields) := sys->tokenize(row[2:], "|");
+            if (count >= 2) {
+                clip = hd tl fields;
+            }
+        'E' =>
+            clip = "";
+        'L' =>
+            data += "L|" + clip + "|" + row[2:] + "\n";
+        }
+    }
+    return data;
 }
 
 

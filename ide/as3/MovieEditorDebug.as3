@@ -1,0 +1,240 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Route published movie stops and source actions to the matching editor snapshot.
+ * RU: Направлять остановки ролика и команды исходника к совпавшему снимку редактора.
+ */
+package desktop {
+    import flash.geom.Point;
+
+    public final class MovieEditorDebug {
+        public var index:* = new MovieDebugData(); // EN/RU: Shared immutable sources / общие неизменяемые исходники.
+        public var sources:* = null; // EN/RU: Current editor owners / текущие владельцы редакторов.
+        public var viewField:* = null; // EN/RU: Compiled source field / поле собранного исходника.
+        public var viewUnit:Number = 0; // EN/RU: Unchanged source displayed in Movie Source / неизменённый исходник в Movie Source.
+        private var retainedStop:Number = 0; // EN/RU: Exact retained stop / точная остановка.
+        private var unit:Number = 0; // EN/RU: Executing source unit / выполняемая единица исходника.
+        private var line:Number = 0; // EN/RU: Next executable line / следующая выполняемая строка.
+        private var guest:* = null; // EN/RU: Current movie handle / дескриптор ролика.
+        private var port:* = null; // EN/RU: Guest owner endpoint / канал владельца гостя.
+        private var inspector:*; // EN/RU: Watch and point owner / владелец наблюдения и точек.
+        private var bound:* = {}; // EN/RU: Captured scene-owned editor generations / поколения редакторов этой сцены.
+        private var scene:Boolean = false; // EN/RU: Authored scene rather than a standalone source / запуск авторской сцены.
+        private var cache:* = {}; // EN/RU: Exact lookup result per source generation / поиск по поколению исходника.
+        private var context:* = new SourceReferenceMenu(); // EN/RU: Compiled source context menu / меню собранного исходника.
+        private var selected:* = null; // EN/RU: Original stop, unit, line and name / остановка, исходник, строка и имя.
+
+        // EN: Share the owning inspector's accepted points and Watch paths.
+        // RU: Использовать подтверждённые точки и пути наблюдения инспектора.
+        public function MovieEditorDebug(inspector:*) {
+            this.inspector = inspector;
+        }
+
+
+        // EN: Adopt the exact source index and collect only the identified draft generations.
+        // RU: Принять индекс точных исходников и поколения отмеченных черновиков.
+        public function install(symbols:String, metadata:String):void {
+            var index:* = this.index;
+            var sources:* = this.sources;
+            var inspector:* = this.inspector;
+            var bound:* = {};
+            var rows:* = MovieDebugData.text(metadata).split("\n");
+            var row:* = null;
+            var identity:String = "";
+            var layers:* = [];
+            for (var i:Number = 0; i < rows.length; i = i + 1) {
+                row = rows[i];
+                row = row.split("|");
+                if (row[0] == "D" && row.length == 2 && sources != null) {
+                    identity = sources.boundIdentity(Number(row[1]));
+                    if (identity != "") {
+                        bound[identity] = true;
+                    }
+                } else if (row[0] == "L" && row.length >= 4) {
+                    layers.push(row);
+                }
+            }
+            this.bound = bound;
+            this.scene = metadata != "";
+            this.cache = {};
+            index.replace(symbols);
+            inspector.sceneLayers(layers);
+            this.update(0, 0, 0, null, null);
+        }
+
+
+        // EN: Invalidate execution markers on resume and use the exact current guest for points.
+        // RU: Снять указатель исполнения при продолжении и передавать точки текущему гостю.
+        public function update(stop:Number, unit:Number, line:Number, port:*, guest:*):void {
+            var menu:* = this.context;
+            if (stop != this.retainedStop || guest != this.guest) {
+                this.selected = null;
+                menu.dismiss();
+            }
+            this.retainedStop = stop;
+            this.unit = unit;
+            this.line = line;
+            this.port = port;
+            this.guest = guest;
+        }
+
+
+        // EN: Resolve an exact path or a unique unchanged script of this scene's bound editor.
+        // RU: Найти точный путь или единственный неизменённый скрипт редактора этой сцены.
+        public function editorUnit(buffer:*):Number {
+            if (this.guest == null || buffer.field == null) {
+                return 0;
+            }
+            var cache:* = this.cache;
+            var bound:* = this.bound;
+            var field:* = buffer.field;
+            var index:* = this.index;
+            var text:* = field.text;
+            var key:String = buffer.identity;
+            if (this.scene && bound[key] != true) {
+                return 0;
+            }
+            var path:String = buffer.documentPath;
+            var known:* = cache[key];
+            if (known == null || known[0] != text || known[1] != path || known[2] != index.revision) {
+                known = [text, path, index.revision, index.match(path, text, bound[key] == true)];
+                cache[key] = known;
+            }
+            return known[3];
+        }
+
+
+        // EN: Return only a retained stop's current execution line, and only for its source unit.
+        // RU: Вернуть строку исполнения только для исходника подтверждённой остановки.
+        public function execution(unit:Number):Number {
+            return this.retainedStop > 0 && unit == this.unit ? this.line : 0;
+        }
+
+
+        // EN: Read acknowledged markers for this guest unit.
+        // RU: Вернуть подтверждённые отметки единицы этого гостя.
+        public function points(unit:Number):* {
+            var inspector:* = this.inspector;
+            return inspector.breakpoints.lines(unit);
+        }
+
+
+        // EN: Toggle a mapped line through the existing debugger owner's acknowledged mailbox.
+        // RU: Переключить сопоставленную строку штатным подтверждаемым запросом отладчика.
+        public function toggle(unit:Number, line:Number):void {
+            var rows:* = null;
+            var inspector:* = this.inspector;
+            if (this.guest != null && unit > 0 && line > 0) {
+                rows = this.points(unit);
+                inspector.breakpoints.send(this.port, this.guest, unit, line, !rows[line], "");
+            }
+        }
+
+
+        // EN: Capture a clicked source line and a simple named property path, without evaluating code.
+        // RU: Скопировать строку щелчка и простой путь свойства без выполнения кода.
+        public function target(event:*, unit:Number):* {
+            var field:* = event.target;
+            var point:* = field.globalToLocal(new Point(event.stageX, event.stageY));
+            var scalar:Number = field.getCharIndexAtPoint(point.x, point.y);
+            var contents:* = field.text;
+            var at:Number = scalar < 0 ? -1 : contents.scalarOffset(scalar);
+            if (at < 0) {
+                return null;
+            }
+            var name:String = "";
+            if (this.retainedStop > 0 && unit == this.unit) {
+                name = MovieEditorDebug.expression(contents, at);
+            }
+            return [this.retainedStop, unit, contents.substr(0, at).split("\n").length, name];
+        }
+
+
+        // EN: Accept only identifier paths under the pointer, excluding calls and indexed expressions.
+        // RU: Принимать только цепочки имён под указателем, без вызовов и индексации.
+        private static function expression(contents:*, at:Number):String {
+            var first:Number = at;
+            var last:Number = at;
+            while (first > 0 && MovieEditorDebug.pathCharacter(contents.charCodeAt(first - 1))) {
+                first = first - 1;
+            }
+            while (last < contents.length && MovieEditorDebug.pathCharacter(contents.charCodeAt(last))) {
+                last = last + 1;
+            }
+            var name:* = contents.substring(first, last);
+            var parts:* = name.split(".");
+            var part:* = "";
+            if (name.length > 128) {
+                return "";
+            }
+            for (var i:Number = 0; i < parts.length; i = i + 1) {
+                part = parts[i];
+                if (!SourceSymbols.letter(part.charCodeAt(0))) {
+                    return "";
+                }
+            }
+            return name;
+        }
+
+
+        // EN: Recognize ActionScript identifier code units and the property separator.
+        // RU: Распознать символы AS-идентификатора и разделитель свойств.
+        private static function pathCharacter(code:Number):Boolean {
+            return SourceSymbols.letter(code) || (code >= 48 && code <= 57) || code == 46;
+        }
+
+
+        // EN: Attach a named watch only to the same retained movie stop that supplied the context.
+        // RU: Добавить наблюдение лишь в ту остановку ролика, для которой было открыто меню.
+        public function addWatch(target:*):void {
+            var inspector:* = this.inspector;
+            if (target != null && this.retainedStop > 0 && target[0] == this.retainedStop && target[1] == this.unit && target[3] != "") {
+                inspector.watchName(target[3]);
+            }
+        }
+
+
+        // EN: Update the shared inspector locale from the desktop's confirmed language.
+        // RU: Передать инспектору подтверждённый язык рабочего стола.
+        public function language(russian:Boolean):void {
+            var inspector:* = this.inspector;
+            inspector.language(russian);
+        }
+
+
+        // EN: Offer debugger actions on the compiled-source pane itself.
+        // RU: Предложить команды отладки в окне собранного исходника.
+        public function sourceMenu(event:*, russian:Boolean):Boolean {
+            if (event.target != this.viewField || this.retainedStop == 0 || this.viewUnit == 0) {
+                return false;
+            }
+            var target:* = this.target(event, this.viewUnit);
+            if (target == null) {
+                return false;
+            }
+            this.selected = target;
+            var field:* = this.viewField;
+            var parent:* = field.parent;
+            var labels:* = [russian ? "Точка на строке" : "Toggle breakpoint"];
+            if (target[3] != "") {
+                labels.push(russian ? "Добавить в Watch" : "Add to Watch");
+            }
+            var menu:* = this.context;
+            menu.show(parent, parent.globalToLocal(new Point(event.stageX, event.stageY)), labels, this.menuChoice);
+            return true;
+        }
+
+
+        // EN: Apply an action from the compiled-source context while its stop still matches.
+        // RU: Выполнить команду меню собранного исходника, пока остановка совпадает.
+        private function menuChoice(choice:Number):void {
+            var target:* = this.selected;
+            if (target != null && target[0] == this.retainedStop) {
+                if (choice == 0) {
+                    this.toggle(target[1], target[2]);
+                } else {
+                    this.addWatch(target);
+                }
+            }
+            this.selected = null;
+        }
+    }
+}

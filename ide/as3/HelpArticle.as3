@@ -34,11 +34,23 @@ package desktop {
             body.defaultTextFormat = format;
             body.textColor = 0x182b3b;
             body.multiline = true;
+            body.selectable = true;
             body.wordWrap = true;
             body.width = 572;
             this.addChild(this.diagram);
             this.addChild(body);
+            body.addEventListener("mouseDown", this.focusBody);
             body.addEventListener("click", this.click);
+        }
+
+
+        // EN: Give the read-only text field keyboard focus for native selection.
+        // RU: Передать читаемому полю фокус клавиатуры для штатного выделения.
+        private function focusBody(event:*):void {
+            var screen:* = this.stage;
+            if (screen != null) {
+                screen.focus = this.body;
+            }
         }
 
 

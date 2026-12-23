@@ -18,6 +18,7 @@ package desktop {
         private var note:String = ""; // EN/RU: Most recent page result / последнее состояние подкачки.
         private var lastAuto:String = ""; // EN/RU: Tried stop and cursor / проверенные остановка и курсор.
         private var pagePending:String = ""; // EN/RU: Exact query still outstanding / точный ожидающий запрос.
+        private var pinnedRows:Number = 0; // EN/RU: Pinned rows before the graph listing / строки наблюдений перед полями.
         public var lastFrame:Number = 0; // EN/RU: Last captured frame with values / последний кадр со значениями.
 
 
@@ -100,7 +101,7 @@ package desktop {
 
         // EN: Render the selected frame or object with its current row selection.
         // RU: Показать выбранный кадр или объект вместе с текущей строкой.
-        public function render(frame:Number):String {
+        public function render(frame:Number, pinnedFirst:Boolean = false):String {
             if (this.frame != frame) {
                 this.frame = frame;
                 this.trail = [["f" + frame, 0, "Watch   #" + frame]];
@@ -114,7 +115,13 @@ package desktop {
             var text:String = focus[2] + "\n";
             var memory:* = this.memory;
             var formats:* = memory.formats;
+            var summary:String = memory.summary(frame, fields, true);
             var index:Number = 0;
+            this.pinnedRows = 0;
+            if (pinnedFirst && summary != "") {
+                text = text + summary + "\n";
+                this.pinnedRows = summary.split("\n").length;
+            }
             if (rows == null || rows.length == 0) {
                 text = text + "No copied fields\n";
             } else {
@@ -124,7 +131,7 @@ package desktop {
                         "  " + (row[0] != "-" ? "[+]" : row[3] == "" && row[1] != "string" ? row[1] : WatchValueFormat.scalar(row[1], row[3], WatchPaths.format(formats, frame, trail, row, true), row[6])) + "\n";
                 }
             }
-            return text + memory.summary(frame, fields, true) + this.note;
+            return text + (pinnedFirst ? "" : summary) + this.note;
         }
 
 
@@ -133,7 +140,7 @@ package desktop {
         public function scrollLine():Number {
             var trail:* = this.trail;
             var focus:* = trail[trail.length - 1];
-            return Math.max(1, focus[1] - 8);
+            return focus[1] < 8 ? 1 : Math.max(1, focus[1] + this.pinnedRows - 8);
         }
 
 
@@ -213,6 +220,18 @@ package desktop {
         public function showLinks(graph:*, host:*):Boolean {
             graph.open(host, this.fields, this.frame, this.trail, true);
             return true;
+        }
+
+
+        // EN: Resolve an explicitly selected dotted name against copied frame fields at each stop.
+        // RU: На каждой остановке искать явно выбранное составное имя в копии полей кадра.
+        public function pinName(frame:Number, name:String):void {
+            var path:* = name.split(".");
+            var memory:* = this.memory;
+            for (var i:Number = 0; i < path.length; i = i + 1) {
+                path[i] = MovieDebugData.hex(path[i]);
+            }
+            memory.pin(frame, path.join("/"));
         }
 
 

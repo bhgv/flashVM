@@ -1,0 +1,108 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Present the Movie Watch's locals, links, named watches and frozen scene layers.
+ * RU: Показывать локальные значения, связи, наблюдения и слои снимка Movie Watch.
+ */
+package desktop {
+    import flash.display.Sprite;
+
+    public final class MovieWatchTabs extends Sprite {
+        private var buttons:* = []; // EN/RU: Reused tab controls / постоянные вкладки.
+        private var select:*; // EN/RU: Inspector's tab callback / обработчик вкладок инспектора.
+        private var russian:Boolean = false; // EN/RU: Display locale / язык отображения.
+
+        // EN: Place four compact tabs using the debugger's existing button style.
+        // RU: Разместить четыре компактные вкладки в стиле кнопок отладчика.
+        public function MovieWatchTabs(select:*) {
+            super();
+            this.select = select;
+            var buttons:* = this.buttons;
+            var names:* = ["Locals", "Links", "Watch", "Layers"];
+            var button:* = null;
+            for (var i:Number = 0; i < names.length; i = i + 1) {
+                button = new ToolbarButton(names[i], 25);
+                button.x = 4 + i * 100;
+                button.setWidth(97);
+                button.compact();
+                buttons.push(button);
+                this.addChild(button);
+            }
+            this.highlight(0);
+            this.addEventListener("click", this.click);
+        }
+
+
+        // EN: Update localized labels without changing the controls or selection.
+        // RU: Обновить подписи без смены контролов и выделения.
+        public function language(russian:Boolean):void {
+            if (russian == this.russian) {
+                return;
+            }
+            this.russian = russian;
+            var buttons:* = this.buttons;
+            var labels:* = russian ? ["Переменные", "Связи", "Watch", "Слои"] : ["Locals", "Links", "Watch", "Layers"];
+            var button:* = null;
+            for (var i:Number = 0; i < buttons.length; i = i + 1) {
+                button = buttons[i];
+                button.setCaption(labels[i]);
+            }
+        }
+
+
+        // EN: Highlight the active inspector view.
+        // RU: Подсветить текущий вид инспектора.
+        public function highlight(tab:Number):void {
+            var buttons:* = this.buttons;
+            var button:* = null;
+            for (var i:Number = 0; i < buttons.length; i = i + 1) {
+                button = buttons[i];
+                button.showSelection(i == tab);
+            }
+        }
+
+
+        // EN: Dispatch a click on one of the retained tab buttons.
+        // RU: Передать щелчок по одной из сохранённых кнопок вкладок.
+        private function click(event:*):void {
+            var buttons:* = this.buttons;
+            var tab:Number = buttons.indexOf(event.target);
+            var select:* = this.select;
+            if (tab >= 0) {
+                select(tab);
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Format copied authoring rows, keeping the root and each clip's layer names distinct.
+        // RU: Показать копии строк авторинга отдельно для корня и слоёв каждого клипа.
+        public static function layers(rows:*, russian:Boolean):String {
+            if (rows == null || rows.length == 0) {
+                return russian ? "В этой сборке нет данных о слоях." : "This build has no authored layer data.";
+            }
+            var sections:* = {};
+            var order:* = [""];
+            var layer:* = null;
+            var name:String = "";
+            var result:String = "";
+            sections["@"] = "";
+            for (var i:Number = 0; i < rows.length; i = i + 1) {
+                layer = rows[i];
+                name = "@" + layer[1];
+                if (sections[name] == null) {
+                    sections[name] = "";
+                    order.push(layer[1]);
+                }
+                sections[name] = sections[name] + "  " + layer[2] +
+                    (layer[3] == "1" ? (russian ? " · виден" : " · visible") : (russian ? " · скрыт" : " · hidden")) + "\n";
+            }
+            for (i = 0; i < order.length; i = i + 1) {
+                name = order[i];
+                if (sections["@" + name] != "") {
+                    result = result + (name == "" ? (russian ? "Сцена" : "Scene") : name) +
+                        "\n" + sections["@" + name] + "\n";
+                }
+            }
+            return result;
+        }
+    }
+}

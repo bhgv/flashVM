@@ -6,6 +6,7 @@ package desktop {
     import flash.utils.ByteArray;
 
     public final class MovieDebugData {
+        public var revision:Number = 0; // EN/RU: Immutable index generation / поколение неизменяемого индекса.
         private var encoded:String = ""; // EN/RU: Guest's immutable symbol manifest / манифест символов гостя.
         private var rows:* = null; // EN/RU: Encoded sources in unit order / исходники в порядке номеров.
         private var units:* = null; // EN/RU: Already decoded source units / декодированные единицы исходника.
@@ -14,9 +15,37 @@ package desktop {
         // EN: Switch source caches to the manifest of the confirmed guest.
         // RU: Переключить кэш исходников на манифест подтверждённого гостя.
         public function replace(symbols:String):void {
+            this.revision = this.revision + 1;
             this.encoded = symbols;
             this.rows = null;
             this.units = null;
+        }
+
+
+        // EN: Require matching compiled text. Scene aliases also require one unambiguous unit.
+        // RU: Сверить собранный текст. Для псевдонима сцены потребовать единственный исходник.
+        public function match(path:String, text:*, sceneAlias:Boolean):Number {
+            if (text == "" || (path == "" && !sceneAlias) || !this.prepare()) {
+                return 0;
+            }
+            var rows:* = this.rows;
+            var unit:Number = 0;
+            var row:* = null;
+            var separator:Number = 0;
+            var frozen:String = MovieDebugData.hex(text.split("\r\n").join("\n").split("\r").join("\n"));
+            for (var i:Number = 1; i < rows.length; i = i + 1) {
+                row = rows[i];
+                separator = row.indexOf(" ");
+                if (separator > 0 && row.substr(separator + 1) == frozen) {
+                    if (path != "" && MovieDebugData.text(row.substr(0, separator)) == path) {
+                        return i;
+                    }
+                    if (sceneAlias) {
+                        unit = unit == 0 ? i : -1;
+                    }
+                }
+            }
+            return Math.max(0, unit);
         }
 
 
@@ -43,21 +72,13 @@ package desktop {
         // EN: Resolve a one-based debugger unit against the compiled project's manifest.
         // RU: Разрешить номер единицы отладчика от единицы по манифесту собранного проекта.
         public function source(unit:Number):* {
-            var encoded:* = this.encoded;
+            if (unit <= 0 || !this.prepare()) {
+                return null;
+            }
             var rows:* = this.rows;
             var units:* = this.units;
             var row:* = null;
             var separator:Number = 0;
-            if (unit <= 0 || encoded.substr(0, 10) != "414243310a") {
-                return null;
-            }
-            if (rows == null) {
-                row = MovieDebugData.text(encoded);
-                rows = row.split("\n");
-                units = [];
-                this.rows = rows;
-                this.units = units;
-            }
             if (unit >= rows.length || rows[unit] == "") {
                 return null;
             }
@@ -71,6 +92,40 @@ package desktop {
                     MovieDebugData.text(row.substr(separator + 1))];
             }
             return units[unit];
+        }
+
+
+        // EN: Decode the envelope once. Keep individual sources encoded until opened.
+        // RU: Один раз разобрать оболочку. Хранить исходники в кодировке до открытия.
+        private function prepare():Boolean {
+            var encoded:* = this.encoded;
+            var decoded:* = null;
+            if (encoded.substr(0, 10) != "414243310a") {
+                return false;
+            }
+            if (this.rows == null) {
+                decoded = MovieDebugData.text(encoded);
+                this.rows = decoded.split("\n");
+                this.units = [];
+            }
+            return true;
+        }
+
+
+        // EN: Encode exact UTF-8 bytes for comparison to debugger records.
+        // RU: Закодировать точные байты UTF-8 для сверки с записями отладчика.
+        public static function hex(text:*):String {
+            var bytes:* = new ByteArray();
+            var digits:String = "0123456789abcdef";
+            var parts:* = [];
+            var value:Number = 0;
+            bytes.writeUTFBytes(text);
+            bytes.position = 0;
+            while (bytes.bytesAvailable > 0) {
+                value = bytes.readUnsignedByte();
+                parts.push(digits.charAt(Math.floor(value / 16)) + digits.charAt(value % 16));
+            }
+            return parts.join("");
         }
 
 

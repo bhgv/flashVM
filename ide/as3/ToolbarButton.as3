@@ -154,7 +154,7 @@ package desktop {
         // EN: Start at the AS2 size and fit longer localized rail captions inside the bevel.
         // RU: Начать с кегля AS2 и вписать длинные переводы кнопок полки внутрь канта.
         private function fitLabel():void {
-            if (this.role != 1 && this.role != 2) {
+            if (this.role != 1 && this.role != 2 && this.role != 5) {
                 return;
             }
             var label:* = this.textLabel;

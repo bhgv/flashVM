@@ -88,7 +88,11 @@ package {
             this.removal = new WorkspaceConfirm();
             this.addChild(this.removal);
             var workspace:* = new WorkspaceSources();
+            var movie:* = this.movie;
+            var movieDebug:* = movie.editorDebug;
             workspace.reference = menu.reference;
+            workspace.movieDebug = movieDebug;
+            movieDebug.sources = workspace;
             this.sources = workspace;
             this.gesture = new PaneGesture();
             this.addEventListener("click", this.handleClick);
@@ -194,9 +198,13 @@ package {
                 this.redraw = true;
                 return;
             }
+            if (this.fileTicket == "" && this.ticket != "" && event.type == "rightClick" &&
+                sources.sourceMenu(event, this.terminal, this.waiting)) {
+                this.redraw = true;
+                return;
+            }
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
-                if ((pane is SourceGutter && sources.gutterInput(pane, event, this.sourceGutterPoint)) ||
-                    (event.type == "rightClick" && sources.sourceMenu(event, this.terminal))) {
+                if (pane is SourceGutter && sources.gutterInput(pane, event, this.sourceGutterPoint)) {
                     this.redraw = true;
                     return;
                 }
@@ -225,6 +233,10 @@ package {
         // RU: Обработать нажатие в колонке без изменения выделения исходника.
         private function sourceGutterPoint(slot:Number, line:Number, marked:Boolean = false):void {
             var sources:* = this.sources;
+            if (sources.moviePoint(slot, line)) {
+                this.redraw = true;
+                return;
+            }
             var tools:* = this.commands;
             var hit:* = sources.linePoint(slot, line);
             if (hit != null && tools.admit("0000002b", this.waiting, this.confirmation) &&
@@ -398,6 +410,14 @@ package {
             }
             if (this.fileTicket == "" && !confirm.visible && !this.waiting &&
                 sources.caretPoint(event, this.sourceGutterPoint)) {
+                return;
+            }
+            var movieDebug:* = movie.editorDebug;
+            var focusedSource:* = sources.sourceAt(event.target);
+            if (this.fileTicket == "" && !confirm.visible && focusedSource != null &&
+                (event.keyCode == 116 || event.keyCode == 117 || event.keyCode == 122) &&
+                movieDebug.editorUnit(focusedSource) > 0) {
+                movie.controlKey(event);
                 return;
             }
             if (sources.controlsKey(this.activeSlot, event, this.terminal) ||

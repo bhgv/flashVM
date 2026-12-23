@@ -199,6 +199,10 @@ static void frame_fields(Watch *watch, FVM_Context *context, unsigned int frame)
         }
         watch->partial |= info.argc > WATCH_FIELDS;
     }
+    if (!frame && !watch->full && fvm_debug_snapshot_receiver(context, &value))
+    {
+        field(watch, 'f', frame, "this", sizeof("this") - 1, &value);
+    }
 }
 
 
@@ -210,7 +214,8 @@ static unsigned long object_fields(Watch *watch, FVM_Context *context, unsigned 
     unsigned long cursor, unsigned int field_limit, unsigned int scan_limit, WatchFields segment, int *exact)
 {
     FVM_Object *object = watch->index->objects[id - 1];
-    size_t named, indexed;
+    size_t named, indexed, names;
+    size_t properties = fvm_debug_snapshot_clip_field_count(context, object);
     unsigned int scanned = 0, captured = 0;
     if (fvm_table_named_count(context, object, &named) != FVM_OK ||
         fvm_table_indexed_count(context, object, &indexed) != FVM_OK)
@@ -218,13 +223,14 @@ static unsigned long object_fields(Watch *watch, FVM_Context *context, unsigned 
         *exact = 0;
         return 0;
     }
+    names = named + properties;
     if (segment == WATCH_NAMED)
     {
         indexed = 0;
     }
     if (segment == WATCH_INDEXED)
     {
-        cursor = named < FVM_DEBUG_WATCH_CURSOR_MAX ? (unsigned long)named : FVM_DEBUG_WATCH_CURSOR_MAX;
+        cursor = names < FVM_DEBUG_WATCH_CURSOR_MAX ? (unsigned long)names : FVM_DEBUG_WATCH_CURSOR_MAX;
     }
     for (; cursor < FVM_DEBUG_WATCH_CURSOR_MAX && scanned < scan_limit && captured < field_limit;
         ++cursor, ++scanned)
@@ -245,14 +251,22 @@ static unsigned long object_fields(Watch *watch, FVM_Context *context, unsigned 
                 continue;
             }
         }
+        else if (cursor < names)
+        {
+            if (!fvm_debug_snapshot_clip_field(context, object, cursor - named, &name, &value))
+            {
+                continue;
+            }
+            size = strlen(name);
+        }
         else
         {
             unsigned long key;
-            if (cursor - named >= indexed)
+            if (cursor - names >= indexed)
             {
                 return 0;
             }
-            if (fvm_debug_indexed_at(context, object, cursor - named, &key, &value) != FVM_OK)
+            if (fvm_debug_indexed_at(context, object, cursor - names, &key, &value) != FVM_OK)
             {
                 *exact = 0;
                 continue;
@@ -269,7 +283,7 @@ static unsigned long object_fields(Watch *watch, FVM_Context *context, unsigned 
         *exact = *exact && size <= WATCH_TEXT;
         ++captured;
     }
-    if (cursor >= named && cursor - named >= indexed)
+    if (cursor >= names && cursor - names >= indexed)
     {
         return 0;
     }

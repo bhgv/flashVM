@@ -13,8 +13,10 @@ package desktop {
     public final class InspectorShelf extends Sprite {
         private var rail:*; // EN/RU: Reusable XML controls / переиспользуемые контролы XML.
         private var invoke:*; // EN/RU: Bound command handler / обработчик команд стола.
+        private var movieOwner:* = null; // EN/RU: Guest owning the displayed buttons / гость, которому принадлежат кнопки.
         private var actions:*; // EN/RU: Descriptor, key code, Ctrl, Shift / имя, код клавиши, Ctrl, Shift.
         private var current:String = ""; // EN/RU: Last presented profile / показанный профиль.
+        private var russian:Boolean = false; // EN/RU: Desktop locale / язык стола.
 
 
         // EN: Bind a desktop callback for the lifetime of the display owner.
@@ -130,6 +132,7 @@ package desktop {
         // RU: Принять язык основной полки.
         public function language(russian:Boolean):void {
             var controls:* = this.rail;
+            this.russian = russian;
             controls.language(russian);
         }
 
@@ -145,8 +148,16 @@ package desktop {
         // EN: Poll the guest once and reconcile the column after session changes. Modal prompts take priority.
         // RU: Опросить гостя один раз и обновить колонку для сеанса. Модальный диалог имеет приоритет.
         public function turn(movie:*, port:*, tools:*, modal:Boolean):Boolean {
+            var editor:* = movie.editorDebug;
+            editor.language(this.russian);
             var changed:Boolean = movie.turn(port);
-            var profile:String = modal ? "" : movie.keyboard >= 49 && movie.keyboard <= 52 ? movie.debugProfile() : tools.debugProfile();
+            var profile:String = modal ? "" : tools.debugProfile();
+            var guestProfile:String = modal ? "" : movie.debugProfile();
+            this.movieOwner = null;
+            if (guestProfile != "" && (profile == "" || (movie.keyboard >= 49 && movie.keyboard <= 52))) {
+                profile = guestProfile;
+                this.movieOwner = movie;
+            }
             var controls:* = this.rail;
             if (this.current == profile) {
                 return changed;
@@ -168,11 +179,18 @@ package desktop {
             var actions:* = this.actions;
             var entry:* = null;
             var callback:* = this.invoke;
+            var movie:* = this.movieOwner;
+            var key:* = null;
             event.stopPropagation();
             for (var index:Number = 0; index < actions.length; index = index + 1) {
                 entry = actions[index];
                 if (entry[0] == name) {
-                    callback(new KeyboardEvent("keyDown", false, true, 0, entry[1], 0, entry[2], false, entry[3]));
+                    key = new KeyboardEvent("keyDown", false, true, 0, entry[1], 0, entry[2], false, entry[3]);
+                    if (movie == null) {
+                        callback(key);
+                    } else {
+                        movie.controlKey(key);
+                    }
                     return;
                 }
             }

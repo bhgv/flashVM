@@ -112,6 +112,19 @@ package desktop {
         }
 
 
+        // EN: Pin a named path once when requested explicitly from the source editor.
+        // RU: Закрепить путь один раз по явной команде редактора исходников.
+        public function pin(frame:Number, path:String):void {
+            var pins:* = this.pins;
+            for (var i:Number = 0; i < pins.length; i = i + 1) {
+                if (pins[i][0] == frame && pins[i][1] == path) {
+                    return;
+                }
+            }
+            this.toggle(frame, path);
+        }
+
+
         // EN: Walk the current copied graph by exact path. Optionally collect a new navigation trail.
         // RU: Пройти текущий граф по точному пути. При запросе собрать новый стек переходов.
         private function resolve(pin:*, fields:*, movie:Boolean, trail:*):* {

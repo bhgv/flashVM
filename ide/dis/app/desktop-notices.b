@@ -370,7 +370,7 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                     } else {
                         desktop.previewcache = preview;
                     }
-                    publishvectorpreview(desktop, preview, preview.path);
+                    publishvectorpreview(desktop, preview, preview.path, preview.owner);
                     if (desktop.snapshotmode == "paired-as3" && stroke == nil &&
                         !desktop.pointing && !desktop.drawing) {
                         # The result changes only the preview and notice, not the pane snapshots.

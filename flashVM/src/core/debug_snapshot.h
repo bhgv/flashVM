@@ -123,6 +123,18 @@ size_t fvm_debug_snapshot_text(const FVM_DebugSnapshot *, char *bytes, size_t ca
  * RU: Заимствовать существующую цель с корнем на остановке в context. */
 int fvm_debug_snapshot_target(FVM_Context *, FVM_Value *out);
 
+/* [GC:] EN: Borrow the stopped frame's rooted receiver into out.
+ * RU: Скопировать уже удерживаемый this остановленного кадра в out. */
+int fvm_debug_snapshot_receiver(FVM_Context *, FVM_Value *out);
+
+/* EN: Count the constant native Watch projections of a MovieClip owned by context.
+ * RU: Получить число штатных полей Watch для MovieClip владельца context. */
+size_t fvm_debug_snapshot_clip_field_count(FVM_Context *, FVM_Object *);
+
+/* EN: Copy the given intrinsic scalar and borrow its immutable name. No guest code runs.
+ * RU: Скопировать нативный скаляр и вернуть постоянное имя без исполнения кода гостя. */
+int fvm_debug_snapshot_clip_field(FVM_Context *, FVM_Object *, size_t index, const char **name, FVM_Value *out);
+
 /* [GC:] EN: Borrow the rooted explicit return operand during this stop.
  * RU: Заимствовать удерживаемый результат явного возврата во время остановки. */
 int fvm_debug_snapshot_return(FVM_Context *, FVM_Value *);

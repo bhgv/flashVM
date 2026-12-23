@@ -26,7 +26,8 @@ package desktop {
         private var debugPort:* = null; // EN/RU: Owner channel for point changes / канал владельца для изменения точек.
         private var titleField:*; // EN/RU: Compiled path and location / собранный путь и позиция.
         private var sourceField:*; // EN/RU: Selectable compiled source / выделяемый снимок исходника.
-        private var index:* = new MovieDebugData(); // EN/RU: Immutable compiled source manifest / снимок исходников сборки.
+        private var index:*; // EN/RU: Shared immutable compiled sources / общие неизменяемые исходники сборки.
+        private var editorDebug:*; // EN/RU: Actions on the copied source / команды над копией исходника.
         private var retainedStop:Number = 0; // EN/RU: Last followed stop / последняя показанная остановка.
         private var stoppedUnit:Number = 0; // EN/RU: Last reported source unit / последняя показанная единица.
         private var stoppedLine:Number = 0; // EN/RU: Current guest line for the title / текущая строка гостя для заголовка.
@@ -34,7 +35,7 @@ package desktop {
 
         // EN: Create the frozen source view and its retained draft TextField.
         // RU: Создать представление собранного исходника и постоянное поле черновика.
-        public function MovieSource(points:*) {
+        public function MovieSource(points:*, editorDebug:*) {
             super();
             this.visible = false;
             this.x = 190;
@@ -48,6 +49,9 @@ package desktop {
             gutter.localMenu(this.menuPoint);
             this.gutter = gutter;
             this.points = points;
+            this.editorDebug = editorDebug;
+            this.index = editorDebug.index;
+            editorDebug.viewField = field;
         }
 
 
@@ -70,7 +74,7 @@ package desktop {
 
         // EN: Clear all source views and caches when their exact guest retires or changes.
         // RU: Сбросить представление и кэш исходников при смене или завершении конкретного гостя.
-        public function install(symbols:String, generation:String):void {
+        public function install(generation:String):void {
             var field:* = this.sourceField;
             var worker:* = this.exchange;
             if (worker != null && !this.retiring) {
@@ -86,8 +90,8 @@ package desktop {
             this.applied = [];
             this.drafts = [];
             this.compiling = false;
-            var index:* = this.index;
-            index.replace(symbols);
+            var editor:* = this.editorDebug;
+            editor.viewUnit = 0;
             this.retainedStop = 0;
             this.stoppedLine = 0;
             field.text = "";
@@ -238,6 +242,8 @@ package desktop {
                 field.width = 620 - width;
             }
             gutter.visible = this.visible && unit > 0;
+            var editor:* = this.editorDebug;
+            editor.viewUnit = gutter.visible && field.text == this.compiledText ? unit : 0;
             if (!gutter.visible) {
                 return false;
             }

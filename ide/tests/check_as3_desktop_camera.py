@@ -190,7 +190,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "help-examples", "course-links", "movieclip-lesson", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+        shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "help-examples", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll"),
             timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
         try:
@@ -278,6 +278,13 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 source scrolled both axes, cancelled and released outside with Dis paused", expected[-1]]
     if scenario == "terminal-scroll":
         expected = ["PASS AS3 terminal kept scrollback and followed new output only from the end", expected[-1]]
+    if scenario == "debug-session":
+        expected = ["PASS bound editor shows the next execution line",
+                    "PASS bound source context added the selected property to Movie Watch",
+                    "PASS Movie Watch shows the compiled scene's authored layers",
+                    "PASS F2 set a guest-confirmed breakpoint on the call line in the bound editor",
+                    "PASS Movie Watch and Pause stay visible while the guest runs",
+                    "PASS paused the guest from the retained debugger controls", expected[-1]]
     if scenario == "object-editor":
         expected = (["PASS Build Run from the console opened the bound AS2 rotation script"] if object_console else
                     ["PASS AS3 selected artwork on an existing scene timeline",
@@ -377,6 +384,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         if (work / "Steps.as3").exists():
             raise RuntimeError(f"{mode} opening the course example created a file without Save")
         print(f"PASS {mode} Steps.as3 lesson link, exact reader copy and editable draft", flush=True)
+        return
+    if scenario == "debug-session":
+        print(f"PASS {mode} bound editor gutter, Movie Watch, captured layers and Continue/Pause", flush=True)
         return
     if scenario == "object-editor":
         timings = ", ".join(line for line in lines if line.startswith("Object script opened in "))
@@ -597,7 +607,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "wide", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline", "source-gutter", "movie-source",
-                                              "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "course-links", "movieclip-lesson", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
     parser.add_argument("--example", type=int, choices=range(8), action="append",
@@ -684,7 +694,7 @@ def main():
                     (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                     replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout, brush_mode=brush_mode)
             else:
-                fixture = {"scene": OBJECTS, "windows": SCENE, "auxiliary": MIXED_KEYS, "object-editor": ONION_SCENE, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
+                fixture = {"scene": OBJECTS, "windows": SCENE, "auxiliary": MIXED_KEYS, "object-editor": ONION_SCENE, "debug-session": ONION_SCENE, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout,
                        object_console=args.scenario == "object-editor" and args.object_console)

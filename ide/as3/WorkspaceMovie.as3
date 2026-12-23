@@ -12,10 +12,10 @@ package desktop {
 
     public final class WorkspaceMovie extends Sprite {
         public var keyboard:Number = 0; // EN/RU: A guest window owns keyboard focus / клавиатура у окна гостя.
-        private var fragments:String = ""; // EN/RU: Counted incoming launch data / входящие части запуска.
-        private var extent:Number = 0; // EN/RU: Total ASCII launch bytes / длина записи запуска ASCII.
-        private var transferMode:String = ""; // EN/RU: One incoming launch mode / режим входящего запуска.
+        public var editorDebug:*; // EN/RU: Source links for the active guest / привязки исходников гостя.
+        private var launch:* = new MovieLaunch(); // EN/RU: Bounded launch receiver / сборщик пакета запуска.
         private var sourceIndex:String = ""; // EN/RU: Source index for the pending guest / индекс исходников ожидающего гостя.
+        private var sceneMetadata:String = ""; // EN/RU: Layers and matching draft slots / слои и окна связанных черновиков.
         private var symbols:String = ""; // EN/RU: Symbols for the pending debug guest / символы ожидающего гостя.
         private var launchDebug:Boolean = false; // EN/RU: Pending movie starts in the debugger / ожидающий запуск под отладчиком.
         private var debugStop:Number = 0; // EN/RU: Last copied stop token / последний номер остановки.
@@ -87,7 +87,8 @@ package desktop {
             var inspector:* = new MovieInspector();
             this.inspector = inspector;
             this.addChild(inspector);
-            this.sourceView = new MovieSource(inspector.breakpoints);
+            this.editorDebug = new MovieEditorDebug(inspector);
+            this.sourceView = new MovieSource(inspector.breakpoints, this.editorDebug);
             this.addChild(this.sourceView);
             this.addEventListener("click", this.clickMovie);
             this.addEventListener("mouseDown", this.pressMovie);
@@ -119,47 +120,25 @@ package desktop {
         }
 
 
-        // EN: Copy only ordered fragments of a single Test Movie or Debug Movie request.
-        // RU: Копировать последовательные части отдельного запроса Test Movie или Debug Movie.
+        // EN: Queue a complete launch and its immutable debug metadata.
+        // RU: Поставить в очередь полный запуск с неизменяемыми данными отладки.
         public function receive(frame:*):Boolean {
-            var mode:String = frame.substr(29, 8);
-            if (mode != "00000002" && mode != "00000003" && mode != "00000006") {
+            var launch:* = this.launch;
+            var record:* = launch.receive(frame);
+            if (record == null) {
                 return false;
             }
-            var offset:Number = Number("0x" + frame.substr(37, 8));
-            var total:Number = Number("0x" + frame.substr(45, 8));
-            var part:* = frame.substr(53);
-            var accumulated:* = this.fragments;
-            var fields:* = null;
-            if (offset == 0) {
-                this.transferMode = mode;
-                this.extent = total;
-                this.fragments = "";
-                accumulated = "";
-            }
-            if (mode != this.transferMode || total != this.extent || total <= 0 || total > 9000000 ||
-                accumulated.length != offset || offset + part.length > total) {
-                this.extent = 0;
-                this.fragments = "";
-                return false;
-            }
-            this.fragments = this.fragments + part;
-            if (offset + part.length == total) {
-                accumulated = this.fragments;
-                fields = accumulated.split("\n");
-                this.extent = 0;
-                this.fragments = "";
-                if (fields.length == 4 || (mode == "00000003" && fields.length == 5)) {
-                    this.artifact = fields[3];
-                    this.launchDebug = mode != "00000002";
-                    this.symbols = this.launchDebug ? fields[2] : "";
-                    this.sourceIndex = mode == "00000006" ? fields[1] : this.symbols;
-                    this.compileGeneration = fields.length == 5 ? fields[4] : "";
-                    return this.artifact != "";
-                }
-            }
-            return false;
+            var mode:String = record[0];
+            var fields:* = record[1];
+            this.artifact = fields[3];
+            this.launchDebug = mode != "00000002";
+            this.symbols = this.launchDebug ? fields[2] : "";
+            this.sourceIndex = mode == "00000006" ? fields[1] : this.symbols;
+            this.sceneMetadata = mode == "00000006" && fields.length == 5 ? fields[4] : "";
+            this.compileGeneration = mode == "00000003" && fields.length == 5 ? fields[4] : "";
+            return this.artifact != "";
         }
+
 
         // EN: Capture a primary press only when it begins on the displayed guest bitmap.
         // RU: Захватить основное нажатие только при попадании в показанный кадр гостя.
@@ -225,7 +204,7 @@ package desktop {
         public function debugProfile():String {
             var inspector:* = this.inspector;
             var source:* = this.sourceView;
-            return !this.debugging ? "" : source.visible ? "debug-source" : inspector.profile();
+            return !this.debugging || this.guest == null ? "" : this.keyboard == 52 && source.visible ? "debug-source" : inspector.profile();
         }
 
 
@@ -235,6 +214,13 @@ package desktop {
             if (!this.visible || this.keyboard < 49 || this.keyboard > 52) {
                 return false;
             }
+            return this.controlKey(event);
+        }
+
+
+        // EN: Execute a movie toolbar action without requiring its auxiliary window to own keyboard focus.
+        // RU: Выполнить кнопку ролика независимо от фокуса на его вспомогательном окне.
+        public function controlKey(event:*):Boolean {
             var guest:* = this.guest;
             var port:* = this.terminal;
             var command:Number = 0;
@@ -312,6 +298,8 @@ package desktop {
             this.debugStop = stop;
             this.debugLine = line;
             this.debugUnit = Number(snapshot[8]);
+            var editor:* = this.editorDebug;
+            editor.update(stop, this.debugUnit, line, port, snapshot[7] ? this.guest : null);
             var followed:Boolean = reader.follow(stop, this.debugUnit, line);
             return tasks.updateStatus(status, snapshot[6], stop, line) || followed;
         }
@@ -326,6 +314,7 @@ package desktop {
             var status:* = this.debugLabel;
             var inspector:* = this.inspector;
             var source:* = this.sourceView;
+            var editor:* = this.editorDebug;
             var tasks:* = this.tasks;
             var surface:* = null;
             var snapshot:* = null;
@@ -357,7 +346,8 @@ package desktop {
                 this.debugStop = 0;
                 inspector.reset(false);
                 tasks.snapshot(null);
-                source.install(this.debugging ? this.sourceIndex : "", this.debugging ? this.compileGeneration : "");
+                source.install(this.debugging ? this.compileGeneration : "");
+                editor.install(this.debugging ? this.sourceIndex : "", this.debugging ? this.sceneMetadata : "");
                 status.visible = this.debugging;
                 if (this.visible) {
                     if (this.debugging) {
@@ -387,12 +377,14 @@ package desktop {
                 if (this.debugging && snapshot != null) {
                     changed = this.movieStatus(snapshot, status) || changed;
                     changed = inspector.copy(snapshot[7] ? Number(snapshot[4]) : 0, String(snapshot[6]),
-                        Number(snapshot[8]), Number(snapshot[5]), tasks.selected, port, guest) || changed;
+                        Number(snapshot[8]), Number(snapshot[5]), tasks.selected, port, snapshot[7] ? guest : null) || changed;
                     changed = inspector.breakpoints.acknowledge(Number(snapshot[9]), Number(snapshot[10])) || changed;
                 }
                 if (snapshot == null || (this.debugging && !snapshot[7])) {
                     port.closeMoviePreview(guest);
                     this.guest = null;
+                    editor.update(0, 0, 0, null, null);
+                    inspector.copy(0, "", 0, 0, 0, null, null);
                     if (port.setMoviePreviewFrames != null) {
                         port.setMoviePreviewFrames(false);
                     }
