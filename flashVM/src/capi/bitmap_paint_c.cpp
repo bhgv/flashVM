@@ -1,10 +1,13 @@
 /* FlashVM: affine bitmap sampling, repeat/edge extension and alpha-aware bilinear filtering. */
 #include "../render/quality_internal.hpp"
+#include "../render/raster_blit.h"
 
 #include "flashvm/bitmap_paint.h"
+#include "flashvm/affine.h"
 #include "../details/vector.hpp"
 #include <cmath>
 #include <climits>
+#include <cstring>
 #include <new>
 
 namespace
@@ -136,6 +139,33 @@ unsigned index(double value, unsigned count, bool repeat)
 unsigned char component(double value)
 {
     return !(value > 0) ? 0 : value >= 255 ? 255 : (unsigned char)(value + 0.5);
+}
+
+
+/* EN: Blend an alpha-aware bitmap sample directly into a nonaliasing destination pixel.
+ * RU: Наложить выборку с учётом альфы на пиксель отдельного растра. */
+static void preview_over(unsigned char *dst, const unsigned char *src)
+{
+    const unsigned alpha = src[3];
+    if (!alpha)
+    {
+        return;
+    }
+    if (dst[3] == 255)
+    {
+        for (unsigned channel = 0; channel < 3; ++channel)
+        {
+            dst[channel] = (unsigned char)((src[channel] * alpha + dst[channel] * (255 - alpha) + 127) / 255);
+        }
+        return;
+    }
+    const unsigned base = dst[3] * (255 - alpha);
+    const unsigned total = alpha * 255 + base;
+    for (unsigned channel = 0; channel < 3; ++channel)
+    {
+        dst[channel] = (unsigned char)((src[channel] * alpha * 255 + dst[channel] * base + total / 2) / total);
+    }
+    dst[3] = (unsigned char)((total + 127) / 255);
 }
 
 
@@ -341,5 +371,101 @@ FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
     {
         return FVM_OUT_OF_MEMORY;
     }
+#endif
+}
+
+
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+namespace
+{
+
+
+/* EN: Skip fully transparent neighborhoods and copy flat, opaque interiors directly.
+ * RU: Пропустить прозрачное окружение и копировать однородные непрозрачные участки сразу. */
+void preview_sample(const FVM_BitmapPaint &paint, double x, double y, unsigned char *dst)
+{
+    const FVM_RasterSurface &src = *paint.source;
+    if (x >= 0.5 && y >= 0.5 && x < src.width - 0.5 && y < src.height - 0.5)
+    {
+        const unsigned char *upper = src.pixels + (unsigned)(y - 0.5) * src.stride + (unsigned)(x - 0.5) * 4U;
+        const unsigned char *lower = upper + src.stride;
+        if (!(upper[3] || upper[7] || lower[3] || lower[7]))
+        {
+            return;
+        }
+        if (upper[3] == 255 && std::memcmp(upper, upper + 4, 4) == 0 &&
+            std::memcmp(upper, lower, 4) == 0 && std::memcmp(upper, lower + 4, 4) == 0)
+        {
+            std::memcpy(dst, upper, 4);
+            return;
+        }
+    }
+    unsigned char pixel[4];
+    sample(paint, x, y, pixel);
+    preview_over(dst, pixel);
+}
+}
+#endif
+
+
+/* EN/RU: See raster_blit.h. / См. raster_blit.h. */
+FVM_Result fvm_raster_affine_over(FVM_RasterSurface &dst, const FVM_RasterSurface &src, const FVM_Affine &pose)
+{
+#if !defined(FVM_HAS_AGG) && !defined(FVM_HAS_CAIRO)
+    (void)dst;
+    (void)src;
+    (void)pose;
+    return FVM_UNSUPPORTED;
+#else
+    const double limit = 1000000;
+    FVM_Affine inverse;
+    if (!surface(&dst) || !surface(&src) || !bounded(pose.xx, limit) || !bounded(pose.xy, limit) ||
+        !bounded(pose.yx, limit) || !bounded(pose.yy, limit) || !bounded(pose.x0, limit) ||
+        !bounded(pose.y0, limit) || fvm_affine_invert(&pose, &inverse) != FVM_OK)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    const int tx = (int)std::floor(pose.x0 + 0.5);
+    const int ty = (int)std::floor(pose.y0 + 0.5);
+    if (std::fabs(pose.xx - 1) < 1e-10 && std::fabs(pose.yy - 1) < 1e-10 &&
+        std::fabs(pose.xy) < 1e-10 && std::fabs(pose.yx) < 1e-10 &&
+        std::fabs(pose.x0 - tx) < 1e-10 && std::fabs(pose.y0 - ty) < 1e-10)
+    {
+        fvm_raster_over(&dst, &src, tx, ty);
+        return FVM_OK;
+    }
+    const double ux = pose.xx * src.width, uy = pose.yx * src.width;
+    const double vx = pose.xy * src.height, vy = pose.yy * src.height;
+    const double left = pose.x0 + (ux < 0 ? ux : 0) + (vx < 0 ? vx : 0);
+    const double right = left + std::fabs(ux) + std::fabs(vx);
+    const double top = pose.y0 + (uy < 0 ? uy : 0) + (vy < 0 ? vy : 0);
+    const double bottom = top + std::fabs(uy) + std::fabs(vy);
+    if (left >= dst.width || top >= dst.height || right <= 0 || bottom <= 0)
+    {
+        return FVM_OK;
+    }
+    const unsigned x0 = left > 0 ? (unsigned)std::floor(left) : 0;
+    const unsigned y0 = top > 0 ? (unsigned)std::floor(top) : 0;
+    const unsigned x1 = right < dst.width ? (unsigned)std::ceil(right) : dst.width;
+    const unsigned y1 = bottom < dst.height ? (unsigned)std::ceil(bottom) : dst.height;
+    FVM_BitmapPaint paint;
+    fvm_bitmap_paint_init(&paint);
+    paint.source = &src;
+    paint.repeat = 0;
+    paint.smoothing = 1;
+    for (unsigned y = y0; y < y1; ++y)
+    {
+        double sx = inverse.xx * (x0 + 0.5) + inverse.xy * (y + 0.5) + inverse.x0;
+        double sy = inverse.yx * (x0 + 0.5) + inverse.yy * (y + 0.5) + inverse.y0;
+        unsigned char *dst_pixel = dst.pixels + y * dst.stride + x0 * 4;
+        for (unsigned x = x0; x < x1; ++x, dst_pixel += 4, sx += inverse.xx, sy += inverse.yx)
+        {
+            if (sx >= 0 && sx < src.width && sy >= 0 && sy < src.height)
+            {
+                preview_sample(paint, sx, sy, dst_pixel);
+            }
+        }
+    }
+    return FVM_OK;
 #endif
 }

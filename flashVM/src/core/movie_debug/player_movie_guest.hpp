@@ -11,6 +11,7 @@
 
 #define FVM_PAIRED_TRACE_BYTES 2048U /* Counted UTF-8 output retained by one movie. */
 
+struct FVM_PreviewLayers; /* Detached Test Movie layer cache. */
 
 /* EN: Render a borrowed VM root into an owned bitmap on its owner thread.
  * RU: Рисовать заимствованный корень VM в собственный растр потока-владельца. */
@@ -21,9 +22,15 @@ struct PairedMovieView
     FVM_RasterSurface surface;                /* Raster dimensions and temporary pixel pointer. */
     FVM_Affine viewport;                      /* Stage origin and scale in pixels. */
     fvm_detail::vector<unsigned char> pixels; /* Owned straight RGBA. */
+    FVM_PreviewLayers *layers;                 /* Owned Test Movie cache, nullable for exact rendering. */
 
     /* EN: Prepare an empty borrowed view. / RU: Подготовить пустой заимствованный вид. */
     PairedMovieView();
+    ~PairedMovieView();
+
+    /* EN: Prepare an optional layer cache on the Test Movie owner's thread.
+     * RU: Подготовить необязательный кэш слоёв в потоке-владельце Test Movie. */
+    void enable_layers();
 
     /* EN: Render between VM calls. May invoke getters.
      * RU: Отрисовать между вызовами VM. Возможны вызовы getter. */

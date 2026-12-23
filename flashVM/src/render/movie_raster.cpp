@@ -462,6 +462,7 @@ static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface,
 #include "movie_raster_groups.inc"
 #include "movie_raster_debug.inc"
 #include "movie_raster_host_layer.inc"
+#include "movie_raster_preview.inc"
 #include "movie_raster_surface.inc"
 
 #include "movie_raster_camera_bounds.inc"

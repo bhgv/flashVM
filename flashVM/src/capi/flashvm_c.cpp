@@ -359,6 +359,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->stage_background.r = context->stage_background.g = context->stage_background.b =
         context->stage_background.a = 0;
     context->raster_cache = 0;
+    context->preview_layers = 0;
     /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (fvm_object_create(context, &context->global) != FVM_OK)
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */

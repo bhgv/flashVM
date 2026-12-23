@@ -18,6 +18,8 @@
 #include "../render/movie_raster_debug.hpp"
 #include "../core/movie_debug/debug_clip_tree.hpp"
 #include "../render/movie_layer_capture.hpp"
+#include "../render/movie_preview_layers.hpp"
+#include "../core/debug_snapshot.h"
 
 
 #include "../core/string_internal.hpp"
@@ -3426,6 +3428,9 @@ FVM_Result bitmap_snap(FVM_Object *data, FVM_Affine &world)
 #include "movieclip_scale_grid.inc"
 #include "movieclip_viewport_render.inc"
 
+#include "movieclip_vector_paints.inc"
+#include "movieclip_preview_vector.inc"
+
 /* Render the current value. */
 FVM_Result render_clip(FVM_Context *c,
                   FVM_Object *o,
@@ -3615,195 +3620,19 @@ FVM_Result render_clip(FVM_Context *c,
         r = render_text(c, published, world, transform, depth, surface, coverage, recording);
         return finish_viewport(temporary, surface, r == FVM_OK ? effects.finish(surface) : r);
     }
-    for (Slots::iterator i = paths->indexed.begin(); i != paths->indexed.end(); ++i)
+    r = FVM_UNSUPPORTED;
+    if (c->preview_layers && viewport && !drawing_base && !inside_mask && !inside_grid &&
+        !recording && !coverage && !sink && !silhouette)
     {
-        if (i->second.type != FVM_VALUE_OBJECT)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        FVM_Object *part = i->second.object;
-        FVM_Path *p = 0;
-        r = path(c, part, world, &p);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
-
-
-        OwnedPath ownership(p);
-        if (sink && (part->properties.find("bitmap") != part->properties.end() ||
-                     part->properties.find("gradient") != part->properties.end() ||
-                     part->properties.find("lineBitmap") != part->properties.end() ||
-                     part->properties.find("lineGradient") != part->properties.end()))
-        {
-            return FVM_UNSUPPORTED;
-        }
-        double fill = 0, stroke = 0, rgb = 0, a = 0, width = 0;
-        r = numeric(c, part, "fill", fill);
-        if (r == FVM_OK && silhouette)
-        {
-            if (fill)
-            {
-                FVM_Value rule;
-                const int even_odd = field(part, "even_odd", rule) == FVM_OK &&
-                    rule.type == FVM_VALUE_NUMBER && rule.number != 0;
-                const FVM_RasterColor opaque = {255, 255, 255, 255};
-                r = fvm_movie_raster_path(recording, p, opaque, 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW);
-            }
-            if (r != FVM_OK)
-            {
-                return r;
-            }
-            continue;
-        }
-        if (r == FVM_OK)
-        {
-            r = numeric(c, part, "stroke", stroke);
-        }
-        if (r == FVM_OK && fill)
-        {
-            r = numeric(c, part, "rgb", rgb);
-            if (r == FVM_OK)
-            {
-                r = numeric(c, part, "alpha", a);
-            }
-            if (r == FVM_OK)
-            {
-                FVM_Value rule;
-                int even_odd =
-                    field(part, "even_odd", rule) == FVM_OK && rule.type == FVM_VALUE_NUMBER && rule.number != 0;
-                if (part->properties.find("bitmap") != part->properties.end())
-                {
-                    r = fvm_movieclip_bitmap_draw(
-                        c, part, world, p, surface, transform.multiply, transform.add, even_odd,
-                            0, FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND, recording);
-                }
-                else if (part->properties.find("gradient") != part->properties.end())
-                {
-                    r = fvm_movieclip_gradient_draw(
-                        c, part, world, p, surface, transform.multiply, transform.add, even_odd,
-                            0, FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND, recording);
-                }
-                else
-                {
-                    r = sink ? sink(sink_data, p, color(rgb, a, transform), 0, even_odd)
-                             : recording ? fvm_movie_raster_path(recording, p, color(rgb, a, transform),
-                                 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW)
-                             : fvm_path_draw_quality(p,
-                                                     surface,
-                                                     color(rgb, a, transform),
-                                                     0,
-                                                     even_odd,
-                                                     c->stage_quality != FVM_STAGE_QUALITY_LOW);
-                }
-                if (r == FVM_OK && coverage)
-                {
-                    FVM_RasterColor opaque = {255, 255, 255, 255};
-                    r = fvm_path_draw_quality(
-                        p, coverage, opaque, 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW);
-                }
-            }
-        }
-        if (r == FVM_OK && stroke)
-        {
-            FVM_StrokeCaps cap;
-            unsigned join = FVM_STROKE_JOIN_ROUND;
-            double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
-            unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
-            unsigned pixel_hinting = 0;
-            r = stroke_selectors(part, cap, join, miter_limit, scale_mode, pixel_hinting);
-            if (r != FVM_OK)
-            {
-                return r;
-            }
-            r = numeric(c, part, "lineRgb", rgb);
-            if (r == FVM_OK)
-            {
-                r = numeric(c, part, "lineAlpha", a);
-            }
-            if (r == FVM_OK)
-            {
-                r = numeric(c, part, "width", width);
-            }
-            if (r == FVM_OK && width < 0)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            double effective = r == FVM_OK ? stroke_width(width, world, scale_mode) : 0;
-            if (pixel_hinting && effective > 0)
-            {
-                r = hint_stroke(p, effective);
-            }
-            if (r == FVM_OK && effective > 0)
-            {
-                if (part->properties.find("lineBitmap") != part->properties.end())
-                {
-                    r = fvm_movieclip_bitmap_draw(c,
-                                                  part,
-                                                  world,
-                                                  p,
-                                                  surface,
-                                                  transform.multiply,
-                                                  transform.add,
-                                                  0,
-                                                  effective,
-                                                  cap,
-                                                  join, recording, miter_limit);
-                }
-                else if (part->properties.find("lineGradient") != part->properties.end())
-                {
-                    r = fvm_movieclip_gradient_draw(c,
-                                                    part,
-                                                    world,
-                                                    p,
-                                                    surface,
-                                                    transform.multiply,
-                                                    transform.add,
-                                                    0,
-                                                    effective,
-                                                    cap,
-                                                    join, recording, miter_limit);
-                }
-                else
-                {
-                    if (sink && (cap.start != FVM_STROKE_CAP_ROUND || cap.end != FVM_STROKE_CAP_ROUND ||
-                        join != FVM_STROKE_JOIN_ROUND))
-                    {
-                        return FVM_UNSUPPORTED;
-                    }
-                    r = sink ? sink(sink_data, p, color(rgb, a, transform), effective, 0)
-                             : recording ? fvm_movie_raster_path(recording, p, color(rgb, a, transform),
-                                 effective, 0, c->stage_quality != FVM_STAGE_QUALITY_LOW,
-                                 cap, join, miter_limit)
-                             : fvm_path_draw_quality(p,
-                                                     surface,
-                                                     color(rgb, a, transform),
-                                                     effective,
-                                                     0,
-                                                     c->stage_quality != FVM_STAGE_QUALITY_LOW,
-                                                     cap,
-                                                     join,
-                                                     miter_limit);
-                }
-            }
-            if (r == FVM_OK && coverage && effective > 0)
-            {
-                FVM_RasterColor opaque = {255, 255, 255, 255};
-                r = fvm_path_draw_quality(p,
-                                          coverage,
-                                          opaque,
-                                          effective,
-                                          0,
-                                          c->stage_quality != FVM_STAGE_QUALITY_LOW,
-                                          cap,
-                                          join,
-                                          miter_limit);
-            }
-        }
-        if (r != FVM_OK)
-        {
-            return r;
-        }
+        r = render_preview_vector(c, o, paths, world, transform, surface);
+    }
+    if (r == FVM_UNSUPPORTED)
+    {
+        r = render_vector_paints(c, paths, world, transform, surface, coverage, sink, sink_data, recording, silhouette);
+    }
+    if (r != FVM_OK)
+    {
+        return r;
     }
     /* [GC:] Child identities are captured after this node's drawing getters. */
     const FVM_Affine &child_base = viewport ? unprojected : world;

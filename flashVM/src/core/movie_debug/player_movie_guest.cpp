@@ -6,6 +6,8 @@
 #include "flashvm/movie_preview.h"
 #include "../../standard/async_worker.h"
 #include "../../standard/text_state.hpp"
+#include "../../render/movie_preview_layers.hpp"
+#include "../../../ports/monotonic_port.h"
 #include "flashvm/async.h"
 #include "flashvm/avm1.h"
 #include "flashvm/clip_actions.h"
@@ -29,6 +31,36 @@ extern "C" {
 
 namespace
 {
+
+/* EN: Borrow the optional layer cache for one viewport render and restore the context afterwards.
+ * RU: Заимствовать необязательный кэш на время рисования и восстановить состояние контекста. */
+class PreviewLayerScope
+{
+    FVM_Context &context_;          /* Owner-local renderer. */
+    FVM_PreviewLayers *previous_;  /* Outer layer scope if rendering is reentrant. */
+
+  public:
+
+    /* EN: Enable the cache and record one monotonic presentation time.
+     * RU: Включить кэш и записать одно монотонное время кадра. */
+    PreviewLayerScope(FVM_Context &context, FVM_PreviewLayers *layers)
+        : context_(context), previous_(context.preview_layers)
+    {
+        if (layers)
+        {
+            double now = 0;
+            fvm_port_monotonic_ms(&now);
+            fvm_preview_layers_begin(*layers, now);
+        }
+        context_.preview_layers = layers;
+    }
+
+    /* EN: Restore the enclosing render policy. / RU: Восстановить режим внешнего вызова. */
+    ~PreviewLayerScope()
+    {
+        context_.preview_layers = previous_;
+    }
+};
 
 /* EN: Drop whole UTF-8 scalars when keeping only the tail of a guest message.
  * RU: Удалять целые символы UTF-8 при сохранении хвоста сообщения гостя. */
@@ -75,10 +107,27 @@ FVM_Result collect_trace(FVM_Context *, FVM_Object *, unsigned count, const FVM_
 
 /* EN: Leave an empty holder safe to close after partial startup.
  * RU: Оставить пустой объект, безопасный для закрытия после частичного запуска. */
-PairedMovieView::PairedMovieView() : context(0), root(0)
+PairedMovieView::PairedMovieView() : context(0), root(0), layers(0)
 {
     std::memset(&surface, 0, sizeof(surface));
     std::memset(&viewport, 0, sizeof(viewport));
+}
+
+
+/* EN: Retire any remaining detached images. / RU: Освободить оставшиеся независимые изображения. */
+PairedMovieView::~PairedMovieView()
+{
+    fvm_preview_layers_destroy(layers);
+}
+
+
+/* EN/RU: See player_movie_guest.hpp. / См. player_movie_guest.hpp. */
+void PairedMovieView::enable_layers()
+{
+    if (!layers && context)
+    {
+        layers = fvm_preview_layers_create(context->runtime->config.memory_limit_bytes);
+    }
 }
 
 
@@ -99,6 +148,8 @@ PairedMovieGuest::~PairedMovieGuest()
 /* EN/RU: See player_movie_guest.hpp. / См. player_movie_guest.hpp. */
 void PairedMovieGuest::close()
 {
+    fvm_preview_layers_destroy(layers);
+    layers = 0;
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     context = 0;
@@ -262,6 +313,7 @@ FVM_Result PairedMovieView::render()
         pixels[i + 2] = background.b;
         pixels[i + 3] = background.a;
     }
+    PreviewLayerScope preview(*context, layers);
     result = fvm_movieclip_render_view(context, root, &surface, &viewport);
     return result;
 }

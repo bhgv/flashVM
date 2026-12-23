@@ -116,6 +116,7 @@ void play(State &preview, PairedMovieGuest &guest)
         return;
     }
     fvm_debug_set_checkpoint_probe(guest.context, checkpoint, &preview);
+    guest.enable_layers();
     fvm_port_sync_lock(preview.sync);
     preview.width = guest.surface.width;
     preview.height = guest.surface.height;

@@ -15,5 +15,9 @@ void fvm_raster_over(FVM_RasterSurface *dst, const FVM_RasterSurface *src, int x
 
 #ifdef __cplusplus
 }
+
+/* EN: Blend two distinct validated surfaces through a checked affine pose without vector coverage.
+ * RU: Наложить два разных проверенных растера через аффинную матрицу без растеризации контура. */
+FVM_Result fvm_raster_affine_over(FVM_RasterSurface &dst, const FVM_RasterSurface &src, const FVM_Affine &pose);
 #endif
 #endif

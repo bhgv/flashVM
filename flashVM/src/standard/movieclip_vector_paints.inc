@@ -1,0 +1,206 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Draw one clip's own vector paints in their original painter order.
+ * RU: Рисовать собственные контуры клипа в исходном порядке.
+ */
+
+/* [GC:] EN: Replay paths through the selected surface, recording or sink. The caller
+ * roots paths through its existing render barrier. World and color are copied inputs.
+ * RU: Передать контуры в растр, запись или sink. Вызывающий удерживает paths
+ * барьером отрисовки. World и цвет передаются как копии параметров. */
+FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Affine &world,
+    const ColorAffine &transform, FVM_RasterSurface *surface, FVM_RasterSurface *coverage,
+    FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording, bool silhouette)
+{
+    FVM_Result r = FVM_OK;
+    for (Slots::iterator i = paths->indexed.begin(); i != paths->indexed.end(); ++i)
+    {
+        if (i->second.type != FVM_VALUE_OBJECT)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        FVM_Object *part = i->second.object;
+        FVM_Path *p = 0;
+        r = path(c, part, world, &p);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+
+
+        OwnedPath ownership(p);
+        if (sink && (part->properties.find("bitmap") != part->properties.end() ||
+                     part->properties.find("gradient") != part->properties.end() ||
+                     part->properties.find("lineBitmap") != part->properties.end() ||
+                     part->properties.find("lineGradient") != part->properties.end()))
+        {
+            return FVM_UNSUPPORTED;
+        }
+        double fill = 0, stroke = 0, rgb = 0, a = 0, width = 0;
+        r = numeric(c, part, "fill", fill);
+        if (r == FVM_OK && silhouette)
+        {
+            if (fill)
+            {
+                FVM_Value rule;
+                const int even_odd = field(part, "even_odd", rule) == FVM_OK &&
+                    rule.type == FVM_VALUE_NUMBER && rule.number != 0;
+                const FVM_RasterColor opaque = {255, 255, 255, 255};
+                r = fvm_movie_raster_path(recording, p, opaque, 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW);
+            }
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+            continue;
+        }
+        if (r == FVM_OK)
+        {
+            r = numeric(c, part, "stroke", stroke);
+        }
+        if (r == FVM_OK && fill)
+        {
+            r = numeric(c, part, "rgb", rgb);
+            if (r == FVM_OK)
+            {
+                r = numeric(c, part, "alpha", a);
+            }
+            if (r == FVM_OK)
+            {
+                FVM_Value rule;
+                int even_odd =
+                    field(part, "even_odd", rule) == FVM_OK && rule.type == FVM_VALUE_NUMBER && rule.number != 0;
+                if (part->properties.find("bitmap") != part->properties.end())
+                {
+                    r = fvm_movieclip_bitmap_draw(
+                        c, part, world, p, surface, transform.multiply, transform.add, even_odd,
+                            0, FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND, recording);
+                }
+                else if (part->properties.find("gradient") != part->properties.end())
+                {
+                    r = fvm_movieclip_gradient_draw(
+                        c, part, world, p, surface, transform.multiply, transform.add, even_odd,
+                            0, FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND, recording);
+                }
+                else
+                {
+                    r = sink ? sink(sink_data, p, color(rgb, a, transform), 0, even_odd)
+                             : recording ? fvm_movie_raster_path(recording, p, color(rgb, a, transform),
+                                 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW)
+                             : fvm_path_draw_quality(p,
+                                                     surface,
+                                                     color(rgb, a, transform),
+                                                     0,
+                                                     even_odd,
+                                                     c->stage_quality != FVM_STAGE_QUALITY_LOW);
+                }
+                if (r == FVM_OK && coverage)
+                {
+                    FVM_RasterColor opaque = {255, 255, 255, 255};
+                    r = fvm_path_draw_quality(
+                        p, coverage, opaque, 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW);
+                }
+            }
+        }
+        if (r == FVM_OK && stroke)
+        {
+            FVM_StrokeCaps cap;
+            unsigned join = FVM_STROKE_JOIN_ROUND;
+            double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
+            unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
+            unsigned pixel_hinting = 0;
+            r = stroke_selectors(part, cap, join, miter_limit, scale_mode, pixel_hinting);
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+            r = numeric(c, part, "lineRgb", rgb);
+            if (r == FVM_OK)
+            {
+                r = numeric(c, part, "lineAlpha", a);
+            }
+            if (r == FVM_OK)
+            {
+                r = numeric(c, part, "width", width);
+            }
+            if (r == FVM_OK && width < 0)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            double effective = r == FVM_OK ? stroke_width(width, world, scale_mode) : 0;
+            if (pixel_hinting && effective > 0)
+            {
+                r = hint_stroke(p, effective);
+            }
+            if (r == FVM_OK && effective > 0)
+            {
+                if (part->properties.find("lineBitmap") != part->properties.end())
+                {
+                    r = fvm_movieclip_bitmap_draw(c,
+                                                  part,
+                                                  world,
+                                                  p,
+                                                  surface,
+                                                  transform.multiply,
+                                                  transform.add,
+                                                  0,
+                                                  effective,
+                                                  cap,
+                                                  join, recording, miter_limit);
+                }
+                else if (part->properties.find("lineGradient") != part->properties.end())
+                {
+                    r = fvm_movieclip_gradient_draw(c,
+                                                    part,
+                                                    world,
+                                                    p,
+                                                    surface,
+                                                    transform.multiply,
+                                                    transform.add,
+                                                    0,
+                                                    effective,
+                                                    cap,
+                                                    join, recording, miter_limit);
+                }
+                else
+                {
+                    if (sink && (cap.start != FVM_STROKE_CAP_ROUND || cap.end != FVM_STROKE_CAP_ROUND ||
+                        join != FVM_STROKE_JOIN_ROUND))
+                    {
+                        return FVM_UNSUPPORTED;
+                    }
+                    r = sink ? sink(sink_data, p, color(rgb, a, transform), effective, 0)
+                             : recording ? fvm_movie_raster_path(recording, p, color(rgb, a, transform),
+                                 effective, 0, c->stage_quality != FVM_STAGE_QUALITY_LOW,
+                                 cap, join, miter_limit)
+                             : fvm_path_draw_quality(p,
+                                                     surface,
+                                                     color(rgb, a, transform),
+                                                     effective,
+                                                     0,
+                                                     c->stage_quality != FVM_STAGE_QUALITY_LOW,
+                                                     cap,
+                                                     join,
+                                                     miter_limit);
+                }
+            }
+            if (r == FVM_OK && coverage && effective > 0)
+            {
+                FVM_RasterColor opaque = {255, 255, 255, 255};
+                r = fvm_path_draw_quality(p,
+                                          coverage,
+                                          opaque,
+                                          effective,
+                                          0,
+                                          c->stage_quality != FVM_STAGE_QUALITY_LOW,
+                                          cap,
+                                          join,
+                                          miter_limit);
+            }
+        }
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+    }
+    return r;
+}

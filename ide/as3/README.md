@@ -202,6 +202,12 @@ An isolated guest thread owns the movie VM. The AS3 desktop receives copied
 frames and trace output, translates pointer coordinates, and joins the guest
 when you close the preview. [Preview binding](../../flashVM/include/flashvm/movie_preview.h)
 
+Inside Test Movie, solid vector artwork is rasterized into transparent layers
+and composited in display order. Moving and rotating a clip reuse the same
+bitmap. Scaling and shearing use the cached image during movement and refresh
+its resolution after the transform settles. Downscaling uses prefiltered
+bitmap levels. Edits to geometry or color invalidate the affected layer.
+
 Start a debugger to show an extra column on the right shelf. Open
 **Watch**, select a row with **Up** or **Down**, then choose **Open** to
 inspect a child or **Next page** to read more values. **Parent** goes up

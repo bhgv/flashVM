@@ -365,6 +365,7 @@ struct FVM_LocalConnectionState; /* Runtime-scoped LocalConnection mailbox for t
 struct FVM_StyxRpcMovies; /* Optional paired byte-channel codec state. */
 struct FVM_StyxLocalChannels; /* Optional standalone channel service. */
 struct FVM_RasterCache; /* Native raster data retained by an owner and its recordings. */
+struct FVM_PreviewLayers; /* Scoped native layer cache of the interactive movie preview. */
 
 struct FVM_SamplerState;
 struct FVM_SamplerFrame;
@@ -625,6 +626,7 @@ struct FVM_Context
     FVM_Object *pending_finalizer;  /* [GC:] Resolved finalizer whose user-code entry is not yet
                                       committed. */
     FVM_RasterCache *raster_cache;  /* Lazy bitmap cache with no managed heap references. */
+    FVM_PreviewLayers *preview_layers; /* Borrowed only during an interactive preview render. */
     FVM_Object *avm1_camera;        /* [GC:] Explicitly pinned active host camera, null when unbound. */
     FVM_Object *avm1_microphone;    /* [GC:] Explicitly pinned host Microphone, null when unbound. */
     class FVM_VideoReadScope *video_read_scope; /* Borrowed while script extraction runs on the owner. */
