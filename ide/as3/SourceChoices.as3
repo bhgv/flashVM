@@ -9,6 +9,11 @@ package desktop {
 
     public final class SourceChoices extends Sprite {
         private var accept:*; // EN/RU: Scoped edit action / действие редактора.
+        private var help:*; // EN/RU: Reference action / действие справки.
+        private var context:* = new SourceReferenceMenu(); // EN/RU: Candidate menu / меню варианта.
+        private var contextRow:Number = -1; // EN/RU: Candidate under the click / вариант под указателем.
+        private var hasHelp:Boolean = false; // EN/RU: Copied API metadata / копия описания API.
+        private var russian:Boolean = false; // EN/RU: Current interface language / язык интерфейса.
         private var rows:* = []; // EN/RU: Visible label objects / видимые подписи.
         private var names:* = null; // EN/RU: Accepted candidates / принятые варианты.
         private var selected:Number = -1; // EN/RU: Active index / текущая строка.
@@ -19,19 +24,22 @@ package desktop {
 
         // EN: Keep the callback that applies a visible candidate in its own editor.
         // RU: Сохранить обработчик, применяющий выбранную строку в её редакторе.
-        public function SourceChoices(accept:*) {
+        public function SourceChoices(accept:*, help:*) {
             super();
             this.accept = accept;
+            this.help = help;
             this.visible = false;
             this.addEventListener("mouseDown", this.holdFocus);
             this.addEventListener("click", this.pick);
+            this.addEventListener("rightClick", this.openMenu);
             this.addEventListener("mouseWheel", this.wheel);
         }
 
         // EN: Attach to the live pane and clamp the list to its editor viewport.
         // RU: Прикрепить к живому окну и вписать список в область редактора.
-        public function show(pane:*, field:*, names:*, selected:Number):Boolean {
+        public function show(pane:*, field:*, names:*, selected:Number, hasHelp:Boolean, russian:Boolean):Boolean {
             var panel:* = this;
+            var context:* = this.context;
             var count:Number = Math.min(names.length, 8, Math.max(1, Math.floor((field.height - 4) / 18)));
             var width:Number = Math.min(field.width, 290);
             var height:Number = 2 + count * 18;
@@ -66,9 +74,12 @@ package desktop {
             this.x = x;
             this.y = y;
             this.visible = true;
+            this.hasHelp = hasHelp;
+            this.russian = russian;
             if (this.names != names || this.selected != selected || this.wide != width || this.page != count) {
                 if (this.names != names) {
                     this.top = 0;
+                    context.dismiss();
                 }
                 this.names = names;
                 this.selected = selected;
@@ -84,8 +95,10 @@ package desktop {
         // EN/RU: Hide and retire an invalidated list / снять устаревший список.
         public function dismiss():Boolean {
             var changed:Boolean = this.visible;
+            var context:* = this.context;
             this.visible = false;
             this.names = null;
+            context.dismiss();
             return changed;
         }
 
@@ -152,6 +165,39 @@ package desktop {
             }
             event.stopPropagation();
         }
+
+        // EN: Show insertion and installed help actions for the exact candidate under the mouse.
+        // RU: Показать вставку и справку для точного варианта под указателем.
+        private function openMenu(event:*):void {
+            var panel:* = this;
+            var pane:* = panel.parent;
+            var context:* = this.context;
+            var point:* = new Point(event.stageX, event.stageY);
+            var at:* = panel.globalToLocal(point);
+            var row:Number = Math.floor((at.y - 1) / 18);
+            var labels:* = this.russian ? ["Вставить", "Справка", "Урок"] : ["Insert", "Help", "Tutorial"];
+            if (row >= 0 && row < this.page && pane != null) {
+                this.contextRow = this.top + row;
+                if (!this.hasHelp) {
+                    labels.length = 1;
+                }
+                context.show(pane, pane.globalToLocal(point), labels, this.menuAction);
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Apply a candidate or open its reference without moving the editor caret.
+        // RU: Вставить вариант или открыть его справку, сохраняя курсор.
+        private function menuAction(index:Number):void {
+            var action:* = index == 0 ? this.accept : this.help;
+            if (index == 0) {
+                action(this.contextRow);
+            } else {
+                action(this.contextRow, index == 2);
+            }
+        }
+
 
         // EN: Scroll candidate rows without scrolling the document or desktop.
         // RU: Прокручивать варианты без прокрутки документа и стола.

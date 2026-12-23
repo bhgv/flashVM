@@ -8,8 +8,8 @@
 
 enum
 {
-    Paper = 0xe7edf1,      /* EN/RU: Gutter / колонка. */
-    Ink = 0x425968,        /* EN/RU: Numbers / номера. */
+    Paper = 0xfff3cf,      /* EN/RU: Gutter / колонка. */
+    Ink = 0x544725,        /* EN/RU: Numbers / номера. */
     Unsaved = 0xf39932,    /* EN/RU: Draft change / несохранённая правка. */
     Saved = 0x3278cf,      /* EN/RU: Saved change / сохранённая правка. */
     Bookmark = 0x246dcc,   /* EN/RU: Bookmark / закладка. */
@@ -23,7 +23,7 @@ static int gutter(SDL_Renderer *renderer)
 {
     for (int x = 170; x < 355; ++x)
     {
-        if (pixel(renderer, x + 3, 34) == Paper && pixel(renderer, x + 23, 34) == Paper)
+        if (pixel(renderer, x + 3, 34) == Paper && pixel(renderer, x + 13, 34) == Paper)
         {
             return x + 3;
         }
@@ -51,9 +51,9 @@ static int mark(SDL_Renderer *renderer, int x, unsigned color)
  * RU: Найти тёмный номер в первых строках колонки. */
 static int numbered(SDL_Renderer *renderer, int left)
 {
-    const SDL_Rect region = {left + 24, 35, 14, 33};
-    unsigned char data[14 * 33 * 3];
-    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, 14 * 3))
+    const SDL_Rect region = {left + 8, 35, 12, 33};
+    unsigned char data[12 * 33 * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, 12 * 3))
     {
         return 0;
     }
@@ -91,20 +91,130 @@ static void pointer(Uint32 type, int x, int y)
 }
 
 
+/* EN: Compare the editor's exact clipboard prefix, including line terminators.
+ * RU: Сверить точное начало текста в буфере, включая переводы строк. */
+static int copied(const char *prefix)
+{
+    char *text = SDL_GetClipboardText();
+    const int same = text != NULL && !strncmp(text, prefix, strlen(prefix));
+    SDL_free(text);
+    return same;
+}
+
+
+/* EN: Press or release Ctrl as an independent input transition during a drag.
+ * RU: Отправить отдельное нажатие или отпускание Ctrl во время перетаскивания. */
+static void control_key(int down)
+{
+    SDL_Event event = {0};
+    event.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+    event.key.state = down ? SDL_PRESSED : SDL_RELEASED;
+    event.key.keysym.sym = SDLK_LCTRL;
+    event.key.keysym.scancode = SDL_SCANCODE_LCTRL;
+    event.key.keysym.mod = down ? KMOD_LCTRL : KMOD_NONE;
+    post(&event);
+}
+
+
+/* EN: Return a point just inside the source, to the right of the paper separator.
+ * RU: Вернуть точку внутри исходника сразу за разделителем колонки. */
+static int code_origin(SDL_Renderer *renderer, int left)
+{
+    int x = left + 10;
+    while (x < left + 48 && pixel(renderer, x, 34) == Paper)
+    {
+        ++x;
+    }
+    return x + 3;
+}
+
+
+/* EN: Use native presses to test whole-line selection and move/copy before editing the fixture.
+ * RU: Проверить штатными событиями выделение строки, перенос и копирование перед правкой файла. */
+static int selection_step(SDL_Renderer *renderer, int left, int phase)
+{
+    const int code = code_origin(renderer, left);
+    switch (phase)
+    {
+    case -7:
+        if (!numbered(renderer, left))
+        {
+            return 0;
+        }
+        SDL_SetClipboardText("");
+        click(left + 14, 40);
+        click(left + 14, 40);
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        control_key(0);
+        break;
+    case -6:
+        if (!copied("implement Probe;\n"))
+        {
+            return 0;
+        }
+        puts("PASS AS3 selected a full source line including its newline");
+        pointer(SDL_MOUSEBUTTONDOWN, code + 26, 40);
+        pointer(SDL_MOUSEMOTION, code, 77);
+        pointer(SDL_MOUSEBUTTONUP, code, 77);
+        break;
+    case -5:
+    case -3:
+    case -1:
+        SDL_SetClipboardText("");
+        select_all();
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        control_key(0);
+        break;
+    case -4:
+        if (!copied("include \"sys.m\";\nimplement Probe;\n"))
+        {
+            return 0;
+        }
+        puts("PASS AS3 moved the selected line through a drag");
+        click(left + 14, 60);
+        click(left + 14, 60);
+        pointer(SDL_MOUSEBUTTONDOWN, code + 26, 60);
+        pointer(SDL_MOUSEMOTION, code, 40);
+        control_key(1);
+        pointer(SDL_MOUSEBUTTONUP, code, 40);
+        control_key(0);
+        break;
+    case -2:
+        if (!copied("implement Probe;\ninclude \"sys.m\";\nimplement Probe;\n"))
+        {
+            return 0;
+        }
+        puts("PASS AS3 copied the selected line with Ctrl pressed only at release");
+        click(left + 14, 77);
+        click(left + 14, 77);
+        chord(SDLK_DELETE, SDL_SCANCODE_DELETE, KMOD_NONE);
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
+
+
 /* EN: Require raster evidence after each input, save and debugger receipt.
  * RU: Проверять видимый растр после ввода, записи и подтверждения отладчика. */
 static void advance(SDL_Renderer *renderer)
 {
-    static int phase;  /* EN/RU: Last transition / последний переход. */
+    static int phase = -7;  /* EN/RU: Last transition / последний переход. */
     static int origin; /* EN/RU: Initial divider position / исходное положение разделителя. */
     static int row;    /* EN/RU: First bookmarked row pixel / пиксель первой закладки. */
     static int step;   /* EN/RU: Logical line spacing / высота строки. */
     int left = gutter(renderer);
     int blue = left ? mark(renderer, left + 18, Bookmark) : 0;
-    if (phase == 0 && left && numbered(renderer, left))
+    if (phase < 0 && left && selection_step(renderer, left, phase))
+    {
+        fprintf(stderr, "AS3 source selection phase %d\n", phase);
+    }
+    else if (phase == 0 && left && copied("implement Probe;\ninclude \"sys.m\";\nProbe:"))
     {
         origin = left;
-        click(left + 18, 40);
+        context_click(left + 14, 40);
+        click(left + 22, 72);
     }
     else if (phase == 1 && blue)
     {
@@ -140,13 +250,15 @@ static void advance(SDL_Renderer *renderer)
     }
     else if (phase == 6 && left && pixel(renderer, 700, 15) == 0x395769)
     {
-        click(left + 10, row + 8 * step + 3);
+        click(left + 72, row + 8 * step + 3);
+        chord(SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
     }
-    else if (phase == 7 && left && mark(renderer, left + 10, Breakpoint))
+    else if (phase == 7 && left && mark(renderer, left + 18, Breakpoint))
     {
-        click(left + 10, row + 8 * step + 3);
+        click(left + 72, row + 8 * step + 3);
+        chord(SDLK_F2, SDL_SCANCODE_F2, KMOD_NONE);
     }
-    else if (phase == 8 && left && !mark(renderer, left + 10, Breakpoint))
+    else if (phase == 8 && left && !mark(renderer, left + 18, Breakpoint))
     {
         puts("PASS AS3 gutter drew and cleared a confirmed Dis breakpoint");
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);

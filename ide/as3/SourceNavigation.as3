@@ -40,6 +40,7 @@ package desktop {
         private var requested:*; // EN/RU: Draft and query under inspection / проверяемый черновик и запрос.
         private var count:Number = 0; // EN/RU: Filtered declaration count / число строк под фильтром.
         private var first:Number = 0; // EN/RU: First visible declaration / первое показанное объявление.
+        private var cursor:Number = -1; // EN/RU: Highlighted absolute row / выделенная строка списка.
         private var step:Number = 1; // EN/RU: Rows fitting the pane / число вмещаемых строк.
         private var filter:Number = 0; // EN/RU: All/functions/types/values / все, функции, типы, значения.
         private var edition:Number = 0; // EN/RU: Packaged language catalog / каталог языка.
@@ -87,6 +88,7 @@ package desktop {
             if (this.edition != edition) {
                 this.edition = edition;
                 this.treeKeys = [];
+                this.cursor = -1;
                 this.tagKeys = [];
                 this.profile = Math.min(edition, 2);
                 this.catalog = null;
@@ -304,6 +306,7 @@ package desktop {
             var capacity:Number = Math.max(1, Math.min(24, Math.floor((height - 93) / 18)));
             if (this.step != capacity || this.filterText != query.text) {
                 this.first = 0;
+                this.cursor = -1;
             }
             this.step = capacity;
             this.filterText = query.text;
@@ -401,6 +404,7 @@ package desktop {
         // RU: Принять смещения потока только для совпавшего черновика и страницы.
         private function acceptPage(text:*, query:String, reply:*):void {
             this.count = Number("0x" + reply.substr(0, 8));
+            this.cursor = Math.min(this.cursor, this.count - 1);
             this.first = Number("0x" + reply.substr(8, 8));
             this.rows = reply.length == 16 ? [] : reply.substr(17).split("\n");
             this.shown = this.pageHeader(query);
@@ -432,7 +436,7 @@ package desktop {
         // EN: Repaint only when the dock size or accepted results change.
         // RU: Перерисовывать после смены размера либо подтверждённых результатов.
         private function paint(width:Number, height:Number, valid:Boolean, limited:Boolean):Boolean {
-            var key:String = this.tab + "/" + width + "/" + height + "/" + valid + "/" + limited + "/" + this.russian + "/" + this.filter;
+            var key:String = this.tab + "/" + width + "/" + height + "/" + valid + "/" + limited + "/" + this.russian + "/" + this.filter + "/" + this.cursor;
             if (key == this.drawn) {
                 return false;
             }
@@ -474,11 +478,12 @@ package desktop {
                     mark = parts[3] == "2" ? "▾ " : parts[3] == "1" ? "▸ " : "";
                     indent = Math.min(7, Number(parts[2])) * 10;
                     if (parts[6] == "category") {
-                        this.tile(categories[Number(parts[1])], 5 + indent, 73 + i * 18, width - 10 - indent, 18, 0xd2dfea);
+                        this.tile(categories[Number(parts[1])], 5 + indent, 73 + i * 18, width - 10 - indent, 18,
+                            this.first + i == this.cursor ? 0xaed4f2 : 0xd2dfea);
                     } else {
                         text = mark + parts[1] + (this.tab == 0 ? "   " + Number("0x" + line.substr(16, 8)) : "");
                         this.tile(text, 5 + indent, 73 + i * 18, width - 10 - indent, 18,
-                            this.tab != 0 && parts[0] == this.libraryTap ? 0xaed4f2 : i % 2 == 0 ? 0xf6f8fc : 0xe9eff5);
+                            this.first + i == this.cursor ? 0xaed4f2 : i % 2 == 0 ? 0xf6f8fc : 0xe9eff5);
                     }
                 }
             } else {
@@ -559,6 +564,7 @@ package desktop {
             var context:* = this.context;
             context.dismiss();
             if (pt.y < 24) {
+                this.cursor = -1;
                 this.libraryTap = "";
                 this.drawn = "";
                 if (pt.x >= width - 17) {
@@ -567,9 +573,12 @@ package desktop {
                     this.tab = Math.max(0, Math.min(2, Math.floor((pt.x - 4) / Math.floor((width - 20) / 3))));
                     this.first = 0;
                     this.filter = 0;
+                    this.focusQuery = true;
                     this.note = "";
                 }
             } else if (pt.y >= 49 && pt.y < 70 && pt.x >= 5 && pt.x < width - 5) {
+                this.cursor = -1;
+                this.focusQuery = true;
                 this.filter = Math.min(3, Math.floor((pt.x - 5) / Math.floor((width - 10) / 4)));
                 this.libraryTap = "";
                 this.first = 0;
@@ -582,6 +591,9 @@ package desktop {
                     }
                 }
             } else if (pt.y >= 73) {
+                if (field.stage != null) {
+                    field.stage.focus = query;
+                }
                 this.chooseTree(field, Math.floor((pt.y - 73) / 18), pt.x);
             }
             event.stopPropagation();
@@ -600,6 +612,7 @@ package desktop {
             if (row < 0 || row >= rows.length || this.listed != field.text || this.shown != this.pageHeader(query.text)) {
                 return;
             }
+            this.cursor = this.first + row;
             entry = rows[row].split("\t");
             if (entry[6] == "category") {
                 return;
@@ -629,24 +642,31 @@ package desktop {
             var clock:* = new Date();
             var now:Number = clock.getTime();
             var name:* = entry[0];
-            var screen:* = field.stage;
-            var start:Number = field.selectionBeginIndex;
-            var end:Number = field.selectionEndIndex;
             if (name == this.libraryTap && now - this.tappedAt <= 360 && now >= this.tappedAt &&
                 entry[6] != "" && entry[6] != "module" && field.type == "input") {
-                field.replaceText(start, end, name);
-                field.setSelection(start + name.length, start + name.length);
-                if (screen != null) {
-                    screen.focus = field;
-                }
-                this.libraryTap = "";
-                this.note = "";
+                this.insertLibrary(field, name);
             } else {
                 this.libraryTap = name;
                 this.tappedAt = now;
                 this.jump(row, field);
             }
             this.drawn = "";
+        }
+
+
+        // EN: Insert the chosen API name into the original field and return focus.
+        // RU: Вставить выбранное имя API в исходное поле и вернуть фокус.
+        private function insertLibrary(field:*, name:String):void {
+            var screen:* = field.stage;
+            var start:Number = field.selectionBeginIndex;
+            field.replaceText(start, field.selectionEndIndex, name);
+            field.setSelection(start + name.length, start + name.length);
+            if (screen != null) {
+                screen.focus = field;
+            }
+            this.libraryTap = "";
+            this.cursor = -1;
+            this.note = "";
         }
 
 
@@ -677,24 +697,65 @@ package desktop {
         }
 
 
-        // EN: Keep ordinary filter typing local. Enter opens the first row and Escape closes the dock.
-        // RU: Оставить ввод фильтра локальным. Enter открывает первую строку, Escape закрывает полку.
+        // EN: Keep keyboard navigation on the accepted shelf page and preserve filter editing.
+        // RU: Работать клавишами по принятой странице полки и сохранить ввод фильтра.
         public function key(event:*, port:*):Boolean {
             var query:* = this.query;
+            var field:* = this.field;
+            var rows:* = this.rows;
+            var code:Number = event.keyCode;
+            var row:Number = 0;
+            var entry:* = null;
+            var delta:Number = 0;
+            var depth:Number = 0;
             if (!this.opened || event.target != query) {
                 return false;
             }
-            if (event.keyCode == 27 || event.keyCode == 13) {
-                if (event.keyCode == 27) {
-                    this.closePanel(this.field);
-                } else {
-                    this.jump(0, this.field);
+            if (code == 27) {
+                this.closePanel(field);
+            } else if (event.ctrlKey && (code == 67 || code == 86 || code == 88) &&
+                port != null && InspectorShelf.clipboard(query, port, code)) {
+                event.preventDefault();
+                return true;
+            } else if (code == 38 || code == 40 || code == 33 || code == 34) {
+                if (this.count > 0) {
+                    delta = code == 38 ? -1 : code == 40 ? 1 : code == 33 ? -this.step : this.step;
+                    this.cursor = this.cursor < 0 ? this.first : Math.max(0, Math.min(this.count - 1, this.cursor + delta));
+                    this.first = Math.max(0, Math.min(this.cursor, Math.max(this.first, this.cursor - this.step + 1)));
+                    this.libraryTap = "";
                 }
-                event.preventDefault();
-            } else if (event.ctrlKey && (event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88) &&
-                port != null && InspectorShelf.clipboard(query, port, event.keyCode)) {
-                event.preventDefault();
+            } else if (code == 13 || ((code == 37 || code == 39) && query.text == "" && this.cursor >= 0)) {
+                row = Math.max(0, this.cursor - this.first);
+                if (row < rows.length && this.listed == field.text && this.shown == this.pageHeader(query.text)) {
+                    entry = rows[row].split("\t");
+                    if ((code == 37 && entry[3] == "2") || (code == 39 && entry[3] == "1")) {
+                        this.chooseTree(field, row, 0);
+                    } else if (code == 39 && entry[3] == "2" && this.cursor + 1 < this.count) {
+                        this.cursor = this.cursor + 1;
+                        this.first = Math.max(this.first, this.cursor - this.step + 1);
+                    } else if (code == 37 && Number(entry[2]) > 0) {
+                        depth = Number(entry[2]);
+                        while (row > 0) {
+                            row = row - 1;
+                            entry = rows[row].split("\t");
+                            if (Number(entry[2]) < depth) {
+                                this.cursor = this.first + row;
+                                break;
+                            }
+                        }
+                    } else if (code == 13) {
+                        if (this.tab != 0 && entry[6] != "category" && entry[6] != "" &&
+                            entry[6] != "module" && field.type == "input") {
+                            this.insertLibrary(field, entry[0]);
+                        } else {
+                            this.chooseTree(field, row, 0);
+                        }
+                    }
+                }
+            } else {
+                return true;
             }
+            event.preventDefault();
             return true;
         }
     }

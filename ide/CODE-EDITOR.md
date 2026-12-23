@@ -27,6 +27,19 @@ caret. [Reference source and examples](reference/README.md)
 
 Completion opens after a brief pause in typing. **Ctrl+Space** requests it explicitly. Rows show the name, declaration kind and origin. Arrow keys, Page Up, Page Down, the wheel and the scrollbar navigate the list. Enter, Tab or a click applies a row. Escape closes the list. Completion replaces the current name prefix and preserves an existing member qualifier such as `sys->`.
 
+On the AS3 desktop, right-click the source and choose **Complete** to bring up the
+same list. Right-click a suggestion to insert it or open its installed Help or
+Tutorial when the suggestion comes from the API catalogue. In **Tags** and
+**API**, focus the shelf and use Up and Down to select a row, Left and Right to
+collapse or expand it, and Enter to jump to a declaration or insert an API name.
+
+Double-click a line number to select the whole line, including its newline when
+present. Right-click a number for breakpoints and bookmarks. **F2** toggles the
+breakpoint at the caret. Drag selected text to move it. Hold Ctrl when releasing
+the mouse to copy it. In **Movie Source**, **>** points to the next line the
+guest will execute. Open **Graph** from Watch to follow incoming and outgoing
+references of the selected object in the current debugger snapshot.
+
 Scroll with a vertical or horizontal thumb, a track click, or the wheel. Hold
 Shift to scroll horizontally. The viewport follows the caret when it reaches an
 edge, using the shaped text coordinates of the current font. The

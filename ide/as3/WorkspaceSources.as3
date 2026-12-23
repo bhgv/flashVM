@@ -476,6 +476,8 @@ package desktop {
                         frame = messages[slot];
                         paneChanged = buffer.paintAnalysis() || paneChanged;
                         completion = buffer.completion;
+                        completion.reference = this.reference;
+                        completion.russian = this.russian;
                         paneChanged = completion.show(pane, buffer.field, editable && slot == active) || paneChanged;
                         suggestion = completion.note();
                         if (suggestion == "") {
@@ -568,24 +570,81 @@ package desktop {
         }
 
 
-        // EN: Toggle a local bookmark or resolve the confirmed state of a clicked breakpoint.
-        // RU: Переключить закладку или узнать подтверждённое состояние выбранной точки.
-        public function gutterAction(gutter:*, event:*):* {
+        // EN: Resolve an exact source field and the currently painted buffer for its slot.
+        // RU: Сопоставить точное поле с показанным буфером его окна.
+        public function sourceAt(target:*):* {
+            var pane:* = target == null ? null : target.parent;
+            var buffers:* = this.buffers;
+            var buffer:* = pane is DesktopPane ? buffers[pane.slot] : null;
+            return buffer is WorkspaceSource && buffer.field == target ? buffer : null;
+        }
+
+
+        // EN: Present the source context menu without routing the secondary click to the canvas.
+        // RU: Показать меню исходника, не передавая ПКМ холсту.
+        public function sourceMenu(event:*, port:*):Boolean {
+            var field:* = event.target;
+            var buffer:* = this.sourceAt(field);
+            if (buffer == null || field.type != "input") {
+                return false;
+            }
+            var pane:* = field.parent;
+            buffer.sourceMenu(pane, pane.globalToLocal(new Point(event.stageX, event.stageY)), port, this.russian);
+            return true;
+        }
+
+
+        // EN: Retain the identity and current acknowledged point for one exact row.
+        // RU: Удержать идентификатор и подтверждённую точку выбранной строки.
+        public function linePoint(slot:Number, line:Number):* {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            var points:* = this.breakpoints;
+            var rows:* = null;
+            if (!(buffer is WorkspaceSource) || line < 1) {
+                return null;
+            }
+            rows = points.lines(buffer.documentPath);
+            return [line, rows != null && rows[line], buffer.documentPath];
+        }
+
+
+        // EN: Toggle the breakpoint at the focused editable source's caret.
+        // RU: Переключить точку в строке курсора активного исходника.
+        public function caretPoint(event:*, callback:*):Boolean {
+            var field:* = event.target;
+            var buffer:* = this.sourceAt(field);
+            if (buffer == null || !buffer.debuggable() || event.keyCode != 113 ||
+                event.ctrlKey || event.shiftKey) {
+                return false;
+            }
+            callback(field.parent.slot, field.text.substr(0, field.caretIndex).split("\n").length);
+            event.preventDefault();
+            return true;
+        }
+
+
+        // EN: Handle line selection and menus, leaving ordinary clicks available for focus.
+        // RU: Обработать выделение строки и меню, сохранив обычный клик для фокуса.
+        public function gutterInput(gutter:*, event:*, callback:*):Boolean {
             var buffers:* = this.buffers;
             var buffer:* = buffers[gutter.slot];
             var hit:* = gutter.hit(event.stageX, event.stageY, event.ctrlKey);
             var marks:* = null;
             if (!(buffer is WorkspaceSource) || buffer.gutter != gutter || hit == null) {
-                return null;
+                return false;
             }
-            if (hit[1]) {
+            if (event.type == "rightClick") {
+                gutter.openLineMenu(event, hit[0], this.russian, callback);
+            } else if (event.type == "doubleClick") {
+                gutter.selectLine(hit[0]);
+            } else if (hit[1]) {
                 marks = buffer.lineMarks;
                 marks.bookmark(hit[0]);
-                return null;
+            } else {
+                return false;
             }
-            var points:* = this.breakpoints;
-            var lines:* = points.lines(buffer.documentPath);
-            return [hit[0], lines != null && lines[hit[0]], buffer.documentPath];
+            return true;
         }
 
 

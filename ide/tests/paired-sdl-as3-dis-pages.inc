@@ -50,6 +50,16 @@ static void page_watch(SDL_Renderer *renderer)
     static uint32_t previous_task_stop; /* Visible stop retained before the first page request. */
     static int graph; /* EN/RU: Copied link traversal / переход по копии ссылки. */
     const int check_lifecycle = getenv("FVM_RESTART_DURING_WATCH") != NULL;
+    const int direct = getenv("FVM_REPLAY_DIS_DIRECT_SOURCE") != NULL;
+    if (step == 0 && direct)
+    {
+        if (source_visible(renderer, 300, 23))
+        {
+            chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+            step = 4;
+        }
+        return;
+    }
     if (step < 5)
     {
         advance(renderer);
@@ -80,17 +90,17 @@ static void page_watch(SDL_Renderer *renderer)
             return;
         if (graph == 0)
         {
-            watch_pin_action(5, SDLK_9, SDL_SCANCODE_9);
+            chord(SDLK_9, SDL_SCANCODE_9, KMOD_CTRL);
             graph = 1;
             return;
         }
         if (graph == 1 || graph == 2)
         {
-            if (pixel(renderer, 197, 101) != 0x19354c || pixel(renderer, 207, 138) != 0x30445b)
+            if (pixel(renderer, 197, 101) != 0x19354c || pixel(renderer, 343, 164) != 0xc3deef)
             {
                 return;
             }
-            click(graph == 1 ? 246 : 368, 144);
+            click(graph == 1 ? 246 : 500, 151);
             ++graph;
             return;
         }
@@ -100,7 +110,7 @@ static void page_watch(SDL_Renderer *renderer)
             {
                 return;
             }
-            click(540, 339);
+            click(540, 340);
             graph = 4;
             return;
         }
@@ -170,6 +180,12 @@ static void page_watch(SDL_Renderer *renderer)
         if (await_watch_row("[47]  word  0x4d") < 0 || watch_row("[39]  word  ") < 0)
             return;
         puts("PASS AS3 restored queried Dis array pages at the next retained stop");
+        if (direct)
+        {
+            close_native_window(renderer);
+            step = 16;
+            return;
+        }
         inspector_action(13, SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         break;
     case 13:

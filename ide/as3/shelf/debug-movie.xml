@@ -8,4 +8,5 @@
   <command label="Next task" label_ru="След. задача" action="next-task" />
   <command label="Prev task" label_ru="Пред. задача" action="prev-task" />
   <command label="Source" label_ru="Исходник" action="source" />
+  <command label="Watch" label_ru="Значения" action="watch" />
 </shelf>

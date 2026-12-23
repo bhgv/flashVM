@@ -14,7 +14,6 @@
       <command label="Copy previous" label_ru="Копия предыдущего" action="copy-previous" />
       <command label="Clear all pins" label_ru="Снять все" action="clear-pins" />
       <command label="Paste expression" label_ru="Вставить выражение" action="paste" />
-      <command label="Object links" label_ru="Связи объекта" action="watch-graph" />
     </menu>
   </row>
   <row>
@@ -33,5 +32,8 @@
   <command label="Source" label_ru="Исходник" action="source" />
   <command label="Next task" label_ru="След. задача" action="next-task" />
   <command label="Prev task" label_ru="Пред. задача" action="prev-task" />
-  <command label="Detach" label_ru="Отключить" action="detach" />
+  <row>
+    <command label="Detach" label_ru="Отключить" action="detach" />
+    <command label="Graph" label_ru="Граф" action="watch-graph" />
+  </row>
 </shelf>

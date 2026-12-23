@@ -57,6 +57,17 @@ package desktop {
         }
 
 
+        // EN: Fit one compact debugger command in the inspector column.
+        // RU: Уместить компактную команду в колонке отладчика.
+        public function compact():void {
+            this.role = 5;
+            var label:* = this.textLabel;
+            label.y = -2;
+            label.height = 18;
+            this.setWidth(this.widthPixels);
+        }
+
+
         // EN: Use a light control on the article reader.
         // RU: Использовать светлую кнопку в окне чтения.
         public function paper():void {
@@ -117,7 +128,7 @@ package desktop {
         // RU: Задать ширину пункта меню или приветствия с обычной обработкой ввода.
         public function setWidth(value:Number):void {
             var label:* = this.textLabel;
-            var inset:Number = this.role == 1 || this.role == 2 ? 4 : this.role == 3 || value < 40 ? 3 : 7;
+            var inset:Number = this.role == 1 || this.role == 2 || this.role == 5 ? 4 : this.role == 3 || value < 40 ? 3 : 7;
             this.widthPixels = value;
             label.x = inset;
             label.width = value - 2 * inset;
@@ -147,17 +158,17 @@ package desktop {
             }
             var label:* = this.textLabel;
             var format:* = new TextFormat();
-            var size:Number = 11;
+            var size:Number = this.role == 5 ? 9 : 11;
             format.size = size;
             label.defaultTextFormat = format;
             label.setTextFormat(format);
-            if (this.role == 1) {
+            if (this.role == 1 || this.role == 5) {
                 while (size > 8 && label.textWidth > label.width - 3) {
                     size = size - 1;
                     format.size = size;
                     label.setTextFormat(format);
                 }
-                label.y = 2 + Math.floor((11 - size) / 2);
+                label.y = this.role == 5 ? -2 : 2 + Math.floor((11 - size) / 2);
             }
         }
 
@@ -196,6 +207,11 @@ package desktop {
             if (this.role == 3) {
                 DesktopSkin.box(this.graphics, 0, 0, this.widthPixels, 19, 5399174, 1);
                 DesktopSkin.box(this.graphics, 1, 1, this.widthPixels - 2, 17, this.hovered ? 0x536789 : 3688546, 1);
+                return;
+            }
+            if (this.role == 5) {
+                DesktopSkin.box(this.graphics, 0, 0, this.widthPixels, 15, 0x607a8d, 1);
+                DesktopSkin.box(this.graphics, 1, 1, this.widthPixels - 2, 13, color, 1);
                 return;
             }
             if (this.role == 4) {

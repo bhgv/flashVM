@@ -5,6 +5,7 @@ package {
     import flash.display.Sprite;
     import flash.events.KeyboardEvent;
     import flash.events.MouseEvent;
+    import flash.text.TextField;
     import flashvm.StyxTerminal;
     import desktop.ToolbarButton;
     import desktop.WorkspaceConfirm;
@@ -23,6 +24,8 @@ package {
     import desktop.DesktopSkin;
     import desktop.SourceExchange;
     import desktop.SourceGutter;
+    import desktop.SourceTextDrag;
+    import desktop.MovieSource;
     // EN/RU: Own the SWF 9 desktop view / владеть представлением рабочего стола SWF 9.
     public class DesktopView extends Sprite {
         private var filesButton:ToolbarButton; // EN/RU: Files menu control / кнопка меню Files.
@@ -51,6 +54,7 @@ package {
         private var stagedLayout:WorkspaceLayout; // EN/RU: Incoming desktop / входящий рабочий стол.
         private var layout:WorkspaceLayout; // EN/RU: Presented desktop / показанный рабочий стол.
         private var docking:Boolean = false; // EN/RU: Awaiting shelf refresh / ожидание обновления полки.
+        private var textDrag:* = new SourceTextDrag(); // EN/RU: Local selected text gesture / локальный жест выделения.
         private var gesture:PaneGesture; // EN/RU: Window pointer capture / захват указателя окном.
         private var sources:WorkspaceSources; // EN/RU: Source exchanges / обмен снимками исходника.
         private var activeSlot:Number = 0; // EN/RU: Focused slot or zero / окно с фокусом или ноль.
@@ -191,8 +195,9 @@ package {
                 return;
             }
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
-                if (pane is SourceGutter && event.type == "click") {
-                    this.sourceGutterClick(pane, event);
+                if ((pane is SourceGutter && sources.gutterInput(pane, event, this.sourceGutterPoint)) ||
+                    (event.type == "rightClick" && sources.sourceMenu(event, this.terminal))) {
+                    this.redraw = true;
                     return;
                 }
                 if (menu.objectPointer(event, sources, this.activeSlot)) {
@@ -218,12 +223,12 @@ package {
 
         // EN: Route a gutter click without changing the source selection.
         // RU: Обработать нажатие в колонке без изменения выделения исходника.
-        private function sourceGutterClick(gutter:*, event:*):void {
+        private function sourceGutterPoint(slot:Number, line:Number, marked:Boolean = false):void {
             var sources:* = this.sources;
             var tools:* = this.commands;
-            var hit:* = sources.gutterAction(gutter, event);
+            var hit:* = sources.linePoint(slot, line);
             if (hit != null && tools.admit("0000002b", this.waiting, this.confirmation) &&
-                tools.gutterPoint(sources, gutter.slot, hit)) {
+                tools.gutterPoint(sources, slot, hit)) {
                 this.waiting = true;
                 sources.flush(0);
             }
@@ -389,6 +394,10 @@ package {
             if (event.keyCode == 27 && vectors.cancelInkEdit()) {
                 this.redraw = true;
                 event.preventDefault();
+                return;
+            }
+            if (this.fileTicket == "" && !confirm.visible && !this.waiting &&
+                sources.caretPoint(event, this.sourceGutterPoint)) {
                 return;
             }
             if (sources.controlsKey(this.activeSlot, event, this.terminal) ||
@@ -765,11 +774,17 @@ package {
             var sources:* = this.sources;
             var vectors:* = sources.vectors;
             var hit:* = null;
+            var textDrag:* = this.textDrag;
+            textDrag.cancel();
             this.redraw = sources.diagnosticPointer(pane, event.stageX, event.stageY) || this.redraw;
             if (this.fileTicket == "" && this.ticket != "" && !confirm.visible && !removal.visible) {
                 hit = this.windowAt(pane);
                 if (hit != null) {
                     layout.raise(hit);
+                }
+                if (!this.waiting && pane is TextField && pane.type == "input" &&
+                    (sources.sourceAt(pane) != null || pane.parent is MovieSource)) {
+                    textDrag.begin(pane, event.stageX, event.stageY);
                 }
                 if (!vectors.beginDeferredPick(pane, event.stageX, event.stageY, this.waiting,
                     event.ctrlKey || event.shiftKey) && !this.waiting) {
@@ -797,11 +812,15 @@ package {
         private function cancelInkEdit(event:*):void {
             var sources:* = this.sources;
             var vectors:* = sources.vectors;
+            var textDrag:* = this.textDrag;
+            textDrag.cancel();
             this.redraw = vectors.cancelInkEdit() || this.redraw;
         }
         private function endDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
             var movie:* = this.movie;
+            var textDrag:* = this.textDrag;
+            this.redraw = textDrag.drop(event) || this.redraw;
             movie.capturedPointer(event, 3);
             var sources:* = this.sources;
             var vectors:* = sources.vectors;

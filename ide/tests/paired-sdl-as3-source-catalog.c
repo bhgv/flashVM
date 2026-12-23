@@ -160,11 +160,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         closed = row(renderer);
         ++phase;
-        click(110, 110);
+        click(158, 66);
+        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        chord(SDLK_RIGHT, SDL_SCANCODE_RIGHT, KMOD_NONE);
     }
     else if (phase == 2 && row(renderer) != closed && category_visible(renderer))
     {
-        puts("PASS AS3 grouped symbols inside the expanded API class");
+        puts("PASS AS3 expanded an API class with the arrow keys and grouped its symbols");
         fflush(stdout);
         expanded = row(renderer);
         ++phase;

@@ -21,7 +21,7 @@ static uint32_t stopped_location(SDL_Renderer *renderer)
     const SDL_Rect region = {660, 7, Width, Height};
     unsigned char pixels[Width * Height * 3];
     uint32_t location = 0;
-    if (pixel(renderer, 978, 15) != 0x395769 ||
+    if (pixel(renderer, getenv("FVM_REPLAY_DIS_DIRECT_SOURCE") == NULL ? 978 : 700, 15) != 0x395769 ||
         SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
     {
         return 0;

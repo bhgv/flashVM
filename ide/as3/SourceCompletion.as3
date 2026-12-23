@@ -15,6 +15,9 @@ package desktop {
         private var draft:* = null; // EN/RU: Exact completion draft / точный черновик запроса.
         private var caret:Number = 0; // EN/RU: UTF-16 request caret / позиция курсора UTF-16.
         private var names:* = null; // EN/RU: Insertion names / имена для вставки.
+        public var reference:* = null; // EN/RU: Open installed reference / открыть встроенную справку.
+        public var russian:Boolean = false; // EN/RU: Context menu language / язык меню.
+        private var details:* = null; // EN/RU: Catalog rows matching names / строки каталога для имён.
         private var selected:Number = 0; // EN/RU: Highlighted candidate / выделенный вариант.
         private var start:Number = 0; // EN/RU: First replacement offset / начало замены.
         private var end:Number = 0; // EN/RU: Last replacement offset / конец замены.
@@ -195,10 +198,15 @@ package desktop {
             var popup:* = this.popup;
             var task:* = this.task;
             var result:* = null;
-            if (!editable || !this.current(field)) {
-                if (!editable) {
-                    this.typedBefore = null;
-                }
+            var matches:* = null;
+            var labels:* = null;
+            var entries:* = null;
+            var row:* = null;
+            var index:Number = 0;
+            if (!editable) {
+                return popup != null && popup.dismiss();
+            }
+            if (!this.current(field)) {
                 this.cancel();
                 return popup != null && popup.dismiss();
             }
@@ -206,7 +214,18 @@ package desktop {
                 result = task.poll();
                 if (result.done) {
                     this.task = null;
-                    this.names = result.value == null ? [] : result.value;
+                    labels = [];
+                    entries = [];
+                    this.names = labels;
+                    this.details = entries;
+                    matches = result.value;
+                    if (matches != null) {
+                        for (index = 0; index < matches.length; index = index + 1) {
+                            row = matches[index];
+                            labels.push(row[0]);
+                            entries.push(row[1]);
+                        }
+                    }
                 }
             }
             var names:* = this.names;
@@ -214,10 +233,21 @@ package desktop {
                 return popup != null && popup.dismiss();
             }
             if (popup == null) {
-                popup = new SourceChoices(this.accept);
+                popup = new SourceChoices(this.accept, this.help);
                 this.popup = popup;
             }
-            return popup.show(pane, field, names, this.selected);
+            return popup.show(pane, field, names, this.selected, this.details != null, this.russian);
+        }
+
+
+        // EN: Resolve context help from the catalog row belonging to this completion.
+        // RU: Открыть справку по строке каталога текущего варианта.
+        private function help(index:Number, tutorial:Boolean):void {
+            var details:* = this.details;
+            var open:* = this.reference;
+            if (details != null && open != null && this.current(this.input)) {
+                open(details[index], this.edition, tutorial);
+            }
         }
 
 
@@ -249,6 +279,7 @@ package desktop {
             this.input = null;
             this.draft = null;
             this.names = null;
+            this.details = null;
             this.task = null;
         }
     }

@@ -51,6 +51,23 @@ static void click(int x, int y)
 }
 
 
+/* EN: Open a context menu through the native secondary button.
+ * RU: Открыть контекстное меню штатной правой кнопкой мыши. */
+static void context_click(int x, int y)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEBUTTONDOWN;
+    event.button.button = SDL_BUTTON_RIGHT;
+    event.button.x = x;
+    event.button.y = y;
+    event.button.state = SDL_PRESSED;
+    post(&event);
+    event.type = SDL_MOUSEBUTTONUP;
+    event.button.state = SDL_RELEASED;
+    post(&event);
+}
+
+
 /* EN: Sample one device pixel before the renderer presents the frame.
  * RU: Прочитать один пиксель устройства до показа кадра. */
 static unsigned int pixel(SDL_Renderer *renderer, int x, int y)

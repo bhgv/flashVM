@@ -39,8 +39,8 @@ static void watch_value_action(int row, SDL_Keycode key, SDL_Scancode scan, Uint
 {
     if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
     {
-        click(907, 349);
-        click(670, 351 + row * 32);
+        click(918, 200);
+        click(700, 204 + row * 32);
     }
     else
     {
@@ -55,8 +55,8 @@ static void watch_pin_action(int row, SDL_Keycode key, SDL_Scancode scan)
 {
     if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
     {
-        click(907, 285);
-        click(670, 287 + row * 32);
+        click(918, 168);
+        click(700, 172 + row * 32);
     }
     else
     {

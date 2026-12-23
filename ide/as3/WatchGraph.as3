@@ -89,52 +89,117 @@ package desktop {
             var control:* = new ToolbarButton(label, y);
             var targets:* = this.targets;
             control.x = x;
-            control.setWidth(width);
+            control.welcome(width);
             this.addChild(control);
             targets.push([control, destination]);
         }
 
 
-        // EN: Present six incident edges per page, with direction relative to the focused object.
-        // RU: Показать по шесть связей со стрелками относительно выбранного объекта.
+        // EN: Format copied object and frame IDs consistently across the graph and edge list.
+        // RU: Одинаково подписать номера объектов и кадров в графе и списке связей.
+        private function nodeName(id:String):String {
+            return (id.indexOf("f") == 0 ? "Frame " : "Object #") + id.substr(1);
+        }
+
+
+        // EN: Paint one legible caption without intercepting node clicks.
+        // RU: Нарисовать подпись, которая пропускает нажатия на узлы.
+        private function caption(text:String, x:Number, y:Number, width:Number, color:Number):void {
+            var label:* = new TextField();
+            label.text = text;
+            label.x = x;
+            label.y = y;
+            label.width = width;
+            label.height = 20;
+            label.textColor = color;
+            label.selectable = false;
+            label.mouseEnabled = false;
+            this.addChild(label);
+        }
+
+
+        // EN: Draw a directed connector from a node's right edge to a node's left edge.
+        // RU: Нарисовать направленную связь от правого края узла к левому краю соседа.
+        private function arrow(left:Number, start:Number, right:Number, end:Number):void {
+            var ink:* = this.graphics;
+            ink.lineStyle(1, 0x9cc8e7, 1);
+            ink.moveTo(left, start);
+            ink.lineTo(right - 5, end);
+            ink.lineTo(right, end);
+            ink.lineTo(right - 5, end - 3);
+            ink.moveTo(right, end);
+            ink.lineTo(right - 5, end + 3);
+            ink.lineStyle();
+        }
+
+
+        // EN: Draw the same incoming, focused and outgoing columns as the AS2 Watch graph.
+        // RU: Показать входящие связи, выбранный узел и исходящие связи как в графе Watch AS2.
+        private function diagram(incoming:*, outgoing:*):void {
+            var top:Number = 0;
+            var index:Number = 0;
+            this.caption("Incoming", 8, 24, 106, 0xffffff);
+            this.caption("Outgoing", 282, 24, 106, 0xffffff);
+            DesktopSkin.box(this.graphics, 142, 65, 112, 22, 0xc3deef, 1);
+            this.caption(this.nodeName(this.center), 147, 66, 104, 0x152d42);
+            for (index = 0; index < Math.min(3, incoming.length); index = index + 1) {
+                top = 43 + index * 23;
+                this.button(this.nodeName(incoming[index]), 8, top, 106, incoming[index]);
+                this.arrow(115, top + 9, 142, 76);
+            }
+            for (index = 0; index < Math.min(3, outgoing.length); index = index + 1) {
+                top = 43 + index * 23;
+                this.button(this.nodeName(outgoing[index]), 282, top, 106, outgoing[index]);
+                this.arrow(254, 76, 281, top + 9);
+            }
+        }
+
+
+        // EN: Keep every incident field in the paged edge list below the diagram.
+        // RU: Сохранить все поля, включая повторные связи, в списке под графом.
         private function render():void {
             var edges:* = this.links;
             var edge:* = null;
-            var title:* = new TextField();
-            var incoming:Boolean = false;
+            var incoming:* = [];
+            var outgoing:* = [];
+            var neighbors:* = null;
+            var reverse:Boolean = false;
             var count:Number = 0;
             var target:String = "";
             while (this.numChildren > 0) {
                 this.removeChildAt(0);
             }
+            this.graphics.clear();
+            DesktopSkin.box(this.graphics, 0, 0, 396, 264, 0x19354c, 1);
             this.targets = [];
             for (var i:Number = 0; i < edges.length; i = i + 1) {
                 edge = edges[i];
                 if (edge[0] == this.center || edge[1] == this.center) {
-                    if (count >= this.offset && count < this.offset + 6) {
-                        incoming = edge[1] == this.center;
-                        target = incoming ? edge[0] : edge[1];
-                        this.button((incoming ? "<- " : "-> ") + target + "   " + edge[2],
-                            8, 34 + (count - this.offset) * 32, 380, target);
+                    reverse = edge[1] == this.center;
+                    target = reverse ? edge[0] : edge[1];
+                    neighbors = reverse ? incoming : outgoing;
+                    if (neighbors.indexOf(target) < 0 && neighbors.length < 3) {
+                        neighbors.push(target);
+                    }
+                    if (edge[0] == this.center && edge[1] == this.center && outgoing.indexOf(target) < 0 && outgoing.length < 3) {
+                        outgoing.push(target);
+                    }
+                    if (count >= this.offset && count < this.offset + 5) {
+                        this.button((reverse ? "<- " : "-> ") + this.nodeName(target) + "   " + edge[2],
+                            8, 113 + (count - this.offset) * 22, 380, target);
                     }
                     count = count + 1;
                 }
             }
-            title.text = "Watch   " + this.center + "    Links: " + count;
-            title.x = 8;
-            title.y = 6;
-            title.width = 370;
-            title.height = 24;
-            title.textColor = 0xffffff;
-            title.selectable = false;
-            this.addChild(title);
+            this.diagram(incoming, outgoing);
+            this.caption("Watch   " + this.nodeName(this.center) + "    Links: " + count, 8, 5, 380, 0xffffff);
             if (this.offset > 0) {
-                this.button("Previous", 8, 229, 96, "previous");
+                this.button("Previous", 8, 234, 96, "previous");
             }
-            if (this.offset + 6 < count) {
-                this.button("Next", 108, 229, 96, "next");
+            if (this.offset + 5 < count) {
+                this.button("Next", 108, 234, 96, "next");
             }
-            this.button("Close", 299, 229, 89, "close");
+            this.button("Close", 299, 234, 89, "close");
         }
 
 
@@ -152,7 +217,7 @@ package desktop {
                         return;
                     }
                     if (target == "next" || target == "previous") {
-                        this.offset = this.offset + (target == "next" ? 6 : -6);
+                        this.offset = this.offset + (target == "next" ? 5 : -5);
                     } else {
                         this.center = target;
                         this.offset = 0;

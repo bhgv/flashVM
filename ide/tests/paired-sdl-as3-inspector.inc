@@ -10,7 +10,7 @@ static void inspector_action(int row, SDL_Keycode code, SDL_Scancode scan, Uint1
 {
     if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
     {
-        click(880, 61 + row * 32);
+        click(886, 56 + row * 16);
     }
     else
     {

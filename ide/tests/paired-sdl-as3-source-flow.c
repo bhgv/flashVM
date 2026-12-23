@@ -31,7 +31,7 @@ static int saved(const char *ending)
  * RU: Дождаться видимой подсветки ключевых слов сохранённого черновика вне заголовка и полок. */
 static int keyword(SDL_Renderer *renderer)
 {
-    const SDL_Rect region = {316, 37, 90, 142};
+    const SDL_Rect region = {290, 37, 90, 142};
     unsigned char pixels[90 * 142 * 3];
     if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, 90 * 3) != 0)
     {
@@ -64,13 +64,52 @@ static int choice(SDL_Renderer *renderer)
 }
 
 
+/* EN: Locate the clamped context menu by its solid bottom edge.
+ * RU: Найти вписанное контекстное меню по сплошной нижней границе. */
+static int context_menu(SDL_Renderer *renderer, int *left, int *top)
+{
+    enum { Width = 240, Height = 216 };
+    const SDL_Rect region = {250, 25, Width, Height};
+    unsigned char data[Width * Height * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (int y = 27; y < Height; ++y)
+    {
+        int span = 0;
+        for (int x = 0; x < Width; ++x)
+        {
+            const unsigned char *rgb = data + (y * Width + x) * 3;
+            if (rgb[0] == 0x29 && rgb[1] == 0x3d && rgb[2] == 0x53)
+            {
+                ++span;
+            }
+            else
+            {
+                if ((span == 159 || span == 160) &&
+                    pixel(renderer, region.x + x - 5, region.y + y - 25) == 0x293d53)
+                {
+                    *left = region.x + x - span;
+                    *top = region.y + y - 25;
+                    return 1;
+                }
+                span = 0;
+            }
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Use ordinary editor input, verify disk adoption, and close through the native window.
  * RU: Ввести текст штатно, проверить сохранение и закрыть через нативное окно. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase;
-    int picked = phase >= 3 && phase <= 5 ? choice(renderer) : 0;
+    int menu_x, menu_y;
+    int picked = phase >= 3 && phase <= 7 ? choice(renderer) : 0;
     if (!present)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
@@ -109,22 +148,27 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 3 && picked && pixel(renderer, 425, 239) == 0x35526b)
     {
         ++phase;
-        click(410, picked);
+        context_click(410, picked);
     }
-    else if (phase == 4 && !picked)
+    else if (phase == 4 && context_menu(renderer, &menu_x, &menu_y))
     {
         ++phase;
-        puts("PASS AS3 selected a local completion with the mouse");
+        click(menu_x + 8, menu_y + 10);
+    }
+    else if (phase == 5 && !picked)
+    {
+        ++phase;
+        puts("PASS AS3 selected a local completion from its context menu");
         fflush(stdout);
         type_text("\nArray.pu");
     }
-    else if (phase == 5 && picked)
+    else if (phase == 6 && picked)
     {
         ++phase;
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
     }
-    else if (phase == 6 && saved("\nArray.push"))
+    else if (phase == 7 && saved("\nArray.push"))
     {
         ++phase;
         puts("PASS AS3 selected an automatically opened API completion with the keyboard");

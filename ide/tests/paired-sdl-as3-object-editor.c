@@ -137,7 +137,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         click(247, 190);
     }
     else if (phase == 2 && pixel(renderer, 300, 392) == 0x6ba3be &&
-             pixel(renderer, 308, 418) == 0 && pixel(renderer, 309, 418) == 0xf2f3f1)
+             pixel(renderer, 288, 418) == 0 && pixel(renderer, 289, 418) == 0xf2f3f1)
     {
         ++phase;
         fprintf(stderr, "AS3 object editor phase %d\n", phase);

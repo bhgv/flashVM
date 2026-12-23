@@ -20,6 +20,8 @@ on:
             - 'ide/tests/check_inspector_shelf.py'
             - 'ide/tests/check_desktop_packages.sh'
             - 'ide/tests/check_as3_desktop_camera.py'
+            - 'ide/tests/check_as3_desktop_dis_debug.py'
+            - 'ide/tests/paired-sdl-as3-*.inc'
             - 'ide/tests/paired-sdl-as3-*.c'
             - 'ide/tests/check_installed_svg_startup.py'
             - 'ide/tests/test_installed_timing.py'

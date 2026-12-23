@@ -14,6 +14,13 @@ package desktop {
         private var bands:* = []; // EN/RU: Visible row hit bands / видимые полосы попадания строк.
         private var key:String = ""; // EN/RU: Last paint input / последняя геометрия рендера.
         private var points:* = null; // EN/RU: Confirmed source breakpoints / подтверждённые точки.
+        private var field:* = null; // EN/RU: Exact visible source / точный видимый исходник.
+        private var marks:* = null; // EN/RU: Editable source marks / отметки исходника.
+        private var context:* = new SourceReferenceMenu(); // EN/RU: Line commands / команды строки.
+        private var request:* = null; // EN/RU: Breakpoint command callback / команда точки останова.
+        private var localRequest:* = null; // EN/RU: Auxiliary editor action / команда вспомогательного окна.
+        private var chosen:Number = 0; // EN/RU: Line captured for the menu / выбранная строка меню.
+        public var execution:Number = 0; // EN/RU: Next executable line / следующая выполняемая строка.
         private var fontSize:Number = 0; // EN/RU: Last rendered font size / последний показанный кегль.
         public var slot:Number = 0; // EN/RU: Owning editor slot / номер редактора-владельца.
 
@@ -23,6 +30,31 @@ package desktop {
         public function SourceGutter() {
             super();
             this.mouseChildren = false;
+            this.doubleClickEnabled = true;
+        }
+
+
+        // EN: Let an auxiliary editor route gutter events directly to its debugger.
+        // RU: Передать события колонки непосредственно отладчику вспомогательного окна.
+        public function localMenu(callback:*):void {
+            this.localRequest = callback;
+            this.addEventListener("rightClick", this.localPointer);
+            this.addEventListener("doubleClick", this.localPointer);
+        }
+
+
+        // EN: Select the line or open its menu without bubbling into desktop chrome.
+        // RU: Выделить строку или открыть её меню, не передавая нажатие рабочему столу.
+        private function localPointer(event:*):void {
+            var row:* = this.hit(event.stageX, event.stageY, false);
+            if (row != null) {
+                if (event.type == "doubleClick") {
+                    this.selectLine(row[0]);
+                } else {
+                    this.openLineMenu(event, row[0], false, this.localRequest);
+                }
+            }
+            event.stopPropagation();
         }
 
 
@@ -30,7 +62,7 @@ package desktop {
         // RU: Выделить фиксированное поле отметок и место для наибольшего номера строки.
         public function extent(field:*):Number {
             var digits:* = String(field.numLines);
-            return Math.max(41, 28 + Math.ceil(digits.length * Number(field.defaultTextFormat.size) * 0.68));
+            return Math.max(20, 12 + Math.ceil(digits.length * Number(field.defaultTextFormat.size) * 0.68));
         }
 
 
@@ -42,12 +74,14 @@ package desktop {
             if (mounted) {
                 pane.addChild(this);
             }
+            this.field = field;
+            this.marks = marks;
             this.x = field.x - width;
             this.y = field.y;
             var height:Number = field.height;
             var size:Number = Number(field.defaultTextFormat.size);
             var signature:String = width + "/" + height + "/" + size + "/" + field.scrollV + "/" +
-                field.numLines + "/" + (marks == null ? 0 : marks.revision);
+                field.numLines + "/" + this.execution + "/" + (marks == null ? 0 : marks.revision);
             if (signature == this.key && points === this.points) {
                 return mounted;
             }
@@ -56,8 +90,8 @@ package desktop {
             gutter.scrollRect = new Rectangle(0, 0, width, height);
             var graphics:* = this.graphics;
             graphics.clear();
-            DesktopSkin.box(graphics, 0, 0, width, height, 0xe7edf1, 1);
-            DesktopSkin.box(graphics, width - 1, 0, 1, height, 0xb7c5ce, 1);
+            DesktopSkin.box(graphics, 0, 0, width, height, 0xfff3cf, 1);
+            DesktopSkin.box(graphics, width - 1, 0, 1, height, 0xd3c58d, 1);
             var bands:* = [];
             var top:Number = 2;
             var first:Number = field.scrollV - 1;
@@ -67,6 +101,9 @@ package desktop {
             var number:* = null;
             var labels:* = this.labels;
             var middle:Number = 0;
+            var digit:Number = 0;
+            var breakpoint:Boolean = false;
+            var bookmark:Boolean = false;
             while (row < field.numLines && top < height - 2) {
                 metrics = field.getLineMetrics(row);
                 middle = Math.floor(top + metrics.height / 2);
@@ -74,18 +111,31 @@ package desktop {
                 if (state % 4 != 0) {
                     DesktopSkin.box(graphics, 0, top, 3, metrics.height, state % 4 == 1 ? 0xf39932 : 0x3278cf, 1);
                 }
-                if (points != null && points[row + 1]) {
-                    graphics.beginFill(0xc92e42);
-                    graphics.drawCircle(10, middle, 4);
-                    graphics.endFill();
-                }
-                if (state >= 4) {
-                    DesktopSkin.box(graphics, 16, middle - 4, 6, 8, 0x246dcc, 1);
-                }
                 number = this.label(row - first, size);
                 number.text = String(row + 1);
                 number.y = top - 2;
-                number.width = width - 28;
+                number.width = width - 10;
+                digit = Math.max(10, width - 5 - Math.floor(number.textWidth / 2));
+                breakpoint = points != null && points[row + 1];
+                bookmark = state >= 4;
+                if (bookmark) {
+                    graphics.beginFill(0x246dcc);
+                    graphics.drawCircle(digit, middle, breakpoint ? 7 : 6);
+                    graphics.endFill();
+                }
+                if (breakpoint) {
+                    graphics.beginFill(0xc92e42);
+                    graphics.drawCircle(digit, middle, bookmark ? 4 : 6);
+                    graphics.endFill();
+                }
+                number.textColor = breakpoint || bookmark ? 0xffffff : 0x544725;
+                if (this.execution == row + 1) {
+                    graphics.lineStyle(2, 0x785210, 1);
+                    graphics.moveTo(3, middle - 4);
+                    graphics.lineTo(7, middle);
+                    graphics.lineTo(3, middle + 4);
+                    graphics.lineStyle();
+                }
                 number.visible = true;
                 top = top + Math.max(1, metrics.height);
                 bands.push([row + 1, top]);
@@ -109,9 +159,9 @@ package desktop {
             var style:* = null;
             if (number == null) {
                 number = new TextField();
-                number.x = 24;
+                number.x = 8;
                 number.height = 40;
-                number.textColor = 0x425968;
+                number.textColor = 0x544725;
                 number.mouseEnabled = false;
                 number.selectable = false;
                 this.addChild(number);
@@ -135,10 +185,63 @@ package desktop {
             var bands:* = this.bands;
             for (var i:Number = 0; i < bands.length; i = i + 1) {
                 if (point.y >= 2 && point.y < bands[i][1]) {
-                    return [bands[i][0], bookmark || (point.x >= 15 && point.x < 24)];
+                    return [bands[i][0], bookmark];
                 }
             }
             return null;
+        }
+
+
+        // EN: Select one complete logical line, including its line terminator where present.
+        // RU: Выделить логическую строку целиком вместе с её переводом строки.
+        public function selectLine(line:Number):void {
+            var field:* = this.field;
+            var screen:* = field.stage;
+            var begin:Number = 0;
+            var end:Number = 0;
+            if (line > 0 && line <= field.numLines) {
+                begin = field.getLineOffset(line - 1);
+                end = line < field.numLines ? field.getLineOffset(line) : field.length;
+                if (screen != null) {
+                    screen.focus = field;
+                }
+                field.setSelection(begin, end);
+            }
+        }
+
+
+        // EN: Open the clicked line's commands without altering the saved caret.
+        // RU: Открыть команды выбранной строки, сохраняя курсор.
+        public function openLineMenu(event:*, line:Number, russian:Boolean, callback:*):void {
+            var gutter:* = this;
+            var pane:* = gutter.parent;
+            var context:* = this.context;
+            var points:* = this.points;
+            var labels:* = null;
+            var present:Boolean = points != null && points[line];
+            this.chosen = line;
+            this.request = callback;
+            labels = [russian ? (present ? "Снять точку" : "Точка останова") :
+                (present ? "Clear breakpoint" : "Set breakpoint")];
+            if (this.marks != null) {
+                labels.push(russian ? "Переключить закладку" : "Toggle bookmark");
+            }
+            context.show(pane, pane.globalToLocal(new Point(event.stageX, event.stageY)), labels, this.chooseLine);
+        }
+
+
+        // EN: Apply a local bookmark or forward the exact line and prior point state.
+        // RU: Переключить закладку либо передать точную строку и состояние точки.
+        private function chooseLine(index:Number):void {
+            var marks:* = this.marks;
+            var points:* = this.points;
+            var request:* = this.request;
+            var line:Number = this.chosen;
+            if (index == 1 && marks != null) {
+                marks.bookmark(line);
+            } else if (index == 0 && request != null) {
+                request(this.slot, line, points != null && points[line]);
+            }
         }
     }
 }

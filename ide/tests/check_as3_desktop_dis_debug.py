@@ -68,6 +68,7 @@ def main():
     scenarios.add_argument("--restart-edit", action="store_true", help="restart and inspect a fresh scalar during a write")
     parser.add_argument("--formats", action="store_true", help="check numerical formats and clipboard with --watch")
     parser.add_argument("--inspector-shelf", action="store_true", help="click the contextual debugger column instead of using inspector shortcuts")
+    parser.add_argument("--timeout", type=int, default=25, help="seconds for each native replay")
     args = parser.parse_args()
     if args.formats and not args.watch:
         parser.error("--formats requires --watch")
@@ -88,6 +89,8 @@ def main():
             scenario += ("FVM_RESTART_DURING_WATCH_EDIT=1",)
     if args.watch_pages or args.close_watch or args.restart_watch:
         program, scenario = PAGES, ("FVM_PAIRED_TEST_DIS_WATCH=pages",)
+        if args.watch_pages:
+            scenario += ("FVM_REPLAY_DIS_DIRECT_SOURCE=1",)
         if args.close_watch:
             scenario += ("FVM_CLOSE_DURING_WATCH=1",)
         if args.restart_watch:
@@ -110,7 +113,8 @@ def main():
             source.write_bytes(program.encode())
 
             def desktop(connection):
-                return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--",
+                document = ("--document", "/probe.b") if args.watch_pages else ()
+                return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, *document, "--",
                         "--native-spawn", mode, assets / "desktop-paired.dis")
 
             def player(connection):
@@ -137,7 +141,7 @@ def main():
                                     "PASS AS3 followed a pinned Dis path and copied its previous scalar")
                 paired_exchange(workspace, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                markers, timeout=25)
+                                markers, timeout=args.timeout)
                 if source.read_bytes() != program.encode():
                     raise RuntimeError(f"{mode}: the debugger modified workspace source during the Watch edit")
                 print(f"PASS {mode}: {markers[-1][5:]}", flush=True)
@@ -146,7 +150,7 @@ def main():
             if args.close_watch:
                 paired_exchange(workspace, player, desktop,
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                                ("PASS native close queued with a page request at a retained Dis stop",), timeout=25)
+                                ("PASS native close queued with a page request at a retained Dis stop",), timeout=args.timeout)
                 if source.read_bytes() != program.encode():
                     raise RuntimeError(f"{mode}: desktop close changed the workspace source")
                 print(f"PASS {mode}: native close during the Dis Watch page request", flush=True)
@@ -171,7 +175,7 @@ def main():
                                  "PASS AS3 opened the first copied Dis array rows",
                                  "PASS AS3 formula fetched the missing array page",
                                  "PASS AS3 appended consecutive pages to the retained Dis array",
-                                 "PASS AS3 restored queried Dis array pages at the next retained stop"), timeout=25)
+                                 "PASS AS3 restored queried Dis array pages at the next retained stop"), timeout=args.timeout)
                 if source.read_bytes() != program.encode():
                     raise RuntimeError(f"{mode}: debugger changed the workspace source while paging")
                 print(f"PASS {mode}: Dis array pages extend the original graph and survive a step", flush=True)
@@ -184,7 +188,7 @@ def main():
                              "PASS AS3 continued to the conditional Dis breakpoint",
                              "PASS AS3 restarted the local Dis task and reached a new retained stop",
                              "PASS AS3 stopped the attached Dis debugger"),
-                            timeout=25)
+                            timeout=args.timeout)
             if source.read_bytes() != PROGRAM.encode():
                 raise RuntimeError(f"{mode}: debugger changed the workspace source")
             print(f"PASS {mode}: local Dis debugger start, step, restart, stop and shutdown", flush=True)

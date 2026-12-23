@@ -1,0 +1,102 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Move or copy a selection between positions of the same native source field.
+ * RU: Перемещать или копировать выделение между позициями одного поля исходника.
+ */
+package desktop {
+    import flash.geom.Point;
+
+    public final class SourceTextDrag {
+        private var selection:* = null; // EN/RU: Field, draft, range and press point / поле, черновик, диапазон и точка нажатия.
+
+
+        // EN: Capture the old selection before the native field processes the press.
+        // RU: Запомнить старое выделение до обработки нажатия нативным полем.
+        public function begin(field:*, x:Number, y:Number):void {
+            var hit:Number = this.insertion(field, x, y);
+            var first:Number = field.selectionBeginIndex;
+            var last:Number = field.selectionEndIndex;
+            var box:* = last <= first || hit != last ? null : field.getCharBoundaries(last - 1);
+            var point:* = field.globalToLocal(new Point(x, y));
+            if (first < last && hit >= first && (hit < last || (box != null &&
+                point.x >= box.x && point.x < box.x + box.width &&
+                point.y >= box.y && point.y < box.y + box.height))) {
+                this.selection = [field, field.text, first, last, x, y];
+            }
+        }
+
+
+        // EN: Resolve a stage point to the nearest UTF-16 insertion boundary.
+        // RU: Найти ближайшую границу вставки UTF-16 для точки сцены.
+        private function insertion(field:*, x:Number, y:Number):Number {
+            var point:* = field.globalToLocal(new Point(x, y));
+            var index:Number = field.getCharIndexAtPoint(point.x, point.y);
+            var line:Number = 0;
+            var box:* = null;
+            var next:Number = 0;
+            var units:Number = 0;
+            var text:* = field.text;
+            if (index >= 0) {
+                box = field.getCharBoundaries(index);
+                units = text.charCodeAt(index);
+                next = units >= 55296 && units <= 56319 ? index + 2 : index + 1;
+                return box != null && point.x >= box.x + box.width / 2 && text.charAt(index) != "\n" ?
+                    Math.min(field.length, next) : index;
+            }
+            line = field.getLineIndexAtPoint(point.x, point.y);
+            if (line < 0) {
+                return -1;
+            }
+            index = field.getLineOffset(line);
+            if (point.x <= 2) {
+                return index;
+            }
+            next = index + field.getLineLength(line);
+            return next > index && text.charAt(next - 1) == "\n" ? next - 1 : next;
+        }
+
+
+        // EN: Apply a single undoable replacement using Ctrl as it stands at release.
+        // RU: Выполнить одну отменяемую замену с учётом Ctrl в момент отпускания.
+        public function drop(event:*):Boolean {
+            var saved:* = this.selection;
+            var field:* = event.target;
+            var at:Number = 0;
+            var first:Number = 0;
+            var last:Number = 0;
+            var text:* = null;
+            var part:* = null;
+            this.selection = null;
+            if (saved == null || saved[0] != field || field.type != "input" || saved[1] != field.text ||
+                Math.max(Math.abs(event.stageX - saved[4]), Math.abs(event.stageY - saved[5])) < 4) {
+                return false;
+            }
+            at = this.insertion(field, event.stageX, event.stageY);
+            if (at < 0) {
+                return false;
+            }
+            text = saved[1];
+            first = saved[2];
+            last = saved[3];
+            part = text.substring(first, last);
+            if (event.ctrlKey) {
+                field.replaceText(at, at, part);
+            } else if (at < first) {
+                field.replaceText(at, last, part + text.substring(at, first));
+            } else if (at > last) {
+                field.replaceText(first, at, text.substring(last, at) + part);
+                at = at - (last - first);
+            } else {
+                at = first;
+            }
+            field.setSelection(at, at + part.length);
+            return true;
+        }
+
+
+        // EN: Discard the captured selection on cancellation or another press.
+        // RU: Сбросить запомненное выделение при отмене или новом нажатии.
+        public function cancel():void {
+            this.selection = null;
+        }
+    }
+}

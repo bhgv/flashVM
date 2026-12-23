@@ -258,7 +258,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 source shelf opened the installed API and extension catalogs",
                     "PASS AS3 outline paged, filtered and followed the live draft with Dis paused", expected[-1]]
     if scenario == "source-gutter":
-        expected = ["PASS AS3 gutter numbers, bookmark relocation and unsaved change",
+        expected = ["PASS AS3 selected a full source line including its newline",
+                    "PASS AS3 moved the selected line through a drag",
+                    "PASS AS3 copied the selected line with Ctrl pressed only at release",
+                    "PASS AS3 gutter numbers, bookmark relocation and unsaved change",
                     "PASS AS3 gutter switched to saved change after the disk receipt",
                     "PASS AS3 resized the shelf in both directions and kept the gutter aligned",
                     "PASS AS3 gutter drew and cleared a confirmed Dis breakpoint", expected[-1]]
@@ -266,6 +269,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS Debug Movie source gutter drew the guest-confirmed breakpoint",
                     "PASS Debug Movie stopped at the breakpoint chosen in the source gutter",
                     "PASS Debug Movie source followed Continue to the exact stopped line",
+                    "PASS Debug Movie indicated the next line with a gutter arrow",
                     "PASS Debug Movie source followed Step without closing",
                     "PASS Debug Movie kept the live draft while stepping from the right shelf",
                     "PASS Debug Movie source gutter cleared the guest-confirmed breakpoint",
@@ -293,7 +297,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "course-links":
         expected = ["PASS AS3 followed Steps.as3 in the course and opened the installed source as an editor draft", expected[-1]]
     if scenario == "source-catalog":
-        expected = ["PASS AS3 grouped symbols inside the expanded API class",
+        expected = ["PASS AS3 expanded an API class with the arrow keys and grouped its symbols",
                     "PASS AS3 followed the localized ZIP reference link on a white page",
                     "PASS AS3 read the Russian constant declaration, behavior and working sorting example from ZIP",
                     "PASS AS3 restored minimized help from its shelf card",
@@ -308,7 +312,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "source-flow":
         expected = ["PASS AS3 saved a multi-part draft with a supplementary character",
                     "PASS AS3 painted the saved multi-part draft",
-                    "PASS AS3 selected a local completion with the mouse",
+                    "PASS AS3 selected a local completion from its context menu",
                     "PASS AS3 selected an automatically opened API completion with the keyboard", expected[-1]]
     if scenario == "pen":
         expected = [expected[-1]]

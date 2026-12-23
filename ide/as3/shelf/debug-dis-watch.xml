@@ -14,7 +14,6 @@
       <command label="Copy previous" label_ru="Копия предыдущего" action="copy-previous" />
       <command label="Clear all pins" label_ru="Снять все" action="clear-pins" />
       <command label="Paste expression" label_ru="Вставить выражение" action="paste" />
-      <command label="Object links" label_ru="Связи объекта" action="watch-graph" />
     </menu>
   </row>
   <command label="Edit value" label_ru="Изменить" action="edit" />
@@ -34,5 +33,8 @@
   <command label="Step into" label_ru="Шаг внутрь" action="step" />
   <command label="Step over" label_ru="Шаг через" action="over" />
   <command label="Restart" label_ru="Заново" action="restart" />
-  <command label="Stop" label_ru="Стоп" action="stop" />
+  <row>
+    <command label="Stop" label_ru="Стоп" action="stop" />
+    <command label="Graph" label_ru="Граф" action="watch-graph" />
+  </row>
 </shelf>

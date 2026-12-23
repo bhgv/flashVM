@@ -201,8 +201,10 @@ package desktop {
                 this.visible = this.open && this.retainedStop > 0;
                 return true;
             }
-            if (this.visible && ctrl && code == 123) {
-                this.watchShown = !this.watchShown;
+            if (this.retainedStop > 0 && ctrl && code == 123) {
+                this.watchShown = !this.visible || !this.watchShown;
+                this.open = true;
+                this.visible = true;
                 this.paint();
                 return true;
             }

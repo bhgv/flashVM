@@ -87,7 +87,7 @@ package desktop {
         // RU: Держать колонку отладчика рядом с основной полкой в нативных пикселях.
         public function clientArea(width:Number, height:Number):void {
             var rail:* = this.rail;
-            rail.x = width - 174;
+            rail.x = width - 148;
             rail.resizeHeight(height);
         }
 

@@ -1,66 +1,123 @@
 /* Copyright (c) 2026 bhgv
- * EN: Route a row's context actions without changing the source selection.
- * RU: Обработать контекстные команды строки без смены выделения в исходнике.
+ * EN: Display editor context actions without changing the source selection.
+ * RU: Показывать контекстные команды редактора, сохраняя выделение исходника.
  */
 package desktop {
     import flash.display.Sprite;
-    import flash.geom.Point;
 
     public final class SourceReferenceMenu extends Sprite {
-        private var actions:*; // EN/RU: The two context controls / две команды строки.
-        private var callback:*; // EN/RU: Desktop help dispatcher / обработчик справки стола.
-        private var entry:*; // EN/RU: Copied row metadata / скопированные данные строки.
+        private var buttons:* = []; // EN/RU: Reusable visible controls / переиспользуемые контролы.
+        private var callback:* = null; // EN/RU: Action for this opening / действие текущего меню.
+        private var screen:* = null; // EN/RU: Stage capturing outside clicks / сцена для внешних нажатий.
+        private var entry:* = null; // EN/RU: Reference metadata when opening help / данные строки справки.
         private var edition:Number = 0; // EN/RU: Source language / язык исходника.
 
+
+        // EN: Listen for one selected menu item.
+        // RU: Принять выбор одного пункта меню.
         public function SourceReferenceMenu() {
             super();
-            var help:* = new ToolbarButton("Help", 3);
-            var lesson:* = new ToolbarButton("Tutorial", 33);
-            help.x = 3;
-            lesson.x = 3;
-            help.setWidth(132);
-            lesson.setWidth(132);
-            this.actions = [help, lesson];
-            DesktopSkin.box(this.graphics, 0, 0, 138, 64, 0x293d53, 1);
-            this.addChild(help);
-            this.addChild(lesson);
-            this.addEventListener("click", this.choose);
             this.visible = false;
+            this.addEventListener("click", this.choose);
+            this.addEventListener("removedFromStage", this.detach);
         }
 
-        // EN: Show the menu at the hit point of the exact source pane.
-        // RU: Показать меню в точке нажатия именно этого окна исходника.
+
+        // EN: Show the Help and Tutorial actions for the copied declaration.
+        // RU: Показать справку и урок для скопированного объявления.
         public function popup(pane:*, point:*, entry:*, edition:Number, russian:Boolean, callback:*):void {
-            var buttons:* = this.actions;
-            var help:* = buttons[0];
-            var lesson:* = buttons[1];
-            help.setCaption(russian ? "Справка" : "Help");
-            lesson.setCaption(russian ? "Урок" : "Tutorial");
+            this.show(pane, point, russian ? ["Справка", "Урок"] : ["Help", "Tutorial"], callback, 30);
             this.entry = entry;
             this.edition = edition;
-            this.callback = callback;
-            pane.addChild(this);
-            this.x = Math.max(4, Math.min(point.x, pane.paneWidth() - 142));
-            this.y = Math.max(25, Math.min(point.y, pane.paneHeight() - 68));
-            this.visible = true;
         }
 
-        // EN/RU: Retire the borrowed target / снять заимствованную строку.
+
+        // EN: Show labels in the owner's local coordinates, clamped to its visible extent.
+        // RU: Показать команды в локальных координатах окна в пределах его области.
+        public function show(pane:*, point:*, labels:*, callback:*, pitch:Number = 22):void {
+            var buttons:* = this.buttons;
+            var button:* = null;
+            var screen:* = null;
+            var height:Number = 6 + labels.length * pitch;
+            this.dismiss();
+            this.callback = callback;
+            this.graphics.clear();
+            DesktopSkin.box(this.graphics, 0, 0, 160, height, 0x293d53, 1);
+            for (var index:Number = 0; index < Math.max(labels.length, buttons.length); index = index + 1) {
+                button = buttons[index];
+                if (button == null) {
+                    button = new ToolbarButton("", 0);
+                    button.x = 3;
+                    button.welcome(154);
+                    this.addChild(button);
+                    buttons.push(button);
+                }
+                button.visible = index < labels.length;
+                if (button.visible) {
+                    button.y = 3 + index * pitch;
+                    button.setCaption(labels[index]);
+                }
+            }
+            pane.addChild(this);
+            this.x = Math.max(4, Math.min(point.x, pane.width - 164));
+            this.y = Math.max(4, Math.min(point.y, pane.height - height - 4));
+            this.visible = true;
+            screen = this.stage;
+            this.screen = screen;
+            if (screen != null) {
+                screen.addEventListener("mouseDown", this.outside, true);
+            }
+        }
+
+
+        // EN: Release the copied command and hide its controls.
+        // RU: Снять скопированную команду и скрыть её контролы.
         public function dismiss():void {
+            var screen:* = this.screen;
+            if (screen != null) {
+                screen.removeEventListener("mouseDown", this.outside, true);
+            }
+            this.screen = null;
             this.visible = false;
             this.entry = null;
+            this.callback = null;
         }
 
-        // EN: Open the chosen help action for the retained row.
-        // RU: Открыть выбранную команду справки для сохранённой строки.
+
+        // EN: Retire the borrowed stage listener when the owning window closes.
+        // RU: Снять обработчик сцены при закрытии окна-владельца.
+        private function detach(event:*):void {
+            this.dismiss();
+        }
+
+
+        // EN: Dismiss before a press outside this menu reaches its target.
+        // RU: Закрыть меню до передачи нажатия вне меню его получателю.
+        private function outside(event:*):void {
+            var target:* = event.target;
+            while (target != null && target != this) {
+                target = target.parent;
+            }
+            if (target == null) {
+                this.dismiss();
+            }
+        }
+
+
+        // EN: Dispatch a visible item using its opening's command or reference entry.
+        // RU: Передать видимый пункт текущей команде либо строке справки.
         private function choose(event:*):void {
-            var actions:* = this.actions;
-            var index:Number = actions.indexOf(event.target);
+            var buttons:* = this.buttons;
+            var index:Number = buttons.indexOf(event.target);
             var callback:* = this.callback;
             var entry:* = this.entry;
-            if (index >= 0 && callback != null && entry != null) {
+            if (index >= 0 && callback != null) {
                 this.dismiss();
-                callback(entry, this.edition, index == 1);
+                if (entry == null) {
+                    callback(index);
+                } else {
+                    callback(entry, this.edition, index == 1);
+                }
             }
             event.stopPropagation();
         }

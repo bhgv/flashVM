@@ -45,7 +45,7 @@ package desktop {
             this.sourceField = field;
             this.pointNote = this.textField(338, 23, 0x26374a);
             var gutter:* = new SourceGutter();
-            gutter.addEventListener("click", this.clickPoint);
+            gutter.localMenu(this.menuPoint);
             this.gutter = gutter;
             this.points = points;
         }
@@ -164,7 +164,7 @@ package desktop {
             this.compiledText = entry[1];
             title.backgroundColor = 0x395769;
             if (!same) {
-                note.text = "Click a line number to toggle a breakpoint   F9 set   Shift+F9 clear";
+                note.text = "Right-click a line number for breakpoints   F2 toggles the caret line";
                 note.backgroundColor = 0x26374a;
                 field.type = this.generation != "" ? "input" : "dynamic";
                 draft = drafts[this.draftIndex(this.shownPath)];
@@ -241,6 +241,7 @@ package desktop {
             if (!gutter.visible) {
                 return false;
             }
+            gutter.execution = this.guest != null && field.text == this.compiledText ? this.stoppedLine : 0;
             return gutter.paint(this, field, null, field.text == this.compiledText ? points.lines(unit) : null, width);
         }
 
@@ -269,19 +270,10 @@ package desktop {
         }
 
 
-        // EN: Toggle the clicked compiled row using the same mailbox as Watch.
-        // RU: Переключить точку выбранной строки через тот же почтовый ящик, что и Watch.
-        private function clickPoint(event:MouseEvent):void {
-            var gutter:* = this.gutter;
-            var hit:* = gutter.hit(event.stageX, event.stageY, false);
-            var points:* = this.points;
-            var rows:* = points.lines(this.shownUnit);
-            if (hit != null) {
-                this.sendPoint(hit[0], !rows[hit[0]]);
-            }
-            event.stopPropagation();
+        // EN/RU: Toggle the clicked guest row / переключить выбранную строку гостя.
+        private function menuPoint(slot:Number, line:Number, marked:Boolean):void {
+            this.sendPoint(line, !marked);
         }
-
 
         // EN: Submit a point only on an unchanged, mapped snapshot of the stopped guest.
         // RU: Передать точку только для неизменённого привязанного снимка остановки.
@@ -307,6 +299,9 @@ package desktop {
             var field:* = this.sourceField;
             var text:* = field.text;
             var panel:* = this;
+            var points:* = this.points;
+            var rows:* = null;
+            var line:Number = 0;
             if (event.keyCode == 116 && event.shiftKey) {
                 return false;
             }
@@ -319,8 +314,10 @@ package desktop {
             } else if (event.keyCode == 118) {
                 this.apply();
                 event.preventDefault();
-            } else if (event.keyCode == 120 && !event.ctrlKey) {
-                this.sendPoint(text.substr(0, field.selectionBeginIndex).split("\n").length, !event.shiftKey);
+            } else if ((event.keyCode == 113 || event.keyCode == 120) && !event.ctrlKey) {
+                line = text.substr(0, field.selectionBeginIndex).split("\n").length;
+                rows = points.lines(this.shownUnit);
+                this.sendPoint(line, event.keyCode == 113 ? rows == null || !rows[line] : !event.shiftKey);
                 event.preventDefault();
             } else if (event.keyCode == 27 || (event.ctrlKey && event.keyCode == 71)) {
                 if (!this.busy()) {

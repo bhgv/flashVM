@@ -8,7 +8,7 @@
 
 enum
 {
-    Paper = 0xe7edf1,      /* EN/RU: Source gutter / колонка строк. */
+    Paper = 0xfff3cf,      /* EN/RU: Source gutter / колонка строк. */
     PointRed = 0xc92e42,   /* EN/RU: Confirmed breakpoint / подтверждённая точка. */
     Accepted = 0x335144,   /* EN/RU: Set receipt / подтверждение установки. */
     Cleared = 0x395769,    /* EN/RU: Clear receipt / подтверждение снятия. */
@@ -32,12 +32,12 @@ static int source_gutter(SDL_Renderer *renderer, int *left, int *top)
         for (int column = 0; column < 305; column += 2)
         {
             const unsigned char *start = data + (row * Width + column) * 3;
-            const unsigned char *within = start + 17 * 3;
+            const unsigned char *within = start + 12 * 3;
             const unsigned char *above = start - 2 * Width * 3;
             const unsigned char *code = start + (Width + 70) * 3;
-            if (start[0] == 0xe7 && start[1] == 0xed && start[2] == 0xf1 &&
-                within[0] == 0xe7 && within[1] == 0xed && within[2] == 0xf1 &&
-                above[0] != 0xe7 && code[0] == 0x21 && code[1] == 0x2f && code[2] == 0x3d)
+            if (start[0] == 0xff && start[1] == 0xf3 && start[2] == 0xcf &&
+                within[0] == 0xff && within[1] == 0xf3 && within[2] == 0xcf &&
+                (above[0] != 0xff || above[1] != 0xf3) && code[0] == 0x21 && code[1] == 0x2f && code[2] == 0x3d)
             {
                 const int x = region.x + column;
                 const int y = region.y + row;
@@ -65,9 +65,30 @@ static int red_row(SDL_Renderer *renderer, int left, int top)
 {
     for (int y = top + 2; y < top + 290; ++y)
     {
-        if (pixel(renderer, left + 10, y) == PointRed)
+        for (int x = left + 8; x < left + 27; ++x)
         {
-            return y;
+            if (pixel(renderer, x, y) == PointRed)
+            {
+                return y;
+            }
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Require the execution arrow in the left half of the same line as the red point.
+ * RU: Проверить стрелку выполнения в левой части строки с красной точкой. */
+static int execution(SDL_Renderer *renderer, int left, int row)
+{
+    for (int y = row - 3; y < row + 12; ++y)
+    {
+        for (int x = left + 2; x < left + 8; ++x)
+        {
+            if (pixel(renderer, x, y) == 0x785210)
+            {
+                return 1;
+            }
         }
     }
     return 0;
@@ -107,14 +128,15 @@ static void advance(SDL_Renderer *renderer)
     // EN/RU: Wait past the opening slot for the retained window placement / дождаться размещения окна.
     else if (phase == 2 && source_gutter(renderer, &x, &y) && x >= 240)
     {
-        click(x + 10, y + 116);
+        context_click(x + 12, y + 116);
+        click(x + 23, y + 125);
     }
     else if (phase == 3 && note == Accepted && red_row(renderer, x, y))
     {
         puts("PASS Debug Movie source gutter drew the guest-confirmed breakpoint");
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
     }
-    else if (phase == 4 && stop && stop != previous && red_row(renderer, x, y))
+    else if (phase == 4 && stop && stop != previous && execution(renderer, x, red_row(renderer, x, y)))
     {
         previous = stop;
         SDL_SetClipboardText("");
@@ -124,12 +146,14 @@ static void advance(SDL_Renderer *renderer)
     {
         puts("PASS Debug Movie stopped at the breakpoint chosen in the source gutter");
         puts("PASS Debug Movie source followed Continue to the exact stopped line");
+        puts("PASS Debug Movie indicated the next line with a gutter arrow");
         chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_SHIFT);
     }
     else if (phase == 6 && note == Cleared && !red_row(renderer, x, y))
     {
         puts("PASS Debug Movie source gutter cleared the guest-confirmed breakpoint");
-        click(x + 10, y + 9);
+        context_click(x + 12, y + 9);
+        click(x + 23, y + 18);
     }
     else if (phase == 7 && note == Refused && !red_row(renderer, x, y))
     {
@@ -147,7 +171,7 @@ static void advance(SDL_Renderer *renderer)
         puts("PASS Debug Movie source followed Step without closing");
         chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
         type_text("// retained draft");
-        click(878, 156);
+        click(886, 104);
     }
     else if (phase == 10 && stop && stop != previous)
     {
