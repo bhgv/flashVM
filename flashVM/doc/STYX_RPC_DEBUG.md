@@ -57,8 +57,13 @@ indicates that the loaded context has the debugger attached.
 The stopped snapshot includes bounded `debug.watch=` rows in the form
 `parent target type name_hex value_hex`. Roots use `fN` for frame N.
 Objects use `oN` scoped to the snapshot. Repeated IDs identify aliases,
-including self-references. A dash denotes an absent ID or an empty byte
-field. Own data properties are copied without evaluating getters or live
+including self-references. For an object, the decoded value field may be
+`@oN`, `@aN`, `@dN` or `@eN`. The letter distinguishes an object, array,
+dictionary or dictionary entry. The decimal serial stays stable within the
+owning context across stops and is used only for comparison. Page requests
+still use the snapshot-local `oN` from the target column. A dictionary row
+has type `dictionary` and points to `entry` rows whose own fields are
+`key` and `value`. A dash denotes an absent ID or an empty byte field. Own data properties are copied without evaluating getters or live
 bindings. `debug.watch.partial=1` indicates that the capture omitted data.
 The [IDE Watch](../../ide/DEBUGGER.md#watch) reads these rows directly.
 

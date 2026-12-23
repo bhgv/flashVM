@@ -6,6 +6,7 @@
 #include "library_values.hpp"
 #include "loader_state.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/debug_snapshot.h"
 #include "../gc/common/weak_object.hpp"
 #include <new>
 
@@ -214,4 +215,42 @@ FVM_Value dictionary_element(FVM_Object &dictionary, size_t cursor, bool value)
     fvm_value_undefined(&result);
     return result;
 }
+}
+
+
+/* [GC:] EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
+int fvm_debug_dictionary_next(FVM_Object *dictionary, unsigned long *cursor, FVM_Value *key, FVM_Value *pair)
+{
+    if (*cursor >= dictionary->indexed.size())
+    {
+        return 0;
+    }
+    fvm_movieclip_storage::Slots::const_iterator entry = dictionary->indexed.begin();
+    for (unsigned long ordinal = 0; ordinal < *cursor; ++ordinal)
+    {
+        ++entry;
+    }
+    ++*cursor;
+    if (entry->first < fvm_avm2::FirstEntry)
+    {
+        return -1;
+    }
+    *pair = entry->second;
+    if (pair->type != FVM_VALUE_OBJECT || !pair->object || !fvm_avm2::key_of(*pair->object, *key))
+    {
+        return -1;
+    }
+    return 1;
+}
+
+
+/* [GC:] EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
+int fvm_debug_dictionary_pair(FVM_Object *entry, FVM_Value *key, FVM_Value *value)
+{
+    if (!fvm_avm2::key_of(*entry, *key))
+    {
+        return 0;
+    }
+    *value = fvm_avm2::load_slot(entry, 1);
+    return 1;
 }

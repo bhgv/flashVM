@@ -282,7 +282,17 @@ their titles and use the disclosure buttons to expand arrays and objects.
 Double arrows identify shared objects. Directed arrows show field references.
 Click the relationship caption to read the next one. Ctrl+C copies the
 displayed values and named links. Watch keeps positions and open branches
-while taking fresh copies at the next stop.
+and the first visible field on each card. At the next comparable stop,
+Watch restores previously copied pages of expanded branches on demand.
+A warm highlight marks a changed value or reference, or a new field in a
+previously complete object. In a partial snapshot, an unseen field by itself
+does not establish a change.
+
+Expand objects by named fields and arrays by their indices. Positional
+FlashVM tuples use the same Array representation. AS3 `Dictionary` entries
+expose separate `key` and `value` rows, keeping numeric, string and object
+keys distinct. Dictionary pairs are shown as copied data. A referenced object
+can still be examined in the same card.
 
 Right-click a card's title or one of its rows to open commands for that path.
 You can pin a nested field as its own card, remove a pin, copy its exact path

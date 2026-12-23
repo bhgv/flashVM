@@ -131,10 +131,15 @@ package desktop {
             var pins:* = this.pins;
             var result:* = [];
             var pin:* = null;
+            var trail:* = null;
+            var row:* = null;
             for (var index:Number = 0; index < pins.length; index = index + 1) {
                 pin = pins[index];
                 if (pin[0] == frame) {
-                    result.push([pin[1], WatchValueFormat.path(pin[1]), this.resolve(pin, fields, true, [])]);
+                    trail = [];
+                    row = this.resolve(pin, fields, true, trail);
+                    result.push([pin[1], WatchValueFormat.path(pin[1]), row,
+                        row != null && trail[trail.length - 1][4] == "entry"]);
                 }
             }
             return result;
@@ -146,6 +151,12 @@ package desktop {
         public function movieTrail(frame:Number, path:String, fields:*):* {
             var trail:* = [];
             return path != "" && this.resolve([frame, path], fields, true, trail) != null ? trail : null;
+        }
+
+
+        // EN/RU: Borrow an exact named row for a historical comparison / взять точную строку для сравнения.
+        public function movieRow(frame:Number, path:String, fields:*):* {
+            return path == "" ? null : this.resolve([frame, path], fields, true, []);
         }
 
 
@@ -190,7 +201,7 @@ package desktop {
                         return null;
                     }
                     prefix = prefix + (i == 0 ? "" : "/") + names[i];
-                    level = movie ? [parent, 0, row[2] + "   " + row[1], row[5]] :
+                    level = movie ? [parent, 0, row[2] + "   " + row[1], row[5], row[1]] :
                         [parent, prefix, 0, DisWatchData.arrayLength(row)];
                 }
             }

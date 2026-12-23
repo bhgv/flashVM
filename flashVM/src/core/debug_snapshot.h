@@ -38,6 +38,7 @@ typedef struct FVM_DebugSnapshot
 typedef struct FVM_DebugWatchIndex
 {
     FVM_Object *objects[FVM_DEBUG_WATCH_OBJECTS]; /* Identities are one-based in copied rows. */
+    unsigned char entries[FVM_DEBUG_WATCH_OBJECTS]; /* True for a projected Dictionary pair. */
     FVM_GCRootScope *roots;                        /* Temporary roots held on the owner until resume. */
     unsigned int count;                            /* Populated prefix, including objects found in pages. */
 } FVM_DebugWatchIndex;
@@ -87,6 +88,26 @@ int fvm_debug_capture_snapshot(FVM_DebugSnapshot *, FVM_Context *, const FVM_Deb
 /* EN: Copy enabled source coordinates into bytes within capacity.
  * RU: Скопировать активные точки исходника в bytes в пределах capacity. */
 size_t fvm_debug_snapshot_points(FVM_Context *, const char *abc_entry, char *bytes, size_t capacity);
+
+
+/* EN: Classify a raw Watch object and assign its non-recycled owner-local serial.
+ * RU: Определить вид объекта Watch и присвоить неповторяющийся номер владельца. */
+char fvm_debug_watch_kind(FVM_Context *, FVM_Object *);
+unsigned long fvm_debug_watch_identity(FVM_Context *, FVM_Object *);
+
+
+/* [GC:] EN: Advance the private dictionary slot cursor. Return 1 for a borrowed
+ * live entry, -1 for a retired weak key (cursor advances), or 0 at the end.
+ * The stopped owner borrows each key and pair only until its next safe point.
+ * RU: Продвинуть курсор словаря. 1 означает живую заимствованную запись,
+ * -1 освобождённый слабый ключ с продвижением курсора, 0 конец.
+ * Остановленный владелец заимствует пару до следующей безопасной точки. */
+int fvm_debug_dictionary_next(FVM_Object *, unsigned long *, FVM_Value *, FVM_Value *);
+
+
+/* [GC:] EN: Borrow the key and value of a pair already admitted by the same stop.
+ * RU: Заимствовать ключ и значение пары, принятой на этой же остановке. */
+int fvm_debug_dictionary_pair(FVM_Object *, FVM_Value *, FVM_Value *);
 
 
 /* EN: Append raw frame roots and owned data edges while context is stopped.

@@ -47,10 +47,17 @@ SOURCE = """package {
 """  # EN/RU: Distinct guest pixels and trace / отличимые пиксели и trace гостя.
 
 # EN/RU: The step edits the object shown in the caller's Watch / шаг меняет объект в Watch вызывающей функции.
-WATCH_SOURCE = SOURCE.replace('var samples:* = [];', 'var samples:* = [];\n            var alias:* = samples;').replace(
+WATCH_SOURCE = SOURCE.replace('import flash.events.MouseEvent;',
+                              'import flash.events.MouseEvent;\n    import flash.utils.Dictionary;').replace(
+    'var samples:* = [];', 'var samples:* = [];\n            var alias:* = samples;').replace(
     'this.drawPressed(0xc85825);',
-                              'var entry:* = {count: 41};\n            entry.self = entry;\n            samples[2] = entry;\n            this.drawPressed(0xc85825, samples[2]);').replace(
-    'drawPressed(shade:Number):void {', 'drawPressed(shade:Number, state:*):void {\n            state.count = 42;')
+    'var entry:* = {count: 41};\n            entry.self = entry;\n            samples[2] = entry;\n'
+    '            this.drawPressed(0xc85825, samples[2]);').replace(
+    'drawPressed(shade:Number):void {',
+    'drawPressed(shade:Number, state:*):void {\n            state.count = 42;\n'
+    '            var lookup:* = new Dictionary(); lookup[1] = [state, 17]; lookup["1"] = "text";'
+    ' lookup[state] = 3; state.dictionary = lookup;')
+
 
 WATCH_MARKERS = (
     "PASS AS3 Watch expanded the caller's captured array",
@@ -61,6 +68,10 @@ WATCH_MARKERS = (
     "PASS AS3 Watch opened the nested object in the caller's array",
     "PASS AS3 Watch kept the caller and refreshed the expanded object after Step Over",
     "PASS AS3 Watch cards showed named aliases, an array reference and an expanded self cycle",
+    "PASS AS3 Watch highlighted the changed field after Step Over",
+    "PASS AS3 Watch kept the scrolled card viewport after Step Over",
+    "PASS AS3 Watch expanded typed Dictionary keys and their copied values",
+    "PASS AS3 Watch expanded the positional tuple nested in a Dictionary",
     "PASS AS3 Watch copied, formatted and edited the clicked nested field in place",
     "PASS AS3 Watch pinned and removed the exact field directly from its card",
     "PASS AS3 resumed and closed the stepped movie",

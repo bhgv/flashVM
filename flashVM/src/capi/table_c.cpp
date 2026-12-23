@@ -7,6 +7,9 @@
 #include "table_constants.h"
 #include "table_index_binding.hpp"
 #include "../core/table_access.hpp"
+#include "../core/debug_snapshot.h"
+#include "../avm2/library_dictionary.hpp"
+#include <climits>
 #include "variable_refs.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/super.hpp"

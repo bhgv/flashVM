@@ -125,6 +125,39 @@ fvm_debug_indexed_at(FVM_Context *c, FVM_Object *o, size_t index, unsigned long 
 }
 
 
+/* EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
+char fvm_debug_watch_kind(FVM_Context *context, FVM_Object *object)
+{
+    if (!valid(context, object))
+    {
+        return 'o';
+    }
+    FVM_Value value;
+    value.type = FVM_VALUE_OBJECT;
+    value.object = object;
+    if (fvm_avm2::dictionary_value(context, value))
+    {
+        return 'd';
+    }
+    return object->resource_kind == FVM_RESOURCE_ARRAY ? 'a' : 'o';
+}
+
+
+/* EN/RU: See debug_snapshot.h. / См. debug_snapshot.h. */
+unsigned long fvm_debug_watch_identity(FVM_Context *context, FVM_Object *object)
+{
+    if (!valid(context, object))
+    {
+        return 0;
+    }
+    if (!object->debug_watch_id && context->debug_watch_sequence < ULONG_MAX)
+    {
+        object->debug_watch_id = ++context->debug_watch_sequence;
+    }
+    return object->debug_watch_id;
+}
+
+
 /* EN: Count all objects owned by c into out.
  * RU: Выдать в out число объектов контекста c. */
 FVM_Result fvm_debug_object_count(FVM_Context *c, size_t *out)

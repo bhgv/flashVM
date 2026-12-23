@@ -1,0 +1,158 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Drive scrolled Watch cards and typed dictionary entries through native SDL events.
+ * RU: Проверить прокрученные карточки Watch и типизированные записи словаря через события SDL.
+ */
+
+
+/* EN: Fingerprint the visible rows independently of the card title and pager.
+ * RU: Снять отпечаток видимых строк отдельно от заголовка и кнопок страниц. */
+static unsigned watch_array_stamp(SDL_Renderer *renderer)
+{
+    const SDL_Rect region = {696, 253, 135, 62};
+    unsigned char data[135 * 62 * 3];
+    unsigned stamp = 0;
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, 135 * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < sizeof(data); ++i)
+    {
+        stamp = stamp * 31 + data[i];
+    }
+    return stamp;
+}
+
+
+/* EN: Find a copied row and the extent of the first card before computing an SDL hit.
+ * RU: Найти скопированную строку и высоту первой карточки для координат SDL. */
+static int first_card_row(const char *field, int *length)
+{
+    char *text = SDL_GetClipboardText();
+    const char *card = text ? strstr(text, "\n[samples[2]]\n") : NULL;
+    const char *end = card ? strstr(card, "\n[samples]\n") : NULL;
+    const char *row = card ? strstr(card + 1, field) : NULL;
+    int position = -1;
+    *length = 0;
+    if (card && end && row && row < end)
+    {
+        position = 0;
+        for (const char *cursor = strchr(card + 1, '\n'); cursor < end; ++cursor)
+        {
+            if (*cursor == '\n')
+            {
+                *length += 1;
+                if (cursor < row)
+                {
+                    position += 1;
+                }
+            }
+        }
+    }
+    SDL_free(text);
+    return position;
+}
+
+
+/* EN: Click a named row, paging the first card as necessary. The caller waits for a new frame.
+ * RU: Щёлкнуть по именованной строке, при необходимости перелистнув карточку и дождавшись кадра. */
+static int select_first_card_row(const char *field, int *first)
+{
+    int length;
+    int row = first_card_row(field, &length);
+    if (row < 0)
+    {
+        return 0;
+    }
+    if (row >= *first + 5)
+    {
+        *first = *first + 4 < length - 5 ? *first + 4 : length - 5;
+        click(640, 331);
+        copy_watch_graph();
+        return 0;
+    }
+    if (row < *first)
+    {
+        *first = *first > 4 ? *first - 4 : 0;
+        click(502, 331);
+        copy_watch_graph();
+        return 0;
+    }
+    click(520, 257 + (row - *first) * 15);
+    copy_watch_graph();
+    return 1;
+}
+
+
+/* EN: Advance the container checks only after the preceding raster or clipboard receipt.
+ * RU: Продолжить проверку контейнеров после подтверждения растером или буфером обмена. */
+static const char *advance_watch_containers(SDL_Renderer *renderer, int phase, unsigned stop)
+{
+    static unsigned array_stamp;  /* EN/RU: Scrolled card raster / растр прокрученной карточки. */
+    static unsigned before_step;  /* EN/RU: Stop before the container assignment / остановка до записи контейнера. */
+    static int first_card_top;    /* EN/RU: First visible row in the dictionary card / первая видимая строка карточки. */
+    const char *next = NULL;
+    switch (phase)
+    {
+    case 35:
+        if (!copied_watch("[3] = 1003"))
+        {
+            return NULL;
+        }
+        array_stamp = watch_array_stamp(renderer);
+        click(843, 331);
+        next = "scroll the array card past its initial rows";
+        break;
+    case 36:
+        if (watch_array_stamp(renderer) == array_stamp)
+        {
+            return NULL;
+        }
+        array_stamp = watch_array_stamp(renderer);
+        before_step = stop;
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_SHIFT);
+        next = "step with the array card scrolled and a Dictionary about to be populated";
+        break;
+    case 37:
+        if (!stop || before_step == stop || watch_array_stamp(renderer) != array_stamp)
+        {
+            return NULL;
+        }
+        puts("PASS AS3 Watch kept the scrolled card viewport after Step Over");
+        copy_watch_graph();
+        next = "locate the Dictionary field in the still-open object card";
+        break;
+    case 38:
+        if (!select_first_card_row("\ndictionary #", &first_card_top))
+        {
+            return NULL;
+        }
+        next = "expand the Dictionary field";
+        break;
+    case 39:
+        if (!copied_watch("[\"1\"] #") || !copied_watch("[Object #") ||
+            !select_first_card_row("\n[1] #", &first_card_top))
+        {
+            return NULL;
+        }
+        next = "open the numeric pair with a positional array value";
+        break;
+    case 40:
+        if (!copied_watch("key = 1") || !select_first_card_row("\nvalue #", &first_card_top))
+        {
+            return NULL;
+        }
+        next = "expand the positional tuple nested in the dictionary";
+        break;
+    case 41:
+        if (!copied_watch("[1] = 17"))
+        {
+            return NULL;
+        }
+        puts("PASS AS3 Watch expanded typed Dictionary keys and their copied values");
+        puts("PASS AS3 Watch expanded the positional tuple nested in a Dictionary");
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        next = "continue the movie after stepping";
+        break;
+    }
+    return next;
+}

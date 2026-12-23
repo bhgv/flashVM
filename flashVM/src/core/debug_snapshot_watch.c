@@ -33,6 +33,7 @@ typedef struct Watch
     char *bytes;                    /* Borrowed bounded output. */
     size_t length;                  /* Valid bytes in output. */
     size_t capacity;                /* Capacity including terminator. */
+    FVM_Context *context;            /* Owner whose stop is being copied. */
     FVM_DebugWatchIndex *index;     /* Owner-local object identities. */
     unsigned int object_limit;      /* Discovery budget for this capture. */
     int page;                       /* Page rows omit the .state prefix. */
@@ -71,7 +72,7 @@ static void hex_preview(Watch *watch, char *out, const char *text, size_t size)
 
 /* EN: Map a borrowed identity to a stop-local object ID shared by all aliases.
  * RU: Сопоставить объекту номер данной остановки, одинаковый для всех ссылок. */
-static unsigned int object_id(Watch *watch, const FVM_Value *value)
+static unsigned int object_id(Watch *watch, const FVM_Value *value, int entry)
 {
     unsigned int i;
     for (i = 0; i < watch->index->count; ++i)
@@ -88,7 +89,9 @@ static unsigned int object_id(Watch *watch, const FVM_Value *value)
         watch->unlinked = 1;
         return 0;
     }
-    watch->index->objects[watch->index->count++] = value->object;
+    watch->index->objects[watch->index->count] = value->object;
+    watch->index->entries[watch->index->count] = entry != 0;
+    ++watch->index->count;
     return watch->index->count;
 }
 
@@ -104,19 +107,21 @@ static int authored(const char *text, size_t length)
 
 /* EN: Append one copied root or edge, leaving space for the completeness flag.
  * RU: Дописать корень или связь, сохранив место для признака полноты. */
-static void field(Watch *watch, char parent_kind, unsigned int parent,
-                  const char *name, size_t size, const FVM_Value *value)
+static void field_kind(Watch *watch, char parent_kind, unsigned int parent,
+                  const char *name, size_t size, const FVM_Value *value, int entry)
 {
     static const char *const types[] = {"undefined", "null", "boolean", "number", "string", "object"};
     char name_hex[2 * WATCH_TEXT + 1], value_hex[2 * WATCH_TEXT + 1], scalar[WATCH_TEXT + 1];
     char target[16] = "-";
     size_t capacity = watch->capacity - watch->length;
     int count;
+    const char *type;
     if ((unsigned int)value->type >= sizeof(types) / sizeof(types[0]))
     {
         watch->partial = 1;
         return;
     }
+    type = types[value->type];
     hex_preview(watch, name_hex, name, size);
     scalar[0] = 0;
     if (value->type == FVM_VALUE_NUMBER)
@@ -129,7 +134,17 @@ static void field(Watch *watch, char parent_kind, unsigned int parent,
     }
     else if (value->type == FVM_VALUE_OBJECT && value->object)
     {
-        unsigned int id = object_id(watch, value);
+        unsigned int id = object_id(watch, value, entry);
+        char kind = entry ? 'e' : fvm_debug_watch_kind(watch->context, value->object);
+        unsigned long serial = fvm_debug_watch_identity(watch->context, value->object);
+        if (serial)
+        {
+            snprintf(scalar, sizeof(scalar), "@%c%lu", kind, serial);
+        }
+        if (kind == 'd' || kind == 'e')
+        {
+            type = kind == 'd' ? "dictionary" : "entry";
+        }
         if (id)
         {
             snprintf(target, sizeof(target), "o%u", id);
@@ -144,7 +159,7 @@ static void field(Watch *watch, char parent_kind, unsigned int parent,
         hex_preview(watch, value_hex, scalar, strlen(scalar));
     }
     count = snprintf(watch->bytes + watch->length, capacity, "%s%c%u %s %s %s %s%c",
-        watch->page ? "" : "debug.watch=", parent_kind, parent, target, types[value->type],
+        watch->page ? "" : "debug.watch=", parent_kind, parent, target, type,
         name_hex, value_hex, watch->page ? ';' : '\n');
     if (count < 0 || (size_t)count >= capacity)
     {
@@ -154,6 +169,18 @@ static void field(Watch *watch, char parent_kind, unsigned int parent,
     }
     watch->length += (size_t)count;
 }
+
+
+/* EN: Write an ordinary field without changing its object's Watch role.
+ * RU: Записать обычное поле, сохраняя роль объекта в Watch. */
+static void field(Watch *watch, char parent_kind, unsigned int parent,
+                  const char *name, size_t size, const FVM_Value *value)
+{
+    field_kind(watch, parent_kind, parent, name, size, value, 0);
+}
+
+
+#include "debug_snapshot_dictionary.inc"
 
 
 /* EN: Visit materialized locals, using argument slots where no name is available.
@@ -215,8 +242,17 @@ static unsigned long object_fields(Watch *watch, FVM_Context *context, unsigned 
 {
     FVM_Object *object = watch->index->objects[id - 1];
     size_t named, indexed, names;
-    size_t properties = fvm_debug_snapshot_clip_field_count(context, object);
+    size_t properties;
     unsigned int scanned = 0, captured = 0;
+    if (watch->index->entries[id - 1])
+    {
+        return dictionary_pair_fields(watch, id, object, cursor, segment, exact);
+    }
+    if (fvm_debug_watch_kind(context, object) == 'd')
+    {
+        return dictionary_fields(watch, id, object, cursor, field_limit, scan_limit, segment);
+    }
+    properties = fvm_debug_snapshot_clip_field_count(context, object);
     if (fvm_table_named_count(context, object, &named) != FVM_OK ||
         fvm_table_indexed_count(context, object, &indexed) != FVM_OK)
     {
@@ -316,6 +352,7 @@ void fvm_debug_capture_watch(FVM_DebugSnapshot *debug, FVM_Context *context, siz
     watch.length = debug->length;
     watch.capacity = sizeof(debug->snapshot) - WATCH_TRAILER;
     watch.index = index;
+    watch.context = context;
     watch.object_limit = WATCH_INITIAL_OBJECTS;
     watch.partial = frames > FVM_DEBUG_FRAMES_MAX;
     for (i = 0; i < frames && i < FVM_DEBUG_FRAMES_MAX && !watch.full; ++i)
@@ -383,6 +420,7 @@ int fvm_debug_watch_page(FVM_Context *context, FVM_DebugWatchIndex *index,
     watch.bytes = out->rows;
     watch.capacity = sizeof(out->rows);
     watch.index = index;
+    watch.context = context;
     watch.object_limit = FVM_DEBUG_WATCH_OBJECTS;
     watch.page = 1;
     out->exact = 1;

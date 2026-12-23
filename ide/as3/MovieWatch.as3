@@ -4,6 +4,7 @@
  */
 package desktop {
     public final class MovieWatch {
+        private var history:* = new MovieWatchHistory(); // EN/RU: Previous compatible stop / предыдущая сопоставимая остановка.
         private var memory:* = new WatchPaths(); // EN/RU: Session pins and formats / пути и форматы сеанса.
         private var task:Number = 0; // EN/RU: Owner of the copied graph / владелец копии графа.
         private var token:Number = 0; // EN/RU: Exact retained stop / точная остановка.
@@ -27,8 +28,11 @@ package desktop {
         public function snapshot(token:Number, raw:*, task:Number, restoreFrame:Number = -1):void {
             var lines:* = raw.split("\n");
             var row:* = null;
-            var selection:* = restoreFrame >= 0 && this.frame == restoreFrame && this.task == task ?
-                this.rememberTrail() : null;
+            var comparable:Boolean = this.token > 0 && restoreFrame >= 0 && this.task == task;
+            var selection:* = comparable && this.frame == restoreFrame ?
+                MovieWatchHistory.rememberTrail(this.trail, this.fields) : null;
+            var history:* = this.history;
+            history.advance(this.fields, this.complete, comparable, token == this.token);
             this.token = token;
             this.task = task;
             this.frame = -1;
@@ -55,61 +59,8 @@ package desktop {
                 }
             }
             if (selection != null) {
-                this.restoreTrail(restoreFrame, selection);
-            }
-        }
-
-
-        // EN: Copy complete field names and the selected row name before discarding stop-local object IDs.
-        // RU: Скопировать полные имена полей и выбранной строки перед удалением ID прежней остановки.
-        private function rememberTrail():* {
-            var trail:* = this.trail;
-            var fields:* = this.fields;
-            var names:* = [];
-            for (var index:Number = 1; index < trail.length; index = index + 1) {
-                if (trail[index][3] == "" || trail[index][3].length >= 80) {
-                    return [names, ""];
-                }
-                names.push(trail[index][3]);
-            }
-            var focus:* = trail[trail.length - 1];
-            var rows:* = fields[focus[0]];
-            return [names, WatchPaths.rowName(rows == null ? null : rows[focus[1]], true)];
-        }
-
-
-        // EN: Reopen only copied, still-present ancestors. Missing values leave selection at the nearest parent.
-        // RU: Раскрыть сохранившихся предков из новой копии. При пропаже поля оставить ближайшего предка.
-        private function restoreTrail(frame:Number, selection:*):void {
-            var names:* = selection[0];
-            var fields:* = this.fields;
-            var focus:* = ["f" + frame, 0, "Watch   #" + frame];
-            var trail:* = [focus];
-            var name:* = "";
-            var rows:* = null;
-            var row:* = null;
-            var index:Number = 0;
-            this.frame = frame;
-            this.trail = trail;
-            for (var depth:Number = 0; depth <= names.length; depth = depth + 1) {
-                name = depth < names.length ? names[depth] : selection[1];
-                rows = fields[focus[0]];
-                if (name == "" || rows == null) {
-                    return;
-                }
-                row = null;
-                for (index = 0; index < rows.length; index = index + 1) {
-                    if (WatchPaths.rowName(rows[index], true) == name) {
-                        focus[1] = index;
-                        row = rows[index];
-                        break;
-                    }
-                }
-                if (depth == names.length || row == null || row[0] == "-") {
-                    return;
-                }
-                focus = [row[0], 0, row[2] + "   " + row[1], row[5]];
-                trail.push(focus);
+                this.frame = restoreFrame;
+                this.trail = MovieWatchHistory.restoreTrail(restoreFrame, selection, this.fields);
             }
         }
 
@@ -129,22 +80,29 @@ package desktop {
         }
 
 
-        // EN: Admit one copied row and deduplicate it by parent and exact encoded name.
-        // RU: Принять строку-копию и сверить уникальность по родителю и точному кодированному имени.
+        // EN: Deduplicate a row by its exact parent and name. A later page may supply a missing object ID.
+        // RU: Сверить родителя и имя строки. Более поздняя страница может добавить пропущенный номер объекта.
         private function add(text:*):void {
             var row:* = text.split(" ");
             var fields:* = this.fields;
             var present:* = this.present;
             var key:String = "";
             var parent:* = null;
-            if (row.length != 5 || this.count >= 512) {
+            var copied:* = null;
+            if (row.length != 5) {
                 return;
             }
             key = row[0] + "/" + row[3];
-            if (present[key]) {
+            copied = present[key];
+            if (copied != null) {
+                if (copied[0] == "-" && row[1] != "-" && copied[1] == row[2] && copied[6] == row[4]) {
+                    copied[0] = row[1];
+                }
                 return;
             }
-            present[key] = true;
+            if (this.count >= 512) {
+                return;
+            }
             parent = row[0];
             if (parent.charAt(0) == "f") {
                 this.lastFrame = Math.max(this.lastFrame, Number(parent.substr(1)));
@@ -153,7 +111,9 @@ package desktop {
                 fields[row[0]] = [];
             }
             parent = fields[row[0]];
-            parent.push([row[1], row[2], MovieDebugData.text(row[3]), MovieDebugData.text(row[4]), row[3].length, row[3], row[4]]);
+            copied = [row[1], row[2], MovieDebugData.text(row[3]), MovieDebugData.text(row[4]), row[3].length, row[3], row[4]];
+            present[key] = copied;
+            parent.push(copied);
             this.count = this.count + 1;
         }
 
@@ -221,7 +181,7 @@ package desktop {
             } else if (rows != null && code == 39 && trail.length < 24) {
                 row = rows[focus[1]];
                 if (row[0] != "-") {
-                    trail.push([row[0], 0, row[2] + "   " + row[1], row[5]]);
+                    trail.push([row[0], 0, row[2] + "   " + row[1], row[5], row[1]]);
                     this.note = "";
                 }
             } else {
@@ -286,8 +246,8 @@ package desktop {
         // RU: Передать на холст только имена, значения и номера объектов из текущей копии.
         public function display(canvas:*, frame:Number, russian:Boolean, stopped:Boolean, writable:Boolean):void {
             var memory:* = this.memory;
-            canvas.show(frame, memory.displays(frame, this.fields), this.fields, memory.formats,
-                this.complete, this.done, russian, [stopped, writable && this.task == 0]);
+            var snapshot:* = [this.fields, memory.formats, this.complete, this.done, frame, this.history];
+            canvas.show(frame, memory.displays(frame, this.fields), snapshot, russian, [stopped, writable && this.task == 0]);
         }
 
 
@@ -360,7 +320,7 @@ package desktop {
             var rows:* = fields[focus[0]];
             var parent:* = focus[0];
             var row:* = rows == null ? null : rows[focus[1]];
-            if (this.task != 0 || this.token == 0 || row == null || row[4] >= 80 ||
+            if (this.task != 0 || this.token == 0 || row == null || row[4] >= 80 || focus[4] == "entry" ||
                 (row[1] != "number" && row[1] != "boolean" && row[1] != "string")) {
                 return null;
             }
@@ -370,13 +330,34 @@ package desktop {
 
         // EN: On a local guest tick, admit at most one page and repaint the retained inspector.
         // RU: За такт локального гостя прочитать не более одной страницы и обновить инспектор.
-        public function pollPage(port:*, guest:*, repaint:*):Boolean {
-            if (guest == null || port == null || port.readMovieDebugPage == null || !this.needsPage()) {
+        public function pollPage(port:*, guest:*, repaint:*, canvas:* = null):Boolean {
+            if (guest == null || port == null || port.readMovieDebugPage == null) {
                 return false;
             }
-            this.page(port, guest);
+            if (this.needsPage()) {
+                this.page(port, guest);
+            } else if (canvas == null || !this.restoreCardPage(port, guest, canvas.restorePages())) {
+                return false;
+            }
             repaint();
             return true;
+        }
+
+
+        // EN: Restore one previously visible range through the same retained-stop page route.
+        // RU: Восстановить один прежний диапазон штатным запросом страницы остановки.
+        private function restoreCardPage(port:*, guest:*, objects:*):Boolean {
+            var history:* = this.history;
+            var query:String = "";
+            for (var index:Number = 0; index < objects.length; index = index + 1) {
+                query = this.query([objects[index]]);
+                if (history.request(query)) {
+                    this.pagePending = query;
+                    this.acceptPage(port.readMovieDebugPage(guest, query), query);
+                    return true;
+                }
+            }
+            return false;
         }
 
 

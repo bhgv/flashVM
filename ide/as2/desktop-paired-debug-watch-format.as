@@ -62,6 +62,9 @@ desktopWatchValueText = function(field, format) {
         value = sign + _root.desktopWatchWordRadix(value, radix);
     }
     if (_root.desktopWatchIdentity(field[1])) {
+        if (value.charAt(0) == "@" && (kind == "object" || kind == "dictionary" || kind == "entry")) {
+            value = "";
+        }
         value = value + " #" + field[1].substr(1);
     }
     return value;

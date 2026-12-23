@@ -85,7 +85,7 @@ desktopWatchAddRows = function(watch, text, append, pageRoot) {
                 var alias = watch.incoming[target].push(field);
             }
         }
-        if (append && old && old[1] == "-" && reference && old[2] == "object") {
+        if (append && old && old[1] == "-" && reference && old[2] == row[2] && old[8] == row[4]) {
             old[1] = target;
             if (!watch.incoming[target]) {
                 watch.incoming[target] = [];

@@ -1,0 +1,154 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Compare named Watch paths across two compatible stopped guest snapshots.
+ * RU: Сравнивать именованные пути Watch между двумя сопоставимыми остановками.
+ */
+package desktop {
+    public final class MovieWatchHistory {
+        private var complete:Number = 0; // EN/RU: Prior objects with all names copied / полные списки полей объектов.
+        private var previous:* = null; // EN/RU: Prior copied fields including pages / предыдущая копия полей со страницами.
+        private var resolver:* = new WatchPaths(); // EN/RU: Exact paths with no live access / точные пути без живого доступа.
+        private var attempted:* = {}; // EN/RU: Restore queries attempted on this stop / запросы восстановления на остановке.
+
+
+        // EN: Freeze the preceding stop before its field map is replaced.
+        // RU: Сохранить предыдущую остановку до замены таблицы полей.
+        public function advance(fields:*, complete:Number, comparable:Boolean, sameStop:Boolean):void {
+            if (!sameStop || !comparable) {
+                this.previous = comparable ? fields : null;
+                this.complete = comparable ? complete : 0;
+                this.attempted = {};
+            }
+        }
+
+
+        // EN: Compare original bytes and logical object serials, never the temporary graph ID.
+        // RU: Сравнить исходные байты и постоянные номера объектов вместо временного номера графа.
+        public function changed(frame:Number, path:String, row:*):Boolean {
+            var before:* = this.previous;
+            var resolver:* = this.resolver;
+            var old:* = before == null ? null : resolver.movieRow(frame, path, before);
+            if (row == null || before == null) {
+                return false;
+            }
+            if (old == null) {
+                return this.wasAbsent(frame, path, before, resolver);
+            }
+            if (old[1] != row[1]) {
+                return true;
+            }
+            if (old[0] != "-" || row[0] != "-") {
+                return old[6] != "-" && row[6] != "-" && old[6] != row[6];
+            }
+            return old[6] != row[6];
+        }
+
+
+        // EN: Distinguish a newly added field from an uncaptured field in a partial parent.
+        // RU: Отличить добавленное поле от поля, пропущенного в неполном снимке родителя.
+        private function wasAbsent(frame:Number, path:String, before:*, resolver:*):Boolean {
+            var slash:Number = path.lastIndexOf("/");
+            var parent:* = slash > 0 ? resolver.movieRow(frame, path.substr(0, slash), before) : null;
+            var id:Number = parent == null || parent[0] == "-" ? 0 : Number(parent[0].substr(1));
+            return id > 0 && id <= 16 && (this.complete & (1 << (id - 1))) != 0;
+        }
+
+
+        // EN: Restore only the part of an expanded object that was already copied.
+        // RU: Дочитать только ту часть раскрытого объекта, которая уже была скопирована.
+        public function needsRange(frame:Number, path:String, current:*):Boolean {
+            var before:* = this.previous;
+            var resolver:* = this.resolver;
+            var old:* = before == null ? null : resolver.movieRow(frame, path, before);
+            var prior:* = old == null ? null : before[old[0]];
+            var row:* = null;
+            var earlier:* = null;
+            if (prior == null) {
+                return false;
+            }
+            if (current == null || current.length < prior.length) {
+                return true;
+            }
+            for (var index:Number = 0; index < current.length; index = index + 1) {
+                row = current[index];
+                if (row[0] == "-" && row[6] != "-" && row[3].charAt(0) == "@") {
+                    earlier = resolver.movieRow(frame, path + "/" + row[5], before);
+                    if (earlier != null && earlier[0] != "-" && earlier[6] == row[6]) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+
+        // EN: Admit one restore request per exact stop, object and cursor.
+        // RU: Разрешить один запрос восстановления для каждой остановки, объекта и позиции.
+        public function request(query:String):Boolean {
+            var attempted:* = this.attempted;
+            if (query == "" || attempted[query]) {
+                return false;
+            }
+            attempted[query] = true;
+            return true;
+        }
+
+
+        // EN/RU: Name a copied Array without inventing a separate tuple type / назвать копию Array.
+        public static function kind(row:*):String {
+            return row[1] == "object" && row[3].indexOf("@a") == 0 ? "Array" :
+                row[1] == "dictionary" ? "Dictionary" : row[1];
+        }
+
+
+        // EN: Copy complete field names and the selected row name before discarding stop-local object IDs.
+        // RU: Скопировать полные имена полей и выбранной строки перед удалением ID прежней остановки.
+        public static function rememberTrail(trail:*, fields:*):* {
+            var names:* = [];
+            for (var index:Number = 1; index < trail.length; index = index + 1) {
+                if (trail[index][3] == "" || trail[index][3].length >= 80) {
+                    return [names, ""];
+                }
+                names.push(trail[index][3]);
+            }
+            var focus:* = trail[trail.length - 1];
+            var rows:* = fields[focus[0]];
+            return [names, WatchPaths.rowName(rows == null ? null : rows[focus[1]], true)];
+        }
+
+
+        // EN: Reopen only copied, still-present ancestors. Missing values leave selection at the nearest parent.
+        // RU: Раскрыть сохранившихся предков из новой копии. При пропаже поля оставить ближайшего предка.
+        public static function restoreTrail(frame:Number, selection:*, fields:*):* {
+            var names:* = selection[0];
+            var focus:* = ["f" + frame, 0, "Watch   #" + frame];
+            var trail:* = [focus];
+            var name:* = "";
+            var rows:* = null;
+            var row:* = null;
+            var index:Number = 0;
+            for (var depth:Number = 0; depth <= names.length; depth = depth + 1) {
+                name = depth < names.length ? names[depth] : selection[1];
+                rows = fields[focus[0]];
+                if (name == "" || rows == null) {
+                    return trail;
+                }
+                row = null;
+                for (index = 0; index < rows.length; index = index + 1) {
+                    if (WatchPaths.rowName(rows[index], true) == name) {
+                        focus[1] = index;
+                        row = rows[index];
+                        break;
+                    }
+                }
+                if (depth == names.length || row == null || row[0] == "-") {
+                    return trail;
+                }
+                focus = [row[0], 0, row[2] + "   " + row[1], row[5], row[1]];
+                trail.push(focus);
+            }
+            return trail;
+        }
+
+
+    }
+}

@@ -34,6 +34,9 @@ static void edit_watch_scalar(const char *draft)
 }
 
 
+#include "paired-sdl-as3-watch-containers.inc"
+
+
 /* EN: Drive each native UI transition after the previous visible state or clipboard reply.
  * RU: Отправлять события после подтверждения видимого состояния либо ответа из буфера. */
 static void advance_watch_step(SDL_Renderer *renderer)
@@ -308,7 +311,12 @@ static void advance_watch_step(SDL_Renderer *renderer)
         {
             return;
         }
+        if (pixel(renderer, 490, 276) != 0xffe7d2 || pixel(renderer, 490, 290) == 0xffe7d2)
+        {
+            return;
+        }
         puts("PASS AS3 Watch cards showed named aliases, an array reference and an expanded self cycle");
+        puts("PASS AS3 Watch highlighted the changed field after Step Over");
         context_click(514, 273);
         next = "open the menu on the count field";
         break;
@@ -412,9 +420,26 @@ static void advance_watch_step(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 Watch pinned and removed the exact field directly from its card");
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
-        phase = 17;
-        next = "continue the movie after stepping";
+        click(715, 262);
+        copy_watch_graph();
+        next = "expand the array card before scrolling";
+        break;
+    case 35:
+    case 36:
+    case 37:
+    case 38:
+    case 39:
+    case 40:
+    case 41:
+        next = advance_watch_containers(renderer, phase, stop);
+        if (!next)
+        {
+            return;
+        }
+        if (phase == 41)
+        {
+            phase = 17;
+        }
         break;
     case 18:
         if (pixel(renderer, 227, 140) != 0xc85825)

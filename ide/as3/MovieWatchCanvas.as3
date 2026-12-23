@@ -15,6 +15,7 @@ package desktop {
         private var edges:* = []; // EN/RU: Named copied references / копии именованных связей.
         private var scroll:Number = 0; // EN/RU: Offset in canvas pixels / смещение холста.
         private var limit:Number = 257; // EN/RU: Scrollable content height / высота прокручиваемого содержимого.
+        private var offsets:* = {}; // EN/RU: Scroll positions by frame / прокрутка по кадрам.
         private var frame:Number = -1; // EN/RU: Presented frame / показанный кадр.
         private var drag:*; // EN/RU: Active header drag / активное перетаскивание заголовка.
         private var read:*; // EN/RU: Page request on the current stop / запрос страницы текущей остановки.
@@ -54,16 +55,18 @@ package desktop {
         public function reset():void {
             this.dismissMenu();
             this.states = {};
+            this.offsets = {};
             this.frame = -1;
         }
 
         // EN: Restore card geometry and expanded paths while rebinding copied values to the latest stop.
         // RU: Сохранить расположение и раскрытые пути карточек при обновлении копии значений.
-        public function show(frame:Number, pins:*, fields:*, formats:*, complete:Number, done:*, ru:Boolean, capability:*):void {
+        public function show(frame:Number, pins:*, snapshot:*, ru:Boolean, capability:*):void {
             this.finish(null);
             this.dismissMenu();
             var plane:* = this.plane;
             var states:* = this.states;
+            var offsets:* = this.offsets;
             var cards:* = [];
             var pinned:* = {};
             var state:* = null;
@@ -79,18 +82,19 @@ package desktop {
             this.pinned = pinned;
             this.cards = cards;
             if (frame != this.frame) {
+                offsets["f" + this.frame] = this.scroll;
                 this.frame = frame;
-                this.scroll = 0;
+                this.scroll = offsets["f" + frame] || 0;
             }
             for (var index:Number = 0; index < pins.length; index = index + 1) {
                 pinned["@" + pins[index][0]] = true;
                 key = frame + "/" + pins[index][0];
                 state = states[key];
                 if (state == null) {
-                    state = [index % 2 == 0 ? 13 : 216, 8 + Math.floor(index / 2) * 130, {}, 0];
+                    state = [index % 2 == 0 ? 13 : 216, 8 + Math.floor(index / 2) * 130, {}, 0, ""];
                     states[key] = state;
                 }
-                card = new MovieWatchCard(pins[index], state, [fields, formats, complete, done, frame], this.read, ru, this.stopped);
+                card = new MovieWatchCard(pins[index], state, snapshot, this.read, ru, this.stopped);
                 cards.push(card);
                 plane.addChild(card);
             }
@@ -99,7 +103,7 @@ package desktop {
                     "Add a variable from its source context menu, or select a copied field in Fields and press Ctrl+6.", 8, 8, 381, 76);
                 plane.addChild(hint);
             }
-            this.edges = this.references(pins, fields, ru);
+            this.edges = this.references(pins, snapshot[0], ru);
             this.position();
             this.drawLinks();
         }
@@ -137,7 +141,7 @@ package desktop {
                 if (target != null) {
                     this.menuPath = target[0];
                     menu.show(panel, panel.globalToLocal(point),
-                        this.items(target[1], pinned["@" + target[0]] == true, target[2]), this.chooseMenu, 20);
+                        this.items(target[1], pinned["@" + target[0]] == true, target[2], target[3]), this.chooseMenu, 20);
                 }
             }
             event.stopPropagation();
@@ -146,7 +150,7 @@ package desktop {
 
         // EN: List the commands applicable to the copied type and current write capability.
         // RU: Перечислить команды для типа копии и допустимых операций текущей остановки.
-        private function items(row:*, pinned:Boolean, more:Boolean):* {
+        private function items(row:*, pinned:Boolean, more:Boolean, readableOnly:Boolean):* {
             var ru:Boolean = this.russian;
             var labels:* = [pinned ? (ru ? "Снять с Watch" : "Remove from Watch") :
                 (ru ? "Закрепить поле" : "Watch this field")];
@@ -155,7 +159,7 @@ package desktop {
             if (row != null) {
                 labels.push(ru ? "Копировать значение" : "Copy value");
                 commands.push("5");
-                if (this.writable && (row[1] == "number" || row[1] == "boolean" || row[1] == "string")) {
+                if (this.writable && !readableOnly && (row[1] == "number" || row[1] == "boolean" || row[1] == "string")) {
                     labels.push(ru ? "Изменить значение…" : "Edit value…");
                     commands.push("edit");
                 }
@@ -195,6 +199,18 @@ package desktop {
             if (commands != null && index < commands.length && path != "") {
                 act(commands[index], path);
             }
+        }
+
+
+        // EN: Collect stop-local owners of incomplete expanded ranges, preserving card order.
+        // RU: Собрать номера объектов недочитанных раскрытых ветвей по порядку карточек.
+        public function restorePages():* {
+            var cards:* = this.cards;
+            var result:* = [];
+            for (var index:Number = 0; index < cards.length; index = index + 1) {
+                result = result.concat(cards[index].restorePages());
+            }
+            return result;
         }
 
 
