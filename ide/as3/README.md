@@ -209,11 +209,13 @@ its resolution after the transform settles. Downscaling uses prefiltered
 bitmap levels. Edits to geometry or color invalidate the affected layer.
 While the movie runs, the SDL queue combines consecutive unpressed pointer moves before delivery.
 
-When a frame changes only the movie image, the desktop repaints the
-Movie Preview pane in its existing position in the window stack. The
-desktop keeps the cached layers behind and in front of it. Opens, layout
-changes and trace updates use the regular desktop redraw. The shelf
-thumbnail is refreshed with that redraw and before minimizing the preview.
+When a running Test Movie changes its image or appends trace text, the
+desktop repaints the affected Movie Preview and Output panes in their
+existing positions in the window stack. An image and trace from the same
+snapshot can queue both updates in one turn. The desktop reuses the cached
+layers behind and in front of each pane. Opens and layout changes use the
+regular desktop redraw. Shelf thumbnails are refreshed with that redraw
+and before minimizing their panes.
 
 Start a debugger to show an extra column on the right shelf. Open
 **Watch**, select a row with **Up** or **Down**, then choose **Open** to

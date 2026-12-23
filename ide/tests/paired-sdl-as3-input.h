@@ -210,4 +210,22 @@ static void submit_path(const char *path, int replace)
 }
 
 
+/* EN: Focus the visible Output title and request a copy of its text.
+ * RU: Сфокусировать видимое окно Output через заголовок и запросить копию текста. */
+static int copy_movie_output(SDL_Renderer *renderer)
+{
+    for (int y = 425; y < 510; ++y)
+    {
+        if (pixel(renderer, 620, y) == 0x6ba3be && pixel(renderer, 640, y) == 0x6ba3be)
+        {
+            SDL_SetClipboardText("");
+            click(620, y);
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 #endif

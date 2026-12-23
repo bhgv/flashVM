@@ -13,6 +13,8 @@ package desktop {
     public final class WorkspaceMovie extends Sprite {
         public var keyboard:Number = 0; // EN/RU: A guest window owns keyboard focus / клавиатура у окна гостя.
         public var editorDebug:*; // EN/RU: Source links for the active guest / привязки исходников гостя.
+        public var previewPaint:Boolean; // EN/RU: Same-size guest image changed this turn / сменился растр прежнего размера.
+        public var outputPaint:Boolean; // EN/RU: Ordinary guest trace changed this turn / сменился вывод обычного гостя.
         private var launch:* = new MovieLaunch(); // EN/RU: Bounded launch receiver / сборщик пакета запуска.
         private var sourceIndex:String = ""; // EN/RU: Source index for the pending guest / индекс исходников ожидающего гостя.
         private var sceneMetadata:String = ""; // EN/RU: Layers and matching draft slots / слои и окна связанных черновиков.
@@ -40,7 +42,6 @@ package desktop {
         private var clock:Number = 0; // EN/RU: Last monotonic clock sample in milliseconds / последнее монотонное время, мс.
         private var nextTick:Number = 0; // EN/RU: Next frame deadline in milliseconds / срок следующего кадра, мс.
         private var version:Number = 0; // EN/RU: Last displayed guest raster revision / показанная ревизия растера.
-        private var frameOnly:Boolean = false; // EN/RU: This turn replaced pixels in place / за такт сменились пиксели.
         private var closing:Boolean = false; // EN/RU: Awaiting guest retirement / ожидание завершения гостя.
 
 
@@ -323,7 +324,8 @@ package desktop {
             var rate:Number = 0;
             var scale:Number = 0;
             var changed:Boolean = false;
-            this.frameOnly = false;
+            this.previewPaint = false;
+            this.outputPaint = false;
             if (guest == null && !this.closing && this.artifact == "") {
                 source.reply();
                 return source.debugTurn(port, null);
@@ -400,27 +402,21 @@ package desktop {
                 if (version > this.version) {
                     this.version = version;
                     surface = snapshot[2];
-                    this.frameOnly = !this.debugging && image.bitmapData != null &&
+                    this.previewPaint = !this.debugging && image.bitmapData != null &&
                         image.bitmapData.width == surface.width && image.bitmapData.height == surface.height;
                     image.bitmapData = surface;
                     scale = Math.min(1, Math.min(620 / surface.width, 338 / surface.height));
                     image.scaleX = scale;
                     image.scaleY = scale;
-                    changed = !this.frameOnly || changed;
+                    changed = !this.previewPaint || changed;
                 }
                 if (snapshot[3] != null && transcript.text != snapshot[3]) {
                     transcript.text = snapshot[3];
-                    changed = true;
+                    this.outputPaint = !this.debugging;
+                    changed = !this.outputPaint || changed;
                 }
             }
             return source.debugTurn(port, this.debugStop > 0 ? guest : null) || changed;
-        }
-
-
-        // EN: Tell the display owner whether this turn changed pixels inside the same movie area.
-        // RU: Сообщить владельцу экрана, сменились ли за этот такт пиксели в прежней области ролика.
-        public function changedFrame():Boolean {
-            return this.frameOnly;
         }
 
 

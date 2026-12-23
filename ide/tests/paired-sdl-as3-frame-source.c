@@ -66,19 +66,10 @@ static void advance(SDL_Renderer *renderer)
     }
     else if (phase == 10 && pixel(renderer, 310, 224) == 0xe04444)
     {
-        /* EN: Focus the floating Output title before copying its transcript.
-         * RU: Активировать плавающее окно Output перед копированием журнала. */
-        for (int y = 425; y < 510; ++y)
+        if (copy_movie_output(renderer))
         {
-            if (pixel(renderer, 620, y) == 0x6ba3be && pixel(renderer, 640, y) == 0x6ba3be)
-            {
-                SDL_SetClipboardText("");
-                click(620, y);
-                chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
-                ++phase;
-                fputs("AS3 frame requested Output clipboard\n", stderr);
-                return;
-            }
+            ++phase;
+            fputs("AS3 frame requested Output clipboard\n", stderr);
         }
         return;
     }

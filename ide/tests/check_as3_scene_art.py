@@ -56,9 +56,15 @@ AS2_TEST_MOVIE = (
     "P|spinner|1|0|0|1|~|M 625 338 L 755 338 L 755 428 L 625 428 Z \n"
     f'</metadata>\n<path fill="#245ac4" d="{BRUSH_OVERLAP}"/>\n</svg>\n'
 )
+# EN/RU: Keep the render and Output queues busy on the same ticks / обновлять растр и Output в одни и те же такты.
+AS2_TRACING_MOVIE = AS2_TEST_MOVIE.replace(
+    ROTATE_SOURCE.encode().hex(),
+    (ROTATE_SOURCE + ' trace("TURN " + this._rotation);').encode().hex(),
+)
 MOVIE_REPORTS = ("PASS AS2 Test SWF filled overlaps and kept the intentional hole",
                  "PASS AS2 Test SWF kept the round brush stroke continuous",
                  "PASS AS2 Test SWF presented animation during continuous pointer motion",
+                 "PASS AS2 Test SWF copied successive trace lines from Output",
                  "AS2 Test SWF repeat first frame in")
 
 # EN/RU: One bordered fill across the held key's brush track / заливка с обводкой поперёк мазка.
@@ -202,7 +208,7 @@ def main():
         transcript = work / "desktop.log"
         baseline = None
         for mode in ("--no-jit", "--jit"):
-            fixture = AS2_TEST_MOVIE if args.as2_test_motion else PROTECTED_KEYS if args.brush_mode else MIXED_KEYS
+            fixture = AS2_TRACING_MOVIE if args.as2_test_motion else PROTECTED_KEYS if args.brush_mode else MIXED_KEYS
             drawing.write_text(fixture, encoding="utf-8")
             command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
                        mode, "--window", "--", "--at", "/rpc", "--assets", assets, "--document", "/Scene.svg",
@@ -222,10 +228,11 @@ def main():
             if args.as2_test_motion:
                 if not all(observation in report for observation in MOVIE_REPORTS) or drawing.read_text() != fixture:
                     raise RuntimeError(f"{mode} Test SWF lost pixels, paused on input or rewrote the scene\n{report}")
-                pane_frames = report.splitlines().count("FVM_PAIRED_PANE_FRAME 49")
-                if pane_frames < 2:
-                    raise RuntimeError(f"{mode} Test Movie did not reuse the desktop layers\n{report}")
-                print(f"{mode} Test Movie presented {pane_frames} updates of its retained pane", flush=True)
+                for key, pane in ((49, "Movie Preview"), (50, "Output")):
+                    pane_frames = report.splitlines().count(f"FVM_PAIRED_PANE_FRAME {key}")
+                    if pane_frames < 2:
+                        raise RuntimeError(f"{mode} {pane} did not reuse the desktop layers\n{report}")
+                    print(f"{mode} {pane} presented {pane_frames} updates of its retained pane", flush=True)
                 for line in report.splitlines():
                     if line.startswith(("AS2 Test SWF first frame", "AS2 Test SWF repeat first frame", "AS2 Test SWF presented")):
                         print(f"{mode} {line}", flush=True)

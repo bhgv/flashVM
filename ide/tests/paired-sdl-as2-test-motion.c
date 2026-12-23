@@ -211,11 +211,41 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 6:
-        if (pixel(renderer, 193, 157) == 0xffffff && solid_brush(renderer) && pose(renderer) != 0)
+        if (pixel(renderer, 193, 157) == 0xffffff && solid_brush(renderer) && (previous = pose(renderer)) != 0)
         {
             fprintf(stderr, "AS2 Test SWF repeat first frame in %u ms\n", SDL_GetTicks() - launch);
-            close_native_window(renderer);
+            changes = 0;
             phase = 7;
+        }
+        break;
+    case 7:
+        /* EN: Let the restarted guest emit several lines before moving focus to Output.
+         * RU: Дать повторно запущенному ролику вывести несколько строк до фокуса Output. */
+        {
+            const Uint32 current = pose(renderer);
+            if (current != 0 && current != previous)
+            {
+                previous = current;
+                ++changes;
+            }
+            if (changes >= 3 && copy_movie_output(renderer))
+            {
+                phase = 8;
+            }
+        }
+        break;
+    case 8:
+        {
+            char *output = SDL_GetClipboardText();
+            const char *first = output ? strstr(output, "TURN ") : NULL;
+            const int copied = first && strstr(first + sizeof("TURN ") - 1, "\nTURN ");
+            SDL_free(output);
+            if (copied)
+            {
+                puts("PASS AS2 Test SWF copied successive trace lines from Output");
+                close_native_window(renderer);
+                phase = 9;
+            }
         }
         break;
     default:
