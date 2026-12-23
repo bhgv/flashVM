@@ -65,6 +65,26 @@ static unsigned int pixel(SDL_Renderer *renderer, int x, int y)
 }
 
 
+/* EN: Fingerprint the current source location and stop token in the preview title.
+ * RU: Снять отпечаток позиции исходника и номера остановки в заголовке. */
+static unsigned movie_stop_stamp(SDL_Renderer *renderer)
+{
+    const SDL_Rect region = {280, 69, 220, 22};
+    unsigned char data[220 * 22 * 3];
+    unsigned stamp = 0;
+    if (pixel(renderer, 710, 80) != 0x395769 ||
+        SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, 220 * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < sizeof(data); ++i)
+    {
+        stamp = stamp * 31 + data[i];
+    }
+    return stamp;
+}
+
+
 /* EN: Find one flat title-band sample and return a point safe for pointer input.
  * RU: Найти ровный участок заголовка и вернуть точку для ввода указателя. */
 static int title(SDL_Renderer *renderer, unsigned int color, int *x, int *y)

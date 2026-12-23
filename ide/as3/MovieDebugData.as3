@@ -6,6 +6,74 @@ package desktop {
     import flash.utils.ByteArray;
 
     public final class MovieDebugData {
+        private var encoded:String = ""; // EN/RU: Guest's immutable symbol manifest / манифест символов гостя.
+        private var rows:* = null; // EN/RU: Encoded sources in unit order / исходники в порядке номеров.
+        private var units:* = null; // EN/RU: Already decoded source units / декодированные единицы исходника.
+
+
+        // EN: Switch source caches to the manifest of the confirmed guest.
+        // RU: Переключить кэш исходников на манифест подтверждённого гостя.
+        public function replace(symbols:String):void {
+            this.encoded = symbols;
+            this.rows = null;
+            this.units = null;
+        }
+
+
+        // EN: Return exact hex path identifiers in unit order for the current or replacement manifest.
+        // RU: Вернуть точные шестнадцатеричные пути по номерам текущего манифеста или его замены.
+        public function paths(symbols:String):* {
+            var encoded:* = symbols == "" ? this.encoded : symbols;
+            var rows:* = symbols == "" && this.rows != null ? this.rows : MovieDebugData.text(encoded).split("\n");
+            var paths:* = [];
+            var row:* = null;
+            var unit:Number = 0;
+            if (rows[0] == "ABC1") {
+                for (unit = 1; unit < rows.length; unit = unit + 1) {
+                    row = rows[unit];
+                    if (row.indexOf(" ") > 0) {
+                        paths[unit] = row.substring(0, row.indexOf(" "));
+                    }
+                }
+            }
+            return paths;
+        }
+
+
+        // EN: Resolve a one-based debugger unit against the compiled project's manifest.
+        // RU: Разрешить номер единицы отладчика от единицы по манифесту собранного проекта.
+        public function source(unit:Number):* {
+            var encoded:* = this.encoded;
+            var rows:* = this.rows;
+            var units:* = this.units;
+            var row:* = null;
+            var separator:Number = 0;
+            if (unit <= 0 || encoded.substr(0, 10) != "414243310a") {
+                return null;
+            }
+            if (rows == null) {
+                row = MovieDebugData.text(encoded);
+                rows = row.split("\n");
+                units = [];
+                this.rows = rows;
+                this.units = units;
+            }
+            if (unit >= rows.length || rows[unit] == "") {
+                return null;
+            }
+            if (units[unit] == null) {
+                row = rows[unit];
+                separator = row.indexOf(" ");
+                if (separator <= 0) {
+                    return null;
+                }
+                units[unit] = [MovieDebugData.text(row.substr(0, separator)),
+                    MovieDebugData.text(row.substr(separator + 1))];
+            }
+            return units[unit];
+        }
+
+
         // EN: Decode a lowercase hex record. A dash in Watch denotes an empty value.
         // RU: Декодировать строчную шестнадцатеричную запись. Дефис в Watch означает пустое значение.
         public static function text(hex:*):String {

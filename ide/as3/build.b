@@ -223,13 +223,15 @@ shelfinputs(sys: Sys, files: Idefileops, inputs: array of (string, array of byte
 }
 
 
+ShelfLiteralScalars: con 48; # XML scalars per AS3 literal, including multi-byte UTF-8 / скаляры XML в литерале AS3.
+
 # EN: Quote exact XML in UTF-8 chunks below the AS3 token limit.
 # RU: Перенести точный UTF-8 XML частями в пределах размера токена AS3.
 shelfstring(data: string): string
 {
     result := "\"";
     for (i := 0; i < len data; i++) {
-        if (i > 0 && i % 32 == 0) {
+        if (i > 0 && i % ShelfLiteralScalars == 0) {
             result += "\" + \"";
         }
         case data[i] {

@@ -8,14 +8,28 @@
 #include <unistd.h>
 
 
+/* EN: Compare the exact selected line sent through the desktop clipboard.
+ * RU: Сверить точную выделенную строку из буфера обмена стола. */
+static int copied_line(const char *line)
+{
+    char *text = SDL_GetClipboardText();
+    const int matched = text && !strcmp(text, line);
+    SDL_free(text);
+    return matched;
+}
+
+
 /* EN: Wait for a rendered transition or an actual file before each action.
  * RU: Ждать смены кадра интерфейса или появления файла перед каждым действием. */
 static void advance(SDL_Renderer *renderer)
 {
     static int phase; /* EN/RU: Next UI transition / следующий переход интерфейса. */
+    static unsigned before_step; /* EN/RU: Entry stop of the frame script / входная остановка скрипта кадра. */
+    int source_x, source_y; /* EN/RU: Visible source window / видимое окно исходника. */
     const int prompt = pixel(renderer, 660, 283) == 0x293d53;
     const int menu = pixel(renderer, 938, 285) == 0x252b2e;
     const int scene = pixel(renderer, 226, 144) == 0xe04444;
+    const unsigned stop = phase >= 13 && phase <= 19 ? movie_stop_stamp(renderer) : 0;
     if ((phase == 0 || phase == 3 || phase == 6) && scene && !menu && !prompt)
     {
         click(965, 285);
@@ -43,7 +57,7 @@ static void advance(SDL_Renderer *renderer)
     else if (phase == 8 && !scene && pixel(renderer, 301, 398) == 0x6ba3be && source_visible(renderer, 172, 395))
     {
         select_all();
-        type_text("trace(\"FRAME_PROOF\");stop();");
+        type_text("trace(\"FRAME_PROOF\");\nstop();");
         click(965, 125);
     }
     else if (phase == 9 && pixel(renderer, 938, 125) == 0x252b2e)
@@ -82,34 +96,67 @@ static void advance(SDL_Renderer *renderer)
     }
     else if (phase == 12 && pixel(renderer, 310, 224) != 0xe04444 && source_visible(renderer, 172, 395))
     {
+        click(343, 426);
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (phase == 13 && stop)
+    {
+        before_step = stop;
+        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+    }
+    else if (phase == 14 && title(renderer, 0x212f3d, &source_x, &source_y))
+    {
+        SDL_SetClipboardText("");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 15 && copied_line("trace(\"FRAME_PROOF\");"))
+    {
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+    }
+    else if (phase == 16 && stop && stop != before_step)
+    {
+        SDL_SetClipboardText("");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 17 && copied_line("stop();"))
+    {
+        puts("PASS Debug Movie followed an AS2 frame step to the exact compiled line");
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+    }
+    else if (phase == 18 && !title(renderer, 0x212f3d, &source_x, &source_y))
+    {
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+    }
+    else if (phase == 19 && !stop && source_visible(renderer, 172, 395))
+    {
         click(965, 93);
     }
-    else if (phase == 13 && !prompt && pixel(renderer, 226, 144) == 0xe04444)
+    else if (phase == 20 && !prompt && pixel(renderer, 226, 144) == 0xe04444)
     {
         click(967, 20);
     }
-    else if (phase == 14 && pixel(renderer, 765, 257) == 0x252b2e)
+    else if (phase == 21 && pixel(renderer, 765, 257) == 0x252b2e)
     {
         click(847, 84);
     }
-    else if (phase == 15 && prompt)
+    else if (phase == 22 && prompt)
     {
         submit_path("/Edited.svg", 1);
     }
-    else if (phase == 16 && !prompt && access("Edited.svg", F_OK) == 0)
+    else if (phase == 23 && !prompt && access("Edited.svg", F_OK) == 0)
     {
         puts("PASS AS3 saved the edited frame through the right shelf");
         click(962, 94);
     }
-    else if (phase == 17 && pixel(renderer, 938, 93) == 0x252b2e)
+    else if (phase == 24 && pixel(renderer, 938, 93) == 0x252b2e)
     {
         click(870, 157);
     }
-    else if (phase == 18 && prompt)
+    else if (phase == 25 && prompt)
     {
         submit_path("/Script.swf", 1);
     }
-    else if (phase == 19 && !prompt && access("Script.swf", F_OK) == 0)
+    else if (phase == 26 && !prompt && access("Script.swf", F_OK) == 0)
     {
         close_native_window(renderer);
     }

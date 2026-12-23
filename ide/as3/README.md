@@ -273,8 +273,12 @@ Watch reloads its values after an accepted write. To set a breakpoint, enter
 a line in the stopped source unit and press F9. Shift+F9 requests removal.
 The panel reports the guest's acknowledgement and any unmapped line.
 Ctrl+G opens Movie Source and selects the stopped line in the exact compiled
-source. Click a line number to toggle a breakpoint, or use F9 and Shift+F9
-at the caret. A red dot appears only after the guest accepts the point. The
+source. The open window follows subsequent AS2 and AS3 stops without taking
+keyboard focus from other windows. Use F5, F6, F11 and Shift+F11 in Movie Source
+or choose the corresponding commands on its right shelf. If the current source
+has an unapplied draft, the title follows the compiled stop and the draft keeps
+its text and selection. Click a line number to toggle a breakpoint, or use F9
+and Shift+F9 at the caret. A red dot appears only after the guest accepts the point. The
 status below the source reports lines with no mapped code. Apply draft changes
 before setting or clearing points against the new build. The view supports the
 desktop clipboard. For a build owned by the IDE, edit the snapshot and press

@@ -26,9 +26,10 @@ package desktop {
         private var debugPort:* = null; // EN/RU: Owner channel for point changes / канал владельца для изменения точек.
         private var titleField:*; // EN/RU: Compiled path and location / собранный путь и позиция.
         private var sourceField:*; // EN/RU: Selectable compiled source / выделяемый снимок исходника.
-        private var encoded:String = ""; // EN/RU: Guest's immutable symbol manifest / манифест символов гостя.
-        private var rows:* = null; // EN/RU: Encoded sources in unit order / исходники в порядке номеров.
-        private var units:* = null; // EN/RU: Already decoded source units / декодированные единицы исходника.
+        private var index:* = new MovieDebugData(); // EN/RU: Immutable compiled source manifest / снимок исходников сборки.
+        private var retainedStop:Number = 0; // EN/RU: Last followed stop / последняя показанная остановка.
+        private var stoppedUnit:Number = 0; // EN/RU: Last reported source unit / последняя показанная единица.
+        private var stoppedLine:Number = 0; // EN/RU: Current guest line for the title / текущая строка гостя для заголовка.
 
 
         // EN: Create the frozen source view and its retained draft TextField.
@@ -85,143 +86,124 @@ package desktop {
             this.applied = [];
             this.drafts = [];
             this.compiling = false;
-            this.manifest(symbols);
+            var index:* = this.index;
+            index.replace(symbols);
+            this.retainedStop = 0;
+            this.stoppedLine = 0;
             field.text = "";
         }
 
 
-        // EN: Switch source caches to the manifest of the confirmed guest.
-        // RU: Переключить кэш исходников на манифест подтверждённого гостя.
-        private function manifest(symbols:String):void {
-            this.encoded = symbols;
-            this.rows = null;
-            this.units = null;
-        }
-
-
-        // EN: Return exact hex path identifiers in unit order for the current or replacement manifest.
-        // RU: Вернуть точные шестнадцатеричные пути по номерам текущего манифеста или его замены.
+        // EN: Return exact hex path identifiers for breakpoint restoration across builds.
+        // RU: Вернуть точные идентификаторы путей для восстановления точек после пересборки.
         public function paths(symbols:String):* {
-            var encoded:* = symbols == "" ? this.encoded : symbols;
-            var raw:* = MovieDebugData.text(encoded);
-            var rows:* = raw.split("\n");
-            var paths:* = [];
-            var row:* = null;
-            var unit:Number = 0;
-            if (rows[0] == "ABC1") {
-                for (unit = 1; unit < rows.length; unit = unit + 1) {
-                    row = rows[unit];
-                    if (row.indexOf(" ") > 0) {
-                        paths[unit] = row.substring(0, row.indexOf(" "));
-                    }
-                }
-            }
-            return paths;
+            var index:* = this.index;
+            return index.paths(symbols);
         }
 
 
-        // EN: Resolve a one-based debugger unit against the compiled project's manifest.
-        // RU: Разрешить номер единицы отладчика от единицы по манифесту собранного проекта.
-        private function source(unit:Number):* {
-            var encoded:* = this.encoded;
-            var rows:* = this.rows;
-            var units:* = this.units;
-            var row:* = null;
-            var separator:Number = 0;
-            if (unit <= 0 || encoded.substr(0, 10) != "414243310a") {
-                return null;
+        // EN: Follow a new copied stop while the source window is open. Do not steal focus.
+        // RU: Следовать новой скопированной остановке открытого исходника без перехвата фокуса.
+        public function follow(stop:Number, unit:Number, line:Number):Boolean {
+            if (!this.visible || this.busy()) {
+                return false;
             }
-            if (rows == null) {
-                row = MovieDebugData.text(encoded);
-                rows = row.split("\n");
-                units = [];
-                this.rows = rows;
-                this.units = units;
+            if (stop == 0) {
+                this.retainedStop = 0;
+                return false;
             }
-            if (unit >= rows.length || rows[unit] == "") {
-                return null;
+            if (this.retainedStop == stop && this.stoppedUnit == unit && this.stoppedLine == line) {
+                return false;
             }
-            if (units[unit] == null) {
-                row = rows[unit];
-                separator = row.indexOf(" ");
-                if (separator <= 0) {
-                    return null;
-                }
-                units[unit] = [MovieDebugData.text(row.substr(0, separator)),
-                    MovieDebugData.text(row.substr(separator + 1))];
-            }
-            return units[unit];
+            this.reveal(stop, unit, line, false);
+            return true;
         }
 
 
-        // EN: Show one exact source unit and select its one-based stopped line if present.
-        // RU: Показать точный исходник и выделить строку остановки от единицы, если она есть.
-        public function reveal(unit:Number, line:Number):Boolean {
-            var entry:* = this.source(unit);
+        // EN: Show the exact source at line. Only explicit opens raise the window and focus the field.
+        // RU: Показать точный исходник на строке. Только явное открытие поднимает окно и меняет фокус.
+        public function reveal(stop:Number, unit:Number, line:Number, focus:Boolean = true):void {
+            var index:* = this.index;
+            var entry:* = index.source(unit);
             var field:* = this.sourceField;
             var title:* = this.titleField;
             var drafts:* = this.drafts;
             var draft:* = null;
-            var text:* = entry == null ? "" : entry[1];
-            var first:Number = 0;
-            var last:Number = 0;
-            var stage:* = this.stage;
-            var panel:* = this;
-            var window:* = panel.parent;
-            if (this.visible && this.busy()) {
-                return false;
-            }
-            if (this.visible && this.shownUnit != unit) {
-                this.hide();
-            }
-            this.shownUnit = entry == null ? 0 : unit;
-            this.shownPath = entry == null ? "" : entry[0];
-            this.compiledText = text;
             var note:* = this.pointNote;
             var gutter:* = this.gutter;
-            var points:* = this.points;
-            this.lastResult = points.result;
-            note.text = "";
-            note.backgroundColor = 0x26374a;
+            var screen:* = this.stage;
+            var panel:* = this;
+            var window:* = panel.parent;
+            var same:Boolean = this.visible && this.shownUnit == unit && entry != null && line > 0;
+            if (this.visible && this.busy()) {
+                return;
+            }
+            if (focus && this.visible && window != null) {
+                window.reveal();
+            }
+            if (this.visible && !same) {
+                this.remember();
+            }
+            this.visible = true;
+            this.retainedStop = stop;
+            this.stoppedUnit = unit;
+            this.stoppedLine = line;
             if (entry == null || line <= 0) {
+                this.shownUnit = 0;
+                this.shownPath = "";
                 title.backgroundColor = 0x623b36;
                 title.text = "Source unavailable for this stop";
+                note.text = "";
                 field.type = "dynamic";
                 field.text = "";
                 gutter.visible = false;
-                this.shownUnit = 0;
-                this.visible = true;
-                return false;
+                return;
             }
+            this.shownUnit = unit;
+            this.shownPath = entry[0];
+            this.compiledText = entry[1];
+            title.backgroundColor = 0x395769;
+            if (!same) {
+                note.text = "Click a line number to toggle a breakpoint   F9 set   Shift+F9 clear";
+                note.backgroundColor = 0x26374a;
+                field.type = this.generation != "" ? "input" : "dynamic";
+                draft = drafts[this.draftIndex(this.shownPath)];
+                field.text = draft == null ? this.compiledText : draft[1];
+                if (draft != null) {
+                    field.setSelection(draft[2], draft[3]);
+                    field.scrollV = draft[4];
+                }
+            }
+            title.text = this.shownPath + "   " + line + (field.text != this.compiledText ? "   draft" : "") +
+                (this.generation != "" ? "   F7 apply" : "");
+            if (focus && screen != null) {
+                screen.focus = field;
+            }
+            if (field.text == this.compiledText) {
+                this.selectStoppedLine(field, line);
+            }
+            this.paintRows();
+        }
+
+
+        // EN: Select the reported one-based line without changing the owner window's focus.
+        // RU: Выделить подтверждённую строку, считая с единицы, без изменения фокуса окна.
+        private function selectStoppedLine(field:*, line:Number):void {
+            var text:* = this.compiledText;
+            var first:Number = 0;
+            var last:Number = 0;
             for (var row:Number = 1; row < line; row = row + 1) {
                 last = text.indexOf("\n", first);
                 if (last < 0) {
-                    break;
+                    return;
                 }
                 first = last + 1;
             }
             last = text.indexOf("\n", first);
-            note.text = "Click a line number to toggle a breakpoint   F9 set   Shift+F9 clear";
-            title.backgroundColor = 0x395769;
-            title.text = entry[0] + "   " + line + (this.generation != "" ? "   F7 apply" : "");
-            field.type = this.generation != "" ? "input" : "dynamic";
-            field.text = text;
-            if (this.visible && window != null) {
-                window.reveal();
-            }
-            this.visible = true;
-            stage.focus = field;
-            draft = drafts[this.draftIndex(this.shownPath)];
-            if (draft != null) {
-                field.text = draft[1];
-                field.setSelection(draft[2], draft[3]);
-                field.scrollV = draft[4];
-            } else {
-                field.setSelection(first, last < 0 ? text.length : last);
+            field.setSelection(first, last < 0 ? text.length : last);
+            if (line < field.scrollV || line > field.bottomScrollV) {
                 field.scrollV = Math.max(1, line - 5);
             }
-            this.paintRows();
-            return true;
         }
 
 
@@ -321,10 +303,16 @@ package desktop {
 
         // EN: Use the native caret or selection in Movie Source and keep navigation local.
         // RU: Использовать курсор или выделение в Movie Source, оставляя навигацию в окне.
-        public function handleKey(event:*, port:*):void {
+        public function handleKey(event:*, port:*):Boolean {
             var field:* = this.sourceField;
             var text:* = field.text;
             var panel:* = this;
+            if (event.keyCode == 116 && event.shiftKey) {
+                return false;
+            }
+            if (!event.ctrlKey && (event.keyCode == 116 || event.keyCode == 117 || event.keyCode == 122)) {
+                return this.busy();
+            }
             if (event.ctrlKey && (event.keyCode == 65 || event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88)) {
                 InspectorShelf.clipboard(field, port, event.keyCode);
                 event.preventDefault();
@@ -341,6 +329,7 @@ package desktop {
                 }
                 event.preventDefault();
             }
+            return true;
         }
 
 
@@ -359,18 +348,25 @@ package desktop {
         }
 
 
-        // EN: Keep the in-session source and selection when the user returns to the movie.
-        // RU: Сохранить исходник сеанса и выделение при возврате к ролику.
-        public function hide():void {
+        // EN: Save a live draft before leaving its unit and forget drafts reverted to the compiled text.
+        // RU: Сохранить черновик перед сменой исходника и удалить черновик после возврата к собранному тексту.
+        private function remember():void {
             var field:* = this.sourceField;
             var drafts:* = this.drafts;
-            var index:Number = this.draftIndex(this.shownPath);
+            var at:Number = this.draftIndex(this.shownPath);
             if (field.type == "input" && this.shownUnit > 0 && field.text != this.compiledText) {
-                drafts[index] = [this.shownPath, field.text, field.selectionBeginIndex,
+                drafts[at] = [this.shownPath, field.text, field.selectionBeginIndex,
                     field.selectionEndIndex, field.scrollV];
-            } else if (index < drafts.length) {
-                drafts.splice(index, 1);
+            } else if (at < drafts.length) {
+                drafts.splice(at, 1);
             }
+        }
+
+
+        // EN: Hide the view and keep any live draft for the next explicit open.
+        // RU: Скрыть окно и сохранить черновик до следующего открытия.
+        public function hide():void {
+            this.remember();
             this.visible = false;
         }
 
@@ -462,6 +458,7 @@ package desktop {
             var edit:* = this.request;
             var drafts:* = this.drafts;
             var index:Number = 0;
+            var manifest:* = this.index;
             while (index < applied.length && applied[index][0] != edit[0]) {
                 index = index + 1;
             }
@@ -471,7 +468,8 @@ package desktop {
                 drafts.splice(index, 1);
             }
             this.request = null;
-            this.manifest(symbols);
+            manifest.replace(symbols);
+            this.retainedStop = 0;
             this.visible = false;
         }
 

@@ -74,23 +74,14 @@ static int red_row(SDL_Renderer *renderer, int left, int top)
 }
 
 
-/* EN: Fingerprint the current source location and stop token in the preview title.
- * RU: Снять отпечаток позиции исходника и номера остановки в заголовке. */
-static unsigned stop_location(SDL_Renderer *renderer)
+/* EN: Verify the selected source through the ordinary desktop clipboard.
+ * RU: Сверить выделенный исходник через обычный буфер обмена стола. */
+static int copied(const char *source, int fragment)
 {
-    const SDL_Rect region = {280, 69, 220, 22};
-    unsigned char data[220 * 22 * 3];
-    unsigned stamp = 0;
-    if (pixel(renderer, 710, 80) != 0x395769 ||
-        SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, 220 * 3) != 0)
-    {
-        return 0;
-    }
-    for (size_t i = 0; i < sizeof(data); ++i)
-    {
-        stamp = stamp * 31 + data[i];
-    }
-    return stamp;
+    char *text = SDL_GetClipboardText();
+    const int found = text && (fragment ? strstr(text, source) != NULL : !strcmp(text, source));
+    SDL_free(text);
+    return found;
 }
 
 
@@ -101,8 +92,8 @@ static void advance(SDL_Renderer *renderer)
     static int phase;          /* EN/RU: Last admitted transition / последний принятый переход. */
     static int x;              /* EN/RU: Movie Source gutter origin x / начало колонки по x. */
     static int y;              /* EN/RU: Movie Source gutter origin y / начало колонки по y. */
-    static unsigned first;     /* EN/RU: Guest entry stop / входная остановка гостя. */
-    unsigned stop = phase > 0 ? stop_location(renderer) : 0;
+    static unsigned previous;  /* EN/RU: Earlier guest stop / предыдущая остановка гостя. */
+    unsigned stop = phase > 0 ? movie_stop_stamp(renderer) : 0;
     unsigned note = phase >= 3 ? pixel(renderer, x + 510, y + 322) : 0;
     if (phase == 0 && source_visible(renderer, 300, 23))
     {
@@ -110,7 +101,7 @@ static void advance(SDL_Renderer *renderer)
     }
     else if (phase == 1 && stop)
     {
-        first = stop;
+        previous = stop;
         chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
     }
     // EN/RU: Wait past the opening slot for the retained window placement / дождаться размещения окна.
@@ -121,36 +112,55 @@ static void advance(SDL_Renderer *renderer)
     else if (phase == 3 && note == Accepted && red_row(renderer, x, y))
     {
         puts("PASS Debug Movie source gutter drew the guest-confirmed breakpoint");
-        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
-    }
-    else if (phase == 4 && pixel(renderer, x + 2, y + 4) != Paper)
-    {
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
     }
-    else if (phase == 5 && stop && stop != first)
+    else if (phase == 4 && stop && stop != previous && red_row(renderer, x, y))
+    {
+        previous = stop;
+        SDL_SetClipboardText("");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 5 && copied("            trace(\"second line\");", 0))
     {
         puts("PASS Debug Movie stopped at the breakpoint chosen in the source gutter");
-        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
-    }
-    else if (phase == 6 && source_gutter(renderer, &x, &y) && x >= 240 && red_row(renderer, x, y))
-    {
+        puts("PASS Debug Movie source followed Continue to the exact stopped line");
         chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_SHIFT);
     }
-    else if (phase == 7 && note == Cleared && !red_row(renderer, x, y))
+    else if (phase == 6 && note == Cleared && !red_row(renderer, x, y))
     {
         puts("PASS Debug Movie source gutter cleared the guest-confirmed breakpoint");
         click(x + 10, y + 9);
     }
-    else if (phase == 8 && note == Refused && !red_row(renderer, x, y))
+    else if (phase == 7 && note == Refused && !red_row(renderer, x, y))
     {
         puts("PASS Debug Movie refused an unmapped line without drawing a breakpoint");
-        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
     }
-    else if (phase == 9 && pixel(renderer, x + 2, y + 4) != Paper)
+    else if (phase == 8 && stop && stop != previous)
     {
+        previous = stop;
+        SDL_SetClipboardText("");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 9 && copied("            trace(\"third line\");", 0))
+    {
+        puts("PASS Debug Movie source followed Step without closing");
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
+        type_text("// retained draft");
+        click(878, 156);
+    }
+    else if (phase == 10 && stop && stop != previous)
+    {
+        SDL_SetClipboardText("");
+        select_all();
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 11 && copied("// retained draft", 1))
+    {
+        puts("PASS Debug Movie kept the live draft while stepping from the right shelf");
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
     }
-    else if (phase == 10 && !stop)
+    else if (phase == 12 && !stop)
     {
         close_native_window(renderer);
     }

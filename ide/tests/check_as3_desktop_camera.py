@@ -25,6 +25,7 @@ MOVIE_SOURCE = """package {
             trace("first line");
             trace("second line");
             trace("third line");
+            trace("fourth line");
         }
     }
 }
@@ -238,7 +239,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "library-place":
         expected = ["PASS AS3 placed a library bitmap and replayed its history", expected[-1]]
     if scenario == "frame-source":
-        expected = ["PASS AS3 Output copied the exact AS2 frame trace", "PASS AS3 saved the edited frame through the right shelf",
+        expected = ["PASS AS3 Output copied the exact AS2 frame trace",
+                    "PASS Debug Movie followed an AS2 frame step to the exact compiled line",
+                    "PASS AS3 saved the edited frame through the right shelf",
                     expected[-1]]
     if scenario == "timing":
         expected = ["PASS AS3 saved timeline fields through the right shelf", expected[-1]]
@@ -262,6 +265,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "movie-source":
         expected = ["PASS Debug Movie source gutter drew the guest-confirmed breakpoint",
                     "PASS Debug Movie stopped at the breakpoint chosen in the source gutter",
+                    "PASS Debug Movie source followed Continue to the exact stopped line",
+                    "PASS Debug Movie source followed Step without closing",
+                    "PASS Debug Movie kept the live draft while stepping from the right shelf",
                     "PASS Debug Movie source gutter cleared the guest-confirmed breakpoint",
                     "PASS Debug Movie refused an unmapped line without drawing a breakpoint", expected[-1]]
     if scenario == "text-scroll":
@@ -276,6 +282,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                      "PASS Escape hid the message and F8 reopened it on the same error",
                      "PASS Build Run opened a movie for the bound AS2 rotation script",
                      "PASS Debug opened the exact bound AS2 source at a scene stop",
+                     "PASS Debug Movie followed an AS2 object script step in the same source window",
                      "PASS Debug continued the bound AS2 MovieClip and produced its trace",
                      "PASS Debug closed the movie after continuation"]) + [expected[-1]]
     if scenario == "help-examples":
@@ -457,7 +464,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} AS3 library placement, Undo, Redo and saved SVG", flush=True)
         return
     if scenario == "frame-source":
-        wanted = MIXED_KEYS.replace("S|3|", "S|1|" + b'trace("FRAME_PROOF");stop();'.hex() + "\nS|3|")
+        wanted = MIXED_KEYS.replace("S|3|", "S|1|" + b'trace("FRAME_PROOF");\nstop();'.hex() + "\nS|3|")
         if (work / "Edited.svg").read_bytes() != wanted.encode() or (work / filename).read_bytes() != MIXED_KEYS.encode():
             raise RuntimeError(f"{mode} frame edit changed unrelated scene data")
         for path in ("Draft.as2", "Recovered.as2"):
@@ -476,7 +483,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                 labels.append((frame, payload))
         if frame != 9 or actions != [(1, True, True), (3, False, True)] or labels != [(3, b"Arrival\0")]:
             raise RuntimeError(f"{mode} SWF 8 changed frame actions or label")
-        print(f"PASS {mode} AS3 loaded and saved AS2, verified the exact Output trace, preserved SVG and exported SWF 8", flush=True)
+        print(f"PASS {mode} AS3 loaded and saved AS2, verified Output and Debug Movie source, preserved SVG and exported SWF 8", flush=True)
         return
     if scenario == "timing":
         wanted = MIXED_KEYS.replace("M|4|8", "M|24|17").replace("N|3|Arrival", "N|1|Launch\nN|3|Arrival")

@@ -96,6 +96,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase = -2; /* EN/RU: Begin with the existing scene's selection / начать с выделения в готовой сцене. */
     static Uint32 opened;
+    static unsigned before_step; /* EN/RU: Guest stop before stepping / остановка гостя перед шагом. */
     static int from_console; /* EN/RU: Run with the Build console focused / запуск из активного журнала. */
     static int hovered; /* EN/RU: Pointer replay phase / этап проверки указателя. */
     static SDL_Point message; /* EN/RU: Interior sample of the balloon / точка внутри балуна. */
@@ -103,6 +104,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     const SDL_Rect contour = {207, 123, 48, 46};
     const SDL_Rect source = {264, 409, 191, 170};
     const SDL_Rect shelf = {102, 409, 160, 170};
+    const unsigned step_stop = phase == 131 ? movie_stop_stamp(renderer) : 0;
     if (!present)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
@@ -260,8 +262,29 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         SDL_free(text);
         if (matching)
         {
-            ++phase;
+            phase = 131;
             puts("PASS Debug opened the exact bound AS2 source at a scene stop");
+            fflush(stdout);
+            before_step = movie_stop_stamp(renderer);
+            SDL_SetClipboardText("");
+            chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        }
+    }
+    else if (phase == 131 && step_stop && step_stop != before_step &&
+             title(renderer, 0x212f3d, &source_x, &source_y))
+    {
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        phase = 132;
+    }
+    else if (phase == 132)
+    {
+        char *text = SDL_GetClipboardText();
+        const int matched = text && !strcmp(text, "this.gotoAndPlay(1);");
+        SDL_free(text);
+        if (matched)
+        {
+            phase = 14;
+            puts("PASS Debug Movie followed an AS2 object script step in the same source window");
             fflush(stdout);
             chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
         }

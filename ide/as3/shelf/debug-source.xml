@@ -1,4 +1,8 @@
 <shelf>
+  <command label="Continue" label_ru="Дальше" action="resume" />
+  <command label="Pause" label_ru="Пауза" action="pause" />
+  <command label="Step into" label_ru="Шаг внутрь" action="step" />
+  <command label="Step over" label_ru="Шаг через" action="over" />
   <command label="Apply" label_ru="Применить" action="accept" />
   <command label="Back" label_ru="Назад" action="close" />
   <command label="Copy" label_ru="Копировать" action="copy" />

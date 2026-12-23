@@ -247,12 +247,7 @@ package desktop {
                 event.preventDefault();
                 return true;
             }
-            if (this.keyboard == 52) {
-                if (event.keyCode == 116 && event.shiftKey) {
-                    this.closing = true;
-                } else {
-                    source.handleKey(event, port);
-                }
+            if (this.keyboard == 52 && source.handleKey(event, port)) {
                 return true;
             }
             if (this.keyboard == 51 && inspector.editingValue()) {
@@ -274,7 +269,7 @@ package desktop {
                 return true;
             }
             if (this.debugging && this.debugStop > 0 && event.ctrlKey && event.keyCode == 71) {
-                source.reveal(this.debugUnit, this.debugLine);
+                source.reveal(this.debugStop, this.debugUnit, this.debugLine);
                 event.preventDefault();
                 return true;
             }
@@ -293,6 +288,7 @@ package desktop {
                 }
                 if (command != 0) {
                     port.controlMovieDebug(guest, command, this.debugStop);
+                    event.preventDefault();
                 }
             }
             return true;
@@ -304,6 +300,7 @@ package desktop {
         private function movieStatus(snapshot:*, status:*):Boolean {
             var stop:Number = Number(snapshot[4]);
             var line:Number = Number(snapshot[5]);
+            var reader:* = this.sourceView;
             var tasks:* = this.tasks;
             var port:* = this.terminal;
             tasks.snapshot(snapshot[11]);
@@ -315,7 +312,8 @@ package desktop {
             this.debugStop = stop;
             this.debugLine = line;
             this.debugUnit = Number(snapshot[8]);
-            return tasks.updateStatus(status, snapshot[6], stop, line);
+            var followed:Boolean = reader.follow(stop, this.debugUnit, line);
+            return tasks.updateStatus(status, snapshot[6], stop, line) || followed;
         }
 
 
