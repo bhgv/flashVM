@@ -140,9 +140,12 @@ as it detects the report. An outstanding report opens on the next launch,
 ahead of the welcome screen. **Copy** puts the complete text shown in the
 window on the system clipboard and in the IDE's editor clipboard, including
 text on other report pages. Use **‹** and **›** in the title bar to change pages. Closing the
-window acknowledges the displayed report and leaves the saved files in place.
-The ActionScript owner and its background tasks have separate report slots so
-an error during teardown cannot replace the original owner traceback.
+window acknowledges each displayed entry and leaves the saved files in place.
+A new failure opens a report with pending entries. Previously acknowledged
+entries stay closed even after another entry changes. The ActionScript owner
+and its background tasks have separate report slots. During DisVM shutdown,
+cancelled IDE reads retire without replacing an earlier Limbo report. The
+launcher still records the original abnormal process exit.
 
 Click a frame to open its source in a read-only window with the selected line
 marked. The viewer reads installed script sources and files mounted in the

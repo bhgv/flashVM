@@ -74,8 +74,10 @@ pollPairedCrashRecovery = function() {
         }
     }
     if (crashProbeStage == 1 && note && !note.closed && note.text.indexOf("crashProbeWorker") >= 0) {
-        trace("PASS the running IDE opened a fresh asinc backtrace");
-        crashProbeStage = 2;
+        if (note.text.indexOf("diagnosticLeaf") < 0) {
+            trace("PASS the running IDE opened a fresh asinc backtrace without old stacks");
+            crashProbeStage = 2;
+        }
     }
     if (timeLeft && crashProbeStage < 2) {
         var timer = setTimeout(_root.pollPairedCrashRecovery, 80);

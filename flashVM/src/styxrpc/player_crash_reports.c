@@ -12,6 +12,30 @@
 #include <string.h>
 #include <sys/stat.h>
 
+static const char *const report_slots[][3] = { /* Raw report, optional symbols, and raw acknowledgment. */
+    {IDE_REPORT_EXIT, NULL, "seen-exit.txt"},
+    {IDE_REPORT_NATIVE_FLASH, IDE_REPORT_SYMBOLS_FLASH, "seen-native-flashvm.txt"},
+    {IDE_REPORT_NATIVE_DIS, IDE_REPORT_SYMBOLS_DIS, "seen-native-disvm.txt"},
+    {IDE_REPORT_FLASH, NULL, "seen-flashvm.txt"},
+    {IDE_REPORT_DIS, NULL, "seen-disvm.txt"},
+    {IDE_REPORT_FLASH_WORKER, NULL, "seen-flashvm-worker.txt"},
+    {IDE_REPORT_THREADS_FLASH, NULL, "seen-threads-flashvm.txt"},
+    {IDE_REPORT_THREADS_DIS, NULL, "seen-threads-disvm.txt"},
+};
+static const char truncated[] = "\n[Report limit reached. See saved files for full text.]\n"; /* Displayed after a capped slot. */
+#define REPORT_SLOT_LIMIT (IDE_REPORT_LIMIT - sizeof(truncated) - 1U) /* Reserve the marker and section separator. */
+
+
+/* EN: Own one slot's bounded raw and optionally symbolized diagnostic.
+ * RU: Содержит ограниченный исходный отчёт и его расшифровку при наличии. */
+typedef struct ReportText
+{
+    char raw[REPORT_SLOT_LIMIT + 1U];       /* Raw bytes used to acknowledge this exact revision. */
+    char display[IDE_REPORT_LIMIT];        /* Symbolized or raw section plus optional limit marker. */
+    size_t raw_size;                       /* Readable bytes in raw. */
+    size_t display_size;                   /* Displayed UTF-8 bytes before the section separator. */
+} ReportText;
+
 
 /* EN: Read up to limit bytes from one fixed slot into bytes. Ignore unavailable,
  * empty and nonregular files. No descriptor escapes the call.
@@ -94,6 +118,72 @@ static void report_utf8(char *text, size_t size)
 }
 
 
+/* EN: Finalize shown bytes already in text->display, or copy its raw bytes.
+ * The same UTF-8 normalization and limit apply on both read and close.
+ * RU: Подготовить shown байтов из text->display либо скопировать исходные
+ * байты. Нормализация UTF-8 и ограничение одинаковы при чтении и закрытии. */
+static void display_slot(ReportText *text, size_t shown)
+{
+    if (!shown)
+    {
+        shown = text->raw_size;
+        memcpy(text->display, text->raw, shown);
+    }
+    text->display_size = shown > REPORT_SLOT_LIMIT ? REPORT_SLOT_LIMIT : shown;
+    report_utf8(text->display, text->display_size);
+    if (shown > REPORT_SLOT_LIMIT)
+    {
+        memcpy(text->display + text->display_size, truncated, sizeof(truncated) - 1U);
+        text->display_size += sizeof(truncated) - 1U;
+    }
+}
+
+
+/* EN: Read slot into caller-owned text. Return whether matching symbols were loaded.
+ * RU: Прочитать запись slot в text. Вернуть признак совпавшей расшифровки. */
+static int read_slot(const char *const *slot, ReportText *text)
+{
+    size_t shown = 0;
+    text->raw_size = fvm_player_read_report_slot(slot[0], text->raw, sizeof(text->raw));
+    if (text->raw_size && slot[1])
+    {
+        shown = fvm_player_read_report_slot(slot[1], text->display, REPORT_SLOT_LIMIT + 1U);
+        if (!same_native_report(text->raw, text->raw_size, text->display, shown))
+        {
+            shown = 0;
+        }
+    }
+    display_slot(text, shown);
+    return shown != 0;
+}
+
+
+/* EN: Match an entire displayed section at a line boundary in a borrowed
+ * report snapshot. A different payload in the same slot remains pending.
+ * RU: Найти целую показанную секцию на границе строки в снимке отчёта.
+ * Другая запись в том же файле останется непросмотренной. */
+static int contains_section(const char *snapshot, size_t size, const ReportText *text)
+{
+    size_t offset = 0;
+    while (text->display_size < size - offset)
+    {
+        const char *newline;
+        if (snapshot[offset + text->display_size] == '\n' &&
+            !memcmp(snapshot + offset, text->display, text->display_size))
+        {
+            return 1;
+        }
+        newline = (const char *)memchr(snapshot + offset, '\n', size - offset);
+        if (!newline)
+        {
+            break;
+        }
+        offset = (size_t)(newline + 1 - snapshot);
+    }
+    return 0;
+}
+
+
 /* [GC:] EN: Return an owned AS string containing the current pending report.
  * No arguments. Empty or acknowledged slots return undefined. Context and out
  * belong to this player thread. Receiver and state are unused.
@@ -102,13 +192,11 @@ static void report_utf8(char *text, size_t size)
 static FVM_Result read_report(FVM_Context *context, FVM_Object *receiver, unsigned count,
                              const FVM_Value *args, FVM_Value *out, void *state)
 {
-    const char *slots[] = {IDE_REPORT_EXIT, IDE_REPORT_NATIVE_FLASH, IDE_REPORT_NATIVE_DIS,
-        IDE_REPORT_FLASH, IDE_REPORT_DIS, IDE_REPORT_FLASH_WORKER, IDE_REPORT_THREADS_FLASH, IDE_REPORT_THREADS_DIS};
-    const char *resolved_slots[] = {NULL, IDE_REPORT_SYMBOLS_FLASH, IDE_REPORT_SYMBOLS_DIS};
-    static const char truncated[] = "\n[Report limit reached. See saved files for full text.]\n";
-    char combined[IDE_REPORT_LIMIT], seen[IDE_REPORT_LIMIT];
+    char combined[IDE_REPORT_LIMIT], legacy[IDE_REPORT_LIMIT];
+    char acknowledged[REPORT_SLOT_LIMIT + 2U];
+    ReportText entry;
     FVM_Value text;
-    size_t i, size = 0;
+    size_t i, legacy_size, size = 0;
     (void)receiver;
     (void)args;
     (void)state;
@@ -125,34 +213,27 @@ static FVM_Result read_report(FVM_Context *context, FVM_Object *receiver, unsign
             return FVM_OK;
         }
     }
-    for (i = 0; i < sizeof(slots) / sizeof(*slots); ++i)
+    legacy_size = fvm_player_read_report_slot(IDE_REPORT_SEEN, legacy, sizeof(legacy));
+    for (i = 0; i < sizeof(report_slots) / sizeof(*report_slots); ++i)
     {
-        const size_t room = sizeof(combined) - sizeof(truncated) - size - 1;
-        size_t added = fvm_player_read_report_slot(slots[i], combined + size, room);
-        if (added && i < sizeof(resolved_slots) / sizeof(*resolved_slots) && resolved_slots[i])
+        const char *const *slot = report_slots[i];
+        read_slot(slot, &entry);
+        if (!entry.raw_size ||
+            (fvm_player_read_report_slot(slot[2], acknowledged, entry.raw_size + 1U) == entry.raw_size &&
+             !memcmp(acknowledged, entry.raw, entry.raw_size)) ||
+            contains_section(legacy, legacy_size, &entry))
         {
-            const size_t resolved = fvm_player_read_report_slot(resolved_slots[i], seen, room);
-            if (same_native_report(combined + size, added, seen, resolved))
-            {
-                memcpy(combined + size, seen, resolved);
-                added = resolved;
-            }
+            continue;
         }
-        if (added)
+        if (entry.display_size >= sizeof(combined) - size - 1U)
         {
-            size += added;
-            if (added == room)
-            {
-                memcpy(combined + size, truncated, sizeof(truncated) - 1);
-                size += sizeof(truncated) - 1;
-                break;
-            }
-            combined[size++] = '\n';
+            break;
         }
+        memcpy(combined + size, entry.display, entry.display_size);
+        size += entry.display_size;
+        combined[size++] = '\n';
     }
-    report_utf8(combined, size);
-    if (size && (fvm_player_read_report_slot(IDE_REPORT_SEEN, seen, size + 1) != size || memcmp(combined, seen, size)) &&
-        fvm_value_string_bytes(&text, combined, size) == FVM_OK)
+    if (size && fvm_value_string_bytes(&text, combined, size) == FVM_OK)
     {
         return fvm_value_to_string(context, &text, out);
     }
@@ -160,13 +241,16 @@ static FVM_Result read_report(FVM_Context *context, FVM_Object *receiver, unsign
 }
 
 
-/* EN: Remember the exact displayed text passed in args and return undefined.
- * A newer report remains pending even if it arrived before this click.
- * RU: Запомнить показанный текст из args и вернуть undefined.
- * Новый отчёт останется непросмотренным, даже если появился до щелчка. */
+/* EN: Acknowledge only slot revisions present in args. Migrate entries from
+ * the former combined receipt before replacing it with the most recent copy.
+ * RU: Отметить просмотренными только записи из args. Перенести записи из
+ * прежней общей отметки перед сохранением последнего показанного текста. */
 static FVM_Result dismiss_report(FVM_Context *context, FVM_Object *receiver, unsigned count,
                                 const FVM_Value *args, FVM_Value *out, void *state)
 {
+    char legacy[IDE_REPORT_LIMIT];
+    ReportText entry;
+    size_t i, legacy_size, size;
     (void)context;
     (void)receiver;
     (void)state;
@@ -175,7 +259,31 @@ static FVM_Result dismiss_report(FVM_Context *context, FVM_Object *receiver, uns
     {
         return FVM_INVALID_ARGUMENT;
     }
-    ide_report_save(IDE_REPORT_SEEN, args->string, fvm_value_string_size(args), 0);
+    legacy_size = fvm_player_read_report_slot(IDE_REPORT_SEEN, legacy, sizeof(legacy));
+    size = fvm_value_string_size(args);
+    for (i = 0; i < sizeof(report_slots) / sizeof(*report_slots); ++i)
+    {
+        const char *const *slot = report_slots[i];
+        const int resolved = read_slot(slot, &entry);
+        int displayed;
+        if (!entry.raw_size)
+        {
+            continue;
+        }
+        displayed = contains_section(args->string, size, &entry) || contains_section(legacy, legacy_size, &entry);
+        /* EN: Symbolization can finish after the window displayed the raw report.
+         * RU: Расшифровка может завершиться после показа исходного отчёта. */
+        if (!displayed && resolved)
+        {
+            display_slot(&entry, 0);
+            displayed = contains_section(args->string, size, &entry) || contains_section(legacy, legacy_size, &entry);
+        }
+        if (displayed)
+        {
+            ide_report_save(slot[2], entry.raw, entry.raw_size, 0);
+        }
+    }
+    ide_report_save(IDE_REPORT_SEEN, args->string, size, 0);
     return FVM_OK;
 }
 

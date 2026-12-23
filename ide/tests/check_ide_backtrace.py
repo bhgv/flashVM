@@ -220,7 +220,7 @@ def main():
         movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), symbols=True)
         traces = ("PASS previous backtrace opened and Copy copied every frame",
                   "PASS closing the report acknowledges it",
-                  "PASS the running IDE opened a fresh asinc backtrace",
+                  "PASS the running IDE opened a fresh asinc backtrace without old stacks",
                   "PASS a frame click opened and marked source line 2",
                   "PASS a Limbo frame click opened and marked packaged source line 5")
         if args.clipboard_player:

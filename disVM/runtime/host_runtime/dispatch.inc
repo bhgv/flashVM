@@ -3,6 +3,32 @@
  * RU: Исполнение постоянных процессов, ошибки и завершение; однократно подключается из main.c.
  */
 
+/* EN: Identify a cancelled read in the IDE after runtime-wide wait retirement.
+ * The borrowed message may include a Limbo channel prefix. Cancellation
+ * while the session is live still goes through ordinary error handling.
+ * RU: Распознать отмену чтения при завершении ожиданий IDE. Сообщение может
+ * содержать префикс канала Limbo. При живой сессии действует штатная диагностика. */
+static int retiring_ide_read(const char *message)
+{
+    const char *reason;
+    int stopping;
+    if (!dvm_script_ide_trace_enabled())
+    {
+        return 0;
+    }
+    reason = strrchr(message, ':');
+    reason = reason && reason[1] == ' ' ? reason + 2 : message;
+    if (strcmp(reason, "native input cancelled") &&
+        strcmp(reason, "native input cancelled after partial progress"))
+    {
+        return 0;
+    }
+    fvm_port_sync_lock(channel_queue_mutex);
+    stopping = native_waits_stopping;
+    fvm_port_sync_unlock(channel_queue_mutex);
+    return stopping;
+}
+
 
 /* EN: Execute on the permanent resident owner. Scheduler metadata has its own
  * locks; this is not exclusive mutator admission. Return a managed status or -1
@@ -113,7 +139,8 @@ static int runtime_dispatch_turn(void)
         {
             owner_error()[0] = 0;
         }
-        int debug_retained = runtime_debug_fault(process);
+        const int retiring_read = retiring_ide_read(owner_error());
+        int debug_retained = !retiring_read && runtime_debug_fault(process);
         int handled = 0;
         int script_failure = 0;
         if (owner_error()[0] && !dvm_native_execution()->instruction_boundary_error)
@@ -123,7 +150,14 @@ static int runtime_dispatch_turn(void)
                 abort();
             }
             handled = handler(owner_error());
-            script_failure = dvm_script_report();
+            if (retiring_read && !handled)
+            {
+                owner_error()[0] = 0;
+            }
+            else
+            {
+                script_failure = dvm_script_report();
+            }
             if (!dvm_native_context_set_process(context, nil))
             {
                 abort();
