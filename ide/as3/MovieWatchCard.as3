@@ -1,0 +1,205 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Expand a pinned variable using only copied, stopped guest values.
+ * RU: Раскрывать закреплённую переменную по копии значений остановленного гостя.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+    public final class MovieWatchCard extends Sprite {
+        public var state:*; // EN/RU: Position, open paths and current row / позиция, раскрытые пути и текущая строка.
+        private var targets:*; // EN/RU: Clickable fields or paging controls / доступные поля и кнопки страниц.
+        private var rows:*; // EN/RU: Flattened current branches / строки раскрытых ветвей.
+        private var read:*; // EN/RU: Inspector's stopped-guest page handler / обработчик страниц остановленного гостя.
+        private var context:*; // EN/RU: Copied fields, formats and completeness / копии полей, форматов и полноты.
+        private var pin:*; // EN/RU: Encoded path, visible name and copied row / путь, имя и скопированная строка.
+        private var russian:Boolean; // EN/RU: Inspector locale / язык инспектора.
+        private var stopped:Boolean; // EN/RU: Whether the stop is still retained / действует ли остановка.
+
+        // EN: Build a compact card for one independently positioned expression.
+        // RU: Построить компактную карточку для одного выражения с независимой позицией.
+        public function MovieWatchCard(pin:*, state:*, context:*, read:*, russian:Boolean, stopped:Boolean) {
+            super();
+            this.pin = pin;
+            this.state = state;
+            this.context = context;
+            this.read = read;
+            this.russian = russian;
+            this.stopped = stopped;
+            this.x = state[0];
+            this.y = state[1];
+            this.addEventListener("click", this.choose);
+            this.refresh();
+        }
+
+        // EN: Turn expanded data into a bounded list. IDs on the ancestor path identify cycles.
+        // RU: Собрать ограниченный список раскрытых полей. ID предков определяют циклы.
+        private function expand(row:*, path:String, depth:Number, ancestors:*):void {
+            var rows:* = this.rows;
+            var context:* = this.context;
+            var state:* = this.state;
+            var id:String = row[0];
+            var repeated:Boolean = id != "-" && ancestors.indexOf(id) >= 0;
+            var children:* = context[0][id];
+            var child:* = null;
+            var index:Number = 0;
+            var objectId:Number = id == "-" ? 0 : Number(id.substr(1));
+            if (rows.length >= 512) {
+                return;
+            }
+            rows.push([row, path, depth, repeated, null]);
+            if (repeated || id == "-" || !state[2][path] || depth >= 16) {
+                return;
+            }
+            ancestors.push(id);
+            if (children != null) {
+                for (index = 0; index < children.length; index = index + 1) {
+                    child = children[index];
+                    this.expand(child, path + "/" + child[5], depth + 1, ancestors);
+                }
+            }
+            ancestors.pop();
+            if (this.stopped && !context[3][id] &&
+                (objectId > 16 || (context[2] & (1 << (objectId - 1))) == 0)) {
+                rows.push([null, path, depth + 1, false, id]);
+            }
+        }
+
+        // EN: Redraw five rows and keep the footer controls inside the card.
+        // RU: Перерисовать пять строк и удерживать кнопки страниц внутри карточки.
+        private function refresh():void {
+            var pin:* = this.pin;
+            var state:* = this.state;
+            var rows:* = [];
+            var entry:* = null;
+            var row:* = null;
+            var label:String = "";
+            var mark:String = "";
+            var x:Number = 0;
+            var y:Number = 0;
+            var i:Number = 0;
+            while (this.numChildren > 0) {
+                this.removeChildAt(0);
+            }
+            this.graphics.clear();
+            this.targets = [];
+            this.rows = rows;
+            DesktopSkin.box(this.graphics, 0, 0, 166, 115, 0x263e53, 1);
+            DesktopSkin.box(this.graphics, 0, 0, 166, 18, 0x315773, 1);
+            this.label(pin[1], 4, 0, 158, 0xffffff);
+            if (pin[2] == null) {
+                this.label(this.russian ? "Нет значения на остановке" : "Unavailable at this stop", 4, 25, 158, 0xb8cfe1);
+                return;
+            }
+            this.expand(pin[2], pin[0], 0, []);
+            state[3] = Math.max(0, Math.min(state[3], rows.length - 5));
+            for (i = state[3]; i < Math.min(rows.length, state[3] + 5); i = i + 1) {
+                entry = rows[i];
+                row = entry[0];
+                x = 4 + Math.min(entry[2], 8) * 9;
+                y = 19 + (i - state[3]) * 15;
+                if (row == null) {
+                    this.button(this.russian ? "Ещё поля" : "More fields", x, y, 162 - x, ["page", entry[4]]);
+                } else if (row[0] != "-" && !entry[3]) {
+                    mark = state[2][entry[1]] ? "− " : "+ ";
+                    label = entry[2] == 0 ? row[1] : row[2];
+                    this.button(mark + label + "  #" + row[0].substr(1), x, y, 162 - x, ["toggle", entry[1]]);
+                } else {
+                    label = this.value(entry);
+                    this.label(label, x, y, 162 - x, entry[3] ? 0xffc170 : 0xe9eff5);
+                }
+            }
+            if (rows.length > 5) {
+                this.label(String(state[3] + 1) + "–" + Math.min(rows.length, state[3] + 5) + " / " + rows.length,
+                    28, 96, 106, 0xc3deef);
+                if (state[3] > 0) {
+                    this.button("‹", 4, 97, 19, ["scroll", -4]);
+                }
+                if (state[3] + 5 < rows.length) {
+                    this.button("›", 143, 97, 19, ["scroll", 4]);
+                }
+            }
+        }
+
+        // EN: Format copied values consistently for painting and copying expanded rows.
+        // RU: Одинаково форматировать копии значений при отрисовке и копировании раскрытых строк.
+        private function value(entry:*):String {
+            var context:* = this.context;
+            var row:* = entry[0];
+            var format:Number = context[1][context[4] + "/" + entry[1]] || 0;
+            var label:String = entry[3] ? "↻ #" + row[0].substr(1) :
+                WatchValueFormat.scalar(row[1], row[3], format, row[6]);
+            return entry[2] > 0 ? row[2] + " = " + label : label;
+        }
+
+        // EN: Copy expanded rows in their visual order with object identities and exact field names.
+        // RU: Копировать раскрытые строки по порядку с номерами объектов и точными именами полей.
+        public function describe():String {
+            var pin:* = this.pin;
+            var rows:* = this.rows;
+            var row:* = null;
+            var text:String = "\n[" + pin[1] + "]";
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                row = rows[index];
+                if (row[0] != null) {
+                    text = text + "\n" + (row[0][0] != "-" && !row[3] ?
+                        row[0][2] + " #" + row[0][0].substr(1) : this.value(row));
+                }
+            }
+            return text;
+        }
+
+        // EN: Add a noninteractive caption inside its row bounds.
+        // RU: Добавить пассивную подпись в пределах строки.
+        private function label(value:String, x:Number, y:Number, width:Number, color:Number):void {
+            var text:* = new TextField();
+            text.text = value;
+            text.x = x;
+            text.y = y;
+            text.width = width;
+            text.height = 17;
+            text.textColor = color;
+            text.mouseEnabled = false;
+            this.addChild(text);
+        }
+
+        // EN: Assign disclosure and paging commands to the exact row's control.
+        // RU: Привязать раскрытие или прокрутку к контролу конкретной строки.
+        private function button(value:String, x:Number, y:Number, width:Number, command:*):void {
+            var control:* = new ToolbarButton(value, y);
+            var targets:* = this.targets;
+            control.x = x;
+            control.setWidth(width);
+            control.compact();
+            targets.push([control, command]);
+            this.addChild(control);
+        }
+
+        // EN: Toggle local disclosure or request another page through the inspector.
+        // RU: Раскрыть локальные данные или запросить ещё страницу через инспектор.
+        private function choose(event:*):void {
+            var targets:* = this.targets;
+            var state:* = this.state;
+            var command:* = null;
+            var expanded:* = state[2];
+            var read:* = this.read;
+            for (var index:Number = 0; index < targets.length; index = index + 1) {
+                if (targets[index][0] == event.target) {
+                    command = targets[index][1];
+                    if (command[0] == "page") {
+                        read(command[1]);
+                    } else {
+                        if (command[0] == "scroll") {
+                            state[3] = state[3] + command[1];
+                        } else {
+                            expanded[command[1]] = !expanded[command[1]];
+                        }
+                        this.refresh();
+                    }
+                    break;
+                }
+            }
+            event.stopPropagation();
+        }
+    }
+}

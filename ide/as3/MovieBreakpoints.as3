@@ -22,6 +22,12 @@ package desktop {
         public var result:* = null; // EN/RU: Most recent result for the affected unit / последний ответ по затронутому исходнику.
 
 
+        // EN/RU: Move the status field with its matching line input / переместить статус вместе с полем строки.
+        public function position(y:Number):void {
+            var note:* = this.pointNote;
+            note.y = y;
+        }
+
         // EN: Use the Watch status label for commands from either debugger window.
         // RU: Использовать строку Watch для команд из обоих окон отладчика.
         public function MovieBreakpoints(note:*) {

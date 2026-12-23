@@ -16,6 +16,10 @@ package desktop {
         private var movieOwner:* = null; // EN/RU: Guest owning the displayed buttons / гость, которому принадлежат кнопки.
         private var actions:*; // EN/RU: Descriptor, key code, Ctrl, Shift / имя, код клавиши, Ctrl, Shift.
         private var current:String = ""; // EN/RU: Last presented profile / показанный профиль.
+        private var help:*; // EN/RU: Diagram of the current controls / схема показанных кнопок.
+        private var question:*; // EN/RU: Guide button / кнопка справки.
+        private var areaWidth:Number = 1000; // EN/RU: Current stage width / текущая ширина сцены.
+        private var areaHeight:Number = 600; // EN/RU: Current stage height / текущая высота сцены.
         private var russian:Boolean = false; // EN/RU: Desktop locale / язык стола.
 
 
@@ -30,6 +34,14 @@ package desktop {
             controls.inspectorColumn();
             this.rail = controls;
             this.addChild(controls);
+            var question:* = new ToolbarButton("?", -12);
+            question.x = 65;
+            question.setWidth(18);
+            question.compact();
+            controls.addChild(question);
+            this.question = question;
+            this.help = new InspectorHelp();
+            this.addChild(this.help);
             this.addEventListener("click", this.choose);
             this.actions = [
                 ["resume", 116, false, false],
@@ -89,10 +101,20 @@ package desktop {
         // RU: Держать колонку отладчика рядом с основной полкой в нативных пикселях.
         public function clientArea(width:Number, height:Number):void {
             var rail:* = this.rail;
+            var help:* = this.help;
             rail.x = width - 148;
             rail.resizeHeight(height);
+            this.areaWidth = width;
+            this.areaHeight = height;
+            help.layout(width, height);
         }
 
+
+        // EN/RU: Route guide keys before debugger keys / передать клавиши справке до отладчика.
+        public function helpKey(event:*, port:*):Boolean {
+            var help:* = this.help;
+            return help.key(event, port);
+        }
 
         // EN: Handle text commands on the retained field after a shelf click changes focus.
         // RU: Обработать команды текста в сохранённом поле после смены фокуса щелчком по полке.
@@ -149,6 +171,7 @@ package desktop {
         // RU: Опросить гостя один раз и обновить колонку для сеанса. Модальный диалог имеет приоритет.
         public function turn(movie:*, port:*, tools:*, modal:Boolean):Boolean {
             var editor:* = movie.editorDebug;
+            var help:* = this.help;
             editor.language(this.russian);
             var changed:Boolean = movie.turn(port);
             var profile:String = modal ? "" : tools.debugProfile();
@@ -164,6 +187,7 @@ package desktop {
             }
             this.current = profile;
             this.visible = profile != "";
+            help.visible = false;
             if (this.visible) {
                 controls.show(profile);
             }
@@ -175,13 +199,23 @@ package desktop {
         // RU: Выполнить только показанную команду через обработчик стола без повторной отправки события на сцену.
         private function choose(event:MouseEvent):void {
             var controls:* = this.rail;
-            var name:String = controls.choose(event.target, null, null, 0);
+            var name:String = "";
+            var help:* = this.help;
+            var cells:* = null;
+            var question:* = this.question;
             var actions:* = this.actions;
             var entry:* = null;
             var callback:* = this.invoke;
             var movie:* = this.movieOwner;
             var key:* = null;
             event.stopPropagation();
+            if (event.target == question) {
+                cells = controls.illustration();
+                cells.unshift(["?", "help", question.x, question.y, 18, 14]);
+                help.open(cells, this.russian, this.areaWidth, this.areaHeight);
+                return;
+            }
+            name = controls.choose(event.target, null, null, 0);
             for (var index:Number = 0; index < actions.length; index = index + 1) {
                 entry = actions[index];
                 if (entry[0] == name) {

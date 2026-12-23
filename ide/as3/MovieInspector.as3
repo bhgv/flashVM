@@ -6,6 +6,8 @@ package desktop {
     import flash.display.Sprite;
     import flash.text.TextField;
     public final class MovieInspector extends Sprite {
+        private var canvas:*; // EN/RU: Named Watch display / холст именованных наблюдений.
+        private var guestPage:*; // EN/RU: Port and current paused guest / порт и остановленный гость.
         private var graph:* = new WatchGraph(); // EN/RU: Stop-local links / связи текущей остановки.
         private var stack:*; // EN/RU: Stack caption field / список кадров стека.
         private var valueInput:*; // EN/RU: Draft scalar input / поле черновика скаляра.
@@ -42,9 +44,7 @@ package desktop {
             this.watch = new MovieWatch();
             this.x = 400;
             this.y = 107;
-            this.graphics.beginFill(0x192331);
-            this.graphics.drawRect(0, 0, 406, 333);
-            this.graphics.endFill();
+            DesktopSkin.box(this.graphics, 0, 0, 406, 333, 0x192331, 1);
             this.stack = this.label(4, 43, 153, 257, 0x30445b);
             this.locals = this.label(161, 43, 240, 257, 0x233d48);
             this.location = this.label(4, 3, 397, 20, 0x26374a);
@@ -63,8 +63,42 @@ package desktop {
             entry.wordWrap = false;
             entry.visible = false;
             this.valueInput = entry;
+            this.canvas = new MovieWatchCanvas(this.pageCard);
+            this.addChild(this.canvas);
         }
 
+
+        // EN/RU: Read a page only while the copied stop is current / прочитать страницу текущей остановки.
+        private function pageCard(id:String):void {
+            var endpoint:* = this.guestPage;
+            var watch:* = this.watch;
+            if (endpoint != null) {
+                watch.displayPage(id, endpoint[0], endpoint[1]);
+                this.paint();
+            }
+        }
+
+        // EN: Fit the graph between the tabs and the live breakpoint controls.
+        // RU: Уместить граф между вкладками и строкой точек останова.
+        public function fitGraph(height:Number, shown:Boolean = false):void {
+            var panel:* = this;
+            var footer:Number = 47 + height;
+            var stack:* = this.stack;
+            var locals:* = this.locals;
+            var entry:* = this.lineEntry;
+            var input:* = this.valueInput;
+            var points:* = this.breakpoints;
+            var canvas:* = this.canvas;
+            canvas.visible = !shown && this.tab == 4;
+            stack.visible = !shown && this.tab != 4;
+            locals.visible = stack.visible;
+            entry.y = footer;
+            input.y = footer;
+            points.position(footer);
+            this.graphics.clear();
+            DesktopSkin.box(this.graphics, 0, 0, 406, footer + 29, 0x192331, 1);
+            panel.parent.fitHeight(footer + 29);
+        }
 
         // EN: Add a selectable text column at the given local pixel rectangle.
         // RU: Добавить колонку с выделяемым текстом в заданных локальных пикселях.
@@ -91,6 +125,7 @@ package desktop {
             var entry:* = this.lineEntry;
             var points:* = this.breakpoints;
             var watch:* = this.watch;
+            var canvas:* = this.canvas;
             var live:Boolean = guest != null;
             var location:* = this.location;
             var running:String = this.russian ? "Выполняется" : "Running";
@@ -110,6 +145,10 @@ package desktop {
                 points.prompt(unit);
             }
             this.unit = unit;
+            if (this.task != task) {
+                canvas.reset();
+            }
+            this.guestPage = stop > 0 ? [port, guest] : null;
             this.task = task;
             this.retainedStop = stop;
             this.raw = raw;
@@ -126,6 +165,7 @@ package desktop {
             } else if (live) {
                 location.text = this.locationText == "" ? running : running + " · " + this.locationText;
                 graph.close();
+                this.refreshCanvas();
             } else {
                 this.frames = null;
                 this.values = null;
@@ -161,9 +201,11 @@ package desktop {
         // RU: Сбросить остановки и запросы. Новая сборка может принять восстановленные точки.
         public function reset(rebuilt:Boolean):void {
             var points:* = this.breakpoints;
+            var canvas:* = this.canvas;
             points.reset(rebuilt);
             if (!rebuilt) {
                 this.watch = new MovieWatch();
+                canvas.reset();
                 this.open = true;
                 this.watchShown = false;
                 this.tab = 0;
@@ -203,41 +245,14 @@ package desktop {
         }
 
 
-        // EN: Project numbered frame and local records from the existing debugger snapshot.
-        // RU: Извлечь нумерованные кадры и локальные значения из штатного снимка отладчика.
-        private function decode(raw:*):void {
-            var rows:* = raw.split("\n");
-            var frames:* = [];
-            var values:* = [];
-            var row:* = "";
-            var key:* = "";
-            var field:* = this.location;
-            var separator:Number = 0;
-            var frame:Number = 0;
-            field.text = "";
-            for (var index:Number = 0; index < rows.length; index = index + 1) {
-                row = rows[index];
-                separator = row.indexOf("=");
-                if (separator > 0) {
-                    key = row.substring(0, separator);
-                    if (key == "debug.source") {
-                        field.text = row.substr(separator + 1);
-                    } else if (key.indexOf("debug.frame.") == 0) {
-                        frame = Number(key.substr(12));
-                        frames[frame] = row.substr(separator + 1);
-                    } else if (key.indexOf("debug.local.") == 0) {
-                        frame = Number(key.substring(12, key.indexOf(".", 12)));
-                        if (values[frame] == null) {
-                            values[frame] = "";
-                        }
-                        values[frame] = values[frame] + row.substr(separator + 1) + "\n";
-                    }
-                }
-            }
-            this.frames = frames;
-            this.values = values;
+        // EN/RU: Adopt a copied snapshot's stack and locals / принять копии стека и локальных значений.
+        private function decode(raw:String):void {
+            var snapshot:* = MovieDebugData.frameLocals(raw);
+            var location:* = this.location;
+            location.text = snapshot[0];
+            this.frames = snapshot[1];
+            this.values = snapshot[2];
         }
-
 
         // EN: Consume the inspector toggle or a frame navigation key at a retained stop.
         // RU: Обработать переключение инспектора или выбор кадра во время остановки.
@@ -246,6 +261,7 @@ package desktop {
             var watch:* = this.watch;
             var locals:* = this.locals;
             var panel:* = this;
+            var canvas:* = this.canvas;
             var useWatch:Boolean = !this.visible || !this.watchShown;
             if (ctrl && code == 122) {
                 this.open = !this.open;
@@ -260,7 +276,7 @@ package desktop {
                 return true;
             }
             if (this.visible && ctrl && !shift && code == 67 && port != null && port.editorClipboard != null) {
-                port.editorClipboard(locals.text);
+                port.editorClipboard(locals.text + (this.tab == 4 ? canvas.describe() : ""));
                 return true;
             }
             var action:Number = WatchValueFormat.command(code, ctrl, shift);
@@ -313,7 +329,7 @@ package desktop {
             if (russian != this.russian) {
                 this.russian = russian;
                 tabs.language(russian);
-                if (this.visible && this.tab == 3) {
+                if (this.visible && (this.tab == 3 || this.tab == 4)) {
                     this.paint();
                 }
             }
@@ -336,7 +352,7 @@ package desktop {
             watch.pinName(this.selected, name);
             this.open = true;
             this.visible = true;
-            this.chooseView(2);
+            this.chooseView(4);
             panel.parent.reveal();
         }
 
@@ -345,7 +361,7 @@ package desktop {
         // RU: Переключить вкладку, не меняя снимок и состояние гостя.
         private function chooseView(tab:Number):void {
             this.tab = tab;
-            this.watchShown = tab == 1 || tab == 2;
+            this.watchShown = tab == 1 || tab == 2 || tab == 4;
             this.paint();
         }
 
@@ -430,6 +446,16 @@ package desktop {
         }
 
 
+        // EN/RU: Bind the card canvas to copied values / связать холст с копиями значений.
+        private function refreshCanvas():void {
+            var canvas:* = this.canvas;
+            var watch:* = this.watch;
+            canvas.visible = this.tab == 4;
+            if (canvas.visible) {
+                watch.display(canvas, this.selected, this.russian, this.retainedStop > 0);
+            }
+        }
+
         // EN: Render only locals from the selected frame of the currently displayed stop.
         // RU: Нарисовать локальные значения выбранного кадра текущей остановки.
         private function paint():void {
@@ -443,6 +469,9 @@ package desktop {
             var tabs:* = this.tabs;
             var text:String = "Call stack\n";
             tabs.highlight(this.tab);
+            stack.visible = this.tab != 4;
+            locals.visible = this.tab != 4;
+            this.refreshCanvas();
             for (var index:Number = 0; frames != null && index < frames.length; index = index + 1) {
                 text = text + (index == this.selected ? "> " : "  ") + "#" + index + " " + frames[index] + "\n";
             }
@@ -458,7 +487,7 @@ package desktop {
             }
             locals.backgroundColor = this.watchShown ? 0x243b52 : 0x233d48;
             locals.wordWrap = !this.watchShown;
-            locals.text = this.watchShown ? watch.render(this.selected, this.tab == 2) : "Locals   #" + this.selected + "\n" +
+            locals.text = this.watchShown ? watch.render(this.selected, this.tab == 2 || this.tab == 4) : "Locals   #" + this.selected + "\n" +
                 (values[this.selected] == null ? "No copied values" : values[this.selected]);
             if (this.watchShown) {
                 locals.scrollV = watch.scrollLine();

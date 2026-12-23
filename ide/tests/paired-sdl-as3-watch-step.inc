@@ -263,7 +263,54 @@ static void advance_watch_step(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 Watch kept the caller and refreshed the expanded object after Step Over");
+        chord(SDLK_LEFT, SDL_SCANCODE_LEFT, KMOD_NONE);
+        chord(SDLK_6, SDL_SCANCODE_6, KMOD_CTRL);
+        chord(SDLK_LEFT, SDL_SCANCODE_LEFT, KMOD_NONE);
+        chord(SDLK_6, SDL_SCANCODE_6, KMOD_CTRL);
+        chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+        copy_watch_graph();
+        row_moves = 0;
+        phase = 19;
+        next = "pin the object in the array and the array itself";
+        break;
+    case 20:
+        if (!copied_watch("Watch   #1"))
+        {
+            return;
+        }
+        if (!copied_watch("> alias  [+]"))
+        {
+            if (++row_moves > 6)
+            {
+                fputs("Watch canvas could not select the alias\n", stderr);
+                exit(2);
+            }
+            chord(SDLK_DOWN, SDL_SCANCODE_DOWN, KMOD_NONE);
+            copy_watch_graph();
+            return;
+        }
+        chord(SDLK_6, SDL_SCANCODE_6, KMOD_CTRL);
+        click(829, 211);
+        copy_watch_graph();
+        next = "show the named Watch cards";
+        break;
+    case 21:
+        if (!copied_watch("samples ↔ alias") || !copied_watch("samples[2] → samples[2]"))
+        {
+            return;
+        }
+        click(514, 262);
+        copy_watch_graph();
+        next = "expand the object card";
+        break;
+    case 22:
+        if (!copied_watch("count = 42") || !copied_watch("self = ↻"))
+        {
+            return;
+        }
+        puts("PASS AS3 Watch cards showed named aliases, an array reference and an expanded self cycle");
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        phase = 17;
         next = "continue the movie after stepping";
         break;
     case 18:

@@ -40,8 +40,9 @@ package desktop {
         public function show(pane:*, field:*, names:*, selected:Number, hasHelp:Boolean, russian:Boolean):Boolean {
             var panel:* = this;
             var context:* = this.context;
-            var count:Number = Math.min(names.length, 8, Math.max(1, Math.floor((field.height - 4) / 18)));
-            var width:Number = Math.min(field.width, 290);
+            var bounds:* = this.viewport(pane, field);
+            var count:Number = Math.min(names.length, 8, Math.floor((bounds[3] - bounds[1] - 2) / 18));
+            var width:Number = Math.min(bounds[2] - bounds[0], 290);
             var height:Number = 2 + count * 18;
             var index:Number = field.caretIndex;
             var target:Number = index;
@@ -49,6 +50,9 @@ package desktop {
             var line:Number = 0;
             var x:Number = 0;
             var y:Number = 2;
+            if (count < 1 || width < 24) {
+                return this.dismiss();
+            }
             if (caret == null && index > 0) {
                 target = index - 1;
                 caret = field.getCharBoundaries(target);
@@ -62,11 +66,13 @@ package desktop {
                 x = caret.x + (target != index ? caret.width : 0);
                 y = caret.y + caret.height;
             }
-            if (y + height > field.height) {
+            x = field.x + x;
+            y = field.y + y;
+            if (y + height > bounds[3]) {
                 y = y - height - (caret == null ? 16 : caret.height);
             }
-            x = field.x + Math.max(0, Math.min(field.width - width, x));
-            y = field.y + Math.max(0, Math.min(field.height - height, y));
+            x = Math.max(bounds[0], Math.min(bounds[2] - width, x));
+            y = Math.max(bounds[1], Math.min(bounds[3] - height, y));
             var changed:Boolean = !this.visible || this.x != x || this.y != y || panel.parent != pane;
             if (panel.parent != pane) {
                 pane.addChild(panel);
@@ -90,6 +96,24 @@ package desktop {
                 return true;
             }
             return changed;
+        }
+
+        // EN: Intersect the input with the physical desktop so off-screen panes cannot hide the list.
+        // RU: Пересечь поле с видимым столом, чтобы список не ушёл за край нативного окна.
+        private function viewport(pane:*, field:*):* {
+            var screen:* = pane.stage;
+            var bounds:* = [field.x, field.y, field.x + field.width, field.y + field.height];
+            var northWest:* = null;
+            var southEast:* = null;
+            if (screen != null) {
+                northWest = pane.globalToLocal(new Point(80, 0));
+                southEast = pane.globalToLocal(new Point(screen.stageWidth - 60, screen.stageHeight));
+                bounds[0] = Math.max(bounds[0], northWest.x);
+                bounds[1] = Math.max(bounds[1], northWest.y);
+                bounds[2] = Math.min(bounds[2], southEast.x);
+                bounds[3] = Math.min(bounds[3], southEast.y);
+            }
+            return bounds;
         }
 
         // EN/RU: Hide and retire an invalidated list / снять устаревший список.

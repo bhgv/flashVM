@@ -10,18 +10,18 @@ package desktop {
         private var select:*; // EN/RU: Inspector's tab callback / обработчик вкладок инспектора.
         private var russian:Boolean = false; // EN/RU: Display locale / язык отображения.
 
-        // EN: Place four compact tabs using the debugger's existing button style.
-        // RU: Разместить четыре компактные вкладки в стиле кнопок отладчика.
+        // EN: Place the inspector's compact tabs with a dedicated Watch canvas.
+        // RU: Разместить компактные вкладки инспектора с отдельным холстом Watch.
         public function MovieWatchTabs(select:*) {
             super();
             this.select = select;
             var buttons:* = this.buttons;
-            var names:* = ["Locals", "Links", "Watch", "Layers"];
+            var names:* = ["Locals", "Links", "Fields", "Layers", "Watch"];
             var button:* = null;
             for (var i:Number = 0; i < names.length; i = i + 1) {
                 button = new ToolbarButton(names[i], 25);
-                button.x = 4 + i * 100;
-                button.setWidth(97);
+                button.x = 4 + i * 80;
+                button.setWidth(77);
                 button.compact();
                 buttons.push(button);
                 this.addChild(button);
@@ -39,7 +39,7 @@ package desktop {
             }
             this.russian = russian;
             var buttons:* = this.buttons;
-            var labels:* = russian ? ["Переменные", "Связи", "Watch", "Слои"] : ["Locals", "Links", "Watch", "Layers"];
+            var labels:* = russian ? ["Переменные", "Связи", "Поля", "Слои", "Watch"] : ["Locals", "Links", "Fields", "Layers", "Watch"];
             var button:* = null;
             for (var i:Number = 0; i < buttons.length; i = i + 1) {
                 button = buttons[i];

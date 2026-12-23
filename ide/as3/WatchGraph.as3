@@ -10,6 +10,7 @@ package desktop {
     // EN: One temporary graph belongs to one inspector and expires with its snapshot.
     // RU: Временный граф принадлежит одному инспектору и живёт до замены снимка.
     public final class WatchGraph extends Sprite {
+        private var movieHost:* = null; // EN/RU: Inspector with fitted frame / инспектор с подгоняемой рамкой.
         private var links:* = null; // EN/RU: Copied named edges / копии именованных рёбер.
         private var targets:* = []; // EN/RU: Visible controls and destinations / контролы и цели.
         private var center:String = ""; // EN/RU: Stop-local identity / номер объекта на остановке.
@@ -20,11 +21,6 @@ package desktop {
         // RU: Подготовить общую компактную панель для трёх размеров инспекторов.
         public function WatchGraph() {
             super();
-            this.x = 5;
-            this.y = 31;
-            this.graphics.beginFill(0x19354c);
-            this.graphics.drawRect(0, 0, 396, 264);
-            this.graphics.endFill();
             this.addEventListener("click", this.clickEdge);
         }
 
@@ -36,6 +32,11 @@ package desktop {
             var owner:* = panel.parent;
             if (owner != null) {
                 owner.removeChild(this);
+            }
+            var movieHost:* = this.movieHost;
+            if (movieHost != null) {
+                movieHost.fitGraph(257);
+                this.movieHost = null;
             }
             this.links = null;
             this.center = "";
@@ -78,6 +79,9 @@ package desktop {
             }
             this.links = edges;
             this.offset = 0;
+            this.movieHost = movie ? host : null;
+            this.x = movie ? 4 : 5;
+            this.y = movie ? 43 : 31;
             host.addChild(this);
             this.render();
         }
@@ -166,11 +170,11 @@ package desktop {
             var reverse:Boolean = false;
             var count:Number = 0;
             var target:String = "";
+            var page:* = [];
             while (this.numChildren > 0) {
                 this.removeChildAt(0);
             }
             this.graphics.clear();
-            DesktopSkin.box(this.graphics, 0, 0, 396, 264, 0x19354c, 1);
             this.targets = [];
             for (var i:Number = 0; i < edges.length; i = i + 1) {
                 edge = edges[i];
@@ -185,21 +189,30 @@ package desktop {
                         outgoing.push(target);
                     }
                     if (count >= this.offset && count < this.offset + 5) {
-                        this.button((reverse ? "<- " : "-> ") + this.nodeName(target) + "   " + edge[2],
-                            8, 113 + (count - this.offset) * 22, 380, target);
+                        page.push([(reverse ? "<- " : "-> ") + this.nodeName(target) + "   " + edge[2], target]);
                     }
                     count = count + 1;
                 }
             }
+            var footer:Number = this.movieHost == null ? 234 : 117 + page.length * 22;
+            var height:Number = footer + 28;
+            DesktopSkin.box(this.graphics, 0, 0, 396, height, 0x19354c, 1);
+            var movieHost:* = this.movieHost;
+            if (movieHost != null) {
+                movieHost.fitGraph(height, true);
+            }
             this.diagram(incoming, outgoing);
+            for (i = 0; i < page.length; i = i + 1) {
+                this.button(page[i][0], 8, 113 + i * 22, 380, page[i][1]);
+            }
             this.caption("Watch   " + this.nodeName(this.center) + "    Links: " + count, 8, 5, 380, 0xffffff);
             if (this.offset > 0) {
-                this.button("Previous", 8, 234, 96, "previous");
+                this.button("Previous", 8, footer, 96, "previous");
             }
             if (this.offset + 5 < count) {
-                this.button("Next", 108, 234, 96, "next");
+                this.button("Next", 108, footer, 96, "next");
             }
-            this.button("Close", 299, 234, 89, "close");
+            this.button("Close", 299, footer, 89, "close");
         }
 
 

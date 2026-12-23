@@ -282,6 +282,29 @@ package desktop {
         }
 
 
+        // EN: Hand the canvas only names, scalar copies and identities from this retained snapshot.
+        // RU: Передать на холст только имена, значения и номера объектов из текущей копии.
+        public function display(canvas:*, frame:Number, russian:Boolean, stopped:Boolean):void {
+            var memory:* = this.memory;
+            canvas.show(frame, memory.displays(frame, this.fields), this.fields, memory.formats,
+                this.complete, this.done, russian, stopped);
+        }
+
+
+        // EN: Page one object selected on the canvas, using the same stop-bound cursor as the browser.
+        // RU: Получить страницу объекта с холста с тем же точным номером остановки, что у списка.
+        public function displayPage(id:String, port:*, guest:*):void {
+            if (id.charAt(0) != "o" || port == null || guest == null || port.readMovieDebugPage == null) {
+                return;
+            }
+            var request:String = this.query([id]);
+            if (request != "") {
+                this.pagePending = request;
+                this.acceptPage(port.readMovieDebugPage(guest, request), request);
+            }
+        }
+
+
         // EN: Resolve an explicitly selected dotted name against copied frame fields at each stop.
         // RU: На каждой остановке искать явно выбранное составное имя в копии полей кадра.
         public function pinName(frame:Number, name:String):void {

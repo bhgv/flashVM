@@ -152,6 +152,23 @@ package desktop {
         }
 
 
+        // EN: Fit the chrome, hit rectangle and minimap to the owner's new body height.
+        // RU: Подогнать рамку, область ввода и миникарту под новую высоту содержимого.
+        public function fitHeight(height:Number):void {
+            if (this.high == height + 24) {
+                return;
+            }
+            this.high = height + 24;
+            this.graphics.clear();
+            DesktopSkin.pane(this.graphics, this.wide, this.high, true);
+            WorkspaceLayout.mark(this, this.key, this.wide, this.high);
+            var layout:* = this.layout;
+            if (layout != null && this.visible) {
+                this.paintVersion = this.paintVersion + 1;
+                layout.palette(this, true);
+            }
+        }
+
         // EN: Start this window's placement owner with a copied opening rectangle.
         // RU: Запустить поток размещения окна с копией исходного прямоугольника.
         private function startPlacement(layout:*):void {

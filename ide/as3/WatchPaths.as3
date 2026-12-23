@@ -125,6 +125,22 @@ package desktop {
         }
 
 
+        // EN: Project named pins into the current copied frame for the movie's display canvas.
+        // RU: Передать именованные пути из копии выбранного кадра на холст ролика.
+        public function displays(frame:Number, fields:*):* {
+            var pins:* = this.pins;
+            var result:* = [];
+            var pin:* = null;
+            for (var index:Number = 0; index < pins.length; index = index + 1) {
+                pin = pins[index];
+                if (pin[0] == frame) {
+                    result.push([pin[1], WatchValueFormat.path(pin[1]), this.resolve(pin, fields, true, [])]);
+                }
+            }
+            return result;
+        }
+
+
         // EN: Walk the current copied graph by exact path. Optionally collect a new navigation trail.
         // RU: Пройти текущий граф по точному пути. При запросе собрать новый стек переходов.
         private function resolve(pin:*, fields:*, movie:Boolean, trail:*):* {

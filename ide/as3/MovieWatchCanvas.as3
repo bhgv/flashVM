@@ -1,0 +1,302 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Lay out named Watch variables and show the actual references between them.
+ * RU: Разместить именованные переменные Watch и показывать фактические ссылки между ними.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.geom.Rectangle;
+    import flash.text.TextField;
+
+    public final class MovieWatchCanvas extends Sprite {
+        private var plane:*; // EN/RU: Clipped, scrollable card plane / прокручиваемый слой карточек.
+        private var cards:* = []; // EN/RU: Cards in the selected frame / карточки выбранного кадра.
+        private var states:* = {}; // EN/RU: Layout by frame and path / раскладка по кадру и пути.
+        private var edges:* = []; // EN/RU: Named copied references / копии именованных связей.
+        private var scroll:Number = 0; // EN/RU: Offset in canvas pixels / смещение холста.
+        private var limit:Number = 257; // EN/RU: Scrollable content height / высота прокручиваемого содержимого.
+        private var frame:Number = -1; // EN/RU: Presented frame / показанный кадр.
+        private var drag:*; // EN/RU: Active header drag / активное перетаскивание заголовка.
+        private var read:*; // EN/RU: Page request on the current stop / запрос страницы текущей остановки.
+        private var summary:*; // EN/RU: Selected relationship caption / подпись связи.
+        private var summaryIndex:Number = 0; // EN/RU: Visible relationship / показанная связь.
+        private var russian:Boolean; // EN/RU: Display locale / язык отображения.
+
+        // EN: Reserve a scrollable surface wholly below the tabs and above their footer.
+        // RU: Разместить прокручиваемый холст целиком между вкладками и нижней строкой.
+        public function MovieWatchCanvas(read:*) {
+            super();
+            this.read = read;
+            this.x = 4;
+            this.y = 43;
+            this.visible = false;
+            DesktopSkin.box(this.graphics, 0, 0, 397, 257, 0x192f43, 1);
+            this.plane = new Sprite();
+            this.addChild(this.plane);
+            this.summary = this.caption("", 4, 238, 389, 19);
+            this.addChild(this.summary);
+            this.addEventListener("mouseWheel", this.wheel);
+            this.addEventListener("mouseDown", this.begin);
+            this.addEventListener("click", this.click);
+            this.position();
+        }
+
+        // EN/RU: Discard positions when a different task owns the inspector / сбросить раскладку при смене задачи.
+        public function reset():void {
+            this.states = {};
+            this.frame = -1;
+        }
+
+        // EN: Restore card geometry and expanded paths while rebinding copied values to the latest stop.
+        // RU: Сохранить расположение и раскрытые пути карточек при обновлении копии значений.
+        public function show(frame:Number, pins:*, fields:*, formats:*, complete:Number, done:*, ru:Boolean, stopped:Boolean):void {
+            this.finish(null);
+            var plane:* = this.plane;
+            var states:* = this.states;
+            var cards:* = [];
+            var state:* = null;
+            var key:String = "";
+            var card:* = null;
+            var hint:* = null;
+            while (plane.numChildren > 0) {
+                plane.removeChildAt(0);
+            }
+            this.russian = ru;
+            this.cards = cards;
+            if (frame != this.frame) {
+                this.frame = frame;
+                this.scroll = 0;
+            }
+            for (var index:Number = 0; index < pins.length; index = index + 1) {
+                key = frame + "/" + pins[index][0];
+                state = states[key];
+                if (state == null) {
+                    state = [index % 2 == 0 ? 13 : 216, 8 + Math.floor(index / 2) * 130, {}, 0];
+                    states[key] = state;
+                }
+                card = new MovieWatchCard(pins[index], state, [fields, formats, complete, done, frame], this.read, ru, stopped);
+                cards.push(card);
+                plane.addChild(card);
+            }
+            if (pins.length == 0) {
+                hint = this.caption(ru ? "Закрепите переменную из меню её имени в исходнике или выберите поле на вкладке «Поля» и нажмите Ctrl+6." :
+                    "Add a variable from its source context menu, or select a copied field in Fields and press Ctrl+6.", 8, 8, 381, 76);
+                plane.addChild(hint);
+            }
+            this.edges = this.references(pins, fields, ru);
+            this.position();
+            this.drawLinks();
+        }
+
+        // EN: Match real object IDs only within this snapshot, preserving variable names and field paths.
+        // RU: Сопоставлять реальные ID только внутри снимка, сохраняя имена переменных и поля.
+        private function references(pins:*, fields:*, ru:Boolean):* {
+            var edges:* = [];
+            var first:* = null;
+            var second:* = null;
+            var children:* = null;
+            var id:String = "";
+            var target:String = "";
+            var member:* = null;
+            var j:Number = 0;
+            var k:Number = 0;
+            for (var i:Number = 0; i < pins.length; i = i + 1) {
+                first = pins[i];
+                id = first[2] == null ? "-" : first[2][0];
+                if (id == "-") {
+                    continue;
+                }
+                children = fields[id];
+                for (j = 0; j < pins.length; j = j + 1) {
+                    second = pins[j];
+                    target = second[2] == null ? "-" : second[2][0];
+                    if (target == "-") {
+                        continue;
+                    }
+                    if (i < j && id == target) {
+                        edges.push([i, j, first[1] + " ↔ " + second[1] +
+                            (ru ? " · общий объект" : " · shared object"), true]);
+                    }
+                    if (children != null && (id != target || i == j)) {
+                        for (k = 0; k < children.length; k = k + 1) {
+                            if (children[k][0] == target) {
+                                member = children[k][2];
+                                edges.push([i, j, first[1] + (member.charAt(0) == "[" ? "" : ".") +
+                                    member + " → " + second[1], false]);
+                            }
+                        }
+                    }
+                }
+            }
+            return edges;
+        }
+
+        // EN: Draw one visible connector per variable pair and keep distinct field paths in the legend.
+        // RU: Рисовать одну связь на пару карточек и сохранять отдельные пути полей в подписи.
+        private function drawLinks():void {
+            var plane:* = this.plane;
+            var ink:* = plane.graphics;
+            var cards:* = this.cards;
+            var edges:* = this.edges;
+            var seen:* = {};
+            var edge:* = null;
+            var from:* = null;
+            var to:* = null;
+            var key:String = "";
+            var a:Number = 0;
+            var b:Number = 0;
+            var y:Number = 0;
+            var end:Number = 0;
+            var direction:Number = 0;
+            ink.clear();
+            for (var i:Number = 0; i < edges.length; i = i + 1) {
+                edge = edges[i];
+                key = edge[0] + ":" + edge[1] + ":" + edge[3];
+                if (seen[key]) {
+                    continue;
+                }
+                seen[key] = true;
+                from = cards[edge[0]];
+                to = cards[edge[1]];
+                direction = from.x <= to.x ? 1 : -1;
+                a = from.x + (direction == 1 ? 166 : 0);
+                b = to.x + (direction == 1 ? 0 : 166);
+                y = from.y + (edge[3] ? 7 : 14);
+                end = to.y + (edge[3] ? 7 : 14);
+                ink.lineStyle(1.5, edge[3] ? 0x81d9c7 : 0xf2bc72, 1);
+                ink.moveTo(a, y);
+                if (from == to) {
+                    ink.lineTo(a + 9, y);
+                    ink.lineTo(a + 9, y + 13);
+                    b = a;
+                    end = y + 13;
+                    direction = -1;
+                }
+                ink.lineTo(b, end);
+                this.arrow(ink, b, end, direction);
+                if (edge[3]) {
+                    this.arrow(ink, a, y, -direction);
+                }
+            }
+            ink.lineStyle();
+            this.legend();
+        }
+
+        // EN/RU: Mark the direction at a card edge / отметить направление на краю карточки.
+        private function arrow(ink:*, x:Number, y:Number, direction:Number):void {
+            ink.moveTo(x - 5 * direction, y - 3);
+            ink.lineTo(x, y);
+            ink.lineTo(x - 5 * direction, y + 3);
+        }
+
+        // EN: Keep the legend interactive so overlapping edges can still be read individually.
+        // RU: Сделать подпись интерактивной, чтобы читать отдельные связи при пересечении линий.
+        private function legend():void {
+            var edges:* = this.edges;
+            var field:* = this.summary;
+            this.summaryIndex = edges.length == 0 ? 0 : this.summaryIndex % edges.length;
+            field.text = edges.length == 0 ? (this.russian ? "Связей между карточками пока нет" : "No links between cards") :
+                String(this.summaryIndex + 1) + "/" + edges.length + "  " + edges[this.summaryIndex][2] + "   ›";
+        }
+
+        // EN: Copy meaningful named relationships alongside the standard textual Watch summary.
+        // RU: Копировать именованные связи вместе со штатным текстом Watch.
+        public function describe():String {
+            var edges:* = this.edges;
+            var cards:* = this.cards;
+            var text:String = "";
+            var index:Number = 0;
+            for (index = 0; index < edges.length; index = index + 1) {
+                text = text + "\n" + edges[index][2];
+            }
+            for (index = 0; index < cards.length; index = index + 1) {
+                text = text + cards[index].describe();
+            }
+            return text;
+        }
+
+        // EN/RU: Create a wrapping caption within the canvas / создать подпись с переносом на холсте.
+        private function caption(value:String, x:Number, y:Number, w:Number, h:Number):TextField {
+            var text:* = new TextField();
+            text.x = x;
+            text.y = y;
+            text.width = w;
+            text.height = h;
+            text.textColor = 0xc3deef;
+            text.text = value;
+            text.wordWrap = true;
+            text.multiline = true;
+            text.selectable = false;
+            return text;
+        }
+
+        // EN/RU: Clamp the scroll range to the cards / ограничить прокрутку высотой карточек.
+        private function position():void {
+            var plane:* = this.plane;
+            var cards:* = this.cards;
+            var limit:Number = 235;
+            for (var index:Number = 0; index < cards.length; index = index + 1) {
+                limit = Math.max(limit, cards[index].y + 122);
+            }
+            this.limit = limit;
+            this.scroll = Math.max(0, Math.min(this.scroll, limit - 235));
+            plane.scrollRect = new Rectangle(0, this.scroll, 397, 235);
+        }
+
+        // EN/RU: Scroll cards independently of the desktop / прокрутить карточки отдельно от стола.
+        private function wheel(event:*):void {
+            this.scroll = this.scroll - event.delta * 24;
+            this.position();
+            event.stopPropagation();
+        }
+
+        // EN/RU: Advance the relationship legend locally / переключить подпись связи локально.
+        private function click(event:*):void {
+            if (event.target == this.summary) {
+                this.summaryIndex = this.summaryIndex + 1;
+                this.legend();
+            }
+            event.stopPropagation();
+        }
+
+        // EN: Capture only the card header. Stage motion keeps capture outside the card.
+        // RU: Захватить только заголовок. Движение сцены сохраняет захват за пределами карточки.
+        private function begin(event:*):void {
+            var card:* = event.target;
+            var screen:* = this.stage;
+            if (card is MovieWatchCard && event.localY < 18 && screen != null) {
+                this.drag = [card, event.localX, event.localY, screen];
+                screen.addEventListener("mouseMove", this.move);
+                screen.addEventListener("mouseUp", this.finish);
+                event.stopPropagation();
+            }
+        }
+
+        // EN/RU: Move the card and update its links / сместить карточку и обновить ссылки.
+        private function move(event:*):void {
+            var drag:* = this.drag;
+            var plane:* = this.plane;
+            var point:* = plane.globalToLocal(new Point(event.stageX, event.stageY));
+            var card:* = drag[0];
+            var state:* = card.state;
+            card.x = Math.max(9, Math.min(222, point.x - drag[1]));
+            card.y = Math.max(4, Math.min(this.limit - 115, point.y - drag[2]));
+            state[0] = card.x;
+            state[1] = card.y;
+            this.drawLinks();
+            event.stopPropagation();
+        }
+
+        // EN/RU: Release stage capture before replacing cards / снять захват сцены перед заменой карточек.
+        private function finish(event:*):void {
+            var drag:* = this.drag;
+            var screen:* = null;
+            if (drag != null) {
+                screen = drag[3];
+                screen.removeEventListener("mouseMove", this.move);
+                screen.removeEventListener("mouseUp", this.finish);
+                this.drag = null;
+            }
+        }
+    }
+}

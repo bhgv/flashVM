@@ -1,0 +1,307 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Illustrate exactly the debugger controls visible at the time Help was opened.
+ * RU: Показать на схеме кнопки отладчика, видимые в момент открытия справки.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Rectangle;
+    import flash.text.TextField;
+
+    public final class InspectorHelp extends Sprite {
+        private var page:*; // EN/RU: Scrollable illustration / прокручиваемая схема.
+        private var closeButton:*; // EN/RU: Dismiss control / кнопка закрытия.
+        private var scroll:Number = 0; // EN/RU: Vertical position in diagram pixels / прокрутка схемы.
+        private var bottom:Number = 0; // EN/RU: Last reachable vertical position / конец прокрутки.
+        private var viewHeight:Number = 0; // EN/RU: Visible image height / видимая высота.
+        private var imageHeight:Number = 0; // EN/RU: Full image height / полная высота.
+        private var imageWidth:Number = 0; // EN/RU: Full image width / полная ширина.
+        private var svg:String = ""; // EN/RU: SVG representation of this image / SVG этой схемы.
+        private var russian:Boolean = false; // EN/RU: Captured language / язык схемы.
+
+        // EN: Own the guide and consume its pointer gestures on the display owner.
+        // RU: Хранить схему и обрабатывать её жесты у владельца отображения.
+        public function InspectorHelp() {
+            super();
+            this.visible = false;
+            this.page = new Sprite();
+            this.addChild(this.page);
+            var close:* = new ToolbarButton("×", 5);
+            close.welcome(24);
+            this.closeButton = close;
+            this.addChild(close);
+            this.addEventListener("click", this.click);
+            this.addEventListener("rightClick", this.click);
+            this.addEventListener("mouseWheel", this.wheel);
+        }
+
+        // EN: Draw the live layout and produce SVG from the same geometry and captions.
+        // RU: Нарисовать текущую раскладку и собрать SVG из той же геометрии и подписей.
+        public function open(cells:*, russian:Boolean, width:Number, height:Number):void {
+            var page:* = this.page;
+            var element:* = null;
+            var left:Number = 0;
+            var top:Number = 0;
+            var right:Number = 88;
+            var labelY:Number = 27;
+            var labelX:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            var elbow:Number = 0;
+            var number:String = "";
+            var caption:String = "";
+            var i:Number = 0;
+            this.russian = russian;
+            this.scroll = 0;
+            this.svg = "";
+            while (page.numChildren > 0) {
+                page.removeChildAt(0);
+            }
+            page.graphics.clear();
+            for (i = 0; i < cells.length; i = i + 1) {
+                element = cells[i];
+                left = Math.min(left, element[2]);
+                top = Math.min(top, element[3]);
+            }
+            // EN/RU: Keep the screen offsets of the rail and its open submenu / сохранить взаимные смещения меню и колонки.
+            labelX = right - left + 63;
+            this.imageWidth = labelX + 392;
+
+            for (i = 0; i < cells.length; i = i + 1) {
+                element = cells[i];
+                x = 10 + element[2] - left;
+                y = 10 + element[3] - top;
+                elbow = labelX - 40 + (i % 5) * 5;
+                this.leader(x + element[4], y + element[5] / 2, elbow, labelX - 5, labelY);
+                labelY = labelY + 36;
+            }
+            labelY = 27;
+            for (i = 0; i < cells.length; i = i + 1) {
+                element = cells[i];
+                x = 10 + element[2] - left;
+                y = 10 + element[3] - top;
+                caption = InspectorHelp.command(element[1], element[0], russian);
+                number = String(i + 1);
+                this.box(x, y, element[4], element[5], 0x30465a, 0x8eabc0);
+                this.label(element[0], x + 2, y - 2, element[4] - 3, 0xffffff, false);
+                this.label(number + ". " + element[0], labelX, labelY - 12, 387, 0x163758, true);
+                this.label(caption, labelX, labelY + 1, 387, 0x26374a, true);
+                labelY = labelY + 36;
+            }
+            this.imageHeight = labelY + 5;
+            this.svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + this.imageWidth +
+                "\" height=\"" + this.imageHeight + "\" viewBox=\"0 0 " + this.imageWidth + " " + this.imageHeight +
+                "\"><title>" + (russian ? "Команды отладчика" : "Debugger controls") +
+                "</title><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/>" + this.svg + "</svg>";
+            this.visible = true;
+            this.layout(width, height);
+        }
+
+        // EN: Fit the reader beside the rail, preserving the diagram proportions and clipping overflow.
+        // RU: Уместить окно рядом с полкой, сохраняя пропорции схемы и обрезая за пределами окна.
+        public function layout(width:Number, height:Number):void {
+            if (!this.visible) {
+                return;
+            }
+            var control:* = this.closeButton;
+            var page:* = this.page;
+            var scale:Number = Math.min(1, Math.max(100, width - 18) / this.imageWidth);
+            var viewWidth:Number = Math.ceil(this.imageWidth * scale);
+            var viewHeight:Number = Math.max(65, Math.min(height - 104, Math.ceil(this.imageHeight * scale)));
+            this.x = Math.max(6, width - viewWidth - 156);
+            this.y = 63;
+            this.graphics.clear();
+            DesktopSkin.box(this.graphics, 0, 0, viewWidth, viewHeight + 32, 0xffffff, 1);
+            DesktopSkin.box(this.graphics, 0, 0, viewWidth, 32, 0xdce9f4, 1);
+            control.x = viewWidth - 29;
+            page.y = 32;
+            page.scaleX = scale;
+            page.scaleY = scale;
+            this.viewHeight = viewHeight / scale;
+            this.bottom = Math.max(0, this.imageHeight - this.viewHeight);
+            this.move(0);
+            this.heading(this.russian ? "Команды отладчика · Ctrl+C копирует SVG" : "Debugger controls · Ctrl+C copies SVG");
+        }
+
+        // EN: Keep the heading independent of the scrolling image.
+        // RU: Держать заголовок отдельно от прокручиваемой схемы.
+        private function heading(title:String):void {
+            if (this.numChildren > 2) {
+                this.removeChildAt(2);
+            }
+            var text:* = new TextField();
+            text.x = 9;
+            text.y = 6;
+            text.width = this.width - 44;
+            text.height = 20;
+            text.textColor = 0x163758;
+            text.text = title;
+            text.mouseEnabled = false;
+            this.addChild(text);
+        }
+
+        // EN: Draw a box in both the help view and its copyable SVG.
+        // RU: Нарисовать прямоугольник в справке и в копируемом SVG.
+        private function box(x:Number, y:Number, w:Number, h:Number, fill:Number, stroke:Number):void {
+            var page:* = this.page;
+            var ink:* = page.graphics;
+            ink.lineStyle(1, stroke, 1);
+            DesktopSkin.box(ink, x, y, w, h, fill, 1);
+            ink.lineStyle();
+            this.svg = this.svg + "<rect x=\"" + x + "\" y=\"" + y + "\" width=\"" + w + "\" height=\"" + h +
+                "\" fill=\"" + this.color(fill) + "\" stroke=\"" + this.color(stroke) + "\"/>";
+        }
+
+        // EN: Connect the real button edge to the associated annotation.
+        // RU: Провести выносную линию от края кнопки к её описанию.
+        private function leader(x:Number, y:Number, elbow:Number, end:Number, target:Number):void {
+            var page:* = this.page;
+            var ink:* = page.graphics;
+            ink.lineStyle(1, 0x6485a2, 1);
+            ink.moveTo(x, y);
+            ink.lineTo(elbow - 10, y);
+            ink.lineTo(elbow, target);
+            ink.lineTo(end, target);
+            ink.lineStyle();
+            this.svg = this.svg + "<polyline fill=\"none\" stroke=\"#6485a2\" points=\"" + x + "," + y + " " +
+                (elbow - 10) + "," + y + " " + elbow + "," + target + " " + end + "," + target + "\"/>";
+        }
+
+        // EN: Keep text readable in the guide and escape the genuine SVG label.
+        // RU: Показать подпись в справке и экранировать её для SVG.
+        private function label(value:String, x:Number, y:Number, w:Number, color:Number, wrap:Boolean):void {
+            var page:* = this.page;
+            var text:* = new TextField();
+            text.x = x;
+            text.y = y;
+            text.width = w;
+            text.height = wrap ? 30 : 18;
+            text.wordWrap = wrap;
+            text.multiline = wrap;
+            text.textColor = color;
+            text.mouseEnabled = false;
+            text.text = value;
+            page.addChild(text);
+            this.svg = this.svg + "<text x=\"" + (x + 2) + "\" y=\"" + (y + 13) +
+                "\" font-family=\"monospace\" font-size=\"11\" fill=\"" + this.color(color) + "\">" +
+                value.split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;") + "</text>";
+        }
+
+        // EN/RU: Format an RGB color for SVG / записать цвет RGB для SVG.
+        private function color(rgb:Number):String {
+            var hex:* = rgb.toString(16);
+            var padded:* = "000000" + hex;
+            return "#" + padded.substr(padded.length - 6);
+        }
+
+        // EN: Move the viewport without recreating the drawing.
+        // RU: Переместить видимую область без пересборки схемы.
+        private function move(delta:Number):void {
+            var page:* = this.page;
+            this.scroll = Math.max(0, Math.min(this.bottom, this.scroll + delta));
+            page.scrollRect = new Rectangle(0, this.scroll, this.imageWidth, this.viewHeight);
+        }
+
+        // EN/RU: Close the help without dispatching a debugger command / закрыть справку без команды отладчика.
+        private function click(event:*):void {
+            if (event.target == this.closeButton) {
+                this.visible = false;
+            }
+            event.stopPropagation();
+        }
+
+        // EN/RU: Scroll the guide independently of the desktop / прокрутить справку отдельно от стола.
+        private function wheel(event:*):void {
+            this.move(-event.delta * 27);
+            event.stopPropagation();
+        }
+
+        // EN: Own only the guide's keyboard commands while it is displayed.
+        // RU: Обрабатывать клавиши справки, пока она открыта.
+        public function key(event:*, port:*):Boolean {
+            if (!this.visible) {
+                return false;
+            }
+            var code:Number = event.keyCode;
+            if (code == 27) {
+                this.visible = false;
+            } else if (event.ctrlKey && code == 67 && port != null && port.editorClipboard != null) {
+                port.editorClipboard(this.svg);
+            } else if (code == 33 || code == 34 || code == 38 || code == 40) {
+                this.move(code == 33 ? -this.viewHeight : code == 34 ? this.viewHeight : code == 38 ? -38 : 38);
+            } else {
+                return false;
+            }
+            event.preventDefault();
+            return true;
+        }
+
+        // EN: Describe the existing command semantics in the language of the captured controls.
+        // RU: Описать команды на языке подписей в снимке.
+        private static function command(action:String, label:String, ru:Boolean):String {
+            var notes:* = {
+                "help": ["Show this diagram of the visible controls.", "Открыть схему показанных кнопок."],
+                "resume": ["Run until the next stop.", "Выполнять до следующей остановки."],
+                "pause": ["Request a stop in the running task.", "Остановить выполняющуюся задачу."],
+                "step": ["Execute one step, entering a call.", "Сделать шаг с заходом в вызов."],
+                "over": ["Execute one step, skipping the body of a call.", "Сделать шаг поверх вызова."],
+                "stop": ["End the debug session.", "Завершить сеанс отладки."],
+                "detach": ["Disconnect from the debug task.", "Отсоединиться от задачи."],
+                "restart": ["Rebuild and restart the debug session.", "Пересобрать и перезапустить сеанс."],
+                "stack": ["Show or hide the call stack.", "Показать или скрыть стек вызовов."],
+                "summary": ["Show the task and its last stop.", "Показать задачу и её остановку."],
+                "watch": ["Open copied values for inspection.", "Открыть просмотр копий значений."],
+                "locals": ["Switch between locals and copied fields.", "Переключить локальные значения и поля."],
+                "source": ["Open the source at the selected stop.", "Открыть исходник на выбранной остановке."],
+                "set": ["Set a breakpoint at the entered line.", "Поставить брейкпойнт на указанной строке."],
+                "clear": ["Clear the breakpoint at the entered line.", "Убрать брейкпойнт с указанной строки."],
+                "condition": ["Enter a breakpoint condition.", "Ввести условие брейкпойнта."],
+                "next-task": ["Select the next debug task.", "Выбрать следующую задачу."],
+                "prev-task": ["Select the previous debug task.", "Выбрать предыдущую задачу."],
+                "up": ["Select the previous row.", "Выбрать предыдущую строку."],
+                "down": ["Select the next row.", "Выбрать следующую строку."],
+                "open": ["Expand the selected object or array.", "Открыть выбранный объект или массив."],
+                "back": ["Return to the parent object.", "Вернуться к родительскому объекту."],
+                "more": ["Load more fields of the current object.", "Получить ещё поля текущего объекта."],
+                "copy": ["Copy the displayed selection or values.", "Копировать выделение или показанные значения."],
+                "edit": ["Edit the selected scalar value.", "Изменить выбранное простое значение."],
+                "accept": ["Apply the entered value or condition.", "Применить введённое значение или условие."],
+                "cancel": ["Discard the pending edit.", "Отменить ввод."],
+                "close": ["Close this debugger view.", "Закрыть это окно отладчика."],
+                "older": ["Inspect the calling frame.", "Показать кадр вызывающей функции."],
+                "newer": ["Inspect the called frame.", "Показать кадр вызванной функции."],
+                "caller": ["Inspect the calling frame.", "Показать кадр вызывающей функции."],
+                "callee": ["Inspect the called frame.", "Показать кадр вызванной функции."],
+                "next-file": ["Open the next source file.", "Открыть следующий исходник."],
+                "prev-file": ["Open the previous source file.", "Открыть предыдущий исходник."],
+                "select": ["Select all text in the active field.", "Выделить весь текст в активном поле."],
+                "cut": ["Cut the selected text.", "Вырезать выделенный текст."],
+                "paste": ["Paste text or enter a Watch expression.", "Вставить текст или выражение Watch."],
+                "original-value": ["Restore the original value format.", "Вернуть исходный вид значения."],
+                "decimal-value": ["Show the number in decimal.", "Показать число в десятичной системе."],
+                "hex-value": ["Show the number in hexadecimal.", "Показать число в шестнадцатеричной системе."],
+                "binary-value": ["Show the number in binary.", "Показать число в двоичной системе."],
+                "copy-value": ["Copy the selected value.", "Копировать выбранное значение."],
+                "copy-path": ["Copy the full variable or field path.", "Копировать полный путь переменной или поля."],
+                "latin-value": ["Interpret string bytes as Latin-1.", "Показать байты строки как Latin-1."],
+                "bytes-value": ["Show the string's hexadecimal bytes.", "Показать байты строки в hex."],
+                "pin-value": ["Pin or unpin the selected path in Watch.", "Закрепить или снять выбранный путь в Watch."],
+                "follow-pin": ["Jump to the next pinned path.", "Перейти к следующему закреплённому пути."],
+                "copy-previous": ["Copy the value from the previous stop.", "Копировать значение с предыдущей остановки."],
+                "clear-pins": ["Remove every pinned Watch path.", "Снять все закреплённые пути Watch."],
+                "watch-graph": ["Show incoming and outgoing object references.", "Показать входящие и исходящие ссылки."],
+                "": ["Return to the previous menu.", "Вернуться в предыдущее меню."]
+            };
+            var note:* = notes[action];
+            if (action == "menu") {
+                if (label == "Pins" || label == "Пути") {
+                    return ru ? "Открыть команды закреплённых путей." : "Open the pinned path commands.";
+                }
+                if (label == "Value" || label == "Вид") {
+                    return ru ? "Открыть форматы и копирование значения." : "Open value formats and copy commands.";
+                }
+                return ru ? "Открыть подменю команд." : "Open this command submenu.";
+            }
+            return note == null ? label : note[ru ? 1 : 0];
+        }
+    }
+}

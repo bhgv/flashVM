@@ -170,7 +170,7 @@ package desktop {
             if (help != null) {
                 help.visible = !(this.desktop || profile == "desktop");
             }
-            var data:String = RightShelf.description(this.desktop ? "desktop" : profile);
+            var data:String = ShelfProfiles.description(this.desktop ? "desktop" : profile);
             if (this.xml == data) {
                 return;
             }
@@ -303,6 +303,33 @@ package desktop {
             this.reconcile(panel, this.panelCells, cells, this.panelControls, false, size[0]);
             this.panelCells = cells;
             panel.visible = true;
+        }
+
+        // EN: Copy the visible controls and their actual pixel bounds for the illustrated guide.
+        // RU: Скопировать видимые контролы и их фактические границы для схемы.
+        public function illustration():* {
+            var panel:* = this.panel;
+            var diagram:* = [];
+            this.copyControls(diagram, this.rows, this.controls, 0, 0);
+            if (panel.visible) {
+                this.copyControls(diagram, this.panelCells, this.panelControls, panel.x, panel.y);
+            }
+            return diagram;
+        }
+
+        // EN: Use the same localized descriptor and layout that the pointer is seeing.
+        // RU: Использовать локализацию и раскладку, которые видит пользователь.
+        private function copyControls(result:*, entries:*, widgets:*, x:Number, y:Number):void {
+            var entry:* = null;
+            var widget:* = null;
+            for (var index:Number = 0; index < entries.length; index = index + 1) {
+                entry = entries[index];
+                widget = widgets[index];
+                if (widget.visible && !entry[5]) {
+                    result.push([entry[0], entry[1] is Array ? "menu" : entry[1], x + widget.x,
+                        y + widget.y, widget.width, x == 0 ? 14 : 26]);
+                }
+            }
         }
 
         // EN: Handle one actual shelf hit. Only current visible controls can return a command.

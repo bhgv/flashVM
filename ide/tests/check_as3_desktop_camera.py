@@ -287,7 +287,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 terminal kept scrollback and followed new output only from the end", expected[-1]]
     if scenario == "debug-session":
         expected = ["PASS bound editor shows the next execution line",
+                    "PASS bound AS2 completion opened and inserted the MovieClip property",
                     "PASS bound source context added the selected property to Movie Watch",
+                    "PASS debugger help illustrated the visible controls and open submenu as SVG",
+                    "PASS Movie Watch fitted the graph above the breakpoint footer",
                     "PASS Movie Watch shows the compiled scene's authored layers",
                     "PASS F2 set a guest-confirmed breakpoint on the call line in the bound editor",
                     "PASS Movie Watch and Pause stay visible while the guest runs",
@@ -405,7 +408,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} Steps.as3 lesson link, exact reader copy and editable draft", flush=True)
         return
     if scenario == "debug-session":
-        print(f"PASS {mode} bound editor gutter, Movie Watch, captured layers and Continue/Pause", flush=True)
+        print(f"PASS {mode} bound AS2 completion, Movie Watch layout, SVG control help and Continue/Pause", flush=True)
         return
     if scenario == "object-editor":
         timings = ", ".join(line for line in lines if line.startswith("Object script opened in "))

@@ -12,6 +12,40 @@ package desktop {
         private var units:* = null; // EN/RU: Already decoded source units / декодированные единицы исходника.
 
 
+        // EN: Project numbered frame and local records from the existing debugger snapshot.
+        // RU: Извлечь нумерованные кадры и локальные значения из штатного снимка отладчика.
+        public static function frameLocals(raw:String):* {
+            var rows:* = raw.split("\n");
+            var frames:* = [];
+            var values:* = [];
+            var row:* = "";
+            var key:* = "";
+            var source:String = "";
+            var separator:Number = 0;
+            var frame:Number = 0;
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                row = rows[index];
+                separator = row.indexOf("=");
+                if (separator > 0) {
+                    key = row.substring(0, separator);
+                    if (key == "debug.source") {
+                        source = row.substr(separator + 1);
+                    } else if (key.indexOf("debug.frame.") == 0) {
+                        frame = Number(key.substr(12));
+                        frames[frame] = row.substr(separator + 1);
+                    } else if (key.indexOf("debug.local.") == 0) {
+                        frame = Number(key.substring(12, key.indexOf(".", 12)));
+                        if (values[frame] == null) {
+                            values[frame] = "";
+                        }
+                        values[frame] = values[frame] + row.substr(separator + 1) + "\n";
+                    }
+                }
+            }
+            return [source, frames, values];
+        }
+
+
         // EN: Switch source caches to the manifest of the confirmed guest.
         // RU: Переключить кэш исходников на манифест подтверждённого гостя.
         public function replace(symbols:String):void {

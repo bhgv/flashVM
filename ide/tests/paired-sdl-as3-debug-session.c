@@ -94,7 +94,20 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 3 && pixel(renderer, 300, 392) == 0x6ba3be &&
              pixel(renderer, 288, 418) == 0 && pixel(renderer, 289, 418) == 0xf2f3f1)
     {
-        ++phase;
+        phase = 30;
+        type_text("this._rot");
+    }
+    else if (phase == 30 && find_color(renderer, (SDL_Rect){291, 431, 170, 100}, 0x293d53, NULL))
+    {
+        phase = 31;
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        select_all();
+        copy_watch();
+    }
+    else if (phase == 31 && copied("this._rotation", "this._rotation"))
+    {
+        phase = 4;
+        puts("PASS bound AS2 completion opened and inserted the MovieClip property");
         type_text("this._rotation += 2;");
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         type_text("this.gotoAndPlay(1);");
@@ -119,9 +132,26 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     else if (phase == 7 && copied("Watch", "* this._rotation = 0"))
     {
-        ++phase;
+        phase = 32;
         puts("PASS bound source context added the selected property to Movie Watch");
-        click(801, 211);
+        click(909, 166);
+        click(925, 34);
+        copy_watch();
+    }
+    else if (phase == 32 && copied("<polyline", "Pin / unpin") && copied("<svg", "Run until the next stop"))
+    {
+        phase = 33;
+        puts("PASS debugger help illustrated the visible controls and open submenu as SVG");
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        click(909, 166);
+        click(575, 211);
+    }
+    else if (phase == 33 && pixel(renderer, 483, 237) == 0x19354c &&
+             find_color(renderer, (SDL_Rect){482, 375, 65, 110}, 0x30445b, NULL))
+    {
+        phase = 8;
+        puts("PASS Movie Watch fitted the graph above the breakpoint footer");
+        click(744, 211);
         copy_watch();
     }
     else if (phase == 8 && copied("Backdrop", "Guide"))

@@ -266,19 +266,27 @@ frame and Ctrl+F11 to show or hide the inspector. Ctrl+T and Ctrl+Shift+T
 switch between the timeline and its workers. The header shows the selected
 task. Pause, continue, and Watch follow that task. Ctrl+F12 toggles Watch.
 Movie Watch and the debugger controls stay available during Continue.
-Movie Watch has Locals, Links, Watch and Layers tabs. Layers lists the
-authored layers of the scene captured for this debug launch, including
-MovieClip timelines. Values remain at the last stop until the next pause.
-When the next stop has the same call stack, Watch keeps the selected frame
-and reopens the object path available in the fresh snapshot.
-In Watch, use Up and Down to select a value, Right to open its fields, Left
-to return, and Page Down to fetch more fields from the stopped VM. Ctrl+Up
-and Ctrl+Down switch frames while Watch is open. Ctrl+C copies the displayed
-Watch values. F2 edits a selected number, Boolean or string in the
-stopped timeline. F7 submits the value and Escape discards the draft.
-Watch reloads its values after an accepted write. To set a breakpoint, enter
-a line in the stopped source unit and press F9. Shift+F9 requests removal.
-The panel reports the guest's acknowledgement and any unmapped line.
+Movie Watch has Locals, Links, Fields, Layers and Watch tabs. Layers lists
+the authored layers captured for this debug launch, including MovieClips.
+Links fits the incoming and outgoing references into Movie Watch. The tabs
+and breakpoint row remain reachable while the graph is open. The **?** at
+the top right of the debugger controls opens an SVG guide to the visible
+buttons, including an open submenu. Scroll the guide for more descriptions,
+press Ctrl+C to copy its SVG, or press Escape to close it.
+
+In **Fields**, Up and Down select a value, Right expands it, Left returns to
+its parent, and Page Down fetches another page from the stopped VM. Ctrl+Up
+and Ctrl+Down switch frames. Ctrl+6 pins the selected path. You can also use
+**Add to Watch** from the source context menu. In **Watch**, drag cards by
+their titles and use the disclosure buttons to expand arrays and objects.
+Double arrows identify shared objects. Directed arrows show field references.
+Click the relationship caption to read the next one. Ctrl+C copies the
+displayed values and named links. Watch keeps positions and open branches
+while taking fresh copies at the next stop.
+
+F2 edits a selected number, Boolean or string in the stopped timeline.
+F7 submits the value and Escape discards the draft. To set a breakpoint,
+enter the line in the current source unit and press F9. Shift+F9 clears it.
 Ctrl+G opens Movie Source and selects the stopped line in the exact compiled
 source. The open window follows subsequent AS2 and AS3 stops without taking
 keyboard focus from other windows. Use F5, F6, F11 and Shift+F11 in Movie Source

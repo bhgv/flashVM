@@ -47,8 +47,9 @@ SOURCE = """package {
 """  # EN/RU: Distinct guest pixels and trace / отличимые пиксели и trace гостя.
 
 # EN/RU: The step edits the object shown in the caller's Watch / шаг меняет объект в Watch вызывающей функции.
-WATCH_SOURCE = SOURCE.replace('this.drawPressed(0xc85825);',
-                              'samples[2] = {count: 41};\n            this.drawPressed(0xc85825, samples[2]);').replace(
+WATCH_SOURCE = SOURCE.replace('var samples:* = [];', 'var samples:* = [];\n            var alias:* = samples;').replace(
+    'this.drawPressed(0xc85825);',
+                              'var entry:* = {count: 41};\n            entry.self = entry;\n            samples[2] = entry;\n            this.drawPressed(0xc85825, samples[2]);').replace(
     'drawPressed(shade:Number):void {', 'drawPressed(shade:Number, state:*):void {\n            state.count = 42;')
 
 WATCH_MARKERS = (
@@ -59,6 +60,7 @@ WATCH_MARKERS = (
     "PASS AS3 copied the exact bytes and Latin-1 view of a SWF string",
     "PASS AS3 Watch opened the nested object in the caller's array",
     "PASS AS3 Watch kept the caller and refreshed the expanded object after Step Over",
+    "PASS AS3 Watch cards showed named aliases, an array reference and an expanded self cycle",
     "PASS AS3 resumed and closed the stepped movie",
 )  # EN/RU: Required guest UI receipts / обязательные подтверждения из интерфейса гостя.
 
