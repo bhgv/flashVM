@@ -15,6 +15,7 @@ package desktop {
         private var read:*; // EN/RU: Inspector's stopped-guest page handler / обработчик страниц остановленного гостя.
         private var context:*; // EN/RU: Copied fields, formats and completeness / копии полей, форматов и полноты.
         private var pin:*; // EN/RU: Encoded path, visible name and copied row / путь, имя и скопированная строка.
+        private var removedPin:*; // EN/RU: Historical row of a confirmed deleted pin / прежняя строка удалённого закрепления.
         private var russian:Boolean; // EN/RU: Inspector locale / язык инспектора.
         private var stopped:Boolean; // EN/RU: Whether the stop is still retained / действует ли остановка.
 
@@ -63,10 +64,24 @@ package desktop {
             }
             ancestors.pop();
             if (this.canRead(id)) {
-                if (history.needsRange(context[4], path, children)) {
+                if (history.needsRange(context[4], path, row, children)) {
                     missing.push(id);
                 }
                 rows.push([null, path, depth + 1, false, id, true]);
+            } else if (this.stopped) {
+                this.appendRemoved(history.removedChildren(path, row, context), path, depth + 1);
+            }
+        }
+
+
+        // EN: Append historical direct members as inert rows, without following old object IDs.
+        // RU: Добавить прежние поля пассивными строками без переходов по старым номерам объектов.
+        private function appendRemoved(removed:*, path:String, depth:Number):void {
+            var rows:* = this.rows;
+            var row:* = null;
+            for (var index:Number = 0; index < removed.length && rows.length < 512; index = index + 1) {
+                row = removed[index];
+                rows.push([row, path + "/" + row[5], depth, false, null, true, true]);
             }
         }
 
@@ -90,13 +105,16 @@ package desktop {
             var path:String = pin[0];
             var parts:* = null;
             var readOnly:Boolean = pin[3];
+            var removed:Boolean = false;
             if (y < 18) {
-                row = pin[2];
+                removed = this.removedPin != null;
+                row = removed ? this.removedPin : pin[2];
             } else if (y >= 19 && y < 94 && index < rows.length) {
                 entry = rows[index];
                 row = entry[0];
                 path = entry[1];
                 readOnly = entry[5];
+                removed = entry[6] == true;
                 if (row == null) {
                     return null;
                 }
@@ -109,7 +127,7 @@ package desktop {
                     return null;
                 }
             }
-            return [path, row, row != null && this.canRead(row[0]), readOnly];
+            return [path, row, !removed && row != null && this.canRead(row[0]), readOnly, removed];
         }
 
 
@@ -162,24 +180,28 @@ package desktop {
             DesktopSkin.box(this.graphics, 0, 0, 166, 115, 0x263e53, 1);
             DesktopSkin.box(this.graphics, 0, 0, 166, 18, 0x315773, 1);
             this.label(pin[1], 4, 0, 158, 0xffffff);
-            if (pin[2] == null) {
+            this.removedPin = pin[2] == null && this.stopped ? history.removedRow(pin[0], context) : null;
+            if (this.removedPin != null) {
+                rows.push([this.removedPin, pin[0], 0, false, null, true, true]);
+            } else if (pin[2] == null) {
                 this.label(this.russian ? "Нет значения на остановке" : "Unavailable at this stop", 4, 25, 158, 0xb8cfe1);
                 return;
+            } else {
+                this.expand(pin[2], pin[0], 0, [], pin[3]);
             }
-            this.expand(pin[2], pin[0], 0, [], pin[3]);
             this.first = this.top(rows, state);
             for (i = this.first; i < Math.min(rows.length, this.first + 5); i = i + 1) {
                 entry = rows[i];
                 row = entry[0];
                 x = 4 + Math.min(entry[2], 8) * 9;
                 y = 19 + (i - this.first) * 15;
-                changed = row != null && history.changed(context[4], entry[1], row);
+                changed = entry[6] == true || (row != null && history.changed(context[4], entry[1], row));
                 if (changed) {
                     DesktopSkin.box(this.graphics, 1, y, 164, 15, 0xffe7d2, 1);
                 }
                 if (row == null) {
                     this.button(this.russian ? "Ещё поля" : "More fields", x, y, 162 - x, ["page", entry[4]]);
-                } else if (row[0] != "-" && !entry[3]) {
+                } else if (row[0] != "-" && !entry[3] && !entry[6]) {
                     mark = state[2][entry[1]] ? "− " : "+ ";
                     label = entry[2] == 0 ? MovieWatchHistory.kind(row) : row[2];
                     this.button(mark + label + "  #" + row[0].substr(1), x, y, 162 - x, ["toggle", entry[1], row[0]]);
@@ -208,6 +230,13 @@ package desktop {
             var format:Number = context[1][context[4] + "/" + entry[1]] || 0;
             var label:String = entry[3] ? "↻ #" + row[0].substr(1) :
                 WatchValueFormat.scalar(row[1], row[3], format, row[6]);
+            if (entry[6]) {
+                if (row[0] != "-") {
+                    label = MovieWatchHistory.kind(row);
+                }
+                return (this.russian ? "[удалено] " : "[removed] ") +
+                    (entry[2] > 0 ? row[2] + " = " : "") + label;
+            }
             return entry[2] > 0 ? row[2] + " = " + label : label;
         }
 
@@ -221,7 +250,7 @@ package desktop {
             for (var index:Number = 0; index < rows.length; index = index + 1) {
                 row = rows[index];
                 if (row[0] != null) {
-                    text = text + "\n" + (row[0][0] != "-" && !row[3] ?
+                    text = text + "\n" + (row[0][0] != "-" && !row[3] && !row[6] ?
                         row[0][2] + " #" + row[0][0].substr(1) : this.value(row));
                 }
             }

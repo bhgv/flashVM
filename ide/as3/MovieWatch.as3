@@ -14,6 +14,7 @@ package desktop {
         private var present:*; // EN/RU: Set of exact parent and member keys / множество пар родителя и имени.
         private var cursors:*; // EN/RU: Next cursors in the current stop / смещения страниц текущей остановки.
         private var done:*; // EN/RU: Objects whose names are exhausted / объекты с исчерпанным списком имён.
+        private var pageCoverage:*; // EN/RU: Inexact, exact prefix or complete (0, 1, 2) / неточно, точный префикс или полно (0, 1, 2).
         private var complete:Number = 0; // EN/RU: Native snapshot completeness mask / маска полноты снимка.
         private var count:Number = 0; // EN/RU: Number of copied fields / число скопированных полей.
         private var note:String = ""; // EN/RU: Most recent page result / последнее состояние подкачки.
@@ -32,7 +33,7 @@ package desktop {
             var selection:* = comparable && this.frame == restoreFrame ?
                 MovieWatchHistory.rememberTrail(this.trail, this.fields) : null;
             var history:* = this.history;
-            history.advance(this.fields, this.complete, comparable, token == this.token);
+            history.advance(this.fields, this.complete, this.pageCoverage, comparable, token == this.token);
             this.token = token;
             this.task = task;
             this.frame = -1;
@@ -44,6 +45,7 @@ package desktop {
             this.present = {};
             this.cursors = {};
             this.done = {};
+            this.pageCoverage = {};
             this.trail = [];
             this.complete = 0;
             this.count = 0;
@@ -246,8 +248,15 @@ package desktop {
         // RU: Передать на холст только имена, значения и номера объектов из текущей копии.
         public function display(canvas:*, frame:Number, russian:Boolean, stopped:Boolean, writable:Boolean):void {
             var memory:* = this.memory;
-            var snapshot:* = [this.fields, memory.formats, this.complete, this.done, frame, this.history];
-            canvas.show(frame, memory.displays(frame, this.fields), snapshot, russian, [stopped, writable && this.task == 0]);
+            canvas.show(frame, memory.displays(frame, this.fields), this.cardSnapshot(frame), russian, [stopped, writable && this.task == 0]);
+        }
+
+
+        // EN: Borrow the selected frame's retained data for synchronous card painting or commands.
+        // RU: Взять копию выбранного кадра для синхронной отрисовки или команды карточки.
+        private function cardSnapshot(frame:Number):* {
+            var memory:* = this.memory;
+            return [this.fields, memory.formats, this.complete, this.done, frame, this.history, this.pageCoverage];
         }
 
 
@@ -260,10 +269,17 @@ package desktop {
             var focus:* = null;
             var rows:* = null;
             var row:* = null;
+            var history:* = this.history;
+            var formats:* = memory.formats;
             if (command == "pin") {
                 memory.action(9, this.frame, path, fields, true, port);
             } else if (command == "path" && port != null && port.editorClipboard != null) {
                 port.editorClipboard(WatchValueFormat.path(path));
+            } else if (command == "previous" && stopped && port != null && port.editorClipboard != null) {
+                row = history.removedRow(path, this.cardSnapshot(this.frame));
+                if (row != null && row[0] == "-") {
+                    port.editorClipboard(WatchValueFormat.scalar(row[1], row[3], formats[this.frame + "/" + path] || 0, row[6]));
+                }
             } else if (trail != null) {
                 focus = trail[trail.length - 1];
                 rows = fields[focus[0]];
@@ -458,8 +474,11 @@ package desktop {
             var id:String = "o" + query[2];
             var cursors:* = this.cursors;
             var done:* = this.done;
+            var coverage:* = this.pageCoverage;
             cursors[id] = next;
             done[id] = next == 0;
+            coverage[id] = header[1] == "1" && this.count < 512 && (cursor == 0 || coverage[id] == 1) ?
+                (next == 0 ? 2 : 1) : 0;
             this.note = header[1] == "0" ? "Partial fields" : next == 0 ? "" : "Page Down reads more";
         }
     }

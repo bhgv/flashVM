@@ -88,7 +88,7 @@ package desktop {
             target = watch.cardAction(command, path, endpoint[0], endpoint[1], this.graph, this, this.retainedStop > 0);
             if (target != null) {
                 this.openValue(target);
-            } else if (command != "links" && command != "5" && command != "path") {
+            } else if (command != "links" && command != "5" && command != "path" && command != "previous") {
                 this.paint();
             }
         }

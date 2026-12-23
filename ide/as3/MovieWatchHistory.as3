@@ -5,17 +5,19 @@
 package desktop {
     public final class MovieWatchHistory {
         private var complete:Number = 0; // EN/RU: Prior objects with all names copied / полные списки полей объектов.
+        private var pages:* = null; // EN/RU: Prior page coverage by local ID / полнота прежних страниц по ID.
         private var previous:* = null; // EN/RU: Prior copied fields including pages / предыдущая копия полей со страницами.
         private var resolver:* = new WatchPaths(); // EN/RU: Exact paths with no live access / точные пути без живого доступа.
         private var attempted:* = {}; // EN/RU: Restore queries attempted on this stop / запросы восстановления на остановке.
 
 
-        // EN: Freeze the preceding stop before its field map is replaced.
-        // RU: Сохранить предыдущую остановку до замены таблицы полей.
-        public function advance(fields:*, complete:Number, comparable:Boolean, sameStop:Boolean):void {
+        // EN: Freeze the preceding stop's fields and coverage while the stack remains comparable.
+        // RU: Сохранить поля и полноту прежней остановки, пока стек сопоставим.
+        public function advance(fields:*, complete:Number, pages:*, comparable:Boolean, sameStop:Boolean):void {
             if (!sameStop || !comparable) {
                 this.previous = comparable ? fields : null;
                 this.complete = comparable ? complete : 0;
+                this.pages = comparable ? pages : null;
                 this.attempted = {};
             }
         }
@@ -48,14 +50,84 @@ package desktop {
         private function wasAbsent(frame:Number, path:String, before:*, resolver:*):Boolean {
             var slash:Number = path.lastIndexOf("/");
             var parent:* = slash > 0 ? resolver.movieRow(frame, path.substr(0, slash), before) : null;
-            var id:Number = parent == null || parent[0] == "-" ? 0 : Number(parent[0].substr(1));
-            return id > 0 && id <= 16 && (this.complete & (1 << (id - 1))) != 0;
+            return parent != null && MovieWatchHistory.allMembers(parent[0], this.complete, this.pages);
         }
 
 
-        // EN: Restore only the part of an expanded object that was already copied.
-        // RU: Дочитать только ту часть раскрытого объекта, которая уже была скопирована.
-        public function needsRange(frame:Number, path:String, current:*):Boolean {
+        // EN: Require an initial complete copy or an uninterrupted exact page sequence through the last page.
+        // RU: Требовать полный исходный снимок или непрерывную цепочку точных страниц до последней.
+        public static function allMembers(id:String, mask:Number, pages:*):Boolean {
+            var number:Number = id == "-" ? 0 : Number(id.substr(1));
+            return number > 0 && ((number <= 16 && (mask & (1 << (number - 1))) != 0) ||
+                (pages != null && pages[id] == 2));
+        }
+
+
+        // EN: Borrow the old direct members only if both stops completely copied the same object at this path.
+        // RU: Взять прежние поля, если обе остановки полностью скопировали тот же объект по этому пути.
+        private function previousMembers(path:String, parent:*, snapshot:*):* {
+            var before:* = this.previous;
+            var resolver:* = this.resolver;
+            var old:* = before == null ? null : resolver.movieRow(snapshot[4], path, before);
+            if (old == null || parent == null || old[6] == "-" || old[6] != parent[6] ||
+                !MovieWatchHistory.allMembers(old[0], this.complete, this.pages) ||
+                !MovieWatchHistory.allMembers(parent[0], snapshot[2], snapshot[6])) {
+                return null;
+            }
+            return before[old[0]];
+        }
+
+
+        // EN: Return historical rows absent from the complete live parent; keep the old rows immutable.
+        // RU: Вернуть прежние строки, отсутствующие в полном снимке родителя, без изменения копий.
+        public function removedChildren(path:String, parent:*, snapshot:*):* {
+            var before:* = this.previousMembers(path, parent, snapshot);
+            var result:* = [];
+            var current:* = snapshot[0][parent[0]];
+            var present:* = {};
+            var index:Number = 0;
+            var row:* = null;
+            if (before == null) {
+                return result;
+            }
+            for (index = 0; current != null && index < current.length; index = index + 1) {
+                present[current[index][5]] = true;
+            }
+            for (index = 0; index < before.length; index = index + 1) {
+                row = before[index];
+                if (WatchPaths.rowName(row, true) != "" && !present[row[5]]) {
+                    result.push(row);
+                }
+            }
+            return result;
+        }
+
+
+        // EN: Resolve one confirmed deleted field for a missing pin or the historical-value command.
+        // RU: Найти подтверждённое удалённое поле для закрепления или команды прежнего значения.
+        public function removedRow(path:String, snapshot:*):* {
+            var slash:Number = path.lastIndexOf("/");
+            var resolver:* = this.resolver;
+            var parentPath:String = slash > 0 ? path.substr(0, slash) : "";
+            var parent:* = resolver.movieRow(snapshot[4], parentPath, snapshot[0]);
+            var name:String = path.substr(slash + 1);
+            var rows:* = null;
+            if (parent == null) {
+                return null;
+            }
+            rows = this.removedChildren(parentPath, parent, snapshot);
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                if (rows[index][5] == name) {
+                    return rows[index];
+                }
+            }
+            return null;
+        }
+
+
+        // EN: Restore a captured range; revisit the end if the same parent was completely read before.
+        // RU: Восстановить полученный диапазон. Дочитать до конца, если тот же родитель был прочитан целиком.
+        public function needsRange(frame:Number, path:String, parent:*, current:*):Boolean {
             var before:* = this.previous;
             var resolver:* = this.resolver;
             var old:* = before == null ? null : resolver.movieRow(frame, path, before);
@@ -64,6 +136,10 @@ package desktop {
             var earlier:* = null;
             if (prior == null) {
                 return false;
+            }
+            if (old[6] != "-" && old[6] == parent[6] &&
+                MovieWatchHistory.allMembers(old[0], this.complete, this.pages)) {
+                return true;
             }
             if (current == null || current.length < prior.length) {
                 return true;

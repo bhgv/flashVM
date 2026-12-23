@@ -56,10 +56,10 @@ static void dictionary_name(Watch *watch, const FVM_Value *pair,
 }
 
 
-/* EN: Copy the real dictionary pairs by native slot cursor within the page budgets.
- * RU: Копировать пары словаря по нативному смещению в пределах лимитов страницы. */
+/* EN: Copy dictionary pairs within the page budgets, clearing exact at the raw cursor limit.
+ * RU: Копировать пары словаря в пределах страницы, сбрасывая точность на пределе смещения. */
 static unsigned long dictionary_fields(Watch *watch, unsigned int id, FVM_Object *object,
-    unsigned long cursor, unsigned int field_limit, unsigned int scan_limit, WatchFields segment)
+    unsigned long cursor, unsigned int field_limit, unsigned int scan_limit, WatchFields segment, int *exact)
 {
     unsigned int scanned = 0, captured = 0;
     if (segment == WATCH_NAMED)
@@ -88,7 +88,12 @@ static unsigned long dictionary_fields(Watch *watch, unsigned int id, FVM_Object
         }
         ++captured;
     }
-    return cursor < FVM_DEBUG_WATCH_CURSOR_MAX ? cursor : 0;
+    if (cursor >= FVM_DEBUG_WATCH_CURSOR_MAX)
+    {
+        *exact = 0;
+        return 0;
+    }
+    return cursor;
 }
 
 

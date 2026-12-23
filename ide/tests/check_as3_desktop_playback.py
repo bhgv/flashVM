@@ -56,7 +56,7 @@ WATCH_SOURCE = SOURCE.replace('import flash.events.MouseEvent;',
     'drawPressed(shade:Number):void {',
     'drawPressed(shade:Number, state:*):void {\n            state.count = 42;\n'
     '            var lookup:* = new Dictionary(); lookup[1] = [state, 17]; lookup["1"] = "text";'
-    ' lookup[state] = 3; state.dictionary = lookup;')
+    ' lookup[state] = 3; state.dictionary = lookup;\n            delete state.count;')
 
 
 WATCH_MARKERS = (
@@ -72,6 +72,8 @@ WATCH_MARKERS = (
     "PASS AS3 Watch kept the scrolled card viewport after Step Over",
     "PASS AS3 Watch expanded typed Dictionary keys and their copied values",
     "PASS AS3 Watch expanded the positional tuple nested in a Dictionary",
+    "PASS AS3 Watch marked a deleted field and copied its previous value",
+    "PASS AS3 Watch cleared the removed row at the following stop",
     "PASS AS3 Watch copied, formatted and edited the clicked nested field in place",
     "PASS AS3 Watch pinned and removed the exact field directly from its card",
     "PASS AS3 resumed and closed the stepped movie",

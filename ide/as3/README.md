@@ -285,8 +285,10 @@ displayed values and named links. Watch keeps positions and open branches
 and the first visible field on each card. At the next comparable stop,
 Watch restores previously copied pages of expanded branches on demand.
 A warm highlight marks a changed value or reference, or a new field in a
-previously complete object. In a partial snapshot, an unseen field by itself
-does not establish a change.
+previously complete object. When both stops have a complete copy of the
+same object, vanished fields appear as **[removed]** for one stop. A
+removed scalar's context menu can copy its previous value. Missing fields
+in a partial snapshot stay unconfirmed.
 
 Expand objects by named fields and arrays by their indices. Positional
 FlashVM tuples use the same Array representation. AS3 `Dictionary` entries

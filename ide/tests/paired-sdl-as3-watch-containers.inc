@@ -150,6 +150,64 @@ static const char *advance_watch_containers(SDL_Renderer *renderer, int phase, u
         }
         puts("PASS AS3 Watch expanded typed Dictionary keys and their copied values");
         puts("PASS AS3 Watch expanded the positional tuple nested in a Dictionary");
+        before_step = stop;
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_SHIFT);
+        next = "step over delete state.count";
+        break;
+    case 42:
+        if (!stop || before_step == stop)
+        {
+            return NULL;
+        }
+        copy_watch_graph();
+        next = "read the removed field in the refreshed card";
+        break;
+    case 43:
+        if (!copied_watch("[removed] count = 0x49"))
+        {
+            return NULL;
+        }
+        if (pixel(renderer, 490, 320) != 0xffe7d2)
+        {
+            click(640, 331);
+            return NULL;
+        }
+        context_click(514, 317);
+        next = "open the removed row's context menu";
+        break;
+    case 44:
+        if (pixel(renderer, 515, 318) != 0x293d53)
+        {
+            return NULL;
+        }
+        SDL_SetClipboardText("");
+        click(548, 326);
+        next = "copy the removed field's formatted previous value";
+        break;
+    case 45:
+        if (!copied_scalar("0x49"))
+        {
+            return NULL;
+        }
+        puts("PASS AS3 Watch marked a deleted field and copied its previous value");
+        before_step = stop;
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_SHIFT);
+        next = "step again with the field already deleted";
+        break;
+    case 46:
+        if (!stop || before_step == stop)
+        {
+            return NULL;
+        }
+        copy_watch_graph();
+        next = "read the card after the next step";
+        break;
+    case 47:
+        if (!copied_watch("[samples[2]]") || copied_watch("[removed] count"))
+        {
+            return NULL;
+        }
+        puts("PASS AS3 Watch cleared the removed row at the following stop");
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
         next = "continue the movie after stepping";
         break;

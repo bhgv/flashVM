@@ -250,7 +250,7 @@ static unsigned long object_fields(Watch *watch, FVM_Context *context, unsigned 
     }
     if (fvm_debug_watch_kind(context, object) == 'd')
     {
-        return dictionary_fields(watch, id, object, cursor, field_limit, scan_limit, segment);
+        return dictionary_fields(watch, id, object, cursor, field_limit, scan_limit, segment, exact);
     }
     properties = fvm_debug_snapshot_clip_field_count(context, object);
     if (fvm_table_named_count(context, object, &named) != FVM_OK ||
@@ -427,7 +427,7 @@ int fvm_debug_watch_page(FVM_Context *context, FVM_DebugWatchIndex *index,
     out->next = object_fields(&watch, context, (unsigned int)query->object, query->cursor,
         WATCH_PAGE_FIELDS, WATCH_PAGE_SCAN, WATCH_ALL, &out->exact);
     out->length = watch.length;
-    out->exact = out->exact && !watch.unlinked;
+    out->exact = out->exact && !watch.unlinked && (!watch.full || out->next != 0);
     return 1;
 }
 

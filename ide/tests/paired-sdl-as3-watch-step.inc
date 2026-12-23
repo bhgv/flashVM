@@ -431,12 +431,18 @@ static void advance_watch_step(SDL_Renderer *renderer)
     case 39:
     case 40:
     case 41:
+    case 42:
+    case 43:
+    case 44:
+    case 45:
+    case 46:
+    case 47:
         next = advance_watch_containers(renderer, phase, stop);
         if (!next)
         {
             return;
         }
-        if (phase == 41)
+        if (phase == 47)
         {
             phase = 17;
         }

@@ -141,7 +141,7 @@ package desktop {
                 if (target != null) {
                     this.menuPath = target[0];
                     menu.show(panel, panel.globalToLocal(point),
-                        this.items(target[1], pinned["@" + target[0]] == true, target[2], target[3]), this.chooseMenu, 20);
+                        this.items(target[1], pinned["@" + target[0]] == true, target[2], target[3], target[4]), this.chooseMenu, 20);
                 }
             }
             event.stopPropagation();
@@ -150,12 +150,25 @@ package desktop {
 
         // EN: List the commands applicable to the copied type and current write capability.
         // RU: Перечислить команды для типа копии и допустимых операций текущей остановки.
-        private function items(row:*, pinned:Boolean, more:Boolean, readableOnly:Boolean):* {
+        private function items(row:*, pinned:Boolean, more:Boolean, readableOnly:Boolean, removed:Boolean):* {
             var ru:Boolean = this.russian;
             var labels:* = [pinned ? (ru ? "Снять с Watch" : "Remove from Watch") :
                 (ru ? "Закрепить поле" : "Watch this field")];
             var commands:* = ["pin"];
             this.commands = commands;
+            if (removed) {
+                if (!pinned) {
+                    labels.pop();
+                    commands.pop();
+                }
+                if (row[0] == "-") {
+                    labels.push(ru ? "Копировать прежнее значение" : "Copy previous value");
+                    commands.push("previous");
+                }
+                labels.push(ru ? "Копировать путь" : "Copy path");
+                commands.push("path");
+                return labels;
+            }
             if (row != null) {
                 labels.push(ru ? "Копировать значение" : "Copy value");
                 commands.push("5");
