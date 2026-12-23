@@ -155,15 +155,33 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             {
                 puts("PASS AS2 Test SWF kept the round brush stroke continuous");
             }
-            SDL_AtomicSet(&motion, 1);
-            if (!SDL_AddTimer(MotionStepMs, move_pointer, (void *)(uintptr_t)start))
-            {
-                exit(2);
-            }
             phase = 3;
         }
         break;
     case 3:
+        /* EN: Confirm several autonomous video updates before introducing pointer input.
+         * RU: Убедиться в смене нескольких кадров ролика до начала движения мыши. */
+        {
+            const Uint32 current = pose(renderer);
+            if (current != 0 && current != previous)
+            {
+                previous = current;
+                ++changes;
+            }
+            if (changes >= 8)
+            {
+                const Uint32 start = SDL_GetTicks();
+                changes = 0;
+                SDL_AtomicSet(&motion, 1);
+                if (!SDL_AddTimer(MotionStepMs, move_pointer, (void *)(uintptr_t)start))
+                {
+                    exit(2);
+                }
+                phase = 4;
+            }
+        }
+        break;
+    case 4:
         if (SDL_AtomicGet(&motion) == 1)
         {
             const Uint32 current = pose(renderer);
@@ -181,23 +199,23 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
                 puts("PASS AS2 Test SWF presented animation during continuous pointer motion");
             }
             click(775, 82);
-            phase = 4;
+            phase = 5;
         }
         break;
-    case 4:
+    case 5:
         if (pixel(renderer, 310, 202) != 0x245ac4 && pixel(renderer, 742, 103) == 0x324b61)
         {
-            phase = 5;
+            phase = 6;
             launch = SDL_GetTicks();
             click(766, 109);
         }
         break;
-    case 5:
+    case 6:
         if (pixel(renderer, 193, 157) == 0xffffff && solid_brush(renderer) && pose(renderer) != 0)
         {
             fprintf(stderr, "AS2 Test SWF repeat first frame in %u ms\n", SDL_GetTicks() - launch);
             close_native_window(renderer);
-            phase = 6;
+            phase = 7;
         }
         break;
     default:

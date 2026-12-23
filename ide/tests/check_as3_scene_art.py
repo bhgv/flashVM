@@ -194,6 +194,8 @@ def main():
         library = work / "scene-art.so"
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", library, "-ldl"], check=True)
         env = dict(os.environ, LD_PRELOAD=str(library), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+        if args.as2_test_motion:
+            env["FVM_PAIRED_FRAME_TIMING"] = "1"
         if args.brush_mode:
             env["FVM_SCENE_BRUSH_MODE"] = args.brush_mode
         drawing = work / "Scene.svg"
@@ -220,6 +222,10 @@ def main():
             if args.as2_test_motion:
                 if not all(observation in report for observation in MOVIE_REPORTS) or drawing.read_text() != fixture:
                     raise RuntimeError(f"{mode} Test SWF lost pixels, paused on input or rewrote the scene\n{report}")
+                pane_frames = report.splitlines().count("FVM_PAIRED_PANE_FRAME 49")
+                if pane_frames < 2:
+                    raise RuntimeError(f"{mode} Test Movie did not reuse the desktop layers\n{report}")
+                print(f"{mode} Test Movie presented {pane_frames} updates of its retained pane", flush=True)
                 for line in report.splitlines():
                     if line.startswith(("AS2 Test SWF first frame", "AS2 Test SWF repeat first frame", "AS2 Test SWF presented")):
                         print(f"{mode} {line}", flush=True)

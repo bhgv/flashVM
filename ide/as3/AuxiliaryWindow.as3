@@ -27,6 +27,7 @@ package desktop {
         private var drag:* = null; // EN/RU: Copied stage and table origins for a drag / начала жеста на сцене и столе.
         private var nativeDrag:Boolean = false; // EN/RU: Native layers are previewing the drag / нативный предпросмотр жеста.
         private var paintVersion:Number = 0; // EN/RU: Thumbnail presentation sequence / номер показа эскиза.
+        private var shelfDirty:Boolean = false; // EN/RU: Latest pane pixels await a shelf refresh / новые пиксели ждут обновления эскиза.
         private var placement:* = null; // EN/RU: Per-window placement channels and owner / каналы и поток размещения окна.
         private var placementFrom:* = null; // EN/RU: Position before an asynchronous placement / позиция до фонового размещения.
 
@@ -105,6 +106,7 @@ package desktop {
                     previous.removePalette(this.key);
                     this.opened = false;
                     this.hidden = false;
+                    this.shelfDirty = false;
                     this.visible = false;
                     this.layout = null;
                     if (placement != null) {
@@ -140,6 +142,7 @@ package desktop {
             this.visible = !this.hidden;
             if (refresh && this.visible) {
                 this.paintVersion = this.paintVersion + 1;
+                this.shelfDirty = false;
             }
             layout.palette(this, false);
             if (previous == null && this.foreground) {
@@ -149,6 +152,22 @@ package desktop {
                 }
             }
             return changed;
+        }
+
+
+        // EN: Present a content-only update through the existing desktop pane stack.
+        // Return false when the current transform needs a full desktop frame.
+        // RU: Показать изменение содержимого через стек окон рабочего стола.
+        // Вернуть false, если текущая геометрия требует полного кадра стола.
+        public function repaint(port:*):Boolean {
+            if (!this.visible) {
+                return true;
+            }
+            if (port.repaintCameraPane == null) {
+                return false;
+            }
+            this.shelfDirty = true;
+            return port.repaintCameraPane(this);
         }
 
 
@@ -259,6 +278,10 @@ package desktop {
         // RU: Свернуть представление, оставив модель и её поток живыми.
         private function minimized(event:*):void {
             var layout:* = this.layout;
+            if (this.shelfDirty) {
+                layout.palette(this, true);
+                this.shelfDirty = false;
+            }
             layout.unfocusPalette(this);
             this.hidden = true;
             this.visible = false;

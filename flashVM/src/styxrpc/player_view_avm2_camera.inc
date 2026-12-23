@@ -165,6 +165,42 @@ static FVM_Result grow_stage_ink(FVM_Context *c, FVM_Object *receiver, unsigned 
 }
 
 
+/* EN: Queue the latest pixels for a pane already in the displayed scene.
+ * A pending full frame can finish first. Its updated tile bounds will be
+ * checked when the queue is drained. Layout changes supersede the refresh.
+ * RU: Поставить в очередь новое содержимое окна из показанной сцены.
+ * Начатый полный кадр может завершиться первым. Границы его плиток
+ * будут проверены при чтении очереди. Смена раскладки заменяет обновление. */
+static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_PairedView *view = state;
+    FVM_Value host, revision, key;
+    (void)receiver;
+    fvm_value_boolean(out, 0);
+    if (count != 1 || args[0].type != FVM_VALUE_OBJECT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!view->stage_bound || !view->painted || view->stage_rebound || view->drag_key || view->camera_revision ||
+        view->stage_revision == PAIRED_FRAME_REVISION_MAX ||
+        input_revision(c, "sceneRevision") != view->displayed_scene ||
+        fvm_get_global(c, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
+        fvm_object_get(c, args[0].object, "_dragRasterKey", &key) != FVM_OK ||
+        !valid_frame_revision(&key) || key.number < 1 || key.number > PAIRED_FRAME_PANE_MAX)
+    {
+        return FVM_OK;
+    }
+    stage_revision(view, &revision);
+    if (!queue_damage(view, c, host.object, (unsigned long)revision.number, (unsigned)key.number, args, 1, NULL))
+    {
+        return FVM_OK;
+    }
+    fvm_value_boolean(out, 1);
+    return input_number(c, host.object, "frameRevision", revision.number);
+}
+
+
 /* EN: Move the marked pane through the same retained layers used by the AVM1 drag.
  * RU: Перемещать отмеченное окно в тех же сохранённых слоях, что и при жесте AVM1. */
 static FVM_Result preview_stage_drag(FVM_Context *c, FVM_Object *receiver, unsigned count,
@@ -262,6 +298,7 @@ static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_Pai
         fvm_object_define_method_rooted(c, port, "publishCamera", move_stage_camera, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "setMoviePreviewFrames", set_stage_movie_preview, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "growInk", grow_stage_ink, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "repaintCameraPane", repaint_stage_pane, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "previewPaneDrag", preview_stage_drag, view, NULL) != FVM_OK)
     {
         return FVM_ERROR;

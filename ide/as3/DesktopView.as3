@@ -37,6 +37,7 @@ package {
         private var confirmation:*; // EN/RU: Modal discard prompt / модальный диалог отказа от правок.
         private var dialog:*; // EN/RU: Owned file path dialog / диалог пути к файлу.
         private var auxiliary:*; // EN/RU: Independent table windows / отдельные окна стола.
+        private var moviePane:*; // EN/RU: Window containing the movie image / окно с кадром ролика.
         private var movie:WorkspaceMovie; // EN/RU: Isolated Test Movie presentation / представление отдельного Test Movie.
         private var ticket:String = ""; // EN/RU: Committed view ticket / номер опубликованного снимка.
         private var stagedTicket:String = ""; // EN/RU: Incoming view ticket / номер входящего снимка.
@@ -124,6 +125,7 @@ package {
             var guest:* = this.movie;
             menu.helpExamples(guest);
             var panels:* = guest.auxiliaryWindows();
+            this.moviePane = panels[0];
             this.auxiliary = panels.concat(closeTools.auxiliaryWindows(), [menu.tutorialWindow()]);
             this.syncAuxiliary(layout, false);
             trace("Dis IDE AS3 view ready");
@@ -565,6 +567,10 @@ package {
                 next = tools.reportDelay(next, help);
             }
             var windowsChanged:Boolean = this.syncAuxiliary(layout, next === true);
+            var pane:* = this.moviePane;
+            if (next !== true && !windowsChanged && movie.changedFrame() && !pane.repaint(port)) {
+                return true;
+            }
             return gesture.preview.delay(port, this.pending, windowsChanged ? true : next);
         }
 

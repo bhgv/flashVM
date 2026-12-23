@@ -227,6 +227,10 @@ static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterF
         return 0;
     }
     paired_frame_finish(frame->capture_ms);
+    if (view->trace_frames)
+    {
+        fprintf(stderr, "FVM_PAIRED_PANE_FRAME %u\n", entry->key);
+    }
     if (frame->pane_complete && entry->serial == frame->pane_serial)
     {
         retire_damage(view, context, host.object, at);
