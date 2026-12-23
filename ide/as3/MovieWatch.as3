@@ -248,7 +248,9 @@ package desktop {
         // RU: Передать на холст только имена, значения и номера объектов из текущей копии.
         public function display(canvas:*, frame:Number, russian:Boolean, stopped:Boolean, writable:Boolean):void {
             var memory:* = this.memory;
-            canvas.show(frame, memory.displays(frame, this.fields), this.cardSnapshot(frame), russian, [stopped, writable && this.task == 0]);
+            var pins:* = memory.displays(frame, this.fields);
+            canvas.show(frame, pins.concat(memory.formulaDisplays(frame)), this.cardSnapshot(frame), russian,
+                [stopped, writable && this.task == 0]);
         }
 
 
@@ -264,6 +266,10 @@ package desktop {
         // RU: Выполнить команду по точному имени карточки в кадре, сохранив выделение во вкладке «Поля».
         public function cardAction(command:String, path:String, port:*, guest:*, graph:*, host:*, stopped:Boolean):* {
             var memory:* = this.memory;
+            if (path.charAt(0) == "=") {
+                memory.formulaAction(command, this.frame, path.substr(1), port);
+                return null;
+            }
             var fields:* = this.fields;
             var trail:* = memory.movieTrail(this.frame, path, fields);
             var focus:* = null;

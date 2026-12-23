@@ -75,6 +75,7 @@ WATCH_MARKERS = (
     "PASS AS3 Watch marked a deleted field and copied its previous value",
     "PASS AS3 Watch cleared the removed row at the following stop",
     "PASS AS3 Watch copied, formatted and edited the clicked nested field in place",
+    "PASS AS3 Watch displayed a paged expression, highlighted its changed result and copied the previous result",
     "PASS AS3 Watch pinned and removed the exact field directly from its card",
     "PASS AS3 resumed and closed the stepped movie",
 )  # EN/RU: Required guest UI receipts / обязательные подтверждения из интерфейса гостя.

@@ -146,6 +146,45 @@ package desktop {
         }
 
 
+        // EN: Project the rendered expressions for this frame as read-only cards with copied results.
+        // RU: Передать вычисленные выражения кадра карточкам только для чтения.
+        public function formulaDisplays(frame:Number):* {
+            var formulas:* = this.formulas;
+            var entries:* = formulas["f" + frame];
+            var result:* = [];
+            var entry:* = null;
+            for (var index:Number = 0; entries != null && index < entries.length; index = index + 1) {
+                entry = entries[index];
+                result.push(["=" + entry[0], entry[0], null, true, [entry[2], entry[3]]]);
+            }
+            return result;
+        }
+
+
+        // EN: Apply a card action to the exact expression in this frame, using only copied results.
+        // RU: Выполнить команду для точного выражения кадра, используя только копии результатов.
+        public function formulaAction(command:String, frame:Number, expression:String, port:*):void {
+            var formulas:* = this.formulas;
+            var entries:* = formulas["f" + frame];
+            var entry:* = null;
+            var value:* = null;
+            for (var index:Number = 0; entries != null && index < entries.length; index = index + 1) {
+                entry = entries[index];
+                if (entry[0] == expression) {
+                    if (command == "formula-remove") {
+                        entries.splice(index, 1);
+                    } else if (port != null && port.editorClipboard != null) {
+                        value = command == "formula-copy" ? entry[2] : entry[3];
+                        if (value != null && value != "?") {
+                            port.editorClipboard(value);
+                        }
+                    }
+                    return;
+                }
+            }
+        }
+
+
         // EN: Resolve an exact card path in this frame, without queuing a page or changing selection.
         // RU: Найти точный путь карточки в кадре без запроса страницы или смены выделения.
         public function movieTrail(frame:Number, path:String, fields:*):* {

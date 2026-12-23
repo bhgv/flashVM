@@ -11,6 +11,11 @@ new stop the previous result appears beside the current value. For example,
 debugger. Each reply must match the paused task and cursor. The inspector
 keeps at most 512 fields. A question mark indicates unavailable data or
 an invalid expression. **Object links** traverses the loaded graph.
+In **Debug Movie → Watch**, Ctrl+V adds the clipboard expression as a
+draggable card. The card shows the current and previous results and
+highlights a changed result. Right-click it to copy either result or
+remove the expression. Calculations use copied fields from the stopped
+movie.
 
 `DesktopView.as3` draws the shell and both rails in SWF 9.
 `ToolbarButton.as3` draws and highlights the **Files**, **Build** and

@@ -132,6 +132,7 @@ package desktop {
             var target:* = null;
             var pinned:* = this.pinned;
             var local:* = null;
+            var entries:* = null;
             while (card != null && card != this && !(card is MovieWatchCard)) {
                 card = card.parent;
             }
@@ -140,11 +141,35 @@ package desktop {
                 target = card.actionTarget(local.y);
                 if (target != null) {
                     this.menuPath = target[0];
+                    entries = target[5] == null ?
+                        this.items(target[1], pinned["@" + target[0]] == true, target[2], target[3], target[4]) :
+                        this.formulaItems(target[5]);
                     menu.show(panel, panel.globalToLocal(point),
-                        this.items(target[1], pinned["@" + target[0]] == true, target[2], target[3], target[4]), this.chooseMenu, 20);
+                        entries, this.chooseMenu, 20);
                 }
             }
             event.stopPropagation();
+        }
+
+
+        // EN: Offer operations on copied expression results at any retained or running display.
+        // RU: Предложить команды для скопированных результатов на остановке и при продолжении.
+        private function formulaItems(result:*):* {
+            var ru:Boolean = this.russian;
+            var labels:* = [];
+            var actions:* = [];
+            if (result[0] != null && result[0] != "?") {
+                labels.push(ru ? "Копировать результат" : "Copy result");
+                actions.push("formula-copy");
+            }
+            if (result[1] != null && result[1] != "?") {
+                labels.push(ru ? "Копировать прежний" : "Copy previous result");
+                actions.push("formula-copy-previous");
+            }
+            labels.push(ru ? "Убрать выражение" : "Remove expression");
+            actions.push("formula-remove");
+            this.commands = actions;
+            return labels;
         }
 
 

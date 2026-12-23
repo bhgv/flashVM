@@ -46,6 +46,7 @@ static void advance_watch_step(SDL_Renderer *renderer)
     static unsigned pages;           /* EN/RU: Requested array pages / запрошенные страницы массива. */
     static unsigned row_moves;       /* EN/RU: Search moves within this caller / поиск строки в кадре. */
     static int formula_added;        /* EN/RU: Optional expression already submitted / формула уже отправлена. */
+    static int formula_card_added;   /* EN/RU: Visible expression submitted / выражение карточки отправлено. */
     const unsigned stop = phase > 0 ? movie_stop_stamp(renderer) : 0;
     const char *next = NULL;
     switch (phase)
@@ -307,11 +308,15 @@ static void advance_watch_step(SDL_Renderer *renderer)
         next = "expand the object card";
         break;
     case 22:
-        if (!copied_watch("count = 42") || !copied_watch("self = ↻"))
+        if (!formula_card_added && (!copied_watch("count = 42") || !copied_watch("self = ↻")))
         {
             return;
         }
         if (pixel(renderer, 490, 276) != 0xffe7d2 || pixel(renderer, 490, 290) == 0xffe7d2)
+        {
+            return;
+        }
+        if (!check_formula_before(renderer, &formula_card_added))
         {
             return;
         }
@@ -384,9 +389,28 @@ static void advance_watch_step(SDL_Renderer *renderer)
         {
             return;
         }
+        if (!check_formula_after(renderer))
+        {
+            return;
+        }
         puts("PASS AS3 Watch copied, formatted and edited the clicked nested field in place");
-        context_click(514, 273);
-        next = "open the menu to pin the nested field";
+        context_click(720, 373);
+        phase = 47;
+        next = "open the expression card's menu after recalculating it";
+        break;
+    case 48:
+    case 49:
+    case 50:
+    case 51:
+        next = advance_formula_menu(renderer, phase);
+        if (!next)
+        {
+            return;
+        }
+        if (phase == 51)
+        {
+            phase = 30;
+        }
         break;
     case 31:
         if (pixel(renderer, 515, 274) != 0x293d53)

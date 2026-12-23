@@ -23,6 +23,85 @@ static unsigned watch_array_stamp(SDL_Renderer *renderer)
 }
 
 
+/* EN: Paste once and wait for the formula card to resolve its paged operands.
+ * RU: Вставить один раз и дождаться операндов карточки из страниц. */
+static int check_formula_before(SDL_Renderer *renderer, int *submitted)
+{
+    if (!*submitted)
+    {
+        *submitted = 1;
+        SDL_SetClipboardText("samples[2].count + samples[47]");
+        chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+        return 0;
+    }
+    if (pixel(renderer, 702, 369) != 0x315773)
+    {
+        return 0;
+    }
+    if (!copied_watch("[= samples[2].count + samples[47]]\n= 1089"))
+    {
+        copy_watch_graph();
+        return 0;
+    }
+    return 1;
+}
+
+
+/* EN: Wait for the new and previous results and check the visible changed-value highlight.
+ * RU: Дождаться двух результатов и проверить подсветку изменившегося значения. */
+static int check_formula_after(SDL_Renderer *renderer)
+{
+    if (!copied_watch("[= samples[2].count + samples[47]]\n= 1120\nPrevious 1089"))
+    {
+        copy_watch_graph();
+        return 0;
+    }
+    return pixel(renderer, 693, 435) == 0xffe7d2;
+}
+
+
+/* EN: Copy the prior formula result from the actual card menu, then remove the expression.
+ * RU: Скопировать прежний результат из меню карточки и убрать выражение. */
+static const char *advance_formula_menu(SDL_Renderer *renderer, int phase)
+{
+    switch (phase)
+    {
+    case 48:
+        if (pixel(renderer, 721, 374) == 0x293d53)
+        {
+            SDL_SetClipboardText("");
+            click(750, 405);
+            return "copy the previous expression result";
+        }
+        break;
+    case 49:
+        if (copied_scalar("1089"))
+        {
+            context_click(720, 373);
+            return "reopen the expression menu";
+        }
+        break;
+    case 50:
+        if (pixel(renderer, 721, 374) == 0x293d53)
+        {
+            click(750, 425);
+            copy_watch_graph();
+            return "remove the expression card";
+        }
+        break;
+    case 51:
+        if (copied_watch("[samples[2]]") && !copied_watch("[= samples[2].count + samples[47]]"))
+        {
+            puts("PASS AS3 Watch displayed a paged expression, highlighted its changed result and copied the previous result");
+            context_click(514, 273);
+            return "open the menu to pin the nested field";
+        }
+        break;
+    }
+    return NULL;
+}
+
+
 /* EN: Find a copied row and the extent of the first card before computing an SDL hit.
  * RU: Найти скопированную строку и высоту первой карточки для координат SDL. */
 static int first_card_row(const char *field, int *length)

@@ -98,6 +98,9 @@ package desktop {
         // RU: Вернуть именованную строку под указателем. Заголовок указывает на само закрепление.
         public function actionTarget(y:Number):* {
             var pin:* = this.pin;
+            if (pin[4] != null) {
+                return [pin[0], null, false, true, false, pin[4]];
+            }
             var rows:* = this.rows;
             var index:Number = this.first + Math.floor((y - 19) / 15);
             var entry:* = null;
@@ -179,6 +182,10 @@ package desktop {
             this.missing = [];
             DesktopSkin.box(this.graphics, 0, 0, 166, 115, 0x263e53, 1);
             DesktopSkin.box(this.graphics, 0, 0, 166, 18, 0x315773, 1);
+            if (pin[4] != null) {
+                this.drawFormula(pin[1], pin[4]);
+                return;
+            }
             this.label(pin[1], 4, 0, 158, 0xffffff);
             this.removedPin = pin[2] == null && this.stopped ? history.removedRow(pin[0], context) : null;
             if (this.removedPin != null) {
@@ -222,6 +229,33 @@ package desktop {
             }
         }
 
+
+        // EN: Show the copied expression and its current and previous results inside a draggable card.
+        // RU: Показать скопированное выражение и два результата внутри перетаскиваемой карточки.
+        private function drawFormula(expression:String, results:*):void {
+            var title:* = new TextField();
+            var changed:Boolean = results[0] != null && results[0] != "?" && results[1] != null &&
+                results[1] != "?" && results[0] != results[1];
+            this.label(this.russian ? "Выражение" : "Expression", 4, 0, 158, 0xffffff);
+            title.x = 4;
+            title.y = 20;
+            title.width = 158;
+            title.height = 43;
+            title.multiline = true;
+            title.wordWrap = true;
+            title.mouseEnabled = false;
+            title.textColor = 0xe9eff5;
+            title.text = expression;
+            this.addChild(title);
+            if (changed) {
+                DesktopSkin.box(this.graphics, 1, 66, 164, 16, 0xffe7d2, 1);
+            }
+            this.label("= " + (results[0] == null ? "?" : results[0]), 4, 66, 158, changed ? 0x960934 : 0xe9eff5);
+            if (results[1] != null && results[1] != "?") {
+                this.label((this.russian ? "Было " : "Previous ") + results[1], 4, 88, 158, 0xb8cfe1);
+            }
+        }
+
         // EN: Format copied values consistently for painting and copying expanded rows.
         // RU: Одинаково форматировать копии значений при отрисовке и копировании раскрытых строк.
         private function value(entry:*):String {
@@ -244,6 +278,11 @@ package desktop {
         // RU: Копировать раскрытые строки по порядку с номерами объектов и точными именами полей.
         public function describe():String {
             var pin:* = this.pin;
+            var formula:* = pin[4];
+            if (formula != null) {
+                return "\n[= " + pin[1] + "]\n= " + (formula[0] == null ? "?" : formula[0]) +
+                    (formula[1] == null || formula[1] == "?" ? "" : "\nPrevious " + formula[1]);
+            }
             var rows:* = this.rows;
             var row:* = null;
             var text:String = "\n[" + pin[1] + "]";
