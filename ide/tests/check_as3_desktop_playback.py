@@ -46,6 +46,22 @@ SOURCE = """package {
 }
 """  # EN/RU: Distinct guest pixels and trace / отличимые пиксели и trace гостя.
 
+# EN/RU: The step edits the object shown in the caller's Watch / шаг меняет объект в Watch вызывающей функции.
+WATCH_SOURCE = SOURCE.replace('this.drawPressed(0xc85825);',
+                              'samples[2] = {count: 41};\n            this.drawPressed(0xc85825, samples[2]);').replace(
+    'drawPressed(shade:Number):void {', 'drawPressed(shade:Number, state:*):void {\n            state.count = 42;')
+
+WATCH_MARKERS = (
+    "PASS AS3 Watch expanded the caller's captured array",
+    "PASS AS3 Watch loaded additional fields from the stopped guest",
+    "PASS AS3 Watch replaced a stopped array value and read it from the fresh VM snapshot",
+    "PASS AS3 copied the edited SWF value in binary",
+    "PASS AS3 copied the exact bytes and Latin-1 view of a SWF string",
+    "PASS AS3 Watch opened the nested object in the caller's array",
+    "PASS AS3 Watch kept the caller and refreshed the expanded object after Step Over",
+    "PASS AS3 resumed and closed the stepped movie",
+)  # EN/RU: Required guest UI receipts / обязательные подтверждения из интерфейса гостя.
+
 TASKS_SOURCE = """package {
     import flash.display.Sprite;
     import flash.events.MouseEvent;
@@ -90,6 +106,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--assets", type=Path, help="Use the installed AS3 auxiliary modules and SWF")
+    parser.add_argument("--timeout", type=int, default=45, help="Seconds allowed for one desktop replay")
     parser.add_argument("--debug", action="store_true", help="step a compiled Debug Movie before playback")
     parser.add_argument("--apply", action="store_true", help="reject an invalid draft and run a rebuilt Debug Movie")
     parser.add_argument("--watch", action="store_true", help="expand and page a stopped caller's Watch object")
@@ -109,18 +127,19 @@ def main():
         parser.error("closing ends the guest during Watch and cannot be combined with --apply or --watch")
     args.debug = args.debug or args.apply or args.watch or close_guest or args.tasks
     source_name = "Tasks.as3" if args.tasks else "Preview.as3"
-    source = TASKS_SOURCE if args.tasks else SOURCE
+    source = TASKS_SOURCE if args.tasks else WATCH_SOURCE if args.watch else SOURCE
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-playback-") as directory:
         root = Path(directory)
-        assets = root / "assets"
-        assets.mkdir()
-        for module in args.disvm.parent.glob("*.dis"):
-            shutil.copyfile(module, assets / module.name)
-        shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
-        subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
-                        "--disvm", args.disvm), check=True, timeout=30)
+        assets = args.assets.resolve() if args.assets else root / "assets"
+        if args.assets is None:
+            assets.mkdir()
+            for module in args.disvm.parent.glob("*.dis"):
+                shutil.copyfile(module, assets / module.name)
+            shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
+            subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
+                            "--disvm", args.disvm), check=True, timeout=30)
         for mode in ("--no-jit", "--jit"):
             work = root / mode[2:]
             work.mkdir()
@@ -128,22 +147,31 @@ def main():
             if args.apply:
                 (work / "rebuild.txt").write_text(SOURCE.replace("0xc85825", "0xa060d0"), encoding="utf-8")
 
+            # EN/RU: Open the Watch fixture through the current startup route / открыть файл Watch при запуске.
             def desktop(connection):
-                return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, "--",
+                document = ("--document", "/" + source_name) if args.watch else ()
+                return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, *document, "--",
                         "--native-spawn", mode, assets / "desktop-paired.dis")
 
+            # EN/RU: Provide the SDL driver with the fixture's mapped line / передать SDL-сценарию номер строки.
             def player(connection):
-                line = next(number for number, row in enumerate(SOURCE.splitlines(), 1)
-                            if row.strip().startswith("brush.beginFill(shade);"))
+                fixture = WATCH_SOURCE if args.watch else SOURCE
+                anchor = "state.count = 42;" if args.watch else "brush.beginFill(shade);"
+                line = next(number for number, row in enumerate(fixture.splitlines(), 1)
+                            if row.strip().startswith(anchor))
                 debug = ("FVM_REPLAY_MOVIE_DEBUG=1", f"FVM_REPLAY_BREAK_LINE={line}") if args.debug else ()
                 apply = ("FVM_REPLAY_MOVIE_APPLY=1",) if args.apply else ()
-                watch = ("FVM_REPLAY_MOVIE_WATCH=1",) if (args.watch or close_guest) else ()
+                watch = ()
+                if args.watch:
+                    watch = ("FVM_REPLAY_MOVIE_WATCH_STEP=1",)
+                elif close_guest:
+                    watch = ("FVM_REPLAY_MOVIE_WATCH=1",)
                 close_watch = ("FVM_REPLAY_MOVIE_CLOSE_WATCH=1",) if args.close_watch else ()
                 if args.close_edit:
                     close_watch = ("FVM_REPLAY_MOVIE_CLOSE_EDIT=1",)
                 tasks = ("FVM_REPLAY_MOVIE_TASKS=1",) if args.tasks else ()
                 return ("env", "-u", "FVM_REPLAY_MOVIE_DEBUG", "-u", "FVM_REPLAY_MOVIE_APPLY",
-                        "-u", "FVM_REPLAY_MOVIE_WATCH", "-u", "FVM_REPLAY_MOVIE_TASKS",
+                        "-u", "FVM_REPLAY_MOVIE_WATCH", "-u", "FVM_REPLAY_MOVIE_WATCH_STEP", "-u", "FVM_REPLAY_MOVIE_TASKS",
                         "-u", "FVM_REPLAY_MOVIE_CLOSE_WATCH", "-u", "FVM_REPLAY_MOVIE_CLOSE_EDIT",
                         "LD_PRELOAD=" + str(args.native_events),
                         *debug, *apply, *watch, *close_watch, *tasks, args.player, *connection, mode, "--window")
@@ -162,12 +190,6 @@ def main():
                           "PASS AS3 restored the breakpoint in the rebuilt SWF")
             elif args.debug:
                 stops += ("PASS AS3 cleared the SWF breakpoint",)
-            if args.watch:
-                stops += ("PASS AS3 Watch expanded the caller's captured array",
-                          "PASS AS3 Watch loaded additional fields from the stopped guest",
-                          "PASS AS3 Watch replaced a stopped array value and read it from the fresh VM snapshot",
-                          "PASS AS3 copied the edited SWF value in binary",
-                          "PASS AS3 copied the exact bytes and Latin-1 view of a SWF string")
             markers = (*stops, "PASS AS3 presented the compiled SWF and guest trace",
                        "PASS AS3 forwarded the pointer to the SWF guest",
                        "PASS AS3 closed the guest movie and returned to the source")
@@ -175,6 +197,8 @@ def main():
                 markers = ("PASS AS3 selected an independent Debug Movie worker",
                            "PASS AS3 returned to the worker's same stop without pausing the timeline",
                            "PASS AS3 closed a Debug Movie with a stopped worker")
+            if args.watch:
+                markers = WATCH_MARKERS
             if close_guest:
                 pending = ("PASS guest Close clicked with a retained Watch page request",)
                 if args.close_edit:
@@ -185,11 +209,12 @@ def main():
                            "PASS AS3 closed a Debug Movie while the guest was stopped")
             paired_exchange(work, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown", markers,
-                            timeout=30)
+                            timeout=args.timeout)
             if (work / source_name).read_bytes() != source.encode():
                 raise RuntimeError(f"{mode}: the debugger modified the workspace source")
             name = ("Debug Movie task selection" if args.tasks else "Debug Movie with Apply" if args.apply
-                    else "Debug Movie with Watch close" if close_guest else "Debug Movie" if args.debug else "Test Movie")
+                    else "Debug Movie with Watch close" if close_guest else "Debug Movie with Watch" if args.watch
+                    else "Debug Movie" if args.debug else "Test Movie")
             print(f"PASS {mode}: isolated SWF {name} from the AS3 desktop", flush=True)
 
 

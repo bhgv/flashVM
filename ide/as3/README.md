@@ -268,6 +268,8 @@ Movie Watch and the debugger controls stay available during Continue.
 Movie Watch has Locals, Links, Watch and Layers tabs. Layers lists the
 authored layers of the scene captured for this debug launch, including
 MovieClip timelines. Values remain at the last stop until the next pause.
+When the next stop has the same call stack, Watch keeps the selected frame
+and reopens the object path available in the fresh snapshot.
 In Watch, use Up and Down to select a value, Right to open its fields, Left
 to return, and Page Down to fetch more fields from the stopped VM. Ctrl+Up
 and Ctrl+Down switch frames while Watch is open. Ctrl+C copies the displayed

@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "paired-sdl-as3-watch.inc"
+#include "paired-sdl-as3-watch-step.inc"
 
 static int step;                  /* Number of admitted replay transitions. */
 static unsigned int debug_phase;  /* Stop and step checks before testing the guest raster. */
@@ -471,6 +472,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
-    advance(renderer);
+    if (getenv("FVM_REPLAY_MOVIE_WATCH_STEP") != NULL)
+    {
+        advance_watch_step(renderer);
+    }
+    else
+    {
+        advance(renderer);
+    }
     present_real(renderer);
 }

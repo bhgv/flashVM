@@ -22,11 +22,13 @@ package desktop {
         public var lastFrame:Number = 0; // EN/RU: Last captured frame with values / последний кадр со значениями.
 
 
-        // EN: Replace the graph for a new immutable stop and reset page ownership.
-        // RU: Заменить граф для новой неизменяемой остановки и сбросить принадлежность страниц.
-        public function snapshot(token:Number, raw:*, task:Number):void {
+        // EN: Replace the copied graph; when requested, resolve the old path in the same frame and task.
+        // RU: Заменить копию графа. По запросу найти прежний путь в том же кадре и задаче.
+        public function snapshot(token:Number, raw:*, task:Number, restoreFrame:Number = -1):void {
             var lines:* = raw.split("\n");
             var row:* = null;
+            var selection:* = restoreFrame >= 0 && this.frame == restoreFrame && this.task == task ?
+                this.rememberTrail() : null;
             this.token = token;
             this.task = task;
             this.frame = -1;
@@ -51,6 +53,63 @@ package desktop {
                 } else if (row.indexOf("debug.watch.complete=") == 0) {
                     this.complete = Number("0x" + row.substr(21));
                 }
+            }
+            if (selection != null) {
+                this.restoreTrail(restoreFrame, selection);
+            }
+        }
+
+
+        // EN: Copy complete field names and the selected row name before discarding stop-local object IDs.
+        // RU: Скопировать полные имена полей и выбранной строки перед удалением ID прежней остановки.
+        private function rememberTrail():* {
+            var trail:* = this.trail;
+            var fields:* = this.fields;
+            var names:* = [];
+            for (var index:Number = 1; index < trail.length; index = index + 1) {
+                if (trail[index][3] == "" || trail[index][3].length >= 80) {
+                    return [names, ""];
+                }
+                names.push(trail[index][3]);
+            }
+            var focus:* = trail[trail.length - 1];
+            var rows:* = fields[focus[0]];
+            return [names, WatchPaths.rowName(rows == null ? null : rows[focus[1]], true)];
+        }
+
+
+        // EN: Reopen only copied, still-present ancestors. Missing values leave selection at the nearest parent.
+        // RU: Раскрыть сохранившихся предков из новой копии. При пропаже поля оставить ближайшего предка.
+        private function restoreTrail(frame:Number, selection:*):void {
+            var names:* = selection[0];
+            var fields:* = this.fields;
+            var focus:* = ["f" + frame, 0, "Watch   #" + frame];
+            var trail:* = [focus];
+            var name:* = "";
+            var rows:* = null;
+            var row:* = null;
+            var index:Number = 0;
+            this.frame = frame;
+            this.trail = trail;
+            for (var depth:Number = 0; depth <= names.length; depth = depth + 1) {
+                name = depth < names.length ? names[depth] : selection[1];
+                rows = fields[focus[0]];
+                if (name == "" || rows == null) {
+                    return;
+                }
+                row = null;
+                for (index = 0; index < rows.length; index = index + 1) {
+                    if (WatchPaths.rowName(rows[index], true) == name) {
+                        focus[1] = index;
+                        row = rows[index];
+                        break;
+                    }
+                }
+                if (depth == names.length || row == null || row[0] == "-") {
+                    return;
+                }
+                focus = [row[0], 0, row[2] + "   " + row[1], row[5]];
+                trail.push(focus);
             }
         }
 

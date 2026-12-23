@@ -97,15 +97,14 @@ package desktop {
             var graph:* = this.graph;
             var stack:* = this.stack;
             var locals:* = this.locals;
+            var oldFrames:* = this.frames;
+            var restore:Boolean = this.live && this.task == task && this.watchShown;
             if (this.live == live && this.retainedStop == stop && this.raw == raw && this.task == task) {
                 return stop > 0 && this.visible && this.watchShown && watch.pollPage(port, guest, this.paint);
             }
             this.live = live;
             if (this.retainedStop != stop || this.task != task) {
                 this.hideValue();
-                if (stop > 0) {
-                    this.selected = 0;
-                }
                 entry.text = line > 0 ? String(line) : "";
                 entry.visible = unit > 0;
                 points.prompt(unit);
@@ -116,8 +115,12 @@ package desktop {
             this.raw = raw;
             this.visible = this.open && live;
             if (stop > 0) {
-                watch.snapshot(stop, raw, task);
                 this.decode(raw);
+                restore = restore && this.sameStack(oldFrames);
+                if (!restore) {
+                    this.selected = 0;
+                }
+                watch.snapshot(stop, raw, task, restore ? this.selected : -1);
                 this.locationText = location.text;
                 this.paint();
             } else if (live) {
@@ -129,6 +132,26 @@ package desktop {
                 this.locationText = "";
                 stack.text = "";
                 locals.text = "";
+            }
+            return true;
+        }
+
+
+        // EN: Compare copied stack shape and functions, ignoring instruction offsets that change on a step.
+        // RU: Сравнить состав стека и функции, пропустив смещения инструкций, меняющиеся при шаге.
+        private function sameStack(previous:*):Boolean {
+            var frames:* = this.frames;
+            var before:* = null;
+            var now:* = null;
+            if (previous == null || frames.length != previous.length || this.selected >= frames.length) {
+                return false;
+            }
+            for (var i:Number = 0; i < frames.length; i = i + 1) {
+                before = previous[i];
+                now = frames[i];
+                if (before == null || now == null || before.substr(before.indexOf(" ")) != now.substr(now.indexOf(" "))) {
+                    return false;
+                }
             }
             return true;
         }
@@ -236,7 +259,7 @@ package desktop {
                 panel.parent.reveal();
                 return true;
             }
-            if (this.visible && ctrl && code == 67 && port != null && port.editorClipboard != null) {
+            if (this.visible && ctrl && !shift && code == 67 && port != null && port.editorClipboard != null) {
                 port.editorClipboard(locals.text);
                 return true;
             }
