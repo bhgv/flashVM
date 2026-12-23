@@ -4,6 +4,8 @@
  */
 #include "preview_abc_sources.hpp"
 #include "../../../../common/debug/abc_source.h"
+#include "../../avm2/domain_resource.hpp"
+#include "../../avm2/movie_security.hpp"
 #include <cstring>
 
 namespace
@@ -104,4 +106,26 @@ unsigned long FVM_AbcPreviewSources::unit(const char *source, size_t size) const
         }
     }
     return 0;
+}
+
+
+/* EN/RU: See preview_abc_sources.hpp. / См. preview_abc_sources.hpp. */
+bool fvm_preview_has_abc_line(FVM_Object *root, const char *path, unsigned long line)
+{
+    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(fvm_avm2::display_security_movie(root));
+    if (!movie)
+    {
+        return false;
+    }
+    const size_t size = std::strlen(path);
+    for (size_t i = 0; i < movie->source_locations.size(); ++i)
+    {
+        const fvm_avm2::SourceLocation &location = movie->source_locations[i];
+        if (location.line == line && fvm_value_string_size(&location.file) == size &&
+            !std::memcmp(location.file.string, path, size))
+        {
+            return true;
+        }
+    }
+    return false;
 }

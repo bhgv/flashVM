@@ -398,6 +398,7 @@ package desktop {
             }
             marks.update(field.text);
             gutter.visible = true;
+            gutter.slot = pane.slot;
             return gutter.paint(pane, field, marks, points, width);
         }
 

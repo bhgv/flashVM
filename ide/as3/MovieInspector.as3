@@ -16,22 +16,9 @@ package desktop {
         private var watchShown:Boolean = false; // EN/RU: Graph instead of raw locals / граф вместо списка локальных значений.
         private var locals:*; // EN/RU: Active frame's values / значения выбранного кадра.
         private var lineEntry:*; // EN/RU: User-selected breakpoint line / строка для точки останова.
-        private var pointNote:*; // EN/RU: Acknowledged breakpoint status / подтверждённое состояние точки.
         private var unit:Number = 0; // EN/RU: Mapped source unit at this stop / единица исходника остановки.
-        private var pointAck:Number = 0; // EN/RU: Latest processed acknowledgement / последнее подтверждение.
-        private var pointUnit:Number = 0; // EN/RU: Exact unit of the request / единица запрошенной точки.
-        private var points:* = null; // EN/RU: Acknowledged source coordinates / подтверждённые координаты.
-        private var restoring:* = null; // EN/RU: Mapped points for the new guest / точки для нового гостя.
-        private var restored:* = null; // EN/RU: Points accepted by the replacement / точки, принятые заменой.
-        private var restoreIndex:Number = 0; // EN/RU: Next replacement point / следующая точка замены.
-        private var restoreAck:Number = 0; // EN/RU: Last replacement acknowledgement / последнее подтверждение замены.
-        private var restorePending:Boolean = false; // EN/RU: Pending replacement point / ожидающая подтверждения точка замены.
-        private var unavailable:Number = 0; // EN/RU: Unmapped points after Apply / несовпавшие точки после Apply.
-        private var pointLine:Number = 0; // EN/RU: Line of outstanding change / строка запроса точки.
-        private var pointCondition:String = ""; // EN/RU: Submitted source condition / отправленное условие.
+        public var breakpoints:*; // EN/RU: Guest-confirmed point requests / подтверждённые гостем запросы точек.
         private var conditionOpen:Boolean = false; // EN/RU: Value editor holds a point draft / поле содержит условие точки.
-        private var pointEnabled:Boolean = false; // EN/RU: Requested presence of the source point / запрошенная точка.
-        private var pointPending:Boolean = false; // EN/RU: Waiting for guest acknowledgement / ожидание подтверждения гостя.
         private var location:*; // EN/RU: Stopped source / исходник остановки.
         private var retainedStop:Number = 0; // EN/RU: Snapshot stop token / номер остановки снимка.
         private var raw:String = ""; // EN/RU: Last immutable snapshot / последний неизменяемый снимок.
@@ -46,7 +33,6 @@ package desktop {
         public function MovieInspector() {
             super();
             this.visible = false;
-            this.points = [];
             this.watch = new MovieWatch();
             this.x = 400;
             this.y = 107;
@@ -61,7 +47,7 @@ package desktop {
             entry.multiline = false;
             entry.wordWrap = false;
             this.lineEntry = entry;
-            this.pointNote = this.label(78, 304, 323, 24, 0x26374a);
+            this.breakpoints = new MovieBreakpoints(this.label(78, 304, 323, 24, 0x26374a));
             entry = this.label(4, 304, 397, 24, 0x395769);
             entry.type = "input";
             entry.multiline = false;
@@ -94,7 +80,7 @@ package desktop {
         // RU: Принять новую остановку или дочитать одну страницу того же гостя через порт.
         public function copy(stop:Number, raw:String, unit:Number, line:Number, task:Number, port:*, guest:*):Boolean {
             var entry:* = this.lineEntry;
-            var note:* = this.pointNote;
+            var points:* = this.breakpoints;
             var watch:* = this.watch;
             if (this.retainedStop == stop && this.raw == raw && this.task == task) {
                 return this.visible && this.watchShown && watch.pollPage(port, guest, this.paint);
@@ -104,11 +90,7 @@ package desktop {
                 this.selected = 0;
                 entry.text = line > 0 ? String(line) : "";
                 entry.visible = unit > 0;
-                if (!this.pointPending) {
-                    note.text = this.unavailable > 0 ? this.unavailable + " previous breakpoint(s) unavailable" :
-                        (unit > 0 ? "Line   F9 set   Shift+F9 clear" : "No mapped source unit");
-                    note.backgroundColor = this.unavailable > 0 ? 0x623b36 : 0x26374a;
-                }
+                points.prompt(unit);
             }
             this.unit = unit;
             this.task = task;
@@ -130,69 +112,14 @@ package desktop {
         // EN: Retire transient stops and requests. A new build can adopt restored points.
         // RU: Сбросить остановки и запросы. Новая сборка может принять восстановленные точки.
         public function reset(rebuilt:Boolean):void {
-            this.pointAck = rebuilt ? this.restoreAck : 0;
-            this.pointPending = false;
-            this.points = rebuilt ? this.restored : [];
+            var points:* = this.breakpoints;
+            points.reset(rebuilt);
             if (!rebuilt) {
                 this.watch = new MovieWatch();
                 this.open = true;
                 this.watchShown = false;
-                this.unavailable = 0;
             }
-            this.restoring = null;
-            this.restored = null;
             this.copy(0, "", 0, 0, 0, null, null);
-        }
-
-
-        // EN: Correlate acknowledged points by the compiler's exact path records.
-        // RU: Сопоставить подтверждённые точки по точным путям из манифеста компилятора.
-        public function remap(previous:*, replacement:*):void {
-            var points:* = this.points;
-            var mapped:* = [];
-            var point:* = null;
-            var unit:Number = 0;
-            for (var index:Number = 0; index < points.length; index = index + 1) {
-                point = points[index];
-                unit = replacement.indexOf(previous[point[0]]);
-                if (unit > 0) {
-                    mapped.push([unit, point[1], point[2]]);
-                }
-            }
-            this.restoring = mapped;
-            this.restored = [];
-            this.restoreIndex = 0;
-            this.restoreAck = 0;
-            this.restorePending = false;
-        }
-
-
-        // EN: Serialize ordinary point requests on the replacement's isolated mailbox.
-        // RU: Последовательно восстановить точки через отдельный почтовый ящик замены.
-        public function restore(port:*, guest:*, snapshot:*):Boolean {
-            var points:* = this.points;
-            var mapped:* = this.restoring;
-            var accepted:* = this.restored;
-            var point:* = null;
-            var ack:Number = Number(snapshot[9]);
-            if (this.restorePending) {
-                if (ack <= this.restoreAck) {
-                    return false;
-                }
-                this.restoreAck = ack;
-                this.restorePending = false;
-                if (Number(snapshot[10]) == 0) {
-                    accepted.push(mapped[this.restoreIndex]);
-                }
-                this.restoreIndex = this.restoreIndex + 1;
-            }
-            if (this.restoreIndex >= mapped.length) {
-                this.unavailable = points.length - accepted.length;
-                return true;
-            }
-            point = mapped[this.restoreIndex];
-            this.restorePending = port.setMovieDebugPoint(guest, point[0], point[1], 1, point[2]);
-            return false;
         }
 
 
@@ -200,102 +127,30 @@ package desktop {
         // RU: Передать введённую строку гостю, чья единица исходника показана.
         public function point(port:*, guest:*, enabled:Boolean, conditional:Boolean):void {
             var entry:* = this.lineEntry;
-            var note:* = this.pointNote;
+            var points:* = this.breakpoints;
             var line:Number = Number(entry.text);
-            if (!this.visible || this.unit == 0 || this.pointPending) {
+            if (!this.visible || this.unit == 0) {
                 return;
             }
             if (line < 1 || line > 4294967295 || String(line) != entry.text || Math.floor(line) != line) {
-                note.text = "Enter a positive line number";
-                note.backgroundColor = 0x623b36;
+                points.invalidLine();
                 return;
             }
             if (conditional && enabled) {
                 this.openCondition(line);
                 return;
             }
-            this.sendPoint(port, guest, line, enabled, "");
-        }
-
-
-        // EN: Submit an unconditional or conditional point to the owner and await its acknowledgement.
-        // RU: Передать точку с условием или без условия владельцу и дождаться подтверждения.
-        private function sendPoint(port:*, guest:*, line:Number, enabled:Boolean, condition:String):Boolean {
-            var note:* = this.pointNote;
-            if (guest != null && !this.pointPending &&
-                port.setMovieDebugPoint(guest, this.unit, line, enabled ? 1 : 0, condition)) {
-                this.pointPending = true;
-                this.pointUnit = this.unit;
-                this.pointLine = line;
-                this.pointEnabled = enabled;
-                this.pointCondition = condition;
-                note.text = "Waiting for line " + line;
-                note.backgroundColor = 0x26374a;
-                return true;
-            }
-            return false;
+            points.send(port, guest, this.unit, line, enabled, "");
         }
 
 
         // EN: Reopen the last accepted condition for the selected unit and line, or start empty.
         // RU: Открыть последнее подтверждённое условие модуля и строки либо пустое поле.
         private function openCondition(line:Number):void {
-            var points:* = this.points;
-            var point:* = null;
-            var text:String = "";
-            for (var index:Number = 0; index < points.length; index = index + 1) {
-                point = points[index];
-                if (point[0] == this.unit && point[1] == line) {
-                    text = point[2];
-                }
-            }
+            var points:* = this.breakpoints;
+            var text:String = points.condition(this.unit, line);
             this.openValue([line, "", "", "Breakpoint condition", text]);
             this.conditionOpen = true;
-        }
-
-
-        // EN: Report only the acknowledgement from the current guest's request mailbox.
-        // RU: Показать подтверждение только из почтового ящика текущего гостя.
-        public function acknowledge(number:Number, status:Number):Boolean {
-            var note:* = this.pointNote;
-            if (!(number > this.pointAck)) {
-                return false;
-            }
-            this.pointAck = number;
-            if (!this.pointPending) {
-                return false;
-            }
-            this.pointPending = false;
-            if (status == 0) {
-                this.recordPoint();
-            }
-            note.text = status == 0 ? (this.pointEnabled ? "Set line " : "Cleared line ") + this.pointLine :
-                "Line " + this.pointLine + " unavailable (" + status + ")";
-            note.backgroundColor = status == 0 ? (this.pointEnabled ? 0x335144 : 0x395769) : 0x623b36;
-            return true;
-        }
-
-
-        // EN: Update the retained point registry only after a successful acknowledgement.
-        // RU: Обновить список точек только после успешного подтверждения гостя.
-        private function recordPoint():void {
-            var points:* = this.points;
-            var point:* = null;
-            var index:Number = 0;
-            for (index = 0; index < points.length; index = index + 1) {
-                point = points[index];
-                if (point[0] == this.pointUnit && point[1] == this.pointLine) {
-                    if (!this.pointEnabled) {
-                        points.splice(index, 1);
-                    } else {
-                        point[2] = this.pointCondition;
-                    }
-                    return;
-                }
-            }
-            if (this.pointEnabled) {
-                points.push([this.pointUnit, this.pointLine, this.pointCondition]);
-            }
         }
 
 
@@ -439,6 +294,7 @@ package desktop {
             var input:* = this.valueInput;
             var title:* = this.location;
             var target:* = this.valueTarget;
+            var points:* = this.breakpoints;
             if (this.valueAccepted) {
                 return code == 27 || code == 118;
             }
@@ -454,7 +310,7 @@ package desktop {
                 return false;
             }
             if (this.conditionOpen) {
-                if (this.sendPoint(port, guest, target[0], true, input.text)) {
+                if (points.send(port, guest, this.unit, target[0], true, input.text)) {
                     this.hideValue();
                     this.decode(this.raw);
                 }

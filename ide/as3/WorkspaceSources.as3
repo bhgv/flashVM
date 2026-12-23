@@ -125,6 +125,9 @@ package desktop {
         public function wheelText(event:*):Boolean {
             var pane:* = this.textWheelTarget(event.target);
             var dock:* = pane is SourceNavigation ? pane : pane.parent;
+            if (dock is MovieSource) {
+                return dock.wheel(event);
+            }
             if (dock is SourceNavigation && dock.wheel(event)) {
                 return true;
             }

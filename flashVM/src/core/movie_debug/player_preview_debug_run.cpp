@@ -123,7 +123,12 @@ void apply_point(Session &session)
         {
             path = FVM_ABC_IDE_SOURCE;
         }
-        if (path)
+        if (path && point.enabled && !session.movie.abc.paths.empty() &&
+            !fvm_preview_has_abc_line(session.guest.root, path, point.line))
+        {
+            point.status = FVM_NOT_FOUND;
+        }
+        else if (path)
         {
             point.status = fvm_debug_tasks_abc_point(session.movie.tasks, session.guest.context,
                 path, point.line, point.enabled, point.enabled ? point.condition : 0,

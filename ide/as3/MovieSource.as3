@@ -5,6 +5,7 @@
 package desktop {
     import flash.display.Sprite;
     import flash.text.TextField;
+    import flash.events.MouseEvent;
 
     public final class MovieSource extends Sprite {
         private var request:* = null; // EN/RU: Exact apply request until acceptance / точная правка до подтверждения.
@@ -15,6 +16,14 @@ package desktop {
         private var compiling:Boolean = false; // EN/RU: Waiting for one compiler reply / ожидание ответа компилятора.
         private var generation:String = ""; // EN/RU: Dis owner's exact build generation / поколение сборки владельца Dis.
         private var shownPath:String = ""; // EN/RU: Active manifest path / открытый путь из манифеста.
+        private var shownUnit:Number = 0; // EN/RU: Guest unit displayed here / показанный исходник гостя.
+        private var compiledText:String = ""; // EN/RU: Exact snapshot for point coordinates / точный снимок для координат точек.
+        private var gutter:*; // EN/RU: Retained logical rows and accepted points / номера строк и принятые точки.
+        private var points:*; // EN/RU: Guest point owner / владелец точек гостя.
+        private var pointNote:*; // EN/RU: Result of changing a point / результат изменения точки.
+        private var lastResult:* = null; // EN/RU: Last receipt shown here / последнее показанное подтверждение.
+        private var guest:* = null; // EN/RU: Guest handle, valid only during the retained stop / дескриптор гостя на удержанной остановке.
+        private var debugPort:* = null; // EN/RU: Owner channel for point changes / канал владельца для изменения точек.
         private var titleField:*; // EN/RU: Compiled path and location / собранный путь и позиция.
         private var sourceField:*; // EN/RU: Selectable compiled source / выделяемый снимок исходника.
         private var encoded:String = ""; // EN/RU: Guest's immutable symbol manifest / манифест символов гостя.
@@ -24,13 +33,20 @@ package desktop {
 
         // EN: Create the frozen source view and its retained draft TextField.
         // RU: Создать представление собранного исходника и постоянное поле черновика.
-        public function MovieSource() {
+        public function MovieSource(points:*) {
             super();
             this.visible = false;
             this.x = 190;
             this.y = 103;
             this.titleField = this.textField(0, 25, 0x395769);
-            this.sourceField = this.textField(26, 312, 0x212f3d);
+            var field:* = this.textField(26, 312, 0x212f3d);
+            field.mouseWheelEnabled = false;
+            this.sourceField = field;
+            this.pointNote = this.textField(338, 23, 0x26374a);
+            var gutter:* = new SourceGutter();
+            gutter.addEventListener("click", this.clickPoint);
+            this.gutter = gutter;
+            this.points = points;
         }
 
 
@@ -62,6 +78,9 @@ package desktop {
             }
             this.visible = false;
             this.generation = generation;
+            this.shownUnit = 0;
+            this.guest = null;
+            this.lastResult = null;
             this.request = null;
             this.applied = [];
             this.drafts = [];
@@ -143,30 +162,51 @@ package desktop {
             var title:* = this.titleField;
             var drafts:* = this.drafts;
             var draft:* = null;
-            var text:* = null;
+            var text:* = entry == null ? "" : entry[1];
             var first:Number = 0;
             var last:Number = 0;
             var stage:* = this.stage;
             var panel:* = this;
             var window:* = panel.parent;
-            if (entry == null || line <= 0) {
+            if (this.visible && this.busy()) {
                 return false;
             }
-            text = entry[1];
+            if (this.visible && this.shownUnit != unit) {
+                this.hide();
+            }
+            this.shownUnit = entry == null ? 0 : unit;
+            this.shownPath = entry == null ? "" : entry[0];
+            this.compiledText = text;
+            var note:* = this.pointNote;
+            var gutter:* = this.gutter;
+            var points:* = this.points;
+            this.lastResult = points.result;
+            note.text = "";
+            note.backgroundColor = 0x26374a;
+            if (entry == null || line <= 0) {
+                title.backgroundColor = 0x623b36;
+                title.text = "Source unavailable for this stop";
+                field.type = "dynamic";
+                field.text = "";
+                gutter.visible = false;
+                this.shownUnit = 0;
+                this.visible = true;
+                return false;
+            }
             for (var row:Number = 1; row < line; row = row + 1) {
                 last = text.indexOf("\n", first);
                 if (last < 0) {
-                    return false;
+                    break;
                 }
                 first = last + 1;
             }
             last = text.indexOf("\n", first);
-            this.shownPath = entry[0];
+            note.text = "Click a line number to toggle a breakpoint   F9 set   Shift+F9 clear";
             title.backgroundColor = 0x395769;
             title.text = entry[0] + "   " + line + (this.generation != "" ? "   F7 apply" : "");
             field.type = this.generation != "" ? "input" : "dynamic";
             field.text = text;
-            if (this.visible) {
+            if (this.visible && window != null) {
                 window.reveal();
             }
             this.visible = true;
@@ -180,7 +220,127 @@ package desktop {
                 field.setSelection(first, last < 0 ? text.length : last);
                 field.scrollV = Math.max(1, line - 5);
             }
+            this.paintRows();
             return true;
+        }
+
+
+        // EN: Route wheel events over either lane to the same viewport without moving the table.
+        // RU: Прокрутить исходник или колонку без прокрутки всего стола.
+        public function wheel(event:*):Boolean {
+            var field:* = this.sourceField;
+            if (!this.visible || event.ctrlKey || (event.target != field && event.target != this.gutter)) {
+                return false;
+            }
+            var value:Number = Math.max(-24, Math.min(24, Math.round(event.delta)));
+            if (event.shiftKey) {
+                field.scrollH = Math.max(0, Math.min(field.maxScrollH, field.scrollH - 24 * value));
+            } else {
+                field.scrollV = Math.max(1, Math.min(field.maxScrollV, field.scrollV - value));
+            }
+            this.paintRows();
+            return true;
+        }
+
+
+        // EN: Draw points only against the exact compiled text so edits cannot misplace one.
+        // RU: Рисовать точки только на точном собранном тексте, чтобы правки не сместили их.
+        private function paintRows():Boolean {
+            var gutter:* = this.gutter;
+            var field:* = this.sourceField;
+            var points:* = this.points;
+            var unit:Number = this.shownUnit;
+            var width:Number = unit > 0 ? gutter.extent(field) : 0;
+            if (field.x != width) {
+                field.x = width;
+                field.width = 620 - width;
+            }
+            gutter.visible = this.visible && unit > 0;
+            if (!gutter.visible) {
+                return false;
+            }
+            return gutter.paint(this, field, null, field.text == this.compiledText ? points.lines(unit) : null, width);
+        }
+
+
+        // EN: Publish the current stopped guest handle and display new point receipts for this unit.
+        // RU: Принять текущий дескриптор остановленного гостя и показать ответы по этому исходнику.
+        public function debugTurn(port:*, guest:*):Boolean {
+            this.debugPort = port;
+            this.guest = guest;
+            if (!this.visible) {
+                return false;
+            }
+            var points:* = this.points;
+            var result:* = points.result;
+            var note:* = this.pointNote;
+            var changed:Boolean = false;
+            if (this.lastResult !== result) {
+                this.lastResult = result;
+                if (result != null && result[0] == this.shownUnit) {
+                    note.text = result[1];
+                    note.backgroundColor = result[2];
+                    changed = true;
+                }
+            }
+            return this.paintRows() || changed;
+        }
+
+
+        // EN: Toggle the clicked compiled row using the same mailbox as Watch.
+        // RU: Переключить точку выбранной строки через тот же почтовый ящик, что и Watch.
+        private function clickPoint(event:MouseEvent):void {
+            var gutter:* = this.gutter;
+            var hit:* = gutter.hit(event.stageX, event.stageY, false);
+            var points:* = this.points;
+            var rows:* = points.lines(this.shownUnit);
+            if (hit != null) {
+                this.sendPoint(hit[0], !rows[hit[0]]);
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Submit a point only on an unchanged, mapped snapshot of the stopped guest.
+        // RU: Передать точку только для неизменённого привязанного снимка остановки.
+        private function sendPoint(line:Number, enabled:Boolean):void {
+            var field:* = this.sourceField;
+            var note:* = this.pointNote;
+            var points:* = this.points;
+            if (!this.visible || this.shownUnit == 0 || this.guest == null) {
+                return;
+            }
+            if (field.text != this.compiledText || this.busy()) {
+                note.text = "Apply source changes before changing breakpoints";
+                note.backgroundColor = 0x623b36;
+                return;
+            }
+            points.send(this.debugPort, this.guest, this.shownUnit, line, enabled, "");
+        }
+
+
+        // EN: Use the native caret or selection in Movie Source and keep navigation local.
+        // RU: Использовать курсор или выделение в Movie Source, оставляя навигацию в окне.
+        public function handleKey(event:*, port:*):void {
+            var field:* = this.sourceField;
+            var text:* = field.text;
+            var panel:* = this;
+            if (event.ctrlKey && (event.keyCode == 65 || event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88)) {
+                InspectorShelf.clipboard(field, port, event.keyCode);
+                event.preventDefault();
+            } else if (event.keyCode == 118) {
+                this.apply();
+                event.preventDefault();
+            } else if (event.keyCode == 120 && !event.ctrlKey) {
+                this.sendPoint(text.substr(0, field.selectionBeginIndex).split("\n").length, !event.shiftKey);
+                event.preventDefault();
+            } else if (event.keyCode == 27 || (event.ctrlKey && event.keyCode == 71)) {
+                if (!this.busy()) {
+                    this.hide();
+                    panel.parent.returnFocus(49);
+                }
+                event.preventDefault();
+            }
         }
 
 
@@ -204,9 +364,12 @@ package desktop {
         public function hide():void {
             var field:* = this.sourceField;
             var drafts:* = this.drafts;
-            if (field.type == "input") {
-                drafts[this.draftIndex(this.shownPath)] = [this.shownPath, field.text,
-                    field.selectionBeginIndex, field.selectionEndIndex, field.scrollV];
+            var index:Number = this.draftIndex(this.shownPath);
+            if (field.type == "input" && this.shownUnit > 0 && field.text != this.compiledText) {
+                drafts[index] = [this.shownPath, field.text, field.selectionBeginIndex,
+                    field.selectionEndIndex, field.scrollV];
+            } else if (index < drafts.length) {
+                drafts.splice(index, 1);
             }
             this.visible = false;
         }
@@ -222,7 +385,7 @@ package desktop {
             var entry:* = null;
             var worker:* = this.exchange;
             var record:String = "";
-            if (this.retiring || this.request != null || this.generation == "" || !this.visible) {
+            if (this.retiring || this.request != null || this.generation == "" || !this.visible || this.shownUnit == 0) {
                 return;
             }
             if (draft.scalarCount(0, draft.length) > 65536) {
@@ -331,12 +494,5 @@ package desktop {
             return this.retiring || this.request != null;
         }
 
-
-        // EN: Copy, cut or paste through the desktop clipboard if the selected source permits it.
-        // RU: Копировать, вырезать или вставлять через буфер рабочего стола согласно режиму исходника.
-        public function clipboard(port:*, code:Number):void {
-            var field:* = this.sourceField;
-            InspectorShelf.clipboard(field, port, code);
-        }
     }
 }

@@ -84,9 +84,10 @@ package desktop {
             this.transcript = output;
             this.addChild(output);
             this.tasks = new MovieTasks();
-            this.inspector = new MovieInspector();
-            this.addChild(this.inspector);
-            this.sourceView = new MovieSource();
+            var inspector:* = new MovieInspector();
+            this.inspector = inspector;
+            this.addChild(inspector);
+            this.sourceView = new MovieSource(inspector.breakpoints);
             this.addChild(this.sourceView);
             this.addEventListener("click", this.clickMovie);
             this.addEventListener("mouseDown", this.pressMovie);
@@ -247,20 +248,10 @@ package desktop {
                 return true;
             }
             if (this.keyboard == 52) {
-                if (event.ctrlKey && (event.keyCode == 65 || event.keyCode == 67 || event.keyCode == 86 || event.keyCode == 88)) {
-                    source.clipboard(port, event.keyCode);
-                    event.preventDefault();
-                } else if (event.keyCode == 118) {
-                    source.apply();
-                    event.preventDefault();
-                } else if (event.keyCode == 27 || (event.ctrlKey && event.keyCode == 71)) {
-                    if (!source.busy()) {
-                        source.hide();
-                        source.parent.returnFocus(49);
-                    }
-                    event.preventDefault();
-                } else if (event.keyCode == 116 && event.shiftKey) {
+                if (event.keyCode == 116 && event.shiftKey) {
                     this.closing = true;
+                } else {
+                    source.handleKey(event, port);
                 }
                 return true;
             }
@@ -346,7 +337,7 @@ package desktop {
             var changed:Boolean = false;
             if (guest == null && !this.closing && this.artifact == "") {
                 source.reply();
-                return false;
+                return source.debugTurn(port, null);
             }
             this.terminal = port;
             var now:Number = port.openMoviePreview == null ? 0 : port.moviePreviewClock();
@@ -399,7 +390,7 @@ package desktop {
                     changed = this.movieStatus(snapshot, status) || changed;
                     changed = inspector.copy(snapshot[7] ? Number(snapshot[4]) : 0, String(snapshot[6]),
                         Number(snapshot[8]), Number(snapshot[5]), tasks.selected, port, guest) || changed;
-                    changed = inspector.acknowledge(Number(snapshot[9]), Number(snapshot[10])) || changed;
+                    changed = inspector.breakpoints.acknowledge(Number(snapshot[9]), Number(snapshot[10])) || changed;
                 }
                 if (snapshot == null || (this.debugging && !snapshot[7])) {
                     port.closeMoviePreview(guest);
@@ -408,6 +399,7 @@ package desktop {
                         port.setMoviePreviewFrames(false);
                     }
                     transcript.text = snapshot == null ? "Movie stopped." : String(snapshot[6]);
+                    source.debugTurn(port, null);
                     return true;
                 }
                 rate = Number(snapshot[0]);
@@ -427,7 +419,7 @@ package desktop {
                     changed = true;
                 }
             }
-            return changed;
+            return source.debugTurn(port, this.debugStop > 0 ? guest : null) || changed;
         }
 
 
@@ -459,7 +451,7 @@ package desktop {
                 this.candidateSymbols = pair[0];
                 this.candidate = port.openMovieDebug(pair[1], 12, pair[0], true);
                 this.candidateDeadline = now + 10000;
-                inspector.remap(source.paths(""), source.paths(pair[0]));
+                inspector.breakpoints.remap(source.paths(""), source.paths(pair[0]));
                 if (this.candidate == null) {
                     source.fail("Could not start the rebuilt movie");
                     return true;
@@ -475,7 +467,7 @@ package desktop {
                 source.fail(state == null ? "Could not read the rebuilt movie" : String(state[6]));
                 return true;
             }
-            if (Number(state[4]) == 0 || !inspector.restore(port, candidate, state)) {
+            if (Number(state[4]) == 0 || !inspector.breakpoints.restore(port, candidate, state)) {
                 if (now < this.candidateDeadline) {
                     return false;
                 }

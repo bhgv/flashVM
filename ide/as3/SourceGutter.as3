@@ -42,13 +42,12 @@ package desktop {
             if (mounted) {
                 pane.addChild(this);
             }
-            this.slot = pane.slot;
             this.x = field.x - width;
             this.y = field.y;
             var height:Number = field.height;
             var size:Number = Number(field.defaultTextFormat.size);
             var signature:String = width + "/" + height + "/" + size + "/" + field.scrollV + "/" +
-                field.numLines + "/" + marks.revision;
+                field.numLines + "/" + (marks == null ? 0 : marks.revision);
             if (signature == this.key && points === this.points) {
                 return mounted;
             }
@@ -71,7 +70,7 @@ package desktop {
             while (row < field.numLines && top < height - 2) {
                 metrics = field.getLineMetrics(row);
                 middle = Math.floor(top + metrics.height / 2);
-                state = marks.state(row + 1);
+                state = marks == null ? 0 : marks.state(row + 1);
                 if (state % 4 != 0) {
                     DesktopSkin.box(graphics, 0, top, 3, metrics.height, state % 4 == 1 ? 0xf39932 : 0x3278cf, 1);
                 }

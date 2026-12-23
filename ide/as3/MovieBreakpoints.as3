@@ -1,0 +1,228 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Track guest-confirmed source breakpoints and restore them after a rebuild.
+ * RU: Хранить подтверждённые гостем точки останова и восстанавливать их при пересборке.
+ */
+package desktop {
+    public final class MovieBreakpoints {
+        private var pointNote:*; // EN/RU: Acknowledged breakpoint status / подтверждённое состояние точки.
+        private var pointAck:Number = 0; // EN/RU: Latest processed acknowledgement / последнее подтверждение.
+        private var pointUnit:Number = 0; // EN/RU: Exact unit of the request / единица запрошенной точки.
+        private var points:* = []; // EN/RU: Acknowledged source coordinates / подтверждённые координаты.
+        private var restoring:* = null; // EN/RU: Mapped points for the new guest / точки для нового гостя.
+        private var restored:* = null; // EN/RU: Points accepted by the replacement / точки, принятые заменой.
+        private var restoreIndex:Number = 0; // EN/RU: Next replacement point / следующая точка замены.
+        private var restoreAck:Number = 0; // EN/RU: Last replacement acknowledgement / последнее подтверждение замены.
+        private var restorePending:Boolean = false; // EN/RU: Pending replacement point / ожидающая подтверждения точка замены.
+        private var unavailable:Number = 0; // EN/RU: Unmapped points after Apply / несовпавшие точки после Apply.
+        private var pointLine:Number = 0; // EN/RU: Line of outstanding change / строка запроса точки.
+        private var pointCondition:String = ""; // EN/RU: Submitted source condition / отправленное условие.
+        private var pointEnabled:Boolean = false; // EN/RU: Requested presence of the source point / запрошенная точка.
+        private var pointPending:Boolean = false; // EN/RU: Waiting for guest acknowledgement / ожидание подтверждения гостя.
+        private var byUnit:* = []; // EN/RU: Immutable mark lookups for the current receipt / списки отметок текущего подтверждения.
+        public var result:* = null; // EN/RU: Most recent result for the affected unit / последний ответ по затронутому исходнику.
+
+
+        // EN: Use the Watch status label for commands from either debugger window.
+        // RU: Использовать строку Watch для команд из обоих окон отладчика.
+        public function MovieBreakpoints(note:*) {
+            this.pointNote = note;
+        }
+
+
+        // EN: Drop outstanding commands or adopt only the replacement's accepted points.
+        // RU: Сбросить ожидающие команды или принять только подтверждённые точки замены.
+        public function reset(rebuilt:Boolean):void {
+            this.pointAck = rebuilt ? this.restoreAck : 0;
+            this.pointPending = false;
+            this.points = rebuilt ? this.restored : [];
+            if (!rebuilt) {
+                this.unavailable = 0;
+            }
+            this.restoring = null;
+            this.restored = null;
+            this.byUnit = [];
+            this.result = null;
+        }
+
+
+        // EN: Set the Watch prompt for the new unit unless a command is pending.
+        // RU: Показать приглашение Watch для нового исходника, если команда не ожидает ответа.
+        public function prompt(unit:Number):void {
+            var note:* = this.pointNote;
+            if (!this.pointPending) {
+                note.text = this.unavailable > 0 ? this.unavailable + " previous breakpoint(s) unavailable" :
+                    (unit > 0 ? "Line   F9 set   Shift+F9 clear" : "No mapped source unit");
+                note.backgroundColor = this.unavailable > 0 ? 0x623b36 : 0x26374a;
+            }
+        }
+
+
+        // EN: Report invalid input without changing the guest's acknowledged point list.
+        // RU: Сообщить о неверном вводе без изменения подтверждённых точек гостя.
+        public function invalidLine():void {
+            var note:* = this.pointNote;
+            note.text = "Enter a positive line number";
+            note.backgroundColor = 0x623b36;
+        }
+
+
+        // EN: Return a stable row lookup for one mapped source until its points change.
+        // RU: Вернуть список строк исходника, актуальный до изменения его точек.
+        public function lines(unit:Number):* {
+            var cached:* = this.byUnit;
+            var rows:* = cached[unit];
+            var points:* = this.points;
+            var point:* = null;
+            var index:Number = 0;
+            if (rows == null) {
+                rows = {};
+                for (index = 0; index < points.length; index = index + 1) {
+                    point = points[index];
+                    if (point[0] == unit) {
+                        rows[point[1]] = true;
+                    }
+                }
+                cached[unit] = rows;
+            }
+            return rows;
+        }
+
+
+        // EN: Return the condition last accepted by the guest for this unit and line.
+        // RU: Вернуть последнее подтверждённое гостем условие для исходника и строки.
+        public function condition(unit:Number, line:Number):String {
+            var points:* = this.points;
+            var point:* = null;
+            for (var index:Number = 0; index < points.length; index = index + 1) {
+                point = points[index];
+                if (point[0] == unit && point[1] == line) {
+                    return point[2];
+                }
+            }
+            return "";
+        }
+
+
+        // EN: Correlate acknowledged points by the compiler's exact path records.
+        // RU: Сопоставить подтверждённые точки по точным путям из манифеста компилятора.
+        public function remap(previous:*, replacement:*):void {
+            var points:* = this.points;
+            var mapped:* = [];
+            var point:* = null;
+            var unit:Number = 0;
+            for (var index:Number = 0; index < points.length; index = index + 1) {
+                point = points[index];
+                unit = replacement.indexOf(previous[point[0]]);
+                if (unit > 0) {
+                    mapped.push([unit, point[1], point[2]]);
+                }
+            }
+            this.restoring = mapped;
+            this.restored = [];
+            this.restoreIndex = 0;
+            this.restoreAck = 0;
+            this.restorePending = false;
+        }
+
+
+        // EN: Serialize ordinary point requests on the replacement's isolated mailbox.
+        // RU: Последовательно восстановить точки через отдельный почтовый ящик замены.
+        public function restore(port:*, guest:*, snapshot:*):Boolean {
+            var points:* = this.points;
+            var mapped:* = this.restoring;
+            var accepted:* = this.restored;
+            var point:* = null;
+            var ack:Number = Number(snapshot[9]);
+            if (this.restorePending) {
+                if (ack <= this.restoreAck) {
+                    return false;
+                }
+                this.restoreAck = ack;
+                this.restorePending = false;
+                if (Number(snapshot[10]) == 0) {
+                    accepted.push(mapped[this.restoreIndex]);
+                }
+                this.restoreIndex = this.restoreIndex + 1;
+            }
+            if (this.restoreIndex >= mapped.length) {
+                this.unavailable = points.length - accepted.length;
+                return true;
+            }
+            point = mapped[this.restoreIndex];
+            this.restorePending = port.setMovieDebugPoint(guest, point[0], point[1], 1, point[2]);
+            return false;
+        }
+
+
+        // EN: Submit an unconditional or conditional point to the owner and await its acknowledgement.
+        // RU: Передать точку с условием или без условия владельцу и дождаться подтверждения.
+        public function send(port:*, guest:*, unit:Number, line:Number, enabled:Boolean, condition:String):Boolean {
+            var note:* = this.pointNote;
+            if (guest != null && port != null && unit > 0 && !this.pointPending &&
+                port.setMovieDebugPoint(guest, unit, line, enabled ? 1 : 0, condition)) {
+                this.pointPending = true;
+                this.pointUnit = unit;
+                this.pointLine = line;
+                this.pointEnabled = enabled;
+                this.pointCondition = condition;
+                note.text = "Waiting for line " + line;
+                note.backgroundColor = 0x26374a;
+                this.result = [unit, note.text, note.backgroundColor];
+                return true;
+            }
+            return false;
+        }
+
+
+        // EN: Report only the acknowledgement from the current guest's request mailbox.
+        // RU: Показать подтверждение только из почтового ящика текущего гостя.
+        public function acknowledge(number:Number, status:Number):Boolean {
+            var note:* = this.pointNote;
+            var cached:* = this.byUnit;
+            if (!(number > this.pointAck)) {
+                return false;
+            }
+            this.pointAck = number;
+            if (!this.pointPending) {
+                return false;
+            }
+            this.pointPending = false;
+            if (status == 0) {
+                this.recordPoint();
+                cached[this.pointUnit] = null;
+            }
+            // EN/RU: FVM_NOT_FOUND from the guest / строка отсутствует в таблице гостя.
+            note.text = status == 0 ? (this.pointEnabled ? "Set line " : "Cleared line ") + this.pointLine :
+                (status == -5 ? "No executable code on line " + this.pointLine :
+                    "Cannot change breakpoint on line " + this.pointLine + " (" + status + ")");
+            note.backgroundColor = status == 0 ? (this.pointEnabled ? 0x335144 : 0x395769) : 0x623b36;
+            this.result = [this.pointUnit, note.text, note.backgroundColor];
+            return true;
+        }
+
+
+        // EN: Update the retained point registry only after a successful acknowledgement.
+        // RU: Обновить список точек только после успешного подтверждения гостя.
+        private function recordPoint():void {
+            var points:* = this.points;
+            var point:* = null;
+            var index:Number = 0;
+            for (index = 0; index < points.length; index = index + 1) {
+                point = points[index];
+                if (point[0] == this.pointUnit && point[1] == this.pointLine) {
+                    if (!this.pointEnabled) {
+                        points.splice(index, 1);
+                    } else {
+                        point[2] = this.pointCondition;
+                    }
+                    return;
+                }
+            }
+            if (this.pointEnabled) {
+                points.push([this.pointUnit, this.pointLine, this.pointCondition]);
+            }
+        }
+
+
+    }
+}

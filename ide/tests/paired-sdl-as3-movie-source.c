@@ -1,0 +1,183 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Drive breakpoints through the installed Debug Movie source window.
+ * RU: Управлять точками останова через окно исходника установленного Debug Movie.
+ */
+#define _GNU_SOURCE
+#include "paired-sdl-as3-input.h"
+#include <dlfcn.h>
+
+enum
+{
+    Paper = 0xe7edf1,      /* EN/RU: Source gutter / колонка строк. */
+    PointRed = 0xc92e42,   /* EN/RU: Confirmed breakpoint / подтверждённая точка. */
+    Accepted = 0x335144,   /* EN/RU: Set receipt / подтверждение установки. */
+    Cleared = 0x395769,    /* EN/RU: Clear receipt / подтверждение снятия. */
+    Refused = 0x623b36     /* EN/RU: Unmapped line / строка без кода. */
+};
+
+
+/* EN: Identify the visible Movie Source gutter and its first visible text row.
+ * RU: Найти видимую колонку Movie Source и начало первой показанной строки. */
+static int source_gutter(SDL_Renderer *renderer, int *left, int *top)
+{
+    enum { Width = 380, Height = 178 };
+    const SDL_Rect region = {170, 108, Width, Height};
+    unsigned char data[Width * Height * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (int row = 2; row < Height - 1; row += 2)
+    {
+        for (int column = 0; column < 305; column += 2)
+        {
+            const unsigned char *start = data + (row * Width + column) * 3;
+            const unsigned char *within = start + 17 * 3;
+            const unsigned char *above = start - 2 * Width * 3;
+            const unsigned char *code = start + (Width + 70) * 3;
+            if (start[0] == 0xe7 && start[1] == 0xed && start[2] == 0xf1 &&
+                within[0] == 0xe7 && within[1] == 0xed && within[2] == 0xf1 &&
+                above[0] != 0xe7 && code[0] == 0x21 && code[1] == 0x2f && code[2] == 0x3d)
+            {
+                const int x = region.x + column;
+                const int y = region.y + row;
+                *left = x;
+                while (pixel(renderer, *left - 1, y) == Paper)
+                {
+                    --*left;
+                }
+                *top = y;
+                while (pixel(renderer, *left, *top - 1) == Paper)
+                {
+                    --*top;
+                }
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Find a breakpoint dot in its lane, excluding the editor surface.
+ * RU: Найти точку в её колонке вне поверхности редактора. */
+static int red_row(SDL_Renderer *renderer, int left, int top)
+{
+    for (int y = top + 2; y < top + 290; ++y)
+    {
+        if (pixel(renderer, left + 10, y) == PointRed)
+        {
+            return y;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Fingerprint the current source location and stop token in the preview title.
+ * RU: Снять отпечаток позиции исходника и номера остановки в заголовке. */
+static unsigned stop_location(SDL_Renderer *renderer)
+{
+    const SDL_Rect region = {280, 69, 220, 22};
+    unsigned char data[220 * 22 * 3];
+    unsigned stamp = 0;
+    if (pixel(renderer, 710, 80) != 0x395769 ||
+        SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, 220 * 3) != 0)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < sizeof(data); ++i)
+    {
+        stamp = stamp * 31 + data[i];
+    }
+    return stamp;
+}
+
+
+/* EN: Wait for measured raster transitions after real mouse and keyboard events.
+ * RU: Дождаться изменений отрисовки после реальных событий мыши и клавиатуры. */
+static void advance(SDL_Renderer *renderer)
+{
+    static int phase;          /* EN/RU: Last admitted transition / последний принятый переход. */
+    static int x;              /* EN/RU: Movie Source gutter origin x / начало колонки по x. */
+    static int y;              /* EN/RU: Movie Source gutter origin y / начало колонки по y. */
+    static unsigned first;     /* EN/RU: Guest entry stop / входная остановка гостя. */
+    unsigned stop = phase > 0 ? stop_location(renderer) : 0;
+    unsigned note = phase >= 3 ? pixel(renderer, x + 510, y + 322) : 0;
+    if (phase == 0 && source_visible(renderer, 300, 23))
+    {
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (phase == 1 && stop)
+    {
+        first = stop;
+        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+    }
+    // EN/RU: Wait past the opening slot for the retained window placement / дождаться размещения окна.
+    else if (phase == 2 && source_gutter(renderer, &x, &y) && x >= 240)
+    {
+        click(x + 10, y + 116);
+    }
+    else if (phase == 3 && note == Accepted && red_row(renderer, x, y))
+    {
+        puts("PASS Debug Movie source gutter drew the guest-confirmed breakpoint");
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+    }
+    else if (phase == 4 && pixel(renderer, x + 2, y + 4) != Paper)
+    {
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (phase == 5 && stop && stop != first)
+    {
+        puts("PASS Debug Movie stopped at the breakpoint chosen in the source gutter");
+        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+    }
+    else if (phase == 6 && source_gutter(renderer, &x, &y) && x >= 240 && red_row(renderer, x, y))
+    {
+        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_SHIFT);
+    }
+    else if (phase == 7 && note == Cleared && !red_row(renderer, x, y))
+    {
+        puts("PASS Debug Movie source gutter cleared the guest-confirmed breakpoint");
+        click(x + 10, y + 9);
+    }
+    else if (phase == 8 && note == Refused && !red_row(renderer, x, y))
+    {
+        puts("PASS Debug Movie refused an unmapped line without drawing a breakpoint");
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+    }
+    else if (phase == 9 && pixel(renderer, x + 2, y + 4) != Paper)
+    {
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+    }
+    else if (phase == 10 && !stop)
+    {
+        close_native_window(renderer);
+    }
+    else
+    {
+        return;
+    }
+    fprintf(stderr, "AS3 movie source phase %d\n", phase);
+    ++phase;
+    fflush(stdout);
+}
+
+
+/* EN: Check the real SDL back buffer before presenting it.
+ * RU: Проверить штатный буфер SDL перед показом. */
+void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
+{
+    static void (SDLCALL *present)(SDL_Renderer *);
+    if (!present)
+    {
+        void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
+        memcpy(&present, &symbol, sizeof(present));
+        if (!present)
+        {
+            exit(2);
+        }
+    }
+    advance(renderer);
+    present(renderer);
+}

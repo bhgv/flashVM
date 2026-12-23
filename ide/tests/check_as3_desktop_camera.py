@@ -17,6 +17,19 @@ from check_as3_scene_export import read_movie, records
 from check_installed_svg_startup import SCENE, percentile
 from check_scene_onion import stage as onion_stage
 
+MOVIE_SOURCE = """package {
+    import flash.display.Sprite;
+    public class DebugSource extends Sprite {
+        public function DebugSource() {
+            super();
+            trace("first line");
+            trace("second line");
+            trace("third line");
+        }
+    }
+}
+"""  # EN/RU: Three mapped guest source lines / три привязанные строки гостя.
+
 GUTTER_PROGRAM = (
     'implement Probe;\ninclude "sys.m";\nProbe: module {init: fn();};\ninit()\n{\n'
     '    sys := load Sys Sys->PATH;\n    count := 41;\n    count++;\n    sys->print("%d", count);\n}\n'
@@ -176,7 +189,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "terminal-scroll", "source-flow", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+        shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll"),
             timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
         try:
@@ -246,6 +259,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS AS3 gutter switched to saved change after the disk receipt",
                     "PASS AS3 resized the shelf in both directions and kept the gutter aligned",
                     "PASS AS3 gutter drew and cleared a confirmed Dis breakpoint", expected[-1]]
+    if scenario == "movie-source":
+        expected = ["PASS Debug Movie source gutter drew the guest-confirmed breakpoint",
+                    "PASS Debug Movie stopped at the breakpoint chosen in the source gutter",
+                    "PASS Debug Movie source gutter cleared the guest-confirmed breakpoint",
+                    "PASS Debug Movie refused an unmapped line without drawing a breakpoint", expected[-1]]
     if scenario == "text-scroll":
         expected = ["PASS AS3 source scrolled both axes, cancelled and released outside with Dis paused", expected[-1]]
     if scenario == "terminal-scroll":
@@ -361,6 +379,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         if (work / filename).read_text(encoding="utf-8") != "# inserted\n" + GUTTER_PROGRAM:
             raise RuntimeError(f"{mode} source gutter changed unrelated file bytes")
         print(f"PASS {mode} AS3 source numbers, bookmarks, saved marks, breakpoint and shelf divider", flush=True)
+        return
+    if scenario == "movie-source":
+        if (work / filename).read_bytes() != MOVIE_SOURCE.encode():
+            raise RuntimeError(f"{mode} Movie Source changed the workspace file")
+        print(f"PASS {mode} AS3 Debug Movie source points and unmapped line refusal", flush=True)
         return
     if scenario == "text-scroll":
         if (work / filename).read_bytes() != VIEWPORT_SOURCE.encode() or any(
@@ -557,7 +580,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
-    parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "wide", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline", "source-gutter",
+    parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "wide", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline", "source-gutter", "movie-source",
                                               "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "course-links", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
@@ -587,6 +610,9 @@ def main():
             elif args.scenario == "source-gutter":
                 (work / "Gutter.b").write_text(GUTTER_PROGRAM, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Gutter.b", args.timeout)
+            elif args.scenario == "movie-source":
+                (work / "DebugSource.as3").write_text(MOVIE_SOURCE, encoding="utf-8")
+                replay(args.out.resolve(), work, mode, args.scenario, "DebugSource.as3", args.timeout)
             elif args.scenario == "text-scroll":
                 (work / "Viewport.as3").write_text(VIEWPORT_SOURCE, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Viewport.as3", args.timeout)

@@ -4,6 +4,7 @@
  */
 #ifndef FVM_PREVIEW_ABC_SOURCES_HPP
 #define FVM_PREVIEW_ABC_SOURCES_HPP
+#include "flashvm/value.h"
 #include "../../details/string.hpp"
 #include "../../details/vector.hpp"
 
@@ -31,4 +32,12 @@ struct FVM_AbcPreviewSources
      * RU: Сопоставить имя ABC с длиной и номер единицы редактора от единицы. */
     unsigned long unit(const char *source, size_t size) const;
 };
+
+
+/* EN: Check an exact debugfile and line in the verified ABC plan of the borrowed
+ * guest root. The guest owner calls this while the root is live.
+ * RU: Проверить точные debugfile и строку в проверенном плане ABC корня гостя.
+ * Вызывает владелец гостя, пока корень удерживается. */
+bool fvm_preview_has_abc_line(FVM_Object *root, const char *path, unsigned long line);
+
 #endif

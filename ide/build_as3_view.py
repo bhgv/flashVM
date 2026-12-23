@@ -93,7 +93,7 @@ def main():
                      "SourceDiagnosticBalloon.as3",
                      "PaneGesture.as3", "WorkspaceLayout.as3", "AuxiliaryWindow.as3", "DesktopMenu.as3", "DesktopWelcome.as3",
                      "DesktopTutorial.as3", "TutorialAssets.as3", "TutorialPicture.as3", "HelpArticle.as3", "HelpMarkdown.as3", "HelpSearch.as3", "HelpExampleActions.as3", "WorkspaceSource.as3", "SourceExchange.as3", "WorkspaceConfirm.as3", "DesktopCommands.as3",
-                     "WorkspaceTerminal.as3", "WorkspaceMovie.as3", "MovieInspector.as3", "MovieSource.as3",
+                     "WorkspaceTerminal.as3", "WorkspaceMovie.as3", "MovieInspector.as3", "MovieBreakpoints.as3", "MovieSource.as3",
                      "MovieWatch.as3", "MovieDebugData.as3", "WorkspaceGroup.as3", "AttachedSources.as3",
                      "MovieTasks.as3", "AttachedInspector.as3", "WorkspaceVectors.as3", "WorkspaceVector.as3",
                      "VectorDrawing.as3", "VectorInk.as3", "BrushOutline.as3", "BrushSamples.as3", "BrushDraft.as3", "BrushHistory.as3", "BrushTransform.as3", "BrushPath.as3", "BrushFitQueue.as3", "BrushProtection.as3", "TimelineBrush.as3", "BrushNodes.as3", "BrushNodeCommands.as3", "BrushSurface.as3",

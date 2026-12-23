@@ -272,9 +272,13 @@ stopped timeline. F7 submits the value and Escape discards the draft.
 Watch reloads its values after an accepted write. To set a breakpoint, enter
 a line in the stopped source unit and press F9. Shift+F9 requests removal.
 The panel reports the guest's acknowledgement and any unmapped line.
-Ctrl+G opens the exact compiled source at the line that stopped. The view
-selects the stopped line and supports the desktop clipboard. For a build
-owned by the IDE, edit the snapshot and press F7 to apply it through the
+Ctrl+G opens Movie Source and selects the stopped line in the exact compiled
+source. Click a line number to toggle a breakpoint, or use F9 and Shift+F9
+at the caret. A red dot appears only after the guest accepts the point. The
+status below the source reports lines with no mapped code. Apply draft changes
+before setting or clearing points against the new build. The view supports the
+desktop clipboard. For a build owned by the IDE, edit the snapshot and press
+F7 to apply it through the
 native compiler. A failed build keeps the draft and the stopped VM available.
 A successful replacement stops at entry. Breakpoints in the same source
 paths are restored at their original line numbers when those lines still
