@@ -8,6 +8,7 @@ package desktop {
 
     public final class SourceCompletion {
         private var edition:Number = 0; // EN/RU: Packaged declaration profile / профиль объявлений.
+        private var boundClip:Boolean = false; // EN/RU: Receiver of a bound frame script / объект привязанного скрипта кадра.
         private var catalog:* = null; // EN/RU: Copied API catalog / копия каталога API.
         private var task:* = null; // EN/RU: Detached lookup / фоновый поиск.
         private var popup:* = null; // EN/RU: Pane-local list / список в окне редактора.
@@ -26,11 +27,12 @@ package desktop {
         private var suppress:Boolean = false; // EN/RU: Consume accepted Enter/Tab text / подавить ввод Enter/Tab.
 
 
-        // EN: Set the installed catalog by edition and revoke stale requests.
-        // RU: Выбрать каталог по языку и отозвать устаревшие запросы.
-        public function language(edition:Number):void {
-            if (edition != this.edition) {
+        // EN: Set the catalog edition and its bound receiver, revoking requests from the old context.
+        // RU: Задать язык каталога и привязку скрипта, отозвав запросы прежнего контекста.
+        public function language(edition:Number, boundClip:Boolean):void {
+            if (edition != this.edition || boundClip != this.boundClip) {
                 this.edition = edition;
+                this.boundClip = boundClip;
                 this.catalog = null;
                 this.typedBefore = null;
                 this.cancel();
@@ -95,15 +97,45 @@ package desktop {
             var languages:* = ["", "limbo", "as1", "as2", "as3"];
             var edition:Number = this.edition;
             var draft:* = this.draft;
+            var finish:* = this.finishLookup;
+            var pending:* = null;
             if (this.catalog == null && port != null && port.readHelpFile != null) {
                 this.catalog = port.readHelpFile("catalog/" + languages[edition] + ".tsv");
             }
             if (this.catalog != null && this.catalog != "") {
                 this.start = prefix[0];
                 this.end = prefix[1];
-                this.task = SourceCatalog.complete(this.catalog, prefix, edition,
-                    edition == 4 && draft.indexOf("extends MovieClip") >= 0);
+                pending = SourceCatalog.complete(this.catalog, prefix, edition,
+                    edition == 4 && (this.boundClip || draft.indexOf("extends MovieClip") >= 0));
+                this.task = pending;
+                pending.onDone(function(result:*):void {
+                    finish(pending, result);
+                });
             }
+        }
+
+
+        // EN: Adopt the copied candidates on the editor owner only for the current request and caret.
+        // RU: Принять копию вариантов в потоке редактора только для текущего запроса и курсора.
+        private function finishLookup(pending:*, result:*):void {
+            if (pending != this.task || !this.current(this.input)) {
+                return;
+            }
+            this.task = null;
+            var labels:* = [];
+            var entries:* = [];
+            var matches:* = result.value;
+            var row:* = null;
+            var index:Number = 0;
+            if (!result.status && matches != null) {
+                for (index = 0; index < matches.length; index = index + 1) {
+                    row = matches[index];
+                    labels.push(row[0]);
+                    entries.push(row[1]);
+                }
+            }
+            this.names = labels;
+            this.details = entries;
         }
 
 
@@ -192,41 +224,16 @@ package desktop {
         }
 
 
-        // EN: Publish a finished lookup locally and attach the popup to the active editor.
-        // RU: Локально принять готовый поиск и прикрепить список к активному редактору.
+        // EN: Attach the candidates already delivered by the worker to the active editor.
+        // RU: Прикрепить полученные от потока варианты к активному редактору.
         public function show(pane:*, field:*, editable:Boolean):Boolean {
             var popup:* = this.popup;
-            var task:* = this.task;
-            var result:* = null;
-            var matches:* = null;
-            var labels:* = null;
-            var entries:* = null;
-            var row:* = null;
-            var index:Number = 0;
             if (!editable) {
                 return popup != null && popup.dismiss();
             }
             if (!this.current(field)) {
                 this.cancel();
                 return popup != null && popup.dismiss();
-            }
-            if (task != null) {
-                result = task.poll();
-                if (result.done) {
-                    this.task = null;
-                    labels = [];
-                    entries = [];
-                    this.names = labels;
-                    this.details = entries;
-                    matches = result.value;
-                    if (matches != null) {
-                        for (index = 0; index < matches.length; index = index + 1) {
-                            row = matches[index];
-                            labels.push(row[0]);
-                            entries.push(row[1]);
-                        }
-                    }
-                }
             }
             var names:* = this.names;
             if (this.task != null || names == null || names.length == 0) {
@@ -276,6 +283,10 @@ package desktop {
         // EN: Drop references to the request and its read-only background result.
         // RU: Снять ссылки на запрос и его неизменяемый фоновый результат.
         private function cancel():void {
+            var task:* = this.task;
+            if (task != null) {
+                task.onDone(null);
+            }
             this.input = null;
             this.draft = null;
             this.names = null;

@@ -22,6 +22,8 @@ FORMAL_NOTES = {  # Meaning derived from the exact receiving API / значен�
                             "Основание от 2 до 36 либо 0, чтобы определить основание по префиксу."),
     ("Array.push", "values"): ("Zero or more values to append, in argument order.",
                                 "Ноль или больше добавляемых значений в порядке аргументов."),
+    ("Array.join", "separator"): ("Text inserted between array elements. The default is a comma.",
+                                  "Строка между элементами массива. По умолчанию используется запятая."),
     ("Array.splice", "items"): ("Pass the start index first. The next argument is the deletion count. Further arguments are inserted in order. A negative start counts from the end.",
                                  "Сначала передайте начальный индекс, затем число удаляемых элементов. Остальные аргументы вставляются по порядку. Отрицательный индекс отсчитывается от конца."),
     ("Array.sort", "args"): ("Pass option flags, a comparison function, or a comparison function followed by flags. A comparator returns a negative number, zero, or a positive number.",

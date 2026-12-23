@@ -6,6 +6,7 @@ Array.DESCENDING	constant	static	DESCENDING:uint = 2
 Array.NUMERIC	constant	static	NUMERIC:uint = 16
 Array.RETURNINDEXEDARRAY	constant	static	RETURNINDEXEDARRAY:uint = 8
 Array.UNIQUESORT	constant	static	UNIQUESORT:uint = 4
+Array.join	method	instance	join(separator:String = ","):String
 Array.length	constant	static	length:int = 1
 Array.pop	method	instance	pop():*
 Array.push	method	instance	push(...values):uint

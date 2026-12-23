@@ -573,9 +573,8 @@ package desktop {
             welcome.visible = false;
             if (tutorial.visible) {
                 panel.reveal();
-            } else {
-                tutorial.open(port);
             }
+            tutorial.open(port);
             return true;
         }
     }

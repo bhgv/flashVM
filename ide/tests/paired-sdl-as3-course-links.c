@@ -7,23 +7,6 @@
 #include <dlfcn.h>
 
 
-/* EN: Open the clicked API row's context menu.
- * RU: Открыть контекстное меню выбранной строки API. */
-static void secondary(int x, int y)
-{
-    SDL_Event event = {0};
-    event.type = SDL_MOUSEBUTTONDOWN;
-    event.button.button = SDL_BUTTON_RIGHT;
-    event.button.state = SDL_PRESSED;
-    event.button.x = x;
-    event.button.y = y;
-    post(&event);
-    event.type = SDL_MOUSEBUTTONUP;
-    event.button.state = SDL_RELEASED;
-    post(&event);
-}
-
-
 /* EN: Locate the last authored link from its underline in the scrolled lesson.
  * RU: Найти последнюю ссылку по её подчёркиванию в прокрученном уроке. */
 static int last_link(SDL_Renderer *renderer, int *x, int *y)
@@ -101,24 +84,22 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     if (phase == 0 && pixel(renderer, 251, 112) == 0xf6f8fc)
     {
         ++phase;
-        click(178, 45);
+        click(970, 378);
     }
-    else if (phase == 1 && pixel(renderer, 175, 40) == 0xaed4f2 && pixel(renderer, 251, 112) == 0xf6f8fc)
+    else if (phase == 1 && pixel(renderer, 950, 378) == 0xffd488)
     {
         ++phase;
-        click(158, 66);
-        type_text("Array.sort");
+        click(870, 410);
     }
-    else if (phase == 2 && pixel(renderer, 251, 130) == 0xe9eff5 &&
-             pixel(renderer, 251, 166) != 0xe9eff5)
+    else if (phase == 2 && pixel(renderer, 183, 125) == 0xffffff)
     {
         ++phase;
-        secondary(146, 128);
+        click(265, 194);
     }
-    else if (phase == 3 && pixel(renderer, 149, 129) == 0x293d53)
+    else if (phase == 3 && pixel(renderer, 183, 125) == 0xffffff)
     {
         ++phase;
-        click(170, 173);
+        click(265, 266);
     }
     else if (phase == 4 && pixel(renderer, 183, 125) == 0xffffff && pixel(renderer, 199, 205) == 0x1f4059)
     {

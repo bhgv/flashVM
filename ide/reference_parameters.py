@@ -58,15 +58,34 @@ ARGUMENT_NOTES = {  # Verified parameter contracts shared by both reference loca
 }
 
 
-# EN: Split at delimiters which belong to the outer list, preserving nested function/tuple types.
-# RU: Делить параметры внешнего списка, сохраняя вложенные типы функций и кортежей.
+# EN: Yield characters and their offsets outside quoted defaults, including escaped quotes.
+# RU: Передать символы и смещения вне строковых значений, учитывая экранирование кавычек.
+def declaration_structure(text):
+    quote = ""
+    escaped = False
+    for offset, char in enumerate(text):
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = ""
+        elif char in {'"', "'"}:
+            quote = char
+        else:
+            yield offset, char
+
+
+# EN: Split at outer delimiters, preserving nested types and literal defaults.
+# RU: Делить параметры по внешним разделителям, сохраняя вложенные типы и строковые значения.
 def parameter_fields(text, language):
     parentheses = 0
     brackets = 0
     angles = 0
     optional = False
     start = 0
-    for offset, char in enumerate(text):
+    for offset, char in declaration_structure(text):
         if char == "(":
             parentheses += 1
         elif char == ")":
@@ -95,15 +114,21 @@ def declaration_parameters(signature, language):
         return []
     start = signature.index("(")
     depth = 1
-    end = start + 1
-    while depth and end < len(signature):
-        depth += (signature[end] == "(") - (signature[end] == ")")
-        end += 1
+    fields = signature[start + 1:]
+    end = 0
+    for offset, char in declaration_structure(fields):
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                end = offset
+                break
     if depth:
         return []
     grouped = []
     result = []
-    for field, optional in parameter_fields(signature[start + 1:end - 1], language):
+    for field, optional in parameter_fields(fields[:end], language):
         if language != "limbo":
             field = field.lstrip("[").rstrip("]")
         declaration, _, default = field.partition("=")

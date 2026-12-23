@@ -54,16 +54,18 @@ package desktop {
         }
 
 
-        // EN: Replace the document and jump to a local heading if it exists.
-        // RU: Заменить документ и перейти к местному заголовку, если он найден.
-        public function show(markdown:String, fragment:String, artworkOnly:Boolean):void {
+        // EN: Replace the document and report whether it opened at the requested heading.
+        // RU: Заменить документ и сообщить, открыт ли запрошенный заголовок.
+        public function show(markdown:String, fragment:String, artworkOnly:Boolean):Boolean {
             this.pages = HelpMarkdown.pages(markdown);
             this.artworkOnly = artworkOnly;
             this.page = 0;
             this.scrollTarget = -1;
-            if (fragment == "" || !this.locate(fragment)) {
-                this.paint();
+            if (fragment != "" && this.locate(fragment)) {
+                return true;
             }
+            this.paint();
+            return false;
         }
 
 

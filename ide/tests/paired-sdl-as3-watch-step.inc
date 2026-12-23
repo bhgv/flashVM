@@ -166,7 +166,7 @@ static void advance_watch_step(SDL_Renderer *renderer)
             formula_added = 1;
             SDL_SetClipboardText("samples[47] + 1");
             chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
-            copy_watch_graph();
+            chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             return;
         }
         puts("PASS AS3 Watch loaded additional fields from the stopped guest");

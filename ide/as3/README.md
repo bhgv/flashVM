@@ -113,8 +113,9 @@ Completion offers local names and qualified API members
 such as `Array.push`. The **Tags**, **API** and **Ext.** tabs have expand and
 collapse controls. The API and extension tabs can filter functions, types and
 constants. Double-click a declaration to insert its qualified name at the caret
-or replace the source selection. Right-click for its reference or a related
-lesson. The light reader opens English and Russian Markdown from the installed
+or replace the source selection. Right-click for its reference or choose
+**Tutorial** to jump to the selected symbol's example. Open general lessons
+from **Help → Tutorials**. The light reader opens English and Russian Markdown from the installed
 ZIP volumes, shows their SVG illustrations and follows links to other bundled
 articles.
 **Search AS3** looks through the selected language across API reference,

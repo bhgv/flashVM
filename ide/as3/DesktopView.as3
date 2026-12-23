@@ -51,6 +51,7 @@ package {
         private var resizeDirty:Boolean = false; // EN/RU: New local chrome needs paint / нужно показать новую геометрию.
         private var resizeWanted:String = ""; // EN/RU: Latest native extent as two wire words / последний нативный размер.
         private var resizeSent:String = ""; // EN/RU: Extent awaiting layout receipt / размер в ожидании ответа.
+        private var resizingSource:Number = 0; // EN/RU: Active source awaiting only geometry / исходник, ожидающий лишь геометрию.
         private var stagedLayout:WorkspaceLayout; // EN/RU: Incoming desktop / входящий рабочий стол.
         private var layout:WorkspaceLayout; // EN/RU: Presented desktop / показанный рабочий стол.
         private var docking:Boolean = false; // EN/RU: Awaiting shelf refresh / ожидание обновления полки.
@@ -445,7 +446,7 @@ package {
                 if (action != "handled") {
                     this.requestTool(action);
                 }
-            } else if ((layout.front == 57 && menu.tutorialKey(event, this.terminal)) || (!this.waiting &&
+            } else if ((layout.front == 57 && menu.tutorialKey(event, this.terminal)) || (this.sourceEditAllowed() &&
                 sources.key(this.activeSlot, event.target, event.keyCode, event.ctrlKey, this.terminal))) {
                 event.preventDefault();
             } else if (event.keyCode == 121 && !this.waiting) {
@@ -489,7 +490,7 @@ package {
             }
             var gesture:* = this.gesture;
             var confirm:* = this.confirmation;
-            var changed:Boolean = !gesture.movingWindow() && sources.update(this.activeSlot, !this.waiting && this.fileTicket == "" && !confirm.visible);
+            var changed:Boolean = !gesture.movingWindow() && sources.update(this.activeSlot, this.sourceEditAllowed());
             changed = gesture.preview.turn() || changed;
             var result:Number = 0;
             var tools:* = this.commands;
@@ -519,6 +520,7 @@ package {
                 this.resizeWanted != "" && this.resizeWanted != this.resizeSent &&
                 this.resizeWanted != currentLayout.confirmedExtent && !gesture.captured()) {
                 this.resizeSent = this.resizeWanted;
+                this.resizingSource = sources.hasSource(this.activeSlot) ? this.activeSlot : 0;
                 this.pending = "fvd1:000000010000000100010025" + this.ticket + this.resizeSent;
                 this.waiting = true;
                 this.updateMenu();
@@ -717,6 +719,9 @@ package {
                 this.redraw = true;
                 staging.companionPreviews = current.companionPreviews;
                 sources.commit(staging);
+                if (this.resizingSource > 0 && this.resizingSource == this.activeSlot) {
+                    sources.focusSource(this.activeSlot);
+                }
                 this.syncAuxiliary(staging, false);
                 staging.restoreFront(current);
                 menu.document(sources, this.activeSlot);
@@ -767,9 +772,18 @@ package {
                 return;
             }
             this.pending = gesture.finishWheel(this.ticket, this.layout, this.sources, this.fileTicket);
+            this.resizingSource = 0;
             this.waiting = this.pending != "";
             this.updateMenu();
             this.redraw = true;
+        }
+
+        // EN: Keep the current source editable while only the window geometry is awaiting Dis.
+        // RU: Разрешить ввод в текущем исходнике, пока Dis подтверждает только геометрию окна.
+        private function sourceEditAllowed():Boolean {
+            var confirm:* = this.confirmation;
+            return this.fileTicket == "" && !confirm.visible &&
+                (!this.waiting || (this.resizingSource > 0 && this.resizingSource == this.activeSlot));
         }
         // EN/RU: Apply the acknowledged focus / применить подтверждённый фокус.
         private function applyFocus(slot:Number):void {
@@ -853,6 +867,7 @@ package {
                 }
                 this.pending = result[0];
                 this.docking = result[1];
+                this.resizingSource = result[2] == true && sources.hasSource(slot) ? slot : 0;
                 this.waiting = true;
             }
         }

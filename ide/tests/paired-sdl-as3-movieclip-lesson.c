@@ -64,8 +64,8 @@ static int first_link(SDL_Renderer *renderer, int *x, int *y)
 }
 
 
-/* EN: Drive the AS2 symbol menu, verify the selected lesson language and open the linked guide.
- * RU: Открыть меню символа AS2, проверить язык урока и перейти к руководству. */
+/* EN: Open the authored MovieClip lesson from the Library section and follow its guide.
+ * RU: Открыть урок MovieClip из раздела библиотеки и перейти по ссылке на руководство. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
@@ -80,23 +80,22 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     if (phase == 0 && pixel(renderer, 112, 40) == 0xaed4f2 && pixel(renderer, 251, 66) == 0xffffff)
     {
         ++phase;
-        click(178, 45);
+        click(970, 378);
     }
-    else if (phase == 1 && pixel(renderer, 175, 40) == 0xaed4f2)
+    else if (phase == 1 && pixel(renderer, 950, 378) == 0xffd488)
     {
         ++phase;
-        click(158, 66);
-        type_text("Array.sort");
+        click(870, 410);
     }
-    else if (phase == 2 && pixel(renderer, 251, 130) == 0xe9eff5 && pixel(renderer, 251, 166) != 0xe9eff5)
+    else if (phase == 2 && pixel(renderer, 183, 125) == 0xffffff)
     {
         ++phase;
-        context_click(146, 128);
+        click(265, 443);
     }
-    else if (phase == 3 && pixel(renderer, 149, 129) == 0x293d53)
+    else if (phase == 3 && pixel(renderer, 183, 125) == 0xffffff)
     {
         ++phase;
-        click(170, 173);
+        click(265, 410);
     }
     else if (phase == 4 && pixel(renderer, 183, 125) == 0xffffff)
     {

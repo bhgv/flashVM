@@ -262,7 +262,7 @@ package desktop {
                         buffer.documentPath = key.substr(36);
                         buffer.observed = key.substr(17, 8);
                         buffer.savedRevision = key.substr(28, 8);
-                        buffer.language(Number(key.substr(25, 1)));
+                        buffer.language(Number(key.substr(25, 1)), bound[slot]);
                         if (key.charAt(27) == "e") {
                             buffer.seedEmpty();
                         }

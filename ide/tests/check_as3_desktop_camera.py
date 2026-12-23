@@ -102,6 +102,7 @@ VIEWPORT_SOURCE = "".join(f'var row{i:02d}:String = "' + (("M" * 60) if i in (0,
 # EN/RU: Reproduce the multi-part source that delayed Quit / исходник, задерживавший выход.
 LONG_DRAFT = "".join(f'var row{i:02d}:String = "' + "M" * 60 + '";\n' for i in range(44))
 DRAFT_EDIT = "// правка 🚀"  # EN/RU: Exact native input / точный нативный ввод.
+COMPLETION_DRAFT = "trace(1);\nArray.push"  # EN/RU: Saved source before a resize / сохранённый исходник до растягивания окна.
 
 # EN/RU: Append a block after each terminal line / дополнить журнал после каждой команды.
 SCROLL_PROGRAM = r'''implement Scroll;
@@ -186,11 +187,17 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         env["FVM_REPLAY_BRUSH_MODE"] = brush_mode
     if scenario == "image-import" and mode == "--jit":
         env["FVM_REPLAY_IMAGE_PALETTE"] = "1"
+    if scenario == "api-context" and filename.endswith(".as2"):
+        env["FVM_REPLAY_API_TUTORIAL_AVM1"] = "1"
+    if scenario == "api-context" and mode == "--jit":
+        env["FVM_REPLAY_API_TUTORIAL_RU"] = "1"
+    if scenario == "completion-resize":
+        env["FVM_REPLAY_COMPLETION_RESIZE"] = "1"
     for marker in ("table-ready", "dis-paused", "table-shifted", "dis-resumed"):
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "help-examples", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+        shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "completion-resize", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
             process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll"),
             timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
         try:
@@ -305,13 +312,16 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 read the MovieClip exercise and followed its offline linkage guide", expected[-1]]
     if scenario == "course-links":
         expected = ["PASS AS3 followed Steps.as3 in the course and opened the installed source as an editor draft", expected[-1]]
+    if scenario == "api-context":
+        expected = ["PASS API Tutorial opened the exact method example",
+                    "PASS API Tutorial opened a different example for the property or constant", expected[-1]]
     if scenario == "source-catalog":
         expected = ["PASS AS3 expanded an API class with the arrow keys and grouped its symbols",
                     "PASS AS3 followed the localized ZIP reference link on a white page",
                     "PASS AS3 read the Russian constant declaration, behavior and working sorting example from ZIP",
                     "PASS AS3 restored minimized help from its shelf card",
                     "PASS AS3 inserted the selected API constant by double-click and saved it",
-                    "PASS AS3 opened the linked tutorial and rendered its packaged SVG",
+                    "PASS AS3 opened the selected constant's example from the context menu",
                     "PASS AS3 read the English function signature, parameter units and timer example from ZIP",
                     "PASS AS3 edited and saved with help minimized",
                     "PASS AS3 repainted the resized native window while Dis was paused",
@@ -323,6 +333,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS AS3 painted the saved multi-part draft",
                     "PASS AS3 selected a local completion from its context menu",
                     "PASS AS3 selected an automatically opened API completion with the keyboard", expected[-1]]
+    if scenario == "completion-resize":
+        expected = ["PASS AS3 opened and applied automatic completion after dragging the editor larger",
+                    "PASS AS3 opened and applied Ctrl+Space completion in the resized editor", expected[-1]]
     if scenario == "pen":
         expected = [expected[-1]]
         samples = [int(line.split()[4]) for line in lines if line.startswith("AS3 Pen sample ")]
@@ -367,7 +380,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} AS3 Movie Preview and Output shelf, minimap, native drag and camera", flush=True)
         return
     if scenario == "source-catalog":
-        print(f"PASS {mode} AS3 API categories, help minimize/restore/close, bilingual ZIP, insertion, SVG, resize and Files receipt",
+        print(f"PASS {mode} AS3 API categories, help minimize/restore/close, bilingual ZIP, insertion, resize and Files receipt",
               flush=True)
         return
     if scenario == "help-examples":
@@ -375,6 +388,12 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         return
     if scenario == "movieclip-lesson":
         print(f"PASS {mode} AS3 MovieClip lesson steps, code and offline guide link", flush=True)
+        return
+    if scenario == "api-context":
+        if (work / filename).read_bytes() != b"trace(1);\n":
+            raise RuntimeError(f"{mode} browsing API examples changed {filename}")
+        locale = "RU" if mode == "--jit" else "EN"
+        print(f"PASS {mode} {filename} opens distinct {locale} API examples", flush=True)
         return
     if scenario == "course-links":
         source = Path(__file__).resolve().parents[1] / "as3/course/Steps.as3"
@@ -426,6 +445,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         if (work / filename).read_bytes() != (LONG_DRAFT + DRAFT_EDIT + "\nrow00\nArray.push").encode():
             raise RuntimeError(f"{mode} saved draft differs from the original plus the edit and completion")
         print(f"PASS {mode} AS3 multi-part source input, exact save, coloring, completion and close", flush=True)
+        return
+    if scenario == "completion-resize":
+        if (work / filename).read_bytes() != (COMPLETION_DRAFT + "\nArray.join\nArray.reverse").encode():
+            raise RuntimeError(f"{mode} resized editor saved unexpected completion text")
+        print(f"PASS {mode} AS3 automatic and Ctrl+Space completion after editor resize", flush=True)
         return
     if scenario == "pen":
         paths = ElementTree.parse(work / "Scene.svg").getroot().findall("{http://www.w3.org/2000/svg}path")
@@ -607,7 +631,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=35, help="Seconds to finish after the replay begins")
     parser.add_argument("--scenario", choices=("camera", "windows", "auxiliary", "chrome", "wide", "scene", "ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "selection", "drawing", "outline", "source-gutter", "movie-source",
-                                              "text-scroll", "terminal-scroll", "source-flow", "source-catalog", "help-examples", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
+                                              "text-scroll", "terminal-scroll", "source-flow", "completion-resize", "source-catalog", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
     parser.add_argument("--example", type=int, choices=range(8), action="append",
@@ -616,7 +640,8 @@ def main():
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
         work = Path(directory)
         flags = shlex.split(subprocess.check_output(["sdl2-config", "--cflags"], text=True))
-        source = Path(__file__).with_name(f"paired-sdl-as3-{args.scenario}.c")
+        driver = "source-flow" if args.scenario == "completion-resize" else args.scenario
+        source = Path(__file__).with_name(f"paired-sdl-as3-{driver}.c")
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", work / "camera.so", "-ldl"],
                        check=True)
         for mode in ("--no-jit", "--jit"):
@@ -659,12 +684,20 @@ def main():
                 (work / "Lesson.as2").write_text("trace(1);\n", encoding="ascii")
                 (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
                 replay(args.out.resolve(), work, mode, args.scenario, "Lesson.as2", args.timeout)
+            elif args.scenario == "api-context":
+                for filename in ("Examples.as2", "Examples.as3"):
+                    (work / filename).write_text("trace(1);\n", encoding="ascii")
+                    (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
+                    replay(args.out.resolve(), work, mode, args.scenario, filename, args.timeout)
             elif args.scenario == "course-links":
                 (work / "Outline.as3").write_text(SOURCE, encoding="utf-8")
                 (work / ".flashvm-as3-language").write_text("1" if mode == "--jit" else "0", encoding="ascii")
                 replay(args.out.resolve(), work, mode, args.scenario, "Outline.as3", args.timeout)
             elif args.scenario == "source-flow":
                 (work / "Draft.as3").write_text(LONG_DRAFT, encoding="utf-8")
+                replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
+            elif args.scenario == "completion-resize":
+                (work / "Draft.as3").write_text(COMPLETION_DRAFT, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, "Draft.as3", args.timeout)
             elif args.scenario in ("mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"):
                 if args.scenario == "image-import":

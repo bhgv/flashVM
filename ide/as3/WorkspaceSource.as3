@@ -56,12 +56,12 @@ package desktop {
 
         // EN: Update the scanner profile assigned by the committed document metadata.
         // RU: Обновить профиль сканера из подтверждённых метаданных исходника.
-        public function language(edition:Number):void {
+        public function language(edition:Number, boundClip:Boolean):void {
             var navigation:* = this.navigation;
             var profile:Number = Math.min(edition, 2);
             navigation.language(edition);
             var completion:* = this.completion;
-            completion.language(edition);
+            completion.language(edition, boundClip);
             if (profile != this.syntaxProfile) {
                 this.syntaxProfile = profile;
                 this.analyzedText = null;

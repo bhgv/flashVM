@@ -9,6 +9,7 @@ package desktop {
         private var assets:* = null; // EN/RU: Installed catalog for this session / каталог текущего сеанса.
         private var locale:Number = 0; // EN/RU: English or Russian / английский или русский.
         private var article:* = null; // EN/RU: Requested reference entry / выбранная статья справки.
+        private var symbolExample:Boolean = false; // EN/RU: Open the clicked symbol's example / открыть пример символа.
         private var referenceEdition:Number = 0; // EN/RU: Reference language profile / профиль справки.
         private var section:Number = -1; // EN/RU: Active section or section list / текущий раздел или список.
         private var lesson:Number = -1; // EN/RU: Active lesson or lesson list / текущий урок или список.
@@ -97,21 +98,31 @@ package desktop {
         }
 
 
-        // EN: Load the borrowed terminal's asset catalog once on first use.
-        // RU: При первом открытии загрузить каталог из заимствованного терминала.
+        // EN: Open the lesson index using the borrowed terminal.
+        // RU: Открыть список уроков через заимствованный терминал.
         public function open(port:*):void {
-            this.port = port;
-            if (this.assets == null) {
-                this.assets = new TutorialAssets(port);
-            }
-            this.visible = true;
+            this.prepare(port);
+            this.article = null;
+            this.symbolExample = false;
+            this.referenceEdition = 0;
             this.paint(port);
         }
 
 
-        // EN: Open the clicked declaration or a related installed lesson in the reader.
-        // RU: Открыть выбранное объявление либо связанный урок в окне справки.
+        // EN: Open the clicked declaration or jump to its own example in the installed reference.
+        // RU: Открыть выбранное объявление или перейти к его примеру в справке из поставки.
         public function context(port:*, entry:*, edition:Number, tutorial:Boolean):void {
+            this.prepare(port);
+            this.article = entry;
+            this.symbolExample = tutorial;
+            this.referenceEdition = edition;
+            this.paint(port);
+        }
+
+
+        // EN: Reset reader navigation and reuse the offline catalog across openings.
+        // RU: Сбросить навигацию ридера, переиспользуя каталог справки.
+        private function prepare(port:*):void {
             var search:* = this.search;
             search.dismiss();
             this.port = port;
@@ -119,38 +130,13 @@ package desktop {
             this.address = "";
             this.fragment = "";
             this.clipboardLink = "";
-            this.referenceEdition = edition;
             if (this.assets == null) {
                 this.assets = new TutorialAssets(port);
             }
             this.visible = true;
-            this.article = null;
             this.lesson = -1;
             this.section = -1;
             this.page = 0;
-            var assets:* = this.assets;
-            var lessons:* = assets.lessons;
-            var sections:* = assets.sections;
-            var name:* = entry[0];
-            var key:String = edition != 4 ? "edit-movieclip-code" :
-                name.indexOf("Array") == 0 || entry[6] == "function" ? "as3-course-functions" : "as3-course-objects";
-            var at:Number = 0;
-            if (!tutorial || edition == 1) {
-                this.article = entry;
-            } else {
-                for (at = 0; at < lessons.length; at = at + 1) {
-                    if (lessons[at][0] == key) {
-                        this.lesson = at;
-                    }
-                }
-                for (at = 0; at < sections.length; at = at + 1) {
-                    if (this.lesson >= Number(sections[at][2]) &&
-                        this.lesson < Number(sections[at][2]) + Number(sections[at][3])) {
-                        this.section = at;
-                    }
-                }
-            }
-            this.paint(port);
         }
 
 
@@ -200,6 +186,9 @@ package desktop {
             var example:* = this.example;
             var russianArticle:Boolean = this.locale != 0;
             var svg:Boolean = false;
+            var exampleRequested:Boolean = false;
+            var located:Boolean = false;
+            var fragment:String = this.fragment;
             this.clipboardLink = "";
             if (path != "") {
                 note = assets.readerPage(port, path);
@@ -224,8 +213,16 @@ package desktop {
             title.text = note.substr(0, 2) == "# " ? note.substring(2, note.indexOf("\n")) :
                 article != null ? article[0] : lesson != null ? lesson[1 + this.locale] : section != null ? section[this.locale] : heading;
             body.visible = path != "" || count == 0;
+            exampleRequested = this.symbolExample && article != null && fragment == "" &&
+                path == assets.referencePath(article, this.referenceEdition, russianArticle ? 1 : 0);
+            if (exampleRequested) {
+                fragment = russianArticle ? "Пример" : "Example";
+            }
             if (body.visible) {
-                body.show(note == "" ? this.unavailable() : note, this.fragment, svg);
+                located = body.show(note == "" ? this.unavailable() : note, fragment, svg);
+            }
+            if (exampleRequested && located) {
+                title.text = (russianArticle ? "Пример · " : "Example · ") + article[0];
             }
             searchButton.setCaption(russianArticle ? "Поиск AS3" : "Search AS3");
             example.show(assets.example(path), russianArticle, this.launchExample != null);
@@ -234,7 +231,7 @@ package desktop {
             earlier.visible = this.page > 0 || path != "";
             later.visible = (this.page + 1) * 8 < count || path != "";
             hint.visible = note != "" && !search.visible;
-            hint.text = "Ctrl+C";
+            hint.text = exampleRequested && !located ? (russianArticle ? "Нет примера для символа" : "No example for this symbol") : "Ctrl+C";
             for (var index:Number = 0; index < rows.length; index = index + 1) {
                 row = rows[index];
                 at = this.page * 8 + index;

@@ -64,6 +64,63 @@ static int choice(SDL_Renderer *renderer)
 }
 
 
+/* EN: Detect a continuous selection band anywhere within the resized code viewport.
+ * RU: Найти сплошную полосу выделения в любом месте расширенной области кода. */
+static int resized_choice(SDL_Renderer *renderer)
+{
+    enum { Width = 252, Height = 278 };
+    const SDL_Rect region = {352, 39, Width, Height};
+    unsigned char pixels[Width * Height * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, pixels, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (int y = 0; y < Height; ++y)
+    {
+        int span = 0;
+        for (int x = 0; x < Width; ++x)
+        {
+            const unsigned char *rgb = pixels + (y * Width + x) * 3;
+            if (rgb[0] == 0xae && rgb[1] == 0xd4 && rgb[2] == 0xf2)
+            {
+                if (++span >= 24)
+                {
+                    return 1;
+                }
+            }
+            else
+            {
+                span = 0;
+            }
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Send one transition of a held size-grip drag in client pixels.
+ * RU: Отправить один переход перетаскивания угла окна в координатах клиента. */
+static void size_drag(Uint32 type, int x, int y)
+{
+    SDL_Event event = {0};
+    event.type = type;
+    if (type == SDL_MOUSEMOTION)
+    {
+        event.motion.state = SDL_BUTTON_LMASK;
+        event.motion.x = x;
+        event.motion.y = y;
+    }
+    else
+    {
+        event.button.button = SDL_BUTTON_LEFT;
+        event.button.state = type == SDL_MOUSEBUTTONDOWN ? SDL_PRESSED : SDL_RELEASED;
+        event.button.x = x;
+        event.button.y = y;
+    }
+    post(&event);
+}
+
+
 /* EN: Locate the clamped context menu by its solid bottom edge.
  * RU: Найти вписанное контекстное меню по сплошной нижней границе. */
 static int context_menu(SDL_Renderer *renderer, int *left, int *top)
@@ -107,7 +164,8 @@ static int context_menu(SDL_Renderer *renderer, int *left, int *top)
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
-    static int phase;
+    static int phase, reported;
+    const int resize = getenv("FVM_REPLAY_COMPLETION_RESIZE") != NULL;
     int menu_x, menu_y;
     int picked = phase >= 3 && phase <= 7 ? choice(renderer) : 0;
     if (!present)
@@ -117,6 +175,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         if (!present)
         {
             exit(2);
+        }
+        if (resize)
+        {
+            phase = 7;
         }
     }
     if (phase == 0 && source_visible(renderer, 300, 23))
@@ -168,12 +230,64 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
     }
-    else if (phase == 7 && saved("\nArray.push"))
+    else if (phase == 7 && saved("\nArray.push") && (!resize || pixel(renderer, 267, 40) == 0xfff3cf))
     {
         ++phase;
-        puts("PASS AS3 selected an automatically opened API completion with the keyboard");
+        if (resize)
+        {
+            size_drag(SDL_MOUSEBUTTONDOWN, 459, 248);
+            size_drag(SDL_MOUSEMOTION, 616, 329);
+        }
+        else
+        {
+            phase = 14;
+            puts("PASS AS3 selected an automatically opened API completion with the keyboard");
+            fflush(stdout);
+            close_native_window(renderer);
+        }
+    }
+    else if (phase == 8 && pixel(renderer, 520, 263) == 0xf2f3f1)
+    {
+        ++phase;
+        size_drag(SDL_MOUSEBUTTONUP, 616, 329);
+    }
+    else if (phase == 9 && pixel(renderer, 520, 263) == 0xf2f3f1)
+    {
+        ++phase;
+        click(383, 47);
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
+        type_text("\nArray.jo");
+    }
+    else if (phase == 10 && resized_choice(renderer))
+    {
+        ++phase;
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+    }
+    else if (phase == 11 && !resized_choice(renderer))
+    {
+        ++phase;
+        puts("PASS AS3 opened and applied automatic completion after dragging the editor larger");
+        fflush(stdout);
+        type_text("\nArray.rev");
+        chord(SDLK_SPACE, SDL_SCANCODE_SPACE, KMOD_CTRL);
+    }
+    else if (phase == 12 && resized_choice(renderer))
+    {
+        ++phase;
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+    }
+    else if (phase == 13 && saved("\nArray.reverse"))
+    {
+        ++phase;
+        puts("PASS AS3 opened and applied Ctrl+Space completion in the resized editor");
         fflush(stdout);
         close_native_window(renderer);
+    }
+    if (phase != reported)
+    {
+        reported = phase;
+        fprintf(stderr, "AS3 source flow replay step %d\n", phase);
     }
     present(renderer);
 }

@@ -236,10 +236,16 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         click(170, 173);
     }
-    else if (phase == 13 && pixel(renderer, 183, 125) == 0xffffff && pixel(renderer, 199, 205) == 0x1f4059)
+    else if (phase == 13 && pixel(renderer, 183, 125) == 0xffffff)
     {
-        ++phase;
-        puts("PASS AS3 opened the linked tutorial and rendered its packaged SVG");
+        phase = 32;
+        SDL_SetClipboardText("");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 32 && article_copied("Array.CASEINSENSITIVE", "items.sort(Array.CASEINSENSITIVE)", "trace(result)"))
+    {
+        phase = 14;
+        puts("PASS AS3 opened the selected constant's example from the context menu");
         fflush(stdout);
         click(773, 78);
     }

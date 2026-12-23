@@ -329,7 +329,7 @@ package desktop {
             } else if (target.x != this.left || target.y != this.top) {
                 message = this.placement(ticket, position, target.slot, "00000000");
             }
-            return message == "" ? null : [message, false];
+            return message == "" ? null : [message, false, this.resize];
         }
 
 
