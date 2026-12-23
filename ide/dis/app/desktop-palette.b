@@ -37,9 +37,9 @@ itemviewtext(codec: Uibridge, item: ref Idedesktop->Item): string
 
 
 # EN: Send borrowed descriptors in bounded ItemView batches. A zero slot marks
-# a batch. Document panes and text containing the separator use individual records.
+# a batch. Long records and text containing the separator use individual records.
 # RU: Отправить описания порциями ItemView. Нулевой слот обозначает порцию.
-# Окна документов и подписи с разделителем идут отдельными записями.
+# Длинные записи и подписи с разделителем передаются отдельно.
 senditems(codec: Uibridge, output: chan of array of byte, ticket: int, items: array of ref Idedesktop->Item)
 {
     separator := string array[] of {byte 31};
@@ -50,7 +50,7 @@ senditems(codec: Uibridge, output: chan of array of byte, ticket: int, items: ar
         descriptor := itemviewtext(codec, item);
         record := codec->hexword(item.id) + descriptor;
         recordbytes := len array of byte record;
-        single := item.id <= Idedesktop->MaxWindows || recordbytes > codec->MaxText;
+        single := recordbytes > codec->MaxText;
         label := array of byte item.text;
         for (at := 0; !single && at < len label; at++) {
             single = label[at] == byte 31;

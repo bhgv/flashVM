@@ -111,8 +111,9 @@ the current draft and returns the selected range or the updated editor buffer.
 The source editor colors Limbo and ActionScript with the toolchain's generated
 scanners. A background worker reads a copy of the active draft for highlighting
 and completion. The editor can save or close while the worker scans that copy.
-The completion list opens by the caret as you type. Ctrl+Space also opens it.
-Use Up, Down, Page Up, Page Down or the wheel to browse. Choose a row with
+The completion list opens by the caret as you type, including a single
+candidate such as `this` in an AS2 script. Ctrl+Space also opens it. Use Up,
+Down, Page Up, Page Down or the wheel to browse. Choose a visible row with
 Enter, Tab or a click. Escape or moving the caret closes the list.
 Completion offers local names and qualified API members
 such as `Array.push`. The **Tags**, **API** and **Ext.** tabs have expand and
@@ -314,7 +315,9 @@ Expand objects by named fields and arrays by their indices. Positional
 FlashVM tuples use the same Array representation. AS3 `Dictionary` entries
 expose separate `key` and `value` rows, keeping numeric, string and object
 keys distinct. Dictionary pairs are shown as copied data. A referenced object
-can still be examined in the same card.
+can still be examined in the same card. Scalar cards use one value row.
+Cards grow as their fields open. Directed links start at the visible field
+or at the heading when that field is outside the card's current page.
 
 Drag a card by its title to move it. Drag empty canvas space or use the
 wheel to pan inside Watch. **Arrange** restores the grid, **−** and **+**

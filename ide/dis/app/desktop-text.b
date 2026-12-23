@@ -230,6 +230,10 @@ syntaxranges(codec: Uibridge, catalog: Idesyntax->Result, source: string): strin
 sourcecandidates(query: Idetokenquery, catalog: Idesyntax->Result, job: ref PairedText): (int, int, string)
 {
     (status, token) := query->at(catalog, job.revision, job.anchor, job.caret - 1);
+    if (status == query->Ok && job.anchor == Idesyntax->ActionScript && token.kind == 4 &&
+        job.source[token.first:token.last] == "this") {
+        return (token.first, token.last, "this");
+    }
     if (status != query->Ok || token.kind != 1 || job.caret <= token.first ||
         job.caret - token.first > query->MaxPrefix) {
         return (0, 0, "");

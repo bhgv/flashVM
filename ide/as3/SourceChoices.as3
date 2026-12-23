@@ -131,6 +131,13 @@ package desktop {
             return this.page;
         }
 
+
+        // EN: Accept keyboard input only for the list attached and shown for these exact rows.
+        // RU: Принимать клавиши только для списка, который показывает эти точные строки.
+        public function showing(names:*):Boolean {
+            return this.visible && this.stage != null && this.names == names;
+        }
+
         // EN: Draw the bounded page and mark the selection independently of focus.
         // RU: Рисовать видимую страницу и выделять выбранную строку без смены фокуса.
         private function paint():void {

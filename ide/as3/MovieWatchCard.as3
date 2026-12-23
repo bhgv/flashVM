@@ -8,6 +8,7 @@ package desktop {
 
     public final class MovieWatchCard extends Sprite {
         public var state:*; // EN/RU: Position, open paths and current row / позиция, раскрытые пути и текущая строка.
+        public var cardHeight:Number = 36; // EN/RU: Actual drawn height / фактическая высота карточки.
         private var targets:*; // EN/RU: Clickable fields or paging controls / доступные поля и кнопки страниц.
         private var first:Number = 0; // EN/RU: First actually displayed row / первая видимая строка.
         private var missing:*; // EN/RU: Incomplete owners of restored ranges / недочитанные объекты раскрытых ветвей.
@@ -18,10 +19,11 @@ package desktop {
         private var removedPin:*; // EN/RU: Historical row of a confirmed deleted pin / прежняя строка удалённого закрепления.
         private var russian:Boolean; // EN/RU: Inspector locale / язык инспектора.
         private var stopped:Boolean; // EN/RU: Whether the stop is still retained / действует ли остановка.
+        private var relink:*; // EN/RU: Redraw visible field links / обновить видимые связи полей.
 
         // EN: Build a compact card for one independently positioned expression.
         // RU: Построить компактную карточку для одного выражения с независимой позицией.
-        public function MovieWatchCard(pin:*, state:*, context:*, read:*, russian:Boolean, stopped:Boolean) {
+        public function MovieWatchCard(pin:*, state:*, context:*, read:*, russian:Boolean, stopped:Boolean, relink:*) {
             super();
             this.pin = pin;
             this.state = state;
@@ -29,6 +31,7 @@ package desktop {
             this.read = read;
             this.russian = russian;
             this.stopped = stopped;
+            this.relink = relink;
             this.x = state[0];
             this.y = state[1];
             this.addEventListener("click", this.choose);
@@ -165,6 +168,19 @@ package desktop {
         }
 
 
+        // EN: Anchor a copied edge to its visible member, falling back to the card heading.
+        // RU: Привязать скопированную связь к видимому полю либо к заголовку карточки.
+        public function anchor(path:*):Number {
+            var rows:* = this.rows;
+            for (var index:Number = this.first; path != null && index < Math.min(rows.length, this.first + 5); index = index + 1) {
+                if (rows[index][1] == path && rows[index][0] != null && !rows[index][6]) {
+                    return 26 + (index - this.first) * 15;
+                }
+            }
+            return 12;
+        }
+
+
         // EN: Clear only the search marker; preserve the card's disclosure and scroll anchor.
         // RU: Убрать только метку поиска, сохраняя раскрытие и строку прокрутки.
         public function clearReveal():void {
@@ -232,21 +248,21 @@ package desktop {
             this.targets = [];
             this.rows = rows;
             this.missing = [];
-            DesktopSkin.box(this.graphics, 0, 0, 166, 115, 0x263e53, 1);
-            DesktopSkin.box(this.graphics, 0, 0, 166, 18, state[5] == pin[0] ? 0x247990 : 0x315773, 1);
             if (pin[4] != null) {
+                this.background(108);
                 this.drawFormula(pin[1], pin[4]);
                 return;
             }
-            this.label(pin[1], 4, 0, 158, 0xffffff);
             this.removedPin = pin[2] == null && this.stopped ? history.removedRow(pin[0], context) : null;
             if (this.removedPin != null) {
                 rows.push([this.removedPin, pin[0], 0, false, null, true, true]);
-            } else if (pin[2] == null) {
-                this.label(this.russian ? "Нет значения на остановке" : "Unavailable at this stop", 4, 25, 158, 0xb8cfe1);
-                return;
-            } else {
+            } else if (pin[2] != null) {
                 this.expand(pin[2], pin[0], 0, [], pin[3]);
+            }
+            this.background(21 + 15 * Math.max(1, Math.min(5, rows.length)) + (rows.length > 5 ? 19 : 0));
+            this.label(pin[1], 4, 0, 158, 0xffffff);
+            if (rows.length == 0) {
+                this.label(this.russian ? "Нет значения" : "Unavailable", 4, 19, 158, 0x36536a);
             }
             this.first = this.top(rows, state);
             for (i = this.first; i < Math.min(rows.length, this.first + 5); i = i + 1) {
@@ -269,12 +285,12 @@ package desktop {
                     this.button(mark + label + "  #" + row[0].substr(1), x, y, 162 - x, ["toggle", entry[1], row[0]]);
                 } else {
                     label = this.value(entry);
-                    this.label(label, x, y, 162 - x, changed ? 0x960934 : entry[3] ? 0xffc170 : 0xe9eff5);
+                    this.label(label, x, y, 162 - x, changed ? 0x960934 : entry[3] ? 0x85501b : 0x183143);
                 }
             }
             if (rows.length > 5) {
                 this.label(String(this.first + 1) + "–" + Math.min(rows.length, this.first + 5) + " / " + rows.length,
-                    28, 96, 106, 0xc3deef);
+                    28, 96, 106, 0x36536a);
                 if (this.first > 0) {
                     this.button("‹", 4, 97, 19, ["scroll", -4]);
                 }
@@ -282,6 +298,17 @@ package desktop {
                     this.button("›", 143, 97, 19, ["scroll", 4]);
                 }
             }
+        }
+
+
+        // EN: Size the paper to its rows and keep the draggable heading above the values.
+        // RU: Подогнать карточку под строки и оставить перетаскиваемый заголовок над значениями.
+        private function background(height:Number):void {
+            var state:* = this.state;
+            this.cardHeight = height;
+            DesktopSkin.box(this.graphics, 0, 0, 166, height, 0x9eb7c9, 1);
+            DesktopSkin.box(this.graphics, 1, 18, 164, height - 19, 0xf0f4f8, 1);
+            DesktopSkin.box(this.graphics, 0, 0, 166, 18, state[5] == this.path() ? 0x247990 : 0x315773, 1);
         }
 
 
@@ -299,15 +326,15 @@ package desktop {
             title.multiline = true;
             title.wordWrap = true;
             title.mouseEnabled = false;
-            title.textColor = 0xe9eff5;
+            title.textColor = 0x183143;
             title.text = expression;
             this.addChild(title);
             if (changed) {
                 DesktopSkin.box(this.graphics, 1, 66, 164, 16, 0xffe7d2, 1);
             }
-            this.label("= " + (results[0] == null ? "?" : results[0]), 4, 66, 158, changed ? 0x960934 : 0xe9eff5);
+            this.label("= " + (results[0] == null ? "?" : results[0]), 4, 66, 158, changed ? 0x960934 : 0x183143);
             if (results[1] != null && results[1] != "?") {
-                this.label((this.russian ? "Было " : "Previous ") + results[1], 4, 88, 158, 0xb8cfe1);
+                this.label((this.russian ? "Было " : "Previous ") + results[1], 4, 88, 158, 0x36536a);
             }
         }
 
@@ -387,6 +414,7 @@ package desktop {
             var command:* = null;
             var expanded:* = state[2];
             var read:* = this.read;
+            var relink:* = this.relink;
             for (var index:Number = 0; index < targets.length; index = index + 1) {
                 if (targets[index][0] == event.target) {
                     command = targets[index][1];
@@ -404,6 +432,7 @@ package desktop {
                             }
                         }
                         this.refresh();
+                        relink();
                     }
                     break;
                 }

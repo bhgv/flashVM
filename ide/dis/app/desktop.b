@@ -64,7 +64,7 @@ run(paired: int)
     command := ref DesktopCommand;
     for (;;) {
         applydesktopnotices(desktop);
-        refreshpanes(desktop);
+        refreshpanes(desktop, -1);
         if (desktop.finished) {
             break;
         }

@@ -93,10 +93,10 @@ package desktop {
                 key = frame + "/" + pins[index][0];
                 state = states[key];
                 if (state == null) {
-                    state = MovieWatchViewport.cardState(index);
+                    state = MovieWatchViewport.cardState(index, cards);
                     states[key] = state;
                 }
-                card = new MovieWatchCard(pins[index], state, snapshot, this.read, ru, this.stopped);
+                card = new MovieWatchCard(pins[index], state, snapshot, this.read, ru, this.stopped, this.drawLinks);
                 cards.push(card);
                 plane.addChild(card);
             }
@@ -354,7 +354,7 @@ package desktop {
                             if (children[k][0] == target) {
                                 member = children[k][2];
                                 edges.push([i, j, first[1] + (member.charAt(0) == "[" ? "" : ".") +
-                                    member + " → " + second[1], false]);
+                                    member + " → " + second[1], false, first[0] + "/" + children[k][5]]);
                             }
                         }
                     }
@@ -363,8 +363,8 @@ package desktop {
             return edges;
         }
 
-        // EN: Draw one visible connector per variable pair and keep distinct field paths in the legend.
-        // RU: Рисовать одну связь на пару карточек и сохранять отдельные пути полей в подписи.
+        // EN: Join visible member rows to their targets. Collapsed rows share the heading anchor.
+        // RU: Соединить видимые строки полей с целями. Скрытые строки используют заголовок.
         private function drawLinks():void {
             var viewport:* = this.viewport;
             var plane:* = viewport.world;
@@ -384,25 +384,25 @@ package desktop {
             ink.clear();
             for (var i:Number = 0; i < edges.length; i = i + 1) {
                 edge = edges[i];
-                key = edge[0] + ":" + edge[1] + ":" + edge[3];
+                from = cards[edge[0]];
+                to = cards[edge[1]];
+                y = from.y + (edge[3] ? 7 : from.anchor(edge[4]));
+                key = edge[0] + ":" + edge[1] + ":" + edge[3] + ":" + y;
                 if (seen[key]) {
                     continue;
                 }
                 seen[key] = true;
-                from = cards[edge[0]];
-                to = cards[edge[1]];
                 direction = from.x <= to.x ? 1 : -1;
                 a = from.x + (direction == 1 ? 166 : 0);
                 b = to.x + (direction == 1 ? 0 : 166);
-                y = from.y + (edge[3] ? 7 : 14);
                 end = to.y + (edge[3] ? 7 : 14);
                 ink.lineStyle(1.5, edge[3] ? 0x81d9c7 : 0xf2bc72, 1);
                 ink.moveTo(a, y);
                 if (from == to) {
+                    end = y >= from.y + 26 ? from.y + 14 : y + 10;
                     ink.lineTo(a + 9, y);
-                    ink.lineTo(a + 9, y + 13);
+                    ink.lineTo(a + 9, end);
                     b = a;
-                    end = y + 13;
                     direction = -1;
                 }
                 ink.lineTo(b, end);
@@ -429,7 +429,7 @@ package desktop {
             var field:* = this.summary;
             var detail:* = this.legendDetail;
             this.summaryIndex = edges.length == 0 ? 0 : this.summaryIndex % edges.length;
-            field.text = edges.length == 0 ? (this.russian ? "Связей между карточками пока нет" : "No links between cards") :
+            field.text = edges.length == 0 ? (this.russian ? "Нет связей" : "No links") :
                 String(this.summaryIndex + 1) + "/" + edges.length + "  " + edges[this.summaryIndex][2] + "   ›";
             detail.text = field.text;
         }

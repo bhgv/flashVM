@@ -106,6 +106,8 @@ package desktop {
             if (completion.lexical(input)) {
                 operation = "c";
                 caret = input.caretIndex;
+            } else if (text == "") {
+                this.analyzedText = text;
             } else if (text != this.analyzedText) {
                 operation = "y";
             }

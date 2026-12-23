@@ -139,9 +139,32 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 2 && pixel(renderer, 300, 392) == 0x6ba3be &&
              pixel(renderer, 288, 418) == 0 && pixel(renderer, 289, 418) == 0xf2f3f1)
     {
-        ++phase;
+        phase = 20;
         fprintf(stderr, "AS3 object editor phase %d\n", phase);
         fprintf(stderr, "Object script opened in %u ms\n", SDL_GetTicks() - opened);
+        type_text("this");
+    }
+    else if (phase == 20 && marked(renderer, source, 0xaed4f2, NULL))
+    {
+        phase = 21;
+        puts("PASS the bound AS2 editor displayed its single this completion");
+        fflush(stdout);
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        select_all();
+        SDL_SetClipboardText("");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 21)
+    {
+        char *text = SDL_GetClipboardText();
+        const int matched = text && !strcmp(text, "this");
+        SDL_free(text);
+        if (!matched)
+        {
+            present(renderer);
+            return;
+        }
+        phase = 3;
         type_text("// Ж 🚀");
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         type_text("this._rotation += ;");

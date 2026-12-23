@@ -38,10 +38,12 @@ package desktop {
         }
 
 
-        // EN: Produce the default movable card state for its index in the current frame.
-        // RU: Задать исходное состояние подвижной карточки по её номеру в текущем кадре.
-        public static function cardState(index:Number):* {
-            return [index % 2 == 0 ? 13 : 216, 8 + Math.floor(index / 2) * 130, {}, 0, "", ""];
+        // EN: Place a new card below the previous actual rectangle in its column.
+        // RU: Разместить новую карточку под фактической границей предыдущей в столбце.
+        public static function cardState(index:Number, cards:*):* {
+            var above:* = index >= 2 ? cards[index - 2] : null;
+            var top:Number = above == null ? 8 : Math.max(8, above.y + above.cardHeight + 13);
+            return [index % 2 == 0 ? 13 : 216, top, {}, 0, "", ""];
         }
 
 
@@ -80,7 +82,7 @@ package desktop {
             for (var index:Number = 0; index < cards.length; index = index + 1) {
                 card = cards[index];
                 state = card.state;
-                position = MovieWatchViewport.cardState(index);
+                position = MovieWatchViewport.cardState(index, cards);
                 card.x = position[0];
                 card.y = position[1];
                 state[0] = card.x;
@@ -105,7 +107,7 @@ package desktop {
             var left:Number = card.x;
             var top:Number = card.y;
             var right:Number = left + 166;
-            var bottom:Number = top + 115;
+            var bottom:Number = top + card.cardHeight;
             var width:Number = 0;
             var height:Number = 0;
             for (var index:Number = 1; index < cards.length; index = index + 1) {
@@ -113,7 +115,7 @@ package desktop {
                 left = Math.min(left, card.x);
                 top = Math.min(top, card.y);
                 right = Math.max(right, card.x + 166);
-                bottom = Math.max(bottom, card.y + 115);
+                bottom = Math.max(bottom, card.y + card.cardHeight);
             }
             width = right - left + 20;
             height = bottom - top + 8;
@@ -157,7 +159,7 @@ package desktop {
             var camera:* = this.camera;
             var world:* = this.world;
             var visibleWidth:Number = Math.min(MovieWatchViewport.WIDTH - 16, 166 * camera[2]);
-            var visibleHeight:Number = Math.min(MovieWatchViewport.HEIGHT - 16, 115 * camera[2]);
+            var visibleHeight:Number = Math.min(MovieWatchViewport.HEIGHT - 16, card.cardHeight * camera[2]);
             var left:Number = card.x * camera[2] + camera[0];
             var top:Number = card.y * camera[2] + camera[1];
             if (left < 8 || left + visibleWidth > MovieWatchViewport.WIDTH - 8) {
@@ -167,6 +169,8 @@ package desktop {
                 camera[1] = (MovieWatchViewport.HEIGHT - visibleHeight) / 2 - card.y * camera[2];
             }
             world.setChildIndex(card, world.numChildren - 1);
+            var links:* = this.links;
+            links();
             this.apply();
         }
 

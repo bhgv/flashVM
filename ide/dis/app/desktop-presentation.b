@@ -46,14 +46,14 @@ caption(reply: Idedeskpane->Reply, index: int): string
 }
 
 
-# EN: Refresh desktop pane snapshots and synchronize their captions and family. Wait for owners.
-# RU: Обновить снимки окон desktop, их заголовки и семейства. Дождаться владельцев.
-refreshpanes(desktop: ref DesktopState)
+# EN: Refresh the selected slots' snapshots, captions and families. Wait for their owners.
+# RU: Обновить снимки, заголовки и семейства окон из маски slots. Дождаться владельцев.
+refreshpanes(desktop: ref DesktopState, slots: int)
 {
     panes := desktop.panes;
 
     for (index := 0; index < len desktop.windows; index++) {
-        if (!desktop.refresh || desktop.windows[index] == nil) {
+        if (!desktop.refresh || (slots & (1 << index)) == 0 || desktop.windows[index] == nil) {
             continue;
         }
         prior := desktop.shown[index];

@@ -92,7 +92,7 @@ framesourcecommand(desktop: ref DesktopState, slot, operation: int)
     if (result.status != Idecore->Ok) {
         objectnote(desktop, frametext(desktop, "Reopen the current frame.", "Откройте кадр заново."), 0);
     } else if (operation == panes->ReadFrameSource) {
-        registerscript(desktop, slot, 2, result.transfer);
+        (nil, nil) = registerscript(desktop, slot, 2, result.transfer);
     } else {
         objectnote(desktop, framesaved(desktop, slot, result.rangefirst), 1);
     }

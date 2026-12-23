@@ -296,7 +296,6 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
         }
         if (event.first == desk->ChromeObject) {
             openobjectscript(desktop, event);
-            desktop.refresh = 1;
             return 1;
         }
         if (event.first == desk->ChromeScene && len event.text != 8) {

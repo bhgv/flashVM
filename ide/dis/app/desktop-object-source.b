@@ -80,15 +80,47 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
         objectnote(desktop, message, 0);
         return;
     }
-    registerscript(desktop, parent, profile, info.transfer);
+    (slot, created) := registerscript(desktop, parent, profile, info.transfer);
+    if (slot != 0 && desktop.snapshotmode == "paired-as3") {
+        slots := 0;
+        if (created) {
+            slots = 1 << (slot-1);
+        }
+        if (info.revision != revision) {
+            slots |= 1 << (parent-1);
+        } else if (!created) {
+            # EN/RU: Reuse the published floating pane and its source worker.
+            # Использовать показанное плавающее окно и его поток исходника.
+            items := desktop.view.items;
+            for (i := 0; i < len items; i++) {
+                if (items[i].id == slot && items[i].parent == 1 && items[i].x != 65536) {
+                    prior := desktop.view;
+                    desktop.request.operation = desktop.desk->Select;
+                    desktop.request.window = slot;
+                    selected := deskcall(desktop.layout, desktop.request);
+                    if (selected.status == desktop.desk->Ok) {
+                        desktop.view = selected;
+                        if (selected.scroll == prior.scroll && selected.pan == prior.pan && selected.zoom == prior.zoom) {
+                            desktop.focusbase = event.flags;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        if (slots) {
+            refreshpanes(desktop, slots);
+        }
+        desktop.refresh = 0;
+    }
 }
 
 
 # EN: Open a checked script descriptor for parent in the ordinary dialect editor.
-# Clip zero binds serial to a frame. A stale draft never hides a newer source.
+# Return its slot and whether it is new, or zeros on refusal. Clip zero binds serial to a frame.
 # RU: Открыть проверенный скрипт родителя в штатном редакторе диалекта.
-# Для нулевого клипа serial хранит кадр. Старый черновик не скрывает новый код.
-registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: string)
+# Вернуть слот и признак нового окна или нули при отказе. Для нулевого клипа serial хранит кадр.
+registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: string): (int, int)
 {
     scene := desktop.windows[parent-1];
     panes := desktop.panes;
@@ -109,7 +141,7 @@ registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: stri
         if (entry != nil && entry.parent == scene && entry.epoch == epoch && entry.clip == clip &&
             entry.serial == serial && entry.profile == profile && entry.base == saved) {
             focusobjectdraft(desktop, i+1);
-            return;
+            return (i+1, 0);
         }
         if (free < 0 && desktop.windows[i] == nil) {
             free = i;
@@ -117,26 +149,26 @@ registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: stri
     }
     if (free < 0) {
         objectnote(desktop, frametext(desktop, "Desktop window limit reached.", "Достигнут предел числа окон."), 0);
-        return;
+        return (0, 0);
     }
     initial := "";
     if (saved != "~") {
         initial = string as3unhex(saved);
         if (runhex(array of byte initial) != saved) {
             objectnote(desktop, frametext(desktop, "Invalid UTF-8 source.", "Неверная кодировка UTF-8."), 0);
-            return;
+            return (0, 0);
         }
     }
     owner := panes->startnotified(panes->Editor, "", initial, desktop.notices, free+1);
     if (owner == nil) {
         objectnote(desktop, frametext(desktop, "Cannot start the script editor.", "Не удалось открыть редактор кода."), 0);
-        return;
+        return (0, 0);
     }
     registered := mdicall(desktop.membership, desktop.mdirevision, Idemdi->Register, free+1, 3);
     if (registered.status != Idemdi->Ok) {
         panecall(owner, panes->Shutdown, "", nil);
         objectnote(desktop, frametext(desktop, "Cannot register the script editor.", "Не удалось зарегистрировать редактор кода."), 0);
-        return;
+        return (0, 0);
     }
     desktop.mdirevision = registered.revision;
     if (clip) {
@@ -147,6 +179,7 @@ registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: stri
     desktop.windows[free] = owner;
     desktop.objectdrafts[free] = ref ObjectDraft(owner, scene, parent, epoch, clip, serial, profile, saved);
     focusobjectdraft(desktop, free+1);
+    return (free+1, 1);
 }
 
 focusobjectdraft(desktop: ref DesktopState, slot: int)

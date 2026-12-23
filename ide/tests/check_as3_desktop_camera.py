@@ -291,6 +291,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS bound source context added the selected property to Movie Watch",
                     "PASS debugger help illustrated the visible controls and open submenu as SVG",
                     "PASS Movie Watch fitted the graph above the breakpoint footer",
+                    "PASS Movie Watch fitted a scalar card to its single value",
                     "PASS Movie Watch shows the compiled scene's authored layers",
                     "PASS F2 set a guest-confirmed breakpoint on the call line in the bound editor",
                     "PASS Movie Watch and Pause stay visible while the guest runs",
@@ -298,6 +299,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "object-editor":
         expected = (["PASS Build Run from the console opened the bound AS2 rotation script"] if object_console else
                     ["PASS AS3 selected artwork on an existing scene timeline",
+                     "PASS the bound AS2 editor displayed its single this completion",
                      "PASS the bound compiler marked the source with a balloon that can span the shelf",
                      "PASS the diagnostic balloon moved away from the mouse pointer",
                      "PASS Escape hid the message and F8 reopened it on the same error",

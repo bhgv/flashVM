@@ -149,8 +149,15 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 33 && pixel(renderer, 483, 237) == 0x19354c &&
              find_color(renderer, (SDL_Rect){482, 375, 65, 110}, 0x30445b, NULL))
     {
-        phase = 8;
+        phase = 34;
         puts("PASS Movie Watch fitted the graph above the breakpoint footer");
+        click(826, 211);
+    }
+    else if (phase == 34 && pixel(renderer, 550, 259) == 0xf0f4f8 &&
+             pixel(renderer, 550, 276) == 0x192f43)
+    {
+        phase = 8;
+        puts("PASS Movie Watch fitted a scalar card to its single value");
         click(744, 211);
         copy_watch();
     }

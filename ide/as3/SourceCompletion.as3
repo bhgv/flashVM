@@ -185,11 +185,11 @@ package desktop {
                 return true;
             }
             var names:* = this.names;
-            if (this.task != null || names == null || names.length == 0) {
+            if (this.task != null || names == null || popup == null || !popup.showing(names)) {
                 return false;
             }
             if (code == 38 || code == 40 || code == 33 || code == 34) {
-                page = popup == null ? 8 : popup.pageSize();
+                page = popup.pageSize();
                 delta = code == 38 ? -1 : code == 40 ? 1 : code == 33 ? -page : page;
                 this.selected = Math.max(0, Math.min(names.length - 1, this.selected + delta));
                 return true;
