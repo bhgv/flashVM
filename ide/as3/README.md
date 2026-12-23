@@ -207,6 +207,7 @@ and composited in display order. Moving and rotating a clip reuse the same
 bitmap. Scaling and shearing use the cached image during movement and refresh
 its resolution after the transform settles. Downscaling uses prefiltered
 bitmap levels. Edits to geometry or color invalidate the affected layer.
+While the movie runs, the SDL queue combines consecutive unpressed pointer moves before delivery.
 
 Start a debugger to show an extra column on the right shelf. Open
 **Watch**, select a row with **Up** or **Down**, then choose **Open** to

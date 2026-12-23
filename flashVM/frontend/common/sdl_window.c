@@ -61,6 +61,7 @@ struct FVM_DesktopWindow
     unsigned long input_serial;     /* Changes whenever the opted-in input FIFO receives a new value. */
     size_t event_head, event_count; /* First pending transition and number of occupied slots. */
     int drag_motion;               /* Captured mouse moves only need the latest coordinates. */
+    int preview_hover;             /* Keep only the latest unpressed motion during Test Movie. */
     FVM_Result event_error;         /* Latched overflow, never silently reported as successful delivery. */
     int pumping_events;             /* Reject recursive host pumping from a script/native handler. */
 #ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
@@ -623,13 +624,15 @@ static void queue_pointer(FVM_DesktopWindow *view, FVM_MouseEventType type, unsi
     int from_touch)
 {
     FVM_DesktopEvent *event;
-    if ((view->direct_input || view->drag_motion) && type == FVM_MOUSE_EVENT_MOVE)
+    if (type == FVM_MOUSE_EVENT_MOVE)
     {
-        if (!button)
+        const int coalesce = view->direct_input || view->drag_motion ||
+            (view->preview_hover && !button && !view->input.buttons);
+        if (!button && (view->direct_input || view->drag_motion))
         {
             return;
         }
-        if (view->event_count)
+        if (coalesce && view->event_count)
         {
             size_t last = (view->event_head + view->event_count - 1) % FVM_DESKTOP_PENDING_EVENTS;
             event = view->pending_events + last;
@@ -663,6 +666,13 @@ static void queue_pointer(FVM_DesktopWindow *view, FVM_MouseEventType type, unsi
 void fvm_desktop_window_drag_motion(FVM_DesktopWindow *view, int enabled)
 {
     view->drag_motion = enabled;
+}
+
+
+/* EN/RU: See window.h. / См. window.h. */
+void fvm_desktop_window_preview_hover(FVM_DesktopWindow *view, int enabled)
+{
+    view->preview_hover = enabled;
 }
 
 

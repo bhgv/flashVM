@@ -80,8 +80,11 @@ int fvm_paired_view_wait(FVM_PairedView *view, int wait_ms)
 #ifdef FVM_STYXRPC_WINDOW
     if (view && view->window)
     {
-        int woke;
-        int open = fvm_desktop_window_wait(view->window, wait_ms, view->wake.event, &woke);
+        int woke, open;
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        fvm_desktop_window_preview_hover(view->window, view->stage_movie_preview);
+#endif
+        open = fvm_desktop_window_wait(view->window, wait_ms, view->wake.event, &woke);
         if (woke)
         {
             __atomic_store_n(&view->wake.queued, 0, __ATOMIC_RELEASE);

@@ -91,6 +91,11 @@ int fvm_desktop_window_open_reference(FVM_DesktopWindow *, const char *, size_t)
 void fvm_desktop_window_drag_motion(FVM_DesktopWindow *view, int enabled);
 
 
+/* EN: Coalesce adjacent passive mouse motion on the paired movie preview window.
+ * RU: Объединять соседние движения без кнопок в парном окне предпросмотра. */
+void fvm_desktop_window_preview_hover(FVM_DesktopWindow *view, int enabled);
+
+
 /* EN: Copy one opted-in ordered event, independent of SDL and the VM heap.
  * RU: Копия события в порядке приёма, независимая от SDL и кучи VM. */
 typedef struct FVM_DesktopHostEvent
