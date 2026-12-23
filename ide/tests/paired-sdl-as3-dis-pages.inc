@@ -90,7 +90,14 @@ static void page_watch(SDL_Renderer *renderer)
             return;
         if (graph == 0)
         {
-            chord(SDLK_9, SDL_SCANCODE_9, KMOD_CTRL);
+            if (getenv("FVM_REPLAY_INSPECTOR_SHELF") != NULL)
+            {
+                click(918, 264);
+            }
+            else
+            {
+                chord(SDLK_9, SDL_SCANCODE_9, KMOD_CTRL);
+            }
             graph = 1;
             return;
         }

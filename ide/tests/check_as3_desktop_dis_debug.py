@@ -68,6 +68,8 @@ def main():
     scenarios.add_argument("--restart-edit", action="store_true", help="restart and inspect a fresh scalar during a write")
     parser.add_argument("--formats", action="store_true", help="check numerical formats and clipboard with --watch")
     parser.add_argument("--inspector-shelf", action="store_true", help="click the contextual debugger column instead of using inspector shortcuts")
+    parser.add_argument("--assets", type=lambda path: Path(path).resolve(),
+                        help="run the installed AS3 desktop instead of staging a fresh view")
     parser.add_argument("--timeout", type=int, default=25, help="seconds for each native replay")
     args = parser.parse_args()
     if args.formats and not args.watch:
@@ -75,6 +77,7 @@ def main():
     os.environ.pop("FVM_REPLAY_INSPECTOR_SHELF", None)
     if args.inspector_shelf:
         os.environ["FVM_REPLAY_INSPECTOR_SHELF"] = "1"
+        os.environ["FVM_IDE_LANGUAGE"] = "en"
     editing = args.watch or args.stop_edit or args.close_edit or args.restart_edit
     program, scenario = PROGRAM, ()
     if editing:
@@ -99,13 +102,18 @@ def main():
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-as3-dis-debug-") as directory:
         root = Path(directory)
-        assets = root / "assets"
-        assets.mkdir()
-        for module in args.disvm.parent.glob("*.dis"):
-            shutil.copyfile(module, assets / module.name)
-        shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
-        subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
-                        "--disvm", args.disvm), check=True, timeout=30)
+        assets = args.assets
+        if assets is None:
+            assets = root / "assets"
+            assets.mkdir()
+            for module in args.disvm.parent.glob("*.dis"):
+                shutil.copyfile(module, assets / module.name)
+            shutil.copytree(ROOT / "ide/assets/fonts", assets / "fonts")
+            subprocess.run((sys.executable, ROOT / "ide/build_as3_view.py", assets / "desktop-view.swf",
+                            "--disvm", args.disvm), check=True, timeout=30)
+        for required in ("desktop-paired.dis", "desktop-view.swf"):
+            if not (assets / required).is_file():
+                parser.error(f"missing desktop asset: {assets / required}")
         for mode in ("--no-jit", "--jit"):
             workspace = root / mode[2:]
             workspace.mkdir()

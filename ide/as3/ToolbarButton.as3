@@ -128,7 +128,8 @@ package desktop {
         // RU: Задать ширину пункта меню или приветствия с обычной обработкой ввода.
         public function setWidth(value:Number):void {
             var label:* = this.textLabel;
-            var inset:Number = this.role == 1 || this.role == 2 || this.role == 5 ? 4 : this.role == 3 || value < 40 ? 3 : 7;
+            var inset:Number = this.role == 5 ? 2 : this.role == 1 || this.role == 2 ? 4 :
+                this.role == 3 || value < 40 ? 3 : 7;
             this.widthPixels = value;
             label.x = inset;
             label.width = value - 2 * inset;
@@ -158,17 +159,18 @@ package desktop {
             }
             var label:* = this.textLabel;
             var format:* = new TextFormat();
-            var size:Number = this.role == 5 ? 9 : 11;
+            var size:Number = this.role == 5 ? (label.width < 42 ? 8 : 9) : 11;
+            var minimum:Number = this.role == 5 ? 7 : 8;
             format.size = size;
             label.defaultTextFormat = format;
             label.setTextFormat(format);
             if (this.role == 1 || this.role == 5) {
-                while (size > 8 && label.textWidth > label.width - 3) {
+                while (size > minimum && label.textWidth > label.width - 3) {
                     size = size - 1;
                     format.size = size;
                     label.setTextFormat(format);
                 }
-                label.y = this.role == 5 ? -2 : 2 + Math.floor((11 - size) / 2);
+                label.y = this.role == 5 ? -2 + Math.floor((9 - size) / 2) : 2 + Math.floor((11 - size) / 2);
             }
         }
 
