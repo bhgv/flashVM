@@ -60,8 +60,13 @@ static int check_formula_after(SDL_Renderer *renderer)
 }
 
 
-/* EN: Copy the prior formula result from the actual card menu, then remove the expression.
- * RU: Скопировать прежний результат из меню карточки и убрать выражение. */
+/* EN: Dispatch a captured drag between two points in native pixels.
+ * RU: Отправить перетаскивание между двумя точками в нативных пикселях. */
+static void drag_watch(int x, int y, int end_x, int end_y);
+
+
+/* EN: Finish the formula test and send the first canvas drag to schedule the next frame.
+ * RU: Завершить проверку формулы и начать перетаскивание для следующего кадра. */
 static const char *advance_formula_menu(SDL_Renderer *renderer, int phase)
 {
     switch (phase)
@@ -93,11 +98,131 @@ static const char *advance_formula_menu(SDL_Renderer *renderer, int phase)
         if (copied_watch("[samples[2]]") && !copied_watch("[= samples[2].count + samples[47]]"))
         {
             puts("PASS AS3 Watch displayed a paged expression, highlighted its changed result and copied the previous result");
-            context_click(514, 273);
-            return "open the menu to pin the nested field";
+            drag_watch(514, 236, 590, 272);
+            return "test the Watch canvas navigation";
         }
         break;
     }
+    return NULL;
+}
+
+
+/* EN: Send a complete native pointer capture between two viewport points.
+ * RU: Отправить полное перетаскивание между двумя точками области. */
+static void drag_watch(int x, int y, int end_x, int end_y)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEBUTTONDOWN;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_PRESSED;
+    event.button.x = x;
+    event.button.y = y;
+    post(&event);
+    event.type = SDL_MOUSEMOTION;
+    event.motion.state = SDL_BUTTON_LMASK;
+    event.motion.x = end_x;
+    event.motion.y = end_y;
+    post(&event);
+    event.type = SDL_MOUSEBUTTONUP;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_RELEASED;
+    event.button.x = end_x;
+    event.button.y = end_y;
+    post(&event);
+}
+
+
+/* EN: Exercise both drags, the camera commands and exact field selection at the same guest stop.
+ * RU: Проверить оба перетаскивания, команды камеры и выбор точного поля на той же остановке. */
+static const char *advance_watch_navigation(SDL_Renderer *renderer)
+{
+    static int stage = 1; /* EN/RU: Step after starting the first drag / шаг после первого перетаскивания. */
+    switch (stage)
+    {
+    case 1:
+        if (pixel(renderer, 570, 268) != 0x315773 || pixel(renderer, 491, 232) != 0x192f43)
+        {
+            return NULL;
+        }
+        drag_watch(670, 430, 635, 403);
+        break;
+    case 2:
+        if (pixel(renderer, 534, 241) != 0x315773)
+        {
+            return NULL;
+        }
+        click(577, 468);
+        break;
+    case 3:
+        if (pixel(renderer, 500, 226) != 0x315773 || pixel(renderer, 534, 241) == 0x315773)
+        {
+            return NULL;
+        }
+        click(552, 468);
+        break;
+    case 4:
+        if (pixel(renderer, 534, 241) != 0x315773)
+        {
+            return NULL;
+        }
+        click(610, 468);
+        break;
+    case 5:
+        if (pixel(renderer, 519, 350) != 0x315773 || pixel(renderer, 519, 458) == 0x315773)
+        {
+            return NULL;
+        }
+        click(655, 468);
+        break;
+    case 6:
+        if (pixel(renderer, 830, 265) != 0xf2f5f8)
+        {
+            return NULL;
+        }
+        type_text("samples[2].count");
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        break;
+    case 7:
+        if (pixel(renderer, 583, 299) != 0x4dcdec)
+        {
+            return NULL;
+        }
+        click(655, 468);
+        break;
+    case 8:
+        if (pixel(renderer, 830, 265) != 0xf2f5f8)
+        {
+            return NULL;
+        }
+        type_text("48");
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        copy_watch_graph();
+        break;
+    case 9:
+        if (!copied_watch("> index  48"))
+        {
+            return NULL;
+        }
+        click(829, 211);
+        break;
+    case 10:
+        if (pixel(renderer, 519, 350) != 0x315773)
+        {
+            return NULL;
+        }
+        click(500, 468);
+        break;
+    case 11:
+        if (pixel(renderer, 491, 232) != 0x315773)
+        {
+            return NULL;
+        }
+        puts("PASS AS3 Watch moved a card, panned and zoomed independently, fitted the graph and revealed exact search results");
+        context_click(514, 273);
+        return "open the menu to pin the nested field";
+    }
+    fprintf(stderr, "AS3 Watch navigation state %d\n", stage);
+    ++stage;
     return NULL;
 }
 

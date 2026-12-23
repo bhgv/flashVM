@@ -277,7 +277,9 @@ package desktop {
             var row:* = null;
             var history:* = this.history;
             var formats:* = memory.formats;
-            if (command == "pin") {
+            if (command == "reveal" && trail != null) {
+                this.trail = trail;
+            } else if (command == "pin") {
                 memory.action(9, this.frame, path, fields, true, port);
             } else if (command == "path" && port != null && port.editorClipboard != null) {
                 port.editorClipboard(WatchValueFormat.path(path));

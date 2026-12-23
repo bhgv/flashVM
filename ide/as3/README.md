@@ -301,6 +301,15 @@ expose separate `key` and `value` rows, keeping numeric, string and object
 keys distinct. Dictionary pairs are shown as copied data. A referenced object
 can still be examined in the same card.
 
+Drag a card by its title to move it. Drag empty canvas space or use the
+wheel to pan inside Watch. **Arrange** restores the grid, **−** and **+**
+zoom around the viewport center, and **Fit** brings all cards and links into
+view while keeping their positions. Each stack frame remembers its camera.
+Choose **Find** or press Ctrl+F on the Watch tab to search the current copy
+by field path or value. Up and Down select a result and Enter reveals it.
+Watch opens an existing card's branch when possible and opens other results
+in **Fields**. Escape closes the finder.
+
 Right-click a card's title or one of its rows to open commands for that path.
 You can pin a nested field as its own card, remove a pin, copy its exact path
 or value, and change the format of a number or string. Object rows on a

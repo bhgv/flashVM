@@ -86,7 +86,9 @@ package desktop {
                 return;
             }
             target = watch.cardAction(command, path, endpoint[0], endpoint[1], this.graph, this, this.retainedStop > 0);
-            if (target != null) {
+            if (command == "reveal") {
+                this.chooseView(2);
+            } else if (target != null) {
                 this.openValue(target);
             } else if (command != "links" && command != "5" && command != "path" && command != "previous" && command.indexOf("formula-copy") != 0) {
                 this.paint();
@@ -259,11 +261,11 @@ package desktop {
             var panel:* = this;
             var canvas:* = this.canvas;
             var useWatch:Boolean = !this.visible || !this.watchShown;
-            if (this.tab == 4 && code == 27 && canvas.dismissMenu()) {
+            if (this.visible && this.tab == 4 && canvas.key(code, ctrl, port)) {
                 return true;
             }
             if (ctrl && code == 122) {
-                canvas.dismissMenu();
+                canvas.dismiss();
                 this.open = !this.open;
                 this.visible = this.open && this.live;
                 return true;
@@ -457,7 +459,7 @@ package desktop {
                 watch.display(canvas, this.selected, this.russian, this.retainedStop > 0,
                     this.retainedStop > 0 && port != null && port.editMovieDebugValue != null);
             } else {
-                canvas.dismissMenu();
+                canvas.dismiss();
             }
         }
 

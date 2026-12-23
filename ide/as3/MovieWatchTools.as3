@@ -1,0 +1,384 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Provide compact Watch navigation and search copied fields and expressions.
+ * RU: Управлять холстом Watch и искать по скопированным полям и выражениям.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+
+    // EN: The toolbar and search panel stay in screen space while the cards move beneath them.
+    // RU: Панель и поиск остаются на месте при перемещении карточек.
+    public final class MovieWatchTools extends Sprite {
+        private var controls:* = []; // EN/RU: Arrange, scale, fit and find / раскладка, масштаб, вписывание и поиск.
+        private var percent:*; // EN/RU: Current camera scale / текущий масштаб камеры.
+        private var finder:*; // EN/RU: Optional search panel / панель поиска.
+        private var input:*; // EN/RU: Search text / текст запроса.
+        private var status:*; // EN/RU: Results count or empty state / число результатов или сообщение.
+        private var close:*; // EN/RU: Close the search panel / закрыть поиск.
+        private var previous:*; // EN/RU: Previous result page / предыдущая страница.
+        private var next:*; // EN/RU: Next result page / следующая страница.
+        private var rows:* = []; // EN/RU: Visible result buttons / видимые кнопки результатов.
+        private var results:* = []; // EN/RU: Exact paths and captions / точные пути и подписи.
+        private var selected:Number = 0; // EN/RU: Keyboard selection / выделение с клавиатуры.
+        private var capped:Boolean = false; // EN/RU: Search hit the alias traversal budget / достигнут лимит обхода псевдонимов.
+        private var snapshot:* = null; // EN/RU: Copies of the shown frame / копии показанного кадра.
+        private var pins:* = null; // EN/RU: Current cards including expressions / карточки и выражения.
+        private var russian:Boolean = false; // EN/RU: Display locale / язык.
+        private var command:*; // EN/RU: Canvas toolbar callback / обработчик панели холста.
+        private var choose:*; // EN/RU: Reveal exact search result / показать точный результат.
+
+
+        // EN: Place five controls in the footer and reserve a clipped search panel over the canvas.
+        // RU: Разместить пять кнопок внизу и компактную панель поиска поверх холста.
+        public function MovieWatchTools(command:*, choose:*) {
+            super();
+            this.command = command;
+            this.choose = choose;
+            var bar:* = new Sprite();
+            var finder:* = new Sprite();
+            var controls:* = this.controls;
+            var rows:* = this.rows;
+            this.finder = finder;
+            bar.y = 238;
+            this.addChild(bar);
+            controls.push(this.button(bar, "Arrange", 2, 0, 62));
+            controls.push(this.button(bar, "−", 66, 0, 23));
+            controls.push(this.button(bar, "+", 91, 0, 23));
+            controls.push(this.button(bar, "Fit", 116, 0, 43));
+            controls.push(this.button(bar, "Find", 161, 0, 46));
+            this.percent = this.caption(bar, 209, 0, 38, "100%");
+            finder.x = 11;
+            finder.y = 16;
+            finder.visible = false;
+            DesktopSkin.box(finder.graphics, 0, 0, 375, 195, 0x263e53, 1);
+            this.addChild(finder);
+            var entry:* = this.caption(finder, 8, 24, 359, "");
+            entry.type = "input";
+            entry.selectable = true;
+            entry.mouseEnabled = true;
+            entry.background = true;
+            entry.backgroundColor = 0xf2f5f8;
+            entry.textColor = 0x233d53;
+            entry.maxChars = 128;
+            entry.addEventListener("change", this.changed);
+            entry.addEventListener("keyDown", this.key);
+            this.input = entry;
+            this.close = this.button(finder, "×", 339, 4, 28);
+            this.status = this.caption(finder, 8, 4, 328, "");
+            for (var index:Number = 0; index < 6; index = index + 1) {
+                rows.push(this.button(finder, "", 8, 46 + index * 21, 359));
+            }
+            this.previous = this.button(finder, "‹", 8, 174, 27);
+            this.next = this.button(finder, "›", 340, 174, 27);
+            this.addEventListener("click", this.click);
+        }
+
+
+        // EN: Create one compact button owned by the supplied parts of the tools.
+        // RU: Создать компактную кнопку в указанной части панели.
+        private function button(owner:*, label:String, x:Number, y:Number, width:Number):* {
+            var button:* = new ToolbarButton(label, y);
+            button.x = x;
+            button.setWidth(width);
+            button.compact();
+            owner.addChild(button);
+            return button;
+        }
+
+
+        // EN: Create a screen-space one-line caption. The caller can turn it into the search input.
+        // RU: Создать однострочную неподвижную подпись. Её можно использовать как поле поиска.
+        private function caption(owner:*, x:Number, y:Number, width:Number, value:String):* {
+            var field:* = new TextField();
+            field.x = x;
+            field.y = y;
+            field.width = width;
+            field.height = 19;
+            field.textColor = 0xe9eff5;
+            field.text = value;
+            field.mouseEnabled = false;
+            field.selectable = false;
+            owner.addChild(field);
+            return field;
+        }
+
+
+        // EN: Rebind to the exact visible snapshot, rescanning an open search without taking focus.
+        // RU: Перепривязать точный видимый снимок. Обновить открытый поиск без захвата фокуса.
+        public function bind(snapshot:*, pins:*, russian:Boolean):void {
+            var controls:* = this.controls;
+            var finder:* = this.finder;
+            var button:* = null;
+            if (russian != this.russian) {
+                button = controls[0];
+                button.setCaption(russian ? "Разлож." : "Arrange");
+                button = controls[3];
+                button.setCaption(russian ? "Вписать" : "Fit");
+                button = controls[4];
+                button.setCaption(russian ? "Поиск" : "Find");
+            }
+            this.russian = russian;
+            this.snapshot = snapshot;
+            this.pins = pins;
+            if (finder.visible) {
+                this.scan();
+            }
+        }
+
+
+        // EN: Display the uniform canvas scale as a percentage.
+        // RU: Показать равномерный масштаб холста в процентах.
+        public function scale(value:Number):void {
+            var percent:* = this.percent;
+            percent.text = Math.round(value * 100) + "%";
+        }
+
+
+        // EN: Open the finder or focus its retained query if already open.
+        // RU: Открыть поиск или вернуть фокус сохранённому запросу.
+        public function open():void {
+            var finder:* = this.finder;
+            var input:* = this.input;
+            var controls:* = this.controls;
+            var button:* = controls[4];
+            var stage:* = this.stage;
+            var text:String = String(input.text);
+            finder.visible = true;
+            button.showSelection(true);
+            this.scan();
+            if (stage != null) {
+                stage.focus = input;
+                input.setSelection(0, text.length);
+            }
+        }
+
+
+        // EN: Close search without changing the remembered query or taking focus from another pane.
+        // RU: Закрыть поиск, сохранив запрос и не забирая фокус у другого окна.
+        public function dismiss():Boolean {
+            var finder:* = this.finder;
+            var controls:* = this.controls;
+            var button:* = controls[4];
+            var stage:* = this.stage;
+            if (!finder.visible) {
+                return false;
+            }
+            finder.visible = false;
+            button.showSelection(false);
+            if (stage != null && stage.focus == this.input) {
+                stage.focus = null;
+            }
+            return true;
+        }
+
+
+        // EN: Use the desktop clipboard only while the search field owns keyboard focus.
+        // RU: Использовать буфер стола, только пока фокус находится в поле поиска.
+        public function clipboard(code:Number, port:*):Boolean {
+            var finder:* = this.finder;
+            var input:* = this.input;
+            var stage:* = this.stage;
+            if (!finder.visible || stage == null || stage.focus != input ||
+                !InspectorShelf.clipboard(input, port, code)) {
+                return false;
+            }
+            if (code == 86 || code == 88) {
+                this.changed(null);
+            }
+            return true;
+        }
+
+
+        // EN: Search copied rows by complete path or displayed scalar. Traverse aliases with a per-path cycle guard.
+        // RU: Искать по полному пути или показанному скаляру. Обходить псевдонимы с защитой от циклов по пути.
+        private function scan():void {
+            var input:* = this.input;
+            var snapshot:* = this.snapshot;
+            var needle:String = input.text.toLowerCase();
+            var results:* = [];
+            var old:* = this.results;
+            var selected:* = old[this.selected];
+            var paths:* = null;
+            var fields:* = null;
+            var item:* = null;
+            var rows:* = null;
+            var row:* = null;
+            var name:String = "";
+            var visits:Number = 0;
+            var head:Number = 0;
+            var index:Number = 0;
+            if (needle != "" && snapshot != null && snapshot[0] != null) {
+                fields = snapshot[0];
+                paths = [[fields["f" + snapshot[4]], "", [], ""]];
+                for (head = 0; head < paths.length && visits < 2048; head = head + 1) {
+                    item = paths[head];
+                    rows = item[0];
+                    for (index = 0; rows != null && index < rows.length && visits < 2048; index = index + 1) {
+                        visits = visits + 1;
+                        row = rows[index];
+                        name = WatchPaths.rowName(row, true);
+                        if (name != "" && name != "-") {
+                            this.fieldMatch(results, paths, item, row, needle);
+                        }
+                    }
+                }
+                this.expressionMatches(results, needle);
+            }
+            this.capped = visits == 2048;
+            this.results = results;
+            this.selected = Math.min(this.selected, Math.max(0, results.length - 1));
+            for (index = 0; selected != null && index < results.length; index = index + 1) {
+                if (results[index][0] == selected[0]) {
+                    this.selected = index;
+                    break;
+                }
+            }
+            this.paint();
+        }
+
+
+        // EN: Match one exact field path and append only valid branches within the search depth budget.
+        // RU: Проверить точный путь поля и добавить допустимых потомков в пределах глубины поиска.
+        private function fieldMatch(results:*, queue:*, item:*, row:*, needle:String):void {
+            var snapshot:* = this.snapshot;
+            var ancestors:* = item[2];
+            var path:String = item[1] == "" ? row[5] : item[1] + "/" + row[5];
+            var member:String = row[2];
+            var name:String = item[3] + (item[3] == "" || member.charAt(0) == "[" ? "" : ".") + member;
+            var id:String = row[0];
+            var value:String = id == "-" ? WatchValueFormat.scalar(row[1], row[3],
+                snapshot[1][snapshot[4] + "/" + path] || 0, row[6]) : MovieWatchHistory.kind(row);
+            var caption:String = value == "" ? row[1] : value;
+            if (name.toLowerCase().indexOf(needle) >= 0 || caption.toLowerCase().indexOf(needle) >= 0 ||
+                (id == "-" && row[3].toLowerCase().indexOf(needle) >= 0)) {
+                results.push([path, name + "  =  " + caption]);
+            }
+            if (id != "-" && ancestors.length < 16 && ancestors.indexOf(id) < 0 && snapshot[0][id] != null) {
+                queue.push([snapshot[0][id], path, ancestors.concat([id]), name]);
+            }
+        }
+
+
+        // EN: Include expression cards with the results currently displayed in Watch.
+        // RU: Включить карточки выражений с результатами, показанными в Watch.
+        private function expressionMatches(results:*, needle:String):void {
+            var pins:* = this.pins;
+            var pin:* = null;
+            var label:String = "";
+            for (var index:Number = 0; pins != null && index < pins.length; index = index + 1) {
+                pin = pins[index];
+                if (pin[4] != null) {
+                    label = pin[1] + "  =  " + (pin[4][0] == null ? "?" : pin[4][0]);
+                    if (label.toLowerCase().indexOf(needle) >= 0) {
+                        results.push([pin[0], label]);
+                    }
+                }
+            }
+        }
+
+
+        // EN: Paint one page of suggestions and its keyboard selection, staying within the finder.
+        // RU: Показать страницу подсказок и выделение с клавиатуры в пределах панели.
+        private function paint():void {
+            var rows:* = this.rows;
+            var results:* = this.results;
+            var status:* = this.status;
+            var input:* = this.input;
+            var previous:* = this.previous;
+            var next:* = this.next;
+            var first:Number = Math.floor(this.selected / rows.length) * rows.length;
+            var end:Number = Math.min(results.length, first + rows.length);
+            var button:* = null;
+            for (var index:Number = 0; index < rows.length; index = index + 1) {
+                button = rows[index];
+                button.visible = first + index < end;
+                if (button.visible) {
+                    button.setCaption(results[first + index][1]);
+                    button.showSelection(first + index == this.selected);
+                }
+            }
+            previous.visible = first > 0;
+            next.visible = end < results.length;
+            if (results.length == 0 && this.capped) {
+                status.text = this.russian ? "Достигнут предел поиска" : "Search limit reached";
+            } else if (results.length == 0) {
+                status.text = input.text == "" ? (this.russian ? "Имя поля или значение" : "Field name or value") :
+                    (this.russian ? "В снимке совпадений нет" : "No match in the snapshot");
+            } else {
+                status.text = (first + 1) + "–" + end + " / " + results.length + (this.capped ? "+" : "");
+            }
+        }
+
+
+        // EN: Restart selection when the user types a new query.
+        // RU: Начать выделение заново при вводе нового запроса.
+        private function changed(event:*):void {
+            this.selected = 0;
+            this.results = [];
+            this.scan();
+        }
+
+
+        // EN: Reveal a valid result from the current snapshot before returning focus to Watch.
+        // RU: Показать допустимый результат текущего снимка и вернуться к Watch.
+        private function reveal(index:Number):void {
+            var results:* = this.results;
+            var choose:* = this.choose;
+            if (index >= 0 && index < results.length) {
+                this.dismiss();
+                choose(results[index][0]);
+            }
+        }
+
+
+        // EN: Handle query navigation before debugger shortcuts receive the same key.
+        // RU: Обработать навигацию в поиске до горячих клавиш отладчика.
+        private function key(event:*):void {
+            var code:Number = event.keyCode;
+            var results:* = this.results;
+            if (event.ctrlKey && (code == 65 || code == 67 || code == 86 || code == 88)) {
+                return;
+            }
+            if (code == 27) {
+                this.dismiss();
+            } else if (code == 13) {
+                this.reveal(this.selected);
+            } else if (code == 38 || code == 40) {
+                this.selected = Math.max(0, Math.min(results.length - 1, this.selected + (code == 40 ? 1 : -1)));
+                this.paint();
+            }
+            if (code == 27 || code == 13 || code == 38 || code == 40) {
+                event.preventDefault();
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Use pointer controls for the camera, search pages and exact result selection.
+        // RU: Управлять камерой, страницами поиска и выбором точного результата указателем.
+        private function click(event:*):void {
+            var target:* = event.target;
+            var controls:* = this.controls;
+            var rows:* = this.rows;
+            var results:* = this.results;
+            var command:* = this.command;
+            var names:* = ["arrange", "smaller", "larger", "fit", "find"];
+            var control:Number = controls.indexOf(target);
+            var index:Number = rows.indexOf(target);
+            if (control >= 0) {
+                command(names[control]);
+            } else if (index >= 0) {
+                this.reveal(Math.floor(this.selected / rows.length) * rows.length + index);
+            } else if (target == this.close) {
+                this.dismiss();
+            } else if (target == this.previous || target == this.next) {
+                this.selected = Math.floor(this.selected / rows.length) * rows.length +
+                    (target == this.previous ? -rows.length : rows.length);
+                this.selected = Math.max(0, Math.min(results.length - 1, this.selected));
+                this.paint();
+            }
+            event.stopPropagation();
+        }
+    }
+}

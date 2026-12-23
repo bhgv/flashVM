@@ -157,6 +157,58 @@ package desktop {
         }
 
 
+        // EN: Return the stable named root of this card, including a possible expression identifier.
+        // RU: Вернуть устойчивый путь корня карточки, включая идентификатор выражения.
+        public function path():String {
+            var pin:* = this.pin;
+            return pin[0];
+        }
+
+
+        // EN: Clear only the search marker; preserve the card's disclosure and scroll anchor.
+        // RU: Убрать только метку поиска, сохраняя раскрытие и строку прокрутки.
+        public function clearReveal():void {
+            var state:* = this.state;
+            if (state[5] != "") {
+                state[5] = "";
+                this.refresh();
+            }
+        }
+
+
+        // EN: Open the ancestors of a copied result and use its exact path as the card scroll anchor.
+        // RU: Раскрыть предков результата и использовать его точный путь как строку прокрутки.
+        public function reveal(path:String):Boolean {
+            var state:* = this.state;
+            var root:String = this.path();
+            var opened:* = state[2];
+            var index:Number = root.length;
+            state[5] = path;
+            if (path == root) {
+                state[3] = 0;
+                state[4] = "";
+                this.refresh();
+                return true;
+            }
+            while (index >= 0) {
+                opened[path.substr(0, index)] = true;
+                index = path.indexOf("/", index + 1);
+            }
+            state[4] = path;
+            this.refresh();
+            var rows:* = this.rows;
+            for (index = this.first; index < Math.min(rows.length, this.first + 5); index = index + 1) {
+                if (rows[index][1] == path && !rows[index][6]) {
+                    state[3] = this.first;
+                    state[4] = rows[this.first][0] == null ? "" : rows[this.first][1];
+                    return true;
+                }
+            }
+            this.clearReveal();
+            return false;
+        }
+
+
         // EN: Redraw five rows and keep the footer controls inside the card.
         // RU: Перерисовать пять строк и удерживать кнопки страниц внутри карточки.
         private function refresh():void {
@@ -181,7 +233,7 @@ package desktop {
             this.rows = rows;
             this.missing = [];
             DesktopSkin.box(this.graphics, 0, 0, 166, 115, 0x263e53, 1);
-            DesktopSkin.box(this.graphics, 0, 0, 166, 18, 0x315773, 1);
+            DesktopSkin.box(this.graphics, 0, 0, 166, 18, state[5] == pin[0] ? 0x247990 : 0x315773, 1);
             if (pin[4] != null) {
                 this.drawFormula(pin[1], pin[4]);
                 return;
@@ -205,6 +257,9 @@ package desktop {
                 changed = entry[6] == true || (row != null && history.changed(context[4], entry[1], row));
                 if (changed) {
                     DesktopSkin.box(this.graphics, 1, y, 164, 15, 0xffe7d2, 1);
+                }
+                if (state[5] == entry[1] && row != null && !entry[6]) {
+                    DesktopSkin.box(this.graphics, 1, y, 3, 15, 0x4dcdec, 1);
                 }
                 if (row == null) {
                     this.button(this.russian ? "Ещё поля" : "More fields", x, y, 162 - x, ["page", entry[4]]);

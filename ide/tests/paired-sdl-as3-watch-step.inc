@@ -36,7 +36,6 @@ static void edit_watch_scalar(const char *draft)
 
 #include "paired-sdl-as3-watch-containers.inc"
 
-
 /* EN: Drive each native UI transition after the previous visible state or clipboard reply.
  * RU: Отправлять события после подтверждения видимого состояния либо ответа из буфера. */
 static void advance_watch_step(SDL_Renderer *renderer)
@@ -407,10 +406,14 @@ static void advance_watch_step(SDL_Renderer *renderer)
         {
             return;
         }
-        if (phase == 51)
+        break;
+    case 52:
+        next = advance_watch_navigation(renderer);
+        if (!next)
         {
-            phase = 30;
+            return;
         }
+        phase = 30;
         break;
     case 31:
         if (pixel(renderer, 515, 274) != 0x293d53)

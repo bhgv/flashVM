@@ -5,21 +5,17 @@
 package desktop {
     import flash.display.Sprite;
     import flash.geom.Point;
-    import flash.geom.Rectangle;
     import flash.text.TextField;
 
     public final class MovieWatchCanvas extends Sprite {
-        private var plane:*; // EN/RU: Clipped, scrollable card plane / прокручиваемый слой карточек.
+        private var viewport:*; // EN/RU: Independent Watch camera / отдельная камера Watch.
+        private var tools:*; // EN/RU: Navigation toolbar and finder / панель навигации и поиска.
         private var cards:* = []; // EN/RU: Cards in the selected frame / карточки выбранного кадра.
         private var states:* = {}; // EN/RU: Layout by frame and path / раскладка по кадру и пути.
         private var edges:* = []; // EN/RU: Named copied references / копии именованных связей.
-        private var scroll:Number = 0; // EN/RU: Offset in canvas pixels / смещение холста.
-        private var limit:Number = 257; // EN/RU: Scrollable content height / высота прокручиваемого содержимого.
-        private var offsets:* = {}; // EN/RU: Scroll positions by frame / прокрутка по кадрам.
-        private var frame:Number = -1; // EN/RU: Presented frame / показанный кадр.
-        private var drag:*; // EN/RU: Active header drag / активное перетаскивание заголовка.
         private var read:*; // EN/RU: Page request on the current stop / запрос страницы текущей остановки.
         private var summary:*; // EN/RU: Selected relationship caption / подпись связи.
+        private var legendDetail:*; // EN/RU: Full caption on hover / полная подпись при наведении.
         private var summaryIndex:Number = 0; // EN/RU: Visible relationship / показанная связь.
         private var menu:* = new SourceReferenceMenu(); // EN/RU: Reusable card menu / общее меню карточек.
         private var commands:*; // EN/RU: Commands of the current menu / команды открытого меню.
@@ -40,33 +36,44 @@ package desktop {
             this.y = 43;
             this.visible = false;
             DesktopSkin.box(this.graphics, 0, 0, 397, 257, 0x192f43, 1);
-            this.plane = new Sprite();
-            this.addChild(this.plane);
-            this.summary = this.caption("", 4, 238, 389, 19);
-            this.addChild(this.summary);
-            this.addEventListener("mouseWheel", this.wheel);
-            this.addEventListener("mouseDown", this.begin);
+            var tools:* = new MovieWatchTools(this.navigate, this.reveal);
+            this.tools = tools;
+            this.viewport = new MovieWatchViewport(this.drawLinks, tools.scale);
+            this.addChild(this.viewport);
+            var summary:* = this.caption("", 246, 238, 149, 19);
+            var detail:* = this.caption("", 4, 201, 389, 32);
+            detail.background = true;
+            detail.backgroundColor = 0x263e53;
+            detail.mouseEnabled = false;
+            detail.visible = false;
+            this.summary = summary;
+            this.legendDetail = detail;
+            this.addChild(summary);
+            this.addChild(detail);
+            summary.addEventListener("mouseOver", this.showLegend);
+            summary.addEventListener("mouseOut", this.hideLegend);
+            this.addChild(tools);
             this.addEventListener("click", this.click);
             this.addEventListener("rightClick", this.openMenu);
-            this.position();
         }
 
         // EN/RU: Discard positions when a different task owns the inspector / сбросить раскладку при смене задачи.
         public function reset():void {
-            this.dismissMenu();
+            this.dismiss();
             this.states = {};
-            this.offsets = {};
-            this.frame = -1;
+            var viewport:* = this.viewport;
+            viewport.reset();
         }
 
         // EN: Restore card geometry and expanded paths while rebinding copied values to the latest stop.
         // RU: Сохранить расположение и раскрытые пути карточек при обновлении копии значений.
         public function show(frame:Number, pins:*, snapshot:*, ru:Boolean, capability:*):void {
-            this.finish(null);
+            var viewport:* = this.viewport;
+            viewport.finish(null);
             this.dismissMenu();
-            var plane:* = this.plane;
+            var plane:* = viewport.world;
+            var tools:* = this.tools;
             var states:* = this.states;
-            var offsets:* = this.offsets;
             var cards:* = [];
             var pinned:* = {};
             var state:* = null;
@@ -81,17 +88,12 @@ package desktop {
             this.writable = capability[1];
             this.pinned = pinned;
             this.cards = cards;
-            if (frame != this.frame) {
-                offsets["f" + this.frame] = this.scroll;
-                this.frame = frame;
-                this.scroll = offsets["f" + frame] || 0;
-            }
             for (var index:Number = 0; index < pins.length; index = index + 1) {
                 pinned["@" + pins[index][0]] = true;
                 key = frame + "/" + pins[index][0];
                 state = states[key];
                 if (state == null) {
-                    state = [index % 2 == 0 ? 13 : 216, 8 + Math.floor(index / 2) * 130, {}, 0, ""];
+                    state = MovieWatchViewport.cardState(index);
                     states[key] = state;
                 }
                 card = new MovieWatchCard(pins[index], state, snapshot, this.read, ru, this.stopped);
@@ -104,8 +106,72 @@ package desktop {
                 plane.addChild(hint);
             }
             this.edges = this.references(pins, snapshot[0], ru);
-            this.position();
             this.drawLinks();
+            viewport.bind(frame, cards);
+            tools.bind(snapshot, pins, ru);
+        }
+
+
+        // EN: Close a transient view before leaving Watch, or consume Escape when it closes one.
+        // RU: Закрыть временную панель при уходе из Watch или поглотить Escape, закрывающий её.
+        public function dismiss():Boolean {
+            var tools:* = this.tools;
+            var menu:Boolean = this.dismissMenu();
+            return tools.dismiss() || menu;
+        }
+
+
+        // EN: Open Find by shortcut, close a transient panel, or route search field clipboard input.
+        // RU: Открыть поиск клавиатурой, закрыть временную панель или передать буфер полю поиска.
+        public function key(code:Number, ctrl:Boolean, port:*):Boolean {
+            var tools:* = this.tools;
+            if (ctrl && code == 70) {
+                this.navigate("find");
+                return true;
+            }
+            return code == 27 ? this.dismiss() : ctrl && tools.clipboard(code, port);
+        }
+
+
+        // EN: Keep toolbar commands in the independent Watch viewport.
+        // RU: Выполнить команды панели в отдельной области Watch.
+        private function navigate(command:String):void {
+            var viewport:* = this.viewport;
+            var tools:* = this.tools;
+            this.dismissMenu();
+            if (command == "find") {
+                tools.open();
+            } else {
+                tools.dismiss();
+                viewport.command(command);
+            }
+        }
+
+
+        // EN: Reveal the closest existing display of the exact result, otherwise show it in Fields.
+        // RU: Показать точный результат на ближайшей подходящей карточке или во вкладке «Поля».
+        private function reveal(path:String):void {
+            var cards:* = this.cards;
+            var viewport:* = this.viewport;
+            var act:* = this.act;
+            var card:* = null;
+            var chosen:* = null;
+            var root:String = "";
+            var length:Number = 0;
+            for (var index:Number = 0; index < cards.length; index = index + 1) {
+                card = cards[index];
+                card.clearReveal();
+                root = card.path();
+                if (root.length > length && (root == path || path.indexOf(root + "/") == 0)) {
+                    chosen = card;
+                    length = root.length;
+                }
+            }
+            if (chosen != null && chosen.reveal(path)) {
+                viewport.reveal(chosen);
+            } else if (path.charAt(0) != "=") {
+                act("reveal", path);
+            }
         }
 
         // EN: Dismiss before a tab or stop changes. Escape consumes only an open menu.
@@ -133,6 +199,7 @@ package desktop {
             var pinned:* = this.pinned;
             var local:* = null;
             var entries:* = null;
+            var tools:* = this.tools;
             while (card != null && card != this && !(card is MovieWatchCard)) {
                 card = card.parent;
             }
@@ -140,6 +207,7 @@ package desktop {
                 local = card.globalToLocal(point);
                 target = card.actionTarget(local.y);
                 if (target != null) {
+                    tools.dismiss();
                     this.menuPath = target[0];
                     entries = target[5] == null ?
                         this.items(target[1], pinned["@" + target[0]] == true, target[2], target[3], target[4]) :
@@ -298,7 +366,8 @@ package desktop {
         // EN: Draw one visible connector per variable pair and keep distinct field paths in the legend.
         // RU: Рисовать одну связь на пару карточек и сохранять отдельные пути полей в подписи.
         private function drawLinks():void {
-            var plane:* = this.plane;
+            var viewport:* = this.viewport;
+            var plane:* = viewport.world;
             var ink:* = plane.graphics;
             var cards:* = this.cards;
             var edges:* = this.edges;
@@ -358,9 +427,26 @@ package desktop {
         private function legend():void {
             var edges:* = this.edges;
             var field:* = this.summary;
+            var detail:* = this.legendDetail;
             this.summaryIndex = edges.length == 0 ? 0 : this.summaryIndex % edges.length;
             field.text = edges.length == 0 ? (this.russian ? "Связей между карточками пока нет" : "No links between cards") :
                 String(this.summaryIndex + 1) + "/" + edges.length + "  " + edges[this.summaryIndex][2] + "   ›";
+            detail.text = field.text;
+        }
+
+
+        // EN/RU: Reveal the full relationship caption on hover / показать подпись связи целиком.
+        private function showLegend(event:*):void {
+            var detail:* = this.legendDetail;
+            var edges:* = this.edges;
+            detail.visible = edges.length > 0;
+        }
+
+
+        // EN/RU: Leave the card viewport clear after hover / освободить область карточек после наведения.
+        private function hideLegend(event:*):void {
+            var detail:* = this.legendDetail;
+            detail.visible = false;
         }
 
         // EN: Copy meaningful named relationships alongside the standard textual Watch summary.
@@ -394,26 +480,6 @@ package desktop {
             return text;
         }
 
-        // EN/RU: Clamp the scroll range to the cards / ограничить прокрутку высотой карточек.
-        private function position():void {
-            var plane:* = this.plane;
-            var cards:* = this.cards;
-            var limit:Number = 235;
-            for (var index:Number = 0; index < cards.length; index = index + 1) {
-                limit = Math.max(limit, cards[index].y + 122);
-            }
-            this.limit = limit;
-            this.scroll = Math.max(0, Math.min(this.scroll, limit - 235));
-            plane.scrollRect = new Rectangle(0, this.scroll, 397, 235);
-        }
-
-        // EN/RU: Scroll cards independently of the desktop / прокрутить карточки отдельно от стола.
-        private function wheel(event:*):void {
-            this.scroll = this.scroll - event.delta * 24;
-            this.position();
-            event.stopPropagation();
-        }
-
         // EN/RU: Advance the relationship legend locally / переключить подпись связи локально.
         private function click(event:*):void {
             if (event.target == this.summary) {
@@ -423,44 +489,5 @@ package desktop {
             event.stopPropagation();
         }
 
-        // EN: Capture only the card header. Stage motion keeps capture outside the card.
-        // RU: Захватить только заголовок. Движение сцены сохраняет захват за пределами карточки.
-        private function begin(event:*):void {
-            var card:* = event.target;
-            var screen:* = this.stage;
-            if (card is MovieWatchCard && event.localY < 18 && screen != null) {
-                this.drag = [card, event.localX, event.localY, screen];
-                screen.addEventListener("mouseMove", this.move);
-                screen.addEventListener("mouseUp", this.finish);
-                event.stopPropagation();
-            }
-        }
-
-        // EN/RU: Move the card and update its links / сместить карточку и обновить ссылки.
-        private function move(event:*):void {
-            var drag:* = this.drag;
-            var plane:* = this.plane;
-            var point:* = plane.globalToLocal(new Point(event.stageX, event.stageY));
-            var card:* = drag[0];
-            var state:* = card.state;
-            card.x = Math.max(9, Math.min(222, point.x - drag[1]));
-            card.y = Math.max(4, Math.min(this.limit - 115, point.y - drag[2]));
-            state[0] = card.x;
-            state[1] = card.y;
-            this.drawLinks();
-            event.stopPropagation();
-        }
-
-        // EN/RU: Release stage capture before replacing cards / снять захват сцены перед заменой карточек.
-        private function finish(event:*):void {
-            var drag:* = this.drag;
-            var screen:* = null;
-            if (drag != null) {
-                screen = drag[3];
-                screen.removeEventListener("mouseMove", this.move);
-                screen.removeEventListener("mouseUp", this.finish);
-                this.drag = null;
-            }
-        }
     }
 }

@@ -1,0 +1,263 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Move and scale the clipped Watch canvas without moving the desktop.
+ * RU: Перемещать и масштабировать холст Watch внутри окна независимо от рабочего стола.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.geom.Rectangle;
+
+
+    // EN: Camera state is per stack frame; card positions are stored in world units.
+    // RU: У каждого кадра стека своя камера. Позиции карточек хранятся в координатах холста.
+    public final class MovieWatchViewport extends Sprite {
+        public static const WIDTH:Number = 397; // EN/RU: Viewport width / ширина области.
+        public static const HEIGHT:Number = 235; // EN/RU: Viewport height / высота области.
+        public var world:*; // EN/RU: Transformed card and link layer / слой карточек и связей.
+        private var frames:* = {}; // EN/RU: Camera states by frame / положение камеры по кадрам.
+        private var camera:* = [0, 0, 1]; // EN/RU: Current screen offsets and scale / смещения и масштаб.
+        private var cards:* = []; // EN/RU: Current card instances / карточки текущего кадра.
+        private var drag:* = null; // EN/RU: Captured card or background drag / захват карточки или фона.
+        private var links:*; // EN/RU: Redraw links after moving cards / перерисовка связей при движении карточек.
+        private var scaleChanged:*; // EN/RU: Update the toolbar scale / обновление масштаба на панели.
+
+
+        // EN: Clip the card layer before applying its camera. Callbacks affect only this Watch.
+        // RU: Обрезать слой карточек до применения его камеры. Обработчики меняют только этот Watch.
+        public function MovieWatchViewport(links:*, scaleChanged:*) {
+            super();
+            this.links = links;
+            this.scaleChanged = scaleChanged;
+            DesktopSkin.box(this.graphics, 0, 0, MovieWatchViewport.WIDTH, MovieWatchViewport.HEIGHT, 0x192f43, 1);
+            var viewport:* = this;
+            viewport.scrollRect = new Rectangle(0, 0, MovieWatchViewport.WIDTH, MovieWatchViewport.HEIGHT);
+            this.world = new Sprite();
+            this.addChild(this.world);
+            this.addEventListener("mouseWheel", this.wheel);
+            this.addEventListener("mouseDown", this.begin);
+        }
+
+
+        // EN: Produce the default movable card state for its index in the current frame.
+        // RU: Задать исходное состояние подвижной карточки по её номеру в текущем кадре.
+        public static function cardState(index:Number):* {
+            return [index % 2 == 0 ? 13 : 216, 8 + Math.floor(index / 2) * 130, {}, 0, "", ""];
+        }
+
+
+        // EN: Restore the frame's camera after replacing its display instances at a new stop.
+        // RU: Восстановить камеру кадра после обновления карточек на новой остановке.
+        public function bind(frame:Number, cards:*):void {
+            var frames:* = this.frames;
+            var key:String = "f" + frame;
+            if (frames[key] == null) {
+                frames[key] = [0, 0, 1];
+            }
+            this.camera = frames[key];
+            this.cards = cards;
+            this.apply();
+        }
+
+
+        // EN: Release capture and discard camera states when the inspected task changes.
+        // RU: Снять захват и сбросить положения камеры при смене задачи.
+        public function reset():void {
+            this.finish(null);
+            this.frames = {};
+            this.cards = [];
+        }
+
+
+        // EN: Reset card positions and camera. Each card retains disclosure and its current row.
+        // RU: Вернуть позиции карточек и камеру. Раскрытие и текущая строка каждой карточки сохраняются.
+        private function arrange():void {
+            var cards:* = this.cards;
+            var camera:* = this.camera;
+            var position:* = null;
+            var card:* = null;
+            var state:* = null;
+            var links:* = this.links;
+            for (var index:Number = 0; index < cards.length; index = index + 1) {
+                card = cards[index];
+                state = card.state;
+                position = MovieWatchViewport.cardState(index);
+                card.x = position[0];
+                card.y = position[1];
+                state[0] = card.x;
+                state[1] = card.y;
+            }
+            camera[0] = 0;
+            camera[1] = 0;
+            camera[2] = 1;
+            links();
+        }
+
+
+        // EN: Fit the card rectangles in world coordinates, with room for self-loops and arrowheads.
+        // RU: Вписать прямоугольники карточек в координатах холста с запасом для петель и наконечников.
+        private function fit():void {
+            var camera:* = this.camera;
+            var cards:* = this.cards;
+            var card:* = cards[0];
+            if (card == null) {
+                return;
+            }
+            var left:Number = card.x;
+            var top:Number = card.y;
+            var right:Number = left + 166;
+            var bottom:Number = top + 115;
+            var width:Number = 0;
+            var height:Number = 0;
+            for (var index:Number = 1; index < cards.length; index = index + 1) {
+                card = cards[index];
+                left = Math.min(left, card.x);
+                top = Math.min(top, card.y);
+                right = Math.max(right, card.x + 166);
+                bottom = Math.max(bottom, card.y + 115);
+            }
+            width = right - left + 20;
+            height = bottom - top + 8;
+            camera[2] = Math.min(1, (MovieWatchViewport.WIDTH - 16) / width, (MovieWatchViewport.HEIGHT - 16) / height);
+            camera[0] = (MovieWatchViewport.WIDTH - (left + right) * camera[2]) / 2;
+            camera[1] = (MovieWatchViewport.HEIGHT - (top + bottom) * camera[2]) / 2;
+        }
+
+
+        // EN: Scale around the viewport center. Very small fit scales can still be enlarged one step at a time.
+        // RU: Масштабировать вокруг центра окна. Маленький масштаб вписывания увеличивается по шагам.
+        private function zoom(factor:Number):void {
+            var camera:* = this.camera;
+            var old:Number = camera[2];
+            var scale:Number = Math.max(Math.min(0.1, old), Math.min(3, old * factor));
+            var ratio:Number = scale / old;
+            camera[0] = MovieWatchViewport.WIDTH / 2 + (camera[0] - MovieWatchViewport.WIDTH / 2) * ratio;
+            camera[1] = MovieWatchViewport.HEIGHT / 2 + (camera[1] - MovieWatchViewport.HEIGHT / 2) * ratio;
+            camera[2] = scale;
+        }
+
+
+        // EN: Execute a toolbar command on the current frame's viewport.
+        // RU: Выполнить команду панели для области текущего кадра.
+        public function command(command:String):void {
+            this.finish(null);
+            if (command == "arrange") {
+                this.arrange();
+            } else if (command == "fit") {
+                this.fit();
+            } else {
+                this.zoom(command == "larger" ? 1.25 : 0.8);
+            }
+            this.apply();
+        }
+
+
+        // EN: Expose a selected card without moving it. Align its top edge when it exceeds the viewport.
+        // RU: Показать выбранную карточку без перемещения. Большую карточку выровнять по верхнему краю.
+        public function reveal(card:*):void {
+            var camera:* = this.camera;
+            var world:* = this.world;
+            var visibleWidth:Number = Math.min(MovieWatchViewport.WIDTH - 16, 166 * camera[2]);
+            var visibleHeight:Number = Math.min(MovieWatchViewport.HEIGHT - 16, 115 * camera[2]);
+            var left:Number = card.x * camera[2] + camera[0];
+            var top:Number = card.y * camera[2] + camera[1];
+            if (left < 8 || left + visibleWidth > MovieWatchViewport.WIDTH - 8) {
+                camera[0] = (MovieWatchViewport.WIDTH - visibleWidth) / 2 - card.x * camera[2];
+            }
+            if (top < 8 || top + visibleHeight > MovieWatchViewport.HEIGHT - 8) {
+                camera[1] = (MovieWatchViewport.HEIGHT - visibleHeight) / 2 - card.y * camera[2];
+            }
+            world.setChildIndex(card, world.numChildren - 1);
+            this.apply();
+        }
+
+
+        // EN: Apply the current frame's camera to the world and report its percentage.
+        // RU: Применить камеру текущего кадра к холсту и передать её масштаб.
+        private function apply():void {
+            var world:* = this.world;
+            var camera:* = this.camera;
+            var changed:* = this.scaleChanged;
+            world.x = camera[0];
+            world.y = camera[1];
+            world.scaleX = camera[2];
+            world.scaleY = camera[2];
+            changed(camera[2]);
+        }
+
+
+        // EN: Scroll only the clipped viewport when the pointer is over it.
+        // RU: Прокрутить только ограниченную область под указателем.
+        private function wheel(event:*):void {
+            var camera:* = this.camera;
+            camera[1] = camera[1] + event.delta * 24;
+            this.apply();
+            event.stopPropagation();
+        }
+
+
+        // EN: Capture a header or blank background. Store the origin in viewport units, not screen units.
+        // RU: Захватить заголовок или свободное место. Сохранить исходную точку в координатах области.
+        private function begin(event:*):void {
+            var card:* = event.target;
+            var world:* = this.world;
+            var stage:* = this.stage;
+            var camera:* = this.camera;
+            var viewport:* = this;
+            var point:* = null;
+            if (stage == null || (!(card is MovieWatchCard) && card != this && card != world) ||
+                (card is MovieWatchCard && event.localY >= 18)) {
+                return;
+            }
+            point = viewport.globalToLocal(new Point(event.stageX, event.stageY));
+            if (card is MovieWatchCard) {
+                world.setChildIndex(card, world.numChildren - 1);
+                this.drag = [stage, card, point.x, point.y, card.x, card.y];
+            } else {
+                this.drag = [stage, null, point.x, point.y, camera[0], camera[1]];
+            }
+            stage.addEventListener("mouseMove", this.move);
+            stage.addEventListener("mouseUp", this.finish);
+            event.stopPropagation();
+        }
+
+
+        // EN: Move the card in world units or pan the viewport. Keep routes attached during the drag.
+        // RU: Переместить карточку в координатах холста или сдвинуть камеру. Связи следуют за карточкой.
+        private function move(event:*):void {
+            var drag:* = this.drag;
+            var camera:* = this.camera;
+            var viewport:* = this;
+            var point:* = viewport.globalToLocal(new Point(event.stageX, event.stageY));
+            var card:* = drag[1];
+            var state:* = null;
+            var links:* = this.links;
+            if (card == null) {
+                camera[0] = drag[4] + point.x - drag[2];
+                camera[1] = drag[5] + point.y - drag[3];
+                this.apply();
+            } else {
+                state = card.state;
+                card.x = drag[4] + (point.x - drag[2]) / camera[2];
+                card.y = drag[5] + (point.y - drag[3]) / camera[2];
+                state[0] = card.x;
+                state[1] = card.y;
+                links();
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Release stage capture on mouse up or before rebinding the retained snapshot.
+        // RU: Снять захват сцены при отпускании кнопки или перед обновлением снимка.
+        public function finish(event:*):void {
+            var drag:* = this.drag;
+            var stage:* = null;
+            if (drag != null) {
+                stage = drag[0];
+                stage.removeEventListener("mouseMove", this.move);
+                stage.removeEventListener("mouseUp", this.finish);
+                this.drag = null;
+            }
+        }
+    }
+}
