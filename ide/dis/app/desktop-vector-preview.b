@@ -147,11 +147,19 @@ publishvectorpreview(desktop: ref DesktopState, preview: ref VectorPreview, path
                 }
                 row := "D|" + string slot;
                 if (preview.profile == 3) {
-                    if (draft.profile == 3 && draft.clip) {
-                        metadata = row + "|/project/VectorClip" + string draft.clip + ".as3\n" + metadata;
+                    if (draft.profile == 3) {
+                        path := "/project/VectorScene-frame-" + string draft.serial + ".as3";
+                        if (draft.clip) {
+                            path = "/project/VectorClip" + string draft.clip + ".as3";
+                        }
+                        metadata = row + "|" + path + "\n" + metadata;
                     }
                 } else if (draft.profile != 3) {
-                    metadata = row + "|.as" + string draft.profile + "\n" + metadata;
+                    path := ".as" + string draft.profile;
+                    if (!draft.clip && draft.profile == 1) {
+                        path = "/scene/timeline-0-frame-" + string draft.serial + path;
+                    }
+                    metadata = row + "|" + path + "\n" + metadata;
                 }
             }
             data := runhex(array of byte path) + "\n" + runhex(array of byte preview.sources) + "\n" +
@@ -259,7 +267,11 @@ compileexportactions(sys: Sys, native: Fircompiler, plan: string, debug: int): (
                 language = Fircompiler->AS1;
                 start = 5;
             }
-            encoded := line[start:];
+            (fields, words) := sys->tokenize(line[start:], " ");
+            if (fields < 1 || fields > 2) {
+                return ("", "", "", "Invalid frame source in the scene.");
+            }
+            encoded := hd words;
             source := framehexsource(array of byte (encoded + "\n"), 0);
             if (source == nil) {
                 return ("", "", "", "Invalid frame source in the scene.");
@@ -276,7 +288,11 @@ compileexportactions(sys: Sys, native: Fircompiler, plan: string, debug: int): (
                 if (language == Fircompiler->AS1) {
                     suffix = ".as1";
                 }
-                path := runhex(array of byte ("/scene/script-" + label + suffix));
+                path := "/scene/script-" + label + suffix;
+                if (fields == 2) {
+                    path = hd tl words;
+                }
+                path = runhex(array of byte path);
                 manifest += label + " " + encoded + " " + path + "\n";
                 sources += path + " " + encoded + "\n";
             }

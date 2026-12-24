@@ -16,3 +16,5 @@ It passes 2 as `first_line` and the last line of the script as `last_line`.
 A debugger sees input line 2 as script line 1. Diagnostics still refer to the
 input, so the caller can adjust them when displaying the script.
 [Scene project compiler](../../../disVM/compiler/abc_project.c)
+
+For several authored regions in one class, use [fir_abc_document_ranges](fir_abc_document_ranges.md).

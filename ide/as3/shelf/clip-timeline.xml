@@ -27,6 +27,18 @@
     <command label="Load AS2" label_ru="Загрузить AS2" action="frame-load" />
     <command label="Save AS2" label_ru="Сохранить AS2" action="frame-save" />
     <command label="Clear AS2" label_ru="Очистить AS2" action="frame-clear" />
+    <menu label="AS1" label_ru="AS1">
+      <command label="Edit AS1" label_ru="Править AS1" action="frame-edit-as1" />
+      <command label="Load AS1" label_ru="Загрузить AS1" action="frame-load-as1" />
+      <command label="Save AS1" label_ru="Сохранить AS1" action="frame-save-as1" />
+      <command label="Clear AS1" label_ru="Очистить AS1" action="frame-clear-as1" />
+    </menu>
+    <menu label="AS3" label_ru="AS3">
+      <command label="Edit AS3" label_ru="Править AS3" action="frame-edit-as3" />
+      <command label="Load AS3" label_ru="Загрузить AS3" action="frame-load-as3" />
+      <command label="Save AS3" label_ru="Сохранить AS3" action="frame-save-as3" />
+      <command label="Clear AS3" label_ru="Очистить AS3" action="frame-clear-as3" />
+    </menu>
   </menu>
   <command label="Clips" label_ru="Клипы" action="library" />
 </shelf>

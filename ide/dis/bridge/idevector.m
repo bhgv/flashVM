@@ -193,6 +193,7 @@ Idevector: module
     # Return0/1 for undo/redo admission. Gesture-active requests are refused.
     # EN/RU: Immutable library and key drafts / неизменяемые черновики библиотеки и ключей.
     FrameLabel, FrameRate, FrameMinimum, FrameScript: con iota; # Timeline fields / поля таймлайна.
+    FrameScriptAS1, FrameScriptAS3: con iota + 4; # Additional dialects / дополнительные диалекты.
     moviefield: fn(doc: ref Document, frame, field, write: int, text: string): (string, string, string);
     scenelibrary: fn(doc: ref Document): string;
     librarydraft: fn(doc: ref Document, slot: int): (string, string, int);

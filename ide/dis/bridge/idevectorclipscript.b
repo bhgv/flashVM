@@ -201,6 +201,8 @@ sceneclipscript(doc: ref Document, slot, profile: int): (int, string, string)
     linkage := "";
     source := "~";
     local := 0;
+    fromframe := 0;
+    kind := clipframekind(profile);
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
         case row[0] {
@@ -221,14 +223,15 @@ sceneclipscript(doc: ref Document, slot, profile: int): (int, string, string)
             }
         'E' =>
             local = 0;
-        'S' =>
-            if (local && profile == 2 && len row > 4 && row[:4] == "S|1|") {
-                source = row[4:];
-            }
         'U' =>
             words := sceneitems(sys, row, "|", 4);
-            if (int words[1] == slot && int words[2] == profile) {
+            if (!fromframe && int words[1] == slot && int words[2] == profile) {
                 source = words[3];
+            }
+        * =>
+            if (local && row[0] == kind && len row > 4 && row[2:4] == "1|") {
+                source = row[4:];
+                fromframe = 1;
             }
         }
     }
@@ -303,59 +306,64 @@ withclipmetadata(doc: ref Document, result: string): string
     return candidate;
 }
 
-# EN: Update the original storage location for each dialect.
-# RU: Обновить исходное место хранения каждого диалекта.
+# EN: Map a bound dialect to the compatible timeline row.
+# RU: Сопоставить диалект редактора со строкой таймлайна.
+clipframekind(profile: int): int
+{
+    if (profile == 1) {
+        return 'I';
+    }
+    if (profile == 3) {
+        return 'J';
+    }
+    return 'S';
+}
+
+
+# EN: Update a static variant or canonicalize a timeline's first frame.
+# RU: Обновить статический вариант или привести первый кадр таймлайна к строке кадра.
 clipvariantrows(sys: Sys, rows: list of string, slot, profile: int, before, after: string): string
 {
     result := "";
     variant := "U|" + string slot + "|" + string profile + "|";
     static := "C|" + string slot + "|";
     timeline := "T|" + string slot + "|";
+    kind := clipframekind(profile);
+    first := "x|1|";
+    first[0] = kind;
     local := 0;
     inserted := 0;
-    declared := 0;
+    timelinefound := 0;
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
-        if (profile == 2 && len row > len static && row[:len static] == static) {
-            words := sceneitems(sys, row, "|", 7);
-            row = row[:len row-len words[6]] + after;
-        } else if (profile == 2 && len row > len timeline && row[:len timeline] == timeline) {
+        if (len row > len timeline && row[:len timeline] == timeline) {
             local = 1;
-        } else if (local && (row[0] == 'S' || row[0] == 'L' || row[0] == 'E')) {
+            timelinefound = 1;
+        } else if (local && (row[0] == kind || row[0] == 'L' || row[0] == 'E')) {
             if (!inserted && after != "~") {
-                result += "S|1|" + after + "\n";
+                result += first + after + "\n";
             }
             inserted = 1;
-            if (len row > 4 && row[:4] == "S|1|") {
+            if (len row > 4 && row[:4] == first) {
                 continue;
             }
             if (row[0] == 'E') {
                 local = 0;
             }
-        } else if (profile != 2) {
-            if (len row > len variant && row[:len variant] == variant) {
-                if (after != "~") {
-                    result += variant + after + "\n";
-                }
-                continue;
+        } else if (len row > len static && row[:len static] == static) {
+            if (profile == 2) {
+                words := sceneitems(sys, row, "|", 7);
+                row = row[:len row-len words[6]] + after;
+            } else if (before == "~" && after != "~") {
+                row += "\n" + variant + after;
             }
-            if (len row > len static && row[:len static] == static) {
-                declared = 1;
-            }
-            if (len row > len timeline && row[:len timeline] == timeline) {
-                declared = 2;
-            }
-            if (declared == 2 && row[0] == 'E') {
-                declared = 1;
-            }
-        }
-        result += row + "\n";
-        if (declared == 1) {
-            if (before == "~" && after != "~") {
+        } else if (len row > len variant && row[:len variant] == variant) {
+            if (!timelinefound && after != "~") {
                 result += variant + after + "\n";
             }
-            declared = 0;
+            continue;
         }
+        result += row + "\n";
     }
     return result;
 }

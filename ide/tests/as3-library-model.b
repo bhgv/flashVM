@@ -180,6 +180,40 @@ checkframesource(vector: Idevector, panes: Idedeskpane, doc: ref Idevector->Docu
 
 
 
+# EN: Round-trip two frame dialects through a detached clip and its parent.
+# RU: Сохранить два диалекта кадров через отдельный клип и его родителя.
+checkframedialects(vector: Idevector, panes: Idedeskpane, doc: ref Idevector->Document, draft: string)
+{
+    child := panes->startlibrary(draft, 1, nil, 0);
+    revision := snapshot(child, panes->Snapshot, "paired-as3", nil).revision;
+    info := control(child, panes->ReadFrameSource, revision, 0, "");
+    epoch := int info.transfer;
+    code := "7472616365283432293b";
+    for (profile := 1; profile <= 3; profile += 2) {
+        event := ref Uibridge->Message(Uibridge->Request, 0, panes->ApplyFrameSource, epoch, profile,
+            profile+1, string profile + "|~|" + code);
+        applied := snapshot(child, panes->VectorControl, "", event);
+        if (applied.status != Idecore->Ok || applied.revision != ++revision) {
+            raise "fail: detached clip dialect apply";
+        }
+    }
+    saved := snapshot(child, panes->FetchSource, "", nil);
+    snapshot(child, panes->Shutdown, "", nil);
+    (project, nil) := vector->librarycommit(doc, 2, saved.transfer);
+    (status, parent) := vector->parse(project);
+    if (status != vector->Ok) {
+        raise "fail: detached script publication";
+    }
+    (nil, opened, nil) := vector->librarydraft(parent, 2);
+    (nil, page) := vector->parse(opened);
+    (one, nil, nil) := vector->moviefield(page, 2, vector->FrameScriptAS1, 0, "");
+    (three, nil, nil) := vector->moviefield(page, 4, vector->FrameScriptAS3, 0, "");
+    if (one != code || three != code) {
+        raise "fail: detached script round trip";
+    }
+}
+
+
 # EN: Exercise scene and detached clip owners from the same checked SVG. Compare
 # exact rows after applying the clip and reject stale edits without moving history.
 # RU: Проверить владельцев сцены и клипа из одного SVG. Сверить точные строки
@@ -415,6 +449,7 @@ init()
     checkscriptcover(vector);
     checktiming(vector, panes, doc, draft);
     checkframesource(vector, panes, doc, draft);
+    checkframedialects(vector, panes, doc, draft);
     checkplacement(vector, panes, doc, draft);
     owner := panes->start(panes->Vector, "", source);
     timeline := panes->startlibrary(draft, 1, nil, 0);

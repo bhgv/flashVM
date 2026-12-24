@@ -61,11 +61,11 @@ sceneplan(scene: string, profile: int): (string, string)
             if (!as3 && groupactions[id-1] != "") {
                 body = ("S|1|" + groupactions[id-1]) :: body;
             }
-            (frames, timeline, marks, problem) := swltimeline(sys, plan, body, 1, initialactions[id-1]);
+            (frames, timeline, marks, sources, problem) := swltimeline(sys, plan, body, 1, id, initialactions[id-1], classes[id-1]);
             if (problem != "") {
                 return ("", problem);
             }
-            swlclipdefinition(plan, id, frames, timeline, classes[id-1], marks);
+            swlclipdefinition(plan, id, frames, timeline, sources, marks);
         } else if (row[0] == 'C') {
             fields := sceneitems(sys, row, "|", 7);
             linkage += " " + fields[1] + " " + fields[3];
@@ -78,11 +78,12 @@ sceneplan(scene: string, profile: int): (string, string)
             fields := sceneitems(sys, row, "|", 7);
             id := int fields[1];
             clip := assets[id-1];
-            (frames, timeline, marks, problem) := swltimeline(sys, plan, clip.rows, clip.extent, initialactions[id-1]);
+            (frames, timeline, marks, sources, problem) :=
+                swltimeline(sys, plan, clip.rows, clip.extent, id, initialactions[id-1], classes[id-1]);
             if (problem != "") {
                 return ("", problem);
             }
-            swlclipdefinition(plan, id, frames, timeline, classes[id-1], marks);
+            swlclipdefinition(plan, id, frames, timeline, sources, marks);
             linkage += " " + string id + " " + fields[4];
             links++;
             while (rows != nil && (hd rows)[0] != 'E') {
@@ -90,13 +91,13 @@ sceneplan(scene: string, profile: int): (string, string)
             }
         }
     }
-    (frames, timeline, marks, problem) := swltimeline(sys, plan, root, 1, "");
+    (frames, timeline, marks, sources, problem) := swltimeline(sys, plan, root, 1, 0, "", "");
     if (problem != "") {
         return ("", problem);
     }
     result := "SWLP1 " + string fps + " " + string frames + "\n";
-    if (marks != "~") {
-        result += "Z " + marks + "\n";
+    if (marks != "~" || sources != "~") {
+        result += "Z " + marks + " " + sources + "\n";
     }
     for (records := scrubrows(plan.definitions); records != nil; records = tl records) {
         result += hd records;
@@ -139,10 +140,7 @@ swlclipactions(sys: Sys, rows: list of string): (array of string, array of strin
 # RU: Добавить спрайт с необязательным именем класса и копией тела AS3.
 swlclipdefinition(plan: ref ScenePlan, id, frames: int, timeline, source, marks: string)
 {
-    if (plan.as3 && (source != "" || marks != "~")) {
-        if (source == "") {
-            source = "~";
-        }
+    if (plan.as3 && (source != "~" || marks != "~")) {
         timeline += "Y VectorClip" + string id + " " + source + " " + marks + "\n";
     }
     plan.definitions = ("T " + string id + " " + string frames + "\n" + timeline) :: plan.definitions;
@@ -153,7 +151,8 @@ swlclipdefinition(plan: ref ScenePlan, id, frames: int, timeline, source, marks:
 # Keep labels, stops and frozen frame source for the ordinary compiler.
 # RU: Собрать таймлайн с отдельными глубинами слоёв и вычисленными интервалами.
 # Сохранить метки, остановки и исходники кадров для штатного компилятора.
-swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, initial: string): (int, string, string, string)
+swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent, id: int, initial, initialas3: string):
+    (int, string, string, string, string)
 {
     actions := array[SceneFrames+1] of string;
     labels := array[SceneFrames+1] of string;
@@ -161,9 +160,10 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
     # RU: Кадры без явной остановки не должны получать флаги другого таймлайна.
     stops := array[SceneFrames+1] of {* => 0};
     scripts := array[SceneFrames+1] of string;
-    if (!plan.as3) {
-        scripts[1] = initial; # An authored AS2 first frame takes precedence when encountered.
-    }
+    variants := array[SceneFrames+1] of string;
+    variants[1] = initial;
+    bodies := array[SceneFrames+1] of string;
+    bodies[1] = initialas3;
     before, current: ref PlanKey;
     visible := 0;
     frame := 0;
@@ -175,7 +175,7 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
         case row[0] {
         'L' =>
             if (!swltweenplan(sys, plan, before, current, actions, layer)) {
-                return (0, "", "~", "The sampled keys exceeded the SWF character limit.");
+                return (0, "", "~", "~", "The sampled keys exceeded the SWF character limit.");
             }
             before = current = nil;
             layer++;
@@ -187,7 +187,7 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
                 extent = frame;
             }
             if (!swltweenplan(sys, plan, before, current, actions, layer)) {
-                return (0, "", "~", "The sampled keys exceeded the SWF character limit.");
+                return (0, "", "~", "~", "The sampled keys exceeded the SWF character limit.");
             }
             before = current;
             flags := 0;
@@ -214,7 +214,7 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
                 }
                 (placed, record) := swlplacement(sys, plan, words, layer*MaxShapes + ++count);
                 if (!placed) {
-                    return (0, "", "~", "Could not plan a vector placement.");
+                    return (0, "", "~", "~", "Could not plan a vector placement.");
                 }
                 actions[frame] += record;
                 current.shapes = row[2:] :: current.shapes;
@@ -230,10 +230,16 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
             if (minimum > extent) {
                 extent = minimum;
             }
-        'S' =>
+        'I' or 'S' or 'J' =>
             scriptframe := int hd words;
-            if (!plan.as3 && !(plan.preferas1 && scriptframe == 1 && initial != "")) {
-                scripts[scriptframe] = "A @" + hd tl words + "\n";
+            code := hd tl words;
+            if (row[0] == 'I') {
+                variants[scriptframe] = "A @1 " + code + " /scene/timeline-" + string id +
+                    "-frame-" + string scriptframe + ".as1\n";
+            } else if (row[0] == 'S') {
+                scripts[scriptframe] = "A @" + code + "\n";
+            } else {
+                bodies[scriptframe] = code;
             }
             if (scriptframe > extent) {
                 extent = scriptframe;
@@ -241,12 +247,22 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
         }
     }
     if (!swltweenplan(sys, plan, before, current, actions, layer)) {
-        return (0, "", "~", "The sampled keys exceeded the SWF character limit.");
+        return (0, "", "~", "~", "The sampled keys exceeded the SWF character limit.");
     }
     timeline := "";
     marks := "";
+    sources := "";
     for (frame = 1; frame <= extent; frame++) {
-        timeline += labels[frame] + actions[frame] + scripts[frame];
+        timeline += labels[frame] + actions[frame];
+        if (plan.as3) {
+            if (bodies[frame] != "") {
+                sources += string frame + ":" + bodies[frame] + ",";
+            }
+        } else if (variants[frame] != "" && (plan.preferas1 || scripts[frame] == "")) {
+            timeline += variants[frame];
+        } else {
+            timeline += scripts[frame];
+        }
         if (stops[frame]) {
             if (plan.as3) {
                 marks += string frame + ",";
@@ -261,7 +277,12 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
     } else {
         marks = marks[:len marks-1];
     }
-    return (extent, timeline + "E\n", marks, "");
+    if (sources == "") {
+        sources = "~";
+    } else {
+        sources = sources[:len sources-1];
+    }
+    return (extent, timeline + "E\n", marks, sources, "");
 }
 
 

@@ -51,12 +51,19 @@ package desktop {
             var scripts:* = ["frame-edit", "frame-load", "frame-save", "frame-clear"];
             var keyOptions:* = ["key-motion", "key-stop", "key-shape"];
             var code:Number = 0;
+            var operation:Number = scripts.indexOf(name.substr(0, name.length - 4));
             if (operations.indexOf(name) >= 0) {
                 code = 97 + operations.indexOf(name);
             } else if (fields.indexOf(name) >= 0) {
                 code = 160 + fields.indexOf(name);
             } else if (scripts.indexOf(name) >= 0) {
                 code = 166 + scripts.indexOf(name);
+            } else if (operation >= 0) {
+                if (name.substr(-4) == "-as1") {
+                    code = 180 + operation;
+                } else if (name.substr(-4) == "-as3") {
+                    code = 184 + operation;
+                }
             } else if (keyOptions.indexOf(name) >= 0) {
                 code = 107 + keyOptions.indexOf(name);
             } else if (name == "import-image") {

@@ -176,7 +176,42 @@ librarydraft(doc: ref Document, slot: int): (string, string, int)
         (nil, minimum, after) := movietiming(prefix);
         prefix = timingrow(rate, minimum, after != 0) + prefix[after:];
     }
-    return (name, librarycover(sys, prefix + doc.scene[first:last]), mode);
+    rows := prefix + doc.scene[first:last];
+    if (mode == 1) {
+        rows = libraryframevariants(doc, slot, rows);
+    }
+    return (name, librarycover(sys, rows), mode);
+}
+
+
+# EN: Present legacy clip variants as frame one when opening or comparing a draft.
+# RU: Показать старые варианты клипа как первый кадр при открытии или сравнении.
+libraryframevariants(doc: ref Document, slot: int, rows: string): string
+{
+    for (profile := 1; profile <= 3; profile += 2) {
+        (nil, nil, source) := sceneclipscript(doc, slot, profile);
+        if (source != "~") {
+            rows = moviesplice(rows, 1, clipframekind(profile), source);
+        }
+    }
+    return rows;
+}
+
+
+# EN: Remove the replaced legacy variants once their timeline owns the first frame.
+# RU: Удалить заменённые старые варианты, после того как первый кадр перешёл таймлайну.
+librarydropvariants(sys: Sys, rows: string, slot: int): string
+{
+    prefix := "U|" + string slot + "|";
+    (unused, lines) := sys->tokenize(rows, "\n");
+    retained := "";
+    for (; lines != nil; lines = tl lines) {
+        row := hd lines;
+        if (len row <= len prefix || row[:len prefix] != prefix) {
+            retained += row + "\n";
+        }
+    }
+    return retained;
 }
 
 
@@ -214,10 +249,10 @@ librarycommit(doc: ref Document, slot: int, source: string): (string, string)
     if (body[len body-1] != '\n') {
         body += "\n";
     }
-    if (body == doc.scene[first:last]) {
+    if (body == libraryframevariants(doc, slot, doc.scene[first:last])) {
         return (doc.project, doc.scene);
     }
-    rows := doc.scene[:first] + body + doc.scene[last:];
+    rows := librarydropvariants(sys, doc.scene[:first] + body + doc.scene[last:], slot);
     return libraryproject(sys, doc, rows);
 }
 

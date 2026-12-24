@@ -93,6 +93,8 @@ if [[ "$arch" != riscv64 ]]; then
     cc -std=c99 -shared -fPIC "${flags[@]}" ide/tests/paired-sdl-as3-bound-debug.c -o "$build/bound-debug.so" -ldl
     python3 ide/tests/check_as3_bound_debug.py --disvm "$disvm" --player "$player" \
         --assets "$out/desktop-ide-as3" --native-events "$build/bound-debug.so" --timeout "$timeout"
+    python3 ide/tests/check_as3_bound_debug.py --disvm "$disvm" --player "$player" \
+        --assets "$out/desktop-ide-as3" --native-events "$build/bound-debug.so" --timeline --timeout "$timeout"
     cc -std=c99 -shared -fPIC "${flags[@]}" ide/tests/paired-sdl-as3-playback.c -o "$build/movie-watch.so" -ldl
     python3 ide/tests/check_as3_desktop_playback.py --disvm "$disvm" --player "$player" \
         --assets "$out/desktop-ide-as3" --native-events "$build/movie-watch.so" --watch --timeout "$timeout"

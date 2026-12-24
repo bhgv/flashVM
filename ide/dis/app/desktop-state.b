@@ -159,6 +159,7 @@ DesktopState: adt
     geometrybytes: array of byte; # Ordered AS3 path under the modal ticket / путь AS3 текущего диалога.
     geometryused: int; # Accepted ASCII byte count / число принятых байтов ASCII.
     fieldrevision: int;            # Captured vector revision / ревизия при открытии поля.
+    fieldprofile: int;             # Captured frame script dialect / диалект кода кадра.
     imagebinding: string;          # Import frame and layer / кадр и слой импорта.
     fieldindex: int;               # Shape or layer index, or AS3 export flag / индекс контура, слоя или флаг экспорта AS3.
     fileticket: int;               # Active file chooser request identifier / Идентификатор запроса выбора файла.

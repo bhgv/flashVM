@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-# EN: Bind the AS3 source editor to one AS2 script on a root or clip timeline.
-# RU: Привязать редактор кода AS3 к скрипту AS2 одного кадра сцены или клипа.
+# EN: Bind a dialect editor to one script on a root or clip timeline.
+# RU: Привязать редактор диалекта к скрипту одного кадра сцены или клипа.
 
 
 # EN: Read the visible frame at a checked revision. A draft submission targets
@@ -15,7 +15,8 @@ framesourcecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
     event: ref Uibridge->Message, sys: Sys): (int, string, int)
 {
     if (!cursor.mixed || cursor.mode > 1 || !cursor.extent || cursor.document != doc ||
-        event.kind != Uibridge->Request || event.id || event.first || doc.revision == Sys->Maxint) {
+        event.kind != Uibridge->Request || event.id || event.first < 0 || event.first > 3 ||
+        doc.revision == Sys->Maxint) {
         return (Idecore->Conflict, "", 0);
     }
     frame := cursor.frame;
@@ -28,7 +29,17 @@ framesourcecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
     } else if (event.flags != doc.revision || event.second || event.text != "") {
         return (Idecore->Conflict, "", 0);
     }
-    (saved, nil, nil) := vector->moviefield(doc, frame, vector->FrameScript, 0, "");
+    profile := event.first;
+    if (!profile) {
+        profile = 2;
+    }
+    field := vector->FrameScript;
+    if (profile == 1) {
+        field = vector->FrameScriptAS1;
+    } else if (profile == 3) {
+        field = vector->FrameScriptAS3;
+    }
+    (saved, nil, nil) := vector->moviefield(doc, frame, field, 0, "");
     if (saved == "") {
         saved = "~";
     }
@@ -40,12 +51,12 @@ framesourcecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
         if (event.code == ExportFrameSource && saved == "~") {
             return (Idecore->Invalid, "", frame);
         }
-        return (Idecore->Ok, "/frame-" + string frame + ".as2", frame);
+        return (Idecore->Ok, "/frame-" + string frame + ".as" + string profile, frame);
     }
     text := "";
     if (applying) {
         (count, parts) := sys->tokenize(event.text, "|");
-        if (count != 3 || hd parts != "2" || hd tl parts != saved) {
+        if (count != 3 || hd parts != string profile || hd tl parts != saved) {
             return (Idecore->Conflict, "", frame);
         }
         text = hd tl tl parts;
@@ -53,7 +64,7 @@ framesourcecontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
             text = "";
         }
     }
-    (nil, project, rows) := vector->moviefield(doc, frame, vector->FrameScript, 1, text);
+    (nil, project, rows) := vector->moviefield(doc, frame, field, 1, text);
     if (project == "") {
         return (Idecore->Invalid, "", frame);
     }

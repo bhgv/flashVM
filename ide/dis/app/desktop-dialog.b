@@ -162,6 +162,14 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
 # RU: Открыть поле векторного редактора для точного контура или слоя.
 beginvectorfield(desktop: ref DesktopState, slot, operation: int)
 {
+    beginvectorfieldprofile(desktop, slot, operation, 0);
+}
+
+
+# EN: Open the field and retain the frame-source dialect for its file dialog.
+# RU: Открыть поле и сохранить диалект кода кадра для файлового диалога.
+beginvectorfieldprofile(desktop: ref DesktopState, slot, operation, profile: int)
+{
     codec := desktop.codec;
     panes := desktop.panes;
     # EN: Keep the ordinary revision and selection binding for the six numeric and alignment controls.
@@ -179,7 +187,7 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
         operation = panes->ReadSceneDestination;
     }
     result := panecall(desktop.windows[slot - 1], panes->VectorControl, "",
-        ref Uibridge->Message(codec->Request, 0, operation, desktop.shown[slot - 1].revision, 0, 0, ""));
+        ref Uibridge->Message(codec->Request, 0, operation, desktop.shown[slot - 1].revision, profile, 0, ""));
     if (result.status != Idecore->Ok) {
         return;
     }
@@ -206,6 +214,7 @@ beginvectorfield(desktop: ref DesktopState, slot, operation: int)
     }
     desktop.filetarget = slot;
     desktop.fieldrevision = result.revision;
+    desktop.fieldprofile = profile;
     desktop.geometrybytes = nil;
     desktop.geometryused = 0;
     desktop.fieldindex = result.rangefirst;
@@ -302,117 +311,6 @@ exportscenefile(desktop: ref DesktopState, path: string): string
         return "Could not create the SWF. Choose a new writable path.";
     }
     return "";
-}
-
-
-# EN: Split generated sprite bindings and exact UTF-8 bodies from a frozen SWF 9 plan.
-# RU: Разделить сгенерированные привязки спрайтов и точные тела UTF-8 из плана SWF 9.
-compileas3scene(sys: Sys, native: Fircompiler, plan: string, debug: int): (array of byte, array of byte, string)
-{
-    (unused, lines) := sys->tokenize(plan, "\n");
-    classes := 0;
-    for (pending := lines; pending != nil; pending = tl pending) {
-        row := hd pending;
-        if (len row > 2 && row[:2] == "Y ") {
-            classes++;
-        }
-    }
-    inputs := array[classes+1] of (string, array of byte);
-    count := 0;
-    root := "package { import flash.display.MovieClip; public final class VectorScene extends MovieClip {\n";
-    layout := "";
-    markers := "~";
-    authored := 0;
-    for (; lines != nil; lines = tl lines) {
-        line := hd lines;
-        if (len line > 2 && line[:2] == "Z ") {
-            markers = line[2:];
-            continue;
-        }
-        if (len line > 2 && line[:2] == "Y ") {
-            (fields, words) := sys->tokenize(line, " ");
-            if (fields != 4 && fields != 6) {
-                return (nil, nil, "Invalid MovieClip definition in the SWF 9 plan.");
-            }
-            name := hd tl words;
-            code := hd tl tl words;
-            source := "";
-            if (code != "~") {
-                decoded := framehexsource(array of byte (code + "\n"), 0);
-                if (decoded == nil) {
-                    return (nil, nil, "Invalid AS3 source in " + name + ".");
-                }
-                source = string decoded;
-                if (fields == 4) {
-                    authored++;
-                }
-            }
-            markersForClip := hd tl tl tl words;
-            methods := as3framecontrol(sys, name, markersForClip, source);
-            if (fields == 6) {
-                methods = as3buttoncontrol(name, int hd tl tl tl tl words, int hd tl tl tl tl tl words);
-            }
-            wrapped := "package { import flash.display.MovieClip; import flash.events.MouseEvent;" +
-                " public final class " + name + " extends MovieClip { " + methods + " } }";
-            inputs[count++] = ("/project/" + name + ".as3", array of byte wrapped);
-            root += "private var type" + string count + ":" + name + ";\n";
-            line = "Y " + name;
-        }
-        layout += line + "\n";
-    }
-    root += as3framecontrol(sys, "VectorScene", markers, "") + " } }";
-    inputs[count++] = ("/project/VectorScene.swlp", array of byte layout);
-    profile := 0;
-    if (debug) {
-        if (!authored) {
-            return (nil, nil, "The scene has no AS3 MovieClip source to debug.");
-        }
-        profile = Fircompiler->DebugScene;
-    }
-    (status, movie, symbols, diagnostic, nil, line, nil, nil, path, note) :=
-        native->compileproject(0, profile, array of byte root, "/project/VectorScene.as3", inputs[:count]);
-    if (status != Fircompiler->Ok) {
-        if (note != "") {
-            diagnostic = note;
-        }
-        if (line > 1 && path != "" && path != "/project/VectorScene.as3" && path != "/project/VectorScene.swlp") {
-            line--;
-        }
-        return (nil, nil, path + " line " + string line + " " + diagnostic);
-    }
-    return (movie, symbols, "");
-}
-
-
-# EN: Run an attached AS3 script before any stop declared for that same frame.
-# RU: Выполнить код AS3 перед остановкой, объявленной для того же кадра.
-as3framecontrol(sys: Sys, name, markers, source: string): string
-{
-    constructor := "public function " + name + "() { super();";
-    methods := "";
-    combined := 0;
-    if (markers != "~") {
-        (unused, frames) := sys->tokenize(markers, ",");
-        for (; frames != nil; frames = tl frames) {
-            frame := int hd frames;
-            if (frame == 1 && source != "") {
-                combined = 1;
-            } else {
-                constructor += " this.addFrameScript(" + string (frame-1) + ", this.halt);";
-            }
-        }
-        methods += " private function halt():void { this.stop(); }";
-    }
-    if (source != "") {
-        method := "script";
-        if (combined) {
-            method = "first";
-            methods += " private function first():void { this.script(); this.stop(); }";
-        }
-        constructor += " this.addFrameScript(0, this." + method + ");";
-        methods += " private function script():void {\n" + source + "\n}";
-    }
-    return constructor + " }" + methods;
 }
 
 

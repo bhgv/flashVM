@@ -38,14 +38,22 @@ timingrow(rate, minimum, explicit: int): string
 # RU: Пропустить метки и скрипты проверенного таймлайна между темпом и определениями.
 movieheader(rows: string, at: int): int
 {
-    while (at < len rows && (rows[at] == 'S' || rows[at] == 'N')) {
+    while (at < len rows && movierow(rows[at])) {
         at = librarylineend(rows, at);
     }
     return at;
 }
 
 
-# EN: Locate one S or N row in the checked timeline. Return its start, the
+# EN: Recognize timeline metadata after the optional timing row.
+# RU: Распознать метаданные таймлайна после необязательной строки темпа.
+movierow(code: int): int
+{
+    return code == 'N' || code == 'I' || code == 'S' || code == 'J';
+}
+
+
+# EN: Locate one source or label row in the checked timeline. Return its start, the
 # next offset and the old payload. Missing rows use a zero-width insertion point.
 # RU: Найти строку S или N в проверенном таймлайне. Вернуть начало, смещение
 # следующей строки и прежние данные. Для новой строки границы совпадают.
@@ -53,7 +61,7 @@ movierange(rows: string, frame, kind: int): (int, int, string)
 {
     at := 0;
     insert := -1;
-    while (at < len rows && (rows[at] == 'M' || rows[at] == 'S' || rows[at] == 'N')) {
+    while (at < len rows && (rows[at] == 'M' || movierow(rows[at]))) {
         end := librarylineend(rows, at);
         if (rows[at] == kind) {
             bar := at + 2;
@@ -68,7 +76,7 @@ movierange(rows: string, frame, kind: int): (int, int, string)
                 break;
             }
             insert = -1;
-        } else if (kind == 'S' && rows[at] == 'N' && insert < 0) {
+        } else if (kind != 'N' && rows[at] == 'N' && insert < 0) {
             insert = at;
         }
         at = end;
@@ -80,6 +88,23 @@ movierange(rows: string, frame, kind: int): (int, int, string)
 }
 
 
+# EN: Splice the selected metadata row, preserving all other dialects.
+# RU: Заменить выбранную строку метаданных, сохранив остальные диалекты.
+moviesplice(rows: string, frame, kind: int, text: string): string
+{
+    (first, tail, old) := movierange(rows, frame, kind);
+    if (text == old) {
+        return rows;
+    }
+    row := "";
+    if (text != "") {
+        row[0] = kind;
+        row += "|" + string frame + "|" + text + "\n";
+    }
+    return rows[:first] + row + rows[tail:];
+}
+
+
 # EN: Read the field of a checked document or validate its replacement text.
 # Return the value, project and rows. Empty project signals rejection, never mutate doc.
 # RU: Прочитать поле проверенного документа или проверить текст замены.
@@ -87,27 +112,26 @@ movierange(rows: string, frame, kind: int): (int, int, string)
 moviefield(doc: ref Document, frame, field, write: int, text: string): (string, string, string)
 {
     rows := doc.scene;
-    if (rows == "" || frame < 1 || frame > SceneFrames || field < FrameLabel || field > FrameScript) {
+    if (rows == "" || frame < 1 || frame > SceneFrames || field < FrameLabel || field > FrameScriptAS3) {
         return ("", "", "");
     }
-    if (field == FrameLabel || field == FrameScript) {
+    if (field == FrameLabel || field >= FrameScript) {
         kind := 'N';
         if (field == FrameScript) {
             kind = 'S';
+        } else if (field == FrameScriptAS1) {
+            kind = 'I';
+        } else if (field == FrameScriptAS3) {
+            kind = 'J';
         }
-        (first, tail, old) := movierange(rows, frame, kind);
+        (nil, nil, old) := movierange(rows, frame, kind);
         if (!write || text == old) {
             return (old, doc.project, rows);
         }
-        row := "";
-        if (text != "") {
-            if ((kind == 'N' && !validobjectid(text)) || (kind == 'S' && !sceneaction(text))) {
-                return ("", "", "");
-            }
-            row[0] = kind;
-            row += "|" + string frame + "|" + text + "\n";
+        if (text != "" && ((kind == 'N' && !validobjectid(text)) || (kind != 'N' && !sceneaction(text)))) {
+            return ("", "", "");
         }
-        rows = rows[:first] + row + rows[tail:];
+        rows = moviesplice(rows, frame, kind, text);
     } else {
         (rate, minimum, after) := movietiming(rows);
         value := rate;

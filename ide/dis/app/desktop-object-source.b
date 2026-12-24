@@ -229,11 +229,13 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int): int
         return 0;
     }
     operation := panes->ApplyObjectScript;
+    first := draft.clip;
     if (!draft.clip) {
         operation = panes->ApplyFrameSource;
+        first = draft.profile;
     }
     result := panecall(draft.parent, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request,
-        0, operation, draft.epoch, draft.clip, draft.serial,
+        0, operation, draft.epoch, first, draft.serial,
         string draft.profile + "|" + draft.base + "|" + encoded));
     if (result.status != Idecore->Ok) {
         objectnote(desktop, frametext(desktop, "Scene or source changed. Reopen the script.",

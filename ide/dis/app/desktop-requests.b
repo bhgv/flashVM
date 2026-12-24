@@ -310,7 +310,11 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             if (valid && slot == desktop.active && slot >= 1 && slot <= len windows &&
                 windows[slot - 1] != nil && desktop.shown[slot - 1].kind == panes->Vector) {
                 if (event.second >= panes->ReadFrameSource && event.second <= panes->ClearFrameSource) {
-                    framesourcecommand(desktop, slot, event.second);
+                    framesourcecommand(desktop, slot, event.second, 2);
+                } else if (event.second >= panes->FrameSourceAS1 && event.second < panes->FrameSourceAS1 + 4) {
+                    framesourcecommand(desktop, slot, panes->ReadFrameSource + event.second - panes->FrameSourceAS1, 1);
+                } else if (event.second >= panes->FrameSourceAS3 && event.second < panes->FrameSourceAS3 + 4) {
+                    framesourcecommand(desktop, slot, panes->ReadFrameSource + event.second - panes->FrameSourceAS3, 3);
                 } else if (event.second == panes->ReadImageImport) {
                     beginimagefield(desktop, slot);
                 } else if (event.second == panes->DeleteVectorSelection ||

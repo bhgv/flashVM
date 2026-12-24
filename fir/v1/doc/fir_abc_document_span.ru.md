@@ -16,3 +16,6 @@ optimize, source, first_line, last_line, diagnostic, error, capacity)`
 скрипта. Вторая строка входа становится первой в отладчике. Диагностика
 сохраняет входные номера, чтобы вызывающий код мог пересчитать их при показе скрипта.
 [Компилятор проекта сцены](../../../disVM/compiler/abc_project.c)
+
+Для нескольких пользовательских участков в классе используйте
+[fir_abc_document_ranges](fir_abc_document_ranges.ru.md).

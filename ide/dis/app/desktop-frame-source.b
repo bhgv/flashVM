@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-# EN: Coordinate the paired AS3 editor, frame compiler and workspace AS2 files.
-# RU: Связать парный редактор AS3, компилятор кадров и файлы AS2 рабочего каталога.
+# EN: Coordinate dialect editors, frame compilation and workspace source files.
+# RU: Связать редакторы диалектов, компиляцию кадров и файлы рабочего каталога.
 
 
 # EN: Select the English or Russian message for this desktop's confirmed language.
@@ -77,22 +77,24 @@ checkscripttext(desktop: ref DesktopState, text: string, profile: int): (string,
 # the source editor, clearing one script or prompting for its workspace file.
 # RU: Привязать команду полки к показанной ревизии окна до открытия редактора,
 # очистки скрипта или запроса имени файла в рабочем каталоге.
-framesourcecommand(desktop: ref DesktopState, slot, operation: int)
+framesourcecommand(desktop: ref DesktopState, slot, operation, profile: int)
 {
     panes := desktop.panes;
     if (operation == panes->ImportFrameSource || operation == panes->ExportFrameSource) {
-        beginvectorfield(desktop, slot, operation);
+        beginvectorfieldprofile(desktop, slot, operation, profile);
         if (!desktop.modal) {
-            objectnote(desktop, frametext(desktop, "No AS2 source on this frame.", "В этом кадре нет кода AS2."), 0);
+            name := "AS" + string profile;
+            objectnote(desktop, frametext(desktop, "No " + name + " source on this frame.",
+                "В этом кадре нет кода " + name + "."), 0);
         }
         return;
     }
     result := panecall(desktop.windows[slot-1], panes->VectorControl, "",
-        ref Uibridge->Message(Uibridge->Request, 0, operation, desktop.shown[slot-1].revision, 0, 0, ""));
+        ref Uibridge->Message(Uibridge->Request, 0, operation, desktop.shown[slot-1].revision, profile, 0, ""));
     if (result.status != Idecore->Ok) {
         objectnote(desktop, frametext(desktop, "Reopen the current frame.", "Откройте кадр заново."), 0);
     } else if (operation == panes->ReadFrameSource) {
-        (nil, nil) = registerscript(desktop, slot, 2, result.transfer);
+        (nil, nil) = registerscript(desktop, slot, profile, result.transfer);
     } else {
         objectnote(desktop, framesaved(desktop, slot, result.rangefirst), 1);
     }
@@ -112,9 +114,11 @@ vectorfilefield(desktop: ref DesktopState, path: string): string
         return exportscenefile(desktop, path);
     }
     panes := desktop.panes;
+    profile := desktop.fieldprofile;
+    name := "AS" + string profile;
     owner := desktop.windows[desktop.filetarget-1];
     info := panecall(owner, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request,
-        0, panes->ReadFrameSource, desktop.fieldrevision, 0, 0, ""));
+        0, panes->ReadFrameSource, desktop.fieldrevision, profile, 0, ""));
     changed := frametext(desktop, "Timeline changed. Reopen this field.", "Таймлайн изменился. Откройте поле заново.");
     if (info.status != Idecore->Ok || info.rangefirst != desktop.fieldindex) {
         return changed;
@@ -127,14 +131,14 @@ vectorfilefield(desktop: ref DesktopState, path: string): string
         if (saved == "~" || files->writebytes(desktop.sys, path, as3unhex(saved), 1) != files->Ok) {
             return frametext(desktop, "Choose an unused writable path.", "Укажите новое имя файла для записи.");
         }
-        objectnote(desktop, frametext(desktop, "AS2 source saved.", "Исходник AS2 сохранён."), 1);
+        objectnote(desktop, frametext(desktop, name + " source saved.", "Исходник " + name + " сохранён."), 1);
         return "";
     }
     (status, text) := files->read(desktop.sys, path, FrameSourceLimit);
     if (status != files->Ok || text == "") {
         return frametext(desktop, "Choose a UTF-8 file of 1 to 8192 bytes.", "Выберите файл UTF-8 от 1 до 8192 байт.");
     }
-    (encoded, line, nil, nil, error) := checkscripttext(desktop, text, 2);
+    (encoded, line, nil, nil, error) := checkscripttext(desktop, text, profile);
     if (error != "") {
         if (line > 0) {
             error = string line + " " + error;
@@ -142,7 +146,7 @@ vectorfilefield(desktop: ref DesktopState, path: string): string
         return error;
     }
     result := panecall(owner, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request,
-        0, panes->ApplyFrameSource, epoch, 0, info.rangefirst, "2|" + saved + "|" + encoded));
+        0, panes->ApplyFrameSource, epoch, profile, info.rangefirst, string profile + "|" + saved + "|" + encoded));
     if (result.status != Idecore->Ok) {
         return changed;
     }

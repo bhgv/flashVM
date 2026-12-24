@@ -49,6 +49,31 @@ static void copy_line(void)
 }
 
 
+/* EN: Confirm the edited frame has reached the saved SVG.
+ * RU: Убедиться, что изменённый кадр записан в SVG. */
+static int timeline_saved(int as1)
+{
+    FILE *file = fopen("Scene.svg", "r");
+    if (!file)
+    {
+        return 0;
+    }
+    const char *prefix = as1 ? "I|2|" : "J|2|";
+    char row[128];
+    int found = 0;
+    while (fgets(row, sizeof(row), file))
+    {
+        if (!strncmp(row, prefix, 4))
+        {
+            found = 1;
+            break;
+        }
+    }
+    fclose(file);
+    return found;
+}
+
+
 /* EN: Drive the scene through entry, step, a bound-editor breakpoint and trace.
  * RU: Проверить вход, шаг, точку останова в привязанном редакторе и вывод trace. */
 static void advance(SDL_Renderer *renderer)
@@ -56,10 +81,33 @@ static void advance(SDL_Renderer *renderer)
     static int phase;               /* EN/RU: Next UI transition / следующий переход. */
     static unsigned previous;       /* EN/RU: Prior stop fingerprint / отпечаток прежней остановки. */
     const int as1 = getenv("FVM_REPLAY_MOVIE_AS1") != NULL;
+    const int timeline = getenv("FVM_REPLAY_TIMELINE_CODE") != NULL;
     const char *entry = as1 ? "var value = 40;" : "var value:Number = 40;";
     const unsigned stop = phase >= 4 ? movie_stop_stamp(renderer) : 0;
     int x, y;
-    if (phase == 0 && pixel(renderer, 226, 144) == 0xe04444)
+    if (phase == 0 && timeline && pixel(renderer, 226, 144) == 0xe04444)
+    {
+        phase = 29;
+        click(620, 43);
+    }
+    else if (phase == 30 && pixel(renderer, 650, 51) == 0xffcb71 && pixel(renderer, 523, 59) == 0x324b61)
+    {
+        click(533, 65);
+    }
+    else if (phase == 31 && pixel(renderer, 324, 144) == 0x202020)
+    {
+        click(965, 285);
+    }
+    else if (phase == 32 && pixel(renderer, 938, 285) == 0x252b2e)
+    {
+        click(as1 ? 870 : 755, as1 ? 381 : 413);
+    }
+    else if (phase == 33 && pixel(renderer, 938, 285) == 0x252b2e)
+    {
+        phase = 2;
+        click(807, 285);
+    }
+    else if (phase == 0 && !timeline && pixel(renderer, 226, 144) == 0xe04444)
     {
         click(112, 54);
     }
@@ -71,9 +119,14 @@ static void advance(SDL_Renderer *renderer)
     {
         click(247, as1 ? 159 : 221);
     }
-    else if (phase == 3 && pixel(renderer, 300, 392) == 0x6ba3be &&
-             pixel(renderer, 288, 418) == 0 && pixel(renderer, 289, 418) == 0xf2f3f1)
+    else if (phase == 3 && ((timeline && pixel(renderer, 301, 398) == 0x6ba3be) ||
+             (pixel(renderer, 300, 392) == 0x6ba3be && pixel(renderer, 288, 418) == 0 &&
+              pixel(renderer, 289, 418) == 0xf2f3f1)))
     {
+        if (timeline)
+        {
+            click(335, 419);
+        }
         select_all();
         type_text(entry);
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
@@ -151,7 +204,45 @@ static void advance(SDL_Renderer *renderer)
     else if (phase == 18 && copied("42\n"))
     {
         puts("PASS bound Debug produced the exact guest trace");
+        if (timeline && !as1)
+        {
+            phase = 50;
+            previous = stop;
+            chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        }
+        else
+        {
+            chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        }
+    }
+    else if (phase == 51 && stop && stop != previous && copy_movie_output(renderer))
+    {
+        /* EN/RU: Capture the trace from the later frame / скопировать вывод следующего кадра. */
+    }
+    else if (phase == 52 && copied("42\nLater frame\n"))
+    {
+        puts("PASS AS3 executed a separate script on the later frame");
+        phase = 18;
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+    }
+    else if (phase == 19 && timeline && !stop)
+    {
+        phase = 39;
+        click(36, 36);
+    }
+    else if (phase == 40 && !marker(renderer, (SDL_Rect){150, 380, 40, 10}, 0x2546d4))
+    {
+        click(967, 20);
+    }
+    else if (phase == 41 && pixel(renderer, 765, 257) == 0x252b2e)
+    {
+        click(792, 85);
+    }
+    else if (phase == 42 && timeline_saved(as1))
+    {
+        puts("PASS saved the authored frame in the scene SVG");
+        phase = 19;
+        close_native_window(renderer);
     }
     else if (phase == 19 && !stop)
     {

@@ -29,6 +29,18 @@ Step over the line and check **Output** for `42`.
 
 An AS1 launch prefers the AS1 variant when a MovieClip has both AVM1 scripts.
 An AS2 launch prefers AS2. AS3 launches use the AS3 variant in a SWF 9 scene.
-The separate timeline key editor uses AS2.
+
+
+## Debug a frame on a timeline
+
+Select a frame in **Scene → Timeline** and open the **Frame** menu on the
+right shelf. Use **Edit AS2**, **AS1 → Edit AS1** or **AS3 → Edit AS3**.
+The same menu can load, save or clear the selected dialect. The saved source
+belongs to the frame number on that timeline. Each dialect has its own source.
+
+Enter the script and press **F5** for Debug Movie. The movie starts at its
+beginning and pauses at the first executed source line. **File → Apply and
+test** runs it without the debugger. Apply a detached clip timeline to its
+original scene before saving the whole SVG.
 
 [Edit AS2](FRAME-EDIT.md) · [Load AS2](FRAME-LOAD.md) · [Save AS2](FRAME-SAVE.md) · [Clear AS2](FRAME-CLEAR.md)

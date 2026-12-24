@@ -103,6 +103,8 @@ typedef struct
     FirSourceDiagnostic *diagnostic;   /* Caller-owned first source error. / Первая ошибка. */
     unsigned first_source_line;        /* First authored line in a wrapper, zero for all. / Начало исходника. */
     unsigned last_source_line;         /* Last authored line in a wrapper. / Конец исходника. */
+    const FirAbcSourceRange *ranges;    /* Per-method source ranges / диапазоны исходников методов. */
+    size_t range_count;                /* Number of borrowed ranges / число заимствованных диапазонов. */
 } FirAbcDocumentLink;
 
 

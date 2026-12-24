@@ -113,31 +113,26 @@ static int compile_module(Project *project, size_t index, size_t count, const Dv
     /* The library path identifies the imported source. IDE unit one keeps its
      * historical key. / Путь библиотеки определяет импортированный исходник. */
     const char *location = debug ? (index ? source->path : FVM_ABC_IDE_SOURCE) : NULL;
-    unsigned first = 0;
-    unsigned last = 0;
+    int emitted;
     if (debug == DVM_AS3_DEBUG_SCENE)
     {
-        size_t length;
-        const unsigned char *body = index ? scene_body(source, &length) : NULL;
-        if (body)
+        SceneSourceRanges table;
+        emitted = scene_ranges(source, index == 0, &table);
+        if (emitted)
         {
-            first = last = 2;
-            for (size_t offset = 0; offset < length; ++offset)
-            {
-                if (body[offset] == '\n' || (body[offset] == '\r' &&
-                        (offset + 1 == length || body[offset + 1] != '\n')))
-                {
-                    ++last;
-                }
-            }
+            emitted = fir_abc_document_ranges(object, module, unit, unit->base ? class_source : NULL,
+                providers, declarations, table.ranges, table.count, &point, message, capacity);
         }
         else
         {
-            location = NULL;
+            snprintf(message, capacity, "invalid AS3 scene source ranges");
         }
     }
-    const int emitted = fir_abc_document_span(object, module, unit, unit->base ? class_source : NULL,
-        providers, declarations, optimize, location, first, last, &point, message, capacity);
+    else
+    {
+        emitted = fir_abc_document(object, module, unit, unit->base ? class_source : NULL,
+            providers, declarations, optimize, location, &point, message, capacity);
+    }
     if (emitted)
     {
         unsigned char *data = NULL;

@@ -63,6 +63,30 @@ static void resolve(FirAbcProgram *program)
 }
 
 
+/* EN: Find the authored range for this generated method or closure.
+ * RU: Найти диапазон исходника для сгенерированного метода или замыкания. */
+static const FirAbcSourceRange *body_range(const FirModule *module, const FirAbcDocumentLink *link)
+{
+    for (int i = 0; i < module->count; ++i)
+    {
+        unsigned line = 0;
+        const FirInstruction *ins = &module->instructions[i];
+        if (ins->removed || fir_source_line(module, ins, &line) <= 0)
+        {
+            continue;
+        }
+        for (size_t span = 0; span < link->range_count && link->ranges[span].first <= line; ++span)
+        {
+            if (line <= link->ranges[span].last)
+            {
+                return &link->ranges[span];
+            }
+        }
+    }
+    return NULL;
+}
+
+
 /* EN/RU: See abc_internal.h. / См. abc_internal.h. */
 int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, size_t capacity)
 {
@@ -88,6 +112,12 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
             fir_abc_byte(&program->code, ABC_THIS);
             fir_abc_operand(&program->code, ABC_CONSTRUCT_SUPER, 0);
         }
+    }
+    const FirAbcDocumentLink *link = program->link;
+    const FirAbcSourceRange *range = link && link->range_count ? body_range(module, link) : NULL;
+    if (link && link->ranges)
+    {
+        program->source_file = range ? fir_abc_string(program, range->path) : 0;
     }
     if (program->source_file)
     {
@@ -153,9 +183,9 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
         const int marked = fir_source_line(module, ins, &line);
         if (marked > 0)
         {
-            const FirAbcDocumentLink *link = program->link;
-            const unsigned first = link ? link->first_source_line : 0;
-            if (program->source_file && (!first || (line >= first && line <= link->last_source_line)))
+            const unsigned first = range ? range->first : (link ? link->first_source_line : 0);
+            const unsigned last = range ? range->last : (link ? link->last_source_line : 0);
+            if (program->source_file && (!first || (line >= first && line <= last)))
             {
                 if (first)
                 {

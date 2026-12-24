@@ -158,7 +158,7 @@ scrubclip(sys: Sys, rows: list of string): (list of string, list of string, int)
         if (row[0] == 'E') {
             return (rows, scrubrows(reversed), extent);
         }
-        if (row[0] == 'K' || row[0] == 'M' || row[0] == 'N' || row[0] == 'S') {
+        if (row[0] == 'K' || row[0] == 'M' || movierow(row[0])) {
             (unused, fields) := sys->tokenize(row[2:], "|");
             frame := int hd fields;
             if (row[0] == 'M') {

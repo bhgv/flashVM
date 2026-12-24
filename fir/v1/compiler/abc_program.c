@@ -466,13 +466,16 @@ int fir_abc_document_span(FILE *output, FirModule *entry, const FirAbcSourceUnit
     int optimize, const char *source, unsigned first, unsigned last,
     FirSourceDiagnostic *diagnostic, char *error, size_t capacity)
 {
-    const FirAbcDocumentLink link = {declarations, providers, count, optimize, diagnostic, first, last};
+    const FirAbcDocumentLink link = {declarations, providers, count, optimize, diagnostic, first, last, NULL, 0};
     if (diagnostic)
     {
         memset(diagnostic, 0, sizeof(*diagnostic));
     }
     return assemble(output, entry, unit, &link, source, error, capacity);
 }
+
+
+#include "abc_document_ranges.inc"
 
 
 /* EN/RU: See fir_abc.h. / См. fir_abc.h. */

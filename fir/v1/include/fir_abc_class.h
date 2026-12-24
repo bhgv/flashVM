@@ -169,6 +169,25 @@ int fir_abc_document_span(FILE *output, FirModule *entry, const FirAbcSourceUnit
     int optimize, const char *source, unsigned first, unsigned last,
     FirSourceDiagnostic *diagnostic, char *error, size_t capacity);
 
+
+/* EN: Borrow one authored source name and its inclusive wrapper coordinates.
+ * RU: Заимствовать имя исходника и включительные координаты в обёртке. */
+typedef struct
+{
+    const char *path;           /* Logical DebugFile / имя DebugFile. */
+    unsigned first, last;      /* One-based wrapper lines / строки обёртки с единицы. */
+} FirAbcSourceRange;
+
+
+/* EN: As fir_abc_document, with sorted, disjoint source ranges in generated code.
+ * Number each range from one and omit debug locations outside it.
+ * RU: Как fir_abc_document, с непересекающимися упорядоченными диапазонами.
+ * Нумеровать каждый с единицы и опускать позиции за его границами. */
+int fir_abc_document_ranges(FILE *output, FirModule *entry, const FirAbcSourceUnit *unit,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count,
+    const FirAbcSourceRange *ranges, size_t range_count,
+    FirSourceDiagnostic *diagnostic, char *error, size_t capacity);
+
 #ifdef __cplusplus
 }
 #endif

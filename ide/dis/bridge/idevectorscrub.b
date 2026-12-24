@@ -148,7 +148,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
         }
         (count, words) := sys->tokenize(row[2:], "|");
         case row[0] {
-        'M' or 'N' or 'S' =>
+        'M' or 'N' or 'I' or 'S' or 'J' =>
             number := int hd words;
             if (row[0] == 'M') {
                 number = int hd tl words;

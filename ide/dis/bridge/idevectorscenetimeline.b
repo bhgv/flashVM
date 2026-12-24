@@ -14,7 +14,7 @@ SceneTimeline: adt {
     known: int;                    # Number of recorded names / число имён.
     layer: int;                    # Current layer, one-based / текущий слой.
     key: int;                      # Latest one-based key in this layer / последний ключ слоя.
-    action: int;                   # Latest frame with source / последний кадр с кодом.
+    actions: array of int;        # Latest frame per dialect / последний кадр каждого диалекта.
     label: int;                    # Latest frame with a label / последний кадр с меткой.
     timing: int;                   # Timing record seen / запись темпа получена.
     artwork: int;                  # Artwork section started / начались записи фигур.
@@ -40,7 +40,8 @@ newscenetimeline(): ref SceneTimeline
     state.keynames = array[MaxShapes] of string;
     state.labels = array[SceneFrames+1] of string;
     state.known = state.layer = state.key = 0;
-    state.action = state.label = state.timing = state.artwork = 0;
+    state.actions = array[3] of {* => 0};
+    state.label = state.timing = state.artwork = 0;
     state.keys = state.objects = state.leaves = state.nodes = 0;
     state.maxobjects = state.maxnodes = state.totalobjects = state.totalnodes = 0;
     return state;
@@ -197,16 +198,23 @@ scenetimelinemetadata(sys: Sys, line: string, r: ref Reader, state: ref SceneTim
     case line[0] {
     'M' =>
         frames := integer(words[2], r);
-        if (state.timing || state.action || state.label || number < 1 || number > SceneMaxFps ||
+        if (state.timing || state.actions[0] || state.actions[1] || state.actions[2] ||
+            state.label || number < 1 || number > SceneMaxFps ||
             (clip && number != SceneDefaultFps) || frames < 0 || frames > SceneFrames) {
             return 0;
         }
         state.timing = 1;
-    'S' =>
-        if (number <= state.action || number > SceneFrames || !sceneaction(words[2])) {
+    'I' or 'S' or 'J' =>
+        profile := 1;
+        if (line[0] == 'I') {
+            profile = 0;
+        } else if (line[0] == 'J') {
+            profile = 2;
+        }
+        if (number <= state.actions[profile] || number > SceneFrames || !sceneaction(words[2])) {
             return 0;
         }
-        state.action = number;
+        state.actions[profile] = number;
     'N' =>
         name := words[2];
         if (number <= state.label || number > SceneFrames || !validobjectid(name)) {
@@ -238,7 +246,7 @@ scenetimelinerow(sys: Sys, line: string, r: ref Reader, state: ref SceneTimeline
         return scenetimelinekey(sys, line, r, state);
     'P' =>
         return scenetimelinepath(sys, line, r, state, painted, rendered, cache);
-    'M' or 'S' or 'N' =>
+    'M' or 'S' or 'I' or 'J' or 'N' =>
         return scenetimelinemetadata(sys, line, r, state, clip);
     }
     return 0;

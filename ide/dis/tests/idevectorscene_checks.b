@@ -136,8 +136,22 @@ scenemovie()
     (status, document) = vector->parse(file);
     require(status == vector->Ok && vector->svg(document) == file,
         "scene keeps checked frame-source bytes without executing them");
+    variants := "I|4|74726163652834293b\n" + source + "J|4|746869732e73746f7028293b\n";
+    file = prefix + variants + group + leaf + nested + scene + object + end + cover;
+    (status, document) = vector->parse(file);
+    require(status == vector->Ok && vector->svg(document) == file,
+        "scene keeps all three dialects on one frame");
+    (nil, project, nil) := vector->moviefield(document, 4, vector->FrameScriptAS1, 1, "");
+    (status, document) = vector->parse(project);
+    require(status == vector->Ok, "cleared dialect is a valid scene");
+    (one, nil, nil) := vector->moviefield(document, 4, vector->FrameScriptAS1, 0, "");
+    (two, nil, nil) := vector->moviefield(document, 4, vector->FrameScript, 0, "");
+    (three, nil, nil) := vector->moviefield(document, 4, vector->FrameScriptAS3, 0, "");
+    require(one == "" && two == "5f726f6f742e73746f7028293b0a" && three == "746869732e73746f7028293b",
+        "clearing AS1 keeps AS2 and AS3 on the same frame");
     bad = array[] of {
         prefix + source + source + group + leaf + nested + scene + object + end + cover,
+        prefix + "J|4|61\nJ|4|62\n" + group + leaf + nested + scene + object + end + cover,
         prefix + "S|121|61\n" + group + leaf + nested + scene + object + end + cover,
         prefix + "S|4|6\n" + group + leaf + nested + scene + object + end + cover,
         prefix + "S|4|zz\n" + group + leaf + nested + scene + object + end + cover};

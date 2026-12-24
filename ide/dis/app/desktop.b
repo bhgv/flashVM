@@ -96,6 +96,7 @@ include "desktop-notices.b";
 include "desktop-requests.b";
 include "desktop-dialog.b";
 include "desktop-vector-preview.b";
+include "desktop-vector-as3.b";
 include "desktop-gestures.b";
 include "desktop-commands.b";
 include "desktop-object-source.b";

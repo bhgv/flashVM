@@ -191,7 +191,7 @@ include "idevectorscenetimeline.b";
 scenevalid(sys: Sys, source: string, r: ref Reader, cache: ref ScenePathCache): int
 {
     (count, lines) := sys->tokenize(source, "\n");
-    timelineRows := 1 + 2*SceneFrames + SceneLayers + SceneKeys*(MaxShapes+1);
+    timelineRows := 1 + 4*SceneFrames + SceneLayers + SceneKeys*(MaxShapes+1);
     if (count == 0 || count > (SceneSlots+1)*(timelineRows+2)) {
         return 0;
     }
