@@ -205,6 +205,11 @@ package {
                 this.redraw = true;
                 return;
             }
+            if (this.fileTicket == "" && !this.waiting && this.ticket != "" &&
+                pane is SourceGutter && sources.gutterInput(pane, event, this.sourceGutterPoint)) {
+                this.redraw = true;
+                return;
+            }
             if (this.fileTicket == "" && this.ticket != "" && event.type == "rightClick") {
                 if (sources.sourceMenu(event, this.terminal, this.waiting) ||
                     menu.objectPointer(event, sources, this.activeSlot)) {
@@ -219,10 +224,6 @@ package {
                         this.waiting = true;
                         sources.flush(0);
                     }
-                    return;
-                }
-                if (pane is SourceGutter && sources.gutterInput(pane, event, this.sourceGutterPoint)) {
-                    this.redraw = true;
                     return;
                 }
                 if (menu.objectPointer(event, sources, this.activeSlot)) {
