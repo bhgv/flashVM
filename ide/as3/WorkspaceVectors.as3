@@ -4,6 +4,7 @@
  */
 package desktop {
     public final class WorkspaceVectors {
+        public var recover:Boolean = false; // EN/RU: Request full geometry after rejecting a delta / запросить весь снимок после отказа.
         private var committed:*; // EN/RU: Last complete scene headers / заголовки последней полной сцены.
         private var deferredTool:* = null; // EN/RU: Latest selection press and its owner / ожидающее нажатие и владелец.
         private var arrowOwner:* = null; // EN/RU: Owner that is switching to the arrow / окно, переключаемое на стрелку.
@@ -14,6 +15,7 @@ package desktop {
         private var copiedInk:* = null; // EN/RU: Clipboard text and immutable outline / текст буфера и неизменяемый контур.
         private var headers:*; // EN/RU: Staged slot generation and revision / подготовленные поколения и ревизии.
         private var transfers:*; // EN/RU: In-progress vector streams by slot / входящие потоки по слотам.
+        private var retained:* = []; // EN/RU: Last admitted serial and body for the live owner / номер и тело действующего владельца.
         private var owners:*; // EN/RU: Resident vector windows / постоянные владельцы векторных окон.
         private var russian:Boolean = false; // EN/RU: Confirmed interface language / подтверждённый язык.
         private var retiring:*; // EN/RU: Workers awaiting termination / завершающиеся потоки.
@@ -64,12 +66,10 @@ package desktop {
             var size:Number = VectorDrawing.word(wire, 45);
             var transfer:* = transfers[slot];
             var part:* = wire.substr(53);
-            var parts:* = null;
             var opacity:String = "";
             var paint:* = null;
             var timeline:String = "";
             var mode:Number = 0;
-            var version:Number = 0;
             var library:String = "";
             var frame:Number = 0;
             var extent:Number = 0;
@@ -137,22 +137,14 @@ package desktop {
                     headers[slot] = [wire.substr(53, 8), size, paint, opacity, timeline, mode, library,
                         (flags & retainGeometryFlag) != 0];
                 }
-            } else if (code == "00010028" && wire.length == 69) {
-                version = VectorDrawing.word(wire, 61);
-                if (size >= 56 && size <= (version >= 3 ? 8650000 : 7571000) &&
-                    (version == 2 || version == 3 || version == 4) && transfer == null) {
-                    transfers[slot] = [VectorDrawing.word(wire, 53), size, 0, [], version];
+            } else if (code == "00010028") {
+                if (transfer == null) {
+                    transfers[slot] = new VectorTransfer(wire);
                 } else {
-                    transfers[slot] = null;
+                    transfer.reject();
                 }
             } else if (code == "00010029" && transfer != null) {
-                if (size == transfer[2] && part.length > 0 && size + part.length <= transfer[1]) {
-                    parts = transfer[3];
-                    parts.push(part);
-                    transfer[2] = size + part.length;
-                } else {
-                    transfers[slot] = null;
-                }
+                transfer.append(size, part);
             }
         }
 
@@ -167,7 +159,7 @@ package desktop {
             var header:* = null;
             var transfer:* = null;
             var owner:* = null;
-            var parts:* = null;
+            var retained:* = this.retained;
             var data:* = null;
             var reuse:Boolean = false;
             for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
@@ -177,10 +169,11 @@ package desktop {
                     owner.closeWorker();
                     retiring.push(owner);
                     owners[slot] = null;
+                    retained[slot] = null;
                     owner = null;
                 }
                 if (header != null) {
-                    reuse = owner != null && header[7];
+                    reuse = owner != null && header[7] && (retained[slot] == null || retained[slot][0] != "");
                     if (owner == null) {
                         owner = new WorkspaceVector(header[0], slot);
                         owners[slot] = owner;
@@ -188,14 +181,15 @@ package desktop {
                     }
                     transfer = transfers[slot];
                     data = null;
-                    if (transfer != null && transfer[0] == header[1] && transfer[1] == transfer[2]) {
-                        parts = transfer[3];
-                        data = parts.join("");
-                        if ((data.charAt(0) == "r") != (transfer[4] == 3) ||
-                            (data.charAt(0) == "o") != (transfer[4] == 4) ||
-                            (transfer[4] == 3 && header[5] != 0 && header[5] != 1 && header[5] != 3) ||
-                            (transfer[4] == 4 && header[4].charAt(0) != "u")) {
-                            data = null;
+                    if (transfer != null) {
+                        data = transfer.assemble(header, retained[slot]);
+                        if (data != null) {
+                            retained[slot] = transfer.serial == "" ? null : [transfer.serial, data];
+                        } else if (transfer.delta) {
+                            // EN/RU: Keep the old image, but deny reuse until a complete body arrives.
+                            // Сохранить старый рисунок, запретив повторное использование до полной передачи.
+                            retained[slot] = ["", null];
+                            this.recover = true;
                         }
                     }
                     owner.layout = layout;

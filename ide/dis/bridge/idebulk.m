@@ -18,4 +18,11 @@ Idebulk: module
     # RU: Передать объявление и ограниченные фрагменты геометрии по output в порядке сцены.
     publish: fn(codec: Uibridge, output: chan of array of byte, ticket, slot, revision: int,
                 parts: array of string);
+
+    # EN: Publish an AS3 snapshot with serial. Omit one exact large segment if
+    # base and previous identify bytes retained by the same pane owner.
+    # RU: Передать снимок AS3 с номером serial. Пропустить крупную совпавшую
+    # часть, если base и previous относятся к тому же владельцу окна.
+    publishview: fn(codec: Uibridge, output: chan of array of byte, ticket, slot, revision, serial, base: int,
+                    parts, previous: array of string);
 };

@@ -41,6 +41,25 @@ GUTTER_PROGRAM = (
 ONION_SCENE = onion_stage().replace("<metadata id=\"flashvm-scene-v1\">\n",
                                     '<metadata id="flashvm-scene-v1">\nM|1|4\n')
 
+# EN: The selected contour is small. Its unchanged background exceeds a
+# credited payload even when the editor replaces the selection outline.
+# RU: Выбираемый контур мал. Неизменившийся фон занимает больше одной
+# порции передачи даже при замене обводки выделения.
+OBJECT_EDITOR_SCENE = ONION_SCENE.replace(
+    "L|Actor|1\n",
+    "".join(
+        f"P|shade_{index}|0|14540253|2|1|~|M 410 {310 + index} "
+        + " ".join(
+            f"Q {410 + step % 16} {310 + step % 20 + index} {416 + step % 30} {310 + step % 18 + index}"
+            for step in range(28)
+        )
+        + " Z \n"
+        for index in range(8)
+    )
+    + "L|Actor|1\n",
+    1,
+)
+
 # EN/RU: A child track precedes the root tracks / дочерняя дорожка перед корневыми.
 MIXED_KEYS = ONION_SCENE.replace("M|1|4\n", "M|4|8\nS|3|73746f7028293b\nN|3|Arrival\n").replace(
     "L|Backdrop|1", "T|3|Unused|1|unused_link|64|64\nL|Child|1\nK|1\nE|3\nL|Backdrop|1")
@@ -733,7 +752,7 @@ def main():
                     (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                     replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout, brush_mode=brush_mode)
             else:
-                fixture = {"scene": OBJECTS, "windows": SCENE, "auxiliary": MIXED_KEYS, "object-editor": ONION_SCENE, "debug-session": ONION_SCENE, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
+                fixture = {"scene": OBJECTS, "windows": SCENE, "auxiliary": MIXED_KEYS, "object-editor": OBJECT_EDITOR_SCENE, "debug-session": ONION_SCENE, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout,
                        object_console=args.scenario == "object-editor" and args.object_console)

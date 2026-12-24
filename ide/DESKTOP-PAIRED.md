@@ -613,7 +613,12 @@ uses a segmented approximation for display.
 In the AS3 desktop, `VectorView` carries a reuse flag when the same pane owner
 already received matching geometry, including the camera and overlays. The view
 keeps those bytes and applies the current revision, paint and timeline metadata
-at `EndView`. A new owner or a complete scene recovery receives the full stream.
+at `EndView`. If only part of the stream changed, `VectorBegin` can name one
+identical block from the same owner's preceding geometry. The declaration
+carries the reconstructed size and the new geometry serial. The optional block
+carries the preceding serial, old and new offsets and byte count. Fragment
+offsets count the bytes actually sent. The viewer assembles the checked block
+at `EndView`. A new owner or recovery from a missing base receives the full stream.
 
 The two buttons on the right of the vector pane header turn the magnifier
 on or off and reset the camera to the fitted page. ActionScript tests the

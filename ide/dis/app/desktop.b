@@ -91,6 +91,7 @@ run(paired: int)
 include "desktop-lifecycle.b";
 include "desktop-channels.b";
 include "desktop-presentation.b";
+include "desktop-vector-delivery.b";
 include "desktop-notices.b";
 include "desktop-requests.b";
 include "desktop-dialog.b";

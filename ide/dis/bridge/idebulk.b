@@ -9,14 +9,19 @@ include "idedesktop.m";
 
 
 # EN: Fill each transport frame across immutable part boundaries. Only the current
-# payload is copied. The receiver uses byte offsets, independent of model parts.
+# payload is copied. Skip identifies a retained segment or -1. Receiver offsets
+# count transmitted bytes, independent of model parts.
 # RU: Заполнять кадр транспорта из нескольких неизменяемых частей. Копируется
-# только текущая порция. Получатель использует смещения независимо от частей модели.
-fragments(codec: Uibridge, output: chan of array of byte, ticket, slot: int, parts: array of string)
+# только текущая порция. Skip обозначает сохранённую часть или -1. Смещения
+# получателя считают переданные байты независимо от частей модели.
+fragments(codec: Uibridge, output: chan of array of byte, ticket, slot: int, parts: array of string, skip: int)
 {
     offset := 0;
     payload := "";
     for (part := 0; part < len parts; part++) {
+        if (part == skip) {
+            continue;
+        }
         segment := parts[part];
         for (start := 0; start < len segment;) {
             end := start + Uibridge->MaxText - len payload;
@@ -64,10 +69,58 @@ sendfragment(codec: Uibridge, output: chan of array of byte, ticket, slot, offse
 publish(codec: Uibridge, output: chan of array of byte, ticket, slot, revision: int,
         parts: array of string)
 {
+    publishview(codec, output, ticket, slot, revision, 0, 0, parts, nil);
+}
+
+
+# EN: Find the largest identical segment, its old and new ASCII offsets, and
+# the total new extent. Save at least one full credited payload. Compare the
+# original strings without flattening either array or walking individual bytes.
+# RU: Найти крупнейшую совпадающую часть, её прежнее и новое смещения ASCII
+# и общий размер. Экономить минимум одну полную порцию. Сравнивать исходные
+# строки без сборки обоих массивов и обхода отдельных байтов.
+retainedsegment(parts, previous: array of string): (int, int, int, int)
+{
     extent := 0;
+    skip := -1;
+    from := 0;
+    into := 0;
+    saved := Uibridge->MaxText - 1;
     for (index := 0; index < len parts; index++) {
-        extent += len parts[index];
+        segment := parts[index];
+        size := len segment;
+        if (size > saved) {
+            offset := 0;
+            for (prior := 0; prior < len previous; prior++) {
+                if (size == len previous[prior] && segment == previous[prior]) {
+                    skip = index;
+                    from = offset;
+                    into = extent;
+                    saved = size;
+                    break;
+                }
+                offset += len previous[prior];
+            }
+        }
+        extent += size;
     }
+    return (skip, from, into, extent);
+}
+
+
+# EN: Declare the reconstructed extent. Serial identifies these exact bytes
+# independent of layout ticket or document revision. The optional block names
+# its old offset, new offset and size; fragments count only transmitted bytes.
+# RU: Объявить размер после сборки. Serial определяет точные байты независимо
+# от билета раскладки и ревизии. Необязательный блок содержит прежнее и новое
+# смещения и размер. Смещения фрагментов учитывают только отправленные байты.
+publishview(codec: Uibridge, output: chan of array of byte, ticket, slot, revision, serial, base: int,
+            parts, previous: array of string)
+{
+    if (serial == 0 || base == 0) {
+        previous = nil;
+    }
+    (skip, from, into, extent) := retainedsegment(parts, previous);
     version := Idedesktop->VectorVersion;
     if (len parts && len parts[0] && parts[0][0] == 'r') {
         version = Idedesktop->RasterVectorVersion;
@@ -75,14 +128,20 @@ publish(codec: Uibridge, output: chan of array of byte, ticket, slot, revision: 
     if (len parts && len parts[0] && parts[0][0] == 'o') {
         version = Idedesktop->OnionVectorVersion;
     }
+    header := codec->hexword(revision) + codec->hexword(version);
+    if (serial != 0) {
+        header += codec->hexword(serial);
+    }
+    if (skip >= 0) {
+        header += codec->hexword(base) + codec->hexword(from) + codec->hexword(into) + codec->hexword(len parts[skip]);
+    }
     (valid, wire) := codec->encode(ref Uibridge->Message(codec->View, 0,
-        Idedesktop->VectorBegin, ticket, slot, extent,
-        codec->hexword(revision) + codec->hexword(version)));
+        Idedesktop->VectorBegin, ticket, slot, extent, header));
     if (!valid) {
         raise "fail: paired vector declaration encoding";
     }
     output <-= wire;
-    fragments(codec, output, ticket, slot, parts);
+    fragments(codec, output, ticket, slot, parts, skip);
 }
 
 
@@ -112,7 +171,7 @@ serve(codec: Uibridge, host: Unibus, slot: int, output: chan of array of byte,
             }
             host->inkdone(job.token, drawing);
         }
-        fragments(codec, output, job.ticket, slot, job.parts);
+        fragments(codec, output, job.ticket, slot, job.parts, -1);
         completed <-= slot;
         job = nil;
     }

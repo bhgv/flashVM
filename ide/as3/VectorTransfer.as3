@@ -1,0 +1,104 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Collect one ordered vector payload and restore a retained block before admitting it.
+ * RU: Собирать порции одного векторного снимка и восстанавливать ранее переданную часть. */
+package desktop {
+    public final class VectorTransfer {
+        public var serial:String = "";     // EN/RU: Exact body identity / номер набора байтов.
+        public var delta:Boolean = false;  // EN/RU: Requires an earlier body / требуется предыдущее тело.
+        private var base:String = "";     // EN/RU: Expected identity of the earlier body / ожидаемый номер предыдущего тела.
+        private var revision:Number = 0;  // EN/RU: Document revision / ревизия документа.
+        private var version:Number = 0;   // EN/RU: Reconstructed stream format / формат собранного потока.
+        private var extent:Number = 0;    // EN/RU: Transmitted ASCII bytes / число передаваемых байтов ASCII.
+        private var from:Number = 0;      // EN/RU: Offset in the old body / смещение в предыдущем теле.
+        private var into:Number = 0;      // EN/RU: Offset in the new body / смещение в новом теле.
+        private var retained:Number = 0;  // EN/RU: Size of the reusable block / размер сохранённой части.
+        private var received:Number = 0;  // EN/RU: Next fragment offset / смещение следующей порции.
+        private var parts:* = [];         // EN/RU: Ordered fragments / порции по порядку.
+        private var valid:Boolean = false; // EN/RU: Declaration and fragments are consistent / объявление и порции согласованы.
+
+
+        // EN: Check a borrowed VectorBegin string. The outer ticket and slot
+        // are checked by the router. A bad declaration cannot produce a body.
+        // RU: Проверить строку VectorBegin. Билет и слот уже проверил диспетчер.
+        // При некорректном объявлении тело не будет собрано.
+        public function VectorTransfer(wire:String) {
+            var size:Number = VectorDrawing.word(wire, 45);
+            this.revision = VectorDrawing.word(wire, 53);
+            this.version = VectorDrawing.word(wire, 61);
+            this.delta = wire.length == 109;
+            if (wire.length == 77 || this.delta) {
+                this.serial = wire.substr(69, 8);
+                if (!(VectorDrawing.word(wire, 69) > 0)) {
+                    return;
+                }
+            } else if (wire.length != 69) {
+                return;
+            }
+            if (!(size >= 56 && size <= (this.version >= 3 ? 8650000 : 7571000) &&
+                (this.version == 2 || this.version == 3 || this.version == 4))) {
+                return;
+            }
+            if (this.delta) {
+                this.base = wire.substr(77, 8);
+                this.from = VectorDrawing.word(wire, 85);
+                this.into = VectorDrawing.word(wire, 93);
+                this.retained = VectorDrawing.word(wire, 101);
+                if (!(VectorDrawing.word(wire, 77) > 0 && this.serial != this.base && this.from >= 0 &&
+                    this.retained >= 1024 && this.into >= 0 && this.into + this.retained <= size)) {
+                    return;
+                }
+            }
+            this.extent = size - this.retained;
+            this.valid = true;
+        }
+
+
+        // EN: Discard the fragments but remember that this declaration failed.
+        // RU: Сбросить порции, сохранив признак отказа до EndView.
+        public function reject():void {
+            this.valid = false;
+            this.parts = [];
+        }
+
+
+        // EN: Accept the borrowed next ASCII fragment at its transmitted offset.
+        // RU: Принять следующую порцию ASCII по смещению в передаваемом потоке.
+        public function append(offset:Number, text:String):void {
+            if (!this.valid || offset != this.received || text.length == 0 || this.received + text.length > this.extent) {
+                this.reject();
+                return;
+            }
+            var parts:* = this.parts;
+            parts.push(text);
+            this.received = this.received + text.length;
+        }
+
+
+        // EN: Assemble only a complete transfer against this owner's exact
+        // retained serial. Check the reconstructed format against VectorView.
+        // RU: Собрать только полную передачу с точным номером тела владельца.
+        // Сверить формат собранного потока с VectorView.
+        public function assemble(header:*, prior:*):* {
+            if (!this.valid || this.revision != header[1] || this.received != this.extent) {
+                return null;
+            }
+            var parts:* = this.parts;
+            var data:String = parts.join("");
+            var earlier:* = null;
+            if (this.delta) {
+                if (prior == null || prior[0] != this.base || this.from + this.retained > prior[1].length) {
+                    return null;
+                }
+                earlier = prior[1];
+                data = data.substr(0, this.into) + earlier.substr(this.from, this.retained) + data.substr(this.into);
+            }
+            if ((data.charAt(0) == "r") != (this.version == 3) ||
+                (data.charAt(0) == "o") != (this.version == 4) ||
+                (this.version == 3 && header[5] != 0 && header[5] != 1 && header[5] != 3) ||
+                (this.version == 4 && header[4].charAt(0) != "u")) {
+                return null;
+            }
+            return data;
+        }
+    }
+}

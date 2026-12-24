@@ -523,6 +523,11 @@ package {
             var dialog:* = this.dialog;
             var vectors:* = sources.vectors;
             var currentLayout:* = this.layout;
+            if (vectors.recover && !this.waiting && this.pending == "" && this.stagedTicket == "" && !gesture.captured()) {
+                vectors.recover = false;
+                this.pending = "fvd1:00000001000000010001002c000000000000000000000000";
+                this.waiting = true;
+            }
             if (!this.waiting && this.pending == "" && this.ticket != "" && this.stagedTicket == "" &&
                 this.resizeWanted != "" && this.resizeWanted != this.resizeSent &&
                 this.resizeWanted != currentLayout.confirmedExtent && !gesture.captured()) {

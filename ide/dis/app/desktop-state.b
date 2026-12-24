@@ -14,6 +14,16 @@ DeferredDebug: adt
     origin: chan of Idedeskpane->Request; # Pane that owned focus / исходное окно.
 };
 
+# EN: Exact immutable vector body last delivered to one AS3 pane owner.
+# RU: Последнее неизменяемое тело геометрии, переданное владельцу окна AS3.
+PublishedVector: adt
+{
+    owner: chan of Idedeskpane->Request; # Pane generation / поколение окна.
+    serial: int;                        # Identity of the bytes / номер набора байтов.
+    parts: array of string;             # Ordered immutable ASCII / неизменяемые части ASCII по порядку.
+};
+
+
 DesktopState: adt
 {
     paired: int;                             # Paired geometry and text mode / Парный режим геометрии и текста.
@@ -173,7 +183,8 @@ DesktopState: adt
     textowners: array of chan of Idedeskpane->Request;  # Open paired text owners by slot / Владельцы парного текста по номерам окон.
     textids: array of int;                              # Paired text identity by slot / Идентификаторы парного текста по номерам окон.
     textloaded: array of int;                           # Paired text identities confirmed by the host / Идентификаторы парного текста, подтверждённые хостом.
-    vectorpublished: array of (chan of Idedeskpane->Request, array of string); # Last ordered AS3 geometry by exact owner / Последняя переданная геометрия AS3 по владельцам.
+    vectorpublished: array of ref PublishedVector;     # Last AS3 geometry per slot / Последняя геометрия AS3 по слотам.
+    vectorserial: int;                                # Most recent AS3 body number / Номер последнего тела геометрии AS3.
 };
 
 

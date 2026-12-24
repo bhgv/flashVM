@@ -140,24 +140,6 @@ refreshpanes(desktop: ref DesktopState, slots: int)
 }
 
 
-# EN: Compare the exact immutable parts of two vector publications. A revision
-# alone misses view-only changes such as tool overlays, camera and onion skin.
-# RU: Сравнить неизменяемые части двух векторных снимков. Ревизия сама по себе
-# не учитывает временную геометрию инструментов, камеру и кальку.
-samevectorparts(current, previous: array of string): int
-{
-    if (len current == 0 || len current != len previous) {
-        return 0;
-    }
-    for (i := 0; i < len current; i++) {
-        if (current[i] != previous[i]) {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-
 # EN: Publish desktop layout, geometry and queued debugger data. Exchange snapshots and acknowledgements with owners.
 # RU: Опубликовать раскладку desktop, геометрию и отложенные данные отладчика. Обменяться снимками и подтверждениями.
 presentdesktop(desktop: ref DesktopState)
@@ -232,7 +214,7 @@ presentdesktop(desktop: ref DesktopState)
             desktop.view = deskcall(desktop.layout, desktop.request);
         }
         items := desktop.view.items;
-        nextvectors: array of (chan of Idedeskpane->Request, array of string);
+        nextvectors, bases: array of ref PublishedVector;
         reused: array of int;
         if (desktop.palettebase != 0 && desktop.paletteticket == desktop.view.ticket && desktop.modal == 0) {
             previous := desktop.tools->identity(desktop.tools->index(desktop.paletteprevious));
@@ -243,7 +225,8 @@ presentdesktop(desktop: ref DesktopState)
             items = nil;
         } else {
             if (desktop.snapshotmode == "paired-as3") {
-                nextvectors = array[len windows] of (chan of Idedeskpane->Request, array of string);
+                nextvectors = array[len windows] of ref PublishedVector;
+                bases = array[len windows] of ref PublishedVector;
                 reused = array[len windows] of { * => 0 };
             }
             count := len items;
@@ -266,9 +249,12 @@ presentdesktop(desktop: ref DesktopState)
                         }
                         retain := 0;
                         if (nextvectors != nil && desktop.vectorpublished != nil && shown[slot].kind == panes->Vector) {
-                            (owner, previous) := desktop.vectorpublished[slot];
-                            retain = owner == windows[slot] && samevectorparts(shown[slot].parts, previous);
-                            reused[slot] = retain;
+                            base := desktop.vectorpublished[slot];
+                            if (base != nil && base.owner == windows[slot]) {
+                                bases[slot] = base;
+                                retain = samevectorparts(shown[slot].parts, base.parts);
+                                reused[slot] = retain;
+                            }
                         }
                         textmetadata(codec, output, desktop.view.ticket, slot + 1, windows[slot],
                             desktop.textowners, desktop.textids,
@@ -298,13 +284,16 @@ presentdesktop(desktop: ref DesktopState)
                 (shown[item.id-1].kind != panes->Vector ||
                     desktop.textloaded[item.id-1] != desktop.textids[item.id-1])) {
                 snapshot := shown[item.id-1];
-                if (nextvectors == nil || !reused[item.id-1]) {
+                if (nextvectors == nil || snapshot.kind != panes->Vector) {
                     desktop.bulk->publish(codec, output, desktop.view.ticket, item.id, snapshot.revision,
                         snapshot.parts);
                     transfers++;
-                }
-                if (nextvectors != nil && snapshot.kind == panes->Vector) {
-                    nextvectors[item.id-1] = (windows[item.id-1], snapshot.parts);
+                } else if (reused[item.id-1]) {
+                    nextvectors[item.id-1] = bases[item.id-1];
+                } else {
+                    nextvectors[item.id-1] = publishvector(desktop, item.id, snapshot, windows[item.id-1],
+                        bases[item.id-1]);
+                    transfers++;
                 }
             }
         }

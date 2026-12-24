@@ -217,6 +217,8 @@ startdesktop(paired: int): ref DesktopState
     desktop.textowners = array[desktop.desk->MaxWindows] of chan of Idedeskpane->Request;
     desktop.textids = array[desktop.desk->MaxWindows] of { * => 0 };
     desktop.textloaded = array[desktop.desk->MaxWindows] of { * => 0 };
+    desktop.vectorpublished = nil;
+    desktop.vectorserial = 0;
     if (paired) {
         desktop.snapshotmode = desktopsnapshotmode(desktop.sys);
         (desktop.textjobs, desktop.textpid) = starttext(desktop.codec, desktop.scriptcontrol);
