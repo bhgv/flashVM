@@ -153,8 +153,11 @@ package desktop {
 
 
         // EN: Bind the current layout and accept the latest complete geometry from its indexed transfer.
+        // A reuse receipt applies current metadata to this owner's retained geometry.
         // RU: Привязать текущую раскладку и принять последнюю полную геометрию из передачи.
-        public function place(pane:*, geometry:*, revision:Number, paint:String, opacity:String, scene:String, mode:Number):void {
+        // При повторном использовании применить метаданные к сохранённой геометрии этого владельца.
+        public function place(pane:*, geometry:*, revision:Number, paint:String, opacity:String, scene:String,
+            mode:Number, reuse:Boolean):void {
             var viewport:* = this.viewport;
             var tools:* = this.tools;
             var figures:* = this.figures;
@@ -164,6 +167,8 @@ package desktop {
             this.mode = mode;
             if (geometry != null) {
                 this.requested = geometry;
+            }
+            if (geometry != null || (reuse && this.requested != null)) {
                 this.requestedPaint = paint;
                 this.requestedOpacity = opacity;
                 this.requestedTimeline = scene;
@@ -811,7 +816,7 @@ package desktop {
             this.cancelInkEdit();
             palette.closeWorker();
             input.send("", 1);
-            this.place(null, null, this.revision, "", "", "", this.mode);
+            this.place(null, null, this.revision, "", "", "", this.mode, false);
         }
 
 

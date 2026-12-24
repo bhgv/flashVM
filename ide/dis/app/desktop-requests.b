@@ -194,6 +194,9 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             desktop.dropack = ack;
             desktop.view = mirrored;
             desktop.dropbase = event.flags * !stretched;
+        } else {
+            # EN/RU: A full view request can recover a lost scene / полный запрос может восстанавливать потерянный снимок.
+            desktop.vectorpublished = nil;
         }
         desktop.refresh = 0;
         if (desktop.view.focus != desktop.active) {

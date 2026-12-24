@@ -173,6 +173,7 @@ DesktopState: adt
     textowners: array of chan of Idedeskpane->Request;  # Open paired text owners by slot / Владельцы парного текста по номерам окон.
     textids: array of int;                              # Paired text identity by slot / Идентификаторы парного текста по номерам окон.
     textloaded: array of int;                           # Paired text identities confirmed by the host / Идентификаторы парного текста, подтверждённые хостом.
+    vectorpublished: array of (chan of Idedeskpane->Request, array of string); # Last ordered AS3 geometry by exact owner / Последняя переданная геометрия AS3 по владельцам.
 };
 
 

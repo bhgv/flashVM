@@ -76,6 +76,8 @@ package desktop {
             var labelSize:Number = 0;
             var trackSize:Number = 0;
             var start:Number = 0;
+            var flags:Number = 0;
+            var retainGeometryFlag:Number = 2;
             var track:String = "";
             if (!(slot > 0 && slot <= 8)) {
                 return;
@@ -131,7 +133,9 @@ package desktop {
                     paint = paint.substr(5);
                 }
                 if (wire.length >= 77 && paint.length <= 512 && paint.length % 16 == 0) {
-                    headers[slot] = [wire.substr(53, 8), size, paint, opacity, timeline, mode, library];
+                    flags = VectorDrawing.word(wire, 69);
+                    headers[slot] = [wire.substr(53, 8), size, paint, opacity, timeline, mode, library,
+                        (flags & retainGeometryFlag) != 0];
                 }
             } else if (code == "00010028" && wire.length == 69) {
                 version = VectorDrawing.word(wire, 61);
@@ -165,6 +169,7 @@ package desktop {
             var owner:* = null;
             var parts:* = null;
             var data:* = null;
+            var reuse:Boolean = false;
             for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
                 header = headers[slot];
                 owner = owners[slot];
@@ -175,6 +180,7 @@ package desktop {
                     owner = null;
                 }
                 if (header != null) {
+                    reuse = owner != null && header[7];
                     if (owner == null) {
                         owner = new WorkspaceVector(header[0], slot);
                         owners[slot] = owner;
@@ -194,7 +200,8 @@ package desktop {
                     }
                     owner.layout = layout;
                     owner.library = header[6];
-                    owner.place(panes[slot], data, header[1], header[2], header[3], header[4], header[5]);
+                    owner.place(panes[slot], data, header[1], header[2], header[3], header[4], header[5],
+                        reuse && transfer == null);
                 }
             }
             this.committed = headers;

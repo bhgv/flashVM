@@ -383,11 +383,14 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
 
 # EN: Send the identity and source revision for a staged editor pane. For a newly
 # created AS3-view bound draft, emptydraft certifies an empty buffer and caret zero.
+# reused marks a vector whose bytes already belong to this AS3 pane owner.
 # RU: Передать идентичность и ревизию исходника. Для нового привязанного окна
 # в представлении AS3 флаг emptydraft подтверждает пустой буфер и каретку в начале.
+# Флаг reused сообщает, что этот владелец AS3 уже получил те же байты геометрии.
 textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
              owner: chan of Idedeskpane->Request, previous: array of chan of Idedeskpane->Request,
-             identity: array of int, snapshot: Idedeskpane->Reply, active: int, draft: string, bound, emptydraft: int)
+             identity: array of int, snapshot: Idedeskpane->Reply, active: int, draft: string,
+             bound, emptydraft, reused: int)
 {
     index := slot - 1;
     if (previous[index] != owner) {
@@ -403,8 +406,12 @@ textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
         if (bound != 0) {
             mode = "d" + string bound;
         }
+        flags := active == slot;
+        if (reused) {
+            flags |= Idedesktop->VectorRetainGeometry;
+        }
         send(codec, output, Idedesktop->VectorView, ticket, slot, snapshot.revision,
-            codec->hexword(identity[index]) + codec->hexword(snapshot.saved) + codec->hexword(active == slot) +
+            codec->hexword(identity[index]) + codec->hexword(snapshot.saved) + codec->hexword(flags) +
             mode + snapshot.colors);
         return;
     }

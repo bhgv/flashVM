@@ -610,6 +610,11 @@ becomes visible after every declared stream has been drawn on its staged
 MovieClip. Cubic SVG paths retain their original controls in Dis. FlashVM
 uses a segmented approximation for display.
 
+In the AS3 desktop, `VectorView` carries a reuse flag when the same pane owner
+already received matching geometry, including the camera and overlays. The view
+keeps those bytes and applies the current revision, paint and timeline metadata
+at `EndView`. A new owner or a complete scene recovery receives the full stream.
+
 The two buttons on the right of the vector pane header turn the magnifier
 on or off and reset the camera to the fitted page. ActionScript tests the
 buttons before starting a title drag. The close button occupies a separate

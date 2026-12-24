@@ -140,6 +140,24 @@ refreshpanes(desktop: ref DesktopState, slots: int)
 }
 
 
+# EN: Compare the exact immutable parts of two vector publications. A revision
+# alone misses view-only changes such as tool overlays, camera and onion skin.
+# RU: Сравнить неизменяемые части двух векторных снимков. Ревизия сама по себе
+# не учитывает временную геометрию инструментов, камеру и кальку.
+samevectorparts(current, previous: array of string): int
+{
+    if (len current == 0 || len current != len previous) {
+        return 0;
+    }
+    for (i := 0; i < len current; i++) {
+        if (current[i] != previous[i]) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
 # EN: Publish desktop layout, geometry and queued debugger data. Exchange snapshots and acknowledgements with owners.
 # RU: Опубликовать раскладку desktop, геометрию и отложенные данные отладчика. Обменяться снимками и подтверждениями.
 presentdesktop(desktop: ref DesktopState)
@@ -214,6 +232,8 @@ presentdesktop(desktop: ref DesktopState)
             desktop.view = deskcall(desktop.layout, desktop.request);
         }
         items := desktop.view.items;
+        nextvectors: array of (chan of Idedeskpane->Request, array of string);
+        reused: array of int;
         if (desktop.palettebase != 0 && desktop.paletteticket == desktop.view.ticket && desktop.modal == 0) {
             previous := desktop.tools->identity(desktop.tools->index(desktop.paletteprevious));
             current := desktop.tools->identity(desktop.tools->index(desktop.view.drawer));
@@ -222,6 +242,10 @@ presentdesktop(desktop: ref DesktopState)
             senditems(codec, output, desktop.view.ticket, items);
             items = nil;
         } else {
+            if (desktop.snapshotmode == "paired-as3") {
+                nextvectors = array[len windows] of (chan of Idedeskpane->Request, array of string);
+                reused = array[len windows] of { * => 0 };
+            }
             count := len items;
             if (desktop.modal != 0) {
                 count++;
@@ -240,10 +264,16 @@ presentdesktop(desktop: ref DesktopState)
                                 shown[slot].revision == shown[slot].saved && shown[slot].rangefirst == 0 &&
                                 shown[slot].rangelast == 0;
                         }
+                        retain := 0;
+                        if (nextvectors != nil && desktop.vectorpublished != nil && shown[slot].kind == panes->Vector) {
+                            (owner, previous) := desktop.vectorpublished[slot];
+                            retain = owner == windows[slot] && samevectorparts(shown[slot].parts, previous);
+                            reused[slot] = retain;
+                        }
                         textmetadata(codec, output, desktop.view.ticket, slot + 1, windows[slot],
                             desktop.textowners, desktop.textids,
                             shown[slot], desktop.active, desktop.draftnames[slot], bounddraftmode(desktop, slot+1),
-                            emptydraft);
+                            emptydraft, retain);
                         if (emptydraft) {
                             # The new owner's empty buffer is included in the published metadata.
                             # Пустой буфер нового владельца передан в метаданных снимка.
@@ -268,9 +298,14 @@ presentdesktop(desktop: ref DesktopState)
                 (shown[item.id-1].kind != panes->Vector ||
                     desktop.textloaded[item.id-1] != desktop.textids[item.id-1])) {
                 snapshot := shown[item.id-1];
-                desktop.bulk->publish(codec, output, desktop.view.ticket, item.id, snapshot.revision,
-                    snapshot.parts);
-                transfers++;
+                if (nextvectors == nil || !reused[item.id-1]) {
+                    desktop.bulk->publish(codec, output, desktop.view.ticket, item.id, snapshot.revision,
+                        snapshot.parts);
+                    transfers++;
+                }
+                if (nextvectors != nil && snapshot.kind == panes->Vector) {
+                    nextvectors[item.id-1] = (windows[item.id-1], snapshot.parts);
+                }
             }
         }
         if (desktop.modal != 0) {
@@ -377,6 +412,10 @@ presentdesktop(desktop: ref DesktopState)
             transfers++;
         }
         send(codec, output, desk->EndView, desktop.view.ticket, transfers, 0, "");
+        if (nextvectors != nil) {
+            # EN/RU: Only the prior complete view is reusable / повторно используется только полный предшествующий снимок.
+            desktop.vectorpublished = nextvectors;
+        }
         desktop.publishedticket = desktop.view.ticket;
         # Keep one atomic scene publication. Encoding/fragment rendezvous belongs
         # to independent senders/brokers; other Dis owners and ports keep running.

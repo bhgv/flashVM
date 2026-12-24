@@ -33,7 +33,8 @@ Idedesktop: module
     SourceSearch: con 65586; # Confirmed search or replacement for the local AS buffer.
     TerminalView: con 65587; # Staged terminal slot, ownership generation and focus.
     TerminalOutput: con 65588; # Slot generation, slot, status and appended terminal text.
-    VectorView: con 65589; # Staged SVG generation and revision; optional scene cursor, selected opacity and path paint follow the active flag.
+    VectorView: con 65589; # Staged SVG generation and revision; flags: bit 0 active, bit 1 reuse preceding AS3 geometry. Scene cursor and paint follow.
+    VectorRetainGeometry: con 1<<1; # VectorView reuses the same owner's prior bytes / VectorView использует предыдущие байты того же владельца.
     FieldValue: con 65590; # View: layout ticket, packed caret/mode/slot, anchor and initial text. Request: field ticket, first=1 for document-owner search, final text.
     WorkspaceEdit: con 65591; # Request: chooser ID, operation, path scalars, path+name. Reply: chooser ID, status and diagnostic.
     FileFieldRefused: con 65592; # View: stable file ticket, status and diagnostic.
