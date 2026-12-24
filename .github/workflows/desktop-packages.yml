@@ -20,7 +20,9 @@ on:
             - 'ide/dis/bridge/idebulk.b'
             - 'ide/dis/bridge/idevectorclipnest.b'
             - 'ide/dis/bridge/idevectorclipscript.b'
+            - 'ide/dis/bridge/idevectorscene*.b'
             - 'ide/dis/bridge/idevectorscrub.b'
+            - 'ide/dis/bridge/idevectorscrubassets.b'
             - 'ide/build_as3_view.py'
             - 'ide/build_editor_catalog.py'
             - 'ide/as3_reference_api.py'
@@ -46,6 +48,7 @@ on:
             - 'tools/workspace/**'
             - 'build-workspace.sh'
             - 'disVM/runtime/cmake/DesktopModules.cmake'
+            - 'disVM/runtime/cmake/ModuleProducts.cmake'
 
 permissions:
     contents: read

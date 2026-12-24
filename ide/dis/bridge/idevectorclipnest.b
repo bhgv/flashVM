@@ -20,7 +20,7 @@ scenenestclip(doc: ref Document, frame, x, y, nested, open: int): (string, strin
                 return ("", "", 0);
             }
             parent = hit.slot;
-            hit = childcliphit(sys, assets, hit);
+            hit = childcliphit(sys, assets, hit, doc.scenePaths);
         }
     }
     if ((nested && parent == 0) || hit == nil || hit.slot != 0 || (hit.flags & 13) != 0) {

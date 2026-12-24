@@ -192,7 +192,7 @@ parsecanonical(text: string): (int, ref Document)
             return (Ok, doc);
         }
         if (label == "metadata" && !selfclose && !objects && !project) {
-            (accepted, rows) := readscene(r, values);
+            (accepted, rows) := readscene(r, values, scenepaths(doc));
             if (!accepted) {
                 return (Invalid, nil);
             }

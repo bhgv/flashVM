@@ -78,7 +78,7 @@ scenetimelinename(state: ref SceneTimeline, name: string): int
 # EN: Admit one placement, including the optional target frame and parent scope.
 # RU: Проверить одно размещение с необязательным кадром и областью перехода.
 scenetimelinepath(sys: Sys, line: string, r: ref Reader, state: ref SceneTimeline,
-    painted, rendered: array of int): int
+    painted, rendered: array of int, cache: ref ScenePathCache): int
 {
     words := sceneitems(sys, line, "|", 8);
     if (words == nil) {
@@ -103,7 +103,7 @@ scenetimelinepath(sys: Sys, line: string, r: ref Reader, state: ref SceneTimelin
     if (!state.key || state.objects >= MaxShapes || !scenetimelinename(state, words[1])) {
         return 0;
     }
-    geometry := scenepath(words, 3, r);
+    geometry := scenepath(words, 3, r, cache);
     slot := integer(words[2], r);
     if (len geometry == 0 || slot < 0 || slot > SceneSlots) {
         return 0;
@@ -229,7 +229,7 @@ scenetimelinemetadata(sys: Sys, line: string, r: ref Reader, state: ref SceneTim
 # EN: Route a row within one timeline, using only definitions already closed.
 # RU: Проверить строку таймлайна по ранее завершённым определениям.
 scenetimelinerow(sys: Sys, line: string, r: ref Reader, state: ref SceneTimeline,
-    painted, rendered: array of int, clip: int): int
+    painted, rendered: array of int, clip: int, cache: ref ScenePathCache): int
 {
     case line[0] {
     'L' =>
@@ -237,7 +237,7 @@ scenetimelinerow(sys: Sys, line: string, r: ref Reader, state: ref SceneTimeline
     'K' =>
         return scenetimelinekey(sys, line, r, state);
     'P' =>
-        return scenetimelinepath(sys, line, r, state, painted, rendered);
+        return scenetimelinepath(sys, line, r, state, painted, rendered, cache);
     'M' or 'S' or 'N' =>
         return scenetimelinemetadata(sys, line, r, state, clip);
     }

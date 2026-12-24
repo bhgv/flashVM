@@ -52,13 +52,13 @@ samplelibraryrow(sys: Sys, row: string, fields, match: list of string, flags: in
     name := hd fields;
     slot := hd tl fields;
     if (slot == "0" && (flags & 4)) {
-        art := scrubshape(sys, name, tl tl fields);
-        next := scrubshape(sys, name, tl tl match);
+        art := scrubshape(sys, name, tl tl fields, nil);
+        next := scrubshape(sys, name, tl tl match, nil);
         if (art != nil && next != nil) {
             return "P|" + name + "|0|" + clipstyle(sys, tweenshape(art, next, phase));
         }
     } else if (slot != "0" && (flags & 1)) {
-        quad := scrubquad(fields, match, flags, phase);
+        quad := scrubquad(fields, match, flags, phase, nil);
         if (quad != nil) {
             suffix := tl tl tl tl tl tl tl fields;
             offset := len row;

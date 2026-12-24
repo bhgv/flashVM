@@ -14,15 +14,15 @@ ClipHit: adt {
 
 # EN: Use the same sampled placement as preview, including its motion tween.
 # RU: Использовать то же положение, что и при просмотре, включая интерполяцию.
-scrubquad(fields, match: list of string, flags: int, phase: real): array of Node
+scrubquad(fields, match: list of string, flags: int, phase: real, cache: ref ScenePathCache): array of Node
 {
     reader := ref Reader("", 0, 0);
-    quad := pathdata(hd tl tl tl tl tl tl fields, reader);
+    quad := scenepathnodes(hd tl tl tl tl tl tl fields, reader, cache);
     if (reader.bad || !scenequad(quad)) {
         return nil;
     }
     if (match != nil && (flags & 1) != 0) {
-        other := pathdata(hd tl tl tl tl tl tl match, reader);
+        other := scenepathnodes(hd tl tl tl tl tl tl match, reader, cache);
         if (!reader.bad && scenequad(other)) {
             quad = tweenplacement(quad, other, phase);
         }
@@ -32,19 +32,19 @@ scrubquad(fields, match: list of string, flags: int, phase: real): array of Node
 
 # EN: Return the geometry hit by the local pointer, or nil. Clip hits use the registration quad.
 # RU: Вернуть геометрию под указателем или nil. Для клипа используется рамка привязки.
-probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int, phase: real): (ref Shape, array of Node)
+probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int, phase: real, cache: ref ScenePathCache): (ref Shape, array of Node)
 {
     slot := int hd tl fields;
     art: ref Shape;
     quad: array of Node;
     if (slot != 0) {
-        quad = scrubquad(fields, match, flags, phase);
+        quad = scrubquad(fields, match, flags, phase, cache);
         if (quad != nil) {
             art = ref Shape(0, 0, 1, quad, nil, 0, nil, "", nil, nil);
         }
     } else {
         (valid, paths) := scrubplacement(sys, fields, match, nil, 0,
-            SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, flags, phase, 0);
+            SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, flags, phase, 0, cache);
         if (valid) {
             art = paths[0];
         }
@@ -73,7 +73,7 @@ probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int,
 # paint order for positional tweens and for replacing the exact placement.
 # RU: Проверить удерживаемый слой от переднего плана к заднему. Сохранить прямой
 # порядковый номер для интерполяции по позиции и замены точного размещения.
-picktrack(sys: Sys, span: ref ScrubSpan, frame, elapsed: int, hit: ref ClipHit): int
+picktrack(sys: Sys, span: ref ScrubSpan, frame, elapsed: int, hit: ref ClipHit, cache: ref ScenePathCache): int
 {
     (age, phase) := scrubtime(span, frame, elapsed);
     rows := span.exposed;
@@ -90,7 +90,7 @@ picktrack(sys: Sys, span: ref ScrubSpan, frame, elapsed: int, hit: ref ClipHit):
         if (phase > 0.0) {
             match = tweenmatch(sys, fields, following, ordinal, positional);
         }
-        (art, quad) := probeclip(sys, hit, fields, match, span.flags, phase);
+        (art, quad) := probeclip(sys, hit, fields, match, span.flags, phase, cache);
         if (art != nil) {
             hit.slot = int hd tl fields;
             hit.quad = quad;
@@ -119,20 +119,21 @@ scenehitat(sys: Sys, doc: ref Document, frame, x, y: int): (ref ClipHit, array o
         return (nil, nil, nil);
     }
     (unused, rows) := sys->tokenize(doc.scene, "\n");
-    (valid, root, assets) := scrubassets(sys, rows);
+    cache := scenepaths(doc);
+    (valid, root, assets) := scrubassets(sys, rows, cache);
     if (!valid) {
         return (nil, nil, nil);
     }
-    return (scenescopehit(sys, root, assets, frame, frame-1, x, y), assets, rows);
+    return (scenescopehit(sys, root, assets, frame, frame-1, x, y, cache), assets, rows);
 }
 
-scenescopehit(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, frame, age, x, y: int): ref ClipHit
+scenescopehit(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, frame, age, x, y: int, cache: ref ScenePathCache): ref ClipHit
 {
     hit := ref ClipHit;
     hit.x = x;
     hit.y = y;
     (extent, nil, nil) := scrubtimeline(sys, rows, assets, frame, age,
-        SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, hit, 0);
+        SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, hit, 0, cache);
     if (extent == 0 || hit.fields == nil) {
         return nil;
     }
@@ -141,7 +142,7 @@ scenescopehit(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
 
 # EN: Invert the exposed placement to visit its child timeline with the same pointer.
 # RU: Обратить матрицу экземпляра и проверить ту же точку на дочернем таймлайне.
-childcliphit(sys: Sys, assets: array of ref ScrubAsset, hit: ref ClipHit): ref ClipHit
+childcliphit(sys: Sys, assets: array of ref ScrubAsset, hit: ref ClipHit, cache: ref ScenePathCache): ref ClipHit
 {
     if (hit == nil || hit.slot == 0) {
         return nil;
@@ -162,7 +163,7 @@ childcliphit(sys: Sys, assets: array of ref ScrubAsset, hit: ref ClipHit): ref C
     if (lx < -4000.0 || lx > 5000.0 || ly < -2400.0 || ly > 3000.0) {
         return nil;
     }
-    return scenescopehit(sys, asset.rows, assets, 1 + hit.age % asset.extent, hit.age, int lx, int ly);
+    return scenescopehit(sys, asset.rows, assets, 1 + hit.age % asset.extent, hit.age, int lx, int ly, cache);
 }
 
 sceneclipselected(sys: Sys, doc: ref Document, hit: ref ClipHit, assets: array of ref ScrubAsset,
@@ -177,7 +178,7 @@ sceneclipselected(sys: Sys, doc: ref Document, hit: ref ClipHit, assets: array o
     }
     selected := 0;
     for (depth := 0; depth < SceneSlots; depth++) {
-        hit = childcliphit(sys, assets, hit);
+        hit = childcliphit(sys, assets, hit, doc.scenePaths);
         if (hit == nil || hit.slot == 0) {
             break;
         }
@@ -291,7 +292,7 @@ withclipmetadata(doc: ref Document, result: string): string
     # Validate just the rewritten element. The existing drawing after it can contain a large embedded cover.
     # Проверить изменённый элемент отдельно. Существующий рисунок после него может содержать большую обложку.
     prefix := project[:first] + result;
-    (valid, checked) := readscene(ref Reader(prefix + closing, cover.at, 0), attrs);
+    (valid, checked) := readscene(ref Reader(prefix + closing, cover.at, 0), attrs, scenepaths(doc));
     if (!valid || checked != result) {
         return "";
     }
@@ -419,7 +420,7 @@ sceneclipmake(doc: ref Document, x, y: int): (string, string, int)
     }
     # Check the inserted element. The unchanged cover was serialized from this owner.
     # Проверить вставленный элемент. Обложка сериализована из проверенного документа.
-    (valid, checked) := readscene(ref Reader(project, at+len opening, 0), array[] of {"id", SceneId});
+    (valid, checked) := readscene(ref Reader(project, at+len opening, 0), array[] of {"id", SceneId}, scenepaths(doc));
     if (!valid || checked != rows) {
         return ("", "", 0);
     }

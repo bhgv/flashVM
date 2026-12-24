@@ -5,7 +5,7 @@
 
 # EN: Extract a checked direct path and its optional paint without owning the source document.
 # RU: Извлечь проверенный прямой контур и оформление без владения исходным документом.
-scrubshape(sys: Sys, name: string, fields: list of string): ref Shape
+scrubshape(sys: Sys, name: string, fields: list of string, cache: ref ScenePathCache): ref Shape
 {
     rgb := int hd fields;
     fields = tl fields;
@@ -16,7 +16,7 @@ scrubshape(sys: Sys, name: string, fields: list of string): ref Shape
     appearance := hd fields;
     geometry := hd tl fields;
     reader := ref Reader("", 0, 0);
-    nodes := pathdata(geometry, reader);
+    nodes := scenepathnodes(geometry, reader, cache);
     if (reader.bad || len nodes == 0) {
         return nil;
     }
@@ -26,6 +26,13 @@ scrubshape(sys: Sys, name: string, fields: list of string): ref Shape
     }
     if (name == "~") {
         name = "";
+    }
+    if (cache != nil) {
+        # Exposed shapes receive their own nodes. Later editing cannot alter the parser's entries.
+        # Опубликованные фигуры получают копию узлов. Правка фигуры не меняет записи разбора.
+        copy := array[len nodes] of Node;
+        copy[0:] = nodes;
+        nodes = copy;
     }
     return ref Shape(rgb, width, fill, nodes, nil, 0, nil, name, paint, nil);
 }
@@ -82,12 +89,13 @@ projectexposure(doc: ref Document, frame, mixed: int): (int, string, array of re
         return (0, "", nil);
     }
     (unused, rows) := sys->tokenize(doc.scene, "\n");
-    (valid, root, assets) := scrubassets(sys, rows);
+    cache := scenepaths(doc);
+    (valid, root, assets) := scrubassets(sys, rows, cache);
     if (!valid) {
         return (0, "", nil);
     }
     identity := SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
-    return scrubtimeline(sys, root, assets, frame, frame - 1, identity, 0, nil, mixed);
+    return scrubtimeline(sys, root, assets, frame, frame - 1, identity, 0, nil, mixed, cache);
 }
 
 
@@ -110,7 +118,7 @@ ScrubSpan: adt {
 # RU: Разрешить корневой или вложенный таймлайн по последним ключам видимых слоёв.
 # Вернуть нулевую длину, если рисунку нужна встроенная обложка.
 scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, frame, elapsed: int,
-    parent: SvgMatrix, depth: int, hit: ref ClipHit, mixed: int): (int, string, array of ref Shape)
+    parent: SvgMatrix, depth: int, hit: ref ClipHit, mixed: int, cache: ref ScenePathCache): (int, string, array of ref Shape)
 {
     if (depth > SceneSlots) {
         return (0, "", nil);
@@ -152,7 +160,7 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
             }
         'L' =>
             if (hit == nil) {
-                used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, mixed);
+                used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, mixed, cache);
                 if (used < 0) {
                     return (0, "", nil);
                 }
@@ -190,13 +198,13 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     }
     if (hit != nil) {
         for (tracks = span :: tracks; tracks != nil; tracks = tl tracks) {
-            if (picktrack(sys, hd tracks, frame, elapsed, hit)) {
+            if (picktrack(sys, hd tracks, frame, elapsed, hit, cache)) {
                 break;
             }
         }
         return (extent, label, nil);
     }
-    used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, mixed);
+    used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, mixed, cache);
     if (used < 0) {
         return (0, "", nil);
     }
@@ -225,7 +233,7 @@ scrubtime(span: ref ScrubSpan, frame, elapsed: int): (int, real)
 # EN: Append one exposed layer in paint order. Return the new count or -1 on invalid geometry.
 # RU: Добавить экспозицию слоя по порядку отрисовки. Вернуть число фигур или -1 при неверной геометрии.
 scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shapes: array of ref Shape,
-    used, frame, elapsed: int, parent: SvgMatrix, depth, mixed: int): int
+    used, frame, elapsed: int, parent: SvgMatrix, depth, mixed: int, cache: ref ScenePathCache): int
 {
     (age, phase) := scrubtime(span, frame, elapsed);
     index := 0;
@@ -241,7 +249,7 @@ scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shape
         if (phase > 0.0) {
             match = tweenmatch(sys, fields, following, index, positional);
         }
-        (valid, leaves) := scrubplacement(sys, fields, match, assets, age, parent, depth, span.flags, phase, mixed);
+        (valid, leaves) := scrubplacement(sys, fields, match, assets, age, parent, depth, span.flags, phase, mixed, cache);
         if (!valid || used + len leaves > len shapes) {
             return -1;
         }

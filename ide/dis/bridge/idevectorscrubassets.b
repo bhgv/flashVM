@@ -20,7 +20,7 @@ ScrubAsset: adt {
 
 # EN: Split a checked sequence into its root rows and supported ordered assets.
 # RU: Разделить проверенную последовательность на корневые строки и поддерживаемые ресурсы.
-scrubassets(sys: Sys, rows: list of string): (int, list of string, array of ref ScrubAsset)
+scrubassets(sys: Sys, rows: list of string, cache: ref ScenePathCache): (int, list of string, array of ref ScrubAsset)
 {
     assets := array[SceneSlots] of ref ScrubAsset;
     root: list of string;
@@ -34,7 +34,7 @@ scrubassets(sys: Sys, rows: list of string): (int, list of string, array of ref 
         'G' =>
             fields := sceneitems(sys, row, "|", 4);
             slot := int fields[1] - 1;
-            (ending, group) := scrubgroup(sys, rows, int fields[3]);
+            (ending, group) := scrubgroup(sys, rows, int fields[3], cache);
             if (group == nil) {
                 return (0, nil, nil);
             }
@@ -51,7 +51,7 @@ scrubassets(sys: Sys, rows: list of string): (int, list of string, array of ref 
         'V' =>
             (unused, fields) := sys->tokenize(row[2:], "|");
             slot := int hd fields - 1;
-            art := scrubshape(sys, "", tl tl fields);
+            art := scrubshape(sys, "", tl tl fields, cache);
             if (art == nil) {
                 return (0, nil, nil);
             }
@@ -96,7 +96,7 @@ scrubrows(rows: list of string): list of string
 
 # EN: Convert a checked static group to one held exposure and retain its local bounds.
 # RU: Преобразовать проверенную статичную группу в одну экспозицию и сохранить её рамку.
-scrubgroup(sys: Sys, rows: list of string, count: int): (list of string, ref ScrubAsset)
+scrubgroup(sys: Sys, rows: list of string, count: int, cache: ref ScenePathCache): (list of string, ref ScrubAsset)
 {
     left := 0;
     top := 0;
@@ -116,7 +116,7 @@ scrubgroup(sys: Sys, rows: list of string, count: int): (list of string, ref Scr
             name = fields[7];
         }
         reader := ref Reader("", 0, 0);
-        nodes := pathdata(fields[6], reader);
+        nodes := scenepathnodes(fields[6], reader, cache);
         if (reader.bad || len nodes == 0) {
             return (nil, nil);
         }
@@ -190,18 +190,18 @@ scrubmatrix(asset: ref ScrubAsset, quad: array of Node): SvgMatrix
 # EN: Resolve one placement with its registered matrix and independent clip age.
 # RU: Разрешить размещение с матрицей привязки и собственным временем клипа.
 scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref ScrubAsset, age: int,
-    parent: SvgMatrix, depth, flags: int, phase: real, mixed: int): (int, array of ref Shape)
+    parent: SvgMatrix, depth, flags: int, phase: real, mixed: int, cache: ref ScenePathCache): (int, array of ref Shape)
 {
     name := hd fields;
     slot := int hd tl fields;
     body := tl tl fields;
     if (slot == 0) {
-        art := scrubshape(sys, name, body);
+        art := scrubshape(sys, name, body, cache);
         if (art == nil) {
             return (0, nil);
         }
         if (match != nil && (flags & 4) != 0) {
-            other := scrubshape(sys, name, tl tl match);
+            other := scrubshape(sys, name, tl tl match, cache);
             if (other != nil) {
                 art = tweenshape(art, other, phase);
             }
@@ -215,7 +215,7 @@ scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref Scr
     if (asset == nil || (asset.bitmap != "" && !mixed)) {
         return (0, nil);
     }
-    quad := scrubquad(fields, match, flags, phase);
+    quad := scrubquad(fields, match, flags, phase, cache);
     if (quad == nil) {
         return (0, nil);
     }
@@ -229,7 +229,7 @@ scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref Scr
         }
         return (1, array[] of {scrubtransform(asset.art, matrix, name)});
     }
-    (extent, nil, paths) := scrubtimeline(sys, asset.rows, assets, 1 + age % asset.extent, age, matrix, depth+1, nil, mixed);
+    (extent, nil, paths) := scrubtimeline(sys, asset.rows, assets, 1 + age % asset.extent, age, matrix, depth+1, nil, mixed, cache);
     return (extent > 0, paths);
 }
 

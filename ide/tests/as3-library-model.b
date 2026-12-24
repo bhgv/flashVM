@@ -316,6 +316,15 @@ checkpromotionorder(vector: Idevector)
     if (status != vector->Ok) {
         raise "fail: overlapping paths fixture";
     }
+    (extent, nil, visible) := vector->sceneexposure(doc, 1);
+    if (!extent || len visible != 3) {
+        raise "fail: overlapping paths projection";
+    }
+    visible[2].nodes[0].x = 0;
+    (revisited, nil, again) := vector->sceneexposure(doc, 1);
+    if (!revisited || len again != 3 || visible[1].nodes[0].x != 10 || again[2].nodes[0].x != 10) {
+        raise "fail: an exposed contour must not change another placement or the path cache";
+    }
     (project, rows, slot) := vector->scenenestclip(doc, 1, 50, 30, 0, 1);
     (read, wrapped) := vector->parse(project);
     newfront := "K|1\nP|sameLayerBelow|0|255|0|1|~|" + shape +

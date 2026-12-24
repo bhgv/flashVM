@@ -119,7 +119,7 @@ libraryclip(sys: Sys, rows: string, slot: int): (string, string, int, int, int)
 librarycover(sys: Sys, rows: string): string
 {
     reader := ref Reader("", 0, 0);
-    if (!scenevalid(sys, rows, reader)) {
+    if (!scenevalid(sys, rows, reader, nil)) {
         return "";
     }
     cover := libraryimage(rows);
@@ -266,7 +266,7 @@ keyartparts(sys: Sys, rows: string): ref KeyArtwork
         }
         fields = tl fields;
         appearance := hd tl tl tl fields;
-        art := scrubshape(sys, "KeyPath" + string (key.count+1), fields);
+        art := scrubshape(sys, "KeyPath" + string (key.count+1), fields, nil);
         if (art == nil || key.count == MaxShapes) {
             return nil;
         }

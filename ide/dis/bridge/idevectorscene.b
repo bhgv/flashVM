@@ -107,7 +107,7 @@ scenepivot(text: string): int
 
 # EN: Validate ordinary path style and canonical path data at the given field offset.
 # RU: Проверить обычный стиль и канонические данные контура с данного поля.
-scenepath(words: array of string, first: int, r: ref Reader): array of Node
+scenepath(words: array of string, first: int, r: ref Reader, cache: ref ScenePathCache): array of Node
 {
     color := words[first];
     if (len color == 0 || len color > 8) {
@@ -122,7 +122,7 @@ scenepath(words: array of string, first: int, r: ref Reader): array of Node
     }
     width := integer(words[first+1], r);
     fill := integer(words[first+2], r);
-    nodes := pathdata(words[first+4], r);
+    nodes := scenepathnodes(words[first+4], r, cache);
     if (rgb < 0 || rgb > 16rffffff || width < 0 || width > 32 ||
         (fill != 0 && fill != 1) || (!width && !fill) || len nodes == 0) {
         return nil;
@@ -188,7 +188,7 @@ include "idevectorscenetimeline.b";
 # before accepting any authored data. Metadata cannot execute or fetch a resource.
 # RU: Проверить темп, порядок слоёв, ресурсов и ключей, ссылки, лимиты и идентичность
 # объектов до приёма данных. Метаданные не исполняют код и не загружают ресурсы.
-scenevalid(sys: Sys, source: string, r: ref Reader): int
+scenevalid(sys: Sys, source: string, r: ref Reader, cache: ref ScenePathCache): int
 {
     (count, lines) := sys->tokenize(source, "\n");
     timelineRows := 1 + 2*SceneFrames + SceneLayers + SceneKeys*(MaxShapes+1);
@@ -227,7 +227,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 painted[clipSlot] = leaves;
                 rendered[clipSlot] = nodes;
                 clip = nil;
-            } else if (!scenetimelinerow(sys, line, r, clip, painted, rendered, 1)) {
+            } else if (!scenetimelinerow(sys, line, r, clip, painted, rendered, 1, cache)) {
                 return 0;
             }
             continue;
@@ -263,7 +263,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 }
                 rendered[slot] = 5;
             } else if (line[0] == 'V') {
-                rendered[slot] = len scenepath(words, 3, r);
+                rendered[slot] = len scenepath(words, 3, r, cache);
                 if (!rendered[slot]) {
                     return 0;
                 }
@@ -307,7 +307,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 }
                 childnames[namedchildren++] = name;
             }
-            geometry := scenepath(words, 2, r);
+            geometry := scenepath(words, 2, r, cache);
             slot := integer(words[1], r);
             if (len geometry == 0 || slot < 0 || slot > SceneSlots) {
                 return 0;
@@ -336,7 +336,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 return 0;
             }
         * =>
-            if (!scenetimelinerow(sys, line, r, root, painted, rendered, 0)) {
+            if (!scenetimelinerow(sys, line, r, root, painted, rendered, 0, cache)) {
                 return 0;
             }
         }
@@ -351,7 +351,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
 
 # EN: Consume the exact metadata element and return its verified rows.
 # RU: Прочитать точный элемент метаданных и вернуть проверенные строки.
-readscene(r: ref Reader, attrs: array of string): (int, string)
+readscene(r: ref Reader, attrs: array of string, cache: ref ScenePathCache): (int, string)
 {
     opening := "  <metadata id=\"" + SceneId + "\">\n";
     if (len attrs != 2 || attrs[0] != "id" || attrs[1] != SceneId ||
@@ -383,7 +383,7 @@ readscene(r: ref Reader, attrs: array of string): (int, string)
     }
     sys := load Sys Sys->PATH;
     rows := text[first:at];
-    if (sys == nil || !scenevalid(sys, rows, r)) {
+    if (sys == nil || !scenevalid(sys, rows, r, cache)) {
         return (0, "");
     }
     r.at = at + len closing;

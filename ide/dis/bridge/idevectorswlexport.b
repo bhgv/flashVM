@@ -31,7 +31,7 @@ sceneplan(scene: string, as3: int): (string, string)
     }
     sys := load Sys Sys->PATH;
     (unused, rows) := sys->tokenize(scene, "\n");
-    (valid, root, assets) := scrubassets(sys, rows);
+    (valid, root, assets) := scrubassets(sys, rows, nil);
     if (!valid) {
         return ("", "This scene could not be represented by the native SWF plan.");
     }
@@ -366,8 +366,8 @@ swltweenitem(sys: Sys, plan: ref ScenePlan, left, right: list of string, actions
             actions[frame] += "P 0 " + string depth + " " + swlmatrix(sys, matrix) + " ~\n";
         }
     } else if (slot == 0 && (before.flags & 4) != 0) {
-        firstshape := scrubshape(sys, "", tl tl left);
-        lastshape := scrubshape(sys, "", tl tl right);
+        firstshape := scrubshape(sys, "", tl tl left, nil);
+        lastshape := scrubshape(sys, "", tl tl right, nil);
         if (firstshape == nil || lastshape == nil) {
             return 0;
         }

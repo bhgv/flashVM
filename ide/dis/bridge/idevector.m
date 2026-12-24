@@ -105,6 +105,16 @@ Idevector: module
     };
 
 
+    # EN: Keep exact path text and private decoded nodes for one document owner.
+    # RU: Хранить точный текст контуров и закрытые разобранные узлы у владельца документа.
+    ScenePathCache: adt {
+        entries: array of (string, array of Node); # Text and privately owned nodes / текст и закрытые узлы.
+        used: int; # Populated entries / число заполненных записей.
+        nodes: int; # Total retained commands / число сохранённых команд.
+        characters: int; # Total retained source scalars / число сохранённых символов.
+    };
+
+
     # One pane-owned document; snapshots serialize values, never expose this reference.
     Document: adt {
         shapes: array of ref Shape; # Immutable committed path array.
@@ -140,6 +150,7 @@ Idevector: module
         strokeColor: int; # Explicit authoring stroke RGB24, or -1 to inherit the fill color.
         brushMode: int; # Normal, Fills, Behind, Selection or Inside in that order.
         brushTip: int; # Zero for round or one for a square aligned with the page.
+        scenePaths: ref ScenePathCache; # Exact metadata path cache / кэш точного текста контуров сцены.
     };
 
     # Fit one closed contour after release, up to65536 samples and4096 output nodes.

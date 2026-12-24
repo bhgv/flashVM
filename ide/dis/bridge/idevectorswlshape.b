@@ -80,7 +80,7 @@ swlplacedshape(sys: Sys, plan: ref ScenePlan, id: int, fields: list of string): 
             return 1;
         }
     }
-    art := scrubshape(sys, "", fields);
+    art := scrubshape(sys, "", fields, nil);
     if (art == nil) {
         return 0;
     }
