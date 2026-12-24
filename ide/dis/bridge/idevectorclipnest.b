@@ -5,7 +5,7 @@
 scenenestclip(doc: ref Document, frame, x, y, nested, open: int): (string, string, int)
 {
     sys := load Sys Sys->PATH;
-    (hit, assets) := scenehitat(sys, doc, frame, x, y);
+    (hit, assets, rows) := scenehitat(sys, doc, frame, x, y);
     if (open) {
         slot := sceneclipselected(sys, doc, hit, assets, nested);
         if (slot != 0) {
@@ -37,11 +37,10 @@ scenenestclip(doc: ref Document, frame, x, y, nested, open: int): (string, strin
         return ("", "", 0);
     }
 
-    (unused, fields) := sys->tokenize(hit.placement, "|");
-    art := scrubshape(sys, hd fields, tl tl fields);
-    if (art == nil) {
-        return ("", "", 0);
-    }
+    # Shape tweens were refused above, so the picked contour is the held artwork.
+    # Интерполяция формы отклонена выше, поэтому выбранный контур совпадает с удерживаемым.
+    fields := hit.fields;
+    art := hit.art;
     (left, top, right, bottom) := editbounds(art);
     if (left == right) {
         right++;
@@ -52,7 +51,6 @@ scenenestclip(doc: ref Document, frame, x, y, nested, open: int): (string, strin
     local := scrubtransform(art, SvgMatrix(1.0, 0.0, 0.0, 1.0, real -left, real -top), "");
     quad := sys->sprint("M %d %d L %d %d L %d %d L %d %d Z",
         left, top, right, top, right, bottom, left, bottom);
-    (nil, rows) := sys->tokenize(doc.scene, "\n");
     (id, name) := nestedclipname(sys, rows);
     if (id == 0) {
         return ("", "", 0);
@@ -78,7 +76,11 @@ scenenestclip(doc: ref Document, frame, x, y, nested, open: int): (string, strin
     if (modified == "") {
         return ("", "", 0);
     }
-    return (withclipmetadata(doc, modified), modified, free);
+    project := withclipmetadata(doc, modified);
+    if (project == "") {
+        return ("", "", 0);
+    }
+    return (project, modified, free);
 }
 
 # EN: Reserve identifiers across library definitions and exports before serializing.
@@ -91,15 +93,16 @@ nestedclipname(sys: Sys, rows: list of string): (int, string)
     nserial := 0;
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
-        (unused, fields) := sys->tokenize(row[2:], "|");
         case row[0] {
         'G' or 'V' or 'B' or 'T' =>
+            (nil, fields) := sys->tokenize(row[2:], "|");
             used[count++] = hd tl fields;
             if (row[0] == 'T') {
                 numbers[nserial++] = int hd tl tl fields;
                 used[count++] = hd tl tl tl fields;
             }
         'C' =>
+            (nil, fields) := sys->tokenize(row[2:], "|");
             numbers[nserial++] = int hd tl fields;
             used[count++] = hd tl tl fields;
         }
@@ -225,7 +228,7 @@ rootcliprows(sys: Sys, rows: list of string, hit: ref ClipHit, declaration, body
 # RU: Сохранить идентичность размещения и необязательные поля в конце.
 replaceclipplacement(sys: Sys, hit: ref ClipHit, body: string): string
 {
-    (unused, fields) := sys->tokenize(hit.placement, "|");
+    fields := hit.fields;
     row := "P|" + hd fields + "|" + body;
     for (i := 0; i < 7; i++) {
         fields = tl fields;

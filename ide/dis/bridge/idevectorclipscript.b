@@ -7,7 +7,8 @@ ClipHit: adt {
     slot: int; # Topmost asset, or zero for path / верхний ресурс или ноль для контура.
     age: int; # Elapsed frames of held placement / возраст удерживаемого экземпляра.
     layer, key, flags, ordinal: int; # Exact held placement / точное удерживаемое размещение.
-    placement: string; # Checked path fields / проверенные поля контура.
+    fields: list of string; # Checked placement fields / проверенные поля размещения.
+    art: ref Shape; # Sampled contour, retained for promotion / контур для преобразования в клип.
     quad: array of Node; # Sampled registration / рамка на текущем кадре.
 };
 
@@ -29,9 +30,9 @@ scrubquad(fields, match: list of string, flags: int, phase: real): array of Node
     return quad;
 }
 
-# EN: Follow paint order and accept the topmost registration rectangle or direct path.
-# RU: Следовать порядку отрисовки и учитывать верхнюю рамку регистрации или контур.
-probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int, phase: real): (int, array of Node)
+# EN: Return the geometry hit by the local pointer, or nil. Clip hits use the registration quad.
+# RU: Вернуть геометрию под указателем или nil. Для клипа используется рамка привязки.
+probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int, phase: real): (ref Shape, array of Node)
 {
     slot := int hd tl fields;
     art: ref Shape;
@@ -56,31 +57,73 @@ probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int,
             (left, top, right, bottom) := editbounds(art);
             if (real hit.x < real left-radius || real hit.x > real right+radius ||
                 real hit.y < real top-radius || real hit.y > real bottom+radius) {
-                return (0, nil);
+                return (nil, nil);
             }
         }
         (distance, inside) := editquery(nil, art, hit.x, hit.y, radius);
         if (inside || distance <= radius*radius) {
-            return (1, quad);
+            return (art, quad);
         }
     }
-    return (0, nil);
+    return (nil, nil);
 }
 
-# EN: Read the exact exposure used for pointer selection.
-# RU: Прочитать точную экспозицию для выбора указателем.
-scenehitat(sys: Sys, doc: ref Document, frame, x, y: int): (ref ClipHit, array of ref ScrubAsset)
+
+# EN: Probe one held layer from front to back. Preserve the ordinal in forward
+# paint order for positional tweens and for replacing the exact placement.
+# RU: Проверить удерживаемый слой от переднего плана к заднему. Сохранить прямой
+# порядковый номер для интерполяции по позиции и замены точного размещения.
+picktrack(sys: Sys, span: ref ScrubSpan, frame, elapsed: int, hit: ref ClipHit): int
+{
+    (age, phase) := scrubtime(span, frame, elapsed);
+    rows := span.exposed;
+    ordinal := len rows;
+    following: list of string;
+    if (phase > 0.0) {
+        following = scrubrows(span.following);
+    }
+    positional := ordinal == len following;
+    for (; rows != nil; rows = tl rows) {
+        ordinal--;
+        (nil, fields) := sys->tokenize(hd rows, "|");
+        match: list of string;
+        if (phase > 0.0) {
+            match = tweenmatch(sys, fields, following, ordinal, positional);
+        }
+        (art, quad) := probeclip(sys, hit, fields, match, span.flags, phase);
+        if (art != nil) {
+            hit.slot = int hd tl fields;
+            hit.quad = quad;
+            hit.age = age;
+            hit.layer = span.layer;
+            hit.key = span.key;
+            hit.flags = span.flags | (span.locked << 3);
+            hit.ordinal = ordinal;
+            hit.fields = fields;
+            hit.art = art;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+# EN: Pick from the exact exposure of a checked document. Share the immutable
+# source rows with the caller so a subsequent promotion can reuse them.
+# RU: Выполнить выбор в точной экспозиции проверенного документа. Вернуть
+# неизменяемые строки для повторного использования при преобразовании контура.
+scenehitat(sys: Sys, doc: ref Document, frame, x, y: int): (ref ClipHit, array of ref ScrubAsset, list of string)
 {
     if (doc == nil || doc.scene == "" || x < 0 || x > 1000 || y < 0 || y > 600 ||
         frame < 1 || frame > SceneFrames) {
-        return (nil, nil);
+        return (nil, nil, nil);
     }
     (unused, rows) := sys->tokenize(doc.scene, "\n");
     (valid, root, assets) := scrubassets(sys, rows);
     if (!valid) {
-        return (nil, nil);
+        return (nil, nil, nil);
     }
-    return (scenescopehit(sys, root, assets, frame, frame-1, x, y), assets);
+    return (scenescopehit(sys, root, assets, frame, frame-1, x, y), assets, rows);
 }
 
 scenescopehit(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, frame, age, x, y: int): ref ClipHit
@@ -90,7 +133,7 @@ scenescopehit(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     hit.y = y;
     (extent, nil, nil) := scrubtimeline(sys, rows, assets, frame, age,
         SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, hit, 0);
-    if (extent == 0 || hit.placement == "") {
+    if (extent == 0 || hit.fields == nil) {
         return nil;
     }
     return hit;

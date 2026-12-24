@@ -115,7 +115,11 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     if (depth > SceneSlots) {
         return (0, "", nil);
     }
-    shapes := array[MaxShapes] of ref Shape;
+    shapes: array of ref Shape;
+    tracks: list of ref ScrubSpan;
+    if (hit == nil) {
+        shapes = array[MaxShapes] of ref Shape;
+    }
     label := "";
     visible := 0;
     accepting := 0;
@@ -124,6 +128,16 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     span := ref ScrubSpan(0, 0, 0, 0, 0, 0, nil, nil);
     for (; rows != nil; rows = tl rows) {
         row := hd rows;
+        if (row[0] == 'P') {
+            # Keep raw placement fields until the row is rendered or probed.
+            # Хранить поля размещения до отрисовки или проверки попадания.
+            if (accepting == 1) {
+                span.exposed = row[2:] :: span.exposed;
+            } else if (accepting == 2) {
+                span.following = row[2:] :: span.following;
+            }
+            continue;
+        }
         (count, words) := sys->tokenize(row[2:], "|");
         case row[0] {
         'M' or 'N' or 'S' =>
@@ -137,9 +151,13 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
                 extent = number;
             }
         'L' =>
-            used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, hit, mixed);
-            if (used < 0) {
-                return (0, "", nil);
+            if (hit == nil) {
+                used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, mixed);
+                if (used < 0) {
+                    return (0, "", nil);
+                }
+            } else if (span.exposed != nil) {
+                tracks = span :: tracks;
             }
             visible = hd tl words == "1";
             accepting = 0;
@@ -163,12 +181,6 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
                 span.next = number;
                 accepting = 2;
             }
-        'P' =>
-            if (accepting == 1) {
-                span.exposed = row[2:] :: span.exposed;
-            } else if (accepting == 2) {
-                span.following = row[2:] :: span.following;
-            }
         * =>
             return (0, "", nil);
         }
@@ -176,7 +188,15 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     if (extent == 0 || frame > extent) {
         return (0, "", nil);
     }
-    used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, hit, mixed);
+    if (hit != nil) {
+        for (tracks = span :: tracks; tracks != nil; tracks = tl tracks) {
+            if (picktrack(sys, hd tracks, frame, elapsed, hit)) {
+                break;
+            }
+        }
+        return (extent, label, nil);
+    }
+    used = scrubtrack(sys, span, assets, shapes, used, frame, elapsed, parent, depth, mixed);
     if (used < 0) {
         return (0, "", nil);
     }
@@ -184,10 +204,11 @@ scrubtimeline(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
 }
 
 
-# EN: Expand one exposed layer. A single held key keeps its child clocks across parent loops.
-# RU: Развернуть экспозицию слоя. Одиночный удерживаемый ключ сохраняет ход дочерних клипов при повторе родителя.
-scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shapes: array of ref Shape,
-    used, frame, elapsed: int, parent: SvgMatrix, depth: int, hit: ref ClipHit, mixed: int): int
+# EN: Return the child age and tween fraction for this held key and its next key.
+# A single key keeps its child clocks across parent loops.
+# RU: Вернуть возраст дочернего клипа и долю интерполяции между ключами.
+# Одиночный ключ сохраняет ход дочерних клипов при повторе родителя.
+scrubtime(span: ref ScrubSpan, frame, elapsed: int): (int, real)
 {
     age := frame - span.key;
     if (span.keys == 1) {
@@ -197,30 +218,28 @@ scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shape
     if ((span.flags & 5) != 0 && span.key < frame && span.next > frame) {
         phase = real (frame - span.key) / real (span.next - span.key);
     }
+    return (age, phase);
+}
+
+
+# EN: Append one exposed layer in paint order. Return the new count or -1 on invalid geometry.
+# RU: Добавить экспозицию слоя по порядку отрисовки. Вернуть число фигур или -1 при неверной геометрии.
+scrubtrack(sys: Sys, span: ref ScrubSpan, assets: array of ref ScrubAsset, shapes: array of ref Shape,
+    used, frame, elapsed: int, parent: SvgMatrix, depth, mixed: int): int
+{
+    (age, phase) := scrubtime(span, frame, elapsed);
     index := 0;
     rows := scrubrows(span.exposed);
-    following := scrubrows(span.following);
+    following: list of string;
+    if (phase > 0.0) {
+        following = scrubrows(span.following);
+    }
     positional := len rows == len following;
     for (; rows != nil; rows = tl rows) {
         (unused, fields) := sys->tokenize(hd rows, "|");
         match: list of string;
         if (phase > 0.0) {
             match = tweenmatch(sys, fields, following, index, positional);
-        }
-        if (hit != nil) {
-            (picked, quad) := probeclip(sys, hit, fields, match, span.flags, phase);
-            if (picked) {
-                hit.slot = int hd tl fields;
-                hit.quad = quad;
-                hit.age = age;
-                hit.layer = span.layer;
-                hit.key = span.key;
-                hit.flags = span.flags | (span.locked << 3);
-                hit.ordinal = index;
-                hit.placement = hd rows;
-            }
-            index++;
-            continue;
         }
         (valid, leaves) := scrubplacement(sys, fields, match, assets, age, parent, depth, span.flags, phase, mixed);
         if (!valid || used + len leaves > len shapes) {

@@ -302,6 +302,49 @@ checkscriptcover(vector: Idevector)
 }
 
 
+# EN: Promote only the front visible path, including order within a layer and locked blockers.
+# RU: Преобразовать только передний видимый контур с учётом порядка и блокировки слоя.
+checkpromotionorder(vector: Idevector)
+{
+    prefix := "<svg>\n  <metadata id=\"flashvm-scene-v1\">\n";
+    suffix := "</metadata>\n</svg>";
+    shape := "M 10 10 L 90 10 L 90 50 L 10 50 Z \n";
+    lower := "L|Bottom|1\nK|1\nP|bottom|0|65280|0|1|~|" + shape;
+    front := "K|1\nP|sameLayerBelow|0|255|0|1|~|" + shape + "P|front|0|16711680|0|1|~|" + shape;
+    hidden := "L|Hidden|0\nK|1\nP|hidden|0|0|0|1|~|" + shape;
+    (status, doc) := vector->parse(prefix + lower + "L|Top|1\n" + front + hidden + suffix);
+    if (status != vector->Ok) {
+        raise "fail: overlapping paths fixture";
+    }
+    (project, rows, slot) := vector->scenenestclip(doc, 1, 50, 30, 0, 1);
+    (read, wrapped) := vector->parse(project);
+    newfront := "K|1\nP|sameLayerBelow|0|255|0|1|~|" + shape +
+        "P|front|1|0|0|1|~|M 10 10 L 90 10 L 90 50 L 10 50 Z\n";
+    remainder := lower + "L|Top|1\n" + newfront + hidden;
+    if (slot != 1 || read != vector->Ok || wrapped.scene != rows ||
+        len rows < len remainder || rows[len rows-len remainder:] != remainder) {
+        raise "fail: promote just the last visible contour in paint order";
+    }
+    (status, doc) = vector->parse(prefix + lower + "L|Top|1|1\n" + front + hidden + suffix);
+    if (status != vector->Ok) {
+        raise "fail: locked upper layer fixture";
+    }
+    (project, rows, slot) = vector->scenenestclip(doc, 1, 50, 30, 0, 1);
+    if (slot || project != "" || rows != "") {
+        raise "fail: locked contour must block promotion of covered artwork";
+    }
+    wide := "L|Artwork|1\nK|1\nP|wide|0|16711680|0|1|~|M -20 10 L 990 10 L 990 50 L -20 50 Z \n";
+    (status, doc) = vector->parse(prefix + wide + suffix);
+    if (status != vector->Ok) {
+        raise "fail: contour extending outside the page fixture";
+    }
+    (project, rows, slot) = vector->scenenestclip(doc, 1, 50, 30, 0, 0);
+    if (slot || project != "" || rows != "") {
+        raise "fail: rejected clip must not return a newly reserved slot";
+    }
+}
+
+
 # EN: Compare independent owners, artwork admission, and two stale writes.
 # RU: Проверить независимых владельцев, правку графики и две устаревшие записи.
 init()
@@ -309,6 +352,7 @@ init()
     sys := load Sys Sys->PATH;
     vector := load Idevector Idevector->PATH;
     panes := load Idedeskpane Idedeskpane->PATH;
+    checkpromotionorder(vector);
     file := sys->open("library.svg", Sys->OREAD);
     bytes := array[65536] of byte;
     count := sys->read(file, bytes, len bytes);
