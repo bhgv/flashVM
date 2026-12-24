@@ -10,6 +10,8 @@ on:
         paths:
             - '.github/workflows/desktop-packages.yml'
             - 'disVM/runtime/test_migration_source.py'
+            - 'disVM/runtime/test_migration_resume.py'
+            - 'disVM/runtime/test_migration_resources.py'
             - 'flashVM/src/styxrpc/player_view*'
             - 'flashVM/src/styxrpc/player_asset_text.c'
             - 'flashVM/src/avm2/extension_methods.cpp'

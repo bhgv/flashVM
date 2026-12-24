@@ -7,16 +7,44 @@ import select
 import socket
 import subprocess
 from tempfile import TemporaryDirectory
+import time
 
 from debugger.client import PipeDebugger
 from test_owner_location import compile_image
 from test_retained_debug import require, retained
 
 
-def step(session, pid):
-    """Execute one original instruction and observe the next retained boundary."""
-    require(session.command(f"step {pid}").get("ok"), "step refused")
+# EN: Pause a fixture that enters a Dis-only loop after printing its ready marker.
+# A later instruction admission proves Sys.print returned before asking for a pause.
+# RU: Остановить тестовую программу, которая после сообщения входит в цикл на Dis.
+# Допуск следующей инструкции подтверждает возврат из Sys.print до запроса паузы.
+def pause_after_marker(session, pid):
+    command = f"status {pid}"
+    initial = session.command(command)
+    require(initial.get("ok"), str(initial))
+    deadline = time.monotonic() + 5
+    while True:
+        status = session.command(command)
+        require(status.get("ok"), str(status))
+        if status["steps"] > initial["steps"]:
+            break
+        require(time.monotonic() < deadline, f"source did not advance after its ready marker: {status}")
+        time.sleep(0.005)
+    reply = session.command(f"pause {pid}")
+    require(reply.get("ok"), f"pause refused: {reply}")
     return retained(session, pid)
+
+
+# EN: Execute exactly one original instruction and observe the next retained boundary.
+# RU: Исполнить ровно одну исходную инструкцию и получить следующую удержанную границу.
+def step(session, pid):
+    before = session.command(f"status {pid}")
+    require(before.get("ok") and before.get("retained"), f"source is not retained: {before}")
+    reply = session.command(f"step {pid}")
+    require(reply.get("ok"), f"step refused at {before}: {reply}")
+    after = retained(session, pid)
+    require(after["steps"] == before["steps"] + 1, f"step did not execute exactly one instruction: {before} -> {after}")
+    return after
 
 
 def stage(runtime, work, image_bytes, mode):
@@ -74,8 +102,7 @@ def verify(runtime, image, mode, transport):
         pid = session.command("list 0")["pid"]
         require(pid > 0, "source owner missing")
         require(not session.command(f"engine {pid} interpreter").get("ok"), "live engine change accepted")
-        require(session.command(f"pause {pid}").get("ok"), "pause refused")
-        stopped = retained(session, pid)
+        stopped = pause_after_marker(session, pid)
         require(stopped["engine"] == "auto", "source started with an altered engine")
         require(not session.command(f"migration-frame {pid} 0").get("ok"), "auto mode exposed a migration image")
         initial = [step(session, pid) for _ in range(18)]

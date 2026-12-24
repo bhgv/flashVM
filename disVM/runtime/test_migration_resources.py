@@ -11,9 +11,9 @@ from tempfile import TemporaryDirectory
 
 from debugger.client import PipeDebugger
 from test_migration_resume import marker
-from test_migration_source import step
+from test_migration_source import pause_after_marker, step
 from test_owner_location import compile_image
-from test_retained_debug import require, retained
+from test_retained_debug import require
 
 
 # EN: Pair two owned TCP stream ends using the normal low-latency launch carrier.
@@ -76,8 +76,7 @@ def verify(runtime, source_dir, receiver_dir, mode, group=False, network=None, l
                 require(ready.get("ok") and ready.get("ready"), str(ready))
                 require(source.command(f"list {pid}")["pid"] > pid, "second resident is absent")
             else:
-                require(source.command(f"pause {pid}").get("ok"), "source pause refused")
-                retained(source, pid)
+                pause_after_marker(source, pid)
                 require(source.command(f"engine {pid} interpreter").get("ok"), "engine switch refused")
                 require(step(source, pid)["last_engine"] == 0, "source did not use interpreter")
                 frame = source.command(f"migration-frame {pid} 0")
@@ -89,7 +88,9 @@ def verify(runtime, source_dir, receiver_dir, mode, group=False, network=None, l
             require(state.get("ok"), str(state))
             move = source.command(f"migration-move {pid} {state['sequence']} moved.dis")
             require(move.get("ok"), str(move))
-            deadline = time.monotonic() + 10
+            # EN/RU: Keep reading the final phase within the existing 30-second source budget.
+            # Читать итоговый этап в пределах прежних 30 секунд ожидания источника.
+            deadline = time.monotonic() + 30
             phase = ""
             while source.process.poll() is None and time.monotonic() < deadline:
                 try:
@@ -101,7 +102,7 @@ def verify(runtime, source_dir, receiver_dir, mode, group=False, network=None, l
                 if phase in ("completed", "destination-failed", "uncertain"):
                     break
                 time.sleep(0.01)
-            local, err = source.process.communicate(timeout=20)
+            local, err = source.process.communicate(timeout=max(0, deadline - time.monotonic()))
             remote, _ = receiver.communicate(timeout=10)
             expected = {
                 "group": b"shared buffered group\n", "library": b"restored remote library\n",

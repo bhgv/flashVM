@@ -10,7 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from debugger.client import PipeDebugger
-from test_migration_source import step
+from test_migration_source import pause_after_marker, step
 from test_owner_location import compile_image
 from test_retained_debug import require, retained
 
@@ -110,8 +110,7 @@ def verify(runtime, work, mode, image):
     try:
         marker(source.process, "transfer continuation ready")
         pid = source.command("list 0")["pid"]
-        require(source.command(f"pause {pid}").get("ok"), "source pause refused")
-        retained(source, pid)
+        pause_after_marker(source, pid)
         require(source.command(f"engine {pid} interpreter").get("ok"), "engine switch refused")
         require(step(source, pid)["last_engine"] == 0, "source did not use interpreter")
         image.unlink()

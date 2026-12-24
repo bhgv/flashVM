@@ -65,6 +65,10 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 ide/tests/check_installed_sv
 if [[ "$arch" != riscv64 ]]; then
     python3 disVM/runtime/test_migration_source.py "$disvm" \
         "$build/disvm-runtime/own-limbo/limbo_dis" "$root/disVM/upstream/module"
+    python3 disVM/runtime/test_migration_resume.py "$disvm" \
+        "$build/disvm-runtime/own-limbo/limbo_dis" "$root/disVM/upstream/module"
+    python3 disVM/runtime/test_migration_resources.py "$disvm" \
+        "$build/disvm-runtime/own-limbo/limbo_dis" "$root/disVM/upstream/module"
     PYTHONPATH="$root/lib/styxrpc/tests/flashvm${PYTHONPATH:+:$PYTHONPATH}" \
         python3 ide/tests/check_paired_watch.py --disvm "$out/disvm-runtime" --player "$player" \
         --assets "$out/desktop-ide" --limbo "$build/disvm-runtime/own-limbo/limbo_dis" \
