@@ -104,6 +104,8 @@ queuevectorpreview(desktop: ref DesktopState, slot, revision, as3, debug: int, p
     cached := desktop.previewcache;
     if (debug) {
         cached = desktop.debugpreviewcache;
+    } else if (as3) {
+        cached = desktop.as3previewcache;
     }
     if (cached != nil && cached.as3 == as3 && cached.scene == snapshot.transfer) {
         publishvectorpreview(desktop, cached, path, owner);

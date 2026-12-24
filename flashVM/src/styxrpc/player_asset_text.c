@@ -120,6 +120,90 @@ static FVM_Result read_source(FVM_Context *context, FVM_Object *self, unsigned c
 }
 
 
+/* EN: Return the value of one lowercase ASCII hexadecimal digit, or -1.
+ * RU: Вернуть значение строчной шестнадцатеричной цифры ASCII либо -1. */
+static int source_hex_digit(char digit)
+{
+    if (digit >= '0' && digit <= '9')
+    {
+        return digit - '0';
+    }
+    if (digit >= 'a' && digit <= 'f')
+    {
+        return digit - 'a' + 10;
+    }
+    return -1;
+}
+
+
+/* EN: Convert args[0] between counted UTF-8 and lowercase hex (encode when
+ * args[1] is true). Return an owned string or undefined for invalid input.
+ * The owner does a bounded memory operation without file or channel access.
+ * RU: Преобразовать args[0] между UTF-8 с длиной и строчным hex (кодировать
+ * при args[1] == true). Вернуть строку VM либо undefined при неверном входе.
+ * Выполняется ограниченное копирование без доступа к файлам и каналам. */
+static FVM_Result transcode_source_hex(FVM_Context *context, FVM_Object *self, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    static const char digits[] = "0123456789abcdef";
+    size_t size, length, characters, i;
+    char *bytes;
+    int encode;
+    FVM_Value text;
+    FVM_Result result = FVM_OK;
+    (void)self;
+    (void)state;
+    fvm_value_undefined(out);
+    if (count != 2 || args[0].type != FVM_VALUE_STRING || args[1].type != FVM_VALUE_BOOLEAN)
+    {
+        return FVM_OK;
+    }
+    size = fvm_value_string_size(args);
+    encode = args[1].boolean;
+    if ((encode && (size > SOURCE_TEXT_LIMIT ||
+                    fvm_utf8_validate(args[0].string, size, &characters) != FVM_UTF8_OK)) ||
+        (!encode && (size % 2 || size / 2 > SOURCE_TEXT_LIMIT)))
+    {
+        return FVM_OK;
+    }
+    length = encode ? size * 2 : size / 2;
+    bytes = malloc(length ? length : 1);
+    if (!bytes)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    if (encode)
+    {
+        for (i = 0; i < size; ++i)
+        {
+            unsigned char octet = (unsigned char)args[0].string[i];
+            bytes[2 * i] = digits[octet >> 4];
+            bytes[2 * i + 1] = digits[octet & 15];
+        }
+    }
+    else
+    {
+        for (i = 0; i < length; ++i)
+        {
+            int high = source_hex_digit(args[0].string[2 * i]);
+            int low = source_hex_digit(args[0].string[2 * i + 1]);
+            if (high < 0 || low < 0)
+            {
+                break;
+            }
+            bytes[i] = (char)((high << 4) | low);
+        }
+    }
+    if ((encode || (i == length && fvm_utf8_validate(bytes, length, &characters) == FVM_UTF8_OK)) &&
+        fvm_value_string_bytes(&text, bytes, length) == FVM_OK)
+    {
+        result = fvm_value_to_string(context, &text, out);
+    }
+    free(bytes);
+    return result;
+}
+
+
 /* EN/RU: See player_asset_text.h. / См. player_asset_text.h. */
 FVM_Result fvm_player_help_text_install(FVM_Context *context, FVM_Object *host, struct StyxClient *session)
 {
@@ -134,6 +218,10 @@ FVM_Result fvm_player_asset_text_install(FVM_Context *context, FVM_Object *host,
     if (result == FVM_OK)
     {
         result = fvm_object_define_method_rooted(context, host, "readCrashSource", read_source, session, NULL);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_object_define_method_rooted(context, host, "transcodeSourceHex", transcode_source_hex, NULL, NULL);
     }
     return result;
 }

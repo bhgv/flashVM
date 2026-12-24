@@ -4,7 +4,8 @@
  */
 package desktop {
     public final class MovieLaunch {
-        private var fragments:String = ""; // EN/RU: Counted incoming launch data / входящие части запуска.
+        private var fragments:* = []; // EN/RU: Ordered launch pieces / упорядоченные части запуска.
+        private var received:Number = 0; // EN/RU: Accepted ASCII bytes / принятые байты ASCII.
         private var extent:Number = 0; // EN/RU: Total ASCII launch bytes / длина записи запуска ASCII.
         private var transferMode:String = ""; // EN/RU: One incoming launch mode / режим входящего запуска.
 
@@ -19,26 +20,28 @@ package desktop {
             var offset:Number = Number("0x" + frame.substr(37, 8));
             var total:Number = Number("0x" + frame.substr(45, 8));
             var part:* = frame.substr(53);
-            var accumulated:* = this.fragments;
             var fields:* = null;
             if (offset == 0) {
                 this.transferMode = mode;
                 this.extent = total;
-                this.fragments = "";
-                accumulated = "";
+                this.fragments = [];
+                this.received = 0;
             }
             if (mode != this.transferMode || total != this.extent || total <= 0 || total > 9000000 ||
-                accumulated.length != offset || offset + part.length > total) {
+                this.received != offset || part.length == 0 || offset + part.length > total) {
                 this.extent = 0;
-                this.fragments = "";
+                this.fragments = [];
+                this.received = 0;
                 return null;
             }
-            this.fragments = this.fragments + part;
-            if (offset + part.length == total) {
-                accumulated = this.fragments;
-                fields = accumulated.split("\n");
+            var fragments:* = this.fragments;
+            fragments.push(part);
+            this.received = this.received + part.length;
+            if (this.received == total) {
+                fields = fragments.join("").split("\n");
                 this.extent = 0;
-                this.fragments = "";
+                this.fragments = [];
+                this.received = 0;
                 if (fields.length == 4 || ((mode == "00000003" || mode == "00000006") && fields.length == 5)) {
                     return [mode, fields];
                 }

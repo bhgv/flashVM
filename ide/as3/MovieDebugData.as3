@@ -7,6 +7,7 @@ package desktop {
 
     public final class MovieDebugData {
         public var revision:Number = 0; // EN/RU: Immutable index generation / поколение неизменяемого индекса.
+        public var codec:* = null; // EN/RU: Optional terminal's UTF-8 codec / кодек UTF-8 терминала, если доступен.
         private var encoded:String = ""; // EN/RU: Guest's immutable symbol manifest / манифест символов гостя.
         private var rows:* = null; // EN/RU: Encoded sources in unit order / исходники в порядке номеров.
         private var units:* = null; // EN/RU: Already decoded source units / декодированные единицы исходника.
@@ -96,12 +97,12 @@ package desktop {
             var unit:Number = 0;
             var row:* = null;
             var separator:Number = 0;
-            var frozen:String = MovieDebugData.hex(text.split("\r\n").join("\n").split("\r").join("\n"));
+            var frozen:String = this.transcode(text.split("\r\n").join("\n").split("\r").join("\n"), true);
             for (var i:Number = 1; i < rows.length; i = i + 1) {
                 row = rows[i];
                 separator = row.indexOf(" ");
                 if (separator > 0 && row.substr(separator + 1) == frozen) {
-                    if (path != "" && MovieDebugData.text(row.substr(0, separator)) == path) {
+                    if (path != "" && this.transcode(row.substr(0, separator), false) == path) {
                         return i;
                     }
                     if (sceneAlias) {
@@ -117,10 +118,15 @@ package desktop {
         // RU: Вернуть точные шестнадцатеричные пути по номерам текущего манифеста или его замены.
         public function paths(symbols:String):* {
             var encoded:* = symbols == "" ? this.encoded : symbols;
-            var rows:* = symbols == "" && this.rows != null ? this.rows : MovieDebugData.text(encoded).split("\n");
+            var rows:* = this.rows;
+            var decoded:* = null;
             var paths:* = [];
             var row:* = null;
             var unit:Number = 0;
+            if (symbols != "" || rows == null) {
+                decoded = this.transcode(encoded, false);
+                rows = decoded.split("\n");
+            }
             if (rows[0] == "ABC1") {
                 for (unit = 1; unit < rows.length; unit = unit + 1) {
                     row = rows[unit];
@@ -152,8 +158,8 @@ package desktop {
                 if (separator <= 0) {
                     return null;
                 }
-                units[unit] = [MovieDebugData.text(row.substr(0, separator)),
-                    MovieDebugData.text(row.substr(separator + 1))];
+                units[unit] = [this.transcode(row.substr(0, separator), false),
+                    this.transcode(row.substr(separator + 1), false)];
             }
             return units[unit];
         }
@@ -168,11 +174,26 @@ package desktop {
                 return false;
             }
             if (this.rows == null) {
-                decoded = MovieDebugData.text(encoded);
+                decoded = this.transcode(encoded, false);
                 this.rows = decoded.split("\n");
                 this.units = [];
             }
             return true;
+        }
+
+
+        // EN: Convert a counted source field with the terminal codec when available.
+        // RU: Преобразовать поле исходника с длиной через кодек терминала, если он доступен.
+        private function transcode(value:*, encode:Boolean):String {
+            var port:* = this.codec;
+            var converted:* = null;
+            if (port != null && port.transcodeSourceHex != null) {
+                converted = port.transcodeSourceHex(value, encode);
+            }
+            if (converted is String) {
+                return converted;
+            }
+            return encode ? MovieDebugData.hex(value) : MovieDebugData.text(value);
         }
 
 

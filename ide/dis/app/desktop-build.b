@@ -230,10 +230,15 @@ runhex(bytes: array of byte): string
 RunBoundDebug: con 6; # AVM1 scene with a source index and SWD / сцена AVM1 с индексом исходников и SWD.
 
 
-# EN: Send the exact compiled source and optional movie pair to the paired view.
-# RU: Передать точный собранный исходник и необязательную пару ролика в парную IDE.
+# EN: Send the linked movie and symbols. For standalone launches the AS3
+# desktop consumes the movie and symbols without the extra source copy.
+# RU: Передать собранный ролик и символы. При запуске отдельного файла
+# рабочий стол AS3 использует ролик и символы без дополнительной копии кода.
 publishrun(desktop: ref DesktopState, mode, session: int, path, source: string, symbols, image: array of byte)
 {
+    if (desktop.snapshotmode == "paired-as3" && (mode == 2 || mode == 3)) {
+        source = "";
+    }
     data := runhex(array of byte path) + "\n" + runhex(array of byte source) + "\n" +
         runhex(symbols) + "\n" + runhex(image);
     if (session) {

@@ -51,7 +51,8 @@ DesktopState: adt
     parkednotices: chan of int;                      # Idle notice source during stroke assembly / Канал без отправителя при сборке штриха.
     terminalnotices: chan of int;                    # Terminal output notices / Уведомления о выводе терминала.
     previewanswers: chan of ref VectorPreview;       # Completed preview builds / Готовые сборки запуска сцены.
-    previewcache: ref VectorPreview;                 # Last Test Movie snapshot / последний снимок тестового ролика.
+    previewcache: ref VectorPreview;                 # Last AVM1 Test Movie / последний тестовый ролик AVM1.
+    as3previewcache: ref VectorPreview;              # Last AS3 Test Movie / последний тестовый ролик AS3.
     debugpreviewcache: ref VectorPreview;            # Last Debug Movie snapshot / последний снимок отладочного ролика.
     previewbusy: int;                                # One build in flight / Одна активная сборка.
     terminaldirty: int;                              # Repaint deferred during a gesture / Перерисовка, отложенная на время жеста.

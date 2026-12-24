@@ -350,6 +350,7 @@ package desktop {
                 this.debugStop = 0;
                 inspector.reset(false);
                 tasks.snapshot(null);
+                editor.index.codec = port;
                 source.install(this.debugging ? this.compileGeneration : "");
                 editor.install(this.debugging ? this.sourceIndex : "", this.debugging ? this.sceneMetadata : "");
                 status.visible = this.debugging;
