@@ -17,6 +17,7 @@ package desktop {
         private var heading:*; // EN/RU: Shared title field / общее поле заголовка.
         private var body:* = null; // EN/RU: Selected pane / выбранное окно.
         private var tabs:*; // EN/RU: Tab geometry and controls / геометрия и кнопки вкладок.
+        private var sourceClose:Boolean = false; // EN/RU: Selected tab is code / выбрана вкладка кода.
 
 
         // EN: Position a container and draw the shared title and background.
@@ -77,8 +78,15 @@ package desktop {
         public function titleControl(x:Number, y:Number):String {
             var group:* = this;
             var point:* = group.globalToLocal(new Point(x, y));
-            return point.y >= 0 && point.y < 24 && point.x >= this.wide - 24 &&
-                point.x < this.wide ? "maximize" : "";
+            return DesktopSkin.titleHit(this.wide, false, this.sourceClose, point.x, point.y);
+        }
+
+
+        // EN: Enable closing the selected source tab from the shared title.
+        // RU: Разрешить закрытие выбранной вкладки исходника из общего заголовка.
+        public function enableSourceClose():void {
+            this.sourceClose = true;
+            this.previewSize(this.wide, this.high);
         }
 
 
@@ -98,8 +106,8 @@ package desktop {
             WorkspaceLayout.mark(this, this.rootKey, wide, high);
             this.graphics.clear();
             DesktopSkin.pane(this.graphics, wide, high, true);
-            DesktopSkin.titleButtons(this.graphics, wide, false);
-            title.width = wide - 34;
+            DesktopSkin.titleButtons(this.graphics, wide, false, this.sourceClose);
+            title.width = wide - (this.sourceClose ? 51 : 34);
             corner.x = wide - 12;
             corner.y = high - 12;
             if (body != null) {

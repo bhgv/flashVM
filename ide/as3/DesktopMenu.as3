@@ -184,7 +184,7 @@ package desktop {
             if (vectors.libraryMode(pane.slot) != 0) {
                 return secondary;
             }
-            var point:String = vectors.objectPoint(pane, event.stageX, event.stageY);
+            var point:String = vectors.objectPoint(pane, event.stageX, event.stageY, secondary);
             if (point != "") {
                 objects.clearNotice();
             }
@@ -195,6 +195,14 @@ package desktop {
                 objects.select(pane.slot, point);
             }
             return secondary;
+        }
+
+
+        // EN: Capture the visible menu's object command before the next scene receipt.
+        // RU: Зафиксировать команду видимого меню до следующего снимка сцены.
+        public function objectChoice(target:*):String {
+            var objects:* = this.objects;
+            return objects.choose(target);
         }
 
 
@@ -495,13 +503,8 @@ package desktop {
         // RU: Вернуть код доступного инструмента или пустую строку для другой кнопки.
         public function command(target:*, port:*, layout:*, sources:*, slot:Number):String {
             var shelf:* = this.shelf;
-            var objects:* = this.objects;
-            var action:String = objects.choose(target);
-            if (action != "") {
-                return action;
-            }
             var vectors:* = sources.vectors;
-            action = shelf.choose(target, layout, vectors, slot);
+            var action:String = shelf.choose(target, layout, vectors, slot);
             if (action != "") {
                 this.dismissLeft();
             }

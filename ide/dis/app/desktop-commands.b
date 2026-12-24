@@ -114,6 +114,16 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
     } else if (command.action == desk->CancelClose) {
         desktop.closing = 0;
     } else if (command.action == desk->CloseEditor) {
+        if (command.filecommand != 0 && command.filecommand != desktop.view.focus) {
+            desktop.request.operation = desk->Activate;
+            desktop.request.ticket = desktop.view.ticket;
+            desktop.request.window = command.filecommand;
+            selected := deskcall(layout, desktop.request);
+            if (selected.status != desk->Ok || selected.focus != command.filecommand) {
+                return;
+            }
+            desktop.view = selected;
+        }
         # A title button may target an inactive window. Change focus only
         # after layout admission and preserve every other document owner.
         if (desktop.view.focus != desktop.active) {

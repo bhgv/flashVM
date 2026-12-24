@@ -128,7 +128,8 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
             return vectorstatus(status);
         }
     }
-    endpoints := doc.tool == Idevector->Rectangle || doc.tool == Idevector->Ellipse ||
+    selection := e != nil && (e.first == StrokeSelect || e.first == StrokeWhole);
+    endpoints := selection || doc.tool == Idevector->Rectangle || doc.tool == Idevector->Ellipse ||
         doc.tool == Idevector->Line || doc.tool == Idevector->Select || doc.tool == Idevector->Nodes;
     if (e == nil || e.kind != Uibridge->Request || e.flags != doc.revision || len doc.points != 0 ||
         (!endpoints && doc.tool != Idevector->Brush && doc.tool != Idevector->Pen)) {
@@ -142,8 +143,7 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
     if (e.first == StrokeBrush && doc.tool != Idevector->Brush) {
         return Idecore->Invalid;
     }
-    selection := e.first == StrokeSelect || e.first == StrokeWhole;
-    if (selection && (doc.tool != Idevector->Select || len bytes != 10)) {
+    if (selection && len bytes != 10) {
         return Idecore->Invalid;
     }
     if (!selection && !pivot && e.first != StrokeBrush && (e.first < StrokePoints || e.first > StrokeExtend || (e.first == StrokeExtend && !extend) ||
@@ -187,8 +187,13 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
         if (e.first == StrokeWhole && first != last) {
             return Idecore->Invalid;
         }
-        return vectorstatus(vector->selectgesture(doc, Idevector->Point(first%1001, first/1001),
-            Idevector->Point(last%1001, last/1001), e.first == StrokeWhole));
+        # EN/RU: The AS arrow also selects over a local brush draft / стрелка AS работает и поверх черновика кисти.
+        tool := doc.tool;
+        doc.tool = Idevector->Select;
+        status := vector->selectgesture(doc, Idevector->Point(first%1001, first/1001),
+            Idevector->Point(last%1001, last/1001), e.first == StrokeWhole);
+        doc.tool = tool;
+        return vectorstatus(status);
     }
     if (e.first == StrokeBrush) {
         return vectorstatus(vector->brushpoints(doc, points, deferred));

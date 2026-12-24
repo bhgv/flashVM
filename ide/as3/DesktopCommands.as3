@@ -197,7 +197,13 @@ package desktop {
             var vectors:* = sources.vectors;
             var dis:* = this.disWatch;
             var prompt:* = this.condition;
-            if (code == "source-link" || code == "source-search") {
+            if (code == "close-source") {
+                point = sources.sourceTarget(slot);
+                if (point == "") {
+                    return false;
+                }
+                code = "00000008";
+            } else if (code == "source-link" || code == "source-search") {
                 this.search = sources.search;
                 point = sources.linkedPath(slot, code == "source-search");
                 if (point == "") {

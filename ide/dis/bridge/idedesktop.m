@@ -95,6 +95,7 @@ Idedesktop: module
     SizeWindow: con 21; # Validated paired border drag; x/y=origin, caret/anchor=width/height.
     ReorderShelf: con 22; # Move window to the rank of the shelf slot in x; keep the document owners and focus.
     WorkspaceView: con 23; # Workspace action in window; box left/top/right/bottom in x/y/caret/anchor.
+    RaisedBodyHit: con 25; # Validate a locally raised pane's body for an AS selection.
     ResetScale, ResetPosition, DockAll, RestoreAll, ZoomFrame: con iota + 1; # Typed workspace view actions.
     ZoomOut, ZoomIn: con iota + 6; # Visible scale steps on the workspace shelf.
     StyleTableMax: con 268435456; # Root was maximized within the table stack.
@@ -125,7 +126,7 @@ Idedesktop: module
     {
         id: int; # Nonnegative correlation identity.
         operation: int; # Operation above.
-        ticket: int; # Exact view for Pointer/Scroll/TextHit/PaneHit; zero for controller updates.
+        ticket: int; # Exact view for Pointer/Scroll/TextHit/PaneHit/RaisedBodyHit; zero for controller updates.
         window: int; # Update/Select/Activate/Remove/TextHit/PaneHit: 1..8 ID; Tool: action.
         x: int; # Pointer pixel X; Scroll delta in pixels; Resize width; Update placement neighbor.
         y: int; # Pointer pixel Y; Resize height; Update 1 enables adaptive placement.

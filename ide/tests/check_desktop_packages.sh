@@ -113,6 +113,7 @@ if [[ "$arch" != riscv64 ]]; then
         --inspector-shelf --timeout "$timeout"
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario terminal-scroll
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario object-editor --timeout "$timeout"
+    python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario object-editor --object-canvas --timeout "$((timeout * 2))"
 fi
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario chrome --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario source-flow --timeout "$timeout"

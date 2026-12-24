@@ -190,7 +190,7 @@ def paused_input(process, work, settle=False, timeout=15):
 # EN: Require visible transitions and native adoption, not just receipt of SDL events.
 # RU: Проверить видимые переходы и принятие растера помимо доставки событий SDL.
 def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS3", example=None, brush_mode=None,
-           object_console=False):
+           object_console=False, object_canvas=False):
     assets = out / ("desktop-ide" if view == "AS2" else "desktop-ide-as3")
     document = "/" + filename
     command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
@@ -200,6 +200,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                FVM_PAIRED_FRAME_TIMING="1", FVM_IDE_CRASH_DIR=str(work / "reports"))
     if object_console:
         env["FVM_OBJECT_BUILD_FROM_CONSOLE"] = "1"
+    if object_canvas:
+        env["FVM_OBJECT_CANVAS"] = "1"
     if example is not None:
         env["FVM_HELP_EXAMPLE"] = str(example)
     if brush_mode is not None:
@@ -316,7 +318,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS F2 set a guest-confirmed breakpoint on the call line in the bound editor",
                     "PASS Movie Watch and Pause stay visible while the guest runs",
                     "PASS paused the guest from the retained debugger controls", expected[-1]]
-    if scenario == "object-editor":
+    if scenario == "object-editor" and object_canvas:
+        expected = ["PASS the bound source closed using the title button",
+                    "PASS the SVG arrow selected a figure while its source editor stayed open",
+                    "PASS the fresh brush opened an editable bound script from its context menu", expected[-1]]
+    elif scenario == "object-editor":
         expected = (["PASS Build Run from the console opened the bound AS2 rotation script"] if object_console else
                     ["PASS AS3 selected artwork on an existing scene timeline",
                      "PASS the bound AS2 editor displayed its single this completion",
@@ -435,7 +441,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         return
     if scenario == "object-editor":
         timings = ", ".join(line for line in lines if line.startswith(("Object script opened in ", "Object script reopened ")))
-        label = "bound AS2 Run from the Build console" if object_console else "bound AS2 diagnostic, Run and source-level Debug"
+        label = "bound editor title close, SVG selection and context menu on fresh ink" if object_canvas else (
+            "bound AS2 Run from the Build console" if object_console else "bound AS2 diagnostic, Run and source-level Debug")
         print(f"PASS {mode} AS3 {label}. {timings}", flush=True)
         return
     if scenario == "drawing":
@@ -660,6 +667,7 @@ def main():
                                               "text-scroll", "terminal-scroll", "source-flow", "completion-resize", "source-catalog", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update"),
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
+    parser.add_argument("--object-canvas", action="store_true", help="check the bound editor title and fresh artwork")
     parser.add_argument("--example", type=int, choices=range(8), action="append",
                         help="Run selected help examples (7 checks editing); default is all")
     args = parser.parse_args()
@@ -756,7 +764,8 @@ def main():
                 fixture = {"scene": OBJECTS, "windows": SCENE, "auxiliary": MIXED_KEYS, "object-editor": OBJECT_EDITOR_SCENE, "debug-session": ONION_SCENE, "selection": OUTLINED, "onion": ONION_SCENE}.get(args.scenario, SCENE)
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout,
-                       object_console=args.scenario == "object-editor" and args.object_console)
+                       object_console=args.scenario == "object-editor" and args.object_console,
+                       object_canvas=args.scenario == "object-editor" and args.object_canvas)
 
 
 if __name__ == "__main__":

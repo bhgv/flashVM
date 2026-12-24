@@ -133,10 +133,11 @@ package desktop {
         }
 
 
-        // EN: Fit the window controls into the title of width w on g. Only ordinary panes can dock.
-        // RU: Вписать кнопки в заголовок ширины w на g. Сворачиваются только обычные окна.
-        public static function titleButtons(g:*, w:Number, dock:Boolean):void {
+        // EN: Paint controls for a title of width w, including enabled dock and close buttons.
+        // RU: Нарисовать кнопки заголовка ширины w с учётом сворачивания и закрытия.
+        public static function titleButtons(g:*, w:Number, dock:Boolean, close:Boolean = false):void {
             var x:Number = w - 23;
+            var button:Number = x - (dock ? 38 : 19);
             DesktopSkin.tool(g, x, 5, 15, 16, false, false);
             DesktopSkin.box(g, x + 3, 9, 9, 8, 0xf6f6f6, 1);
             DesktopSkin.box(g, x + 4, 11, 7, 5, 2435886, 1);
@@ -144,6 +145,32 @@ package desktop {
                 DesktopSkin.tool(g, x - 19, 5, 16, 16, false, false);
                 DesktopSkin.box(g, x - 15, 15, 8, 2, 0xf6f6f6, 1);
             }
+            if (close) {
+                DesktopSkin.tool(g, button, 5, 16, 16, false, false);
+                g.lineStyle(2, 0xf6f6f6);
+                g.moveTo(button + 5, 10);
+                g.lineTo(button + 11, 16);
+                g.moveTo(button + 11, 10);
+                g.lineTo(button + 5, 16);
+                g.lineStyle();
+            }
+        }
+
+
+        // EN: Find a control at a local title point using the same geometry as titleButtons.
+        // RU: Найти кнопку в локальных координатах по геометрии titleButtons.
+        public static function titleHit(w:Number, dock:Boolean, close:Boolean, x:Number, y:Number):String {
+            if (y < 0 || y >= 24 || x >= w) {
+                return "";
+            }
+            if (x >= w - 24) {
+                return "maximize";
+            }
+            var closeX:Number = w - (dock ? 61 : 42);
+            if (close && x >= closeX && x < closeX + 16) {
+                return "close";
+            }
+            return dock && x >= w - 42 ? "dock" : "";
         }
 
 

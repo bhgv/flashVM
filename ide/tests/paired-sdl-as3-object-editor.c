@@ -89,6 +89,35 @@ static int rotation_traced(int from_console)
 }
 
 
+/* EN: Leave a fresh live brush stroke and immediately send its context click.
+ * RU: Оставить новый мазок кисти и сразу нажать на нём правую кнопку. */
+static void fresh_stroke(void)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEBUTTONDOWN;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_PRESSED;
+    event.button.x = 275;
+    event.button.y = 215;
+    post(&event);
+    for (int step = 1; step <= 8; ++step)
+    {
+        event.type = SDL_MOUSEMOTION;
+        event.motion.state = SDL_BUTTON_LMASK;
+        event.motion.x = 275 + step * 5;
+        event.motion.y = 215 + step % 3;
+        post(&event);
+    }
+    event.type = SDL_MOUSEBUTTONUP;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_RELEASED;
+    event.button.x = 315;
+    event.button.y = 217;
+    post(&event);
+    secondary(291, 216);
+}
+
+
 /* EN: Follow the visible error and both commands through the shared Build menu.
  * RU: Проверить видимую ошибку и обе команды через общее меню сборки. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -98,6 +127,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static Uint32 opened;
     static unsigned before_step; /* EN/RU: Guest stop before stepping / остановка гостя перед шагом. */
     static int from_console; /* EN/RU: Run with the Build console focused / запуск из активного журнала. */
+    static int canvas_only; /* EN/RU: Cover panel close and immediate canvas input / проверить закрытие и ввод на холсте. */
     static int hovered; /* EN/RU: Pointer replay phase / этап проверки указателя. */
     static SDL_Point message; /* EN/RU: Interior sample of the balloon / точка внутри балуна. */
     static int source_x, source_y; /* EN/RU: Placed Movie Source body / положение тела Movie Source. */
@@ -111,6 +141,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
         memcpy(&present, &symbol, sizeof(present));
         from_console = getenv("FVM_OBJECT_BUILD_FROM_CONSOLE") != NULL;
+        canvas_only = getenv("FVM_OBJECT_CANVAS") != NULL;
     }
     if (phase == -2 && pixel(renderer, 226, 144) == 0xe04444)
     {
@@ -140,10 +171,90 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 2 && pixel(renderer, 300, 392) == 0x6ba3be &&
              pixel(renderer, 288, 418) == 0 && pixel(renderer, 289, 418) == 0xf2f3f1)
     {
-        phase = 20;
         fprintf(stderr, "AS3 object editor phase %d\n", phase);
         fprintf(stderr, "Object script opened in %u ms\n", SDL_GetTicks() - opened);
-        type_text("this");
+        if (canvas_only)
+        {
+            phase = 31;
+            click(415, 395);
+        }
+        else
+        {
+            phase = 20;
+            type_text("this");
+        }
+    }
+    else if (phase == 31 && pixel(renderer, 300, 392) != 0x6ba3be)
+    {
+        phase = 32;
+        puts("PASS the bound source closed using the title button");
+        fflush(stdout);
+        click(33, 48);
+    }
+    else if (phase == 32 && pixel(renderer, 226, 144) == 0xe04444)
+    {
+        phase = 33;
+        secondary(226, 144);
+    }
+    else if (phase == 33 && pixel(renderer, 228, 145) == 0x293d53)
+    {
+        phase = 34;
+        click(247, 190);
+    }
+    else if (phase == 34 && pixel(renderer, 300, 392) == 0x6ba3be)
+    {
+        phase = 39;
+        click(33, 48);
+    }
+    else if (phase == 39 && pixel(renderer, 226, 144) == 0xe04444)
+    {
+        phase = 40;
+        click(395, 232);
+    }
+    else if (phase == 40 && !marked(renderer, contour, 0x1687df, NULL))
+    {
+        phase = 41;
+        click(226, 144);
+    }
+    else if (phase == 41 && marked(renderer, contour, 0x1687df, NULL))
+    {
+        phase = 42;
+        puts("PASS the SVG arrow selected a figure while its source editor stayed open");
+        fflush(stdout);
+        click(112, 120);
+    }
+    else if (phase == 42 && pixel(renderer, 102, 120) == 0xaed4f2)
+    {
+        phase = 43;
+        fresh_stroke();
+    }
+    else if (phase == 43 && pixel(renderer, 293, 217) == 0x293d53)
+    {
+        phase = 44;
+        click(314, 234);
+    }
+    else if (phase == 44 &&
+             (marked(renderer, (SDL_Rect){278, 260, 184, 170}, 0xb7d9e7, NULL) ||
+              marked(renderer, (SDL_Rect){278, 430, 184, 166}, 0xb7d9e7, NULL)))
+    {
+        phase = 45;
+        type_text("trace(\"fresh brush\");");
+        chord(SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
+        SDL_SetClipboardText("");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 45)
+    {
+        char *text = SDL_GetClipboardText();
+        const int matched = text && !strcmp(text, "trace(\"fresh brush\");");
+        SDL_free(text);
+        if (matched)
+        {
+            phase = 17;
+            puts("PASS the fresh brush opened an editable bound script from its context menu");
+            fflush(stdout);
+            close_native_window(renderer);
+        }
     }
     else if (phase == 20 && marked(renderer, source, 0xaed4f2, NULL))
     {

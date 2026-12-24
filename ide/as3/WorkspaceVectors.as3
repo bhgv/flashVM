@@ -240,7 +240,8 @@ package desktop {
                 return true;
             }
             this.waitingPress = owner != null &&
-                owner == this.arrowOwner && (waiting || owner.workingInk()) && owner.canvasHit(pane, x, y) ?
+                (owner == this.arrowOwner || owner.arrowVisible()) &&
+                (waiting || owner.workingInk()) && owner.canvasHit(pane, x, y) ?
                 [owner, pane.slot, x, y] : null;
             return this.waitingPress != null;
         }
@@ -566,10 +567,18 @@ package desktop {
 
         // EN: Copy a point on the matching visible vector pane.
         // RU: Скопировать точку соответствующего видимого векторного окна.
-        public function objectPoint(pane:*, x:Number, y:Number):String {
+        public function objectPoint(pane:*, x:Number, y:Number, context:Boolean):String {
             var owners:* = this.owners;
             var owner:* = owners[pane.slot];
-            return owner == null ? "" : owner.objectPoint(pane, x, y);
+            return owner == null ? "" : owner.objectPoint(pane, x, y, context);
+        }
+
+
+        // EN: Return the live owner for an object command awaiting geometry.
+        // RU: Вернуть живого владельца объектной команды, ожидающей геометрию.
+        public function objectOwner(slot:Number):* {
+            var owners:* = this.owners;
+            return owners[slot];
         }
 
 

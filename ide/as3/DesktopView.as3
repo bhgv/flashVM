@@ -63,6 +63,7 @@ package {
         private var activeSlot:Number = 0; // EN/RU: Focused slot or zero / окно с фокусом или ноль.
         private var brushSave:* = null; // EN/RU: Owner flushing an explicit document command / владелец, сохраняющий рисунок по команде.
         private var brushSaveAction:String = ""; // EN/RU: Command deferred until its local draft is durable / команда после сохранения черновика.
+        private var queuedObject:String = ""; // EN/RU: Object action awaiting a scene receipt / команда объекта после подтверждения сцены.
         // EN/RU: Create desktop controls / создать контролы рабочего стола.
         public function DesktopView() {
             super();
@@ -177,6 +178,7 @@ package {
             var menu:* = this.popup;
             var confirm:* = this.confirmation;
             var vectors:* = sources.vectors;
+            var tools:* = this.commands;
             if (removal.visible) {
                 if (!this.waiting && event.type == "click") {
                     this.pending = removal.removalRequest(pane, this.ticket);
@@ -203,12 +205,22 @@ package {
                 this.redraw = true;
                 return;
             }
-            if (this.fileTicket == "" && this.ticket != "" && event.type == "rightClick" &&
-                sources.sourceMenu(event, this.terminal, this.waiting)) {
-                this.redraw = true;
-                return;
+            if (this.fileTicket == "" && this.ticket != "" && event.type == "rightClick") {
+                if (sources.sourceMenu(event, this.terminal, this.waiting) ||
+                    menu.objectPointer(event, sources, this.activeSlot)) {
+                    this.redraw = true;
+                    return;
+                }
             }
             if (this.fileTicket == "" && !this.waiting && this.ticket != "") {
+                if (event.type == "click" && (pane is DesktopPane || pane is WorkspaceGroup) &&
+                    pane.titleControl(event.stageX, event.stageY) == "close") {
+                    if (tools.admit("00000008", false, confirm) && tools.begin("close-source", sources, pane.slot)) {
+                        this.waiting = true;
+                        sources.flush(0);
+                    }
+                    return;
+                }
                 if (pane is SourceGutter && sources.gutterInput(pane, event, this.sourceGutterPoint)) {
                     this.redraw = true;
                     return;
@@ -281,6 +293,11 @@ package {
             }
             var window:* = this.windowAt(target);
             var docked:Number = layout.shelfSlot(target);
+            var objectAction:String = this.fileTicket == "" && this.ticket != "" ? menu.objectChoice(target) : "";
+            if (objectAction != "") {
+                this.requestTool(objectAction);
+                return;
+            }
             var tool:String = this.fileTicket == "" && !this.waiting && this.ticket != "" ?
                 menu.command(target, this.terminal, layout, this.sources, this.activeSlot) : "";
             if (tool != "") {
@@ -327,7 +344,7 @@ package {
                 this.activeSlot, this.sources, this.commands, this.layout);
         }
         // EN/RU: Queue ChromeTool for the committed view / поставить ChromeTool для показанного снимка.
-        private function requestTool(action:String):void {
+        private function requestTool(action:String, refreshObject:Boolean = false):void {
             var sources:* = this.sources;
             var tools:* = this.commands;
             var menu:* = this.popup;
@@ -353,6 +370,10 @@ package {
                 this.redraw = true;
                 return;
             }
+            if (objectCommand && this.waiting && this.fileTicket == "" && !confirm.visible) {
+                this.queuedObject = action;
+                return;
+            }
             if (this.ticket == "" || this.fileTicket != "" || !tools.admit(action, this.waiting, this.confirmation)) {
                 return;
             }
@@ -363,11 +384,17 @@ package {
                 action == "shelf:export-swf-8" || action == "shelf:export-swf-9" ||
                 action == "shelf:test-swf-8" || action == "shelf:test-swf-9" || objectCommand) {
                 slot = objectCommand ? menu.objectCommandSlot(this.activeSlot, null) : this.activeSlot;
-                owner = vectors.dirtyInkOwner(action == "00000007" ? 0 : slot);
+                owner = objectCommand ? vectors.objectOwner(slot) :
+                    vectors.dirtyInkOwner(action == "00000007" ? 0 : slot);
                 if (owner != null) {
-                    this.brushSave = owner;
-                    this.brushSaveAction = action;
-                    return;
+                    if (owner.dirtyInk() || owner.workingInk()) {
+                        this.brushSave = owner;
+                        this.brushSaveAction = action;
+                        return;
+                    }
+                    if (objectCommand && refreshObject) {
+                        menu.objectCommandSlot(this.activeSlot, owner);
+                    }
                 }
             }
             if (action.substr(0, 6) == "shelf:") {
@@ -486,6 +513,7 @@ package {
             var sources:* = this.sources;
             var packet:* = port.recv();
             var count:Number = 0;
+            var queued:String = "";
             var budget:Number = 16;
             while (packet != null) {
                 this.receiveFrame(packet);
@@ -543,6 +571,10 @@ package {
                 }
                 if (this.brushSave != null) {
                     this.saveLocalBrush();
+                } else if (this.queuedObject != "") {
+                    queued = this.queuedObject;
+                    this.queuedObject = "";
+                    this.requestTool(queued, true);
                 } else {
                     this.pending = vectors.selectionRequest(this.ticket);
                     this.waiting = this.pending != "";
@@ -602,7 +634,7 @@ package {
                 this.brushSaveAction = "";
                 tools.searchResult("Could not save the brush stroke.");
                 this.redraw = true;
-            } else if (!owner.dirtyInk()) {
+            } else if (!owner.dirtyInk() && !owner.workingInk()) {
                 action = this.brushSaveAction;
                 this.brushSave = null;
                 this.brushSaveAction = "";

@@ -329,6 +329,15 @@ package desktop {
             this.restoreFocus = buffer is WorkspaceSource ? buffer.identity : "";
         }
 
+
+        // EN: Copy the source slot and generation for a targeted close.
+        // RU: Скопировать слот и поколение исходника для адресного закрытия.
+        public function sourceTarget(slot:Number):String {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            return buffer is WorkspaceSource ? buffer.identity : "";
+        }
+
         // EN: Re-read and refocus the searched document, including a selection-only change.
         // RU: Перечитать окно поиска и вернуть ему фокус, даже если изменилось лишь выделение.
         public function reload(slot:Number):void {

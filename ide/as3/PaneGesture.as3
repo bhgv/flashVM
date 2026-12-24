@@ -451,7 +451,7 @@ package desktop {
                 if (pane is WorkspaceGroup || (pane is DesktopPane && !pane.grouped)) {
                     point = pane.globalToLocal(new Point(x, y));
                     if (point.y >= 0 && point.y < 24 && point.x >= 0 &&
-                        point.x < pane.paneWidth() - 42) {
+                        point.x < pane.paneWidth() - 42 && pane.titleControl(x, y) == "") {
                         message = this.maximizeRequest(ticket, pane);
                     }
                 }

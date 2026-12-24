@@ -23,6 +23,11 @@ handlecapture(desktop: ref DesktopState, event: ref Uibridge->Message, stroke: r
             desktop.shown[stroke.slot-1].kind == panes->Vector &&
             desktop.shown[stroke.slot-1].revision == stroke.revision) {
             desktop.request.operation = desk->TextHit;
+            if (stroke.mode == panes->StrokeSelect || stroke.mode == panes->StrokeWhole ||
+                stroke.mode == panes->StrokePivot) {
+                # EN/RU: AS has already raised the clicked canvas / AS уже поднял холст под указателем.
+                desktop.request.operation = desk->RaisedBodyHit;
+            }
             desktop.request.ticket = event.flags;
             desktop.request.window = stroke.slot;
             desktop.request.x = stroke.x;
@@ -247,7 +252,8 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
             # EN/RU: The debugger checks the retained stop; layout changes do not replace it.
             # Отладчик проверяет удерживаемую остановку независимо от изменений раскладки.
             command.debugpoint = event.text;
-        } else if (event.second == desk->SaveFile || event.second == Idetools->SaveAs) {
+        } else if (event.second == desk->SaveFile || event.second == Idetools->SaveAs ||
+            event.second == desk->CloseEditor) {
             stablefile = shelffiletarget(codec, event.text, windows, desktop.textids);
         } else if (event.second == Idetools->DebugBreak || event.second == Idetools->DebugClear) {
             if (desktop.debugattached && len event.text > 5 && event.text[:5] == "line ") {

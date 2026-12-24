@@ -339,12 +339,14 @@ mirrorplaces(windows, containers: array of ref Window, stack: array of int,
 }
 
 
-# EN: Resolve the frontmost visible pane. TextHit admits only its body,
+# EN: Resolve the frontmost visible pane, or test the explicit locally raised pane.
+# TextHit admits only its body,
 # PaneHit admits the whole pane, and Pointer admits just a movable title band.
-# RU: Найти переднее видимое окно. TextHit принимает тело окна,
+# RU: Найти переднее видимое окно или проверить указанное локально поднятое окно.
+# TextHit принимает тело окна,
 # PaneHit также заголовок, а Pointer проверяет только заголовок.
 panetarget(windows, containers: array of ref Window, stack: array of int,
-    width, height, scroll, drawer, x, y, zoom, pan, rightscroll, mode: int): int
+    width, height, scroll, drawer, x, y, zoom, pan, rightscroll, mode, raised: int): int
 {
     if (drawer == Quit || drawer == CloseEditor || x < 80 || x >= width - tools->RightWidth || y < 0 || y >= height) {
         return 0;
@@ -369,6 +371,9 @@ panetarget(windows, containers: array of ref Window, stack: array of int,
             slot := stack[order];
             root := stackwindow(windows, containers, slot);
             if (root == nil || root.hidden || layer(root) != plane) {
+                continue;
+            }
+            if (raised && ((!root.root && slot != raised-1) || (root.root && root.rank != raised))) {
                 continue;
             }
             index := slot;
@@ -934,11 +939,18 @@ serve(requests: chan of Request)
                 }
                 changed = 1;
                 status = Ok;
-            } else if (request.operation == TextHit || request.operation == PaneHit) {
+            } else if (request.operation == TextHit || request.operation == PaneHit ||
+                request.operation == RaisedBodyHit) {
                 status = Conflict;
+                raised := 0;
+                mode := request.operation;
+                if (mode == RaisedBodyHit) {
+                    raised = request.window;
+                    mode = TextHit;
+                }
                 if (request.ticket == ticket && request.window >= 1 && request.window <= MaxWindows &&
                     panetarget(windows, containers, stack, width, height, scroll, drawer, request.x, request.y, deskzoom,
-                               deskpan, rightscroll, request.operation) == request.window) {
+                               deskpan, rightscroll, mode, raised) == request.window) {
                     status = Ok;
                 }
             } else if (request.operation == Activate && request.window >= 1 && request.window <= MaxWindows && windows[request.window - 1] != nil) {
@@ -1071,7 +1083,7 @@ serve(requests: chan of Request)
                         toolpress = 0;
                         obscured := inpopup || (drawer != 0 && !tools->palette(drawer) && x >= drawerleft && x < width - tools->RightWidth - 8 && y >= Idetools->ShelfTop && y < Idetools->ShelfTop + 340);
                         target := panetarget(windows, containers, stack, width, height, scroll, drawer,
-                            x, y, deskzoom, deskpan, rightscroll, Pointer);
+                            x, y, deskzoom, deskpan, rightscroll, Pointer, 0);
                         if (phase != 6 && !obscured && target == 0 && x >= 80 && x < width - tools->RightWidth && y >= 0) {
                             if (zoomreference == 0 || scroll != scrollreference * deskzoom / zoomreference ||
                                 deskpan != panreference * deskzoom / zoomreference) {
@@ -1615,7 +1627,7 @@ serve(requests: chan of Request)
         # Проверки попадания и обычные жесты часто оставляют описания прежними.
         if (changed || items == nil || status != Ok ||
             (request.operation != Pointer && request.operation != TextHit &&
-                request.operation != PaneHit && request.operation != Activate)) {
+                request.operation != PaneHit && request.operation != RaisedBodyHit && request.operation != Activate)) {
             items = scene(windows, width, height, scroll, focus, drawer, moving, zooming,
                 thumbnails, containers, stack, leftscroll, rightscroll, deskzoom, deskpan, recent);
         }

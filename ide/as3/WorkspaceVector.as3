@@ -659,6 +659,14 @@ package desktop {
         }
 
 
+        // EN: Check the arrow actually shown on the retained canvas during a refresh.
+        // RU: Проверить, показана ли стрелка на сохранённом холсте во время обновления.
+        public function arrowVisible():Boolean {
+            return this.drawn != null &&
+                (this.brushTool == 6 || (this.brushTool == 0 && VectorDrawing.word(this.geometry, 0) % 65536 == 6));
+        }
+
+
         // EN: Apply a shelf choice to this window's construction overlay only.
         // RU: Применить команду полки к вспомогательному слою только этого окна.
         public function measure(action:String):void {
@@ -669,16 +677,18 @@ package desktop {
         }
 
 
-        // EN: Match the published viewport and get its logical scene coordinate.
-        // RU: Сопоставить опубликованную область и получить логическую точку сцены.
-        public function objectPoint(pane:*, x:Number, y:Number):String {
+        // EN: Copy a logical point on the visible paper. A context menu can
+        // borrow the last published transform while the next outline is fitted.
+        // RU: Скопировать точку видимого листа. Контекстное меню может взять
+        // показанное преобразование, пока рассчитывается следующий контур.
+        public function objectPoint(pane:*, x:Number, y:Number, context:Boolean):String {
             var viewport:* = this.viewport;
             var paths:* = this.paths;
             var cursor:* = new Point(x, y);
             var clip:* = viewport.scrollRect;
             var at:* = viewport.globalToLocal(cursor);
-            if (pane != this.pane || this.workingInk() || this.drawn == null || this.drawn != this.requested ||
-                this.drawnRevision != this.revision || clip == null ||
+            if (pane != this.pane || this.drawn == null || clip == null ||
+                (!context && (this.workingInk() || this.drawn != this.requested || this.drawnRevision != this.revision)) ||
                 at.x < 0 || at.y < 0 || at.x >= clip.width || at.y >= clip.height) {
                 return "";
             }
@@ -686,7 +696,7 @@ package desktop {
             if (!(p.x >= 0 && p.x <= 1000 && p.y >= 0 && p.y <= 600)) {
                 return "";
             }
-            return SourceExchange.word(pane.slot) + this.identity + SourceExchange.word(this.revision) +
+            return SourceExchange.word(pane.slot) + this.identity + SourceExchange.word(this.drawnRevision) +
                 SourceExchange.word(Math.floor(p.x)) + SourceExchange.word(Math.floor(p.y));
         }
 

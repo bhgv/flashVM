@@ -96,7 +96,7 @@ package desktop {
             if (active) {
                 DesktopSkin.box(this.graphics, 1, 1, this.wide - 2, 3, 2442964, 1);
             }
-            DesktopSkin.titleButtons(this.graphics, this.wide, !this.maximized);
+            DesktopSkin.titleButtons(this.graphics, this.wide, !this.maximized, this.sourceField != null);
             if (!this.maximized) {
                 DesktopSkin.grip(this.graphics, this.wide - 12, this.high - 12);
             }
@@ -108,15 +108,8 @@ package desktop {
         public function titleControl(x:Number, y:Number):String {
             var pane:* = this;
             var point:* = pane.globalToLocal(new Point(x, y));
-            var localX:Number = point.x;
-            var localY:Number = point.y;
-            if (this.grouped || localY < 0 || localY >= 24 || localX < this.wide - 42 || localX >= this.wide) {
-                return "";
-            }
-            if (localX >= this.wide - 24) {
-                return "maximize";
-            }
-            return this.maximized ? "" : "dock";
+            return this.grouped ? "" : DesktopSkin.titleHit(this.wide, !this.maximized,
+                this.sourceField != null, point.x, point.y);
         }
 
         // EN: Read the current pixel extent without measuring the text children.
@@ -177,9 +170,9 @@ package desktop {
             this.wide = width;
             this.high = height;
             var label:* = this.titleField;
-            label.width = Math.max(0, width - 56);
             var source:* = this.sourceField;
             var note:* = this.suggestionField;
+            label.width = Math.max(0, width - (source == null ? 56 : 70));
             label.height = source == null && this.terminalOutput == null ? height - 8 : 20;
             if (source != null) {
                 source.width = Math.max(1, width - 23 - this.sourceReserve);
@@ -214,8 +207,17 @@ package desktop {
             var changed:Boolean = this.sourceField != field || field.type != kind || this.sourceReserve != reserve;
             var label:* = this.titleField;
             var note:* = this.suggestionField;
+            var first:Boolean = this.sourceField == null;
+            var pane:* = this;
+            var group:* = pane.parent;
             if (this.sourceField != field) {
                 this.sourceField = field;
+                if (first && this.grouped) {
+                    group.enableSourceClose();
+                } else if (first) {
+                    label.width = Math.max(0, this.wide - 70);
+                    this.paintFrame();
+                }
                 label.height = 20;
                 field.height = this.high - 46;
                 field.mouseWheelEnabled = false;

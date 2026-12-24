@@ -37,6 +37,8 @@ Open a frame script from **Frame** or a figure script from its context menu.
 The editors for that scene share one window. Each tab keeps its own draft and
 undo history. Select a frame tab to seek to its frame. Select a figure tab to
 seek to its frame and select that instance, including an instance inside a clip.
+The **×** in the title closes the selected source. The SVG window remains
+available for selecting figures and opening code from their context menus.
 
 After a standalone AS3 build succeeds, open files that contributed to its SWF
 also share a window. Build and Debug from a dependency tab use the entry file.
