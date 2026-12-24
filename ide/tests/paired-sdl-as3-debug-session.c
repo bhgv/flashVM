@@ -56,6 +56,39 @@ static void copy_watch(void)
 }
 
 
+/* EN: Move the scalar card, keeping the button down until the preview follows.
+ * RU: Переместить карточку, удерживая кнопку до появления предпросмотра. */
+static void move_scalar_card(void)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEBUTTONDOWN;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_PRESSED;
+    event.button.x = 520;
+    event.button.y = 236;
+    post(&event);
+    event.type = SDL_MOUSEMOTION;
+    event.motion.state = SDL_BUTTON_LMASK;
+    event.motion.x = 584;
+    event.motion.y = 281;
+    post(&event);
+}
+
+
+/* EN: Release the button at the final position after checking the held frame.
+ * RU: Отпустить кнопку в конечной точке после проверки кадра во время движения. */
+static void release_scalar_card(void)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEBUTTONUP;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_RELEASED;
+    event.button.x = 584;
+    event.button.y = 281;
+    post(&event);
+}
+
+
 /* EN: Replay only after the previous visible change or copied response has arrived.
  * RU: Продолжить сценарий после видимого изменения либо ответа буфера обмена. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -156,8 +189,20 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 34 && pixel(renderer, 550, 259) == 0xf0f4f8 &&
              pixel(renderer, 550, 276) == 0x192f43)
     {
-        phase = 8;
+        phase = 35;
         puts("PASS Movie Watch fitted a scalar card to its single value");
+        move_scalar_card();
+    }
+    else if (phase == 35 && pixel(renderer, 614, 304) == 0xf0f4f8 &&
+             pixel(renderer, 550, 259) == 0x192f43)
+    {
+        phase = 36;
+        puts("PASS Movie Watch moved the AS2 scalar card while the pointer was held");
+        release_scalar_card();
+    }
+    else if (phase == 36 && pixel(renderer, 614, 304) == 0xf0f4f8)
+    {
+        phase = 8;
         click(744, 211);
         copy_watch();
     }

@@ -61,11 +61,13 @@ class FVM_MovieEffectLayer
     ~FVM_MovieEffectLayer();
 
     /* EN: Select the recording that will receive the clip's paints.
+     * Drag requests a transient cache without changing script properties.
      * With unsupported sink modes no paint has been published for this clip.
      * RU: Выбрать запись для команд отрисовки клипа. При неподдержанном
-     * направлении вывода команды этого клипа ещё не переданы. */
+     * направлении вывода команды этого клипа ещё не переданы. Drag включает
+     * временный кэш без изменения свойств для скрипта. */
     FVM_Result begin(FVM_Object *state, FVM_RasterSurface *target, bool incompatible, FVM_MovieRaster *&recording,
-        const FVM_Affine *viewport);
+        const FVM_Affine *viewport, bool drag = false);
 
     /* EN: Composite the synchronous job after a complete capture.
      * RU: Наложить синхронную запись после полного сбора команд. */

@@ -79,7 +79,8 @@ FVM_Result render_scale_grid(FVM_Context *context, FVM_Object *clip, FVM_Object 
         }
     }
     FVM_MovieEffectLayer effects;
-    result = silhouette ? FVM_OK : effects.begin(data, surface, false, recording, viewport);
+    result = silhouette ? FVM_OK :
+        effects.begin(data, surface, false, recording, viewport, context->drag_clip == clip && !drawing_base);
     for (unsigned row = 0; result == FVM_OK && row + 1 < FVM_SCALE_GRID_LINES; ++row)
     {
         for (unsigned column = 0; result == FVM_OK && column + 1 < FVM_SCALE_GRID_LINES; ++column)

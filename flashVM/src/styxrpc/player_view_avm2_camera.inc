@@ -196,6 +196,7 @@ static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsig
     {
         return FVM_OK;
     }
+    view->stage_motion = 1;
     fvm_value_boolean(out, 1);
     return input_number(c, host.object, "frameRevision", revision.number);
 }

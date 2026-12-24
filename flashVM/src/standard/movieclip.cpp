@@ -3585,7 +3585,11 @@ FVM_Result render_clip(FVM_Context *c,
         }
     }
     FVM_MovieEffectLayer effects;
-    r = inside_grid || silhouette ? FVM_OK : effects.begin(data, surface, coverage != 0 || sink != 0, recording, viewport);
+    /* EN: AVM1 and AVM2 share the exact dragged identity, regardless of depth.
+     * RU: AVM1 и AVM2 используют ту же цель перетаскивания на любой глубине. */
+    const bool drag = c->drag_clip == o && !drawing_base && !inside_mask;
+    r = inside_grid || silhouette ? FVM_OK :
+        effects.begin(data, surface, coverage != 0 || sink != 0, recording, viewport, drag);
     if (r != FVM_OK)
     {
         return r;

@@ -1,0 +1,92 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Compose the Watch canvas and its dragged card from frozen pixels.
+ * RU: Собирать холст Watch и перемещаемую карточку из сохранённых пикселей. */
+package desktop {
+    import flash.display.Bitmap;
+    import flash.display.BitmapData;
+    import flash.display.Sprite;
+    import flash.geom.Matrix;
+
+    public final class WatchDragLayers extends Sprite {
+        private var backdrop:*; // EN/RU: Immutable graph without the moving card / сохранённый граф без перемещаемой карточки.
+        private var subject:*;  // EN/RU: Optional independent card raster / отдельный растр карточки.
+        private var left:Number = 0; // EN/RU: Background origin relative to the camera / начало фона относительно камеры.
+        private var top:Number = 0;  // EN/RU: Background origin relative to the camera / начало фона по вертикали.
+
+
+        // EN: Create passive layers. The parent viewport retains pointer capture and clipping.
+        // RU: Создать пассивные слои. Область просмотра сохраняет захват и обрезку.
+        public function WatchDragLayers() {
+            super();
+            this.mouseChildren = false;
+            this.mouseEnabled = false;
+        }
+
+
+        // EN: Rasterize the viewport once. In a pan, include the offscreen
+        // world so newly exposed cards can appear without drawing again.
+        // RU: Один раз растеризовать холст. При сдвиге включить рисунок за
+        // границами области, чтобы показать карточки без новой растеризации.
+        public function capture(world:*, card:*, width:Number, height:Number):Boolean {
+            var scale:Number = world.scaleX;
+            var bounds:* = null;
+            var right:Number = width;
+            var bottom:Number = height;
+            var moving:* = null;
+            var back:* = null;
+            if (card == null) {
+                bounds = world.getBounds(world);
+                this.left = Math.floor(bounds.x * scale);
+                this.top = Math.floor(bounds.y * scale);
+                right = Math.ceil(bounds.right * scale) - this.left;
+                bottom = Math.ceil(bounds.bottom * scale) - this.top;
+            } else {
+                moving = this.raster(card, scale, 0, 0, Math.ceil(166 * scale), Math.ceil(card.cardHeight * scale));
+                if (moving == null) {
+                    return false;
+                }
+                card.visible = false;
+            }
+            back = this.raster(world, scale, card == null ? -this.left : world.x,
+                card == null ? -this.top : world.y, right, bottom);
+            if (card != null) {
+                card.visible = true;
+            }
+            if (back == null) {
+                return false;
+            }
+            this.backdrop = back;
+            this.subject = moving;
+            this.addChild(back);
+            if (moving != null) {
+                this.addChild(moving);
+            }
+            this.place(world, card);
+            world.visible = false;
+            return true;
+        }
+
+
+        // EN: Copy the source in viewport pixels. Return null if its bounds
+        // are empty or too large for a bounded transient software plane.
+        // RU: Скопировать источник в пикселях области. При пустых или слишком
+        // больших границах вернуть null.
+        private function raster(source:*, scale:Number, x:Number, y:Number, width:Number, height:Number):* {
+            if (!(width > 0 && height > 0 && width <= 2048 && height <= 2048 && width * height <= 1048576)) {
+                return null;
+            }
+            var pixels:* = new BitmapData(width, height, true, 0);
+            pixels.draw(source, new Matrix(scale, 0, 0, scale, x, y));
+            return new Bitmap(pixels);
+        }
+
+
+        // EN: Change only the selected bitmap's translation in the clipped stack.
+        // RU: Менять только сдвиг выбранного растра в обрезанном стеке слоёв.
+        public function place(world:*, card:*):void {
+            var layer:* = card == null ? this.backdrop : this.subject;
+            layer.x = world.x + (card == null ? this.left : card.x * world.scaleX);
+            layer.y = world.y + (card == null ? this.top : card.y * world.scaleY);
+        }
+    }
+}

@@ -120,6 +120,7 @@ continueDesktopWatchDisplay = function(kind, code, phase, x, y) {
     var contact = kind == 8 && code == 2 && phase != 1;
     var cancelled = kind == 8 && code == 6;
     if (drag && cancelled) {
+        var restored = _root.refreshDesktopWatch(drag[0]);
         desktopDisplayDrag = false;
         desktopWatchPress = false;
         handled = true;
@@ -129,6 +130,7 @@ continueDesktopWatchDisplay = function(kind, code, phase, x, y) {
         var pin = drag[2];
         var viewport = drag[1].watch.displayViewport;
         if (viewport && watch.mode == 2) {
+            var world = viewport.world;
             var point = _root.desktopCodeLocal(viewport, x, y);
             var dx = point.x - drag[3];
             var dy = point.y - drag[4];
@@ -136,11 +138,31 @@ continueDesktopWatchDisplay = function(kind, code, phase, x, y) {
             if (pin) {
                 var scale = watch.displayScale || 1;
                 pin.position = [origin[0] + dx / scale, origin[1] + dy / scale];
+                var display = world.cards[pin.displayName];
+                if (display) {
+                    if (!display.cacheAsBitmap) {
+                        display.cacheAsBitmap = true;
+                        var raised = display.swapDepths(world.cards.getNextHighestDepth());
+                    }
+                    display._x = pin.position[0];
+                    display._y = pin.position[1];
+                }
             } else {
                 watch.displayX = origin[0] + dx;
                 watch.displayY = origin[1] + dy;
+                world.cacheAsBitmap = true;
+                world._x = watch.displayX;
+                world._y = watch.displayY;
             }
-            var painted = _root.refreshDesktopWatch(watch);
+            if (phase == 3) {
+                var painted = _root.refreshDesktopWatch(watch);
+            } else {
+                var pane = drag[1];
+                if (!watch.localEditor) {
+                    pane = _root.desktopRootWindow(watch.slot);
+                }
+                var shown = _root.presentDesktopEditor(pane);
+            }
         }
         if (phase == 3 || !viewport) {
             desktopDisplayDrag = false;

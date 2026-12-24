@@ -641,6 +641,20 @@ pixels in interpreter and JIT modes.
 rectangle fitting, reset and drawing at the same screen position with two
 different cameras. The native event fixture supplies input only.
 
+### Dragging a Watch card or a MovieClip
+
+The AS3 Watch captures the board and the held card in separate bitmaps when
+the pointer starts moving. It presents only the Watch pane through the desktop
+raster stack. Release restores the interactive views and recomputes the links.
+The AS2 Watch moves its existing cached MovieClip or board and rebuilds it
+on release. Both views keep their independent clipping and camera.
+
+AVM1 and AVM2 script drags use the shared renderer's transient bitmap cache
+for the dragged subtree, including nested clips. A matching translation uses
+the cached pixels in painter order. Live paint changes invalidate the tile.
+Recordings that exceed the raster cache budget, or effects the cache cannot
+isolate, use ordinary rendering. The authored cache setting remains intact.
+
 ### Local Brush and Pen preview
 
 FlashVM records the delivered motion samples in a temporary MovieClip with the

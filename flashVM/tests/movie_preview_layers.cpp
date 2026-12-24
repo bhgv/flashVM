@@ -4,7 +4,10 @@
  */
 #include "../src/core/runtime.hpp"
 #include "../src/render/movie_preview_layers.hpp"
+#include "../src/render/movie_raster_cache.hpp"
+#include "flashvm/execution.h"
 #include "flashvm/gc.h"
+#include "flashvm/input.h"
 #include "flashvm/standard.h"
 #include "flashvm/execution_mode.h"
 #include "monotonic_port.h"
@@ -141,6 +144,50 @@ double rotations(FVM_Context *context, FVM_Object *root, FVM_Object *brush,
 }
 
 
+/* EN: Move a nested drag target under a turned parent. Its child paints
+ * retain a raster while their screen translation changes. Drop restores
+ * ordinary rendering, and neither phase changes the authored cache flag.
+ * RU: Перетащить вложенный клип под повёрнутым родителем. Рисунок дочернего
+ * клипа остаётся в растре при экранном сдвиге. После отпускания отрисовка
+ * снова обычная. Авторский флаг кэша сохраняется во всех фазах. */
+void nested_drag(FVM_Context *context, FVM_RasterSurface &surface)
+{
+    FVM_Object *root = 0;
+    CHECK(fvm_movieclip_create(context, "dragScene", 1, &root) == FVM_OK && fvm_gc_pin(context, root) == FVM_OK);
+    rectangle(context, child(context, root, "back", 10), red, 0, 0, width, height);
+    FVM_Object *parent = child(context, root, "parent", 20);
+    FVM_Object *target = child(context, parent, "target", 10);
+    FVM_Object *art = child(context, target, "art", 10);
+    rectangle(context, art, blue, 0, 0, 16, 10);
+    rectangle(context, child(context, root, "front", 30), gold, 59, 24, 7, 8);
+    const FVM_Affine turned = {0, 1, -1, 0, 45, 20};
+    CHECK(fvm_movieclip_set_matrix(context, parent, &turned) == FVM_OK);
+    CHECK(fvm_input_set_pointer(context, 0, 0) == FVM_OK && fvm_exec_drag_begin(context, target, 0, 0) == FVM_OK);
+    frame(context, root, surface, 0, 0);
+    const unsigned long hits = fvm_raster_cache_hits(context->raster_cache);
+    CHECK(context->raster_cache && pixel(surface, 40, 22) == blue);
+    for (unsigned offset = 1; offset <= 20; ++offset)
+    {
+        CHECK(fvm_input_set_pointer(context, offset, 0) == FVM_OK && fvm_exec_drag_update(context) == FVM_OK);
+        frame(context, root, surface, 0, offset);
+        CHECK(pixel(surface, 40 + offset, 22) == blue);
+    }
+    CHECK(pixel(surface, 40, 22) == red && pixel(surface, 60, 26) == gold);
+    CHECK(fvm_raster_cache_hits(context->raster_cache) == hits + 20);
+    draw(context, art, "clear", 0);
+    rectangle(context, art, green, 0, 0, 16, 10);
+    frame(context, root, surface, 0, 21);
+    CHECK(pixel(surface, 60, 22) == green && fvm_raster_cache_hits(context->raster_cache) == hits + 20);
+    CHECK(fvm_exec_drag_end(context) == FVM_OK);
+    FVM_Value preference;
+    CHECK(fvm_object_get(context, target, "cacheAsBitmap", &preference) == FVM_OK &&
+        preference.type == FVM_VALUE_BOOLEAN && !preference.boolean);
+    frame(context, root, surface, 0, 22);
+    CHECK(pixel(surface, 60, 22) == green && fvm_raster_cache_hits(context->raster_cache) == hits + 20);
+    fvm_gc_unpin(context, root);
+}
+
+
 /* EN: Run the renderer checks under the requested guest execution policy.
  * RU: Выполнить проверки рендера с заданным режимом исполнения гостя. */
 void run(FVM_ExecutionMode mode)
@@ -204,8 +251,9 @@ void run(FVM_ExecutionMode mode)
     frame(context, root, surface, layers, 2020);
     CHECK(pixel(surface, 132, 116) == green && pixel(surface, 205, 116) == gold);
     counts(*layers, 5, 217);
+    nested_drag(context, surface);
     std::printf("PASS %s: 48 poses, one brush bake; vectors %.2f ms, layers %.2f ms; "
-        "5%% scale, delayed rebake, alpha, edits and order\n",
+        "5%% scale, delayed rebake, alpha, edits and order; 20 reuses during nested drag\n",
         mode == FVM_EXECUTION_INTERPRETER ? "interpreter" : "JIT", vectors, bitmaps);
     fvm_preview_layers_destroy(layers);
     fvm_context_destroy(context);

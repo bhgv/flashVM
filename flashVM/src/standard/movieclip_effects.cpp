@@ -260,12 +260,12 @@ FVM_MovieEffectLayer::~FVM_MovieEffectLayer()
 
 /* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
 FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *target, bool incompatible,
-    FVM_MovieRaster *&recording, const FVM_Affine *viewport)
+    FVM_MovieRaster *&recording, const FVM_Affine *viewport, bool drag)
 {
     const bool blending = state->properties.find(blend_key) != state->properties.end();
     Properties::const_iterator list = state->properties.find("swf_filters");
     const bool filtered = list != state->properties.end();
-    const bool cache_requested = filtered || fvm_clip_cache_requested(state);
+    const bool cache_requested = drag || filtered || fvm_clip_cache_requested(state);
     const bool cache_only = !blending && !filtered;
     if (cache_only && (!cache_requested || incompatible))
     {

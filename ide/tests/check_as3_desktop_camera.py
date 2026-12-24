@@ -311,6 +311,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS debugger help illustrated the visible controls and open submenu as SVG",
                     "PASS Movie Watch fitted the graph above the breakpoint footer",
                     "PASS Movie Watch fitted a scalar card to its single value",
+                    "PASS Movie Watch moved the AS2 scalar card while the pointer was held",
                     "PASS Movie Watch shows the compiled scene's authored layers",
                     "PASS F2 set a guest-confirmed breakpoint on the call line in the bound editor",
                     "PASS Movie Watch and Pause stay visible while the guest runs",

@@ -63,6 +63,7 @@ static int check_formula_after(SDL_Renderer *renderer)
 /* EN: Dispatch a captured drag between two points in native pixels.
  * RU: Отправить перетаскивание между двумя точками в нативных пикселях. */
 static void drag_watch(int x, int y, int end_x, int end_y);
+static void release_watch(int x, int y);
 
 
 /* EN: Finish the formula test and send the first canvas drag to schedule the next frame.
@@ -107,8 +108,8 @@ static const char *advance_formula_menu(SDL_Renderer *renderer, int phase)
 }
 
 
-/* EN: Send a complete native pointer capture between two viewport points.
- * RU: Отправить полное перетаскивание между двумя точками области. */
+/* EN: Move between two viewport points while retaining native pointer capture.
+ * RU: Переместиться между двумя точками, сохраняя нативный захват указателя. */
 static void drag_watch(int x, int y, int end_x, int end_y)
 {
     SDL_Event event = {0};
@@ -123,11 +124,19 @@ static void drag_watch(int x, int y, int end_x, int end_y)
     event.motion.x = end_x;
     event.motion.y = end_y;
     post(&event);
+}
+
+
+/* EN: Release only after the preview has been displayed at the given point.
+ * RU: Отпустить кнопку после показа предпросмотра в указанной точке. */
+static void release_watch(int x, int y)
+{
+    SDL_Event event = {0};
     event.type = SDL_MOUSEBUTTONUP;
     event.button.button = SDL_BUTTON_LEFT;
     event.button.state = SDL_RELEASED;
-    event.button.x = end_x;
-    event.button.y = end_y;
+    event.button.x = x;
+    event.button.y = y;
     post(&event);
 }
 
@@ -144,48 +153,38 @@ static const char *advance_watch_navigation(SDL_Renderer *renderer)
         {
             return NULL;
         }
-        drag_watch(670, 430, 635, 403);
+        release_watch(590, 272);
         break;
     case 2:
+        drag_watch(670, 430, 635, 403);
+        break;
+    case 3:
         if (pixel(renderer, 534, 241) != 0x315773)
         {
             return NULL;
         }
+        release_watch(635, 403);
+        break;
+    case 4:
         click(577, 468);
         break;
-    case 3:
+    case 5:
         if (pixel(renderer, 500, 226) != 0x315773 || pixel(renderer, 534, 241) == 0x315773)
         {
             return NULL;
         }
         click(552, 468);
         break;
-    case 4:
+    case 6:
         if (pixel(renderer, 534, 241) != 0x315773)
         {
             return NULL;
         }
         click(610, 468);
         break;
-    case 5:
+    case 7:
         // EN/RU: Fit places the compact alias card above the toolbar / вписывание оставляет карточку alias над панелью.
         if (pixel(renderer, 519, 388) != 0x315773 || pixel(renderer, 519, 458) == 0x315773)
-        {
-            return NULL;
-        }
-        click(655, 468);
-        break;
-    case 6:
-        if (pixel(renderer, 830, 265) != 0xf2f5f8)
-        {
-            return NULL;
-        }
-        type_text("samples[2].count");
-        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
-        break;
-    case 7:
-        // EN/RU: Check the cyan marker beside the exact count field / проверить метку у поля count.
-        if (pixel(renderer, 570, 333) != 0x4dcdec)
         {
             return NULL;
         }
@@ -196,25 +195,41 @@ static const char *advance_watch_navigation(SDL_Renderer *renderer)
         {
             return NULL;
         }
+        type_text("samples[2].count");
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        break;
+    case 9:
+        // EN/RU: Check the cyan marker beside the exact count field / проверить метку у поля count.
+        if (pixel(renderer, 570, 333) != 0x4dcdec)
+        {
+            return NULL;
+        }
+        click(655, 468);
+        break;
+    case 10:
+        if (pixel(renderer, 830, 265) != 0xf2f5f8)
+        {
+            return NULL;
+        }
         type_text("48");
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         copy_watch_graph();
         break;
-    case 9:
+    case 11:
         if (!copied_watch("> index  48"))
         {
             return NULL;
         }
         click(829, 211);
         break;
-    case 10:
+    case 12:
         if (pixel(renderer, 519, 388) != 0x315773)
         {
             return NULL;
         }
         click(500, 468);
         break;
-    case 11:
+    case 13:
         if (pixel(renderer, 491, 232) != 0x315773)
         {
             return NULL;

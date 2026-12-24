@@ -30,6 +30,7 @@ paintDesktopWatchGrid = function(viewport) {
 paintDesktopWatchDisplay = function(watch, cards, display, index) {
     var pin = display[0];
     var card = cards.createEmptyMovieClip("display" + index, index + 1);
+    pin.displayName = "display" + index;
     card.display = display;
     card._x = pin.position[0];
     card._y = pin.position[1];
