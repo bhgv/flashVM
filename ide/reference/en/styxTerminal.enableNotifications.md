@@ -8,7 +8,17 @@ Schedule a single-frame movie through the terminal owner event loop.
 
 ```actionscript
 styxTerminal.enableNotifications():Boolean
+StyxTerminal.enableNotifications(handler:Function, traceStrings:Boolean = false):Boolean
 ```
+
+## Parameters
+
+- `handler` — optional AVM2 function to call on the movie owner. With no argument, the player calls the AVM1 root's `onTerminalEvent` method.
+
+- `traceStrings` — pass `true` when the application keeps its temporary strings
+  in managed values. The player starts [traced string collection](../../../flashVM/doc/GC_TRACED_STRINGS.md)
+  on the movie owner before the first event. A native extension that retains a
+  borrowed string between events must keep a GC root for that value.
 
 ## Result and errors
 

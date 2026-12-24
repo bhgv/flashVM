@@ -121,7 +121,7 @@ package {
                     inputStage.align = "TL";
                     inputStage.addEventListener("resize", this.resizeWindow);
                 }
-                port.enableNotifications(this.terminalEvent);
+                port.enableNotifications(this.terminalEvent, true);
             }
             var guest:* = this.movie;
             menu.helpExamples(guest);

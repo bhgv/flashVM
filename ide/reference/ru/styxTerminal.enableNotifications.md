@@ -8,7 +8,17 @@
 
 ```actionscript
 styxTerminal.enableNotifications():Boolean
+StyxTerminal.enableNotifications(handler:Function, traceStrings:Boolean = false):Boolean
 ```
+
+## Параметры
+
+- `handler` — необязательная функция AVM2, вызываемая в потоке владельца ролика. Без аргумента плеер вызывает метод `onTerminalEvent` корня AVM1.
+
+- `traceStrings` — передайте `true`, если приложение хранит временные строки в
+  управляемых значениях. Плеер начинает [сбор строк с обходом корней](../../../flashVM/doc/GC_TRACED_STRINGS.md)
+  у владельца ролика перед первым событием. Нативное расширение, которое
+  сохраняет заимствованную строку между событиями, должно удерживать её в корне GC.
 
 ## Результат и ошибки
 

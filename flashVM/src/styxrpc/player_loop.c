@@ -13,6 +13,7 @@
 #include "../../ports/monotonic_port.h"
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 
@@ -32,22 +33,45 @@ typedef struct PlayerEvents
     StyxRpcMessagePort *port;     /* Last observed mailbox identity, never dereferenced here. */
     size_t incoming;             /* Last observed pending frame size after the script ran. */
     int writable;                /* Last observed send credit after the script ran. */
+    int trace_frames;            /* Print the string policy alongside frame measurements. */
     double due;                  /* AS deadline, or negative until new work arrives. */
 } PlayerEvents;
 
 
-/* [GC:] EN: Opt the hosted window script into reclaimable temporary strings.
- * The host stores no borrowed script strings across turns.
- * RU: Включить сбор временных строк у оконного скрипта. Хост не держит
- * заимствованные строки скрипта между проходами. */
-static FVM_Result enable_window_strings(FVM_Context *context)
+/* EN: Read one explicit Boolean option on a paired service.
+ * RU: Прочитать явный логический параметр парного сервиса. */
+static int owner_flag(FVM_Context *context, const char *service, const char *flag)
 {
-    FVM_Value input, enabled;
-    if (fvm_get_global(context, "hostInput", &input) == FVM_OK && input.type == FVM_VALUE_OBJECT &&
-        fvm_object_get(context, input.object, "enabled", &enabled) == FVM_OK &&
-        enabled.type == FVM_VALUE_BOOLEAN && enabled.boolean)
+    FVM_Value object, enabled;
+    return fvm_get_global(context, service, &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, object.object, flag, &enabled) == FVM_OK &&
+        enabled.type == FVM_VALUE_BOOLEAN && enabled.boolean;
+}
+
+
+/* [GC:] EN: Opt the hosted window script into reclaimable temporary strings.
+ * Apply the opted-in policy at the first event safe point. The legacy input
+ * flag controls AVM1 polling. AVM2 opts in on the terminal without enabling it.
+ * RU: Включить сбор временных строк у оконного скрипта. Хост не держит
+ * заимствованные строки между проходами. Флаг ввода управляет опросом AVM1.
+ * AVM2 задаёт политику на терминале, сохраняя доставку событий. */
+static FVM_Result enable_owner_strings(FVM_Context *context, int trace)
+{
+    if (owner_flag(context, "styxTerminal", "traceStrings") || owner_flag(context, "hostInput", "enabled"))
     {
-        return fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED);
+        FVM_Result status = fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    if (trace)
+    {
+        int mode;
+        if (fvm_gc_string_state(context, &mode) == FVM_OK)
+        {
+            fprintf(stderr, "FVM_PAIRED_STRINGS %s\n", mode == FVM_GC_STRINGS_TRACED ? "traced" : "arena");
+        }
     }
     return FVM_OK;
 }
@@ -97,7 +121,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     }
     if (events->movie != events->schedule)
     {
-        result = enable_window_strings(context);
+        result = enable_owner_strings(context, events->trace_frames);
         if (result != FVM_OK)
         {
             return result;
@@ -255,11 +279,13 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
     double deadline = 0;
     double scheduled_period = 0;
     PlayerEvents events;
+    const char *trace = getenv("FVM_PAIRED_FRAME_TIMING");
     memset(&events, 0, sizeof(events));
     events.view = view;
     events.playback = playback;
     events.terminal = terminal;
     events.due = -1;
+    events.trace_frames = trace && strcmp(trace, "1") == 0;
     for (;;)
     {
         int wait_ms = -1;

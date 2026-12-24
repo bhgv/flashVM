@@ -103,20 +103,31 @@ static FVM_Result recv_frame(FVM_Context *context, FVM_Object *object, unsigned 
 }
 
 
-/* EN: Switch a single-frame application to owner events.
- * RU: Перевести однокадровое приложение на события владельца. */
+/* EN: Enable owner events for the terminal, optionally rooting an AVM2 callback
+ * and requesting traced strings for the next owner safe point.
+ * RU: Включить события терминала, при необходимости закрепить обработчик AVM2
+ * и запросить сбор строк в ближайшей безопасной точке владельца. */
 static FVM_Result enable_notifications(FVM_Context *context, FVM_Object *object, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
     FVM_Result result;
     (void)state;
-    if (argc > 1 || (argc == 1 && !fvm_styxrpc_player_avm2_callback(context, args)))
+    if (argc > 2 || (argc && !fvm_styxrpc_player_avm2_callback(context, args)) ||
+        (argc == 2 && args[1].type != FVM_VALUE_BOOLEAN))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (argc == 1)
+    if (argc)
     {
         result = fvm_object_set(context, object, "onTerminalEvent", args);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (argc == 2)
+    {
+        result = fvm_object_set(context, object, "traceStrings", &args[1]);
         if (result != FVM_OK)
         {
             return result;

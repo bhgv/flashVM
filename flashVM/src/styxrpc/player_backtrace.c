@@ -4,6 +4,7 @@
  */
 #define _POSIX_C_SOURCE 200809L /* Serialize each stream backtrace across player threads. */
 #include "player_backtrace.h"
+#include "../core/crash_report.h"
 #include "../../../common/debug/ide_report.h"
 #include "flashvm/crash.h"
 #include "flashvm/exception.h"
@@ -123,7 +124,8 @@ void fvm_styxrpc_player_backtrace(FVM_Context *context, unsigned long worker, co
         fvm_crash_frame_engine(context, i, &engine);
         mode = engine == FVM_CRASH_ENGINE_JIT ? "JIT" :
             engine == FVM_CRASH_ENGINE_NATIVE ? "native attachment" : "interpreted";
-        fprintf(stream, " (AVM1 +%lu, %s)\n", frame.offset, mode);
+        fprintf(stream, " (AVM%s +%lu, %s)\n",
+            fvm_crash_frame_is_avm2(context, i) ? "2" : "1", frame.offset, mode);
     }
     if (i < count)
     {

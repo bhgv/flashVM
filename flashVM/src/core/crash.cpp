@@ -1,6 +1,7 @@
 /* FlashVM: best-effort raw fault snapshots, ZIP32 storage and live debugger queries. */
 #include "crash_constants.h"
 #include "crash_internal.hpp"
+#include "crash_report.h"
 #include "function_profile.hpp"
 #include "source_origin.hpp"
 #include "source_debug_constants.h"
@@ -120,7 +121,8 @@ struct SavedFrame
     fvm_detail::string source;      /* Owned mapped source name. */
     fvm_detail::string source_line; /* Owned executing source line. */
     bool source_available;          /* A known source line may be empty. */
-    unsigned long offset, line;     /* AVM1 offset and optional source line. */
+    unsigned long offset, line;    /* Bytecode offset and optional source line. */
+    bool avm2;                      /* The offset addresses an ABC method body. */
     bool external;                  /* Host-attached native body rather than emitted JIT. */
     bool forced;                    /* Successful FORCE entry preservation. */
     bool jit;                       /* Actual engine at the failing activation. */
@@ -131,8 +133,8 @@ struct SavedFrame
 
     /* Initialize copied frame metadata. */
     SavedFrame()
-        : source_available(false), offset(0), line(0), external(false), forced(false), jit(false), machine_address(0),
-          argc(0)
+        : source_available(false), offset(0), line(0), avm2(false), external(false), forced(false), jit(false),
+          machine_address(0), argc(0)
     {
     }
 };
@@ -556,6 +558,7 @@ void fvm_crash_failure(FVM_Context *c, FVM_Result status)
         {
             SavedFrame saved;
             saved.offset = n ? a->offset : c->debug_offset;
+            saved.avm2 = a->embedded_source != 0;
             saved.external = a->external;
             saved.forced = a->forced;
             saved.jit = a->jit;
@@ -1065,6 +1068,13 @@ extern "C" FVM_Result fvm_crash_frame_engine(FVM_Context *c, size_t index, FVM_C
     const SavedFrame &f = c->crash.report->frames[index];
     *out = f.jit ? FVM_CRASH_ENGINE_JIT : f.external ? FVM_CRASH_ENGINE_NATIVE : FVM_CRASH_ENGINE_INTERPRETER;
     return FVM_OK;
+}
+
+
+/* EN/RU: See crash_report.h. / См. crash_report.h. */
+extern "C" int fvm_crash_frame_is_avm2(const FVM_Context *c, size_t index)
+{
+    return c && c->crash.report && index < c->crash.report->frames.size() && c->crash.report->frames[index].avm2;
 }
 
 

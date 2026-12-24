@@ -94,6 +94,8 @@ def check_launch(args, work, assets, mode):
             report, _ = pair.communicate()
             raise RuntimeError(f"{mode}: first SVG or clean shutdown timed out in {assets}\n{report}") from error
     expected = ("PASS installed SVG painted", "PASS MovieClip desktop: independent panes and acknowledged shutdown")
+    if args.measure and assets == args.as3:
+        expected += ("FVM_PAIRED_STRINGS traced",)
     if args.gestures:
         expected += ("PASS installed wheel and pinch round trips",)
         if assets == args.as3:
