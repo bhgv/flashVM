@@ -79,6 +79,7 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
         panecall(console, panes->SetText, "Select a source editor to build or show its error.", nil);
         return (2, "");
     }
+    source = sourcetabentry(desktop, source);
     # EN: Keep the scene binding even when a tool window has focus.
     # RU: Сохранять привязку к сцене, пока активно окно инструментов.
     if (objectdraft(desktop, source) != nil) {
@@ -131,6 +132,7 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
     failure := result.failure;
     if (failure == nil) {
         if (result.status == Idecore->Ok) {
+            rememberprojecttabs(desktop, source, result.symbols);
             if (intent == "run" || intent == "debug") {
                 name := result.path;
                 if (name == "") {
@@ -149,7 +151,11 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
                                 session = rememberas3movie(desktop, result.symbols, includes);
                             }
                         }
-                        publishrun(desktop, mode, session, name, result.launchsource, result.symbols, result.artifact);
+                        symbols := result.symbols;
+                        if (mode == 2) {
+                            symbols = nil;
+                        }
+                        publishrun(desktop, mode, session, name, result.launchsource, symbols, result.artifact);
                         return (0, "");
                     }
                     panecall(console, panes->SetText, "ActionScript playback needs the paired graphical player.", nil);

@@ -1,0 +1,283 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Check movie source tabs, preserved drafts and scene navigation through SDL.
+ * RU: Проверить вкладки ролика, черновики и навигацию сцены через SDL.
+ */
+#define _GNU_SOURCE
+#include "paired-sdl-as3-input.h"
+#include <dlfcn.h>
+
+
+/* EN: Find a stable flat color in the current client area or a smaller region.
+ * RU: Найти устойчивый ровный цвет внутри клиентской области или прямоугольника. */
+static int patch(SDL_Renderer *renderer, SDL_Rect area, unsigned int color, SDL_Point *hit)
+{
+    static unsigned char pixels[850 * 575 * 3];
+    if (area.w * area.h * 3 > (int)sizeof(pixels) ||
+        SDL_RenderReadPixels(renderer, &area, SDL_PIXELFORMAT_RGB24, pixels, area.w * 3))
+    {
+        return 0;
+    }
+    for (int y = 0; y + 4 < area.h; y += 2)
+    {
+        for (int x = 0; x + 4 < area.w; x += 2)
+        {
+            const unsigned char *a = pixels + 3 * (y * area.w + x);
+            const unsigned char *b = a + 3 * (4 * area.w + 4);
+            if ((((unsigned)a[0] << 16) | ((unsigned)a[1] << 8) | a[2]) == color &&
+                a[0] == b[0] && a[1] == b[1] && a[2] == b[2])
+            {
+                if (hit)
+                {
+                    hit->x = area.x + x + 2;
+                    hit->y = area.y + y + 2;
+                }
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Adopt and verify the exact clipboard text from the active tab.
+ * RU: Проверить точную строку буфера обмена из активной вкладки. */
+static int copied(const char *source)
+{
+    char *text = SDL_GetClipboardText();
+    int matches = text && !strcmp(text, source);
+    SDL_free(text);
+    return matches;
+}
+
+
+/* EN: Copy the current buffer, requiring a fresh response from the editor.
+ * RU: Скопировать текущий текст и потребовать свежий ответ редактора. */
+static void copy_editor(void)
+{
+    SDL_SetClipboardText("");
+    select_all();
+    chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+}
+
+
+/* EN: Drive two distinct bound editors, then switch the actual projected tabs.
+ * RU: Открыть два привязанных редактора и переключить показанные вкладки. */
+static void advance(SDL_Renderer *renderer)
+{
+    static int phase;
+    static SDL_Point tab;
+    const SDL_Rect table = {85, 24, 850, 575};
+    const char *object = "trace(111);";
+    const char *frame = "trace(222);";
+    switch (phase)
+    {
+    case 0:
+        if (pixel(renderer, 226, 144) != 0xe04444)
+        {
+            return;
+        }
+        click(112, 54);
+        break;
+    case 1:
+        if (pixel(renderer, 102, 48) != 0xaed4f2)
+        {
+            return;
+        }
+        context_click(226, 144);
+        break;
+    case 2:
+        if (pixel(renderer, 228, 145) != 0x293d53)
+        {
+            return;
+        }
+        click(247, 190);
+        break;
+    case 3:
+        if (pixel(renderer, 300, 392) != 0x6ba3be || pixel(renderer, 289, 418) != 0xf2f3f1)
+        {
+            return;
+        }
+        click(337, 418);
+        type_text(object);
+        copy_editor();
+        break;
+    case 4:
+        if (!copied(object))
+        {
+            return;
+        }
+        click(36, 36);
+        break;
+    case 5:
+        if (pixel(renderer, 226, 144) != 0xe04444)
+        {
+            return;
+        }
+        click(620, 43);
+        break;
+    case 6:
+        if (pixel(renderer, 650, 51) != 0xffcb71 || pixel(renderer, 523, 59) != 0x324b61)
+        {
+            return;
+        }
+        click(523, 132);
+        break;
+    case 7:
+        if (pixel(renderer, 324, 144) != 0x202020)
+        {
+            return;
+        }
+        click(965, 285);
+        break;
+    case 8:
+        if (pixel(renderer, 938, 285) != 0x252b2e)
+        {
+            return;
+        }
+        click(870, 317);
+        break;
+    case 9:
+        if (!patch(renderer, table, 0x53616b, NULL))
+        {
+            return;
+        }
+        type_text(frame);
+        copy_editor();
+        break;
+    case 10:
+        if (!copied(frame) || !patch(renderer, table, 0x53616b, &tab))
+        {
+            return;
+        }
+        click(tab.x, tab.y);
+        break;
+    case 11:
+        if (pixel(renderer, tab.x, tab.y) != 0xb7d9e7)
+        {
+            return;
+        }
+        copy_editor();
+        break;
+    case 12:
+        /* EN/RU: The live Vector shelf thumbnail shows the new frame even offscreen.
+         * Живая миниатюра рисунка показывает новый кадр и для окна вне экрана. */
+        if (!copied(object) || pixel(renderer, 29, 49) != 0xe04444 ||
+            !patch(renderer, table, 0x53616b, &tab))
+        {
+            return;
+        }
+        puts("PASS switched between independent drafts in the same source window");
+        puts("PASS object tab returned to the frame containing its figure");
+        click(tab.x, tab.y);
+        break;
+    case 13:
+        if (pixel(renderer, tab.x, tab.y) != 0xb7d9e7)
+        {
+            return;
+        }
+        copy_editor();
+        break;
+    case 14:
+        if (!copied(frame) || pixel(renderer, 44, 49) != 0x202020)
+        {
+            return;
+        }
+        puts("PASS frame tab returned to its authored frame");
+        close_native_window(renderer);
+        break;
+    case 15:
+        if (pixel(renderer, 870, 52) != 0x293d53)
+        {
+            return;
+        }
+        click(630, 119);
+        break;
+    default:
+        return;
+    }
+    fprintf(stderr, "AS3 movie source tabs phase %d\n", phase++);
+}
+
+
+/* EN: Build a standalone SWF, then verify both source files in its tabs.
+ * RU: Собрать отдельный SWF и проверить оба исходника на его вкладках. */
+static void project(SDL_Renderer *renderer)
+{
+    static int phase;
+    static SDL_Point tab;
+    const SDL_Rect table = {85, 24, 850, 575};
+    const int dialog = pixel(renderer, 660, 283) == 0x293d53;
+    switch (phase)
+    {
+    case 0:
+        if (!source_visible(renderer, 172, 12))
+        {
+            return;
+        }
+        chord(SDLK_F7, SDL_SCANCODE_F7, KMOD_NONE);
+        break;
+    case 1:
+        if (pixel(renderer, 129, 302) != 0x15642d)
+        {
+            return;
+        }
+        chord(SDLK_o, SDL_SCANCODE_O, KMOD_CTRL);
+        break;
+    case 2:
+        if (!dialog)
+        {
+            return;
+        }
+        submit_path("/tools/scale.as3", 1);
+        break;
+    case 3:
+        if (dialog || !patch(renderer, table, 0x53616b, &tab))
+        {
+            return;
+        }
+        click(tab.x, tab.y);
+        break;
+    case 4:
+        if (pixel(renderer, tab.x, tab.y) != 0xb7d9e7)
+        {
+            return;
+        }
+        click(tab.x + 222, tab.y + 55);
+        copy_editor();
+        break;
+    case 5:
+        if (!copied("package { import flash.display.Sprite; import tools.scale; public class Entry "
+                    "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }"))
+        {
+            return;
+        }
+        puts("PASS standalone SWF grouped its imported source");
+        close_native_window(renderer);
+        break;
+    default:
+        return;
+    }
+    fprintf(stderr, "AS3 project source tabs phase %d\n", phase++);
+}
+
+
+/* EN: Drive admitted transitions on the renderer owner before presenting.
+ * RU: Воспроизвести принятые переходы на потоке владельца перед показом. */
+void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
+{
+    static void (SDLCALL *present)(SDL_Renderer *);
+    if (!present)
+    {
+        void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
+        memcpy(&present, &symbol, sizeof(present));
+    }
+    if (getenv("FVM_REPLAY_PROJECT_SOURCE_TABS"))
+    {
+        project(renderer);
+    }
+    else
+    {
+        advance(renderer);
+    }
+    present(renderer);
+}

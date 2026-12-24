@@ -51,6 +51,7 @@ caption(reply: Idedeskpane->Reply, index: int): string
 refreshpanes(desktop: ref DesktopState, slots: int)
 {
     panes := desktop.panes;
+    projects := 0;
 
     for (index := 0; index < len desktop.windows; index++) {
         if (!desktop.refresh || (slots & (1 << index)) == 0 || desktop.windows[index] == nil) {
@@ -132,8 +133,20 @@ refreshpanes(desktop: ref DesktopState, slots: int)
         }
         desktop.publishedtitles[index] = desktop.request.title;
         desktop.view = deskcall(desktop.layout, desktop.request);
+        if (snapshot.kind == panes->Editor && snapshot.path != "" &&
+            (snapshot.path != prior.path || snapshot.kind != prior.kind)) {
+            entry := sourcetabentry(desktop, index+1);
+            if (entry != index+1) {
+                projects |= 1 << (entry-1);
+            }
+        }
         if (reveal && desktop.view.status == desktop.desk->Ok) {
             desktop.localconsoleview = 0;
+        }
+    }
+    for (slot := 1; slot <= len desktop.windows; slot++) {
+        if ((projects & (1 << (slot-1))) != 0) {
+            groupprojecttabs(desktop, slot);
         }
     }
     desktop.refresh = 1;

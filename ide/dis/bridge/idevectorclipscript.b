@@ -7,6 +7,7 @@ ClipHit: adt {
     slot: int; # Topmost asset, or zero for path / верхний ресурс или ноль для контура.
     age: int; # Elapsed frames of held placement / возраст удерживаемого экземпляра.
     layer, key, flags, ordinal: int; # Exact held placement / точное удерживаемое размещение.
+    layername: string; # Timeline layer identity / имя слоя.
     fields: list of string; # Checked placement fields / проверенные поля размещения.
     art: ref Shape; # Sampled contour, retained for promotion / контур для преобразования в клип.
     quad: array of Node; # Sampled registration / рамка на текущем кадре.
@@ -44,7 +45,7 @@ probeclip(sys: Sys, hit: ref ClipHit, fields, match: list of string, flags: int,
         }
     } else {
         (valid, paths) := scrubplacement(sys, fields, match, nil, 0,
-            SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, flags, phase, 0, cache);
+            SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, flags, phase, 0, cache, nil);
         if (valid) {
             art = paths[0];
         }
@@ -96,6 +97,7 @@ picktrack(sys: Sys, span: ref ScrubSpan, frame, elapsed: int, hit: ref ClipHit, 
             hit.quad = quad;
             hit.age = age;
             hit.layer = span.layer;
+            hit.layername = span.name;
             hit.key = span.key;
             hit.flags = span.flags | (span.locked << 3);
             hit.ordinal = ordinal;
@@ -133,7 +135,7 @@ scenescopehit(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, f
     hit.x = x;
     hit.y = y;
     (extent, nil, nil) := scrubtimeline(sys, rows, assets, frame, age,
-        SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, hit, 0, cache);
+        SvgMatrix(1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0, hit, 0, cache, nil);
     if (extent == 0 || hit.fields == nil) {
         return nil;
     }
@@ -166,28 +168,27 @@ childcliphit(sys: Sys, assets: array of ref ScrubAsset, hit: ref ClipHit, cache:
     return scenescopehit(sys, asset.rows, assets, 1 + hit.age % asset.extent, hit.age, int lx, int ly, cache);
 }
 
+# EN: Capture the visible instance chain down to the requested clip.
+# RU: Снять цепочку видимых экземпляров до выбранного клипа.
 sceneclipselected(sys: Sys, doc: ref Document, hit: ref ClipHit, assets: array of ref ScrubAsset,
-    nested: int): int
+    nested: int): (int, string)
 {
-    if (hit == nil) {
-        return 0;
-    }
-    if (!nested) {
-        (serial, nil, nil) := sceneclipscript(doc, hit.slot, 2);
-        return hit.slot * (serial > 0);
-    }
     selected := 0;
-    for (depth := 0; depth < SceneSlots; depth++) {
-        hit = childcliphit(sys, assets, hit, doc.scenePaths);
-        if (hit == nil || hit.slot == 0) {
+    target := "";
+    chain := "";
+    for (depth := 0; hit != nil && hit.slot != 0 && depth < SceneSlots; depth++) {
+        chain += placementcode(hit.layername, hit.key, hit.ordinal, hit.fields) + "\n";
+        (serial, nil, nil) := sceneclipscript(doc, hit.slot, 2);
+        if (serial > 0 && (!nested || depth > 0)) {
+            selected = hit.slot;
+            target = chain;
+        }
+        if (!nested) {
             break;
         }
-        (serial, nil, nil) := sceneclipscript(doc, hit.slot, 2);
-        if (serial > 0) {
-            selected = hit.slot;
-        }
+        hit = childcliphit(sys, assets, hit, doc.scenePaths);
     }
-    return selected;
+    return (selected, target);
 }
 
 sceneclipscript(doc: ref Document, slot, profile: int): (int, string, string)

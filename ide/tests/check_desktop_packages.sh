@@ -114,6 +114,8 @@ python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario onion --timeout 
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario mixed-keys --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario timing --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario frame-source --timeout "$timeout"
+cc -std=c99 -shared -fPIC "${flags[@]}" ide/tests/paired-sdl-as3-source-tabs.c -o "$build/source-tabs.so" -ldl
+python3 ide/tests/check_as3_source_tabs.py "$out" --build "$build" --native-events "$build/source-tabs.so" --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario library-place --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario image-import --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario library-removal --timeout "$timeout"

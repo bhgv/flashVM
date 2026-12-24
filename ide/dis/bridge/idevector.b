@@ -336,6 +336,7 @@ include "idevectorscenepaths.b";
 include "idevectorscene.b";
 include "idevectorscrub.b";
 include "idevectorscrubassets.b";
+include "idevectorbound.b";
 include "idevectorraster.b";
 include "idevectorclipscript.b";
 include "idevectorclipnest.b";

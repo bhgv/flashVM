@@ -100,6 +100,7 @@ include "desktop-vector-as3.b";
 include "desktop-gestures.b";
 include "desktop-commands.b";
 include "desktop-object-source.b";
+include "desktop-source-tabs.b";
 include "desktop-frame-source.b";
 include "desktop-image-import.b";
 include "desktop-library.b";

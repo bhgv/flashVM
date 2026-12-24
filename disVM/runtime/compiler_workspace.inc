@@ -159,6 +159,10 @@ static void compile_as3(const F_Fircompiler_compile *call, DVM_Namespace *group,
     {
         debug = DVM_AS3_DEBUG_SCENE;
     }
+    else if (call->target == DVM_COMPILER_TARGET_PROJECT_SOURCES)
+    {
+        debug = DVM_AS3_LIST_SOURCES;
+    }
     compile_as3_sources(group, units, overrides->count + 1, call->optimize, debug, output);
 }
 

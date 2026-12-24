@@ -18,8 +18,11 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         if (event.flags != doc.revision || doc.revision == Sys->Maxint || event.text != "") {
             return (Idecore->Conflict, "");
         }
-        if (!wrapobject(cursor, vector, doc, event.first, event.second, 0, 0) &&
-            !wrapobject(cursor, vector, doc, event.first, event.second, 1, 0)) {
+        (slot, nil) := wrapobject(cursor, vector, doc, event.first, event.second, 0, 0);
+        if (!slot) {
+            (slot, nil) = wrapobject(cursor, vector, doc, event.first, event.second, 1, 0);
+        }
+        if (!slot) {
             return (Idecore->Invalid, "");
         }
         return (Idecore->Ok, "");
@@ -29,12 +32,13 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         if (event.flags != doc.revision || profile < 1 || profile > 3 || string profile != event.text) {
             return (Idecore->Conflict, "");
         }
-        slot := wrapobject(cursor, vector, doc, event.first, event.second, event.id == 1, 1);
+        (slot, location) := wrapobject(cursor, vector, doc, event.first, event.second, event.id == 1, 1);
         (serial, name, source) := vector->sceneclipscript(doc, slot, profile);
         if (!serial) {
             return (Idecore->Invalid, "");
         }
-        return (Idecore->Ok, sys->sprint("%d|%d|%d|%s|%s", cursor.epoch, slot, serial, name, source));
+        descriptor := sys->sprint("%d|%d|%d|%s|%s", cursor.epoch, slot, serial, name, source);
+        return (Idecore->Ok, descriptor + "\n" + string cursor.frame + "\n" + location);
     }
     if (event.flags != cursor.epoch || doc.revision == Sys->Maxint) {
         return (Idecore->Conflict, "");
@@ -59,28 +63,65 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
 
 # EN: Promote editable artwork to a clip as one undoable scene change.
 # RU: Преобразовать редактируемый контур в клип одной операцией отмены.
-wrapobject(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, x, y, nested, open: int): int
+wrapobject(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, x, y, nested, open: int): (int, string)
 {
-    project, rows: string;
+    project, rows, location: string;
     slot := 0;
-    if (doc.scene != "") {
-        (project, rows, slot) = vector->scenenestclip(doc, cursor.frame, x, y, nested, open);
+    flat := doc.scene == "";
+    if (!flat) {
+        (project, rows, slot, location) = vector->openclipplacement(doc, cursor.frame, x, y, nested, open);
     } else if (!nested && doc.revision < Sys->Maxint) {
         (project, rows, slot) = vector->sceneclipmake(doc, x, y);
     }
     if (project == "") {
-        return slot;
+        return (slot, location);
     }
     if (doc.revision == Sys->Maxint) {
-        return 0;
+        return (0, "");
     }
     recordobject(cursor, doc);
     doc.project = project;
     doc.scene = rows;
     doc.revision++;
-    cursor.epoch++;
     refreshobjectscene(cursor, vector, doc, doc.shapes);
-    return slot;
+    if (flat && open) {
+        (nil, nil, nil, location) = vector->openclipplacement(doc, cursor.frame, x, y, 0, 1);
+    }
+    return (slot, location);
+}
+
+
+# EN: Follow a source tab's checked frame or instance without modifying the SVG.
+# RU: Показать проверенный кадр или экземпляр вкладки исходника без правки SVG.
+revealboundsource(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
+    event: ref Uibridge->Message): int
+{
+    frame := event.first;
+    if (event.kind != Uibridge->Request || cursor.document != doc || event.flags != cursor.epoch ||
+        frame < 1 || frame > cursor.extent || len event.text > 65536) {
+        return Idecore->Conflict;
+    }
+    stopscene(cursor);
+    if (!event.second) {
+        if (cursor.frame == frame || showexposure(cursor, vector, doc, frame)) {
+            return Idecore->Ok;
+        }
+        return Idecore->Invalid;
+    }
+    (serial, nil, nil) := vector->sceneclipscript(doc, event.second, 2);
+    if (!serial || serial != event.id || event.text == "") {
+        return Idecore->Conflict;
+    }
+    (extent, label, layer) := vector->showboundplacement(doc, frame, cursor.mixed, event.text);
+    if (!extent) {
+        return Idecore->Invalid;
+    }
+    cursor.frame = frame;
+    cursor.label = label;
+    if (layer > 0 && cursor.layers != nil && layer <= len cursor.layers.names) {
+        cursor.layers.selected = layer-1;
+    }
+    return Idecore->Ok;
 }
 
 

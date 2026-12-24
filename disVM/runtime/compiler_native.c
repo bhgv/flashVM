@@ -215,7 +215,8 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
     if (call->language < 1 || call->language > 4 || call->target < 1 ||
-        call->target > DVM_COMPILER_TARGET_DEBUG_SCENE ||
+        call->target > DVM_COMPILER_TARGET_PROJECT_SOURCES ||
+        (call->target == DVM_COMPILER_TARGET_PROJECT_SOURCES && (!project || call->language != 3)) ||
         (call->target == DVM_COMPILER_TARGET_DEBUG_SCENE && (!project || call->language != 3 || call->optimize)) ||
         (call->target == DVM_COMPILER_TARGET_SWF9 && call->language != 3) ||
         (call->optimize != 0 && call->optimize != 1))

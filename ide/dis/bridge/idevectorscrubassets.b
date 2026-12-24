@@ -190,7 +190,7 @@ scrubmatrix(asset: ref ScrubAsset, quad: array of Node): SvgMatrix
 # EN: Resolve one placement with its registered matrix and independent clip age.
 # RU: Разрешить размещение с матрицей привязки и собственным временем клипа.
 scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref ScrubAsset, age: int,
-    parent: SvgMatrix, depth, flags: int, phase: real, mixed: int, cache: ref ScenePathCache): (int, array of ref Shape)
+    parent: SvgMatrix, depth, flags: int, phase: real, mixed: int, cache: ref ScenePathCache, mark: ref BoundMark): (int, array of ref Shape)
 {
     name := hd fields;
     slot := int hd tl fields;
@@ -229,7 +229,7 @@ scrubplacement(sys: Sys, fields, match: list of string, assets: array of ref Scr
         }
         return (1, array[] of {scrubtransform(asset.art, matrix, name)});
     }
-    (extent, nil, paths) := scrubtimeline(sys, asset.rows, assets, 1 + age % asset.extent, age, matrix, depth+1, nil, mixed, cache);
+    (extent, nil, paths) := scrubtimeline(sys, asset.rows, assets, 1 + age % asset.extent, age, matrix, depth+1, nil, mixed, cache, mark);
     return (extent > 0, paths);
 }
 

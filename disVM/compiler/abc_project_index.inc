@@ -138,14 +138,14 @@ static void hex(FILE *file, const unsigned char *data, size_t size)
 /* EN: Freeze each source in order, preserving the exact editor snapshot after launch.
  * RU: Заморозить исходники по порядку, сохранив точные снимки редактора после запуска. */
 static DvmCompileStage source_index(const DvmAs3Input *sources, const Project *project,
-    size_t count, DvmCompileOutput *output)
+    size_t count, int paths_only, DvmCompileOutput *output)
 {
     FILE *stream = fir_temporary();
     if (!stream)
     {
         return DVM_COMPILE_RESOURCE;
     }
-    fputs(FVM_ABC_SOURCE_INDEX, stream);
+    fputs(paths_only ? "PATHS1\n" : FVM_ABC_SOURCE_INDEX, stream);
     size_t units = 0;
     if (project->debug == DVM_AS3_DEBUG_SCENE)
     {
@@ -161,7 +161,12 @@ static DvmCompileStage source_index(const DvmAs3Input *sources, const Project *p
             continue;
         }
         const DvmAs3Input *source = &sources[i];
-        if (project->debug == DVM_AS3_DEBUG_SCENE)
+        if (paths_only)
+        {
+            hex(stream, (const unsigned char *)source->path, strlen(source->path));
+            fputc('\n', stream);
+        }
+        else if (project->debug == DVM_AS3_DEBUG_SCENE)
         {
             SceneSourceRanges table;
             if (!scene_ranges(source, i == 0, &table) || table.count > FVM_ABC_SOURCE_UNITS - units)

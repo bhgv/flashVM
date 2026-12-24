@@ -100,6 +100,9 @@ compilepane(panel: Idebuildpanel, builds: chan of Idebuildpanel->Request,
         return (Idecore->Invalid, message, failure, nil, nil, empty);
     }
     if (!launching) {
+        if (sourcekind == Fircompiler->AS3) {
+            return (Idecore->Ok, message, nil, nil, built.debug, built.document);
+        }
         return (Idecore->Ok, message, nil, nil, nil, built.document);
     }
     builds <-= Idebuildpanel->Request(1, panel->Artifact, revision, 0, 0, 0, "", nil, answers);
@@ -108,7 +111,7 @@ compilepane(panel: Idebuildpanel, builds: chan of Idebuildpanel->Request,
         return (Idecore->Invalid, "Could not read the compiled buffer.", nil, nil, nil, empty);
     }
     symbols: array of byte;
-    if (intent == "debug") {
+    if (intent == "debug" || sourcekind == Fircompiler->AS3) {
         symbols = image.debug;
     }
     return (Idecore->Ok, "Compiled " + label + " from the editor buffer.", nil, image.artifact, symbols, image.document);

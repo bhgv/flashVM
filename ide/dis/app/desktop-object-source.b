@@ -5,6 +5,8 @@
 ObjectDraft: adt {
     editor, parent: chan of Idedeskpane->Request; # Exact owners / точные владельцы.
     parentslot, epoch, clip, serial, profile: int; # Document and clip identity / документ и клип.
+    frame: int;       # Original visible frame / исходный показанный кадр.
+    location: string; # Exact instance chain / точная цепочка экземпляра.
     base: string; # Last accepted hex or "~" / последние принятые байты или "~".
 };
 
@@ -88,28 +90,6 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
         }
         if (info.revision != revision) {
             slots |= 1 << (parent-1);
-        } else if (!created) {
-            # EN/RU: Reuse the published floating pane and its source worker.
-            # Использовать показанное плавающее окно и его поток исходника.
-            items := desktop.view.items;
-            for (i := 0; i < len items; i++) {
-                if (items[i].id == slot && items[i].parent == 1 && items[i].x != 65536) {
-                    prior := desktop.view;
-                    desktop.request.operation = desktop.desk->Select;
-                    desktop.request.window = slot;
-                    selected := deskcall(desktop.layout, desktop.request);
-                    if (selected.status == desktop.desk->Ok) {
-                        desktop.view = selected;
-                        if (selected.zoom == prior.zoom) {
-                            desktop.focusbase = event.flags;
-                            if (selected.scroll != prior.scroll || selected.pan != prior.pan) {
-                                desktop.viewportbase = event.flags;
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
         }
         if (slots) {
             refreshpanes(desktop, slots);
@@ -127,7 +107,8 @@ registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: stri
 {
     scene := desktop.windows[parent-1];
     panes := desktop.panes;
-    (unused, fields) := desktop.sys->tokenize(descriptor, "|");
+    (line, tail) := tabsplit(descriptor, '\n');
+    (unused, fields) := desktop.sys->tokenize(line, "|");
     epoch := int hd fields;
     fields = tl fields;
     clip := int hd fields;
@@ -135,6 +116,15 @@ registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: stri
     serial := int hd fields;
     name := hd tl fields;
     saved := hd tl tl fields;
+    frame := serial;
+    location := "";
+    if (clip && tail != "") {
+        (number, route) := tabsplit(tail[1:], '\n');
+        frame = int number;
+        if (route != "") {
+            location = route[1:];
+        }
+    }
     if (!clip && desktop.lessonlanguage) {
         name = "Кадр " + string serial;
     }
@@ -143,7 +133,10 @@ registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: stri
         entry := objectdraft(desktop, i+1);
         if (entry != nil && entry.parent == scene && entry.epoch == epoch && entry.clip == clip &&
             entry.serial == serial && entry.profile == profile && entry.base == saved) {
+            entry.frame = frame;
+            entry.location = location;
             focusobjectdraft(desktop, i+1);
+            followboundsource(desktop, i+1);
             return (i+1, 0);
         }
         if (free < 0 && desktop.windows[i] == nil) {
@@ -180,8 +173,15 @@ registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: stri
     desktop.draftnames[free] = name + ".as" + string profile;
     desktop.families[free] = 3;
     desktop.windows[free] = owner;
-    desktop.objectdrafts[free] = ref ObjectDraft(owner, scene, parent, epoch, clip, serial, profile, saved);
+    draft := ref ObjectDraft(owner, scene, parent, epoch, clip, serial, profile, frame, location, saved);
+    desktop.objectdrafts[free] = draft;
     focusobjectdraft(desktop, free+1);
+    if (desktop.snapshotmode == "paired-as3") {
+        desktop.refresh = 1;
+        refreshpanes(desktop, 1 << free);
+        groupboundsources(desktop, draft);
+    }
+    followboundsource(desktop, free+1);
     return (free+1, 1);
 }
 

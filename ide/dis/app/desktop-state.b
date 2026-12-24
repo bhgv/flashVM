@@ -148,6 +148,8 @@ DesktopState: adt
     objectmessage: string; # Receipt after the current view / ответ после текущего снимка.
     objectaccepted: int; # Accepted operation / принятое действие.
     librarydrafts: array of ref LibraryDraft; # Bound vector editors / привязанные векторные редакторы.
+    projecttabs: array of ref ProjectTabs; # Compiler-selected paths by entry / пути сборки по входам.
+    projecttabstamp: int;                  # Last confirmed source group / последний набор исходников.
     objectdrafts: array of ref ObjectDraft; # Bound clip editors / привязанные редакторы клипов.
     draftnames: array of string;   # Untitled captions by slot / Заголовки неназванных документов по номерам.
     searchtext: string;            # First-stage search string for Replace / Строка поиска для первого шага замены.

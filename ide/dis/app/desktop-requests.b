@@ -401,23 +401,7 @@ handledesktoprequest(desktop: ref DesktopState, event: ref Uibridge->Message, co
                 return 1;
             }
         }
-        if ((event.first == desk->ChromeSelect && event.text == "") ||
-            (event.first == desk->ChromeMaximize && (event.text == "0" || event.text == "1"))) {
-            desktop.request.operation = desk->Select;
-            if (event.first == desk->ChromeMaximize) {
-                desktop.request.operation = desk->MaximizeWindow;
-            }
-            desktop.request.ticket = desktop.view.ticket;
-            desktop.request.window = event.second;
-            desktop.request.x = int event.text;
-            desktop.view = deskcall(layout, desktop.request);
-            if (desktop.view.status == desk->Ok && desktop.view.focus != desktop.active) {
-                panefocuslost(windows[desktop.active-1], panes, codec);
-                desktop.active = desktop.view.focus;
-                desktop.control = 0;
-                desktop.shift = 0;
-            }
-            desktop.refresh = 0;
+        if (selectsourcewindow(desktop, event)) {
             return 1;
         }
         filetool := event.second == desk->OpenFile || event.second == desk->SaveFile ||

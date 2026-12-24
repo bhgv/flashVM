@@ -712,7 +712,7 @@ serve(requests: chan of Request)
                 }
                 status = Ok;
                 changed = 1;
-            } else if (request.operation == SetContainer && request.window >= 1 && request.window <= MaxWindows &&
+            } else if ((request.operation == SetContainer || request.operation == SetSourceContainer) && request.window >= 1 && request.window <= MaxWindows &&
                        windows[request.window - 1] != nil && request.phase >= 0 && request.phase <= MaxWindows &&
                        (request.x >= 1 && request.x <= 3)) {
                 target := request.phase - 1;
@@ -728,8 +728,16 @@ serve(requests: chan of Request)
                         } else if (request.x == 3) {
                             name = "ActionScript MDI";
                         }
+                        if (request.operation == SetSourceContainer && len request.title <= MaxCaption &&
+                            request.title != "") {
+                            name = request.title;
+                        }
                         containers[target] = ref Window(nil, target + 1, request.x, 0, 0,
                             name, "", -1, -1, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, width, 0);
+                        if (request.operation == SetSourceContainer) {
+                            seedsourcecontainer(containers[target], windows[request.window-1],
+                                request.window-1, width, height);
+                        }
                     }
                     windows[request.window - 1].container = nil;
                     if (target >= 0) {

@@ -146,8 +146,10 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                 }
             }
         } else if (request.operation == VectorControl && request.event != nil &&
-            !mode && request.event.code >= ReadObjectScript && request.event.code <= MakeObjectClip) {
+            mode <= 1 && request.event.code >= ReadObjectScript && request.event.code <= MakeObjectClip) {
             (status, transfer) = objectscriptcontrol(cursor, vector, doc, request.event, sys);
+        } else if (request.operation == VectorControl && request.event != nil && request.event.code == RevealBoundSource) {
+            status = revealboundsource(cursor, vector, doc, request.event);
         } else if (request.operation == VectorControl && request.event != nil &&
             (request.event.code == CreateTimeline || (request.event.code >= SceneKeyMotion && request.event.code <= SceneKeyShape) ||
              (request.event.code >= ReadFrameLabel && request.event.code <= ApplyFrameSource) ||

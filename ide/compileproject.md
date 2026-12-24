@@ -8,8 +8,11 @@ display superclasses and imported package functions from copied editor snapshots
 `compileproject(optimize, debug, source, path, files)` borrows the
 entry bytes, its logical path and the array of `(path, bytes)` library
 candidates for the call. A nil path uses the default editor name.
-Use absolute distinct paths for the library candidates. `optimize`
-and `debug` are 0 or 1. Debug currently expects unoptimized input.
+Use absolute distinct paths for the library candidates. Set `optimize` to 0
+or 1. Set `debug` to 0 for an ordinary build, to 1 for the frozen debugger
+index, or to `Fircompiler->ListSources` for the SWF's source paths.
+Debug currently expects unoptimized input. The source list begins with
+`PATHS1` and contains one hex-encoded UTF-8 path per following line.
 File counts and byte budgets follow [the C service](../disVM/compiler/dvm_compile_as3_project.md).
 
 With an absolute entry path, the compiler resolves missing `pkg.Item`

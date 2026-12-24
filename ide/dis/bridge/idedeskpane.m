@@ -55,6 +55,7 @@ Idedeskpane: module
     ReadLibraryRemoval, ApplyLibraryRemoval: con iota + 174; # Review page and atomic delete / страница ссылок и удаление.
     ApplyLibraryUpdate: con 176; # Replace a MovieClip exposure / заменить экспозицию MovieClip.
     FrameSourceAS1: con 180; # Shelf edit, load, save, clear / команды полки в этом порядке.
+    RevealBoundSource: con 188; # Checked source navigation / навигация исходника.
     FrameSourceAS3: con 184; # Shelf edit, load, save, clear / команды полки в этом порядке.
     PlaceLibraryAsset: con 171; # Place a catalog entry / разместить запись библиотеки.
     ClearFrameSource, ApplyFrameSource: con iota + 169; # Clear or replace / удалить или заменить.

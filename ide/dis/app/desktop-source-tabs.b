@@ -1,0 +1,340 @@
+# Copyright (c) 2026 bhgv
+# EN: Group open editors by the actual scene or the compiler-selected project.
+# RU: Группировать открытые редакторы по сцене или выбранному компилятором проекту.
+
+
+# EN: Split at the first separator, retaining it in the suffix.
+# RU: Разделить по первому разделителю, сохранив его в остатке.
+tabsplit(text: string, separator: int): (string, string)
+{
+    for (at := 0; at < len text && text[at] != separator; at++) {
+    }
+    return (text[:at], text[at:]);
+}
+
+
+# EN: Walk a detached timeline back to its live scene, using checked pane owners.
+# RU: Найти живую исходную сцену отдельного таймлайна по владельцам окон.
+sourcemovieroot(desktop: ref DesktopState, slot: int): int
+{
+    for (depth := 0; depth < len desktop.windows; depth++) {
+        draft := librarydraftstate(desktop, slot);
+        if (draft == nil || desktop.windows[draft.parentslot-1] != draft.parent) {
+            return slot;
+        }
+        slot = draft.parentslot;
+    }
+    return slot;
+}
+
+
+# EN: Find an existing group containing only these editors, or reserve an empty group.
+# RU: Найти группу только с этими редакторами либо зарезервировать пустую.
+sourcetabgroup(membership: Idemdi->Reply, members: int): int
+{
+    free := 0;
+    for (group := 1; group <= len membership.tools; group++) {
+        if (membership.tools[group-1] == 0) {
+            if (!free) {
+                free = group;
+            }
+        } else if (membership.tools[group-1] == Idemdi->ActionScript) {
+            mask := 0;
+            for (slot := 0; slot < len membership.containers; slot++) {
+                if (membership.containers[slot] == group) {
+                    mask |= 1 << slot;
+                }
+            }
+            if (mask && (mask & members) == mask) {
+                return group;
+            }
+        }
+    }
+    return free;
+}
+
+
+# EN: Move a registered editor in membership and layout without replacing its pane.
+# RU: Переместить зарегистрированный редактор в группе и раскладке, сохранив окно.
+movesourcetab(desktop: ref DesktopState, slot, group: int, name: string): Idemdi->Reply
+{
+    mdi := desktop.mdi;
+    desk := desktop.desk;
+    operation := mdi->Join;
+    if (!group) {
+        operation = mdi->Leave;
+    }
+    moved := mdigroupcall(desktop.membership, desktop.mdirevision, operation, slot, group, 0);
+    if (moved.status != mdi->Ok) {
+        raise "fail: movie source membership";
+    }
+    desktop.mdirevision = moved.revision;
+    desktop.request.operation = desk->SetSourceContainer;
+    desktop.request.window = slot;
+    desktop.request.phase = group;
+    desktop.request.x = mdi->ActionScript;
+    desktop.request.title = name;
+    desktop.view = deskcall(desktop.layout, desktop.request);
+    if (desktop.view.status != desk->Ok) {
+        raise "fail: movie source tabs";
+    }
+    return moved;
+}
+
+
+# EN: Join existing editor owners without touching their buffers or undo histories.
+# RU: Объединить существующих владельцев редакторов, сохранив тексты и историю правок.
+groupmoviesources(desktop: ref DesktopState, members: int, name: string): int
+{
+    if (!members || !(members & (members - 1))) {
+        return 0;
+    }
+    mdi := desktop.mdi;
+    before := mdicall(desktop.membership, desktop.mdirevision, mdi->Snapshot, 0, 0);
+    group := sourcetabgroup(before, members);
+    if (!group) {
+        return 0;
+    }
+    if (before.tools[group-1] == 0) {
+        made := mdigroupcall(desktop.membership, desktop.mdirevision, mdi->Create, 0, group, mdi->ActionScript);
+        if (made.status != mdi->Ok) {
+            return 0;
+        }
+        desktop.mdirevision = made.revision;
+    }
+    for (slot := 0; slot < len desktop.windows; slot++) {
+        if (!(members & (1 << slot)) || before.containers[slot] == group) {
+            continue;
+        }
+        moved := movesourcetab(desktop, slot+1, group, name);
+        old := before.containers[slot];
+        if (old) {
+            used := 0;
+            for (i := 0; i < len moved.containers; i++) {
+                used |= moved.containers[i] == old;
+            }
+            if (!used) {
+                empty := mdigroupcall(desktop.membership, desktop.mdirevision, mdi->Dissolve, 0, old, 0);
+                desktop.mdirevision = empty.revision;
+            }
+        }
+    }
+    return group;
+}
+
+
+# EN: Combine scene and detached clip scripts with the same original document.
+# RU: Собрать код сцены и отдельных клипов того же исходного документа.
+groupboundsources(desktop: ref DesktopState, draft: ref ObjectDraft)
+{
+    root := sourcemovieroot(desktop, draft.parentslot);
+    members := 0;
+    for (slot := 1; slot <= len desktop.windows; slot++) {
+        peer := objectdraft(desktop, slot);
+        if (peer != nil && desktop.windows[peer.parentslot-1] == peer.parent &&
+            sourcemovieroot(desktop, peer.parentslot) == root &&
+            (peer.parent != draft.parent || peer.epoch == draft.epoch)) {
+            members |= 1 << (slot-1);
+        }
+    }
+    groupmoviesources(desktop, members, caption(desktop.shown[root-1], root));
+}
+
+
+# EN: Seek a tab's original pane and publish only that drawing when it follows.
+# RU: Перемотать исходное окно вкладки и обновить только его рисунок.
+followboundsource(desktop: ref DesktopState, slot: int): int
+{
+    draft := objectdraft(desktop, slot);
+    if (!desktop.paired || draft == nil || desktop.windows[draft.parentslot-1] != draft.parent) {
+        return 0;
+    }
+    serial := 0;
+    if (draft.clip) {
+        serial = draft.serial;
+        if (draft.location == "") {
+            return 0;
+        }
+    }
+    panes := desktop.panes;
+    result := panecall(draft.parent, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request,
+        serial, panes->RevealBoundSource, draft.epoch, draft.frame, draft.clip, draft.location));
+    if (result.status != Idecore->Ok) {
+        return 0;
+    }
+    desktop.refresh = 1;
+    refreshpanes(desktop, 1 << (draft.parentslot-1));
+    return 1;
+}
+
+
+# EN: Keep the newest successful compiler selections by entry owner.
+# RU: Хранить последние подтверждённые наборы компилятора по владельцам входа.
+ProjectTabs: adt {
+    owner: chan of Idedeskpane->Request; # Live entry pane / живое окно входа.
+    entry: string;                      # Canonical build path / путь сборки.
+    paths: list of string;              # Actual AS3 source closure / исходники сборки AS3.
+    group: int;                        # Automatic container / автоматическая группа.
+    stamp: int;                        # Order for shared dependencies / порядок общих зависимостей.
+};
+
+
+# EN: Return the workspace spelling used by the source compiler.
+# RU: Вернуть представление пути, используемое компилятором.
+sourcetabpath(desktop: ref DesktopState, slot: int): string
+{
+    path := desktop.shown[slot-1].path;
+    if (path == "") {
+        path = desktop.draftnames[slot-1];
+    }
+    if (path != "" && path[0] != '/') {
+        path = "/" + path;
+    }
+    return path;
+}
+
+
+# EN: Find a live project for a source path, preferring the last successful build.
+# RU: Найти живой проект исходника по последней успешной сборке.
+sourcetabentry(desktop: ref DesktopState, slot: int): int
+{
+    if (desktop.snapshotmode != "paired-as3" || desktop.families[slot-1] != Idemdi->ActionScript ||
+        objectdraft(desktop, slot) != nil) {
+        return slot;
+    }
+    path := sourcetabpath(desktop, slot);
+    owner := slot;
+    latest := 0;
+    for (i := 0; i < len desktop.projecttabs; i++) {
+        group := desktop.projecttabs[i];
+        if (group == nil || group.owner != desktop.windows[i] || group.stamp <= latest) {
+            continue;
+        }
+        entrypath := sourcetabpath(desktop, i+1);
+        if (group.entry != entrypath) {
+            continue;
+        }
+        for (paths := group.paths; paths != nil; paths = tl paths) {
+            if (hd paths == path) {
+                owner = i+1;
+                latest = group.stamp;
+                break;
+            }
+        }
+    }
+    return owner;
+}
+
+
+# EN: Open a known dependency as a sibling tab, preserving the current file.
+# RU: Открыть известную зависимость во вкладке, сохранив текущий исходник.
+sourceopenpath(desktop: ref DesktopState, slot: int, path: string): string
+{
+    if (slot < 1 || slot > len desktop.windows || desktop.snapshotmode != "paired-as3" ||
+        desktop.families[slot-1] != Idemdi->ActionScript || objectdraft(desktop, slot) != nil || path == "") {
+        return "";
+    }
+    entry := sourcetabentry(desktop, slot);
+    project := desktop.projecttabs[entry-1];
+    if (project == nil || project.owner != desktop.windows[entry-1] ||
+        project.entry != sourcetabpath(desktop, entry)) {
+        return "";
+    }
+    if (path[0] != '/') {
+        path = "/" + path;
+    }
+    for (paths := project.paths; paths != nil; paths = tl paths) {
+        if (hd paths == path && path != sourcetabpath(desktop, slot)) {
+            return path;
+        }
+    }
+    return "";
+}
+
+
+# EN: Group the currently opened source files that resolve to this SWF entry.
+# RU: Собрать открытые исходники, относящиеся к этой точке входа SWF.
+groupprojecttabs(desktop: ref DesktopState, entry: int)
+{
+    members := 0;
+    for (slot := 1; slot <= len desktop.windows; slot++) {
+        if (desktop.windows[slot-1] != nil && sourcetabentry(desktop, slot) == entry) {
+            members |= 1 << (slot-1);
+        }
+    }
+    project := desktop.projecttabs[entry-1];
+    if (project.group) {
+        mdi := desktop.mdi;
+        before := mdicall(desktop.membership, desktop.mdirevision, mdi->Snapshot, 0, 0);
+        if (before.containers[entry-1] == project.group) {
+            for (slot := 0; slot < len before.containers; slot++) {
+                if (before.containers[slot] == project.group && !(members & (1 << slot))) {
+                    movesourcetab(desktop, slot+1, 0, "");
+                }
+            }
+        }
+    }
+    group := groupmoviesources(desktop, members, caption(desktop.shown[entry-1], entry));
+    if (group) {
+        project.group = group;
+    }
+}
+
+
+# EN: Read paths from the compiler's compact project list or full debug index.
+# RU: Прочитать пути из краткого списка проекта или полного индекса отладки.
+rememberprojecttabs(desktop: ref DesktopState, entry: int, data: array of byte)
+{
+    if (desktop.snapshotmode != "paired-as3" || data == nil) {
+        return;
+    }
+    (count, rows) := desktop.sys->tokenize(string data, "\n");
+    if (count < 2 || (hd rows != "PATHS1" && hd rows != "ABC1")) {
+        return;
+    }
+    paths: list of string;
+    for (rows = tl rows; rows != nil; rows = tl rows) {
+        (hex, nil) := tabsplit(hd rows, ' ');
+        decoded := string as3unhex(hex);
+        if (decoded != "") {
+            paths = decoded :: paths;
+        }
+    }
+    path := sourcetabpath(desktop, entry);
+    previous := desktop.projecttabs[entry-1];
+    group := 0;
+    if (previous != nil && previous.owner == desktop.windows[entry-1] && previous.entry == path) {
+        group = previous.group;
+    }
+    desktop.projecttabstamp++;
+    desktop.projecttabs[entry-1] = ref ProjectTabs(desktop.windows[entry-1], path, paths, group, desktop.projecttabstamp);
+    groupprojecttabs(desktop, entry);
+}
+
+
+# EN: Admit tab or shelf selection and follow its scene binding on that owner.
+# RU: Принять выбор вкладки или ячейки полки и показать привязку на её сцене.
+selectsourcewindow(desktop: ref DesktopState, event: ref Uibridge->Message): int
+{
+    desk := desktop.desk;
+    if ((event.first != desk->ChromeSelect || event.text != "") &&
+        (event.first != desk->ChromeMaximize || (event.text != "0" && event.text != "1"))) {
+        return 0;
+    }
+    desktop.request.operation = desk->Select;
+    if (event.first == desk->ChromeMaximize) {
+        desktop.request.operation = desk->MaximizeWindow;
+    }
+    desktop.request.ticket = desktop.view.ticket;
+    desktop.request.window = event.second;
+    desktop.request.x = int event.text;
+    desktop.view = deskcall(desktop.layout, desktop.request);
+    if (desktop.view.status == desk->Ok) {
+        focusobjectdraft(desktop, desktop.view.focus);
+        if (event.first == desk->ChromeSelect) {
+            followboundsource(desktop, desktop.active);
+        }
+    }
+    desktop.refresh = 0;
+    return 1;
+}

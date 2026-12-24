@@ -63,6 +63,7 @@ void dvm_compile_debug_actions(int language, const unsigned char *, size_t, unsi
 
 
 #define DVM_AS3_MAX_UNITS 128U /* Entry and named inputs, including the desktop modules. */
+#define DVM_AS3_LIST_SOURCES 3 /* Copy selected project paths without debug lines. */
 #define DVM_AS3_DEBUG_SCENE 2 /* Emit source locations for generated scenes' authored bodies. */
 #define DVM_AS3_SWC_LIMIT (4U * 1024U * 1024U) /* Counted SWC archive bytes. */
 
@@ -112,6 +113,7 @@ void dvm_compile_as3_project_sources(const DvmAs3Input *sources, size_t count, i
  * RU: Скомпилировать файл ActionScript с SWD для AVM1 или позициями в ABC для AVM2. */
 #define DVM_COMPILER_TARGET_DEBUG_SWF 6 /* Separate movie and symbol outputs. */
 #define DVM_COMPILER_TARGET_SWF9 7     /* Native AS3 in an AVM2 movie. */
+#define DVM_COMPILER_TARGET_PROJECT_SOURCES 9 /* SWF9 with selected source paths. */
 #define DVM_COMPILER_TARGET_DEBUG_SCENE 8 /* AS3 project with authored scene source positions. */
 void dvm_compile_debug_swf(int language, const unsigned char *source, size_t size, DvmCompileOutput *output);
 

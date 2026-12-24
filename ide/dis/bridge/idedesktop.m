@@ -79,6 +79,7 @@ Idedesktop: module
     Docked: con 1; # Initial shelf card with no table window.
     Parked: con 2; # Initial utility pane: no window or shelf card until first reveal.
     RevealDocked: con 3; # Update: unfold a docked window without moving focus.
+    SetSourceContainer: con 24; # Named movie source group / именная группа исходников.
     RecentLabels: con 15; # Application-owned sanitized labels; body has four LF-separated lines.
     RailScroll: con 14; # Ticket-bound wheel delta x, physical y, window2/3 selects the rail.
     SetContainer: con 13; # window=document, phase=container0..8, x=tool family1/2/3; zero detaches.

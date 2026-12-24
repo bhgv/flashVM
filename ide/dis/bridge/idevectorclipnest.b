@@ -4,27 +4,38 @@
 
 scenenestclip(doc: ref Document, frame, x, y, nested, open: int): (string, string, int)
 {
+    (project, rows, slot, nil) := openclipplacement(doc, frame, x, y, nested, open);
+    return (project, rows, slot);
+}
+
+
+# EN: Return the authored placement chain with the checked definition or promotion.
+# RU: Вернуть цепочку размещений вместе с проверенным определением или преобразованием.
+openclipplacement(doc: ref Document, frame, x, y, nested, open: int): (string, string, int, string)
+{
     sys := load Sys Sys->PATH;
     (hit, assets, rows) := scenehitat(sys, doc, frame, x, y);
     if (open) {
-        slot := sceneclipselected(sys, doc, hit, assets, nested);
+        (slot, location) := sceneclipselected(sys, doc, hit, assets, nested);
         if (slot != 0) {
-            return ("", "", slot);
+            return ("", "", slot, location);
         }
     }
     parent := 0;
+    chain := "";
     if (nested) {
         for (depth := 0; hit != nil && hit.slot != 0 && depth < SceneSlots; depth++) {
             (serial, nil, nil) := sceneclipscript(doc, hit.slot, 2);
             if (!serial || (hit.flags & 8) != 0) {
-                return ("", "", 0);
+                return ("", "", 0, "");
             }
             parent = hit.slot;
+            chain += placementcode(hit.layername, hit.key, hit.ordinal, hit.fields) + "\n";
             hit = childcliphit(sys, assets, hit, doc.scenePaths);
         }
     }
     if ((nested && parent == 0) || hit == nil || hit.slot != 0 || (hit.flags & 13) != 0) {
-        return ("", "", 0);
+        return ("", "", 0, "");
     }
     free := 0;
     for (i := 0; i < len assets; i++) {
@@ -34,7 +45,7 @@ scenenestclip(doc: ref Document, frame, x, y, nested, open: int): (string, strin
         }
     }
     if (free == 0) {
-        return ("", "", 0);
+        return ("", "", 0, "");
     }
 
     # Shape tweens were refused above, so the picked contour is the held artwork.
@@ -53,7 +64,7 @@ scenenestclip(doc: ref Document, frame, x, y, nested, open: int): (string, strin
         left, top, right, top, right, bottom, left, bottom);
     (id, name) := nestedclipname(sys, rows);
     if (id == 0) {
-        return ("", "", 0);
+        return ("", "", 0, "");
     }
     rgb := hd tl tl fields;
     width := hd tl tl tl fields;
@@ -74,13 +85,15 @@ scenenestclip(doc: ref Document, frame, x, y, nested, open: int): (string, strin
     body := sys->sprint("%d|0|0|1|~%s|%s", free, pivot, quad);
     modified := nestcliprows(sys, rows, parent, hit, declaration, body);
     if (modified == "") {
-        return ("", "", 0);
+        return ("", "", 0, "");
     }
     project := withclipmetadata(doc, modified);
     if (project == "") {
-        return ("", "", 0);
+        return ("", "", 0, "");
     }
-    return (project, modified, free);
+    (nil, placed) := sys->tokenize(hd hit.fields + "|" + body, "|");
+    chain += placementcode(hit.layername, hit.key, hit.ordinal, placed) + "\n";
+    return (project, modified, free, chain);
 }
 
 # EN: Reserve identifiers across library definitions and exports before serializing.

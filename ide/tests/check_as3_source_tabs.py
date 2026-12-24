@@ -1,0 +1,91 @@
+# Copyright (c) 2026 bhgv
+"""Replay source tabs in the installed AS3 desktop in both execution modes.
+Проверить вкладки исходников в установленной IDE AS3 в обоих режимах.
+"""
+import argparse
+import os
+from pathlib import Path
+import signal
+import subprocess
+from tempfile import TemporaryDirectory
+
+from check_as3_desktop_camera import MIXED_KEYS
+from check_as3_library import prepare_model
+
+
+# EN: Open, switch and close the editors through the installed SDL desktop.
+# RU: Открыть, переключить и закрыть редакторы в установленной IDE SDL.
+def replay(out, native_events, work, mode, timeout, project=False):
+    work.mkdir()
+    original = MIXED_KEYS.encode()
+    document = "/Scene.svg"
+    if project:
+        document = "/Entry.as3"
+        (work / "tools").mkdir()
+        (work / "Entry.as3").write_text(
+            "package { import flash.display.Sprite; import tools.scale; public class Entry "
+            "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }", encoding="utf-8")
+        (work / "tools/scale.as3").write_text(
+            "package tools { public function scale(x:Number):Number { return x * 2; } }", encoding="utf-8")
+    else:
+        (work / "Scene.svg").write_bytes(original)
+    assets = out / "desktop-ide-as3"
+    args = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
+            mode, "--window", "--", "--at", "/rpc", "--assets", assets,
+            "--document", document, "--", "--native-spawn", mode, assets / "desktop-paired.dis")
+    env = dict(os.environ, LD_PRELOAD=str(native_events), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
+               FVM_IDE_CRASH_DIR=str(work / "reports"))
+    if project:
+        env["FVM_REPLAY_PROJECT_SOURCE_TABS"] = "1"
+    with subprocess.Popen(args, cwd=work, env=env, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, start_new_session=True, text=True) as process:
+        try:
+            report, _ = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            report, _ = process.communicate()
+            raise RuntimeError(f"{mode} source tabs timed out\n{report}") from None
+    required = ("PASS switched between independent drafts", "PASS object tab returned",
+                "PASS frame tab returned", "independent panes and acknowledged shutdown")
+    if project:
+        required = ("PASS standalone SWF grouped its imported source", required[-1])
+    if process.returncode or any(marker not in report for marker in required):
+        raise RuntimeError(report)
+    if project:
+        print(f"PASS {mode} standalone SWF grouped its imported source", flush=True)
+    else:
+        if (work / "Scene.svg").read_bytes() != original:
+            raise RuntimeError("Source navigation wrote the scene SVG")
+        print(f"PASS {mode} bound movie tabs followed both source targets", flush=True)
+
+
+# EN: Check precise nested selection and source ownership with the installed modules.
+# RU: Проверить точное вложенное выделение и принадлежность исходников в установленных модулях.
+def model(out, build, work, timeout):
+    runtime = out / "disvm-runtime/disvm"
+    compiler = build / "disvm-runtime/own-limbo/limbo_dis"
+    source = prepare_model(runtime, compiler, work, "", out / "desktop-ide-as3", "as3-source-navigation.b")
+    for mode in ("--no-jit", "--jit"):
+        subprocess.run((runtime, "--native-spawn", mode, source), cwd=work, check=True, timeout=timeout)
+
+
+# EN: Exercise both VM modes with the installed desktop and the same scene.
+# RU: Проверить оба режима ВМ с установленной IDE и одной сценой.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--native-events", type=Path, required=True)
+    parser.add_argument("--build", type=Path, required=True)
+    parser.add_argument("--timeout", type=int, default=45)
+    args = parser.parse_args()
+    with TemporaryDirectory(prefix="movie-source-tabs-") as directory:
+        out = args.out.resolve()
+        model(out, args.build.resolve(), Path(directory) / "model", args.timeout)
+        for mode in ("--no-jit", "--jit"):
+            replay(out, args.native_events.resolve(), Path(directory) / mode[2:], mode, args.timeout)
+            replay(out, args.native_events.resolve(), Path(directory) / (mode[2:] + "-project"), mode, args.timeout,
+                   project=True)
+
+
+if __name__ == "__main__":
+    main()

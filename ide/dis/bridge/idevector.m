@@ -218,6 +218,8 @@ Idevector: module
     sceneclipmake: fn(doc: ref Document, x, y: int): (string, string, int);
     # EN/RU: Wrap a visible path inside a placed MovieClip / обернуть видимый контур внутри клипа.
     scenenestclip: fn(doc: ref Document, frame, x, y, nested, open: int): (string, string, int);
+    openclipplacement: fn(doc: ref Document, frame, x, y, nested, open: int): (string, string, int, string);
+    showboundplacement: fn(doc: ref Document, frame, mixed: int, location: string): (int, string, int);
     # Frozen SWLP1 text or diagnostic. Profile 1 retains AS3 class bodies;
     # profile 2 selects AS1 first-frame scripts when a clip has both AVM1 variants.
     # План SWLP1 или ошибка. Профиль 1 сохраняет тела классов AS3; профиль 2

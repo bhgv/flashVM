@@ -31,6 +31,16 @@ An AS1 launch prefers the AS1 variant when a MovieClip has both AVM1 scripts.
 An AS2 launch prefers AS2. AS3 launches use the AS3 variant in a SWF 9 scene.
 
 
+## Switch between sources of the same movie
+
+Open a frame script from **Frame** or a figure script from its context menu.
+The editors for that scene share one window. Each tab keeps its own draft and
+undo history. Select a frame tab to seek to its frame. Select a figure tab to
+seek to its frame and select that instance, including an instance inside a clip.
+
+After a standalone AS3 build succeeds, open files that contributed to its SWF
+also share a window. Build and Debug from a dependency tab use the entry file.
+
 ## Debug a frame on a timeline
 
 Select a frame in **Scene → Timeline** and open the **Frame** menu on the

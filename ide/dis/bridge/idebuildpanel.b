@@ -179,6 +179,7 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
                     }
                     bytes = artifact.artifact;
                     debug = result.debug;
+                    response.debug = debug;
                     built = snapshot.revision;
                     builtlanguage = request.language;
                     builttarget = request.target;

@@ -181,6 +181,8 @@ startdesktop(paired: int): ref DesktopState
     desktop.recentlabels = ""; # Last presentation-only labels sent to the layout owner.
     desktop.librarydrafts = array[desktop.desk->MaxWindows] of ref LibraryDraft;
     desktop.objectdrafts = array[desktop.desk->MaxWindows] of ref ObjectDraft;
+    desktop.projecttabs = array[desktop.desk->MaxWindows] of ref ProjectTabs;
+    desktop.projecttabstamp = 0;
     desktop.draftnames = array[desktop.desk->MaxWindows] of string; # Untitled language hint, never an adopted file path.
     desktop.searchtext = ""; # First stage of Replace; no source mutation until replacement is entered.
     desktop.replacing = 0; # Second-stage replacement field when1.

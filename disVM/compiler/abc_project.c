@@ -325,6 +325,11 @@ static void compile_project(const DvmAs3Input *inputs, size_t count, int optimiz
     {
         return;
     }
+    const int paths_only = debug == DVM_AS3_LIST_SOURCES;
+    if (paths_only)
+    {
+        debug = 0;
+    }
     memset(output, 0, sizeof(*output));
     output->stage = DVM_COMPILE_INVALID;
     output->offset = -1;
@@ -403,7 +408,7 @@ static void compile_project(const DvmAs3Input *inputs, size_t count, int optimiz
     }
     if (ok && source_map)
     {
-        output->stage = source_index(sources, project, count, output);
+        output->stage = source_index(sources, project, count, paths_only, output);
         ok = output->stage == DVM_COMPILE_OK;
     }
     if (!ok)

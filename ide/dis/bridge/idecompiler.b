@@ -135,9 +135,13 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         file, note: string;
         if (request.language == Fircompiler->AS3 &&
             (request.target == Fircompiler->Swf9 || request.target == Fircompiler->DebugSwf)) {
+            profile := Fircompiler->ListSources;
+            if (request.target == Fircompiler->DebugSwf) {
+                profile = 1;
+            }
             (response.compiler, artifact, debug, response.diagnostic, response.kind,
              response.line, response.offset, response.length, file, note) =
-                project(native, request.optimize, request.target == Fircompiler->DebugSwf,
+                project(native, request.optimize, profile,
                     array of byte snapshot.text, request.path, request.includes);
         } else if (request.includes != nil && request.language == Fircompiler->Limbo && request.target == Fircompiler->Dis) {
             (response.compiler, artifact, debug, response.diagnostic, response.kind,

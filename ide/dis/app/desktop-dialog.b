@@ -119,8 +119,15 @@ handledesktopdialog(desktop: ref DesktopState, event: ref Uibridge->Message): in
                 desktop.view = deskcall(desktop.layout, desktop.request);
                 return 1;
             }
-            if (desktop.modal == desk->OpenFile && desktop.filetarget == 0) {
-                problem := activateworkspacefile(desktop, desktop.field.text, 0);
+            linked := "";
+            if (desktop.modal == desk->OpenFile) {
+                linked = sourceopenpath(desktop, desktop.filetarget, desktop.field.text);
+            }
+            if (desktop.modal == desk->OpenFile && (desktop.filetarget == 0 || linked != "")) {
+                if (linked == "") {
+                    linked = desktop.field.text;
+                }
+                problem := activateworkspacefile(desktop, linked, 0);
                 if (problem != "") {
                     send(codec, desktop.output, desk->FileFieldRefused, desktop.fileticket, 0, 0, problem);
                     return 1;

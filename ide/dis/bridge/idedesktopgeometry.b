@@ -186,3 +186,16 @@ placenewwindow(windows, containers: array of ref Window, index, target, width, h
     }
     move(windows[index], bestx - gridx, besty - gridy);
 }
+
+
+# EN: Start a movie's tabbed window at its first editor, with room for the tabs.
+# RU: Начать окно вкладок ролика на месте первого редактора, добавив место вкладкам.
+seedsourcecontainer(group, editor: ref Window, index, width, height: int)
+{
+    (left, top, wide, high) := position(index, width, height, editor);
+    (x, y, nil, nil) := position(group.root-1, width, height, group);
+    group.dx = left - x;
+    group.dy = top - y;
+    group.manualwide = placeclamp(wide + 16, MinWindowWidth, MaxWindowExtent);
+    group.manualhigh = placeclamp(high + 68, MinWindowHeight, MaxWindowExtent);
+}
