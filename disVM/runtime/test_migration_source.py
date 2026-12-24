@@ -1,11 +1,11 @@
 # Copyright (c) 2026 bhgv
 # EN: Exercise retained original code and interpreter-only dispatch in real DisVM.
 # RU: Проверить удержанный исходный код и интерпретатор в реальном DisVM.
+import argparse
 from pathlib import Path
 import select
 import socket
 import subprocess
-import sys
 from tempfile import TemporaryDirectory
 
 from debugger.client import PipeDebugger
@@ -55,8 +55,13 @@ def stage(runtime, work, image_bytes, mode):
                 receiver.kill()
 
 
-def verify(runtime, image, mode):
-    """Check that the extracted bytes come from the resident, even after unlink."""
+# EN: Check the borrowed resident's retained code in mode. Remove its image
+# after loading and require an exact capture; transport additionally stages
+# that capture in a real receiver while the source stays frozen.
+# RU: Проверить удержанный код резидента в mode. Удалить образ после загрузки
+# и сверить захваченные байты; при transport передать их реальному получателю,
+# пока исходный резидент остаётся на той же инструкции.
+def verify(runtime, image, mode, transport):
     disk = image.read_bytes()
     session = PipeDebugger(
         runtime, ["--native-spawn", "--migration-source", "--stats", mode, image],
@@ -101,8 +106,9 @@ def verify(runtime, image, mode):
         require(actual == disk, "captured code differs from the original loaded bytes")
         require(not session.command(f"migration-code {pid} 0 {len(actual)} 1").get("ok"),
                 "out-of-range code read accepted")
-        stage(runtime, image.parent, bytes(actual), mode)
-        require(retained(session, pid)["steps"] == top["sequence"], "receiver preparation advanced source")
+        if transport:
+            stage(runtime, image.parent, bytes(actual), mode)
+        require(retained(session, pid)["steps"] == top["sequence"], "migration capture advanced source")
         require(session.command(f"engine {pid} auto").get("ok"), "auto restoration refused")
         recovered = [step(session, pid) for _ in range(18)]
         require(all(row["engine"] == "auto" for row in recovered), "owner remained in interpreter-only mode")
@@ -116,24 +122,36 @@ def verify(runtime, image, mode):
         if process.poll() is None:
             process.kill()
             process.wait()
-    print(f"PASS {mode}: retained Dis boundary, exact code upload and receiver preparation without init")
+    proof = "retained Dis boundary and exact code capture after unlink"
+    if transport:
+        proof += ", with Styx upload and receiver preparation without init"
+    print(f"PASS {mode}: {proof}")
 
 
+# EN: Keep the full scenario on a Styx-enabled runtime. The console profile
+# uses the same source and debugger assertions, including both VM modes.
+# RU: Полный сценарий выполняется в сборке со Styx. Консольный профиль
+# проверяет те же исходники и команды отладки в обоих режимах VM.
 def main():
-    runtime, compiler, include = (Path(value).resolve() for value in sys.argv[1:4])
+    parser = argparse.ArgumentParser(description="Check retained migration code and optional Styx staging.")
+    for name in ("runtime", "compiler", "include"):
+        parser.add_argument(name, type=lambda value: Path(value).resolve())
+    parser.add_argument("--retained-only", action="store_true", help="Use the console build without the Styx launcher.")
+    args = parser.parse_args()
     root = Path(__file__).resolve().parent
     with TemporaryDirectory(prefix="disvm-migration-source-") as directory:
         work = Path(directory)
         image = work / "source.dis"
         example = root.parent / "examples/live-migration"
-        (work / "owner").mkdir()
-        (work / ".vfs").mkdir()
-        compile_image(compiler, include, root, example / "stage.b", work / "stage.dis")
-        compile_image(compiler, include, root, root.parent / "examples/remote-scalar/styx-owner.b",
-                      work / "owner/owner.dis")
+        if not args.retained_only:
+            (work / "owner").mkdir()
+            (work / ".vfs").mkdir()
+            compile_image(args.compiler, args.include, root, example / "stage.b", work / "stage.dis")
+            compile_image(args.compiler, args.include, root, root.parent / "examples/remote-scalar/styx-owner.b",
+                          work / "owner/owner.dis")
         for mode in ("--jit", "--no-jit"):
-            compile_image(compiler, include, root, example / "source.b", image)
-            verify(runtime, image, mode)
+            compile_image(args.compiler, args.include, root, example / "source.b", image)
+            verify(args.runtime, image, mode, transport=not args.retained_only)
 
 
 if __name__ == "__main__":

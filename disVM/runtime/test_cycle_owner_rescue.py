@@ -134,15 +134,19 @@ def main():
                 if result.returncode or f"PASS cycle owner rescue records={records}" not in text:
                     raise RuntimeError(f"control={control} {mode} locked={locked}\n{text[-12000:]}")
                 evidence(text, children=2)
-                rescued = re.search(r"NATIVEMANDATORYCYCLE transferred=(\d+) retries=(\d+)", text)
+                totals = re.search(r"NATIVEMANDATORYCYCLE transferred=(\d+) retries=(\d+)", text)
+                # EN: The C observer enforces exactly one burst seed for the target
+                # allocation. The VM counter also includes other resident handoffs.
+                # RU: Наблюдатель C требует ровно одну передачу целевого графа из
+                # пачки. Счётчик VM учитывает также передачи других резидентов.
                 if (
-                    not rescued
-                    or (control in (1, 2) and int(rescued[1]) == 0)
-                    or (control == 2 and int(rescued[2]) == 0)
-                    or (control == 8 and int(rescued[1]) != 1)
+                    not totals
+                    or (control in (1, 2, 8) and int(totals[1]) == 0)
+                    or (control == 2 and int(totals[2]) == 0)
                 ):
                     raise RuntimeError(
-                        "required actual cycle handoff was not counted\n" + text[-12000:]
+                        f"required actual cycle handoff was not counted: control={control} {mode} locked={locked}\n"
+                        + text[-12000:]
                     )
                 if control == 7:
                     duke = re.search(

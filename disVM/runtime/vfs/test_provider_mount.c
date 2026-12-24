@@ -139,7 +139,7 @@ int main(void)
     DVM_ProviderOps unknown_ops = factory_ops;
     Factory unowned = {&destroyed_c, 44, 1};
     DVM_Provider *c;
-    unknown_ops.flags = DVM_PROVIDER_STABLE_BIND << 1;
+    unknown_ops.flags = ~(DVM_PROVIDER_STABLE_BIND | DVM_PROVIDER_MKDIR | DVM_PROVIDER_LOCAL_CODE);
     require(!dvm_provider_create(&unknown_ops, &unowned) && destroyed_c == 0,
             "unknown provider flags accepted or consumed caller state");
     c = create(33, &destroyed_c, &unstable_ops);
