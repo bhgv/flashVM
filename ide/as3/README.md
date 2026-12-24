@@ -547,8 +547,11 @@ selects the destination and adds one history edit.
 
 In **Edit → Key options** on the right shelf, toggle motion tweening,
 shape tweening or a stop for the selected key. Enabling a tween requires
-a following key on the same layer. Retiming carries these settings and
-the bitmap and clip references with the key.
+a following key on the same layer. A move carries these settings, bitmap
+and clip references, and the frame scripts to the destination. A script
+in the same dialect on both frames blocks the move. Copy carries the
+artwork and flags. Frame labels stay at their frame numbers. Open frame
+and figure tabs follow their original targets through Undo and Redo.
 
 Use **Frame** on the right shelf while editing a timeline. Opening a field
 pauses playback. [**Frame label**](FRAME-LABEL.md) accepts a name unique to this timeline

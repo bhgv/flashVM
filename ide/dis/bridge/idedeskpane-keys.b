@@ -171,8 +171,8 @@ keypage(cursor: ref SceneCursor): string
 }
 
 
-# EN: Move or duplicate the selected key without retiming labels or other layers.
-# RU: Сдвинуть или скопировать ключ без переноса меток и ключей других слоёв.
+# EN: Move or duplicate the selected key by one frame, preserving labels and other tracks.
+# RU: Сдвинуть или скопировать выбранный ключ на кадр, сохраняя метки и другие дорожки.
 retimekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, operation: int): int
 {
     target := cursor.frame - 1;
@@ -183,8 +183,10 @@ retimekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docume
 }
 
 
-# EN: Move or copy the named exact key to a free frame within the selected track.
-# RU: Перенести или скопировать точный ключ на свободный кадр выбранного слоя.
+# EN: Move or copy the exact key from source to a free target on the selected track.
+# A mixed-scene move commits frame scripts and checked source bindings with the key.
+# RU: Перенести или скопировать точный ключ с source на свободный кадр target.
+# При переносе смешанная сцена записывает вместе с ключом код кадра и привязки.
 movescenekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, source, target, duplicate: int): int
 {
     if (cursor.layers == nil || source < 1 || (source == 1 && !duplicate) || source > cursor.extent ||
@@ -214,7 +216,26 @@ movescenekey(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Doc
         separator = "\n";
     }
     rows = rows[:dest] + separator + created + rows[dest:];
-    status := editscenerows(cursor, vector, doc, rows);
+    status := Idecore->Ok;
+    if (!duplicate && cursor.mixed && cursor.mode <= 1) {
+        (mask, prefix) := vector->movekeysource(doc.scene[:cursor.layers.offset], source, target);
+        if (mask < 0 || cursor.nextsource == Sys->Maxint) {
+            return Idecore->Conflict;
+        }
+        layer := cursor.layers.names[selected];
+        if (!applysceneprefix(cursor, vector, doc, prefix, rows)) {
+            return Idecore->Invalid;
+        }
+        cursor.nextsource++;
+        movesourcekey(cursor, "|" + layer, source, target);
+        for (profile := 1; profile <= 3; profile++) {
+            if (mask & (1 << (profile-1))) {
+                movesourcekey(cursor, string profile, source, target);
+            }
+        }
+    } else {
+        status = editscenerows(cursor, vector, doc, rows);
+    }
     if (status == Idecore->Ok) {
         showexposure(cursor, vector, doc, target);
     }

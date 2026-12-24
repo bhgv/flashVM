@@ -141,6 +141,18 @@ groupboundsources(desktop: ref DesktopState, draft: ref ObjectDraft)
 }
 
 
+# EN: Copy the resolved frame number into this tab's caption.
+# RU: Скопировать полученный номер кадра в заголовок вкладки.
+nameboundframe(desktop: ref DesktopState, slot: int, draft: ref ObjectDraft, frame: int): int
+{
+    name := frametext(desktop, "Frame ", "Кадр ") + string frame + ".as" + string draft.profile;
+    draft.frame = frame;
+    changed := desktop.draftnames[slot-1] != name;
+    desktop.draftnames[slot-1] = name;
+    return changed;
+}
+
+
 # EN: Seek a tab's original pane and publish only that drawing when it follows.
 # RU: Перемотать исходное окно вкладки и обновить только его рисунок.
 followboundsource(desktop: ref DesktopState, slot: int): int
@@ -149,21 +161,27 @@ followboundsource(desktop: ref DesktopState, slot: int): int
     if (!desktop.paired || draft == nil || desktop.windows[draft.parentslot-1] != draft.parent) {
         return 0;
     }
-    serial := 0;
+    serial := draft.profile;
+    position := draft.serial;
     if (draft.clip) {
         serial = draft.serial;
+        position = draft.frame;
         if (draft.location == "") {
             return 0;
         }
     }
     panes := desktop.panes;
     result := panecall(draft.parent, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request,
-        serial, panes->RevealBoundSource, draft.epoch, draft.frame, draft.clip, draft.location));
+        serial, panes->RevealBoundSource, draft.epoch, position, draft.clip, draft.location));
     if (result.status != Idecore->Ok) {
         return 0;
     }
+    slots := 1 << (draft.parentslot-1);
+    if (!draft.clip && nameboundframe(desktop, slot, draft, result.rangefirst)) {
+        slots |= 1 << (slot-1);
+    }
     desktop.refresh = 1;
-    refreshpanes(desktop, 1 << (draft.parentslot-1));
+    refreshpanes(desktop, slots);
     return 1;
 }
 

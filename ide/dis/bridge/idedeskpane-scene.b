@@ -18,6 +18,8 @@ SceneCursor: adt {
     layers: ref SceneLayerState; # Layer selection and history / выбор слоёв и история.
     mode: int;         # Bound timeline, artwork or preview when nonzero / привязанный таймлайн, графика или просмотр.
     adjacent: ref OnionSample; # Cached read-only projection / кэш кальки.
+    sourcekeys: list of ref SourceKeys; # Stable positions / устойчивые привязки.
+    nextsource: int;  # Highest issued replacement token / последний выданный идентификатор.
     mixed: int;       # The installed viewer accepts raster placements / представление поддерживает размещение растров.
 };
 
@@ -31,6 +33,8 @@ updatescene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docu
         cursor.document = doc;
         cursor.epoch++;
         cursor.scripts = nil;
+        cursor.sourcekeys = nil;
+        cursor.nextsource = Idevector->MaxSceneFrames;
         cursor.frame = 1;
         cursor.onion = 0;
         cursor.adjacent = nil;

@@ -2,8 +2,21 @@
 # EN: Read object scripts and keep complete scene edits in their pane's history.
 # RU: Читать скрипты объектов и хранить полные правки сцены в истории окна.
 
+
+# EN: Keep the accepted SVG and its source coordinates together for undo.
+# RU: Хранить принятый SVG вместе с привязками исходников для отмены.
+SceneSnapshot: adt {
+    project: string;                     # Saved SVG payload / содержимое SVG.
+    rows: string;                        # Checked timeline rows / проверенные строки таймлайна.
+    paths: array of ref Idevector->Shape; # Preview artwork / рисунок предпросмотра.
+    keys: list of ref SourceKeys;        # Immutable source bindings / неизменяемые привязки исходников.
+};
+
+
+# EN: Bound the pane's history in both directions.
+# RU: Ограничить историю окна в обоих направлениях.
 ObjectHistory: adt {
-    undo, redo: array of (string, string, array of ref Idevector->Shape); # Exact SVG and rows / точные SVG и строки.
+    undo, redo: array of SceneSnapshot; # Accepted scene snapshots / подтверждённые состояния сцены.
     redoFrom: int; # Last revision admitted to redo / последняя ревизия для повтора.
     nundo, nredo: int; # Entries in each direction / число записей в каждом направлении.
 };
@@ -37,8 +50,14 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
         if (!serial) {
             return (Idecore->Invalid, "");
         }
+        (scope, key, start, end) := sourceroute(location);
+        offset := 0;
+        if (scope != "") {
+            offset = cursor.frame - key;
+            location = location[:start] + string sourcetoken(cursor, scope, key) + location[end:];
+        }
         descriptor := sys->sprint("%d|%d|%d|%s|%s", cursor.epoch, slot, serial, name, source);
-        return (Idecore->Ok, descriptor + "\n" + string cursor.frame + "\n" + location);
+        return (Idecore->Ok, descriptor + "\n" + string offset + "\n" + location);
     }
     if (event.flags != cursor.epoch || doc.revision == Sys->Maxint) {
         return (Idecore->Conflict, "");
@@ -94,40 +113,60 @@ wrapobject(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Docum
 # EN: Follow a source tab's checked frame or instance without modifying the SVG.
 # RU: Показать проверенный кадр или экземпляр вкладки исходника без правки SVG.
 revealboundsource(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document,
-    event: ref Uibridge->Message): int
+    event: ref Uibridge->Message): (int, int)
 {
-    frame := event.first;
     if (event.kind != Uibridge->Request || cursor.document != doc || event.flags != cursor.epoch ||
-        frame < 1 || frame > cursor.extent || len event.text > 65536) {
-        return Idecore->Conflict;
+        event.first < 0 || !cursor.extent || len event.text > 65536) {
+        return (Idecore->Conflict, 0);
     }
-    stopscene(cursor);
     if (!event.second) {
-        if (cursor.frame == frame || showexposure(cursor, vector, doc, frame)) {
-            return Idecore->Ok;
+        frame := sourceposition(cursor, string event.id, event.first);
+        if (!frame) {
+            return (Idecore->Conflict, 0);
         }
-        return Idecore->Invalid;
+        stopscene(cursor);
+        if (cursor.frame == frame || showexposure(cursor, vector, doc, frame)) {
+            return (Idecore->Ok, frame);
+        }
+        return (Idecore->Invalid, 0);
     }
     (serial, nil, nil) := vector->sceneclipscript(doc, event.second, 2);
-    if (!serial || serial != event.id || event.text == "") {
-        return Idecore->Conflict;
+    (scope, token, start, end) := sourceroute(event.text);
+    if (!serial || serial != event.id || scope == "" || event.first > Idevector->MaxSceneFrames) {
+        return (Idecore->Conflict, 0);
     }
-    (extent, label, layer) := vector->showboundplacement(doc, frame, cursor.mixed, event.text);
+    key := sourceposition(cursor, scope, token);
+    if (!key) {
+        return (Idecore->Conflict, 0);
+    }
+    stopscene(cursor);
+    location := event.text[:start] + string key + event.text[end:];
+    exposure := key + event.first;
+    if (exposure > cursor.extent) {
+        exposure = key;
+    }
+    (extent, label, layer) := vector->showboundplacement(doc, exposure, cursor.mixed, location);
+    if (extent && !layer && exposure != key) {
+        # EN/RU: A retimed hold may shorten / после переноса экспозиция может сократиться.
+        exposure = key;
+        (extent, label, layer) = vector->showboundplacement(doc, exposure, cursor.mixed, location);
+    }
     if (!extent) {
-        return Idecore->Invalid;
+        return (Idecore->Invalid, 0);
     }
-    cursor.frame = frame;
+    cursor.frame = exposure;
     cursor.label = label;
     if (layer > 0 && cursor.layers != nil && layer <= len cursor.layers.names) {
         cursor.layers.selected = layer-1;
     }
-    return Idecore->Ok;
+    return (Idecore->Ok, exposure);
 }
 
 
-# EN: Bound history while preserving both the preview cover and checked rows.
-# RU: Ограничить историю, сохранив обложку просмотра и проверенные строки.
-pushobject(stack: array of (string, string, array of ref Idevector->Shape), count: int, doc: ref Idevector->Document): int
+# EN: Append the pane's accepted scene and source mappings to a bounded stack.
+# RU: Добавить подтверждённую сцену и привязки в ограниченный стек истории.
+pushobject(stack: array of SceneSnapshot, count: int, doc: ref Idevector->Document,
+    keys: list of ref SourceKeys): int
 {
     if (count == len stack) {
         for (i := 1; i < count; i++) {
@@ -135,7 +174,7 @@ pushobject(stack: array of (string, string, array of ref Idevector->Shape), coun
         }
         count--;
     }
-    stack[count] = (doc.project, doc.scene, doc.shapes);
+    stack[count] = SceneSnapshot(doc.project, doc.scene, doc.shapes, keys);
     return count+1;
 }
 
@@ -144,11 +183,10 @@ pushobject(stack: array of (string, string, array of ref Idevector->Shape), coun
 recordobject(cursor: ref SceneCursor, doc: ref Idevector->Document)
 {
     if (cursor.scripts == nil) {
-        cursor.scripts = ref ObjectHistory(array[16] of (string, string, array of ref Idevector->Shape),
-            array[16] of (string, string, array of ref Idevector->Shape), 0, 0, 0);
+        cursor.scripts = ref ObjectHistory(array[16] of SceneSnapshot, array[16] of SceneSnapshot, 0, 0, 0);
     }
     history := cursor.scripts;
-    history.nundo = pushobject(history.undo, history.nundo, doc);
+    history.nundo = pushobject(history.undo, history.nundo, doc, cursor.sourcekeys);
     history.nredo = 0;
 }
 
@@ -190,6 +228,8 @@ refreshobjectscene(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevecto
     doc.presentation = nil;
 }
 
+# EN: Restore picture and source coordinates from the same history entry.
+# RU: Восстановить рисунок и привязки исходников из одной записи истории.
 objecthistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, redo: int): int
 {
     history := cursor.scripts;
@@ -204,22 +244,25 @@ objecthistory(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Do
     }
     flat := doc.scene == "";
     marks := objectgroups(doc.scene);
-    paths: array of ref Idevector->Shape;
+    snapshot: SceneSnapshot;
     if (redo && history.nredo > 0) {
-        history.nundo = pushobject(history.undo, history.nundo, doc);
-        (doc.project, doc.scene, paths) = history.redo[--history.nredo];
+        history.nundo = pushobject(history.undo, history.nundo, doc, cursor.sourcekeys);
+        snapshot = history.redo[--history.nredo];
     } else if (!redo && history.nundo > 0) {
-        history.nredo = pushobject(history.redo, history.nredo, doc);
-        (doc.project, doc.scene, paths) = history.undo[--history.nundo];
+        history.nredo = pushobject(history.redo, history.nredo, doc, cursor.sourcekeys);
+        snapshot = history.undo[--history.nundo];
     } else {
         return doc.scene != "";
     }
+    doc.project = snapshot.project;
+    doc.scene = snapshot.rows;
+    cursor.sourcekeys = snapshot.keys;
     doc.revision++;
     history.redoFrom = doc.revision;
     if (flat != (doc.scene == "") || marks != objectgroups(doc.scene)) {
         cursor.epoch++;
     }
-    refreshobjectscene(cursor, vector, doc, paths);
+    refreshobjectscene(cursor, vector, doc, snapshot.paths);
     return 1;
 }
 

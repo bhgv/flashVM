@@ -5,7 +5,7 @@
 ObjectDraft: adt {
     editor, parent: chan of Idedeskpane->Request; # Exact owners / точные владельцы.
     parentslot, epoch, clip, serial, profile: int; # Document and clip identity / документ и клип.
-    frame: int;       # Original visible frame / исходный показанный кадр.
+    frame: int;       # Frame caption or clip exposure offset / номер в заголовке или смещение клипа.
     location: string; # Exact instance chain / точная цепочка экземпляра.
     base: string; # Last accepted hex or "~" / последние принятые байты или "~".
 };
@@ -82,7 +82,7 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
         objectnote(desktop, message, 0);
         return;
     }
-    (slot, created) := registerscript(desktop, parent, profile, info.transfer);
+    (slot, created) := registerscript(desktop, parent, profile, 0, info.transfer);
     if (slot != 0 && desktop.snapshotmode == "paired-as3") {
         slots := 0;
         if (created) {
@@ -100,10 +100,10 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
 
 
 # EN: Open a checked script descriptor for parent in the ordinary dialect editor.
-# Return its slot and whether it is new, or zeros on refusal. Clip zero binds serial to a frame.
+# Return its slot and whether it is new, or zeros on refusal. Clip zero carries a stable frame token.
 # RU: Открыть проверенный скрипт родителя в штатном редакторе диалекта.
-# Вернуть слот и признак нового окна или нули при отказе. Для нулевого клипа serial хранит кадр.
-registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: string): (int, int)
+# Вернуть слот и признак нового окна или нули при отказе. Для нулевого клипа serial хранит устойчивую привязку кадра.
+registerscript(desktop: ref DesktopState, parent, profile, frame: int, descriptor: string): (int, int)
 {
     scene := desktop.windows[parent-1];
     panes := desktop.panes;
@@ -116,7 +116,6 @@ registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: stri
     serial := int hd fields;
     name := hd tl fields;
     saved := hd tl tl fields;
-    frame := serial;
     location := "";
     if (clip && tail != "") {
         (number, route) := tabsplit(tail[1:], '\n');
@@ -126,7 +125,7 @@ registerscript(desktop: ref DesktopState, parent, profile: int, descriptor: stri
         }
     }
     if (!clip && desktop.lessonlanguage) {
-        name = "Кадр " + string serial;
+        name = "Кадр " + string frame;
     }
     free := -1;
     for (i := 0; i < len desktop.windows; i++) {
@@ -235,7 +234,7 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int): int
         first = draft.profile;
     }
     result := panecall(draft.parent, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request,
-        0, operation, draft.epoch, first, draft.serial,
+        draft.clip == 0, operation, draft.epoch, first, draft.serial,
         string draft.profile + "|" + draft.base + "|" + encoded));
     if (result.status != Idecore->Ok) {
         objectnote(desktop, frametext(desktop, "Scene or source changed. Reopen the script.",
@@ -248,7 +247,8 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int): int
     notice := frametext(desktop, "AS" + string draft.profile + " applied. Save the SVG to write it to disk.",
         "Код AS" + string draft.profile + " применён. Сохраните SVG.");
     if (!draft.clip) {
-        notice = framesaved(desktop, draft.parentslot, draft.serial);
+        nameboundframe(desktop, slot, draft, result.rangefirst);
+        notice = framesaved(desktop, draft.parentslot, result.rangefirst);
     }
     if (test == 1 || test == 3) {
         queuevectorpreview(desktop, draft.parentslot, result.revision, draft.profile, test == 3, result.path);

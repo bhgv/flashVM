@@ -12,7 +12,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         raise "fail: vector tool labels";
     }
     control := 0;
-    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, 0, nil, nil, mode, nil, 0);
+    cursor := ref SceneCursor(nil, 1, 0, "", nil, nil, 0, 0, nil, nil, mode, nil, nil, Idevector->MaxSceneFrames, 0);
     diagnostic := "";
     inkack := 0; # Highest adopted native token; fence follows the actual outgoing wire.
     native: Unibus;
@@ -149,7 +149,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             mode <= 1 && request.event.code >= ReadObjectScript && request.event.code <= MakeObjectClip) {
             (status, transfer) = objectscriptcontrol(cursor, vector, doc, request.event, sys);
         } else if (request.operation == VectorControl && request.event != nil && request.event.code == RevealBoundSource) {
-            status = revealboundsource(cursor, vector, doc, request.event);
+            (status, rangefirst) = revealboundsource(cursor, vector, doc, request.event);
         } else if (request.operation == VectorControl && request.event != nil &&
             (request.event.code == CreateTimeline || (request.event.code >= SceneKeyMotion && request.event.code <= SceneKeyShape) ||
              (request.event.code >= ReadFrameLabel && request.event.code <= ApplyFrameSource) ||

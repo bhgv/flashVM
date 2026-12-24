@@ -9,7 +9,7 @@ SceneImageExtent: con 2880;     # Public BitmapData extent in either dimension.
 SceneLayers: con 8;             # Maximum layers per timeline.
 SceneDefaultFps: con 12;        # Canonical inherited symbol timing field.
 SceneKeys: con 64;              # Maximum sum of keyed exposures over all layers.
-SceneFrames: con 120;           # One-based authored frame numbers.
+SceneFrames: con MaxSceneFrames;           # One-based authored frame numbers.
 SceneMaxFps: con 60;             # Maximum integer frames per second in movie timing.
 SceneActionHex: con 16384;      # Two lowercase hex digits per byte of an 8 KiB source.
 

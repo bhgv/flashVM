@@ -55,10 +55,14 @@ Idedeskpane: module
     ReadLibraryRemoval, ApplyLibraryRemoval: con iota + 174; # Review page and atomic delete / страница ссылок и удаление.
     ApplyLibraryUpdate: con 176; # Replace a MovieClip exposure / заменить экспозицию MovieClip.
     FrameSourceAS1: con 180; # Shelf edit, load, save, clear / команды полки в этом порядке.
-    RevealBoundSource: con 188; # Checked source navigation / навигация исходника.
+    # Frame token with dialect in id, or clip exposure offset with clip serial in id.
+    # Идентификатор кадра с диалектом в id либо смещение клипа с его серией в id.
+    RevealBoundSource: con 188;
     FrameSourceAS3: con 184; # Shelf edit, load, save, clear / команды полки в этом порядке.
     PlaceLibraryAsset: con 171; # Place a catalog entry / разместить запись библиотеки.
-    ClearFrameSource, ApplyFrameSource: con iota + 169; # Clear or replace / удалить или заменить.
+    # Apply uses a frame number for import (id=0) or a tab token (id=1).
+    # Apply принимает номер кадра при импорте (id=0) или привязку вкладки (id=1).
+    ClearFrameSource, ApplyFrameSource: con iota + 169;
     DrawFillColor, DrawStrokeColor, DrawBrushMode, DrawSwapColors, DrawDefaultColors, DrawBrushTip: con iota + 220; # RGB or brush setting in event.first.
     TransformSelection, TransformDuplicate: con iota + 226; # Mode in id, two biased hundredth values in first/second.
     CreateTimeline: con 105; # Promote editable SVG / создать сцену из рисунка.

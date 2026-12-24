@@ -194,6 +194,9 @@ Idevector: module
     # EN/RU: Immutable library and key drafts / неизменяемые черновики библиотеки и ключей.
     FrameLabel, FrameRate, FrameMinimum, FrameScript: con iota; # Timeline fields / поля таймлайна.
     FrameScriptAS1, FrameScriptAS3: con iota + 4; # Additional dialects / дополнительные диалекты.
+    MaxSceneFrames: con 120; # One-based authored frames / предел кадров от единицы.
+    movekeysource: fn(prefix: string, source, target: int): (int, string);
+        # Mask of moved dialects, -1 for a collision / маска диалектов, -1 при конфликте.
     moviefield: fn(doc: ref Document, frame, field, write: int, text: string): (string, string, string);
     scenelibrary: fn(doc: ref Document): string;
     librarydraft: fn(doc: ref Document, slot: int): (string, string, int);

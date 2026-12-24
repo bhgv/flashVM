@@ -159,3 +159,30 @@ moviefield(doc: ref Document, frame, field, write: int, text: string): (string, 
     }
     return (text, withclipmetadata(doc, rows), rows);
 }
+
+# EN: Move all source rows with a key in one staged prefix. A destination
+# script reserves its dialect. Fail atomically if both frames contain it.
+# RU: Перенести скрипты ключа в подготовленном префиксе. Скрипт назначения
+# занимает свой диалект. При конфликте ничего не записывать.
+movekeysource(prefix: string, source, target: int): (int, string)
+{
+    mask := 0;
+    kinds := "ISJ";
+    for (index := 0; index < len kinds; index++) {
+        kind := kinds[index];
+        (nil, nil, old) := movierange(prefix, source, kind);
+        (nil, nil, occupied) := movierange(prefix, target, kind);
+        if (occupied != "") {
+            if (old != "") {
+                return (-1, "");
+            }
+            continue;
+        }
+        mask |= 1 << index;
+        if (old != "") {
+            prefix = moviesplice(prefix, source, kind, "");
+            prefix = moviesplice(prefix, target, kind, old);
+        }
+    }
+    return (mask, prefix);
+}
