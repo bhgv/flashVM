@@ -63,6 +63,10 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 ide/tests/check_installed_sv
 # EN: The stop/resume probe controls the native Dis child on Linux, outside QEMU.
 # RU: Проверка с остановкой и продолжением управляет нативным дочерним Dis вне QEMU.
 if [[ "$arch" != riscv64 ]]; then
+    PYTHONPATH="$root/lib/styxrpc/tests/flashvm${PYTHONPATH:+:$PYTHONPATH}" \
+        python3 ide/tests/check_paired_watch.py --disvm "$out/disvm-runtime" --player "$player" \
+        --assets "$out/desktop-ide" --limbo "$build/disvm-runtime/own-limbo/limbo_dis" \
+        --as2 "$build/as2/view/as2_viewc" --fir "$build/fir" --swl "$build/linker/swl"
     cc -std=c99 -shared -fPIC "${flags[@]}" ide/tests/paired-sdl-as3-report.c -o "$build/as3-report.so" -ldl
     python3 ide/tests/check_as3_crash_report.py --disvm "$disvm" --player "$player" \
         --assets "$out/desktop-ide-as3" --native-events "$build/as3-report.so"

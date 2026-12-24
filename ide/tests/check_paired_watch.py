@@ -20,9 +20,10 @@ from run import stream_pair
 def check(args, work, mode):
     work.mkdir()
     runtime = args.disvm / "disvm"
-    for image in args.disvm.glob("*.dis"):
+    assets = args.assets or args.disvm
+    for image in assets.glob("*.dis"):
         copy2(image, work / image.name)
-    copytree(args.disvm / "fonts", work / "fonts")
+    copytree(assets / "fonts", work / "fonts")
     copy2(work.parent / "desktop-view.swf", work / "desktop-view.swf")
     copy2(work.parent / "watch-target.dis", work / "watch-target.dis")
     copy2(work.parent / "watch-target.sbl", work / "watch-target.sbl")
@@ -75,7 +76,8 @@ def paired(args, work, mode, environment, commands, replies, events):
                 if result.returncode or player.returncode or "acknowledged shutdown" not in result.stdout:
                     raise RuntimeError(result.stdout + result.stderr)
             except BaseException as error:
-                raise RuntimeError(report.read_text(encoding="utf-8", errors="replace")) from error
+                trace = report.read_text(encoding="utf-8", errors="replace")
+                raise RuntimeError(f"Paired Watch failed in {mode}\n{trace}") from error
             finally:
                 if player.poll() is None:
                     player.kill()
@@ -91,6 +93,8 @@ def paired(args, work, mode, environment, commands, replies, events):
         raise RuntimeError("a saved Dis expression or its format was lost after an offset change")
     if "PASS paired Dis Watch refused invalid input and applied a nested scalar at the same stop" not in trace:
         raise RuntimeError("the typed Watch edit did not validate and refresh in place")
+    if "PASS paired StyxRPC pane published both sets of counters" not in trace:
+        raise RuntimeError("the diagnostic window did not publish both sets of transport counters")
     print(f"{marker} ({mode})", flush=True)
 
 
@@ -100,6 +104,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "as2", "fir", "swl", "limbo"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--assets", type=Path, help="Installed AS2 modules and fonts (default: --disvm)")
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
     with TemporaryDirectory(prefix="paired-watch-") as directory:

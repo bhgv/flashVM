@@ -4,7 +4,6 @@
 
 watchTestTerminal = _root.onTerminalEvent; // Original terminal credit handler / штатная обработка кредитов.
 watchTestPhase = 0; // Ordered attach, pause, diagnostics and resume / порядок действий.
-watchTestRpc = false; // Both published transport roles appeared / видны оба участника.
 watchTestBuffer = ""; // Copied opened source revision / копия открытого исходника.
 watchTestPrinted = false; // One stopped snapshot in failure output / одна запись об остановке.
 
@@ -56,18 +55,22 @@ watchTestButton = function(watch, pane, button) {
 };
 
 
-// EN: Record both real diagnostic blocks as their pane is published.
-// RU: Отметить обе реальные секции показателей при публикации панели.
-function onDesktopRecord() {
-    var kind = desktopWire.substr(21, 8);
-    if (!kind.indexOf("00010022")) {
-        var caption = desktopWire.substr(125);
-        if (!caption.indexOf("Debug: StyxRPC\n")) {
-            watchTestRpc = caption.indexOf("C SDK transport\nTurns ") >= 0 &&
-                caption.indexOf("Peer named registry\nNames ") >= 0;
+// EN: Check both diagnostics in the committed pane, regardless of descriptor batching.
+// RU: Проверить обе секции в опубликованном окне при любой упаковке дескрипторов.
+watchTestTransportVisible = function() {
+    var slot = 1;
+    var visible = false;
+    while (slot <= 8 && !visible) {
+        var pane = _root.desktopRootWindow(slot);
+        if (pane && pane._visible && pane.caption.text == "Debug: StyxRPC") {
+            var body = pane.body.text;
+            visible = body.indexOf("C SDK transport\nTurns ") >= 0 &&
+                body.indexOf("Peer named registry\nNames ") >= 0;
         }
+        slot = slot + 1;
     }
-}
+    return visible;
+};
 
 
 // EN: Toggle a Limbo breakpoint via its actual source tab and wait for both marker replies.
@@ -160,7 +163,8 @@ onTerminalEvent = function() {
             watchTestPhase = 8;
             var inspected = desktopChromeCommands.push([1, 51, ""]);
         }
-        if (step == 8 && watchTestRpc) {
+        if (step == 8 && _root.watchTestTransportVisible()) {
+            trace("PASS paired StyxRPC pane published both sets of counters");
             watchTestPhase = 9;
             var resumed = desktopChromeCommands.push([1, 40, ""]);
         }

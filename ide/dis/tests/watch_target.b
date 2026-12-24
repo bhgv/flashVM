@@ -41,9 +41,12 @@ worker(sys: Sys)
 }
 
 
-# EN: Hold a nested Dis frame long enough for a cooperative debugger pause.
-# RU: Удерживать вложенный кадр Dis до кооперативной остановки отладчиком.
+# EN: Keep the worker's caller frame present at every pause once this callee starts.
+# RU: После входа сюда сохранять кадр вызывающей функции при каждой остановке.
 hold(sys: Sys, interval: big)
 {
-    sys->sleep(int (interval % big 150) + 150);
+    delay := int (interval % big 150) + 150;
+    for (;;) {
+        sys->sleep(delay);
+    }
 }
