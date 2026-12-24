@@ -206,9 +206,9 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int): int
         objectnote(desktop, frametext(desktop, "The original scene has been closed.", "Исходная сцена закрыта."), 0);
         return 0;
     }
-    if (test == 3 && draft.profile != 2) {
-        objectnote(desktop, frametext(desktop, "Debugging scene-bound source is available for AS2.",
-            "Отладка привязанного к сцене кода доступна для AS2."), 0);
+    if (test == 3 && draft.profile != 2 && desktop.snapshotmode != "paired-as3") {
+        objectnote(desktop, frametext(desktop, "Open the AS3 desktop to debug this scene script.",
+            "Откройте рабочий стол AS3 для отладки этого скрипта сцены."), 0);
         return 0;
     }
     panes := desktop.panes;
@@ -249,7 +249,7 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int): int
         notice = framesaved(desktop, draft.parentslot, draft.serial);
     }
     if (test == 1 || test == 3) {
-        queuevectorpreview(desktop, draft.parentslot, result.revision, draft.profile == 3, test == 3, result.path);
+        queuevectorpreview(desktop, draft.parentslot, result.revision, draft.profile, test == 3, result.path);
         return 0;
     }
     objectnote(desktop, notice, 1);

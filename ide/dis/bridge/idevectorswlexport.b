@@ -10,6 +10,7 @@ ScenePlan: adt {
     definitions: list of string;   # Completed SWL records in reverse order / записи SWL в обратном порядке.
     next: int;                     # Fresh direct shape ID above the slot range / очередной ID выше диапазона слоёв.
     as3: int;                      # Plan a SWF 9 project / план проекта SWF 9.
+    preferas1: int;                # Prefer the stored AS1 clip variant / предпочесть вариант AS1.
     native: Fircompiler;           # Optional native path reader / штатный разбор контура.
 };
 
@@ -24,7 +25,7 @@ PlanKey: adt {
 
 # EN: Build a frozen plan and preserve each MovieClip as a separate timeline.
 # RU: Собрать неизменяемый план, сохраняя самостоятельный таймлайн каждого MovieClip.
-sceneplan(scene: string, as3: int): (string, string)
+sceneplan(scene: string, profile: int): (string, string)
 {
     if (scene == "") {
         return ("", "Open an SVG timeline before exporting a scene.");
@@ -35,7 +36,8 @@ sceneplan(scene: string, as3: int): (string, string)
     if (!valid) {
         return ("", "This scene could not be represented by the native SWF plan.");
     }
-    plan := ref ScenePlan(assets, nil, 2*SceneSlots + 1, as3, load Fircompiler Fircompiler->PATH);
+    as3 := profile == 1;
+    plan := ref ScenePlan(assets, nil, 2*SceneSlots + 1, as3, profile == 2, load Fircompiler Fircompiler->PATH);
     (groupactions, initialactions, classes) := swlclipactions(sys, rows);
     linkage := "";
     links := 0;
@@ -230,7 +232,7 @@ swltimeline(sys: Sys, plan: ref ScenePlan, rows: list of string, extent: int, in
             }
         'S' =>
             scriptframe := int hd words;
-            if (!plan.as3) {
+            if (!plan.as3 && !(plan.preferas1 && scriptframe == 1 && initial != "")) {
                 scripts[scriptframe] = "A @" + hd tl words + "\n";
             }
             if (scriptframe > extent) {

@@ -135,7 +135,7 @@ package desktop {
             this.artifact = fields[3];
             this.launchDebug = mode != "00000002";
             this.symbols = this.launchDebug ? fields[2] : "";
-            this.sourceIndex = mode == "00000006" ? fields[1] : this.symbols;
+            this.sourceIndex = mode == "00000006" && fields[1] != "" ? fields[1] : this.symbols;
             this.sceneMetadata = mode == "00000006" && fields.length == 5 ? fields[4] : "";
             this.compileGeneration = mode == "00000003" && fields.length == 5 ? fields[4] : "";
             return this.artifact != "";

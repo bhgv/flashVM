@@ -154,8 +154,12 @@ static void compile_as3(const F_Fircompiler_compile *call, DVM_Namespace *group,
         const DvmAs3Input input = {file->path, file->data, file->size};
         units[i + 1] = input;
     }
-    compile_as3_sources(group, units, overrides->count + 1, call->optimize,
-        call->target == DVM_COMPILER_TARGET_DEBUG_SWF, output);
+    int debug = call->target == DVM_COMPILER_TARGET_DEBUG_SWF;
+    if (call->target == DVM_COMPILER_TARGET_DEBUG_SCENE)
+    {
+        debug = DVM_AS3_DEBUG_SCENE;
+    }
+    compile_as3_sources(group, units, overrides->count + 1, call->optimize, debug, output);
 }
 
 

@@ -13,7 +13,7 @@ extern "C"
 #define DVM_COMPILER_MAX_PATH 4096U     /* Includes the diagnostic path terminator. */
 #define DVM_COMPILER_TARGET_SWF 3       /* Complete SWF linked from the selected source. */
 #define DVM_COMPILER_TARGET_ACTIONS 4   /* Optional AS2 View to a standard AVM1 action block. */
-#define DVM_COMPILER_TARGET_DEBUG_ACTIONS 5 /* AS2 View actions with private debugger marks. */
+#define DVM_COMPILER_TARGET_DEBUG_ACTIONS 5 /* AVM1 actions with private debugger marks. */
 #define DVM_COMPILER_MAX_FRAME_SOURCE 8192U /* UTF-8 bytes per timeline script. */
 #define DVM_COMPILER_MAX_FRAME_ACTIONS 32767U /* Bytes per compiled frame action, including End. */
 
@@ -57,12 +57,13 @@ typedef struct
 void dvm_compile(
     int language, int target, int optimize, const unsigned char *source, size_t size, DvmCompileOutput *output);
 
-/* EN: Compile one named AS2 source unit for a private debugger guest.
- * RU: Скомпилировать одну единицу исходника AS2 для частной VM отладчика. */
-void dvm_compile_debug_actions(const unsigned char *, size_t, unsigned unit, DvmCompileOutput *);
+/* EN: Compile borrowed AS1/AS2 bytes as one numbered AVM1 debugger unit.
+ * RU: Собрать заимствованные байты AS1/AS2 как нумерованную единицу отладки AVM1. */
+void dvm_compile_debug_actions(int language, const unsigned char *, size_t, unsigned unit, DvmCompileOutput *);
 
 
 #define DVM_AS3_MAX_UNITS 128U /* Entry and named inputs, including the desktop modules. */
+#define DVM_AS3_DEBUG_SCENE 2 /* Emit source locations for generated scenes' authored bodies. */
 #define DVM_AS3_SWC_LIMIT (4U * 1024U * 1024U) /* Counted SWC archive bytes. */
 
 
@@ -78,13 +79,16 @@ typedef struct
 
 /* EN: Compile sources[0] as the entry script or document class and later AS3 units as package functions.
  * Borrow count distinct snapshots and link transitive imports, code-only SWCs and the matching SWLP1 plan.
- * optimize/debug are 0 or 1. Debug writes ABC
- * source locations. No filesystem reads, output on success only, caller releases
+ * optimize is 0 or 1. debug=1 writes all ABC positions. DVM_AS3_DEBUG_SCENE
+ * limits positions to authored bodies in a generated SWLP1 scene with optimize=0.
+ * No filesystem reads, output on success only, caller releases
  * it with dvm_compile_dispose. Serialize with the other FIR source entries.
  * RU: Скомпилировать sources[0] как скрипт запуска или класс документа, остальные
  * исходники AS3 как функции пакетов. Заимствовать count разных снимков, связать
- * транзитивные импорты, SWC с кодом и подходящий план SWLP1. optimize/debug равны 0 или 1.
- * В режиме debug записать строки ABC. Файлы не читаются, вывод только при успехе.
+ * транзитивные импорты, SWC с кодом и подходящий план SWLP1. optimize равен 0 или 1.
+ * debug=1 записывает все позиции ABC. DVM_AS3_DEBUG_SCENE ограничивает позиции
+ * пользовательскими телами в созданной сцене SWLP1 с optimize=0.
+ * Файлы не читаются, вывод только при успехе.
  * Владелец освобождает его через dvm_compile_dispose. Вызовы FIR последовательны. */
 void dvm_compile_as3_project(const DvmAs3Input *sources, size_t count, int optimize,
     int debug, DvmCompileOutput *output);
@@ -108,6 +112,7 @@ void dvm_compile_as3_project_sources(const DvmAs3Input *sources, size_t count, i
  * RU: Скомпилировать файл ActionScript с SWD для AVM1 или позициями в ABC для AVM2. */
 #define DVM_COMPILER_TARGET_DEBUG_SWF 6 /* Separate movie and symbol outputs. */
 #define DVM_COMPILER_TARGET_SWF9 7     /* Native AS3 in an AVM2 movie. */
+#define DVM_COMPILER_TARGET_DEBUG_SCENE 8 /* AS3 project with authored scene source positions. */
 void dvm_compile_debug_swf(int language, const unsigned char *source, size_t size, DvmCompileOutput *output);
 
 

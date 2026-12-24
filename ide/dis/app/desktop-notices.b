@@ -367,7 +367,7 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 } else {
                     if (preview.debug) {
                         desktop.debugpreviewcache = preview;
-                    } else if (preview.as3) {
+                    } else if (preview.profile == 3) {
                         desktop.as3previewcache = preview;
                     } else {
                         desktop.previewcache = preview;

@@ -15,6 +15,7 @@ Fircompiler: module
     DebugActions: con iota + 1; # Same frontend with debugger marks, path is the numeric source unit.
     DebugSwf: con 6; # Compile one standalone movie and return its matching SWD.
     Swf9: con 7; # Compile a standalone AS3 script or document class into AVM2 SWF 9.
+    DebugScene: con 2; # compileproject flag for generated scene classes with an authored body.
     Ok, # Complete independent artifact and debug bytes.
     Invalid, # Invalid language, target or optimization option.
     Source, # Source frontend failure; inspect the copied diagnostic kind/span.
@@ -59,9 +60,11 @@ Fircompiler: module
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 
     # EN: Link an AS3 script or document with named source and SWC snapshots.
-    # Return the same tuple as compile. Debug embeds ABC source locations.
+    # Return the same tuple as compile. Debug=1 embeds all ABC source locations.
+    # DebugScene embeds positions only in the authored clip bodies of a generated SWLP1 project.
     # RU: Связать скрипт запуска или класс документа AS3 со снимками исходников и SWC.
-    # Вернуть кортеж compile. Debug встраивает позиции исходников ABC.
+    # Вернуть кортеж compile. Debug=1 встраивает все позиции исходников ABC.
+    # DebugScene встраивает позиции только для пользовательского кода клипов проекта SWLP1.
     compileproject: fn(optimize, debug: int, source: array of byte, path: string, files: array of (string, array of byte)):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 

@@ -44,6 +44,7 @@ void Fircompiler_compileproject(void *frame)
     call.optimize = input.optimize;
     call.language = 3;
     call.target = input.debug == 0 ? DVM_COMPILER_TARGET_SWF9 :
-        input.debug == 1 ? DVM_COMPILER_TARGET_DEBUG_SWF : 0;
+        input.debug == 1 ? DVM_COMPILER_TARGET_DEBUG_SWF :
+        input.debug == DVM_AS3_DEBUG_SCENE ? DVM_COMPILER_TARGET_DEBUG_SCENE : 0;
     build_source(&call, input.files, 1);
 }

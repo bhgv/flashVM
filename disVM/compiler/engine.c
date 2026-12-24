@@ -295,9 +295,10 @@ void dvm_compile(
 
 
 /* EN/RU: See compiler_engine.h. / См. compiler_engine.h. */
-void dvm_compile_debug_actions(const unsigned char *source, size_t size, unsigned unit, DvmCompileOutput *output)
+void dvm_compile_debug_actions(int language, const unsigned char *source, size_t size, unsigned unit,
+    DvmCompileOutput *output)
 {
-    if (!unit || unit > FVM_AVM1_SOURCE_UNIT_MAX)
+    if ((language != FIR_AS1 && language != FIR_AS2) || !unit || unit > FVM_AVM1_SOURCE_UNIT_MAX)
     {
         memset(output, 0, sizeof(*output));
         output->stage = DVM_COMPILE_INVALID;
@@ -305,7 +306,7 @@ void dvm_compile_debug_actions(const unsigned char *source, size_t size, unsigne
         strcpy(output->message, "invalid source unit for debugger");
         return;
     }
-    compile(FIR_AS2, DVM_COMPILER_TARGET_ACTIONS, 0, source, size, output, unit);
+    compile(language, DVM_COMPILER_TARGET_ACTIONS, 0, source, size, output, unit);
 }
 
 

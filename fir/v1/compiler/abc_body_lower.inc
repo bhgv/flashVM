@@ -153,8 +153,14 @@ int fir_abc_lower(FirAbcProgram *program, const FirModule *module, char *error, 
         const int marked = fir_source_line(module, ins, &line);
         if (marked > 0)
         {
-            if (program->source_file)
+            const FirAbcDocumentLink *link = program->link;
+            const unsigned first = link ? link->first_source_line : 0;
+            if (program->source_file && (!first || (line >= first && line <= link->last_source_line)))
             {
+                if (first)
+                {
+                    line -= first - 1;
+                }
                 fir_abc_operand(&program->code, ABC_DEBUG_LINE, line);
             }
         }

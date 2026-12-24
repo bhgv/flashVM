@@ -307,7 +307,7 @@ exportscenefile(desktop: ref DesktopState, path: string): string
 
 # EN: Split generated sprite bindings and exact UTF-8 bodies from a frozen SWF 9 plan.
 # RU: Разделить сгенерированные привязки спрайтов и точные тела UTF-8 из плана SWF 9.
-compileas3scene(sys: Sys, native: Fircompiler, plan: string): (array of byte, string)
+compileas3scene(sys: Sys, native: Fircompiler, plan: string, debug: int): (array of byte, array of byte, string)
 {
     (unused, lines) := sys->tokenize(plan, "\n");
     classes := 0;
@@ -322,6 +322,7 @@ compileas3scene(sys: Sys, native: Fircompiler, plan: string): (array of byte, st
     root := "package { import flash.display.MovieClip; public final class VectorScene extends MovieClip {\n";
     layout := "";
     markers := "~";
+    authored := 0;
     for (; lines != nil; lines = tl lines) {
         line := hd lines;
         if (len line > 2 && line[:2] == "Z ") {
@@ -331,7 +332,7 @@ compileas3scene(sys: Sys, native: Fircompiler, plan: string): (array of byte, st
         if (len line > 2 && line[:2] == "Y ") {
             (fields, words) := sys->tokenize(line, " ");
             if (fields != 4 && fields != 6) {
-                return (nil, "Invalid MovieClip definition in the SWF 9 plan.");
+                return (nil, nil, "Invalid MovieClip definition in the SWF 9 plan.");
             }
             name := hd tl words;
             code := hd tl tl words;
@@ -339,9 +340,12 @@ compileas3scene(sys: Sys, native: Fircompiler, plan: string): (array of byte, st
             if (code != "~") {
                 decoded := framehexsource(array of byte (code + "\n"), 0);
                 if (decoded == nil) {
-                    return (nil, "Invalid AS3 source in " + name + ".");
+                    return (nil, nil, "Invalid AS3 source in " + name + ".");
                 }
                 source = string decoded;
+                if (fields == 4) {
+                    authored++;
+                }
             }
             markersForClip := hd tl tl tl words;
             methods := as3framecontrol(sys, name, markersForClip, source);
@@ -358,18 +362,25 @@ compileas3scene(sys: Sys, native: Fircompiler, plan: string): (array of byte, st
     }
     root += as3framecontrol(sys, "VectorScene", markers, "") + " } }";
     inputs[count++] = ("/project/VectorScene.swlp", array of byte layout);
-    (status, movie, nil, diagnostic, nil, line, nil, nil, path, note) :=
-        native->compileproject(0, 0, array of byte root, "/project/VectorScene.as3", inputs[:count]);
+    profile := 0;
+    if (debug) {
+        if (!authored) {
+            return (nil, nil, "The scene has no AS3 MovieClip source to debug.");
+        }
+        profile = Fircompiler->DebugScene;
+    }
+    (status, movie, symbols, diagnostic, nil, line, nil, nil, path, note) :=
+        native->compileproject(0, profile, array of byte root, "/project/VectorScene.as3", inputs[:count]);
     if (status != Fircompiler->Ok) {
         if (note != "") {
             diagnostic = note;
         }
-        if (line > 1 && path != "" && path != "/project/VectorScene.swlp") {
+        if (line > 1 && path != "" && path != "/project/VectorScene.as3" && path != "/project/VectorScene.swlp") {
             line--;
         }
-        return (nil, path + " line " + string line + " " + diagnostic);
+        return (nil, nil, path + " line " + string line + " " + diagnostic);
     }
-    return (movie, "");
+    return (movie, symbols, "");
 }
 
 

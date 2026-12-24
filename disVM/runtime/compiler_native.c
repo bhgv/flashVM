@@ -163,7 +163,7 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
             pthread_mutex_lock(&engine);
             if (unit)
             {
-                dvm_compile_debug_actions(source, size, unit, output);
+                dvm_compile_debug_actions(call->language, source, size, unit, output);
             }
             else if (path)
             {
@@ -215,7 +215,8 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
     if (call->language < 1 || call->language > 4 || call->target < 1 ||
-        call->target > DVM_COMPILER_TARGET_SWF9 ||
+        call->target > DVM_COMPILER_TARGET_DEBUG_SCENE ||
+        (call->target == DVM_COMPILER_TARGET_DEBUG_SCENE && (!project || call->language != 3 || call->optimize)) ||
         (call->target == DVM_COMPILER_TARGET_SWF9 && call->language != 3) ||
         (call->optimize != 0 && call->optimize != 1))
     {
@@ -238,9 +239,9 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
     if (call->target == DVM_COMPILER_TARGET_DEBUG_ACTIONS)
     {
         unit = debug_unit(call->path);
-        if (!unit || call->language != 2 || call->optimize)
+        if (!unit || (call->language != 1 && call->language != 2) || call->optimize)
         {
-            strcpy(output->message, "debug frame compilation needs an AS2 source unit");
+            strcpy(output->message, "debug frame compilation needs an AS1 or AS2 source unit");
             return;
         }
     }

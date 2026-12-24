@@ -159,6 +159,16 @@ int fir_abc_document(FILE *output, FirModule *entry, const FirAbcSourceUnit *uni
     const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count,
     int optimize, const char *source, FirSourceDiagnostic *diagnostic, char *error, size_t capacity);
 
+
+/* EN: As fir_abc_document, limiting ABC positions to the inclusive wrapper
+ * lines first..last and numbering that span from one. First=0 keeps all lines.
+ * RU: Как fir_abc_document, с позициями только в строках обёртки first..last
+ * включительно и отсчётом от единицы. First=0 сохраняет все строки. */
+int fir_abc_document_span(FILE *output, FirModule *entry, const FirAbcSourceUnit *unit,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count,
+    int optimize, const char *source, unsigned first, unsigned last,
+    FirSourceDiagnostic *diagnostic, char *error, size_t capacity);
+
 #ifdef __cplusplus
 }
 #endif

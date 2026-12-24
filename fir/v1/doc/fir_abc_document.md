@@ -37,3 +37,4 @@ are borrowed throughout. Serialize calls with the generated FIR parser.
 Bind the document QName when linking the block into
 [a movie](../../../linker/swl_link_abc_movie.md) or
 [an authored timeline](../../../linker/swl_link_abc_scene.md).
+[Emit a source span](fir_abc_document_span.md)

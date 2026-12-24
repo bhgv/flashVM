@@ -12,4 +12,23 @@ compilation failure leaves the old source intact. A later link failure leaves
 the edit applied. Testing a detached clip uses its own timeline. Apply that
 timeline to the parent before testing the entire scene. Save the SVG separately.
 
+## Debug a MovieClip
+
+1. Right-click a figure in the scene and choose **Edit AS1**, **Edit AS2** or **Edit AS3**.
+2. Enter the first-frame script and press **F5**. The desktop applies the draft
+   and opens **Debug Movie** at the first executable source line.
+3. Use **F11** to step and **Source** on the debug toolbar to see the compiled
+   source. In the matching editor, press **F2** on a line to toggle a breakpoint.
+   **F5** continues a stopped movie to the next breakpoint.
+   **Shift+F5** closes the session.
+
+For AS1, enter `var value = 40;` on line 1, `value = value + 2;` on line 2
+and `trace(value);` on line 3. For AS3, use `var value:Number = 40;` on
+line 1. Set a breakpoint on line 3 during the initial stop and continue.
+Step over the line and check **Output** for `42`.
+
+An AS1 launch prefers the AS1 variant when a MovieClip has both AVM1 scripts.
+An AS2 launch prefers AS2. AS3 launches use the AS3 variant in a SWF 9 scene.
+The separate timeline key editor uses AS2.
+
 [Edit AS2](FRAME-EDIT.md) · [Load AS2](FRAME-LOAD.md) · [Save AS2](FRAME-SAVE.md) · [Clear AS2](FRAME-CLEAR.md)

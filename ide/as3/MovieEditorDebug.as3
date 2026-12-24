@@ -43,10 +43,10 @@ package desktop {
             for (var i:Number = 0; i < rows.length; i = i + 1) {
                 row = rows[i];
                 row = row.split("|");
-                if (row[0] == "D" && row.length == 2 && sources != null) {
+                if (row[0] == "D" && row.length >= 2 && sources != null) {
                     identity = sources.boundIdentity(Number(row[1]));
                     if (identity != "") {
-                        bound[identity] = true;
+                        bound[identity] = row.length == 2 ? "" : row[2];
                     }
                 } else if (row[0] == "L" && row.length >= 4) {
                     layers.push(row);
@@ -89,13 +89,15 @@ package desktop {
             var index:* = this.index;
             var text:* = field.text;
             var key:String = buffer.identity;
-            if (this.scene && bound[key] != true) {
+            var link:* = bound[key];
+            if (this.scene && link == null) {
                 return 0;
             }
-            var path:String = buffer.documentPath;
+            var alias:Boolean = link != null && link.charAt(0) != "/";
+            var path:String = link != null && !alias ? link : buffer.documentPath;
             var known:* = cache[key];
             if (known == null || known[0] != text || known[1] != path || known[2] != index.revision) {
-                known = [text, path, index.revision, index.match(path, text, bound[key] == true)];
+                known = [text, path, index.revision, index.match(path, text, alias, alias ? link : "")];
                 cache[key] = known;
             }
             return known[3];

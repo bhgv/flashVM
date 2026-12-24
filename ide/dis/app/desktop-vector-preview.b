@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-# EN: Link scene snapshots for export, Test Movie and supervised AVM1 playback.
-# RU: Собирать снимки сцен для экспорта, Test Movie и отладки AVM1.
+# EN: Link scene snapshots for export, Test Movie and supervised playback.
+# RU: Собирать снимки сцен для экспорта, Test Movie и отладки.
 
 
 # EN: Read a frozen pane-owned plan and link it on the stock native path.
@@ -26,7 +26,8 @@ linkvectorplan(sys: Sys, transfer: string, as3: int): (array of byte, string)
         return (nil, "The native SWF linker is unavailable.");
     }
     if (as3) {
-        return compileas3scene(sys, native, transfer);
+        (movie, nil, diagnostic) := compileas3scene(sys, native, transfer, 0);
+        return (movie, diagnostic);
     }
     (plan, nil, nil, problem) := compileexportactions(sys, native, transfer, 0);
     if (problem != "") {
@@ -39,12 +40,12 @@ linkvectorplan(sys: Sys, transfer: string, as3: int): (array of byte, string)
 VectorPreview: adt {
     slot: int;                          # Scene slot / номер окна сцены.
     owner: chan of Idedeskpane->Request; # Exact original pane / исходный владелец окна.
-    as3: int;                            # SWF VM profile / профиль SWF.
-    debug: int;                          # Build with AVM1 symbols / Сборка с символами AVM1.
+    profile: int;                        # ActionScript version / версия ActionScript.
+    debug: int;                          # Build with debug symbols / сборка с символами отладки.
     path: string;                        # Original document path / путь документа.
     scene: string;                       # Frozen SVG scene rows / снимок строк сцены SVG.
     movie: array of byte;               # Linked SWF / собранный SWF.
-    symbols: array of byte;             # Debug SWD / символы отладки SWD.
+    symbols: array of byte;             # SWD or ABC source index / SWD или индекс исходников ABC.
     sources: string;                    # Debug source map / карта исходников отладки.
     error: string;                      # Linker failure / ошибка сборки.
 };
@@ -58,13 +59,25 @@ buildvectorpreview(sys: Sys, pending: ref VectorPreview, answers: chan of ref Ve
         if (vector == nil) {
             pending.error = "The vector scene planner is unavailable.";
         } else {
-            (plan, problem) := vector->sceneplan(pending.scene, pending.as3);
+            as3 := pending.profile == 3;
+            profile := as3;
+            if (pending.profile == 1) {
+                profile = 2;
+            }
+            (plan, problem) := vector->sceneplan(pending.scene, profile);
             if (problem != "") {
                 pending.error = problem;
+            } else if (pending.debug && as3) {
+                native := load Fircompiler Fircompiler->PATH;
+                if (native == nil) {
+                    pending.error = "The native SWF linker is unavailable.";
+                } else {
+                    (pending.movie, pending.symbols, pending.error) = compileas3scene(sys, native, plan, 1);
+                }
             } else if (pending.debug) {
                 (pending.movie, pending.symbols, pending.sources, pending.error) = linkvectordebug(sys, plan);
             } else {
-                (pending.movie, pending.error) = linkvectorplan(sys, plan, pending.as3);
+                (pending.movie, pending.error) = linkvectorplan(sys, plan, as3);
             }
         }
     } exception {
@@ -79,21 +92,22 @@ buildvectorpreview(sys: Sys, pending: ref VectorPreview, answers: chan of ref Ve
 previewswfscene(desktop: ref DesktopState, slot, as3: int)
 {
     source := desktop.shown[slot - 1];
-    queuevectorpreview(desktop, slot, source.revision, as3, 0, source.path);
+    queuevectorpreview(desktop, slot, source.revision, 2 + as3, 0, source.path);
 }
 
 
-# EN: Fetch the exact revision in slot for Test (AS2 or AS3) or Debug (AS2).
+# EN: Fetch the exact revision in slot for Test or Debug.
 # Reuse the matching linked movie or let the worker build it from scene rows.
-# RU: Получить точную ревизию окна для теста AS2/AS3 или отладки AS2.
+# RU: Получить точную ревизию окна для теста или отладки.
 # Использовать подходящую сборку из кэша либо собрать строки сцены в фоне.
-queuevectorpreview(desktop: ref DesktopState, slot, revision, as3, debug: int, path: string)
+queuevectorpreview(desktop: ref DesktopState, slot, revision, profile, debug: int, path: string)
 {
     if (desktop.previewbusy) {
         previewnotice(desktop, "The scene is building.", "Сцена собирается.");
         return;
     }
     panes := desktop.panes;
+    as3 := profile == 3;
     owner := desktop.windows[slot-1];
     snapshot := panecall(owner, panes->VectorControl, "",
         ref Uibridge->Message(Uibridge->Request, 1, panes->ReadScenePlan, revision, as3*3, 0, ""));
@@ -107,14 +121,14 @@ queuevectorpreview(desktop: ref DesktopState, slot, revision, as3, debug: int, p
     } else if (as3) {
         cached = desktop.as3previewcache;
     }
-    if (cached != nil && cached.as3 == as3 && cached.scene == snapshot.transfer) {
+    if (cached != nil && cached.profile == profile && cached.scene == snapshot.transfer) {
         publishvectorpreview(desktop, cached, path, owner);
         return;
     }
     desktop.previewbusy = 1;
     previewnotice(desktop, "The scene is building.", "Сцена собирается.");
     spawn buildvectorpreview(desktop.sys,
-        ref VectorPreview(slot, owner, as3, debug, path, snapshot.transfer, nil, nil, "", ""),
+        ref VectorPreview(slot, owner, profile, debug, path, snapshot.transfer, nil, nil, "", ""),
         desktop.previewanswers);
 }
 
@@ -128,8 +142,16 @@ publishvectorpreview(desktop: ref DesktopState, preview: ref VectorPreview, path
             metadata := debugscenelayers(desktop.sys, preview.scene);
             for (slot := 1; slot <= len desktop.windows; slot++) {
                 draft := objectdraft(desktop, slot);
-                if (draft != nil && draft.parent == owner && draft.profile == 2) {
-                    metadata = "D|" + string slot + "\n" + metadata;
+                if (draft == nil || draft.parent != owner) {
+                    continue;
+                }
+                row := "D|" + string slot;
+                if (preview.profile == 3) {
+                    if (draft.profile == 3 && draft.clip) {
+                        metadata = row + "|/project/VectorClip" + string draft.clip + ".as3\n" + metadata;
+                    }
+                } else if (draft.profile != 3) {
+                    metadata = row + "|.as" + string draft.profile + "\n" + metadata;
                 }
             }
             data := runhex(array of byte path) + "\n" + runhex(array of byte preview.sources) + "\n" +
@@ -190,9 +212,9 @@ previewnotice(desktop: ref DesktopState, english, russian: string)
 }
 
 
-# EN: Link the SWL plan with a source unit for each AS2 script. Return the movie,
+# EN: Link the SWL plan with a source unit for each AVM1 script. Return the movie,
 # symbols and source map, or a diagnostic on failure. Runs on the build worker.
-# RU: Собрать план SWL с единицей на каждый скрипт AS2. Вернуть ролик, символы
+# RU: Собрать план SWL с единицей на каждый скрипт AVM1. Вернуть ролик, символы
 # и карту исходников либо ошибку. Выполняется фоновым сборщиком.
 linkvectordebug(sys: Sys, transfer: string): (array of byte, array of byte, string, string)
 {
@@ -213,7 +235,7 @@ linkvectordebug(sys: Sys, transfer: string): (array of byte, array of byte, stri
     }
     size := int bundle[4] | (int bundle[5] << 8) | (int bundle[6] << 16) | (int bundle[7] << 24);
     if (size < 8 || size >= len bundle) {
-        return (nil, nil, "", "The scene has no executable AS2 source to debug.");
+        return (nil, nil, "", "The scene has no executable AVM1 source to debug.");
     }
     return (bundle[:size], bundle[size:], sources, "");
 }
@@ -244,13 +266,17 @@ compileexportactions(sys: Sys, native: Fircompiler, plan: string, debug: int): (
             }
             target := Fircompiler->Actions;
             label := "";
-            if (debug && language == Fircompiler->AS2) {
+            if (debug) {
                 if (++unit > 4095) {
-                    return ("", "", "", "The scene exceeds the AS2 debugger source limit.");
+                    return ("", "", "", "The scene exceeds the AVM1 debugger source limit.");
                 }
                 target = Fircompiler->DebugActions;
                 label = string unit;
-                path := runhex(array of byte ("/scene/script-" + label + ".as2"));
+                suffix := ".as2";
+                if (language == Fircompiler->AS1) {
+                    suffix = ".as1";
+                }
+                path := runhex(array of byte ("/scene/script-" + label + suffix));
                 manifest += label + " " + encoded + " " + path + "\n";
                 sources += path + " " + encoded + "\n";
             }
@@ -267,7 +293,7 @@ compileexportactions(sys: Sys, native: Fircompiler, plan: string, debug: int): (
         linked += line + "\n";
     }
     if (debug && !unit) {
-        return ("", "", "", "The scene has no executable AS2 source to debug.");
+        return ("", "", "", "The scene has no executable AVM1 source to debug.");
     }
     return (linked, manifest, sources, "");
 }

@@ -22,7 +22,7 @@ typedef struct
     DvmAbcLibraries libraries;                    /* Owned SWC blocks and link declarations. */
     SwlAbcBlock blocks[DVM_AS3_MAX_UNITS];          /* Owned object bytes in link order. */
     FirModule *module;                            /* One reused verified FIR table. */
-    int debug;                                   /* Generate stable named source registers. */
+    int debug;                                   /* Full project or authored scene positions. */
 } Project;
 
 
@@ -72,6 +72,9 @@ static int translate(Project *project, size_t index, const DvmAs3Input *source, 
 }
 
 
+#include "abc_project_index.inc"
+
+
 /* EN: Verify one staged CFG, resolve calls and produce a counted owned object.
  * RU: Проверить временный CFG, разрешить вызовы и выдать собственный объект. */
 static int compile_module(Project *project, size_t index, size_t count, const DvmAs3Input *source,
@@ -110,8 +113,31 @@ static int compile_module(Project *project, size_t index, size_t count, const Dv
     /* The library path identifies the imported source. IDE unit one keeps its
      * historical key. / Путь библиотеки определяет импортированный исходник. */
     const char *location = debug ? (index ? source->path : FVM_ABC_IDE_SOURCE) : NULL;
-    const int emitted = fir_abc_document(object, module, unit, unit->base ? class_source : NULL,
-        providers, declarations, optimize, location, &point, message, capacity);
+    unsigned first = 0;
+    unsigned last = 0;
+    if (debug == DVM_AS3_DEBUG_SCENE)
+    {
+        size_t length;
+        const unsigned char *body = index ? scene_body(source, &length) : NULL;
+        if (body)
+        {
+            first = last = 2;
+            for (size_t offset = 0; offset < length; ++offset)
+            {
+                if (body[offset] == '\n' || (body[offset] == '\r' &&
+                        (offset + 1 == length || body[offset + 1] != '\n')))
+                {
+                    ++last;
+                }
+            }
+        }
+        else
+        {
+            location = NULL;
+        }
+    }
+    const int emitted = fir_abc_document_span(object, module, unit, unit->base ? class_source : NULL,
+        providers, declarations, optimize, location, first, last, &point, message, capacity);
     if (emitted)
     {
         unsigned char *data = NULL;
@@ -156,48 +182,6 @@ static int publish(void *user, const unsigned char *data, size_t size)
 }
 
 
-/* EN: Write borrowed bytes in the editor's existing hexadecimal source spelling.
- * RU: Записать заимствованные байты в штатной шестнадцатеричной записи редактора. */
-static void hex(FILE *file, const unsigned char *data, size_t size)
-{
-    static const char digits[] = "0123456789abcdef"; /* Hex digits. / Цифры hex. */
-    for (size_t i = 0; i < size; ++i)
-    {
-        fputc(digits[data[i] >> 4], file);
-        fputc(digits[data[i] & 15], file);
-    }
-}
-
-
-/* EN: Freeze each source in order, preserving the exact editor snapshot after launch.
- * RU: Заморозить исходники по порядку, сохранив точные снимки редактора после запуска. */
-static DvmCompileStage source_index(const DvmAs3Input *sources, const Project *project,
-    size_t count, DvmCompileOutput *output)
-{
-    FILE *stream = fir_temporary();
-    if (!stream)
-    {
-        return DVM_COMPILE_RESOURCE;
-    }
-    fputs(FVM_ABC_SOURCE_INDEX, stream);
-    for (size_t i = 0; i < count; ++i)
-    {
-        if (!project->declarations.selected[i])
-        {
-            continue;
-        }
-        const DvmAs3Input *source = &sources[i];
-        hex(stream, (const unsigned char *)source->path, strlen(source->path));
-        fputc(' ', stream);
-        hex(stream, source->data, source->size);
-        fputc('\n', stream);
-    }
-    const DvmCompileStage result = dvm_compiler_capture(stream, &output->debug, &output->debug_size);
-    fclose(stream);
-    return result;
-}
-
-
 /* EN: Match an explicitly supplied SWLP1 snapshot to the entry's logical stem.
  * RU: Сопоставить переданный снимок SWLP1 с основой логического пути входа. */
 static int scene_for(const char *entry, const char *path)
@@ -215,7 +199,7 @@ static int admit(const DvmAs3Input *sources, size_t count, int optimize, int deb
     const DvmAs3Input **scene, DvmCompileOutput *output)
 {
     if (!sources || !count || count > DVM_AS3_MAX_UNITS || count > FVM_ABC_SOURCE_UNITS || (optimize != 0 && optimize != 1) ||
-        (debug != 0 && debug != 1))
+        (debug != 0 && debug != 1 && debug != DVM_AS3_DEBUG_SCENE))
     {
         return 0;
     }
@@ -247,7 +231,7 @@ static int admit(const DvmAs3Input *sources, size_t count, int optimize, int deb
             }
         }
     }
-    return 1;
+    return debug != DVM_AS3_DEBUG_SCENE || (*scene && !optimize);
 }
 
 

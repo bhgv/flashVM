@@ -455,7 +455,18 @@ int fir_abc_document(FILE *output, FirModule *entry, const FirAbcSourceUnit *uni
     const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count,
     int optimize, const char *source, FirSourceDiagnostic *diagnostic, char *error, size_t capacity)
 {
-    const FirAbcDocumentLink link = {declarations, providers, count, optimize, diagnostic};
+    return fir_abc_document_span(output, entry, unit, declarations, providers, count,
+        optimize, source, 0, 0, diagnostic, error, capacity);
+}
+
+
+/* EN/RU: See fir_abc_class.h. / См. fir_abc_class.h. */
+int fir_abc_document_span(FILE *output, FirModule *entry, const FirAbcSourceUnit *unit,
+    const FirAbcClassSource *declarations, const FirAbcSourceUnit *providers, size_t count,
+    int optimize, const char *source, unsigned first, unsigned last,
+    FirSourceDiagnostic *diagnostic, char *error, size_t capacity)
+{
+    const FirAbcDocumentLink link = {declarations, providers, count, optimize, diagnostic, first, last};
     if (diagnostic)
     {
         memset(diagnostic, 0, sizeof(*diagnostic));

@@ -101,6 +101,8 @@ typedef struct
     size_t count;                      /* Number of definitions. / Число определений. */
     int optimize;                      /* Apply checked FIR optimization. / Оптимизация FIR. */
     FirSourceDiagnostic *diagnostic;   /* Caller-owned first source error. / Первая ошибка. */
+    unsigned first_source_line;        /* First authored line in a wrapper, zero for all. / Начало исходника. */
+    unsigned last_source_line;         /* Last authored line in a wrapper. / Конец исходника. */
 } FirAbcDocumentLink;
 
 

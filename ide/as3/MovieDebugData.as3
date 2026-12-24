@@ -89,23 +89,25 @@ package desktop {
 
         // EN: Require matching compiled text. Scene aliases also require one unambiguous unit.
         // RU: Сверить собранный текст. Для псевдонима сцены потребовать единственный исходник.
-        public function match(path:String, text:*, sceneAlias:Boolean):Number {
+        public function match(path:String, text:*, sceneAlias:Boolean, suffix:String = ""):Number {
             if (text == "" || (path == "" && !sceneAlias) || !this.prepare()) {
                 return 0;
             }
             var rows:* = this.rows;
             var unit:Number = 0;
             var row:* = null;
+            var candidate:* = "";
             var separator:Number = 0;
             var frozen:String = this.transcode(text.split("\r\n").join("\n").split("\r").join("\n"), true);
             for (var i:Number = 1; i < rows.length; i = i + 1) {
                 row = rows[i];
                 separator = row.indexOf(" ");
                 if (separator > 0 && row.substr(separator + 1) == frozen) {
-                    if (path != "" && this.transcode(row.substr(0, separator), false) == path) {
+                    candidate = this.transcode(row.substr(0, separator), false);
+                    if (path != "" && candidate == path) {
                         return i;
                     }
-                    if (sceneAlias) {
+                    if (sceneAlias && (suffix == "" || candidate.substr(-suffix.length) == suffix)) {
                         unit = unit == 0 ? i : -1;
                     }
                 }
