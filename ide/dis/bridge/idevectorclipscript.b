@@ -242,17 +242,21 @@ withclipmetadata(doc: ref Document, result: string): string
         project[last:last+len closing] != closing) {
         return "";
     }
-    candidate := project[:first] + result + project[last:];
-    if (len candidate > MaxSVG || len array of byte candidate > MaxSVG) {
+    if (len project + len result - len doc.scene > MaxSVG) {
         return "";
     }
-    # Reuse the metadata validator while retaining the already checked cover.
-    # Повторно проверить метаданные, сохранив уже проверенную обложку.
-    (valid, checked) := readscene(ref Reader(candidate, cover.at, 0), attrs);
-    if (valid && checked == result) {
-        return candidate;
+    # Validate just the rewritten element. The existing drawing after it can contain a large embedded cover.
+    # Проверить изменённый элемент отдельно. Существующий рисунок после него может содержать большую обложку.
+    prefix := project[:first] + result;
+    (valid, checked) := readscene(ref Reader(prefix + closing, cover.at, 0), attrs);
+    if (!valid || checked != result) {
+        return "";
     }
-    return "";
+    candidate := prefix + project[last:];
+    if (len array of byte candidate > MaxSVG) {
+        return "";
+    }
+    return candidate;
 }
 
 # EN: Update the original storage location for each dialect.

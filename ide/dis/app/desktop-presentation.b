@@ -340,7 +340,9 @@ presentdesktop(desktop: ref DesktopState)
             id := items[index].id;
             if (id >= 1 && id <= len windows && windows[id-1] != nil) {
                 snapshot := shown[id-1];
-                if (snapshot.colors != "") {
+                # EN/RU: AS3 reads vector paint from VectorView / AS3 берёт оформление из VectorView.
+                if (snapshot.colors != "" && !(desktop.snapshotmode == "paired-as3" &&
+                    snapshot.kind == panes->Vector)) {
                     send(codec, output, desk->ColorsView, desktop.view.ticket, id, snapshot.revision,
                         snapshot.colors);
                 }

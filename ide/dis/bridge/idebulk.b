@@ -8,34 +8,52 @@ include "idebulk.m";
 include "idedesktop.m";
 
 
-# EN: Send borrowed immutable parts with consecutive byte offsets. Blocks only
-# for the output receiver. Encoding failure raises before sending that fragment.
-# RU: Передать заимствованные неизменяемые части с последовательными смещениями.
-# Ожидает только получателя output. Ошибка кодирования прерывает отправку фрагмента.
+# EN: Fill each transport frame across immutable part boundaries. Only the current
+# payload is copied. The receiver uses byte offsets, independent of model parts.
+# RU: Заполнять кадр транспорта из нескольких неизменяемых частей. Копируется
+# только текущая порция. Получатель использует смещения независимо от частей модели.
 fragments(codec: Uibridge, output: chan of array of byte, ticket, slot: int, parts: array of string)
 {
     offset := 0;
+    payload := "";
     for (part := 0; part < len parts; part++) {
         segment := parts[part];
-        for (start := 0; start < len segment; start += 1024) {
-            end := start + 1024;
+        for (start := 0; start < len segment;) {
+            end := start + Uibridge->MaxText - len payload;
             if (end > len segment) {
                 end = len segment;
             }
-            # EN/RU: Pack generated ASCII only / упаковать только сформированный ASCII.
-            (valid, header) := codec->encode(ref Uibridge->Message(codec->View, 0,
-                Idedesktop->VectorData, ticket, slot, offset, ""));
-            body := array of byte segment[start:end];
-            if (!valid || len body != end - start || len body > Uibridge->MaxText) {
-                raise "fail: bulk geometry encoding";
+            payload += segment[start:end];
+            start = end;
+            if (len payload == Uibridge->MaxText) {
+                sendfragment(codec, output, ticket, slot, offset, payload);
+                offset += len payload;
+                payload = "";
             }
-            wire := array[len header + len body] of byte;
-            wire[0:] = header;
-            wire[len header:] = body;
-            output <-= wire;
-            offset += end - start;
         }
     }
+    if (payload != "") {
+        sendfragment(codec, output, ticket, slot, offset, payload);
+    }
+}
+
+
+# EN: Send one bounded ASCII payload at the exact byte offset under ticket and slot.
+# Encoding errors raise before enqueueing. Wait only for output acceptance.
+# RU: Передать ограниченную ASCII-порцию по смещению для билета и слота.
+# Ошибка кодирования возникает до отправки. Ожидать приёма только в канале output.
+sendfragment(codec: Uibridge, output: chan of array of byte, ticket, slot, offset: int, payload: string)
+{
+    body := array of byte payload;
+    (valid, header) := codec->encode(ref Uibridge->Message(codec->View, 0,
+        Idedesktop->VectorData, ticket, slot, offset, ""));
+    if (!valid || len body != len payload || len body > Uibridge->MaxText) {
+        raise "fail: bulk geometry encoding";
+    }
+    wire := array[len header + len body] of byte;
+    wire[0:] = header;
+    wire[len header:] = body;
+    output <-= wire;
 }
 
 
