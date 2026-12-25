@@ -11,15 +11,19 @@ import sys
 from tempfile import TemporaryDirectory
 
 
-# EN: Substitute a preceding ticket and split the saved outline into several packets.
-# The private fixture leaves the stroke's actual pane, document revision and binding intact.
-# RU: Подставить предыдущий билет и разбить готовый контур на несколько пакетов.
-# Поколение окна, ревизия документа и привязка мазка остаются настоящими.
-def force_stale_brush_ticket(source):
+# EN: Split a saved outline carrying a preceding ticket and interleave a visual clock event.
+# The fixture keeps the stroke's actual pane, document revision and binding.
+# RU: Разбить контур с предыдущим билетом и добавить событие визуальных часов между пакетами.
+# Поколение окна, ревизия документа и привязка мазка сохраняются.
+def interrupt_brush_transfer(source):
+    append = "                parts.push(head + SourceExchange.word(start) + count + marker + data.substr(start, "
     replacements = (
         (" + ticket + entry[2] +", ' + SourceExchange.word(Number("0x" + ticket) - 1) + entry[2] +'),
         ("start = start + 950", "start = start + 37"),
-        ("data.substr(start, 950)", "data.substr(start, 37)"),
+        (append + "950));",
+         "                if (start == 37) {\n"
+         '                    parts.push("fvd1:000000010000000100010026000000000000000000000000");\n'
+         "                }\n" + append + "37));"),
     )
     for before, after in replacements:
         if source.count(before) != 1:
@@ -44,7 +48,7 @@ def main():
         sources.mkdir()
         for path in (ide / "as3").iterdir():
             if path.name == "VectorInk.as3":
-                source = force_stale_brush_ticket(path.read_text(encoding="utf-8"))
+                source = interrupt_brush_transfer(path.read_text(encoding="utf-8"))
                 (sources / path.name).write_text(source, encoding="utf-8")
             else:
                 (sources / path.name).symlink_to(path, target_is_directory=path.is_dir())
@@ -63,7 +67,7 @@ def main():
             (sys.executable, work / "build_as3_view.py", assets / "desktop-view.swf",
              "--disvm", installed / "disvm-runtime" / "disvm"), check=True,
         )
-        print("Saving the bound brush with a preceding layout ticket in both VM modes", flush=True)
+        print("Saving the bound brush with a preceding ticket and an interleaved event", flush=True)
         subprocess.run(
             (sys.executable, Path(__file__).with_name("check_as3_desktop_camera.py"),
              installed, "--scenario", "object-editor", "--object-canvas",

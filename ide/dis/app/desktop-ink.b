@@ -3,8 +3,10 @@
 # RU: Принять отсчёты штриха или крайние точки фигуры упорядоченными фрагментами скопированных данных.
 
 
-# EN: Assembly lives only in the desktop's input turn, for one view ticket.
-# RU: Буфер принадлежит текущему циклу ввода рабочего стола и одному билету.
+# EN: The desktop owns the assembly for one sender ticket. Pointer input is
+# scoped to one input turn. A document write can span separate input turns.
+# RU: Рабочий стол владеет буфером для одного билета отправителя. Жест
+# ограничен одним циклом ввода. Запись контура может занять несколько циклов.
 PairedInk: adt
 {
     ticket: int; # Sender's ticket shared by every fragment / билет отправителя для всех фрагментов.
@@ -24,6 +26,16 @@ PairedInk: adt
 documentink(mode: int): int
 {
     return mode == Idedeskpane->StrokeSavedOutline || mode == Idedeskpane->StrokeSceneBrush;
+}
+
+
+# EN: Recognize the document-write marker after the fixed ASCII words.
+# appendink validates the complete header and its generation is checked at commit.
+# RU: Определить маркер записи контура после полей ASCII. appendink проверяет
+# весь заголовок, поколение документа проверяется при записи.
+documentinkfragment(text: string): int
+{
+    return len text > 32 && (text[32] == 'h' || text[32] == 'j');
 }
 
 

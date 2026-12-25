@@ -49,6 +49,7 @@ DesktopState: adt
 
     notices: chan of int;                            # Pane identities with updates / Номера окон с обновлениями.
     parkednotices: chan of int;                      # Idle notice source during stroke assembly / Канал без отправителя при сборке штриха.
+    inktransfer: ref PairedInk;                     # Incomplete document write / Незавершённая передача контура.
     terminalnotices: chan of int;                    # Terminal output notices / Уведомления о выводе терминала.
     previewanswers: chan of ref VectorPreview;       # Completed preview builds / Готовые сборки запуска сцены.
     previewcache: ref VectorPreview;                 # Last AVM1 Test Movie / последний тестовый ролик AVM1.

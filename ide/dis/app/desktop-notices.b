@@ -325,8 +325,23 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 desktop.shift = (event.first - 1) >> 1;
             }
             if (desktop.paired && event.kind == codec->Request && event.code == desktop.desk->InkStroke) {
-                stroke = appendink(codec, event, desktop.view.ticket, stroke);
-                if (stroke != nil && stroke.used < len stroke.points) {
+                documentwrite := documentinkfragment(event.text);
+                previous := stroke;
+                if (documentwrite) {
+                    previous = desktop.inktransfer;
+                }
+                stroke = appendink(codec, event, desktop.view.ticket, previous);
+                partial := stroke != nil && stroke.used < len stroke.points;
+                if (documentwrite) {
+                    desktop.inktransfer = nil;
+                    if (partial) {
+                        # EN/RU: Keep document bytes while other input events are handled.
+                        # Сохранить байты контура до обработки следующих фрагментов.
+                        desktop.inktransfer = stroke;
+                        stroke = nil;
+                    }
+                }
+                if (partial) {
                     continue;
                 }
             } else {
