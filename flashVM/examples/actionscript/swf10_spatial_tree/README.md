@@ -14,8 +14,10 @@ to 2D. The lesson is numeric; it needs no GPU or perspective rasterization.
 3. Modify the supplied Matrix3D. Reading the snapshot shows the old translation.
 4. getRelativeMatrix3D(this) maps the child into document coordinates (55,27,100).
    Check null before reading the result.
-5. Assign an ordinary Matrix to clear the pose. Detach child and group.
-   GC frees unreachable values; no manual free is needed.
+5. Assign an ordinary Matrix to clear the pose. Assign null to matrix to
+   promote (10,20,0) to spatial form again; assign null to matrix3D to reset
+   the local affine to identity. Detach child and group. GC frees unreachable
+   values; no manual free is needed.
 
 ## Build and run
 
@@ -45,6 +47,8 @@ Both engines and both ASC optimization settings compare the exact trace.
 group Vector3D(50, 20, 100)
 item 55 27 100
 flat true 10 20
+promoted Vector3D(10, 20, 0)
+reset true 0 0
 ```
 
 ## API and implementation
@@ -63,7 +67,7 @@ flat true 10 20
 | [Matrix3D.position](../../../src/avm2/matrix3d.cpp) | Independent translation Vector3D. |
 | [Vector3D.x, y, z](../../../src/avm2/vector3d.cpp) | Read the numeric copy. |
 | [Matrix()](../../../src/avm2/matrix.cpp) | Allocate an affine matrix; managed by GC. |
-| [Transform.matrix](../../../src/avm2/display_transform.cpp) | Copy affine, clear the spatial pose atomically. |
+| [Transform.matrix](../../../doc/AVM2_TRANSFORM_MATRIX.md) | Copy affine and clear the pose; null promotes to 3D. |
 | [trace](../../../src/avm2/core_calls.inc) | Send diagnostics to the test host. |
 
 Owner thread only; no manual destruction. Spatial scalar properties, camera binding, projected rendering, bounds and input hit testing remain open.

@@ -162,6 +162,10 @@ FVM_Result write_transform(FVM_Object &transform, FVM_Object &target, const FVM_
     }
     if (value.type == FVM_VALUE_NULL)
     {
+        if (matrix && version >= FVM_SWF_VERSION_10)
+        {
+            return promote_spatial_transform(target);
+        }
         return raise_error(context, NativeTypeError, "Transform operand must not be null", FVM_AVM2_DISPLAY_NULL_ARGUMENT);
     }
     if (matrix)

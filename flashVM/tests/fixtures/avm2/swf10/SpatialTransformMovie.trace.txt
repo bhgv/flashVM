@@ -7,10 +7,16 @@ relative Vector3D(5, 7, 0)
 world Vector3D(55, 27, 100)
 bound Vector3D(55, 27, 100) 1
 null target 2007
+null text TypeError: Error #2007: Parameter relativeTo must be non-null.
 wrong matrix 1034
 arity 1063
 nonfinite 2004
 retained Vector3D(50, 20, 100)
 affine true 11 12 true
 late call Vector3D(80, 20, 100)
-cleared true 80 20
+cleared true 0 0
+promoted true 2,3,0,0,4,5,0,0,0,0,1,0,6,7,0,1
+description [object Matrix3D] [object Matrix3D]
+promoted again 2,3,0,0,4,5,0,0,0,0,1,0,6,7,0,1
+preserved true Vector3D(10, 20, 30)
+identity (a=1, b=0, c=0, d=1, tx=0, ty=0) true

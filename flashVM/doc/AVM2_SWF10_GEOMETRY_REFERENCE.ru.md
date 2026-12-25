@@ -32,6 +32,12 @@
 - [constructor](AVM2_PERSPECTIVEPROJECTION_CONSTRUCTOR.ru.md)
 - [toMatrix3D](AVM2_PERSPECTIVEPROJECTION_TOMATRIX3D.ru.md)
 
+## Transform
+
+- [getRelativeMatrix3D](AVM2_TRANSFORM_GETRELATIVEMATRIX3D.ru.md)
+- [matrix](AVM2_TRANSFORM_MATRIX.ru.md)
+- [matrix3D](AVM2_TRANSFORM_MATRIX3D.ru.md)
+
 ## Utils3D
 
 - [projectVector](AVM2_UTILS3D_PROJECTVECTOR.ru.md)

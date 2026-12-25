@@ -30,6 +30,15 @@ FVM_Result read_spatial_transform(FVM_Object &target, FVM_Value &out);
 FVM_Result write_spatial_transform(FVM_Object &target, FVM_Value value);
 
 
+/* [GC:] EN: Promote target's local affine to a spatial pose on matrix=null.
+ * Existing spatial poses remain unchanged. Use the same context and C ABI
+ * transaction; no camera. Affine conversion may call script, propagate errors.
+ * RU: При matrix=null перевести локальную affine target в пространственную позу.
+ * Существующая поза неизменна. Тот же контекст и транзакция C ABI, без камеры.
+ * Приведение affine может вызвать скрипт; ошибки передаются вызывающему. */
+FVM_Result promote_spatial_transform(FVM_Object &target);
+
+
 /* [GC:] EN: Query the source in relativeTo coordinates using the native C ABI.
  * Both receiver and args are rooted by the activation. Return a copied Matrix3D
  * or null for a wholly affine source; invalid arguments raise script errors.

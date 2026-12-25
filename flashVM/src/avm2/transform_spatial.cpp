@@ -12,6 +12,7 @@
 #include "../swf/format_constants.h"
 #include "../core/runtime.hpp"
 #include "flashvm/scene3d.h"
+#include "flashvm/movieclip.h"
 #include "flashvm/stage.h"
 #include <cstring>
 
@@ -74,7 +75,12 @@ FVM_Result write_spatial_transform(FVM_Object &target, FVM_Value value)
     FVM_Result status;
     if (value.type == FVM_VALUE_NULL)
     {
-        status = fvm_scene3d_clip_set_transform(context, &target, 0, 0);
+        /* EN: Null returns the DisplayObject to identity in the AS3 SWF 10
+         * profile; the independent C ABI's null/null form still preserves XY.
+         * RU: Null возвращает DisplayObject к единичной матрице в профиле
+         * AS3 SWF 10; независимый C ABI с двумя null сохраняет прежнюю XY. */
+        const FVM_Affine identity = {1, 0, 0, 1, 0, 0};
+        status = fvm_scene3d_clip_set_transform(context, &target, &identity, 0);
     }
     else
     {
@@ -90,6 +96,42 @@ FVM_Result write_spatial_transform(FVM_Object &target, FVM_Value value)
         {
             return raise_error(context, NativeArgumentError, "Invalid spatial matrix", FVM_AVM2_SPATIAL_MATRIX_ERROR);
         }
+    }
+    return status == FVM_OK ? fvm_stage_request_update(context) : status;
+}
+
+
+/* [GC:] EN/RU: See transform_spatial.hpp. / См. transform_spatial.hpp. */
+FVM_Result promote_spatial_transform(FVM_Object &target)
+{
+    FVM_Context *context = target.owner;
+    FVM_Scene3DMatrix matrix;
+    FVM_Result status = fvm_scene3d_clip_get_pose(context, &target, &matrix);
+    if (status == FVM_OK)
+    {
+        return FVM_OK;
+    }
+    if (status != FVM_NOT_FOUND)
+    {
+        return status;
+    }
+    /* EN: Preserve the existing local affine as a spatial pose. No world
+     * transform or camera is involved; only the common C ABI commits state.
+     * RU: Сохранить текущую локальную affine как пространственную позу.
+     * Мировая матрица и камера не нужны; состояние публикует общий C ABI. */
+    FVM_Affine affine;
+    status = fvm_movieclip_get_matrix(context, &target, &affine);
+    if (status == FVM_OK)
+    {
+        status = fvm_scene3d_from_affine(&affine, &matrix);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_scene3d_clip_set_transform(context, &target, 0, &matrix);
+    }
+    if (status == FVM_INVALID_ARGUMENT)
+    {
+        return raise_error(context, NativeArgumentError, "Invalid spatial matrix", FVM_AVM2_SPATIAL_MATRIX_ERROR);
     }
     return status == FVM_OK ? fvm_stage_request_update(context) : status;
 }
@@ -119,7 +161,7 @@ FVM_Result call_spatial_transform(FVM_Object &source, const FVM_Value &name,
     }
     if (target.type == FVM_VALUE_NULL)
     {
-        return raise_error(context, NativeTypeError, "relativeTo must not be null", FVM_AVM2_DISPLAY_NULL_ARGUMENT);
+        return raise_error(context, NativeTypeError, "Error #2007: Parameter relativeTo must be non-null.", FVM_AVM2_DISPLAY_NULL_ARGUMENT);
     }
     FVM_Scene3DMatrix matrix;
     int spatial = 0;
