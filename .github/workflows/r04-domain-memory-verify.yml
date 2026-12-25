@@ -1,0 +1,45 @@
+# Copyright (c) 2026 bhgv
+# EN: Temporary branch-only acceptance for checked AVM2 domain memory.
+# RU: Временная приёмка памяти домена AVM2 только на рабочей ветке.
+name: R04 domain memory verification
+
+on:
+    push:
+        branches: [r04-domain-memory-verify]
+
+permissions:
+    contents: read
+
+jobs:
+    native:
+        name: Domain memory and regression (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+                  submodules: recursive
+            - name: Configure player-images
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r04 -G Ninja \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+            - name: Build and verify domain memory
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_domain_memory
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_domain_memory$' -V
+            - name: Build SWF, AVM2 and worker regressions
+              shell: bash
+              run: |
+                  mapfile -t targets < <(ninja -C build-r04 -t targets all | grep -E '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*).*: C' | cut -d: -f1 | sort -u)
+                  printf '%s test executables\n' "${#targets[@]}"
+                  test "${#targets[@]}" -ge 400
+                  cmake --build build-r04 --parallel 4 --target "${targets[@]}"
+                  ctest --test-dir build-r04 -R '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*)' -j4 --output-on-failure
