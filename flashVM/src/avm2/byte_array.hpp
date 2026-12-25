@@ -8,6 +8,7 @@
 #include "flashvm/value.h"
 #include <stdint.h>
 
+class FVM_WeakObjectRef;     /* Owner-thread weak subscription to a domain. */
 class FVM_ExecutionWorkScope; /* Shared budget of a tick. */
 
 namespace fvm_avm2
@@ -24,11 +25,28 @@ struct ByteArray
     bool little;        /* Selected order of multi-byte numbers. */
     unsigned int encoding; /* Object encoding independent of endian. */
 
+  private:
+    fvm_detail::vector<FVM_WeakObjectRef *> domains_; /* Owned weak subscription edges. */
+    ByteArray(const ByteArray &);
+    ByteArray &operator=(const ByteArray &);
+
+  public:
+
     /* EN: Start an empty big-endian buffer with enc as its object encoding.
      * RU: Создать пустой буфер big-endian с кодировкой объектов enc. */
     explicit ByteArray(unsigned int enc) : read_end(static_cast<size_t>(-1)), position(0), little(false), encoding(enc)
     {
     }
+
+    /* [GC:] EN: Unlink weak subscriptions when this buffer is released.
+     * RU: Удалить слабые подписки при освобождении буфера. */
+    ~ByteArray();
+
+    /* [GC:] EN: Add/remove a weak subscriber; prune dead domains during checks.
+     * RU: Добавить/удалить слабую подписку; удалять мёртвые домены при проверке. */
+    void subscribe(FVM_Object &domain);
+    void unsubscribe(const FVM_Object &domain);
+    bool domain_subscribed();
 
     /* EN: Return bytes readable from position. / RU: Вернуть число доступных байт от position. */
     size_t available() const
@@ -80,6 +98,11 @@ size_t byte_array_limit(Script &script);
 FVM_Result charge_byte_array(FVM_ExecutionWorkScope &work, size_t size);
 FVM_Result charge_byte_array(Script &script, size_t size);
 FVM_Result resize_byte_array(Script &script, Bytes &data, size_t size);
+
+
+/* EN: Resize a managed ByteArray without violating a live domain subscription.
+ * RU: Изменить ByteArray, сохранив минимальный размер для живой подписки домена. */
+FVM_Result resize_byte_array(Script &script, ByteArray &bytes, size_t size);
 
 
 /* EN: Resize detached bytes under the caller's limit and shared work budget.

@@ -354,6 +354,11 @@ class Activation
     FVM_Result numeric(const Instruction &ins);
 
 
+    /* [GC:] EN: Read or write the declaring domain's current bounded byte buffer.
+     * RU: Прочитать или записать текущий ограниченный буфер объявляющего домена. */
+    FVM_Result memory(const Instruction &ins);
+
+
     /* EN: Consume the verified branch operands in ins and set condition and next on state.
      * RU: Снять со стека проверенные операнды перехода ins, записать условие и адрес в state. */
     FVM_Result conditional(const Instruction &ins, Invocation &state);

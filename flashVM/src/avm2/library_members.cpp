@@ -11,6 +11,7 @@
 #include "library_services.hpp"
 #include "display_options.hpp"
 #include "library_values.hpp"
+#include "domain_memory.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "../core/sampler_state.hpp"
@@ -105,6 +106,11 @@ FVM_Result read_value(const FVM_Value &receiver, GlobalNative id, const FVM_Valu
         {
             return read_parent_domain(*receiver.object, out);
         }
+        if (core_name(name, "domainMemory") && domain_memory_supported(receiver.object->owner))
+        {
+            out = domain_memory_value(*receiver.object);
+            return FVM_OK;
+        }
         break;
     default:
         break;
@@ -187,6 +193,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
         klass == NativeNetConnection || klass == NativeExternalInterface || klass == NativeSecurity)
     {
         return write_service_member(context, receiver, id == NoNative ? klass : id, name, value);
+    }
+    if (id == NativeApplicationDomain && core_name(name, "domainMemory") && domain_memory_supported(context))
+    {
+        return set_domain_memory(*receiver.object, value);
     }
     if (id == NativeLoaderContext)
     {

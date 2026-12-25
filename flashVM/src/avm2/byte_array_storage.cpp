@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "byte_array.hpp"
 #include "byte_array_ids.h"
+#include "domain_memory.hpp"
 #include "../core/numeric_constants.h"
 #include "flashvm/swf.h"
 #include <algorithm>
@@ -70,6 +71,14 @@ FVM_Result charge_byte_array(Script &script, size_t size)
 FVM_Result resize_byte_array(Script &script, Bytes &data, size_t size)
 {
     return resize_amf_bytes(script.work, data, size, byte_array_limit(script));
+}
+
+
+/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
+FVM_Result resize_byte_array(Script &script, ByteArray &bytes, size_t size)
+{
+    const FVM_Result status = check_domain_memory_length(script.context, bytes, size);
+    return status == FVM_OK ? resize_byte_array(script, bytes.data, size) : status;
 }
 
 

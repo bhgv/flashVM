@@ -60,6 +60,16 @@ enum Opcode
     PushNamespace = 0x31, /* Materialize a verified namespace constant. */
     PushScope = 0x30,     /* Push an operand onto the scope stack. */
     HasNext2 = 0x32,      /* Advance an enumeration through two local registers. */
+    LoadInt8 = 0x35,     /* Read an unsigned byte from domain memory. */
+    LoadInt16 = 0x36,    /* Read an unsigned little-endian halfword. */
+    LoadInt32 = 0x37,    /* Read a signed little-endian word. */
+    LoadFloat32 = 0x38,  /* Read IEEE binary32 as Number. */
+    LoadFloat64 = 0x39,  /* Read IEEE binary64 as Number. */
+    StoreInt8 = 0x3a,    /* Write the low byte. */
+    StoreInt16 = 0x3b,   /* Write a little-endian halfword. */
+    StoreInt32 = 0x3c,   /* Write a little-endian word. */
+    StoreFloat32 = 0x3d, /* Write IEEE binary32. */
+    StoreFloat64 = 0x3e, /* Write IEEE binary64. */
     NewFunction = 0x40,   /* Create a function with the current lexical scopes. */
     Call = 0x41,          /* Invoke a function value with an explicit receiver. */
     Construct = 0x42,     /* Construct a supported native class value. */
@@ -261,11 +271,24 @@ inline unsigned int scalar_arity(Opcode opcode)
 }
 
 
-/* EN: Admit the Player 10 sign-extension instructions only in the SWF 10+ profile.
- * RU: Разрешать знаковое расширение Player 10 только в профиле SWF 10 и выше. */
-inline bool scalar_version_supported(Opcode opcode, unsigned int version)
+/* EN: Return the count of operand stack entries used by a memory operation.
+ * RU: Вернуть число операндов стека операции памяти. */
+inline unsigned int memory_arity(Opcode opcode)
 {
-    return version >= FVM_SWF_VERSION_10 || opcode < SignExtend1 || opcode > SignExtend16;
+    if (opcode >= LoadInt8 && opcode <= LoadFloat64)
+    {
+        return 1;
+    }
+    return opcode >= StoreInt8 && opcode <= StoreFloat64 ? 2 : 0;
+}
+
+
+/* EN: Admit Player 10 memory and sign-extension opcodes only in SWF 10+.
+ * RU: Разрешать операции памяти и расширение знака Player 10 только в SWF 10+. */
+inline bool numeric_version_supported(Opcode opcode, unsigned int version)
+{
+    return version >= FVM_SWF_VERSION_10 ||
+        (!memory_arity(opcode) && (opcode < SignExtend1 || opcode > SignExtend16));
 }
 }
 #endif
