@@ -98,7 +98,7 @@ int main()
         FVM_SWFShape decoded;
         decoded.id = 777;
         allowance = failure;
-        FVM_Result r = fvm_swf_read_shape(source.begin(), source.size(), 32, decoded);
+        FVM_Result r = fvm_swf_read_shape(source.begin(), source.size(), 32, 8, decoded);
         allowance = -1;
         if (!(r == FVM_OK || r == FVM_OUT_OF_MEMORY))
         {

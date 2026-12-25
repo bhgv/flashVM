@@ -40,7 +40,7 @@ int main()
     records.put(0, 6);
     append(bytes, records.b);
     FVM_SWFShape decoded;
-    if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, decoded) == FVM_OK))
+    if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, 8, decoded) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -98,7 +98,7 @@ int main()
     }
     /* A malformed newly admitted line record must still fail before publication. */
     bytes[line + 9] = 1;
-    if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, decoded) == FVM_INVALID_ARGUMENT))
+    if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, 8, decoded) == FVM_INVALID_ARGUMENT))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

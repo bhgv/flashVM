@@ -33,7 +33,7 @@ int main()
         unsigned mode = (unsigned)(focal + 255) % 6, width = (focal % 2) ? 0 : 80;
         Bytes bytes = shape4_stroke(0x13, mode / 2, mode % 2, focal, width);
         FVM_SWFShape out;
-        if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, out) == FVM_OK))
+        if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, 8, out) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

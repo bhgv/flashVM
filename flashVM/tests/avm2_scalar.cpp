@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Check scalar ABC results and branches from SWF 9 in both execution modes.
- * RU: Проверить скалярные операции ABC и переходы из SWF 9 в обоих режимах.
+ * EN: Check scalar ABC results and branches from SWF 9 and 10 in both execution modes.
+ * RU: Проверить скалярные операции ABC и переходы из SWF 9 и 10 в обоих режимах.
  */
 #include "avm2_fixture.hpp"
 #include "flashvm/execution_mode.h"
@@ -186,9 +186,9 @@ Bytes program(std::vector<std::string> &expected)
 }
 
 
-/* EN: Inspect malformed branches and local operands as SWF 9 before execution.
- * RU: Проверить, что SWF 9 с неверными переходами и номерами локальных переменных отклоняется. */
-bool rejects_invalid()
+/* EN: Inspect malformed branches and local operands before execution.
+ * RU: Проверить, что SWF с неверными переходами и номерами локальных переменных отклоняется. */
+bool rejects_invalid(unsigned char version)
 {
     const ScalarCase invalid[] = {
         {"\x24\x01\x13\x00\x00\x00\x47", 7, 0, 0}, /* Underflow. */
@@ -201,7 +201,8 @@ bool rejects_invalid()
     for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i)
     {
         const ScalarCase &test = invalid[i];
-        const Bytes swf = image(Bytes(test.expression, test.expression + test.size));
+        Bytes swf = image(Bytes(test.expression, test.expression + test.size));
+        swf[3] = version;
         FVM_SWFInfo info;
         info.struct_size = sizeof(info);
         if (fvm_swf_inspect(&swf[0], swf.size(), &info) != FVM_INVALID_ARGUMENT)
@@ -261,13 +262,31 @@ bool execute(FVM_ExecutionMode mode, const Bytes &swf, const std::vector<std::st
 int main()
 {
     std::vector<std::string> expected;
-    const Bytes swf = program(expected);
-    if (!rejects_invalid() || !execute(FVM_EXECUTION_INTERPRETER, swf, expected) ||
-        !execute(FVM_EXECUTION_JIT, swf, expected))
+    Bytes swf = program(expected);
+    for (unsigned char version = 9; version <= 10; ++version)
     {
-        return 1;
+        swf[3] = version;
+        FVM_SWFInfo info;
+        info.struct_size = sizeof(info);
+        if (fvm_swf_inspect(&swf[0], swf.size(), &info) != FVM_OK || info.version != version ||
+            !rejects_invalid(version) || !execute(FVM_EXECUTION_INTERPRETER, swf, expected) ||
+            !execute(FVM_EXECUTION_JIT, swf, expected))
+        {
+            return 1;
+        }
     }
-    std::printf("PASS %lu scalar ABC values and six invalid cases%s\n",
+    const unsigned char future[] = {11, 13, 24, 255};
+    for (size_t i = 0; i < sizeof(future); ++i)
+    {
+        swf[3] = future[i];
+        FVM_SWFInfo info;
+        info.struct_size = sizeof(info);
+        if (fvm_swf_inspect(&swf[0], swf.size(), &info) != FVM_UNSUPPORTED)
+        {
+            return 1;
+        }
+    }
+    std::printf("PASS %lu scalar ABC values per SWF 9/10, six invalid cases each, four unsupported versions%s\n",
                 static_cast<unsigned long>(expected.size()),
                 fvm_jit_available() ? " in the interpreter and native code" : " with interpreter fallback");
     return 0;

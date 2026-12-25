@@ -12,7 +12,7 @@ int main()
         for (size_t n = 0; n < b.size(); ++n)
         {
             out.id = 777;
-            if (!(fvm_swf_read_shape(b.begin(), n, 83, out) == FVM_INVALID_ARGUMENT))
+            if (!(fvm_swf_read_shape(b.begin(), n, 83, 8, out) == FVM_INVALID_ARGUMENT))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
@@ -27,7 +27,7 @@ int main()
         Bytes raw = bs_shape(0x42, 80, false, false, 0, 7, &at);
         b = caps_shape(type, 2, 1);
         b[at + 3] = 1;
-        if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, out) == FVM_OK &&
+        if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, 8, out) == FVM_OK &&
             out.paints.size() == 1 && out.paints[0].stroke_cap == 2 && out.paints[0].stroke_end_cap == 1))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -35,7 +35,7 @@ int main()
         }
         b[at + 3] = 2;
         b[at + 2] = (unsigned char)((2 << 6) | (3 << 4) | 8);
-        if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, out) == FVM_INVALID_ARGUMENT))
+        if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, 8, out) == FVM_INVALID_ARGUMENT))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

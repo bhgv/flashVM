@@ -1,0 +1,221 @@
+# FlashVM — дорожная карта SWF 10–24, Stage3D и Flash Player 13
+
+[English](SWF13_3D_ROADMAP.md) · [Текущий статус](SWF13_3D_PROGRESS.ru.md)
+
+Дата подготовки: 2026-12-25. База: `bhgv/flashVM`, `master`, FlashVM 0.2493 (по `flashVM/VERSION.txt`).
+
+Статус: утверждённое направление разработки, не отчёт о реализованных изменениях. Нумерация R01…R25 относится только к этому продолжению и не заменяет существующий план SWF 9.
+
+## 1. Цели и границы
+
+- **G1:** закрепить обратную совместимость SWF 1–9, AVM1 и AVM2.
+- **G2:** Flash Player 10.0–10.3, SWF 10–12; 3D-преобразования display list и `Graphics.drawTriangles`, прочие API соответствующих версий.
+- **G3:** SWF 13 / Flash Player 11.0 — Stage3D первого поколения, AGAL 1, ZWS/LZMA и весь целевой каталог Player 11.0.
+- **G4:** Flash Player 13.0 / SWF 24 — накопительный набор изменений Player 11.1–13.0, включая новые API Stage3D и нативные workers.
+- **G5:** один и тот же наблюдаемый результат в режиме интерпретатора и JIT; расширения FlashVM (`Async`, `Channel`, `Mutex`, `Ref`, `Table`, UniBus, StyxRPC, DisVM) сохраняются, но не подменяют стандартные AS3 API.
+
+ActionScript 3.0 — язык, ABC — формат байткода, AVM2 — исполняющая виртуальная машина. SWF 13 и Flash Player 13 — разные цели. Не обещать совместимость с AIR-only API, браузерными плагинами, закрытыми DRM-сервисами и недоступными системными механизмами. Для платформенных API фиксировать проверяемые контракты хоста и честно отмечать ограничения. Не объявлять весь Player совместимым только по номеру заголовка SWF.
+
+| SWF | Player |
+|---|---|
+| 1–8 | 1–8 (AVM1) |
+| 9 | 9 (AVM1/AVM2) |
+| 10 | 10.0/10.1 |
+| 11 | 10.2 |
+| 12 | 10.3 |
+| 13 | 11.0 |
+| 14 / 15 / 16 / 17 | 11.1 / 11.2 / 11.3 / 11.4 |
+| 18 / 19 / 20 / 21 / 22 | 11.5 / 11.6 / 11.7 / 11.8 / 11.9 |
+| 23 / 24 | 12 / 13 |
+
+## 2. Что уже есть и на что опираться
+
+По документации в master: AVM1, AVM2, ABC-верификатор, JIT и GC, общая SWF-сцена и медиа, нативная библиотека AS3, существующие механизмы worker/каналов и Dis IDE. План SWF9_COMPLETION отмечает выполненными программные проверки последнего этапа, включая нативный AS3 toolchain; открыты физические проверки IME, дисплея, ввода, звука и захвата. Ранее опубликована матрица из 2 179 деклараций Player 9 с привязанными тестами; это не доказывает исчерпывающую семантическую эквивалентность. В SWF8_ROADMAP по-прежнему указаны открытые регрессии. Свежий прогон в рамках составления дорожной карты не проводился.
+
+В CMake основное ядро сохраняет C90/C++98 (без расширений компилятора). Компиляторы и инструменты — C99/Coco-R. В текущем `src/avm2/` имеются ABC, типы, матрицы, графика, display-конструкции, ByteArray/AMF3 и реализация Dictionary; их следует проверять и расширять, а не писать заново. Документы разных поколений могут отставать от кода. Исходная проверка каждого шага обязательна.
+
+Существующий SDL3 GPU демо использует GPU-рендеринг текстурированных 2D-треугольников, FlashVM растеризует MovieClip. Clutter3D/Cogl удерживает текстуры 2D MovieClip и композитит их акторы. Это полезно для вывода и композиции, но не эквивалентно Stage3D. Для произвольных SWF документация описывает обычный SDL player. Не переписывать AGG/Cairo ради Stage3D.
+
+## 3. Последовательность серий
+
+Каждая серия — законченный блок с тестами, документацией, примерами, возможностью отдельно откатить изменения. Реализация R05–R07 может идти параллельно с R03–R04 после фиксации профилей; R12–R16 зависят от договора GPU ABI. Проверенные серии публикуются в master обычным fast-forward, без force-публикации; отдельный резервный патч сохраняется.
+
+| Серия | Работы | Приёмка |
+|---|---|---|
+| R01 | Аудит SWF 1–9, текущих деклараций, профилей JIT, старых feature gaps, сборок. Снять baseline трасс, кадров, событий, затрат GC. | Воспроизводимые результаты; физические проверки выделены отдельно. |
+| R02 | Ввести версионную модель: SWF container level, API catalogue / target player, возможности платформы. Диффы законно полученных `playerglobal.swc` для 9, 10.0, 10.1, …, 13.0; отдельно минимальные версии API и поведенческие различия. | Нет утечки новых классов в старых профилях, там где эталон их не предоставляет; mixed Loader проверен. |
+| R03 | SWF 10 parser/resource profile: проверить DefineFont4, DefineBitsJPEG4, изменения PlaceObject3 и StartSound2 по спецификации, новые звуковые форматы и метаданные; FWS/CWS, неизвестные теги и границы размеров, вложенные фильмы. | Теги поддержаны с реальными ресурсами, не просто разрешены; ошибки транзакционны. |
+| R04 | AVM2 Player 10: `Vector.<int>`, `Vector.<uint>`, `Vector.<Number>`, `Vector.<Object>`, `Vector.<T>`, generic TypeName, `applytype`, typed indexing/coercion, fixed/length, AMF3; Dictionary уже есть — аудит слабых ключей. ByteArray, domainMemory и соответствующие ABC load/store/sign extension инструкции по версиям; проверить `int`/`uint`/NaN, JIT. | Положительные и отрицательные ABC, Flex и native fixtures, сборщик и JIT согласованы. |
+| R05 | `Vector3D`, `Matrix3D`, `PerspectiveProjection`, `Utils3D`, `Orientation3D`; матрицы 4×4, decompose/recompose, invert, projectVectors. | Численные эталонные тесты, составные и сингулярные преобразования, дробные координаты. |
+| R06 | Display list: z, scaleZ, rotationX/Y/Z, Transform.matrix3D, perspectiveProjection, local3DToGlobal, globalToLocal3D, getRelativeMatrix3D; перспективная проекция плоскостей, иерархия родителей, clipping и hit testing. | Прежний 2D-путь без изменений; поворот MovieClip, nested transform, события мыши/touch совпадают с эталоном. |
+| R07 | Graphics: drawPath, cubicCurveTo только с версионного рубежа, drawTriangles, GraphicsPath и IGraphicsData, UV/UVT, culling, перспективная интерполяция; расширенный BitmapData и растеризация перспективных масок. | Тесты границ, индексов, winding, клиппинга, пикселей и взаимодействия с фильтрами. |
+| R08 | Player 10: `flash.text.engine` (FTE), TextBlock/TextLine, bidi, шейпинг, DefineFont4/CFF, шрифты; Pixel Bender `Shader`, ShaderData/Job/Filter, PBJ-парсер и ограниченное безопасное выполнение. Остальные API 10 по каталогу (FileReference load/save, SampleDataEvent, Speex и т. п.). | Корпус FTE/PBJ и независимых API; явные ошибки для неподдерживаемых хостом возможностей. |
+| R09 | Player 10.1 (SWF 10): multitouch/gesture, прогрессивное медиа и буферы, H.264 путь в MEDIA при наличии SDK; проверить API и временную семантику по 10.1. | 10.0/10.1 различаются как нужно; физические touch/audio отдельно. |
+| R10 | SWF 11–12: StageVideo, StageVideoAvailabilityEvent, attachNetStream, viewport, native mouse cursor; для 10.3 — Microphone enhanced options / AEC при наличии адаптера, остальные API по каталогу. | Видео и display list правильно наложены, AV-синхронизация, скрытие/resize, отсутствие HW декодера. |
+| R11 | SWF 13: ZWS/LZMA, формат длины и properties, строгие лимиты словаря, декодированного размера и входа, экспорт опционально через linker. Player 11.0: прочие API по каталогу (например, ByteArray.compress алгоритмы, JSON, Socket progress и медиарасширения по версиям). | FWS/CWS/ZWS эквивалентны; fuzz/обрезанные файлы отклоняются без смены активного фильма. |
+| R12 | C ABI для графического устройства: context, resource handle, pipeline state, command submission, synchronization, present, readback и context loss. Ввести CPU reference backend и независимый GPU mock. | Headless API, лимиты, жизненный цикл, проверки ABI; без нативных GL объектов в значениях AVM2. |
+| R13 | `Stage.stage3Ds`, `Stage3D`, `Context3D`, `requestContext3D`, `context3DCreate`, `ErrorEvent`, driverInfo, режимы, configureBackBuffer, clear, present, dispose; единый механизм регистрации нативных AS3 классов. | Создание асинхронно и корректное освобождение/пересоздание, событие один раз на каждое создание. |
+| R14 | VertexBuffer3D, IndexBuffer3D, Program3D, TextureBase, Texture, CubeTexture; uploadFromVector/ByteArray/BitmapData; формат/offset/stride, индексные диапазоны, mipmaps, ATF-компрессия целевого профиля. | Оригинальный цветной и текстурированный треугольник; snapshot после upload, запрет чужих/удалённых буферов и out-of-bounds. |
+| R15 | AGAL 1: парсер бинарного bytecode, проверка потоков, регистров, swizzle/mask, sampler bits, opcode и границ; AGAL IR; CPU evaluator + GLSL/GLSL ES emitter, тесты инструкций. | Полный набор допустимых инструкций целевого профиля и корректные ошибки; CPU/GPU результаты в согласованном допуске. |
+| R16 | Pipeline: indexed draws, vertex/fragment shaders, clip-space, perspective interpolation, depth/stencil, blend/cull/scissor, sampler states, render to texture/backbuffer, MSAA, readback. | Куб, пересекающиеся полигоны, stencil mask, RTT, cube map, alpha, корректная ориентация текстур. |
+| R17 | Реальный backend SDL2 + OpenGL / GLES, платформенный EGL; подключить Stage3D к существующим frontends. SDL3 GPU — отдельный backend, не через SDL_RenderGeometry; Clutter/Cogl — необязательный адаптер совместимого графического контекста. | Linux/Windows x64, Android arm64 на реальных GPU; headless/fb CPU. Вторая реализация GPU не меняет AS3 API. |
+| R18 | Композиция: StageVideo → Stage3D → Flash display list, несколько viewport, resize/fullscreen/context lost, GC и render thread; capture / drawToBitmapData semantics. | 2D HUD поверх 3D, видео под ним, unload/reload без утечек/потери событий, исходные SWF 1–12 без регрессий. |
+| R19 | Интеграция интерпретатора/JIT и FlashVM extensions; общие handlers, GC root snapshots, lifetime native ресурсов, границы render-thread, отмена команд после unload, nonblocking channels. GPU/CPU profiling и debug. | Режимы совпадают в шести ABI; fuzz, большие сцены, многократное создание и потеря context, teardown. |
+| R20 | Coco/R AS3 compiler/linker/Dis IDE: каталог выбранного target-player, Vector/type checking, SWF 10–13 output, SWC/ABC linking, ZWS; сборка примеров и отладка. | Независимо скомпилированные Flex и native SWF, адреса исходных строк, одинаковые trace и кадры. |
+| R21 | Приёмка SWF 13 / FP 11.0. Полный каталог API по наблюдаемому поведению, 2D/3D/media/cross VM, независимые приложения. | Релиз G3: реально прошедшие тесты, явные исключения и матрица платформ. |
+| R22 | SWF 14–16 / Player 11.1–11.3: диффы каталогов и reference behavior; игровые события ввода, улучшенная работа Stage3D/системных API по версиям. | Версионные матрицы и воспроизводимые тесты каждой версии, а не только последней. |
+| R23 | SWF 17–20 / Player 11.4–11.7: стандартные Worker/WorkerDomain/MessageChannel, shareable ByteArray, flash.concurrent Mutex/Condition и atomic operations по версии; Context3D profile `baselineConstrained`, развитие ATF. | Workers имеют ABI/семантику стандартного AS3; FlashVM Channel/Async остаются отдельным расширением; профили ресурсов строго ограничены. |
+| R24 | SWF 21–24 / Player 11.8–13: `baselineExtended`, RectangleTexture, размеры 4096 при объявленной поддержке, GameInput и stopAllChildren, `requestContext3DMatchingProfiles` и bufferUsage (12), wrap по U/V и дополнительные Unicode-символы в TextField (13), остальные изменения из каталогов 11.9/12/13. | Profile selection / fallbacks, непотерянные surrogate pairs, gamepad и матрица API каждой версии. |
+| R25 | Приёмка Flash Player 13 / SWF 24. Полные регрессии SWF 1–24 и API, внешние библиотеки, hardware/software, документация и воспроизводимые пакеты. | Релиз G4, обе VM и оба режима, заявленные платформы проверены, ограничения не скрыты. |
+
+## 4. Два разных 3D-пути
+
+### 4.1 SWF 10: 2.5D в обычной сцене
+
+DisplayObject остаётся плоским, но его плоскость можно трансформировать в 3D. Сохраняется логика display list: порядок потомков, маски, события, hitTest, alpha и blending; глобальный depth buffer для всей display list не нужен и может нарушить совместимость. Для объекта в перспективе использовать пересечение луча с локальной плоскостью в обратном преобразовании, не округлять координаты до int. Учесть клиппинг до деления на w и случай w≈0 по эталонному поведению.
+
+Graphics.drawTriangles принимает спроецированные 2D-вершины и опциональные UVT. Это соседний путь, а не тот же API, что Context3D.drawTriangles. Существующий AGG/Cairo сохраняется для векторных текстур. Там где достаточно аффинного случая, сохранять прежнюю оптимизацию. Для перспективы можно растрировать локальную поверхность и проецировать её с нужным качеством или преобразовать геометрию, проверяя Flash-семантику.
+
+### 4.2 SWF 13: полноценный Stage3D
+
+Stage3D — отдельная программируемая машина рендеринга, в том числе для ускорения 2D Starling. Она не предоставляет готовые объекты Mesh/Camera/Light, физику или модельный формат — этим занимаются AS3-библиотеки, например Away3D, или приложение.
+
+```
+              AS1/AS2                  AS3 / ABC
+                 |                        |
+                AVM1                     AVM2
+                 |            +-----------+-----------+
+                 |            |                       |
+        existing display list +                    Stage3D
+                 |            |                       |
+         AGG/Cairo raster  3D math/UVT      Context3D state + handles
+                 |            |                       |
+                 +------------+              command stream + AGAL IR
+                 |                            /              \
+             2D layers                    CPU backend         GPU backend
+                 |                            \              /
+                 |                             Stage3D surfaces
+                 |                                   |
+                 +-------- compositor <--------------+
+                              ^
+                           StageVideo
+                              |
+                      platform/window present
+```
+
+Снизу вверх: фон и видеоплоскости StageVideo, затем Stage3D viewport, затем обычные объекты Flash. Очерёдность нескольких viewports, права доступа и конкретный readback проверить по историческим API. `present()` публикует backbuffer Stage3D, не обязательно превращает каждый вызов в отдельный swap окна.
+
+## 5. Предлагаемое дерево модулей
+
+Существующие пути не перемещать без необходимости. Ниже — имена новых или расширяемых подсистем, не утверждение об их наличии в master.
+
+```
+flashVM/
+  src/
+    swf/                 # parser, tag profiles, ZWS
+    avm2/                # standard native AS3 bindings, Vector, version gates
+    avm2/geom3d/         # proposed 3D native objects
+    avm2/stage3d/        # proposed native bindings
+    render/             # preserve 2D, add compositor/projective path
+    render3d/           # proposed independent graphics core
+      common/           # resources, state, limits, command stream
+      agal/             # decoder, validator, IR, CPU/GLSL emitters
+      software/         # reference renderer
+      opengl/           # desktop GL backend
+      gles/             # EGL/GLES backend, mobile
+      sdlgpu/           # optional SDL3 GPU backend
+      clutter3d/        # optional integration
+    multimedia/         # extend StageVideo and audio/video adapters
+  include/flashvm/render3d.h   # proposed stable C ABI
+  examples/stage3d/            # original AS3 source + instructions
+  tests/stage3d/               # CPU headless, GPU, AVM2, fuzz fixtures
+  doc/                         # matrices, API, RU/EN guides
+```
+
+В C ABI использовать проверяемые дескрипторы и переносимые типы фиксированной ширины согласно действующему стандарту C90/C++98. Внутреннюю реализацию можно писать на C++98. Backend владеет ресурсами GPU; объект VM ссылается на проверяемый дескриптор с поколением и контекстом-владельцем. Зависимости явно объявлены и опциональны: ядро без графики должно собираться. Не включать тяжёлый компилятор шейдеров незаметно для всех профилей.
+
+## 6. GPU strategy
+
+| Backend | Purpose | Order |
+|---|---|---|
+| CPU software | Headless, Linux framebuffer, reference images, graceful fallback without GPU | Foundational reference, initially small subset; complete semantics before claim |
+| Desktop OpenGL | Existing SDL2 window and Linux/Windows GPUs; GLSL from AGAL | First accelerated implementation |
+| OpenGL ES / EGL | Android arm64; common restricted functionality | First mobile port, negotiate required extensions; do not claim GLES2 feature parity by default |
+| SDL3 GPU | Existing SDL3 capability, Vulkan/D3D12/Metal as provided by SDL | After graphics ABI; shader formats via AGAL IR and explicit translation pipeline. SDL_RenderGeometry alone is not sufficient. |
+| Clutter3D / Cogl | Existing embedding and retained layers; optionally share the host context | After baseline; verify sharing, state restore, presentation ownership |
+| GTK/Qt | GUI containers for same renderer | Optional host integration, not separate Stage3D implementation |
+
+On Linux fbdev, GPU rendering requires another platform facility; direct fbdev output itself is not a GPU API. CPU fallback reliable; optional EGL/DRM/KMS separately. Software fallback can first be deterministic rather than fast; optimize tiled rasterization/SIMD afterwards with scalar fallback. No need to invent GLSL APIs in ActionScript; accept native AGAL bytes via Program3D.upload. AGAL assembly utilities only for examples/dev tooling.
+
+## 7. AGAL and Context3D details
+
+- Stage3D, Context3D, Context3DRenderMode and constants defined by the particular Player version, not all modern AIR-only additions.
+- Context3D.createVertexBuffer/createIndexBuffer/createProgram/createTexture/createCubeTexture; typed array and byte uploads; dispose, recreation on context loss.
+- Context3D.configureBackBuffer, clear, setProgram, setProgramConstantsFromVector/Matrix/ByteArray, setVertexBufferAt, setTextureAt, drawTriangles, present.
+- setBlendFactors, setDepthTest, setCulling, stencil setters, scissor, color mask, render-to-texture/backbuffer, drawToBitmapData. Enforce version-specific limits on constants, attributes, varyings, textures, samples, instructions, formats.
+- Decode AGAL 1 binary header/operands; reject invalid registers, instruction encodings, sampler options and stage restrictions. Preserve indirect indexing semantics, component swizzles and write masks. Test mov, add/sub/mul/div, min/max, reciprocal/rsqrt, dot/cross, matrix ops, sin/cos, comparisons, tex, kil, and other listed instructions; do not admit later opcodes inadvertently.
+- AGAL IR → GLSL desktop/GLSL ES; CPU interpreter for vertex and fragment shaders. Optional SPIR-V/HLSL/MSL using additional translators on backends that require them. Treat shader compilation/link failures as AS3 errors where specified. Shader cache keyed by bytecode, profile, backend and relevant state.
+- Define coordinate convention conversion centrally: depth range, y orientation, viewport origin, texture orientation, winding, packing, color formats, premultiplication, matrix order. CPU reference and GL paths compare against independent Flash fixtures.
+
+Pixel Bender PBJ (Player 10) is **not** AGAL. Reuse backend infrastructure but provide a separate decoder/semantic frontend and reports; no need to change existing ABC interpreter for GPU bytecode except native API calls and marshaling.
+
+## 8. Threads, garbage collection, JIT and interoperability
+
+Интерпретатор AVM2 и JIT вызывают общие нативные обработчики. Сложные операции реализуются один раз через C ABI, а таблица обработчиков используется и интерпретатором, и эмиттером JIT (см. [handlers](../src/avm2/handlers.cpp), [native](../src/avm2/native.cpp)). Ошибки, корни GC и точки отладки сохраняют общий контракт. Тесты должны подтверждать реальный вход в машинный код без fallback. JIT compiles ABC to CPU instructions; GPU programs compile via the separate AGAL path. Do not add a per-CPU JIT for GPU shader logic. Retain all six established Linux ABIs (x86, x86-64, ARMv7, ARM64, RV32, RV64).
+
+Render-thread rules: only the owner thread accesses graphics API handles; record immutable command data and validated bounds on VM side, keep resources alive until GPU completion. Free only after fence completion and invalidation; context lost retires generation. Queued uploads snapshot or pin memory with clear GC roots. Render jobs must not call user code with a GPU lock held; deliver context/error/resize events back to the VM scheduler. Cancel pending jobs on Loader unload, worker cancellation and process shutdown. Preserve `Async`, `Channel`, `Mutex`, `Table`, `Ref` contracts; optional cross-worker render messages through existing channels but do not expose raw GL handles through StyxRPC or allow arbitrary mutation of display objects across threads. GPU budget separate from VM/decoded-SWF budget; check integer overflow, broad resource counts, shader and draw complexity.
+
+Standard Adobe Workers (later milestone) are separate from existing FlashVM workers. Implement WorkerDomain, state, messages, shared bytes, atomics and mutex semantics against reference; reuse proven internal primitives without exposing extensions in standard namespaces or pretending exact correspondence.
+
+## 9. Native compiler, linker and IDE
+
+- Read versioned API definitions and compare declared traits/signatures, including static constants and getters/setters independently. Extend native source compiler to emit actual ABC for new instructions/types and versioned API; verify through Flex-built independent fixtures. Keep existing FIR/AVM1 tutorial path distinct; don't silently replace the working AS3 ABC pipeline with FIR AVM1 bytes. If future FIR is unified, give it explicitly typed AVM2 lowering and a separate backend.
+- Linker target must support SWF 10–24 with resource placement, DoABC, SymbolClass, assets and proper FWS/CWS/ZWS options. Keep current build flags intact; expose proposed `--target-swf` and `--target-player` only after defining version compatibility rules.
+- IDE target selector, native signatures/code completion, matrix/scene inspector, render statistics and frame capture. Build/Run/Debug reproducible both interpreter/JIT. Debugger can inspect AS3 properties and handles, not raw GPU pointers; optional capture of sanitized AGAL IR and command metadata.
+- No need to implement scene graph framework (Away3D) or game engine inside VM. Run compatible open-source examples from their appropriate historical revisions, record licenses and source provenance; core tests should use original minimal samples.
+
+## 10. Test plan and release criteria
+
+1. Per API matrix: SWF version/Player version, AS namespace/member, class traits, expected behavior/error, source/test references, interpreter/JIT, supported backends, result. Counts distinguish pass/fail/skip/unmapped/absent. Existence-only/stub tests do not close behavior scope.
+2. SWF parsing: positive/negative FWS/CWS/ZWS, truncated compressed stream, bad tags/lengths and LZMA dictionary limits, nested movies, AVM1/AVM2 mixed load. No regression in old parser transactional behavior.
+3. Geometry: vector/matrix operations, projection/unprojection with fractional coordinates, nested transformations, edge-on, near-zero w, hit tests, perspective textures, masks/alpha.
+4. Stage3D samples: clear; colored triangle; texture quad; rotating cube; depth intersections; stencil and scissor; blend; mipmaps/cube map; render-to-texture and readback; video behind and 2D HUD above Stage3D; resize, context loss and recreation. AGAL opcode corpus and corrupted shaders, invalid resources, wrong stride/index bounds. No false successful context.
+5. Cross-VM: AS3 concurrency/extensions, GC stress during GPU work, unload/reload and resource lifetime, architecture-safe float and integer behavior, independent Flex and native build. No new leaks or deadlocks.
+6. Platforms: six Linux ISA interpreter/JIT via native and QEMU where appropriate; physical Linux x64 and Windows x64, Android arm64 GPU, optional macOS/fbdev and Clutter/SDL3 backends. Physical keyboard (desktop), touch (mobile), IME, sound and camera separately. QEMU userspace establishes ABI/CPU behavior, not physical GPU compatibility.
+7. Reference: legal existing SWFs/reference runtimes or independent open-source tests. Compare traces, event order and framebuffer captures; numerical tolerances for rasterization recorded rather than exact hardware-independent hashes; original assets. Run original small samples and representative compatible Starling/Away3D versions. Test SWF 1–24 as accumulated regression, report unsupported areas and features that depend on platform/codec.
+8. Budget: frame CPU/GPU time, draw calls, uploads per frame, allocations, GPU bytes, GC pause, teardown and compile latency. 30/60 FPS are measured target goals, not promise; report scene/resolution/driver and percentiles. Existing 2D performance regression threshold set after baseline measurements.
+
+Предлагаемые рубежи: G1 после R01 и устранения выявленных блокирующих пробелов; G2 после R10; G3 после R21; G4 после R25. Не заявлять проценты готовности до построения каталога и свежего прогона. Для каждого нового компонента подготовить тесты и соответствующие README/API; документация репозитория — на русском и английском. Сохранить независимую сборку проектов.
+
+## 11. References
+
+Repository paths reviewed (master at time of planning):
+
+- https://github.com/bhgv/flashVM/blob/master/flashVM/VERSION.txt
+- https://github.com/bhgv/flashVM/blob/master/flashVM/doc/SWF9_COMPLETION.md
+- https://github.com/bhgv/flashVM/blob/master/flashVM/doc/AVM2_ROADMAP.md
+- https://github.com/bhgv/flashVM/blob/master/flashVM/doc/SWF8_ROADMAP.md
+- https://github.com/bhgv/flashVM/blob/master/docs/VM-FRONTENDS.md
+- https://github.com/bhgv/flashVM/blob/master/flashVM/examples/frontends/clutter3d/LAYERS.md
+- https://github.com/bhgv/flashVM/blob/master/flashVM/src/avm2/native_library_table.inc
+- https://github.com/bhgv/flashVM/blob/master/flashVM/src/avm2/library_dictionary.cpp
+- https://github.com/bhgv/flashVM/blob/master/flashVM/CMakeLists.txt
+- https://github.com/bhgv/flashVM/blob/master/compiler/as3/README.md
+
+Historical and technical references:
+
+- SWF version mapping: https://en.wikipedia.org/wiki/SWF#SWF_versions
+- SWF specification v19 mirror referenced by the project: https://open-flash.github.io/mirrors/swf-spec-19.pdf
+- SWF 10 specification: https://www.flashrealtime.com/content/dam/Adobe/en/devnet/swf/pdf/swf_file_format_spec_v10.pdf
+- Adobe AVM2 overview: https://burgerlib.readthedocs.io/en/latest/avm2overview.pdf
+- Adobe AS3 guide, 3D and StageVideo: https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf
+- AIR SDK, distinct display list and Stage3D APIs: https://airsdk.dev/docs/development/display/working-in-three-dimensions
+- AIR SDK, drawTriangles: https://airsdk.dev/docs/development/display/using-the-drawing-api/about-using-drawtriangles
+- Stage3D/Context3D/Program3D API: https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage3D.html ; https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html ; https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Program3D.html
+- Stage3D profile evolution: https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3DProfile.html
+- Flash Player 11.8 release: https://community.adobe.com/questions-638/7-9-2013-flash-player-11-8-release-announcement-691793
+- Flash Player 12 release: https://community.adobe.com/questions-638/1-14-2014-release-flash-player-12-698160
+- Flash Player 13 release: https://community.adobe.com/questions-638/4-8-2014-release-flash-player-13-700183
+- LZMA version 13: https://pronom.nationalarchives.gov.uk/fmt/757
+
+Modern AIR docs provide useful API descriptions, but exact Player 9–13 signatures and introduction versions must be verified against historical playerglobal catalogs and release notes; later AIR-only capabilities must not be added to the historical profile automatically.

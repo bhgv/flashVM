@@ -127,7 +127,7 @@ Bytes initializer_abc(const unsigned char *code, size_t size, bool dormant, unsi
 
 /* EN: Execute through real SWF frame advance and verify reload, budget and unsupported isolation.
  * RU: Исполнить ABC на реальных кадрах, проверить замену, лимит и изоляцию режимов. */
-bool playback()
+bool playback(unsigned char version)
 {
     const unsigned char loop[] = {
         0xd0, 0x30, 0x24, 0, 0xd5,
@@ -172,33 +172,33 @@ bool playback()
     const unsigned char runaway[] = {0x10, 0xfc, 0xff, 0xff};
     const Bytes entry = initializer_abc(loop, sizeof(loop), true);
     const Bytes second = initializer_abc(next, sizeof(next), false);
-    const Bytes image = movie(entry, &second);
+    const Bytes image = movie(entry, &second, false, version);
     const Bytes invalid[] = {
-        movie(initializer_abc(underflow, sizeof(underflow), false), 0),
-        movie(initializer_abc(bad_target, sizeof(bad_target), false), 0),
-        movie(initializer_abc(bad_merge, sizeof(bad_merge), false), 0),
-        movie(initializer_abc(scope_join, sizeof(scope_join), false), 0),
-        movie(initializer_abc(bad_local, sizeof(bad_local), false), 0),
-        movie(initializer_abc(bad_constant, sizeof(bad_constant), false), 0),
-        movie(initializer_abc(bad_class, sizeof(bad_class), false), 0),
-        movie(initializer_abc(missing_namespace, sizeof(missing_namespace), false), 0),
-        movie(initializer_abc(xml_default, sizeof(xml_default), false), 0),
-        movie(initializer_abc(slot_join, sizeof(slot_join), false, 0, true), 0),
-        movie(initializer_abc(global_scope_join, sizeof(global_scope_join), false, 0, true), 0),
-        movie(initializer_abc(slotless_object, sizeof(slotless_object), false, 0, true), 0),
-        movie(initializer_abc(wrong_activation_slot, sizeof(wrong_activation_slot), false, 2, false, true), 0),
-        movie(initializer_abc(global_scalar_receiver, sizeof(global_scalar_receiver), false, 0, true, false, true), 0),
-        movie(initializer_abc(script_scalar_receiver, sizeof(script_scalar_receiver), false, 0, true, false, true), 0),
-        movie(initializer_abc(activation_scalar_receiver, sizeof(activation_scalar_receiver), false, 2, false, true, true), 0)
+        movie(initializer_abc(underflow, sizeof(underflow), false), 0, false, version),
+        movie(initializer_abc(bad_target, sizeof(bad_target), false), 0, false, version),
+        movie(initializer_abc(bad_merge, sizeof(bad_merge), false), 0, false, version),
+        movie(initializer_abc(scope_join, sizeof(scope_join), false), 0, false, version),
+        movie(initializer_abc(bad_local, sizeof(bad_local), false), 0, false, version),
+        movie(initializer_abc(bad_constant, sizeof(bad_constant), false), 0, false, version),
+        movie(initializer_abc(bad_class, sizeof(bad_class), false), 0, false, version),
+        movie(initializer_abc(missing_namespace, sizeof(missing_namespace), false), 0, false, version),
+        movie(initializer_abc(xml_default, sizeof(xml_default), false), 0, false, version),
+        movie(initializer_abc(slot_join, sizeof(slot_join), false, 0, true), 0, false, version),
+        movie(initializer_abc(global_scope_join, sizeof(global_scope_join), false, 0, true), 0, false, version),
+        movie(initializer_abc(slotless_object, sizeof(slotless_object), false, 0, true), 0, false, version),
+        movie(initializer_abc(wrong_activation_slot, sizeof(wrong_activation_slot), false, 2, false, true), 0, false, version),
+        movie(initializer_abc(global_scalar_receiver, sizeof(global_scalar_receiver), false, 0, true, false, true), 0, false, version),
+        movie(initializer_abc(script_scalar_receiver, sizeof(script_scalar_receiver), false, 0, true, false, true), 0, false, version),
+        movie(initializer_abc(activation_scalar_receiver, sizeof(activation_scalar_receiver), false, 2, false, true, true), 0, false, version)
     };
-    const Bytes wrong = movie(initializer_abc(unsupported, sizeof(unsupported), false), 0);
-    const Bytes mixed_slot_types = movie(initializer_abc(mixed_slot_join, sizeof(mixed_slot_join), false, 0, true), 0);
-    const Bytes valid_activation = movie(initializer_abc(activation_slot, sizeof(activation_slot), false, 2, false, true), 0);
-    const Bytes empty = movie(initializer_abc(empty_literals, sizeof(empty_literals), false), 0);
-    const Bytes default_namespace = movie(initializer_abc(xml_default, sizeof(xml_default), false, 0x40), 0);
-    const Bytes namespace_value = movie(initializer_abc(namespace_literal, sizeof(namespace_literal), false), 0);
-    const Bytes mixed = movie(entry, 0, true);
-    const Bytes infinite = movie(initializer_abc(runaway, sizeof(runaway), false), 0);
+    const Bytes wrong = movie(initializer_abc(unsupported, sizeof(unsupported), false), 0, false, version);
+    const Bytes mixed_slot_types = movie(initializer_abc(mixed_slot_join, sizeof(mixed_slot_join), false, 0, true), 0, false, version);
+    const Bytes valid_activation = movie(initializer_abc(activation_slot, sizeof(activation_slot), false, 2, false, true), 0, false, version);
+    const Bytes empty = movie(initializer_abc(empty_literals, sizeof(empty_literals), false), 0, false, version);
+    const Bytes default_namespace = movie(initializer_abc(xml_default, sizeof(xml_default), false, 0x40), 0, false, version);
+    const Bytes namespace_value = movie(initializer_abc(namespace_literal, sizeof(namespace_literal), false), 0, false, version);
+    const Bytes mixed = movie(entry, 0, true, version);
+    const Bytes infinite = movie(initializer_abc(runaway, sizeof(runaway), false), 0, false, version);
     FVM_SWFInfo info;
     info.struct_size = sizeof(info);
     for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i)
@@ -494,7 +494,7 @@ int main()
         std::fputs("Incorrect SymbolClass parsing or SWF admission result\n", stderr);
         return EXIT_FAILURE;
     }
-    return playback() && method_calls(FVM_EXECUTION_INTERPRETER) && method_calls(FVM_EXECUTION_JIT) &&
+    return playback(9) && playback(10) && method_calls(FVM_EXECUTION_INTERPRETER) && method_calls(FVM_EXECUTION_JIT) &&
         global_scope_slots(FVM_EXECUTION_INTERPRETER) && global_scope_slots(FVM_EXECUTION_JIT) ?
         EXIT_SUCCESS : EXIT_FAILURE;
 }

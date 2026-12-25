@@ -198,7 +198,7 @@ int main()
 {
     FVM_SWFShape decoded;
     Bytes source = shape(9, 32, true);
-    if (!(fvm_swf_read_shape(source.begin(), source.size(), 32, decoded) == FVM_OK))
+    if (!(fvm_swf_read_shape(source.begin(), source.size(), 32, 8, decoded) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -221,7 +221,7 @@ int main()
     for (size_t count = 0; count < source.size(); ++count)
     {
         decoded.id = 777;
-        if (!(fvm_swf_read_shape(source.begin(), count, 32, decoded) == FVM_INVALID_ARGUMENT))
+        if (!(fvm_swf_read_shape(source.begin(), count, 32, 8, decoded) == FVM_INVALID_ARGUMENT))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -234,7 +234,7 @@ int main()
     }
     Bytes extra = source;
     extra.push_back(0);
-    if (!(fvm_swf_read_shape(extra.begin(), extra.size(), 32, decoded) == FVM_INVALID_ARGUMENT))
+    if (!(fvm_swf_read_shape(extra.begin(), extra.size(), 32, 8, decoded) == FVM_INVALID_ARGUMENT))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

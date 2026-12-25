@@ -36,7 +36,7 @@ int main()
             {
                 Bytes b = caps_shape(type, cap, join);
                 FVM_SWFShape decoded;
-                if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, decoded) == FVM_OK))
+                if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, 8, decoded) == FVM_OK))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);

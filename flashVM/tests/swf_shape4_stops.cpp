@@ -34,7 +34,7 @@ int main()
         {
             Bytes bytes = shape4(0x10, mode / 2, mode % 2, 0, count);
             FVM_SWFShape decoded;
-            if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, decoded) == FVM_OK))
+            if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, 8, decoded) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
@@ -63,7 +63,7 @@ int main()
     Bytes duplicate = shape4(0x12, 0, 0, 0, 3, &header);
     duplicate[header + 6] = 0;
     FVM_SWFShape decoded;
-    if (!(fvm_swf_read_shape(duplicate.begin(), duplicate.size(), 83, decoded) == FVM_OK))
+    if (!(fvm_swf_read_shape(duplicate.begin(), duplicate.size(), 83, 8, decoded) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

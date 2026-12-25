@@ -193,7 +193,7 @@ int main()
     {
         FVM_SWFShape decoded;
         Bytes shape_data = bitmap_shape(kind);
-        if (!(fvm_swf_read_shape(shape_data.begin(), shape_data.size(), 32, decoded) == FVM_OK))
+        if (!(fvm_swf_read_shape(shape_data.begin(), shape_data.size(), 32, 8, decoded) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

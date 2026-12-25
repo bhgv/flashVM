@@ -103,7 +103,7 @@ int main(int argc, char **argv)
             prior.rgb = 123;
             out.paints.push_back(prior);
             allowance = faults ? failure : -1;
-            FVM_Result r = fvm_swf_read_shape(source.begin(), source.size(), 83, out);
+            FVM_Result r = fvm_swf_read_shape(source.begin(), source.size(), 83, 8, out);
             allowance = -1;
             if (!(r == FVM_OK || r == FVM_OUT_OF_MEMORY))
             {

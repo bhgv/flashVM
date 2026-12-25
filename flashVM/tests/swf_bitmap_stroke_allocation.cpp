@@ -100,7 +100,7 @@ int main(int argc, char **argv)
             FVM_SWFShape out;
             out.id = 777;
             allowance = faults ? failure : -1;
-            FVM_Result result = fvm_swf_read_shape(source.begin(), source.size(), 83, out);
+            FVM_Result result = fvm_swf_read_shape(source.begin(), source.size(), 83, 8, out);
             allowance = -1;
             if (!(result == FVM_OK || result == FVM_OUT_OF_MEMORY))
             {

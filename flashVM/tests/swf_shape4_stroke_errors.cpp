@@ -11,7 +11,7 @@ static void reject(const Bytes &bytes, FVM_Result expected)
     prior.width = 123;
     prior.no_close = true;
     out.paints.push_back(prior);
-    if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, out) == expected))
+    if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, 8, out) == expected))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

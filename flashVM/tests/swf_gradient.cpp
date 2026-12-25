@@ -135,7 +135,7 @@ int main()
         bool radial = (variant & 1) != 0;
         Bytes payload = gradient_shape(radial ? 0x12 : 0x10, tag_code);
         FVM_SWFShape decoded;
-        if (!(fvm_swf_read_shape(payload.begin(), payload.size(), tag_code, decoded) == FVM_OK))
+        if (!(fvm_swf_read_shape(payload.begin(), payload.size(), tag_code, 8, decoded) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -270,7 +270,7 @@ int main()
     FVM_SWFShape decoded;
     for (size_t n = 0; n < payload.size(); ++n)
     {
-        if (!(fvm_swf_read_shape(payload.begin(), n, 32, decoded) == FVM_INVALID_ARGUMENT))
+        if (!(fvm_swf_read_shape(payload.begin(), n, 32, 8, decoded) == FVM_INVALID_ARGUMENT))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -280,7 +280,7 @@ int main()
     {
         Bytes bad = payload;
         bad[header] = k == 0 ? 0 : k == 1 ? 9 : 0x12;
-        if (!(fvm_swf_read_shape(bad.begin(), bad.size(), 32, decoded) == FVM_INVALID_ARGUMENT))
+        if (!(fvm_swf_read_shape(bad.begin(), bad.size(), 32, 8, decoded) == FVM_INVALID_ARGUMENT))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -289,7 +289,7 @@ int main()
     Bytes unsorted = payload;
     unsorted[header + 1] = 200;
     unsorted[header + 6] = 100;
-    if (!(fvm_swf_read_shape(unsorted.begin(), unsorted.size(), 32, decoded) == FVM_INVALID_ARGUMENT))
+    if (!(fvm_swf_read_shape(unsorted.begin(), unsorted.size(), 32, 8, decoded) == FVM_INVALID_ARGUMENT))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

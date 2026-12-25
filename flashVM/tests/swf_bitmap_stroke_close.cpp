@@ -36,7 +36,7 @@ int main()
             {
                 Bytes bytes = bs_shape(kind, 80, no_close != 0, closed != 0);
                 FVM_SWFShape out;
-                if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, out) == FVM_OK))
+                if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, 8, out) == FVM_OK))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);

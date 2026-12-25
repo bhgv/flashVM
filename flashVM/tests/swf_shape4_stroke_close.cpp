@@ -37,7 +37,7 @@ int main()
                 unsigned type = kind ? 0x13 : 0;
                 Bytes bytes = shape4_stroke(type, 1, 1, -128, 80, 2, 8, no_close ? 4 : 0, closed != 0);
                 FVM_SWFShape out;
-                if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, out) == FVM_OK))
+                if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, 8, out) == FVM_OK))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);

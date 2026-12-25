@@ -42,9 +42,9 @@ inline void tag(Bytes &movie, unsigned int id, const unsigned char *data = 0, si
 
 /* EN: Wrap eager ABC blocks in distinct frames for real playback and reload.
  * RU: Разместить блоки ABC на отдельных кадрах для проверки запуска и перезагрузки. */
-inline Bytes movie(const Bytes &first, const Bytes *second, bool mixed = false)
+inline Bytes movie(const Bytes &first, const Bytes *second, bool mixed = false, unsigned char version = 9)
 {
-    const unsigned char header[] = {'F', 'W', 'S', 9, 0, 0, 0, 0, 8, 0, 0, 12, 1, 0};
+    const unsigned char header[] = {'F', 'W', 'S', version, 0, 0, 0, 0, 8, 0, 0, 12, 1, 0};
     Bytes swf(header, header + sizeof(header));
     swf[12] = second ? 2 : 1;
     const unsigned char attrs[] = {8, 0, 0, 0};

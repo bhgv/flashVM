@@ -11,7 +11,7 @@ static void rejected(const Bytes &bytes, FVM_Result expected)
     FVM_SWFShapePaint prior;
     prior.rgb = 123;
     decoded.paints.push_back(prior);
-    if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, decoded) == expected))
+    if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, 8, decoded) == expected))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -82,7 +82,7 @@ int main()
         Bytes legacy = gradient_shape(0x10, tag_code, &header);
         legacy[header] = 0x42;
         FVM_SWFShape out;
-        if (!(fvm_swf_read_shape(legacy.begin(), legacy.size(), tag_code, out) == FVM_INVALID_ARGUMENT))
+        if (!(fvm_swf_read_shape(legacy.begin(), legacy.size(), tag_code, 8, out) == FVM_INVALID_ARGUMENT))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

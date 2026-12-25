@@ -17,7 +17,7 @@ int main()
             {
                 expected = FVM_INVALID_ARGUMENT;
             }
-            FVM_Result r = fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, out);
+            FVM_Result r = fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, 8, out);
             if (!(r == expected))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

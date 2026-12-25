@@ -34,7 +34,7 @@ int main()
         unsigned int spread = (unsigned int)(focal + 255) % 3, interpolation = (unsigned int)(focal + 255) % 2;
         Bytes bytes = shape4(0x13, spread, interpolation, focal);
         FVM_SWFShape decoded;
-        if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, decoded) == FVM_OK))
+        if (!(fvm_swf_read_shape(bytes.begin(), bytes.size(), 83, 8, decoded) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

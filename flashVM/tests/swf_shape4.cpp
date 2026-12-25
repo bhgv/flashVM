@@ -37,7 +37,7 @@ int main()
                 unsigned int type = kind == 0 ? 0x10 : kind == 1 ? 0x12 : 0x13;
                 Bytes source = shape4(type, spread, interpolation, -128);
                 FVM_SWFShape decoded;
-                if (!(fvm_swf_read_shape(source.begin(), source.size(), 83, decoded) == FVM_OK))
+                if (!(fvm_swf_read_shape(source.begin(), source.size(), 83, 8, decoded) == FVM_OK))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);

@@ -24,7 +24,7 @@ int main()
     {
         Bytes b = source;
         b[flags] = (unsigned char)hints;
-        if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, out) == FVM_OK))
+        if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, 8, out) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -50,7 +50,7 @@ int main()
             b.push_back(source[j]);
         }
         out.id = 777;
-        FVM_Result r = fvm_swf_read_shape(b.begin(), b.size(), 83, out);
+        FVM_Result r = fvm_swf_read_shape(b.begin(), b.size(), 83, 8, out);
         if (!(r == (i == 0 ? FVM_OK : FVM_INVALID_ARGUMENT)))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
