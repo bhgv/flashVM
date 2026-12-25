@@ -171,7 +171,7 @@ package desktop {
 
         // EN: Update the preview with the bounds shared by the Limbo window owner.
         // RU: Обновить показ окна с ограничениями владельца окна в Limbo.
-        public function move(x:Number, y:Number):void {
+        public function move(x:Number, y:Number, released:Boolean = false):void {
             var frame:* = this.workspaceFrame;
             if (frame.captured()) {
                 frame.move(x, y);
@@ -226,16 +226,31 @@ package desktop {
             var near:* = null;
             var far:* = null;
             var layout:* = this.movingLayout;
-            if (dx == 0 && dy == 0) {
-                if (this.resize) {
-                    target.previewSize(this.wide, this.high);
-                } else {
-                    target.x = this.left;
-                    target.y = this.top;
+            var port:* = StyxTerminal;
+            var origin:* = this.origin;
+            var position:* = null;
+            var key:Number = target is WorkspaceGroup ? target.rootKey : target.slot;
+            var width:Number = 0;
+            var height:Number = 0;
+            if (this.resize) {
+                width = Math.max(220, Math.min(2048, this.wide + dx));
+                height = Math.max(140, Math.min(2048, this.high + dy));
+                if (!released && port != null && port.previewPaneResize != null &&
+                    (width != this.wide || height != this.high || this.renderedDrag)) {
+                    position = plane.localToGlobal(new Point(this.left + width - this.wide,
+                        this.top + height - this.high));
+                    if (port.previewPaneResize(key, origin[0], origin[1],
+                        position.x - origin[2].x, position.y - origin[2].y)) {
+                        this.renderedDrag = true;
+                        return;
+                    }
                 }
-            } else if (this.resize) {
-                target.previewSize(Math.max(220, Math.min(2048, Math.round(this.wide + dx))),
-                                   Math.max(140, Math.min(2048, Math.round(this.high + dy))));
+                if (width != target.paneWidth() || height != target.paneHeight()) {
+                    target.previewSize(width, height);
+                }
+            } else if (dx == 0 && dy == 0) {
+                target.x = this.left;
+                target.y = this.top;
             } else {
                 near = plane.globalToLocal(new Point(-this.wide, 0));
                 far = plane.globalToLocal(new Point(layout.clientWidth - 100, layout.clientHeight - 36));
@@ -243,14 +258,9 @@ package desktop {
                     Math.max(near.y, Math.min(far.y, this.top + dy)));
             }
             var mini:* = layout.atlas;
-            var port:* = StyxTerminal;
-            var origin:* = this.origin;
-            var position:* = null;
-            var key:Number = 0;
             mini.place(target.slot, target);
             if (!this.resize && (dx != 0 || dy != 0 || this.renderedDrag)) {
                 position = plane.localToGlobal(new Point(target.x, target.y));
-                key = target is WorkspaceGroup ? target.rootKey : target.slot;
                 if (port != null && port.previewPaneDrag != null) {
                     this.renderedDrag = port.previewPaneDrag(key, origin[0], origin[1],
                         position.x - origin[2].x, position.y - origin[2].y, this.atShelf(target));
@@ -307,7 +317,7 @@ package desktop {
                 message = ink.release(x, y);
                 return message == "" ? null : [message, false];
             }
-            this.move(x, y);
+            this.move(x, y, true);
             if (!this.resize && this.atShelf(target) && target.x != this.left) {
                 target.x = this.left;
                 target.y = this.top;

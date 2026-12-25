@@ -366,6 +366,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS AS3 selected a local completion from its context menu",
                     "PASS AS3 selected an automatically opened API completion with the keyboard", expected[-1]]
     if scenario == "completion-resize":
+        # EN: The SDL replay releases the corner only after the pane covers a new pixel.
+        # RU: SDL-сценарий отпускает угол лишь после появления окна в новой точке.
+        if not any(int(dx) > 0 and int(dy) > 0 for _, dx, dy in
+                   (line.split()[1:] for line in lines if line.startswith("FVM_PAIRED_RESIZE "))):
+            raise RuntimeError(f"{mode} did not present a retained resize frame\n{report}")
         expected = ["PASS AS3 opened and applied automatic completion after dragging the editor larger",
                     "PASS AS3 opened and applied Ctrl+Space completion in the resized editor", expected[-1]]
     if scenario == "pen":

@@ -131,6 +131,7 @@ struct FVM_PairedView
     unsigned long drag_drop_revision; /* Final geometry revision eligible for a tile-only commit. */
     double drag_drop_x;         /* Exact snapped screen displacement before pixel rounding. */
     double drag_drop_y;         /* Exact snapped screen displacement before pixel rounding. */
+    int drag_resize;            /* Apply size deltas to the retained pane. */
     int drag_hidden;            /* Latest local visibility after a drop. */
     int drag_painted_hidden;    /* Visibility of the last presented composite. */
     int drag_shelf_width;       /* Right edge of the drop zone in stage pixels. */

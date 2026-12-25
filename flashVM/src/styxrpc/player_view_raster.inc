@@ -19,6 +19,7 @@ typedef struct PairedRasterFrame
     unsigned long drag_epoch;           /* Native capture generation copied on submission. */
     int dx;                             /* Shift of the pane bitmap in stage pixels. */
     int dy;                             /* Shift of the pane bitmap in stage pixels. */
+    int resize;                         /* Scale the retained pane around its origin. */
     int hidden;                         /* Compose only background and front layers. */
     const FVM_MovieRaster *drag_source;  /* Borrowed retained paint tree for preparation. */
     const FVM_MovieDrag *drag_layers;    /* Borrowed immutable planes after preparation. */
@@ -72,7 +73,8 @@ static FVM_Result execute_raster(void *job)
             }
             frame->drag_layers = frame->prepared;
         }
-        return fvm_movie_drag_draw(frame->drag_layers, frame->dx, frame->dy, frame->hidden, &frame->surface);
+        return fvm_movie_drag_draw(frame->drag_layers, frame->dx, frame->dy, frame->hidden,
+            frame->resize, &frame->surface);
     }
     if (frame->pane_slot)
     {
@@ -158,6 +160,7 @@ static int submit_drag(FVM_PairedView *view)
     frame->dy = view->drag_dy;
     frame->drag_source = view->displayed_recording;
     frame->hidden = view->drag_hidden;
+    frame->resize = view->drag_resize;
     frame->drag_layers = view->drag_layers_epoch == view->drag_epoch ? view->drag_layers : NULL;
     frame->surface = view->surface;
     if (view->drag_bytes != bytes)
@@ -183,7 +186,7 @@ static int submit_drag(FVM_PairedView *view)
  * лишь после завершения чтения плиток потоком предпросмотра. */
 static void accept_drop(FVM_PairedView *view, unsigned long scene)
 {
-    if (view->drag_key && !view->drag_pending && view->drag_drop_revision == scene && scene &&
+    if (view->drag_key && !view->drag_resize && !view->drag_pending && view->drag_drop_revision == scene && scene &&
         view->drag_shown && view->drag_painted_x == view->drag_dx &&
         view->drag_painted_y == view->drag_dy && view->drag_painted_hidden == view->drag_hidden)
     {
@@ -242,7 +245,8 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
                         frame->surface.stride * frame->surface.height);
                     if (success && view->trace_frames)
                     {
-                        fprintf(stderr, "FVM_PAIRED_DRAG %u %d %d\n", frame->drag_key, frame->dx, frame->dy);
+                        fprintf(stderr, "FVM_PAIRED_%s %u %d %d\n", frame->resize ? "RESIZE" : "DRAG",
+                            frame->drag_key, frame->dx, frame->dy);
                     }
                     view->drag_painted_x = frame->dx;
                     view->drag_painted_y = frame->dy;

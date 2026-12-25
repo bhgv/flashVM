@@ -261,7 +261,8 @@ extern "C" FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *job, unsigne
 
 
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
-extern "C" FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *layers, int dx, int dy, int hidden, FVM_RasterSurface *dst)
+extern "C" FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *layers, int dx, int dy, int hidden,
+    int resize, FVM_RasterSurface *dst)
 {
     if (!layers || !dst || !dst->pixels ||
         dx < -drag_shift_limit || dx > drag_shift_limit || dy < -drag_shift_limit || dy > drag_shift_limit ||
@@ -271,7 +272,12 @@ extern "C" FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *layers, int dx, i
         return FVM_INVALID_ARGUMENT;
     }
     copy_desktop_base(layers->back.surface, dst);
-    if (!hidden)
+    if (resize && (dx || dy))
+    {
+        fvm_raster_over_scaled(dst, layers->contents, layers->x, layers->y,
+            (int)layers->contents->width + dx, (int)layers->contents->height + dy);
+    }
+    else if (!hidden)
     {
         fvm_raster_over(dst, layers->contents, layers->x + dx, layers->y + dy);
     }

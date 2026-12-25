@@ -151,7 +151,7 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
         {"openMoviePreview", 1}, {"tickMoviePreview", 1}, {"closeMoviePreview", 1}, {"setMoviePreviewFrames", 1},
         {"openMovieDebug", 4}, {"controlMovieDebug", 3}, {"setMovieDebugPoint", 4},
         {"readMovieDebugPage", 2}, {"selectMovieDebugTask", 2}, {"editMovieDebugValue", 6},
-        {"previewPaneDrag", 0}, {"markCameraPane", 4}, {"bindCamera", 2}, {"publishCamera", 3}, {"finishCamera", 0}, {"growInk", 3},
+        {"previewPaneDrag", 0}, {"previewPaneResize", 5}, {"markCameraPane", 4}, {"bindCamera", 2}, {"publishCamera", 3}, {"finishCamera", 0}, {"growInk", 3},
         {"repaintCameraPane", 1}, {"pointMoviePreview", 4}, {"moviePreviewClock", 0}, {"editorClipboard", 1}, {"readHelpFile", 1},
         {"readCrashReport", 0}, {"dismissCrashReport", 1}, {"readCrashSource", 2}, {"resolveCrashNativeFrame", 2},
         {"transcodeSourceHex", 2}};

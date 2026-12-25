@@ -30,9 +30,9 @@ int fvm_movie_raster_can_drag(const FVM_MovieRaster *, unsigned key, double x, d
  * Запись должна жить дольше результата. */
 FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *, unsigned key, FVM_MovieDrag **);
 
-/* EN: Composite an integer shift in screen pixels, omitting the pane if hidden.
- * RU: Собрать кадр со сдвигом в пикселях, опуская скрытую панель. */
-FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *, int dx, int dy, int hidden, FVM_RasterSurface *);
+/* EN: Composite frozen layers. Deltas move the pane or extend its bottom-right corner in screen pixels.
+ * RU: Собрать замороженные слои. Приращения сдвигают окно или растягивают его правый нижний угол в пикселях. */
+FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *, int dx, int dy, int hidden, int resize, FVM_RasterSurface *);
 
 /* EN: Convert a preview move to device pixels using the pane's retained origin.
  * The recording may contain raw drawing commands or reusable table tiles.

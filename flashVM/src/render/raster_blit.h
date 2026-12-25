@@ -13,6 +13,10 @@ extern "C" {
  * RU: Наложить проверенный источник на проверенный растр с целочисленным сдвигом. */
 void fvm_raster_over(FVM_RasterSurface *dst, const FVM_RasterSurface *src, int x, int y);
 
+/* EN: Scale a frozen straight-alpha layer into a clipped rectangle using nearest sampling.
+ * RU: Масштабировать сохранённый слой с прямой альфой в отсечённый прямоугольник. */
+void fvm_raster_over_scaled(FVM_RasterSurface *dst, const FVM_RasterSurface *src, int x, int y, int width, int height);
+
 #ifdef __cplusplus
 }
 

@@ -202,16 +202,14 @@ static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsig
 }
 
 
-/* EN: Move the marked pane through the same retained layers used by the AVM1 drag.
- * RU: Перемещать отмеченное окно в тех же сохранённых слоях, что и при жесте AVM1. */
-static FVM_Result preview_stage_drag(FVM_Context *c, FVM_Object *receiver, unsigned count,
-    const FVM_Value *args, FVM_Value *out, void *state)
+/* EN: Apply a translation or size change to the pane's retained raster layers.
+ * RU: Применить смещение или изменение размера к сохранённым слоям окна. */
+static FVM_Result preview_stage_pane(FVM_Context *c, unsigned count, const FVM_Value *args,
+    FVM_Value *out, FVM_PairedView *view, int resize)
 {
-    FVM_PairedView *view = state;
     FVM_Value start[6];
     FVM_Result result;
-    (void)receiver;
-    if (!count)
+    if (!count && !resize)
     {
         cancel_drag(view, 1);
         view->painted = 0;
@@ -219,10 +217,10 @@ static FVM_Result preview_stage_drag(FVM_Context *c, FVM_Object *receiver, unsig
         return FVM_OK;
     }
     fvm_value_boolean(out, 0);
-    if (!view->stage_bound || count != 6 || !valid_frame_revision(args) ||
+    if (!view->stage_bound || count != (resize ? 5u : 6u) || !valid_frame_revision(args) ||
         args[0].number < 1 || args[0].number > FVM_DESKTOP_RASTER_MAX_KEY ||
         args[3].type != FVM_VALUE_NUMBER || args[4].type != FVM_VALUE_NUMBER ||
-        args[5].type != FVM_VALUE_BOOLEAN)
+        (!resize && args[5].type != FVM_VALUE_BOOLEAN))
     {
         return FVM_OK;
     }
@@ -232,21 +230,36 @@ static FVM_Result preview_stage_drag(FVM_Context *c, FVM_Object *receiver, unsig
         fvm_value_number(start + 3, 0);
         fvm_value_number(start + 4, 0);
         fvm_value_number(start + 5, 0);
-        result = begin_drag(c, receiver, 6, start, out, state);
+        result = begin_pane_drag(c, 6, start, out, view, resize);
         if (result != FVM_OK || !out->boolean)
         {
             return result;
         }
     }
-    if (view->drag_key == (unsigned)args[0].number &&
+    if (view->drag_key == (unsigned)args[0].number && view->drag_resize == resize &&
         fvm_movie_drag_preview_translation(view->displayed_recording, view->drag_key,
             args[3].number, args[4].number, &view->drag_dx, &view->drag_dy))
     {
-        view->drag_hidden = args[5].boolean;
+        view->drag_hidden = !resize && args[5].boolean;
         view->stage_motion = 1;
         fvm_value_boolean(out, 1);
     }
     return FVM_OK;
+}
+
+
+static FVM_Result preview_stage_drag(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    (void)receiver;
+    return preview_stage_pane(c, count, args, out, state, 0);
+}
+
+static FVM_Result preview_stage_resize(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    (void)receiver;
+    return preview_stage_pane(c, count, args, out, state, 1);
 }
 
 
@@ -300,7 +313,8 @@ static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_Pai
         fvm_object_define_method_rooted(c, port, "setMoviePreviewFrames", set_stage_movie_preview, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "growInk", grow_stage_ink, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "repaintCameraPane", repaint_stage_pane, view, NULL) != FVM_OK ||
-        fvm_object_define_method_rooted(c, port, "previewPaneDrag", preview_stage_drag, view, NULL) != FVM_OK)
+        fvm_object_define_method_rooted(c, port, "previewPaneDrag", preview_stage_drag, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "previewPaneResize", preview_stage_resize, view, NULL) != FVM_OK)
     {
         return FVM_ERROR;
     }

@@ -30,13 +30,11 @@ static void cancel_drag(FVM_PairedView *view, int repaint)
 
 /* EN: Start one drag against a pane in the tree actually displayed by SDL.
  * RU: Начать перетаскивание панели в дереве, показанном SDL. */
-static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned count,
-    const FVM_Value *args, FVM_Value *out, void *data)
+static FVM_Result begin_pane_drag(FVM_Context *c, unsigned count,
+    const FVM_Value *args, FVM_Value *out, FVM_PairedView *view, int resize)
 {
-    FVM_PairedView *view = data;
     unsigned key;
     int touch = view->last_input_kind == FVM_DESKTOP_EVENT_TOUCH;
-    (void)receiver;
     fvm_value_boolean(out, 0);
     if (count != 6 || args[0].type != FVM_VALUE_NUMBER || args[1].type != FVM_VALUE_NUMBER ||
         args[2].type != FVM_VALUE_NUMBER || args[3].type != FVM_VALUE_NUMBER ||
@@ -53,7 +51,7 @@ static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned coun
     key = (unsigned)args[0].number;
     if (view->drag_key || view->camera_revision || view->camera_cache_from || !view->displayed_recording ||
         view->displayed_scene != input_revision(c, "sceneRevision") ||
-        !fvm_movie_raster_can_drag(view->displayed_recording, key, args[1].number, args[2].number, args[3].number, touch))
+        !fvm_movie_raster_can_drag(view->displayed_recording, key, args[1].number, args[2].number, args[3].number, touch || resize))
     {
         return FVM_OK;
     }
@@ -65,6 +63,7 @@ static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned coun
     }
     /* The worker may still borrow old planes. Only the current capture can reuse them. */
     view->drag_key = key;
+    view->drag_resize = resize;
     ++view->drag_epoch;
     if (view->drag_layers && view->drag_reuse_key == key)
     {
@@ -92,6 +91,14 @@ static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned coun
     }
     fvm_value_boolean(out, 1);
     return FVM_OK;
+}
+
+
+static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *data)
+{
+    (void)receiver;
+    return begin_pane_drag(c, count, args, out, data, 0);
 }
 
 
