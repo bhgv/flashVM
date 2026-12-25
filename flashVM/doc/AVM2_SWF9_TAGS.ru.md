@@ -1,5 +1,7 @@
 # Покрытие контейнера SWF 9
 
+[Продолжение для SWF 10–24: статус](SWF13_3D_PROGRESS.ru.md)
+
 [English](AVM2_SWF9_TAGS.md) · [План завершения](SWF9_COMPLETION.ru.md)
 
 Чтение SWF 9 поддерживает FWS без сжатия и CWS со сжатием zlib.

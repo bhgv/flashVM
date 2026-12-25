@@ -150,16 +150,19 @@ FVM_Result fvm_swf_read_bitmap(const unsigned char *bytes, size_t size, unsigned
 FVM_Result fvm_swf_read_jpeg(
     const unsigned char *bytes, size_t size, unsigned tag, unsigned version, size_t limit, FVM_SWFBitmap &out)
 {
-    if (!bytes || (tag != FVM_SWF_TAG_DEFINE_BITS_JPEG2 && tag != FVM_SWF_TAG_DEFINE_BITS_JPEG3) ||
-        size <= (tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3 ? 6U : 2U) ||
-        version < (tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3 ? 3U : 2U) || !word(bytes))
+    const bool jpeg4 = tag == FVM_SWF_TAG_DEFINE_BITS_JPEG4;
+    const bool alpha_header = jpeg4 || tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3;
+    const size_t header = jpeg4 ? 8U : alpha_header ? 6U : 2U;
+    const unsigned int min_version = jpeg4 ? FVM_SWF_VERSION_10 : alpha_header ? 3U : 2U;
+    if (!bytes || (!alpha_header && tag != FVM_SWF_TAG_DEFINE_BITS_JPEG2) ||
+        size <= header || version < min_version || !word(bytes))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    size_t header = tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3 ? 6 : 2;
-    size_t image_size = tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3 ? (size_t)bytes[2] | ((size_t)bytes[3] << 8) |
-                                                                   ((size_t)bytes[4] << 16) | ((size_t)bytes[5] << 24)
-                                                             : size - header;
+    /* EN: JPEG4 AlphaDataOffset counts image bytes after its two-byte deblock field.
+     * RU: AlphaDataOffset в JPEG4 считает байты изображения после двух байтов DeblockParam. */
+    size_t image_size = alpha_header ? (size_t)bytes[2] | ((size_t)bytes[3] << 8) |
+        ((size_t)bytes[4] << 16) | ((size_t)bytes[5] << 24) : size - header;
     if (!image_size || image_size > size - header)
     {
         return FVM_INVALID_ARGUMENT;
@@ -174,9 +177,17 @@ FVM_Result fvm_swf_read_jpeg(
     }
     bool png = image_size >= 8 && !std::memcmp(image, "\211PNG\r\n\032\n", 8);
     bool gif = image_size >= 6 && !std::memcmp(image, "GIF89a", 6);
-    if ((png || gif) && (version < 8 || (tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3 && alpha_at != size)))
+    if ((png || gif) && (version < 8 || (alpha_header && alpha_at != size)))
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    /* EN: The optional JPEG deblocking filter is not implemented. Do not silently
+     * claim filtered output; the hint is ignored by the format for PNG and GIF.
+     * RU: Фильтр JPEG deblock пока отсутствует; не выдавать нефильтрованное
+     * изображение за обработанное. Для PNG/GIF поле по формату не применяется. */
+    if (jpeg4 && !png && !gif && word(bytes + 6))
+    {
+        return FVM_UNSUPPORTED;
     }
     FVM_SWFBitmap result;
     unsigned char *pixels = 0;
@@ -190,13 +201,13 @@ FVM_Result fvm_swf_read_jpeg(
     try
     {
         result.id = word(bytes);
-        result.transparent = tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3 || png || gif;
+        result.transparent = alpha_header || png || gif;
         size_t count = (size_t)result.width * result.height;
         result.pixels.resize(count * 4);
         std::memcpy(result.pixels.begin(), pixels, count * 4);
         std::free(pixels);
         pixels = 0;
-        if (tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3 && !png && !gif)
+        if (alpha_header && !png && !gif)
         {
             if (alpha_at >= size || size - alpha_at > ULONG_MAX)
             {

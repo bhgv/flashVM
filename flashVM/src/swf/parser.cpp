@@ -94,6 +94,10 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
         {
             return FVM_INVALID_ARGUMENT;
         }
+        if (code == FVM_SWF_TAG_DEFINE_BITS_JPEG4 && parsed.version < FVM_SWF_VERSION_10)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
         FVM_SWFABC abc;
         abc.data = 0;
         FVM_Result document_status =

@@ -26,7 +26,7 @@ struct FVM_SWFBitmap
 FVM_Result fvm_swf_read_bitmap(const unsigned char *, size_t, unsigned, size_t, FVM_SWFBitmap &);
 
 
-/* Decode JPEG2/3 resources and optional exact zlib alpha into a bounded bitmap. */
+/* Decode JPEG2/3/4 resources and optional exact zlib alpha into a bounded bitmap. */
 FVM_Result fvm_swf_read_jpeg(const unsigned char *, size_t, unsigned, unsigned, size_t, FVM_SWFBitmap &);
 
 

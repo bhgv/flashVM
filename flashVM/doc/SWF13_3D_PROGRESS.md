@@ -2,6 +2,33 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2495 — first part of R03: DefineBitsJPEG4
+
+R01 and R02 remain in progress; R03 has started. The shared
+[parser](../src/swf/parser.cpp) and [AVM2 tag profile](../src/swf/avm2_profile.cpp)
+admit tag 90 for SWF 10; the [bitmap decoder](../src/swf/bitmap.cpp) validates
+the eight-byte header, offset and one exact zlib alpha stream after JPEG.
+Embedded PNG/GIF use their own alpha, without a separate alpha stream.
+A nonzero JPEG DeblockParam returns unsupported: the deblocking filter is
+not implemented. For PNG/GIF the field does not apply.
+AVM1 admission and the other new tags are unchanged.
+
+The [JPEG4 test](../tests/image_codecs_swf_jpeg4.cpp) checks all truncated
+resource prefixes, versions, budgets, JPEG/PNG/GIF, textured shape alpha
+pixels, FWS/CWS, transactional import and JIT native entries without
+fallback. Linux x86-64 player-images: JPEG4, JPEG2/3 and PNG/GIF all passed
+(3/3). Physical devices, other ABIs and nonzero JPEG deblocking are unverified.
+
+```sh
+cmake -S flashVM -B build-r03 -G Ninja \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build-r03 --parallel 8 --target \
+  flashvm_tests_image_codecs_swf_jpeg4 flashvm_tests_image_codecs_swf_jpeg \
+  flashvm_tests_image_codecs_swf_png_gif
+ctest --test-dir build-r03 -R '^flashvm_tests_image_codecs_swf_(jpeg4|jpeg|png_gif)$' --output-on-failure
+```
+
 ## 0.2494 — initial audit and version admission
 
 Base: master 2fc97b47e8679bb49da50e1f94a81cd20dce3b7f.

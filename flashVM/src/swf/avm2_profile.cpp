@@ -302,6 +302,7 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
     case FVM_SWF_TAG_DEFINE_BITS:
     case FVM_SWF_TAG_DEFINE_BITS_JPEG2:
     case FVM_SWF_TAG_DEFINE_BITS_JPEG3:
+    case FVM_SWF_TAG_DEFINE_BITS_JPEG4:
     case FVM_SWF_TAG_DEFINE_BITS_LOSSLESS:
     case FVM_SWF_TAG_DEFINE_BITS_LOSSLESS2:
     case FVM_SWF_TAG_DEFINE_FONT:

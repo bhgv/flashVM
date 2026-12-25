@@ -1,5 +1,7 @@
 # SWF 9 container coverage
 
+[SWF 10–24 continuation: progress](SWF13_3D_PROGRESS.md)
+
 [Русский](AVM2_SWF9_TAGS.ru.md) · [Completion plan](SWF9_COMPLETION.md)
 
 The SWF 9 reader accepts uncompressed FWS and zlib-compressed CWS.

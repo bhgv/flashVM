@@ -146,6 +146,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
              tag == FVM_SWF_TAG_DEFINE_SHAPE2 || tag == FVM_SWF_TAG_DEFINE_SHAPE3 || tag == FVM_SWF_TAG_DEFINE_SHAPE4 ||
              tag == FVM_SWF_TAG_DEFINE_BITS_LOSSLESS || tag == FVM_SWF_TAG_DEFINE_BITS_LOSSLESS2 ||
              tag == FVM_SWF_TAG_DEFINE_BITS_JPEG2 || tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3 ||
+             tag == FVM_SWF_TAG_DEFINE_BITS_JPEG4 ||
              tag == FVM_SWF_TAG_DEFINE_BITS || tag == FVM_SWF_TAG_JPEG_TABLES))
         {
             return FVM_INVALID_ARGUMENT;
@@ -224,7 +225,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
         }
         else if ((tag == FVM_SWF_TAG_DEFINE_BITS_LOSSLESS || tag == FVM_SWF_TAG_DEFINE_BITS_LOSSLESS2 ||
                   tag == FVM_SWF_TAG_DEFINE_BITS_JPEG2 || tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3 ||
-                  tag == FVM_SWF_TAG_DEFINE_BITS) &&
+                  tag == FVM_SWF_TAG_DEFINE_BITS_JPEG4 || tag == FVM_SWF_TAG_DEFINE_BITS) &&
                  bitmaps)
         {
             if (version < (tag == FVM_SWF_TAG_DEFINE_BITS                                                    ? 1U
@@ -246,7 +247,8 @@ FVM_Result inspect_timeline(FVM_Context *context,
             FVM_Result r =
                 tag == FVM_SWF_TAG_DEFINE_BITS
                     ? fvm_swf_read_legacy_jpeg(p + at, count, jpeg_tables, version, bitmap_limit - used, bitmap)
-                : tag == FVM_SWF_TAG_DEFINE_BITS_JPEG2 || tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3
+                : tag == FVM_SWF_TAG_DEFINE_BITS_JPEG2 || tag == FVM_SWF_TAG_DEFINE_BITS_JPEG3 ||
+                  tag == FVM_SWF_TAG_DEFINE_BITS_JPEG4
                     ? fvm_swf_read_jpeg(p + at, count, tag, version, bitmap_limit - used, bitmap)
                     : fvm_swf_read_bitmap(p + at, count, tag, bitmap_limit - used, bitmap);
             if (r != FVM_OK)
