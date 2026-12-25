@@ -1,0 +1,99 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Query spatial matrices on real native clips without changing 2D rendering.
+ * RU: Запросить пространственные матрицы реальных клипов, не меняя вывод 2D.
+ */
+#include "flashvm/scene3d.h" /* EN: Shared spatial ABI. / RU: Общий пространственный ABI. */
+#include "flashvm/movieclip.h" /* EN: Native MovieClip lifecycle and affine poses. / RU: Клипы и аффинные позы. */
+#include "flashvm/standard.h" /* EN: Install native clip methods. / RU: Установка нативных методов. */
+#include "flashvm/gc.h" /* [GC:] EN: Retain the root. / RU: Удержать корень. */
+#include <math.h> /* EN: Compare numeric output. / RU: Сравнить числовой результат. */
+#include <stdio.h> /* EN: Print results and diagnostics. / RU: Вывести результат и диагностику. */
+
+
+/* [GC:] EN: Own a runtime and context, stage a parent pose, project a child point, then clear the pose.
+ * RU: Создать runtime и контекст, сохранить позу родителя, спроецировать точку потомка, удалить позу. */
+int main(void)
+{ /* EN: All calls run on the owner thread. / RU: Все вызовы в потоке-владельце. */
+    FVM_Config config; /* EN: Runtime defaults. / RU: Параметры runtime. */
+    FVM_Runtime *runtime = 0; /* EN: Owned runtime handle. / RU: Владеющий дескриптор runtime. */
+    FVM_Context *context = 0; /* EN: Own one context. / RU: Один собственный контекст. */
+    FVM_Object *root = 0; /* [GC:] EN: Root clip pinned below. / RU: Корень закрепляется ниже. */
+    FVM_Object *child = 0; /* [GC:] EN: Borrowed child retained by root. / RU: Потомок удерживается корнем. */
+    int pinned = 0; /* [GC:] EN: Track successful pin for error cleanup. / RU: Учёт корня для очистки. */
+    int status = 1; /* EN: Fail until the whole example succeeds. / RU: Ошибка до полного успеха. */
+    int has_pose; /* EN: Whether the actual parent chain has a spatial snapshot. / RU: Наличие позы среди предков. */
+    FVM_Value args[2], result; /* EN: Method arguments and returned child. / RU: Аргументы и возвращённый потомок. */
+    FVM_Affine root2d = {1, 0, 0, 1, 10, 20}; /* EN: Root translation in pixels. / RU: Перенос корня в пикселях. */
+    FVM_Affine child2d = {1, 0, 0, 1, 5, 7}; /* EN: Child translation relative to root. / RU: Перенос потомка относительно корня. */
+    FVM_Scene3DMatrix pose, copied, world; /* EN: Independent caller-owned snapshots. / RU: Независимые копии вызывающего. */
+    FVM_Scene3DCamera camera = {100, 50, 100}; /* EN: Center and focal distance in pixels. / RU: Центр и фокус в пикселях. */
+    double x, y; /* EN: Independent Stage coordinate outputs. / RU: Разные выходные координаты сцены. */
+    if (fvm_config_init(&config) != FVM_OK || /* EN: Select normal runtime defaults. / RU: Выбрать обычные настройки. */
+        fvm_runtime_create(&config, &runtime) != FVM_OK || /* EN: Allocate runtime. / RU: Создать runtime. */
+        fvm_context_create(runtime, &context) != FVM_OK || /* EN: Allocate a context. / RU: Создать контекст. */
+        fvm_standard_install(context) != FVM_OK || /* EN: Enable native standard objects. / RU: Установить стандартные объекты. */
+        fvm_movieclip_create(context, "root", 1, &root) != FVM_OK || /* EN: Create native parent. / RU: Создать родителя. */
+        fvm_gc_pin(context, root) != FVM_OK) /* [GC:] EN: Keep parent and its graph alive. / RU: Удержать родителя и граф. */
+    { /* EN: Any setup part may fail. / RU: Отказ возможен на любом шаге. */
+        goto cleanup; /* EN: Destroy created owners only. / RU: Уничтожить только созданное. */
+    } /* EN: End setup check. / RU: Конец проверки настройки. */
+    pinned = 1; /* [GC:] EN: Release this root before context destruction. / RU: Снять корень перед уничтожением. */
+    if (fvm_value_string(args, "child") != FVM_OK) /* EN: Child's native instance name. / RU: Имя нативного экземпляра потомка. */
+    { /* EN: Stop on failed argument construction. / RU: Обработать ошибку аргумента. */
+        goto cleanup; /* EN: Release runtime resources. / RU: Освободить ресурсы. */
+    } /* EN: End argument check. / RU: Конец проверки аргумента. */
+    fvm_value_number(args + 1, 1); /* EN: Place child at public depth one. / RU: Поместить потомка на глубину 1. */
+    if (fvm_object_call(context, root, "createEmptyMovieClip", 2, args, &result) != FVM_OK || /* EN: Create real child edge. / RU: Создать реальную связь потомка. */
+        result.type != FVM_VALUE_OBJECT) /* EN: Check returned handle type. / RU: Проверить тип возвращённого значения. */
+    { /* EN: Reject failed method call. / RU: Обработать отказ метода. */
+        goto cleanup; /* EN: Parent is still retained. / RU: Родитель ещё удерживается. */
+    } /* EN: End child creation check. / RU: Конец проверки потомка. */
+    child = result.object; /* [GC:] EN: Borrow until root is released. / RU: Заимствовать до снятия корня. */
+    if (fvm_movieclip_set_matrix(context, root, &root2d) != FVM_OK || /* EN: Original 2D pose. / RU: Прежняя поза 2D. */
+        fvm_movieclip_set_matrix(context, child, &child2d) != FVM_OK || /* EN: Child relative translation. / RU: Относительный перенос потомка. */
+        fvm_scene3d_from_affine(&root2d, &pose) != FVM_OK) /* EN: Embed parent pose in space. / RU: Включить родителя в пространство. */
+    { /* EN: Check both matrix assignments and conversion. / RU: Проверить обе записи и преобразование. */
+        goto cleanup; /* EN: No device resources are allocated. / RU: Ресурсов устройства нет. */
+    } /* EN: End matrix checks. / RU: Конец проверок матриц. */
+    pose.values[14] = 100; /* EN: Move the parent away from the eye. / RU: Сдвинуть родителя от глаза. */
+    if (fvm_scene3d_clip_set_pose(context, root, &pose) != FVM_OK || /* EN: Copy spatial pose into root. / RU: Скопировать позу в корень. */
+        fvm_scene3d_clip_get_pose(context, root, &copied) != FVM_OK || /* EN: Obtain an independent authored copy. / RU: Получить независимую копию. */
+        copied.values[14] != 100 || /* EN: Verify the stored depth. / RU: Проверить сохранённую глубину. */
+        fvm_scene3d_clip_world_pose(context, child, &world, &has_pose) != FVM_OK || /* EN: Walk live native ancestry. / RU: Обойти реальных предков. */
+        has_pose != 1 || /* EN: Spatial parent was found. / RU: Пространственный предок найден. */
+        fvm_scene3d_project(&world, &camera, 25, 10, 0, &x, &y) != FVM_OK) /* EN: Project child's local point. / RU: Спроецировать локальную точку. */
+    { /* EN: Reject invalid pose or projective geometry. / RU: Обработать неверную позу или проекцию. */
+        goto cleanup; /* EN: Root cleanup releases the snapshot. / RU: Очистка корня освободит копию. */
+    } /* EN: End spatial checks. / RU: Конец пространственных проверок. */
+    printf("pose %d stage %.3f %.3f\n", has_pose, x, y); /* EN: Expected 1, 70, 43.5. / RU: Ожидается 1, 70, 43.5. */
+    if (fabs(x - 70) > 1e-6 || fabs(y - 43.5) > 1e-6 || /* EN: Verify the perspective result. / RU: Проверить перспективу. */
+        fvm_scene3d_clip_set_pose(context, root, 0) != FVM_OK || /* EN: Remove the parent's spatial snapshot. / RU: Удалить пространственную копию родителя. */
+        fvm_scene3d_clip_get_pose(context, root, &copied) != FVM_NOT_FOUND || /* EN: Explicit pose is absent. / RU: Явной позы нет. */
+        fvm_scene3d_clip_world_pose(context, child, &world, &has_pose) != FVM_OK || /* EN: Recover the original native affine path. / RU: Получить прежнюю аффинную цепочку. */
+        has_pose != 0 || fvm_scene3d_project(&world, &camera, 25, 10, 0, &x, &y) != FVM_OK) /* EN: Zero depth projection. / RU: Проекция с нулевой глубиной. */
+    { /* EN: Validate the clear transition. / RU: Проверить переход после удаления. */
+        goto cleanup; /* EN: Shared cleanup for every error. / RU: Общая очистка на любой ошибке. */
+    } /* EN: End clear check. / RU: Конец проверки удаления. */
+    printf("pose %d stage %.3f %.3f\n", has_pose, x, y); /* EN: Expected 0, 40, 37. / RU: Ожидается 0, 40, 37. */
+    if (fabs(x - 40) <= 1e-6 && fabs(y - 37) <= 1e-6) /* EN: Verify unchanged 2D coordinates. / RU: Проверить исходные координаты 2D. */
+    { /* EN: All numeric results passed. / RU: Все числовые проверки прошли. */
+        status = 0; /* EN: Success. / RU: Успех. */
+    } /* EN: End result check. / RU: Конец проверки результата. */
+cleanup: /* EN: Reverse-order release on both success and failure. / RU: Очистка в обратном порядке. */
+    if (pinned) /* [GC:] EN: Balance the one successful pin. / RU: Снять одно успешное закрепление. */
+    { /* EN: Root and child may be reclaimed after this. / RU: Корень и потомок могут быть собраны далее. */
+        if (fvm_gc_unpin(context, root) != FVM_OK) /* EN: Check root accounting. / RU: Проверить учёт корней. */
+        { /* EN: An unexpected cleanup error is a failure. / RU: Ошибка очистки означает отказ. */
+            status = 1; /* EN: Preserve failure result. / RU: Сохранить результат отказа. */
+        } /* EN: End unpin result check. / RU: Конец проверки снятия корня. */
+    } /* EN: End pin guard. / RU: Конец проверки закрепления. */
+    if (context) /* EN: Destroy only an initialized context. / RU: Уничтожить только созданный контекст. */
+    { /* EN: Context releases managed graph storage. / RU: Контекст освобождает граф управляемых объектов. */
+        fvm_context_destroy(context); /* EN: Release clips and snapshots. / RU: Освободить клипы и копии. */
+    } /* EN: End context cleanup. / RU: Конец очистки контекста. */
+    if (runtime) /* EN: Runtime outlives context. / RU: Runtime живёт дольше контекста. */
+    { /* EN: Release the final owning handle. / RU: Освободить последний дескриптор владельца. */
+        fvm_runtime_destroy(runtime); /* EN: No VM objects remain. / RU: Объектов VM больше нет. */
+    } /* EN: End runtime cleanup. / RU: Конец очистки runtime. */
+    return status; /* EN: Nonzero on any failed check. / RU: Ненулевой код при отказе. */
+} /* EN: End tutorial. / RU: Конец урока. */

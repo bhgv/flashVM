@@ -4,7 +4,7 @@
 
 ## Coordinate convention
 
-The public [scene3d.h](../include/flashvm/scene3d.h) provides plain caller-owned values and functions without a VM context, allocation, GC, callbacks or device access. The numeric layer is shared with the AVM2 Matrix3D math. There are four successive columns of binary32 coefficients in [`FVM_Scene3DMatrix`](../include/flashvm/scene3d.h#L21). XYZ translation appears at indices 12, 13 and 14; the fourth row provides homogeneous depth. An existing [`FVM_Affine`](../include/flashvm/path.h#L39) embeds as a spatial transform leaving z unchanged.
+The public [scene3d.h](../include/flashvm/scene3d.h) provides five plain caller-owned numeric operations without a VM context, allocation, GC, callbacks or device access. Three newer context-bound operations are described separately in the [live clip pose guide](SCENE3D_CLIP.md). The numeric layer is shared with the AVM2 Matrix3D math. There are four successive columns of binary32 coefficients in [`FVM_Scene3DMatrix`](../include/flashvm/scene3d.h#L21). XYZ translation appears at indices 12, 13 and 14; the fourth row provides homogeneous depth. An existing [`FVM_Affine`](../include/flashvm/path.h#L39) embeds as a spatial transform leaving z unchanged.
 
 A [`FVM_Scene3DCamera`](../include/flashvm/scene3d.h#L29) holds an x/y projection center and a strictly positive focal distance in pixels. The caller supplies stage geometry. The eye is at (cx,cy,-focal). After transformation to homogeneous coordinates (X,Y,Z,W), project to stage coordinates by:
 
@@ -17,7 +17,7 @@ The inverse maps a ray from this eye through a stage pixel onto local z=0. It so
 
 ## API contracts
 
-All functions return [`FVM_OK`](../include/flashvm/flashvm.h#L44) for success and [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) for invalid pointers, invalid numeric inputs, singular/hidden geometry where applicable or representational overflow. Errors leave the entire caller output unchanged. Calls borrow inputs only for their duration, retain no pointers, and are reentrant for independent data. Neither concurrent mutation of inputs nor overlapping coordinate output pointers is allowed.
+The five numeric functions below return [`FVM_OK`](../include/flashvm/flashvm.h#L44) for success and [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) for invalid pointers, invalid numeric inputs, singular/hidden geometry where applicable or representational overflow. Errors leave the entire caller output unchanged. Calls borrow inputs only for their duration, retain no pointers, and are reentrant for independent data. Neither concurrent mutation of inputs nor overlapping coordinate output pointers is allowed.
 
 | Function | Inputs, outputs and restrictions |
 |---|---|
@@ -31,7 +31,7 @@ All functions return [`FVM_OK`](../include/flashvm/flashvm.h#L44) for success an
 
 ## Limitations
 
-This layer does not attach a camera to DisplayObject or Stage, change display bounds, map actual pointer events, clip polygons at the eye plane, render projected objects, or implement Stage3D. Pure 2D trees retain their original affine path. Future scene integration must use the same camera and transform when rendering and picking.
+The separate live clip pose layer attaches numeric snapshots, but this numeric layer does not attach a camera to DisplayObject or Stage, change display bounds, map actual pointer events, clip polygons at the eye plane, render projected objects, or implement Stage3D. Pure 2D trees retain their original affine path. Future scene integration must use the same camera and transform when rendering and picking.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

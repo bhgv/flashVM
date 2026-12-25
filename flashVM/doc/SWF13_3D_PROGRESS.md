@@ -2,6 +2,55 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2508 — R06 · Native clip pose snapshots and spatial ancestry
+
+Three new [C89 operations](SCENE3D_CLIP.md) connect the spatial numeric layer
+to real native MovieClip nodes: [`fvm_scene3d_clip_set_pose`](../include/flashvm/scene3d.h#L97),
+[`fvm_scene3d_clip_get_pose`](../include/flashvm/scene3d.h#L105), and [`fvm_scene3d_clip_world_pose`](../include/flashvm/scene3d.h#L119).
+The [shared implementation](../src/capi/scene3d_clip.cpp) stores an independent
+managed Matrix3D snapshot in the traced private clip state. Publication is
+transactional; clearing the edge returns future numeric queries to the
+current affine pose. No user-data pointer or mutable script matrix is retained.
+
+World composition follows physical parent edges, embeds ordinary affine nodes,
+applies scrollRect's content offset before spatial projection, reports whether
+any explicit pose was found, and rejects invalid, cyclic or overlong graphs.
+The binary32 matrix and flag are written together only on success. Legacy
+affine rendering is deliberately unchanged. Normal affine reads retain their
+existing conversion/callback semantics.
+
+The new [live graph regression](../tests/avm2_scene3d_clip.cpp) exercises
+real native parent and child creation, snapshot ownership, mixed hierarchy,
+viewport offsets in Z, inverse picking, traced string GC, allocator-failure
+rollback for initial insertion and replacement, foreign contexts, malformed
+and cyclic ancestry, clearing and detach. Strict C++98 checks with warnings
+as errors passed. The [C89 tutorial](../examples/embedding/scene3d_clip/README.md)
+and [Russian tutorial](../examples/embedding/scene3d_clip/README.ru.md) print
+pose 1 stage 70.000 43.500 followed by pose 0 stage 40.000 37.000. All
+three public functions have separate Russian/English reference pages, connected
+to the source, tutorial, API index and example catalog.
+
+```sh
+cmake -S flashVM -B build-r06 -G Ninja \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-r06 --target flashvm_tests_avm2_scene3d_clip flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_clip_main flashvm_examples_embedding_scene3d_pick_main
+ctest --test-dir build-r06 -R '^(flashvm_tests_(avm2_scene3d_clip|scene3d_api)|flashvm_examples_embedding_scene3d_(clip|pick)_main)$' -V
+```
+
+Local x86-64 headless: 33 C++ tests, the C90 numeric ABI test, both C89
+tutorials and 60 compiler-generated SWF playbacks passed. All three new
+symbols have unmangled C linkage. The new native geometry query has no
+separate interpreter/JIT implementation; future AS3 dispatch should call
+the same API. The existing AVM2 native JIT cases were rerun, not replaced by
+a numeric-only test.
+
+Still open: coherent DisplayObject scalar transforms and Transform.matrix3D,
+attached perspective, AS3 version gates, projected pixels, bounds and input
+hit testing. Spatial poses currently affect only the new numeric query,
+not rendering or the old Transform.matrix. Pose transport and Stage coverage
+remain unaccepted. R06 is not complete.
+
 ## 0.2507 — R06 · Shared spatial scene math and C89 interface
 
 The numeric foundation of R06 is now implemented in
@@ -704,6 +753,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../include/flashvm/scene3d.h#L119) |
 | `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../include/flashvm/scene3d.h#L72) |

@@ -1,0 +1,67 @@
+# fvm_scene3d_clip_world_pose
+
+[English](FVM_SCENE3D_CLIP_WORLD_POSE.md) · [Руководство](SCENE3D_CLIP.ru.md) · [Урок C89](../examples/embedding/scene3d_clip/README.ru.md)
+
+## Композиция мировой позы живого дерева
+
+Обходит реальные нативные ссылки на родителей от clip, умножая локальные преобразования в порядке родитель * потомок. Заданная пространственная матрица заменяет affine узла; при отсутствии позы используется прежняя affine. Учитывает смещение содержимого каждого scrollRect в локальных координатах узла. Возвращает однородную матрицу без камеры и отсечения.
+
+## Синтаксис
+
+```c
+#include <flashvm/scene3d.h>
+
+FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
+                                             FVM_Scene3DMatrix *out, int *has_pose);
+```
+
+[Объявление](../include/flashvm/scene3d.h#L119) · [Реализация](../src/capi/scene3d_clip.cpp#L179)
+
+Библиотека FlashVM, начиная с 0.2508, ABI C89; специальный графический бэкенд не нужен.
+
+## Параметры
+
+| Параметр | Контракт |
+|---|---|
+| context | Живой ненулевой [`FVM_Context`](../src/core/runtime.hpp#L373) потока-владельца. |
+| clip | Живой удерживаемый нативный клип того же контекста. |
+| out | Доступная для записи [`FVM_Scene3DMatrix`](../include/flashvm/scene3d.h#L21) для составного преобразования binary32. |
+| has_pose | Доступный для записи int отдельно от out. Получает 1 при явной позе хотя бы одного посещённого узла, иначе 0. |
+
+## Результат и ошибки
+
+[`FVM_OK`](../include/flashvm/flashvm.h#L44) публикует оба выхода. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) — неверные/чужие указатели или цепочка, превышение глубины (1024 узла), циклы, неконечный результат или переполнение. Передаются [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) и ошибки обычного affine-приведения свойств, включая [`FVM_EXCEPTION`](../include/flashvm/flashvm.h#L50). При отказе оба выхода прежние; побочные эффекты callback скрипта не откатываются.
+
+## Владение, потоки и время жизни
+
+Вызывающий удерживает живой clip на время вызова и пока использует указатель. Эти функции не допускают вызовы из чужого потока. Нативный барьер защищает управляемые объекты внутри вызова. Выходы — копии вызывающего. Чтение обычного аффинного узла может вызвать код приведения свойств или внутреннее выделение памяти, поэтому при повторном входе и изменении графа это не неизменяемый снимок. Явного ожидания устройства нет. Нативный барьер предотвращает сборку во время обхода.
+
+## Пример и ограничения
+
+Урок читает потомка перемещённого пространственного родителя, проецирует точку, удаляет позу родителя и повторяет запрос. Для применения камеры используйте числовой API. При нулевом флаге вызывающий может выбрать прежний аффинный путь двойной точности.
+
+Механизм числовой подготовки не изменяет существующий 2D-render, Transform.matrix или обработку событий указателя. Привязка ActionScript, полное поведение Stage и сериализация позы ещё не приняты.
+
+## См. также
+
+[set_pose](FVM_SCENE3D_CLIP_SET_POSE.ru.md) · [get_pose](FVM_SCENE3D_CLIP_GET_POSE.ru.md)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Context` | struct | [src/core/runtime.hpp:373](../src/core/runtime.hpp#L373) |
+| `FVM_EXCEPTION` | enum constant | [include/flashvm/flashvm.h:50](../include/flashvm/flashvm.h#L50) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../include/flashvm/scene3d.h#L119) |
+| `FVM_Scene3DMatrix` | struct | [include/flashvm/scene3d.h:21](../include/flashvm/scene3d.h#L21) |
+<!-- source-links:end -->
