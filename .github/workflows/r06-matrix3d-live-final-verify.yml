@@ -1,0 +1,169 @@
+# Copyright (c) 2026 bhgv
+# EN: Temporary branch-only acceptance for live Matrix3D attachments.
+# RU: Временная приёмка привязок живой Matrix3D только на рабочей ветке.
+name: FlashVM 0.2511 verification
+
+on:
+    push:
+        branches: [r06-matrix3d-live-final-verify]
+
+permissions:
+    contents: read
+
+jobs:
+    native:
+        name: Vector and regression (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+                  fetch-depth: 0
+                  submodules: recursive
+            - name: Review changed documentation and source anchors
+              shell: bash
+              run: |
+                  git diff --check c0bc30b27c74ed40ed476390b375b921a1f2342e HEAD
+                  python3 - <<'PY'
+                  import pathlib, re, subprocess
+                  files = subprocess.check_output(['git', 'diff', '--name-only', 'c0bc30b27c74ed40ed476390b375b921a1f2342e', 'HEAD'], text=True).splitlines()
+                  checked = 0
+                  for name in files:
+                      p = pathlib.Path(name)
+                      if not p.suffix == '.md' or not name.startswith(('flashVM/doc/AVM2_TRANSFORM_', 'flashVM/doc/AVM2_MATRIX3D_', 'flashVM/doc/SCENE3D_CLIP', 'flashVM/doc/FVM_SCENE3D_', 'flashVM/doc/AVM2_SWF10_GEOMETRY', 'flashVM/examples/actionscript/swf10_spatial_tree/', 'flashVM/examples/embedding/scene3d_clip/')):
+                          continue
+                      for target in re.findall(r'\]\(([^ )]+)\)', p.read_text()):
+                          if '://' in target or target.startswith('#'):
+                              continue
+                          path, _, anchor = target.partition('#')
+                          q = p.parent / path
+                          if not q.exists():
+                              raise SystemExit(f'{p}: missing {q}')
+                          if re.fullmatch(r'L\d+', anchor):
+                              if not 1 <= int(anchor[1:]) <= len(q.read_text().splitlines()):
+                                  raise SystemExit(f'{p}: invalid line {anchor} in {q}')
+                      checked += 1
+                  print(f'Checked relative paths and line anchors in {checked} changed reference and tutorial pages')
+                  PY
+                  cd flashVM
+                  python3 scripts/link_documentation_sources.py
+                  python3 scripts/link_documentation_sources.py --check
+                  mapfile -t docs < <(git diff --relative --name-only c0bc30b27c74ed40ed476390b375b921a1f2342e HEAD -- doc examples | grep -E '\.md
+                  git restore -- .
+            - name: Configure player-images
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r04 -G Ninja \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+            - name: Build and verify Vector, TypeName and domain memory
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_vector flashvm_tests_avm2_vector_collections flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_amf flashvm_tests_avm2_generic_names flashvm_tests_avm2_domain_memory flashvm_tests_avm2_vector_splice flashvm_tests_avm2_vector_callbacks flashvm_tests_avm2_vector_sort flashvm_tests_avm2_array_members flashvm_tests_avm2_enumeration flashvm_tests_avm2_vector3d flashvm_tests_avm2_primitives flashvm_tests_avm2_dynamic flashvm_tests_avm2_statics flashvm_tests_avm2_scalar flashvm_tests_avm2_exceptions flashvm_tests_avm2_swf10_scalar_hints flashvm_tests_avm2_script_traits flashvm_tests_avm2_inheritance flashvm_tests_avm2_dictionary_gc flashvm_tests_avm2_background_gc flashvm_tests_avm2_timeline flashvm_tests_avm2_matrix3d flashvm_tests_avm2_utils3d flashvm_tests_avm2_projection flashvm_tests_avm2_dictionary_amf flashvm_tests_avm2_matrix3d_components flashvm_tests_avm2_matrix3d_interpolate flashvm_tests_avm2_amf flashvm_tests_avm2_vector_nested flashvm_tests_avm2_scene3d_math flashvm_tests_avm2_scene3d_clip flashvm_tests_avm2_scene3d_attachment
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(vector|vector_collections|vector_methods|vector_amf|generic_names|domain_memory|vector_splice|vector_callbacks|vector_sort|array_members|enumeration|vector3d|primitives|dynamic|statics|scalar|exceptions|swf10_scalar_hints|script_traits|inheritance|dictionary_gc|background_gc|timeline|matrix3d|utils3d|projection|dictionary_amf|matrix3d_components|matrix3d_interpolate|amf|vector_nested|scene3d_math|scene3d_clip|scene3d_attachment)$' -V
+            - name: Fetch pinned ASC and reference fixtures
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+                      tests/tests/swfs/avm2/vector_enumeration
+                      tests/tests/swfs/avm2/vector_int_access
+                      tests/tests/swfs/avm2/vector_int_delete
+                      tests/tests/swfs/avm2/array_vector_null_callback
+                      tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
+            - name: Compile independent SWF 10 examples and compare external traces
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2/swf10
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as flashVM/examples/actionscript/swf10_*/*.as
+
+                  external=ruffle-asc/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
+                  cp "$external/output.txt" "$external/TransformBasics.trace.txt"
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline "$external/TransformBasics.as"
+
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as
+            - name: Build SWF, AVM2 and worker regressions
+              shell: bash
+              run: |
+                  mapfile -t targets < <(ninja -C build-r04 -t targets all | grep -E '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*).*: C' | cut -d: -f1 | sort -u)
+                  printf '%s test executables\n' "${#targets[@]}"
+                  test "${#targets[@]}" -ge 434
+                  cmake --build build-r04 --parallel 4 --target "${targets[@]}"
+                  ctest --test-dir build-r04 -R '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*)' -j4 --output-on-failure
+            - name: Build and verify C spatial ABI and tutorial
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r04 -DFVM_BUILD_EXAMPLES=ON
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_pick_main flashvm_examples_embedding_scene3d_clip_main
+                  ctest --test-dir build-r04 -R '^(flashvm_tests_scene3d_api|flashvm_examples_embedding_scene3d_pick_main|flashvm_examples_embedding_scene3d_clip_main)$' -V
+)
+                  git diff --stat -- "${docs[@]}"
+                  git diff -- "${docs[@]}"
+                  git restore -- .
+            - name: Configure player-images
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r04 -G Ninja \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+            - name: Build and verify Vector, TypeName and domain memory
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_vector flashvm_tests_avm2_vector_collections flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_amf flashvm_tests_avm2_generic_names flashvm_tests_avm2_domain_memory flashvm_tests_avm2_vector_splice flashvm_tests_avm2_vector_callbacks flashvm_tests_avm2_vector_sort flashvm_tests_avm2_array_members flashvm_tests_avm2_enumeration flashvm_tests_avm2_vector3d flashvm_tests_avm2_primitives flashvm_tests_avm2_dynamic flashvm_tests_avm2_statics flashvm_tests_avm2_scalar flashvm_tests_avm2_exceptions flashvm_tests_avm2_swf10_scalar_hints flashvm_tests_avm2_script_traits flashvm_tests_avm2_inheritance flashvm_tests_avm2_dictionary_gc flashvm_tests_avm2_background_gc flashvm_tests_avm2_timeline flashvm_tests_avm2_matrix3d flashvm_tests_avm2_utils3d flashvm_tests_avm2_projection flashvm_tests_avm2_dictionary_amf flashvm_tests_avm2_matrix3d_components flashvm_tests_avm2_matrix3d_interpolate flashvm_tests_avm2_amf flashvm_tests_avm2_vector_nested flashvm_tests_avm2_scene3d_math flashvm_tests_avm2_scene3d_clip flashvm_tests_avm2_scene3d_attachment
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(vector|vector_collections|vector_methods|vector_amf|generic_names|domain_memory|vector_splice|vector_callbacks|vector_sort|array_members|enumeration|vector3d|primitives|dynamic|statics|scalar|exceptions|swf10_scalar_hints|script_traits|inheritance|dictionary_gc|background_gc|timeline|matrix3d|utils3d|projection|dictionary_amf|matrix3d_components|matrix3d_interpolate|amf|vector_nested|scene3d_math|scene3d_clip|scene3d_attachment)$' -V
+            - name: Fetch pinned ASC and reference fixtures
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+                      tests/tests/swfs/avm2/vector_enumeration
+                      tests/tests/swfs/avm2/vector_int_access
+                      tests/tests/swfs/avm2/vector_int_delete
+                      tests/tests/swfs/avm2/array_vector_null_callback
+                      tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
+            - name: Compile independent SWF 10 examples and compare external traces
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2/swf10
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as flashVM/examples/actionscript/swf10_*/*.as
+
+                  external=ruffle-asc/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
+                  cp "$external/output.txt" "$external/TransformBasics.trace.txt"
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline "$external/TransformBasics.as"
+
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as
+            - name: Build SWF, AVM2 and worker regressions
+              shell: bash
+              run: |
+                  mapfile -t targets < <(ninja -C build-r04 -t targets all | grep -E '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*).*: C' | cut -d: -f1 | sort -u)
+                  printf '%s test executables\n' "${#targets[@]}"
+                  test "${#targets[@]}" -ge 434
+                  cmake --build build-r04 --parallel 4 --target "${targets[@]}"
+                  ctest --test-dir build-r04 -R '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*)' -j4 --output-on-failure
+            - name: Build and verify C spatial ABI and tutorial
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r04 -DFVM_BUILD_EXAMPLES=ON
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_pick_main flashvm_examples_embedding_scene3d_clip_main
+                  ctest --test-dir build-r04 -R '^(flashvm_tests_scene3d_api|flashvm_examples_embedding_scene3d_pick_main|flashvm_examples_embedding_scene3d_clip_main)$' -V
