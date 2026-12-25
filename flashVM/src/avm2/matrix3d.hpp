@@ -17,6 +17,20 @@ class Activation; /* EN: Supplies script conversions and the current work budget
 Matrix3DData *matrix3d_value(FVM_Context *context, const FVM_Value &value);
 
 
+/* EN: Borrow the payload of a Matrix3D receiver already validated in its VM.
+ * RU: Заимствовать данные получателя Matrix3D, уже проверенного в своей VM. */
+const Matrix3DData &matrix3d_payload(const FVM_Object &receiver);
+
+
+/* [GC:] EN: Commit staged coefficients into an already validated receiver.
+ * Attached matrices synchronize their clip through the C ABI, errors preserve
+ * state; detached matrices need no display transaction. No user callbacks.
+ * RU: Опубликовать подготовленные коэффициенты проверенного receiver.
+ * Привязанные матрицы синхронизируют клип через C ABI, при ошибке состояние
+ * прежнее; отдельные матрицы не требуют транзакции сцены. Нет callback скрипта. */
+FVM_Result matrix3d_publish(FVM_Object &receiver, const Matrix3DData &candidate);
+
+
 /* [GC:] EN: Publish a new context-owned matrix initialized from data.
  * RU: Создать принадлежащую контексту матрицу из копии data. */
 FVM_Result new_matrix3d_value(FVM_Context *context, const Matrix3DData &data, FVM_Value &out);
@@ -49,7 +63,7 @@ class Matrix3DOperation
 
     /* [GC:] EN: Convert between a matrix and the three Vector3D components in the chosen style.
      * RU: Перевести матрицу в три компонента Vector3D выбранного вида либо выполнить обратную операцию. */
-    FVM_Result components(Matrix3DData &matrix, bool recompose, size_t count, const FVM_Value *args, FVM_Value &out);
+    FVM_Result components(FVM_Object &receiver, bool recompose, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* EN: Transform complete coordinate triples into a growable or fixed target.
@@ -59,7 +73,7 @@ class Matrix3DOperation
 
     /* EN: Apply a translation, scale or rotation after converting numeric inputs.
      * RU: Выполнить перенос, масштабирование или поворот после приведения числовых аргументов. */
-    FVM_Result modify(Matrix3DData &matrix, const FVM_Value &key, size_t count, const FVM_Value *args);
+    FVM_Result modify(FVM_Object &receiver, const FVM_Value &key, size_t count, const FVM_Value *args);
 
   public:
 
@@ -82,19 +96,19 @@ class Matrix3DOperation
 
     /* EN: Replace a typed position or the complete numeric payload.
      * RU: Заменить типизированную позицию или весь набор числовых данных. */
-    FVM_Result write(Matrix3DData &matrix, const FVM_Value &key, const FVM_Value &value);
+    FVM_Result write(FVM_Object &receiver, const FVM_Value &key, const FVM_Value &value);
 
 
     /* [GC:] EN: For null receiver return a new interpolated matrix, otherwise update the receiver.
      * Validate count rooted args and propagate conversion errors before mutation.
      * RU: При нулевом receiver вернуть новую интерполированную матрицу, иначе изменить receiver.
      * До записи проверить count удерживаемых args и передать ошибки приведения. */
-    FVM_Result interpolate(Matrix3DData *receiver, size_t count, const FVM_Value *args, FVM_Value &out);
+    FVM_Result interpolate(FVM_Object *receiver, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* EN: Invoke a transformation on the given matrix, writing the AS3 result to out.
      * RU: Выполнить преобразование матрицы и записать результат AS3 в out. */
-    FVM_Result method(Matrix3DData &matrix, const FVM_Value &key, size_t count,
+    FVM_Result method(FVM_Object &receiver, const FVM_Value &key, size_t count,
                       const FVM_Value *args, FVM_Value &out);
 };
 }

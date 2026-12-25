@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_get_pose(FVM_Context *context, FVM_Object *clip,
                                            FVM_Scene3DMatrix *out);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L105) · [Implementation](../src/capi/scene3d_clip.cpp#L152)
+[Declaration](../include/flashvm/scene3d.h#L107) · [Implementation](../src/capi/scene3d_clip.cpp#L116)
 
 FlashVM library, since 0.2508, C89 ABI; no graphics backend required.
 
@@ -45,6 +45,10 @@ The independent numeric API does not change the legacy affine renderer or pointe
 
 [set_pose](FVM_SCENE3D_CLIP_SET_POSE.md) · [world_pose](FVM_SCENE3D_CLIP_WORLD_POSE.md)
 
+
+Since 0.2511 numeric reads remain independent copies even for a live object.
+See [live attachments](SCENE3D_CLIP.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -61,6 +65,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:107](../include/flashvm/scene3d.h#L107) |
 | `FVM_Scene3DMatrix` | struct | [include/flashvm/scene3d.h:21](../include/flashvm/scene3d.h#L21) |
 <!-- source-links:end -->

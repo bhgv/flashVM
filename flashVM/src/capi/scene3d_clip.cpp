@@ -5,6 +5,7 @@
  * живого дерева независимо от прежнего аффинного отрисовщика.
  */
 #include "flashvm/scene3d.h"
+#include "scene3d_clip_state.hpp"
 #include "flashvm/movieclip.h"
 #include "../avm2/matrix3d.hpp"
 #include "../core/native_call_guard.hpp"
@@ -14,16 +15,17 @@
 #include <limits>
 #include <new>
 
-namespace
+namespace fvm_scene3d_detail
 {
-const char PoseKey[] = "scene3dPose"; /* [GC:] EN: Private managed snapshot edge. / RU: Приватная ссылка на управляемую копию. */
+const char PoseKey[] = "scene3dPose"; /* [GC:] EN: Private managed pose edge. / RU: Приватная ссылка на управляемую позу. */
 
 
 /* [GC:] EN: Validate a live context-owned clip or stage and its private data object.
  * RU: Проверить живой клип или сцену контекста и внутренний объект данных. */
 FVM_Result clip_state(FVM_Context *context, FVM_Object *clip, FVM_Object *&data)
 {
-    if (!context || !clip || clip->owner != context ||
+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
+        !clip || clip->owner != context ||
         fvm_movieclip_storage::state(clip, data) != FVM_OK || data->owner != context)
     {
         return FVM_INVALID_ARGUMENT;
@@ -32,9 +34,9 @@ FVM_Result clip_state(FVM_Context *context, FVM_Object *clip, FVM_Object *&data)
 }
 
 
-/* [GC:] EN: Read the immutable private Matrix3D snapshot into caller-owned storage.
+/* [GC:] EN: Read the private Matrix3D coefficients into caller-owned storage.
  * Missing edge is NOT_FOUND; corrupt state is INVALID_ARGUMENT.
- * RU: Прочитать неизменяемую закрытую копию Matrix3D в память вызывающего.
+ * RU: Прочитать закрытые коэффициенты Matrix3D в память вызывающего.
  * Нет ссылки — NOT_FOUND; неверное состояние — INVALID_ARGUMENT. */
 FVM_Result read_pose(FVM_Context *context, FVM_Object *data, FVM_Scene3DMatrix &out)
 {
@@ -58,6 +60,13 @@ FVM_Result read_pose(FVM_Context *context, FVM_Object *data, FVM_Scene3DMatrix &
     }
     return FVM_OK;
 }
+
+
+}
+
+namespace
+{
+using namespace fvm_scene3d_detail;
 
 
 /* [GC:] EN: Read one visual local pose. Preserve the existing affine arithmetic for
@@ -100,51 +109,6 @@ FVM_Result visual_pose(FVM_Context *context, FVM_Object *clip, FVM_Object *data,
     }
     return fvm_scene3d_from_affine(&local, &out);
 }
-}
-
-
-/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
-extern "C" FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
-                                               const FVM_Scene3DMatrix *matrix)
-{
-    FVM_Object *data = 0;
-    if (clip_state(context, clip, data) != FVM_OK)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    try
-    {
-        FVM_NativeCallGuard guard(context);
-        if (!matrix)
-        {
-            data->properties.erase(PoseKey);
-            return FVM_OK;
-        }
-        fvm_avm2::Matrix3DData copy;
-        for (unsigned int i = 0; i < FVM_SCENE3D_MATRIX_ELEMENTS; ++i)
-        {
-            if (!(std::fabs(matrix->values[i]) <= std::numeric_limits<float>::max()))
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            copy.values[i] = matrix->values[i];
-        }
-        /* [GC:] EN: Publish only a complete managed snapshot, never the caller's
-         * buffer or a mutable object handed to ActionScript.
-         * RU: Публиковать только полную управляемую копию, не буфер вызывающего
-         * и не изменяемый объект, переданный ActionScript. */
-        FVM_Value value;
-        const FVM_Result status = fvm_avm2::new_matrix3d_value(context, copy, value);
-        if (status == FVM_OK)
-        {
-            data->properties[PoseKey] = value;
-        }
-        return status;
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
 }
 
 
@@ -227,74 +191,6 @@ extern "C" FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Obje
         *out = world;
         *has_pose = spatial ? 1 : 0;
         return FVM_OK;
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
-
-
-/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
-extern "C" FVM_Result fvm_scene3d_clip_set_transform(FVM_Context *context, FVM_Object *clip,
-                                                    const FVM_Affine *affine,
-                                                    const FVM_Scene3DMatrix *matrix)
-{
-    FVM_Object *data = 0;
-    if ((affine && matrix) || clip_state(context, clip, data) != FVM_OK)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    try
-    {
-        FVM_NativeCallGuard guard(context);
-        const fvm_detail::string key(PoseKey);
-        if (!matrix)
-        {
-            const FVM_Result status = affine ? fvm_movieclip_set_matrix(context, clip, affine) : FVM_OK;
-            if (status == FVM_OK)
-            {
-                data->properties.erase(key);
-            }
-            return status;
-        }
-        /* EN: Prepare the unprojected XY fallback before any managed allocation.
-         * RU: Подготовить непроецированную XY-матрицу до управляемого выделения. */
-        const unsigned int column = FVM_MATRIX3D_ORDER;
-        const FVM_Affine fallback = {matrix->values[0], matrix->values[1],
-            matrix->values[column], matrix->values[column + 1],
-            matrix->values[column * 3], matrix->values[column * 3 + 1]};
-        const fvm_movieclip_storage::Properties::iterator old = data->properties.find(key);
-        const bool existed = old != data->properties.end();
-        FVM_Value previous;
-        if (existed)
-        {
-            previous = old->second;
-        }
-        FVM_Result status = fvm_scene3d_clip_set_pose(context, clip, matrix);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        /* [GC:] EN: set_matrix stages both maps without callbacks and keeps the
-         * new pose edge on success. On failure it leaves the live maps intact,
-         * so rollback needs no allocations. The outer guard protects previous.
-         * RU: set_matrix готовит обе таблицы без callback и при успехе сохраняет
-         * новую ссылку. При отказе таблицы прежние, откат не требует выделения.
-         * Внешний барьер удерживает previous. */
-        status = fvm_movieclip_set_matrix(context, clip, &fallback);
-        if (status != FVM_OK)
-        {
-            if (existed)
-            {
-                data->properties.find(key)->second = previous;
-            }
-            else
-            {
-                data->properties.erase(key);
-            }
-        }
-        return status;
     }
     catch (const std::bad_alloc &)
     {

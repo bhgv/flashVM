@@ -10,14 +10,16 @@
 
 1. Создать группу и потомка MovieClip и добавить оба в дерево. Потомок имеет (5,7).
 2. Создать Matrix3D, задать перенос (50,20,100) и присвоить transform.matrix3D.
-   XY прежнего аффинного вывода синхронизируется; исходная матрица не удерживается.
-3. Изменить переданный Matrix3D. Чтение снимка возвращает прежний перенос.
+   Привязывается тот же объект, синхронизируется XY прежнего affine-вывода.
+3. Изменить переданный Matrix3D: клип получает (80,20,100). Проверить ===.
+   Копия clone() независима: её identity() не меняет клип. Для второго
+   клипа нужна копия, иначе при привязке возникает #2189.
 4. getRelativeMatrix3D(this) возвращает преобразование потомка в систему документа:
-   (55,27,100). Проверить null перед чтением результата.
+   (85,27,100). Проверить null перед чтением результата.
 5. Присвоить обычную Matrix, удалив пространственную позу. Присвоить null в
    matrix, чтобы снова перевести (10,20,0) в пространственную форму; присвоить
    null в matrix3D, чтобы получить единичную 2D-матрицу. Отсоединить потомков.
-   GC освободит недостижимые значения; ручной free не нужен.
+   Правка прежней позы после отвязки не перемещает клип. GC собирает недостижимые значения.
 
 ## Сборка и запуск
 
@@ -44,8 +46,10 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
 ## Ожидаемый вывод
 
 ```text
-group Vector3D(50, 20, 100)
-item 55 27 100
+group Vector3D(80, 20, 100)
+same true
+clone 80 0
+item 85 27 100
 flat true 10 20
 promoted Vector3D(10, 20, 0)
 reset true 0 0
@@ -60,9 +64,10 @@ reset true 0 0
 | [removeChild](../../../src/avm2/display_list.cpp) | Отсоединяет потомка без ручного удаления. |
 | [DisplayObject.x, y](../../../src/avm2/display.cpp) | Чтение/запись локальных пикселей до установки позы. |
 | [Matrix3D()](../../../doc/AVM2_MATRIX3D_CONSTRUCTOR.ru.md) | Новая независимая единичная матрица. |
+| [Matrix3D.clone](../../../doc/AVM2_MATRIX3D_CLONE.ru.md) | Создаёт независимую матрицу. |
 | [Matrix3D.appendTranslation](../../../doc/AVM2_MATRIX3D_APPENDTRANSLATION.ru.md) | Изменяет координаты получателя. |
 | [DisplayObject.transform](../../../src/avm2/display_transform.cpp) | Связанная обёртка удерживает узел. |
-| [Transform.matrix3D](../../../doc/AVM2_TRANSFORM_MATRIX3D.ru.md) | Копирует позу в обе стороны без общих ссылок. |
+| [Transform.matrix3D](../../../doc/AVM2_TRANSFORM_MATRIX3D.ru.md) | Привязка и получение того же объекта. |
 | [Transform.getRelativeMatrix3D](../../../doc/AVM2_TRANSFORM_GETRELATIVEMATRIX3D.ru.md) | Новая относительная матрица либо null; без ожидания GPU. |
 | [Matrix3D.position](../../../src/avm2/matrix3d.cpp) | Независимый Vector3D переноса. |
 | [Vector3D.x, y, z](../../../src/avm2/vector3d.cpp) | Чтение числовой копии. |

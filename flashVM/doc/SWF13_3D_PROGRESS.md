@@ -2,6 +2,49 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2511 — R06 · Live Matrix3D attachments through a common C ABI
+
+[Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md) now returns the exact bound
+object. A second owner is rejected (#2189); a detached object may be attached
+again. Raw data and position reads, clone() and relative matrices remain copies.
+The same [binding](FVM_SCENE3D_CLIP_BIND_MATRIX3D.md),
+[lookup](FVM_SCENE3D_CLIP_GET_MATRIX3D.md) and
+[mutation](FVM_SCENE3D_MATRIX3D_SET.md) C89 functions serve both AVM2 engines
+and native hosts. Typed, dynamic and bound invokes share the mutation barrier.
+Numeric set_pose and set_transform retain their independent-copy contracts.
+Failed allocations preserve both managed edges, affine and matrix coefficients.
+The full and background collectors trace both edges and retire unreachable cycles.
+
+The [native regression](../tests/avm2_scene3d_attachment.cpp) sweeps allocation
+boundaries, foreign contexts, numeric binding/clearing, redraw and both GC
+paths with both string policies. The [SWF fixture](../tests/fixtures/avm2/swf10/MatrixAttachmentMovie.as),
+[AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md) and
+[C89 tutorial](../examples/embedding/scene3d_clip/README.md) demonstrate
+live identity, mutation, cloning and detachment. Reproduction follows the 0.2509
+ASC commands and the new reference pages.
+
+[GitHub Actions 51863740599](https://github.com/bhgv/flashVM/actions/runs/51863740599)
+confirmed the initial implementation on Linux x86-64 and ARM64: 418 of 434
+passed, 16 skipped, zero failures, 34 focused C++ tests, three C89 checks and
+80 ASC/SWF playbacks per architecture, including the pinned unmodified
+[TransformBasics](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics)
+source and recorded output. Both ASC optimization settings and both engines
+matched that reference. A local executor was unavailable.
+
+[Final acceptance 51865631206](https://github.com/bhgv/flashVM/actions/runs/51865631206)
+repeated all counts on both architectures with the expanded compose/reentrant
+callback fixture, new C89 live mutation tutorial and RU/EN documentation.
+The C example printed live 80.000 20.000; both engine/optimization pairs
+matched the complete SWF oracle. Relative paths and line anchors in 67
+changed reference/tutorial pages passed. The source index generator identified
+10 scoped pages for refresh; unrelated pages are kept unchanged.
+
+Still open: reverse scalar-to-Matrix3D synchronization, attached camera,
+Transform copying, projected rendering/viewport/hit tests and the full
+geom_transform corpus. This completes the attachment slice, not R06 or the
+SWF 10 profile.
+
+
 ## 0.2510 — R06 · Transform null transitions and Matrix3D text
 
 In SWF 10, [Transform.matrix](AVM2_TRANSFORM_MATRIX.md) promotes the local
@@ -127,8 +170,8 @@ TransformBasics comparisons described above remain separate, failing local check
 ## 0.2508 — R06 · Native clip pose snapshots and spatial ancestry
 
 Three new [C89 operations](SCENE3D_CLIP.md) connect the spatial numeric layer
-to real native MovieClip nodes: [`fvm_scene3d_clip_set_pose`](../include/flashvm/scene3d.h#L97),
-[`fvm_scene3d_clip_get_pose`](../include/flashvm/scene3d.h#L105), and [`fvm_scene3d_clip_world_pose`](../include/flashvm/scene3d.h#L119).
+to real native MovieClip nodes: [`fvm_scene3d_clip_set_pose`](../include/flashvm/scene3d.h#L99),
+[`fvm_scene3d_clip_get_pose`](../include/flashvm/scene3d.h#L107), and [`fvm_scene3d_clip_world_pose`](../include/flashvm/scene3d.h#L121).
 The [shared implementation](../src/capi/scene3d_clip.cpp) stores an independent
 managed Matrix3D snapshot in the traced private clip state. Publication is
 transactional; clearing the edge returns future numeric queries to the
@@ -892,11 +935,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
-| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../include/flashvm/scene3d.h#L105) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:150](../include/flashvm/scene3d.h#L150) |
-| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
-| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:135](../include/flashvm/scene3d.h#L135) |
-| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../include/flashvm/scene3d.h#L119) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:107](../include/flashvm/scene3d.h#L107) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:192](../include/flashvm/scene3d.h#L192) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:139](../include/flashvm/scene3d.h#L139) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:121](../include/flashvm/scene3d.h#L121) |
 | `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../include/flashvm/scene3d.h#L72) |

@@ -40,8 +40,9 @@ spatial coefficients. The numeric transaction does not partially publish
 on failure. This does not undo effects of callbacks during conversion.
 The VM owns the resulting Matrix; no manual free. Owner thread only;
 setter requests a redraw but does not wait on GPU or host.
-Projection, live Matrix3D identity, scalar synchronization and whole-Transform
-copying are not yet accepted.
+A nonnull Matrix assignment detaches the live Matrix3D; subsequent changes
+of that matrix no longer alter the clip. Projection, reverse scalar
+synchronization and whole-Transform copying are not yet accepted.
 
 ## Example
 
@@ -61,6 +62,6 @@ true 2,3,0,0,4,5,0,0,0,0,1,0,6,7,0,1
 
 [Read](../src/avm2/display_transform.cpp#L98) ·
 [Write](../src/avm2/display_transform.cpp#L138) ·
-[Promotion](../src/avm2/transform_spatial.cpp#L105) ·
+[Promotion](../src/avm2/transform_spatial.cpp#L109) ·
 [Affine-to-spatial C ABI](FVM_SCENE3D_FROM_AFFINE.md) ·
 [Transaction](FVM_SCENE3D_CLIP_SET_TRANSFORM.md)

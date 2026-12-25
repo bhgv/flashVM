@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Check staged Transform.matrix3D, relative queries, sealed public access and snapshots.
-// RU: Проверить поэтапный Transform.matrix3D, относительные запросы, доступ и копии.
+// EN: Check staged Transform.matrix3D, relative queries, sealed public access and live identity.
+// RU: Проверить поэтапный Transform.matrix3D, относительные запросы, доступ и идентичность.
 package
 {
     import flash.display.MovieClip;
@@ -45,7 +45,8 @@ package
             authored.appendTranslation(30, 0, 0);
             var copy:Matrix3D = t.matrix3D;
             copy.appendTranslation(0, 30, 0);
-            trace("snapshot", t.matrix3D.position, t.matrix == null, parentClip.x, parentClip.y);
+            trace("attached", t.matrix3D.position, t.matrix == null, parentClip.x, parentClip.y,
+                  copy === authored, t.matrix3D === authored);
             var key:String = "matrix3D";
             trace("late", dynamicTransform[key].position);
             trace("relative", ct.getRelativeMatrix3D(parentClip).position);

@@ -1,19 +1,19 @@
 initial 10 20 true true true
 reflection true true false
 flat true
-snapshot Vector3D(50, 20, 100) true 50 20
-late Vector3D(50, 20, 100)
+attached Vector3D(80, 50, 100) true 80 50 true true
+late Vector3D(80, 50, 100)
 relative Vector3D(5, 7, 0)
-world Vector3D(55, 27, 100)
-bound Vector3D(55, 27, 100) 1
+world Vector3D(85, 57, 100)
+bound Vector3D(85, 57, 100) 1
 null target 2007
 null text TypeError: Error #2007: Parameter relativeTo must be non-null.
 wrong matrix 1034
 arity 1063
 nonfinite 2004
-retained Vector3D(50, 20, 100)
+retained Vector3D(80, 50, 100)
 affine true 11 12 true
-late call Vector3D(80, 20, 100)
+late call Vector3D(80, 50, 100)
 cleared true 0 0
 promoted true 2,3,0,0,4,5,0,0,0,0,1,0,6,7,0,1
 description [object Matrix3D] [object Matrix3D]

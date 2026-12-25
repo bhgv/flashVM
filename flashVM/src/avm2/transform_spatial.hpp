@@ -20,13 +20,13 @@ bool spatial_transform_member(const FVM_Value &name);
 size_t spatial_transform_arity(const FVM_Value &name, unsigned int version);
 
 
-/* [GC:] EN: Read a new Matrix3D snapshot from the target's private pose or null.
- * RU: Прочитать новую копию Matrix3D из закрытой позы target либо null. */
+/* [GC:] EN: Read the target's unique attached Matrix3D or null.
+ * RU: Прочитать единственную привязанную Matrix3D target либо null. */
 FVM_Result read_spatial_transform(FVM_Object &target, FVM_Value &out);
 
 
-/* [GC:] EN: Validate a rooted Matrix3D or null and copy/clear the target's pose.
- * RU: Проверить удерживаемый Matrix3D либо null, скопировать/удалить позу target. */
+/* [GC:] EN: Validate a rooted Matrix3D or null and bind/reset the target's pose.
+ * RU: Проверить удерживаемый Matrix3D либо null, привязать/сбросить позу target. */
 FVM_Result write_spatial_transform(FVM_Object &target, FVM_Value value);
 
 

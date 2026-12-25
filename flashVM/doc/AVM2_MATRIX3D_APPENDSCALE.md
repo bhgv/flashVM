@@ -12,7 +12,7 @@ appendScale(xScale:Number, yScale:Number, zScale:Number):void
 
 Native AS3 API in the tested SWF 10 profile. Interpreter and JIT use the shared implementation.
 
-[Binding](../src/avm2/matrix3d.cpp#L278) · [Implementation](../src/avm2/matrix3d_math.cpp#L132)
+[Binding](../src/avm2/matrix3d.cpp#L306) · [Implementation](../src/avm2/matrix3d_math.cpp#L132)
 
 ## Parameters
 
@@ -29,6 +29,11 @@ A zero factor raises ArgumentError #2183 before mutation. Number conversion erro
 ## Ownership and execution
 
 Instances and returned managed values belong to the current VM context and are collected when unreachable. Do not transfer live references between contexts. The call runs on the owner thread, requires no GPU and performs no device wait; argument coercion may execute script.
+
+Since 0.2511 a mutation of a [live Matrix3D](AVM2_TRANSFORM_MATRIX3D.md)
+synchronizes its owner's affine XY through the [common C ABI transaction](FVM_SCENE3D_MATRIX3D_SET.md).
+Nonfinite results are rejected (#2004); failure does not publish coefficients
+or affine. This does not undo side effects of argument conversion callbacks.
 
 ## Verified examples
 

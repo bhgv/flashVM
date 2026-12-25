@@ -10,14 +10,16 @@ to 2D. The lesson is numeric; it needs no GPU or perspective rasterization.
 
 1. Create a MovieClip group and child; attach both. Child offset is (5,7).
 2. Create Matrix3D, translate (50,20,100) and assign transform.matrix3D.
-   Synchronize the original affine XY path; do not retain the input matrix.
-3. Modify the supplied Matrix3D. Reading the snapshot shows the old translation.
-4. getRelativeMatrix3D(this) maps the child into document coordinates (55,27,100).
+   Attach the exact object and synchronize the original affine XY path.
+3. Modify the supplied Matrix3D: the clip now has (80,20,100). Check ===.
+   clone() is independent: its identity() does not change the clip.
+   Use a clone for a second clip, otherwise attachment throws #2189.
+4. getRelativeMatrix3D(this) maps the child into document coordinates (85,27,100).
    Check null before reading the result.
 5. Assign an ordinary Matrix to clear the pose. Assign null to matrix to
    promote (10,20,0) to spatial form again; assign null to matrix3D to reset
    the local affine to identity. Detach child and group. GC frees unreachable
-   values; no manual free is needed.
+   values; no manual free is needed. Editing the detached pose no longer moves the clip.
 
 ## Build and run
 
@@ -44,8 +46,10 @@ Both engines and both ASC optimization settings compare the exact trace.
 ## Expected trace
 
 ```text
-group Vector3D(50, 20, 100)
-item 55 27 100
+group Vector3D(80, 20, 100)
+same true
+clone 80 0
+item 85 27 100
 flat true 10 20
 promoted Vector3D(10, 20, 0)
 reset true 0 0
@@ -60,9 +64,10 @@ reset true 0 0
 | [removeChild](../../../src/avm2/display_list.cpp) | Detaches a child without manually deleting it. |
 | [DisplayObject.x, y](../../../src/avm2/display.cpp) | Read/write local affine pixels before spatial assignment. |
 | [Matrix3D()](../../../doc/AVM2_MATRIX3D_CONSTRUCTOR.md) | New independent identity matrix. |
+| [Matrix3D.clone](../../../doc/AVM2_MATRIX3D_CLONE.md) | Creates an independent matrix. |
 | [Matrix3D.appendTranslation](../../../doc/AVM2_MATRIX3D_APPENDTRANSLATION.md) | Mutate the receiver coordinates. |
 | [DisplayObject.transform](../../../src/avm2/display_transform.cpp) | Bound wrapper retaining the node. |
-| [Transform.matrix3D](../../../doc/AVM2_TRANSFORM_MATRIX3D.md) | Copy pose in/out; no aliasing. |
+| [Transform.matrix3D](../../../doc/AVM2_TRANSFORM_MATRIX3D.md) | Attach and borrow the same object. |
 | [Transform.getRelativeMatrix3D](../../../doc/AVM2_TRANSFORM_GETRELATIVEMATRIX3D.md) | Fresh relative matrix or null; no GPU wait. |
 | [Matrix3D.position](../../../src/avm2/matrix3d.cpp) | Independent translation Vector3D. |
 | [Vector3D.x, y, z](../../../src/avm2/vector3d.cpp) | Read the numeric copy. |

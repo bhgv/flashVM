@@ -12,7 +12,7 @@ clone():Matrix3D
 
 Native AS3 API in the tested SWF 10 profile. Interpreter and JIT use the shared implementation.
 
-[Binding](../src/avm2/matrix3d.cpp#L334) · [Implementation](../src/avm2/matrix3d.cpp#L127)
+[Binding](../src/avm2/matrix3d.cpp#L365) · [Implementation](../src/avm2/matrix3d.cpp#L365)
 
 ## Parameters
 

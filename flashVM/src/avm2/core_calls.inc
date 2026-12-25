@@ -129,9 +129,9 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return ProjectionOperation(*this).method(*camera, key, count, out);
     }
-    if (Matrix3DData *matrix = matrix3d_value(script_.context, receiver))
+    if (matrix3d_value(script_.context, receiver))
     {
-        return Matrix3DOperation(*this).method(*matrix, key, count, args, out);
+        return Matrix3DOperation(*this).method(*receiver.object, key, count, args, out);
     }
     if (FVM_Object *v = vector3d_value(script_.context, receiver))
     {

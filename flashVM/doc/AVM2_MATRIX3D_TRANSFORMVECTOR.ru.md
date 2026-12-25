@@ -12,7 +12,7 @@ transformVector(v:Vector3D):Vector3D
 
 Нативный AS3 API в проверяемом профиле SWF 10. Интерпретатор и JIT вызывают общую реализацию.
 
-[Привязка](../src/avm2/matrix3d.cpp#L334) · [Числовая реализация](../src/avm2/matrix3d_math.cpp#L168)
+[Привязка](../src/avm2/matrix3d.cpp#L365) · [Числовая реализация](../src/avm2/matrix3d_math.cpp#L168)
 
 ## Параметры
 

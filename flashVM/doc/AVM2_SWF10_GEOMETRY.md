@@ -35,22 +35,24 @@ Wrong arity is an ArgumentError #1063, incompatible geometry arguments give Type
 <a id="matrix3d"></a>
 ## Matrix3D
 
+Since 0.2511 a Matrix3D assigned to [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md) is live. Mutations use the common [C ABI](FVM_SCENE3D_MATRIX3D_SET.md) in both engines; clone(), rawData and position reads remain independent copies.
+
 [Native binding](../src/avm2/matrix3d.cpp) · [Matrix3DData](../src/avm2/matrix3d_math.hpp) · [Component methods](../src/avm2/matrix3d_component_values.cpp) · [Interpolation](../src/avm2/matrix3d_interpolate.cpp).
 
 | API | Arguments, result and mutation |
 |---|---|
-| new Matrix3D(rawData=null) | Identity by default; optional `Vector.<Number>` supplies exactly 16 coefficients; null or a different length leaves identity. [Source](../src/avm2/matrix3d.cpp#L164). |
-| rawData | Read a new 16-element `Vector.<Number>`; assign exactly 16 coefficients; other lengths or null leave the matrix unchanged. [Source](../src/avm2/matrix3d.cpp#L94). |
-| position | Read a new Vector3D; assign its xyz to the translation column; null is ignored. [Source](../src/avm2/matrix3d.cpp#L212). |
-| determinant | Read-only full 4x4 determinant. [Source](../src/avm2/matrix3d.cpp#L178). |
-| clone(); identity() | New matrix copy; reset receiver to identity respectively. [Source](../src/avm2/matrix3d.cpp#L334). |
-| invert(); transpose() | invert returns true and replaces matrix, false leaves singular matrix unchanged; transpose exchanges rows and columns. [Source](../src/avm2/matrix3d.cpp#L334). |
-| append(m); prepend(m) | Mutate receiver, applying m after or before its current transform respectively. [Source](../src/avm2/matrix3d.cpp#L334). |
-| appendScale(x,y,z); prependScale(x,y,z) | Scale in world or local space. [Source](../src/avm2/matrix3d.cpp#L278). |
-| appendTranslation(x,y,z); prependTranslation(x,y,z) | Translate in world or local space. [Source](../src/avm2/matrix3d.cpp#L278). |
-| appendRotation(degrees,axis,pivot=null); prependRotation(degrees,axis,pivot=null) | Rotate around axis through the optional pivot, in world or local space. [Source](../src/avm2/matrix3d.cpp#L278). |
-| transformVector(v); deltaTransformVector(v) | New Vector3D for point or displacement; input w is ignored. [Source](../src/avm2/matrix3d.cpp#L334). |
-| transformVectors(input,output) | Consume packed xyz triples in a `Vector.<Number>` and write output, growing a short nonfixed vector. [Source](../src/avm2/matrix3d.cpp#L238). |
+| new Matrix3D(rawData=null) | Identity by default; optional `Vector.<Number>` supplies exactly 16 coefficients; null or a different length leaves identity. [Source](../src/avm2/matrix3d.cpp#L190). |
+| rawData | Read a new 16-element `Vector.<Number>`; assign exactly 16 coefficients; other lengths or null leave the matrix unchanged. [Source](../src/avm2/matrix3d.cpp#L96). |
+| position | Read a new Vector3D; assign its xyz to the translation column; null is ignored. [Source](../src/avm2/matrix3d.cpp#L238). |
+| determinant | Read-only full 4x4 determinant. [Source](../src/avm2/matrix3d.cpp#L204). |
+| clone(); identity() | New matrix copy; reset receiver to identity respectively. [Source](../src/avm2/matrix3d.cpp#L365). |
+| invert(); transpose() | invert returns true and replaces matrix, false leaves singular matrix unchanged; transpose exchanges rows and columns. [Source](../src/avm2/matrix3d.cpp#L365). |
+| append(m); prepend(m) | Mutate receiver, applying m after or before its current transform respectively. [Source](../src/avm2/matrix3d.cpp#L365). |
+| appendScale(x,y,z); prependScale(x,y,z) | Scale in world or local space. [Source](../src/avm2/matrix3d.cpp#L306). |
+| appendTranslation(x,y,z); prependTranslation(x,y,z) | Translate in world or local space. [Source](../src/avm2/matrix3d.cpp#L306). |
+| appendRotation(degrees,axis,pivot=null); prependRotation(degrees,axis,pivot=null) | Rotate around axis through the optional pivot, in world or local space. [Source](../src/avm2/matrix3d.cpp#L306). |
+| transformVector(v); deltaTransformVector(v) | New Vector3D for point or displacement; input w is ignored. [Source](../src/avm2/matrix3d.cpp#L365). |
+| transformVectors(input,output) | Consume packed xyz triples in a `Vector.<Number>` and write output, growing a short nonfixed vector. [Source](../src/avm2/matrix3d.cpp#L266). |
 | decompose(style=Orientation3D.EULER_ANGLES) | Return a new `Vector.<Vector3D>` with translation, rotation and scale snapshots. [Source](../src/avm2/matrix3d_component_values.cpp#L105). |
 | recompose(parts,style=Orientation3D.EULER_ANGLES) | Read the first three typed components and reconstruct; short or null component entries yield false without replacing matrix. [Source](../src/avm2/matrix3d_component_values.cpp#L105). |
 | Matrix3D.interpolate(a,b,t); interpolateTo(b,t) | Return a fresh matrix or update receiver. Interpolate translation and normalized raw rotation along the short arc; see restrictions below. [Source](../src/avm2/matrix3d_interpolate.cpp#L101). |
