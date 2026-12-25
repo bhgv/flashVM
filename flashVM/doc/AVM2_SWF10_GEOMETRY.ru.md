@@ -35,22 +35,24 @@
 <a id="matrix3d"></a>
 ## Matrix3D
 
+С 0.2511 Matrix3D, присвоенная [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.ru.md), является живой. Изменения проходят общую транзакцию [C API](FVM_SCENE3D_MATRIX3D_SET.ru.md) в обоих движках, а clone(), rawData и position при чтении остаются независимыми копиями.
+
 [Привязка](../src/avm2/matrix3d.cpp) · [Matrix3DData](../src/avm2/matrix3d_math.hpp) · [Компоненты](../src/avm2/matrix3d_component_values.cpp) · [Интерполяция](../src/avm2/matrix3d_interpolate.cpp).
 
 | API | Аргументы, результат и изменение |
 |---|---|
-| new Matrix3D(rawData=null) | Единичная матрица по умолчанию, необязательный `Vector.<Number>` задаёт ровно 16 коэффициентов, null или другая длина сохраняет единичную матрицу. [Код](../src/avm2/matrix3d.cpp#L164). |
-| rawData | При чтении новый `Vector.<Number>` из 16 элементов; при записи копирование ровно 16 коэффициентов, null или другая длина оставляют матрицу прежней. [Код](../src/avm2/matrix3d.cpp#L94). |
-| position | При чтении новый Vector3D; при записи xyz в столбец переноса, null игнорируется. [Код](../src/avm2/matrix3d.cpp#L212). |
-| determinant | Определитель полной матрицы 4x4, только чтение. [Код](../src/avm2/matrix3d.cpp#L178). |
-| clone(); identity() | Новая копия; сброс текущей матрицы к единичной соответственно. [Код](../src/avm2/matrix3d.cpp#L334). |
-| invert(); transpose() | invert заменяет матрицу и возвращает true, при вырождении false и неизменная матрица; transpose меняет строки и столбцы. [Код](../src/avm2/matrix3d.cpp#L334). |
-| append(m); prepend(m) | Изменение receiver, матрица m применяется после или до текущей. [Код](../src/avm2/matrix3d.cpp#L334). |
-| appendScale(x,y,z); prependScale(x,y,z) | Масштаб в мировых или локальных координатах. [Код](../src/avm2/matrix3d.cpp#L278). |
-| appendTranslation(x,y,z); prependTranslation(x,y,z) | Перенос в мировых или локальных координатах. [Код](../src/avm2/matrix3d.cpp#L278). |
-| appendRotation(degrees,axis,pivot=null); prependRotation(degrees,axis,pivot=null) | Поворот вокруг axis через необязательную точку pivot в мировых или локальных координатах. [Код](../src/avm2/matrix3d.cpp#L278). |
-| transformVector(v); deltaTransformVector(v) | Новый Vector3D точки или смещения; входной w игнорируется. [Код](../src/avm2/matrix3d.cpp#L334). |
-| transformVectors(input,output) | Чтение троек xyz из `Vector.<Number>` и запись результата, рост короткого нефиксированного выхода. [Код](../src/avm2/matrix3d.cpp#L238). |
+| new Matrix3D(rawData=null) | Единичная матрица по умолчанию, необязательный `Vector.<Number>` задаёт ровно 16 коэффициентов, null или другая длина сохраняет единичную матрицу. [Код](../src/avm2/matrix3d.cpp#L190). |
+| rawData | При чтении новый `Vector.<Number>` из 16 элементов; при записи копирование ровно 16 коэффициентов, null или другая длина оставляют матрицу прежней. [Код](../src/avm2/matrix3d.cpp#L96). |
+| position | При чтении новый Vector3D; при записи xyz в столбец переноса, null игнорируется. [Код](../src/avm2/matrix3d.cpp#L238). |
+| determinant | Определитель полной матрицы 4x4, только чтение. [Код](../src/avm2/matrix3d.cpp#L204). |
+| clone(); identity() | Новая копия; сброс текущей матрицы к единичной соответственно. [Код](../src/avm2/matrix3d.cpp#L365). |
+| invert(); transpose() | invert заменяет матрицу и возвращает true, при вырождении false и неизменная матрица; transpose меняет строки и столбцы. [Код](../src/avm2/matrix3d.cpp#L365). |
+| append(m); prepend(m) | Изменение receiver, матрица m применяется после или до текущей. [Код](../src/avm2/matrix3d.cpp#L365). |
+| appendScale(x,y,z); prependScale(x,y,z) | Масштаб в мировых или локальных координатах. [Код](../src/avm2/matrix3d.cpp#L306). |
+| appendTranslation(x,y,z); prependTranslation(x,y,z) | Перенос в мировых или локальных координатах. [Код](../src/avm2/matrix3d.cpp#L306). |
+| appendRotation(degrees,axis,pivot=null); prependRotation(degrees,axis,pivot=null) | Поворот вокруг axis через необязательную точку pivot в мировых или локальных координатах. [Код](../src/avm2/matrix3d.cpp#L306). |
+| transformVector(v); deltaTransformVector(v) | Новый Vector3D точки или смещения; входной w игнорируется. [Код](../src/avm2/matrix3d.cpp#L365). |
+| transformVectors(input,output) | Чтение троек xyz из `Vector.<Number>` и запись результата, рост короткого нефиксированного выхода. [Код](../src/avm2/matrix3d.cpp#L266). |
 | decompose(style=Orientation3D.EULER_ANGLES) | Новый `Vector.<Vector3D>` с копиями переноса, поворота и масштаба. [Код](../src/avm2/matrix3d_component_values.cpp#L105). |
 | recompose(parts,style=Orientation3D.EULER_ANGLES) | Чтение первых трёх типизированных компонент и восстановление; короткий вектор или null-компонента дают false без замены матрицы. [Код](../src/avm2/matrix3d_component_values.cpp#L105). |
 | Matrix3D.interpolate(a,b,t); interpolateTo(b,t) | Новая или изменённая матрица; интерполяция переноса и нормализованного поворота по короткой дуге, с описанными ниже ограничениями. [Код](../src/avm2/matrix3d_interpolate.cpp#L101). |

@@ -39,14 +39,17 @@ pose 1 stage 70.000 43.500
 pose 0 stage 40.000 37.000
 relative 5.000 7.000 0.000
 fallback 50.000 20.000
+live 80.000 20.000
 reset 10.000 20.000
 ```
 
 5. Выберите пространственное преобразование с X=50 через set_transform.
    Относительный запрос даёт (5,7,0), affine корня — (50,20).
-   Верните исходную affine (10,20) одной операцией, удалив позу.
 
-6. Программа проверяет числовые результаты. Общая метка очистки снимает
+6. Заимствуйте живую Matrix3D дважды и сравните указатели. Запишите X=80 через
+   общий C API и проверьте affine. Верните (10,20), удалив позу одной
+   операцией. После возврата к 2D прежние заимствованные ссылки не используются.
+7. Программа проверяет числовые результаты. Общая метка очистки снимает
    закрепление хоста, уничтожает контекст со всеми клипами и копиями,
    затем runtime. Любой отказ или неверный результат даёт ненулевой код.
 
@@ -70,11 +73,13 @@ reset 10.000 20.000
 | [fvm_object_call](../../../include/flashvm/value.h#L184) | Вызывает createEmptyMovieClip; родитель держит возвращённого потомка. Может выполнять нативный/скриптовый код. |
 | [fvm_movieclip_set_matrix](../../../include/flashvm/movieclip.h#L145) | Копирует аффинное преобразование в состояние клипа. |
 | [fvm_scene3d_from_affine](../../../doc/FVM_SCENE3D_FROM_AFFINE.ru.md) | Преобразует принадлежащую вызывающему affine в пространственное значение. |
-| [fvm_scene3d_clip_set_pose](../../../doc/FVM_SCENE3D_CLIP_SET_POSE.ru.md) | Сохраняет неизменяемую управляемую копию; NULL удаляет. |
+| [fvm_scene3d_clip_set_pose](../../../doc/FVM_SCENE3D_CLIP_SET_POSE.ru.md) | Сохраняет управляемую числовую копию; NULL удаляет. |
 | [fvm_scene3d_clip_get_pose](../../../doc/FVM_SCENE3D_CLIP_GET_POSE.ru.md) | Копирует заданную позу; NOT_FOUND означает отсутствие явной копии. |
 | [fvm_scene3d_clip_world_pose](../../../doc/FVM_SCENE3D_CLIP_WORLD_POSE.ru.md) | Копирует мировую матрицу и флаг; обходит локальный граф контекста. |
 | [fvm_scene3d_clip_relative_pose](../../../doc/FVM_SCENE3D_CLIP_RELATIVE_POSE.ru.md) | Копирует матрицу между клипами и флаг; возможны callback при чтении affine. |
 | [fvm_scene3d_clip_set_transform](../../../doc/FVM_SCENE3D_CLIP_SET_TRANSFORM.ru.md) | Атомарно синхронизирует XY и позу либо возвращается в 2D. |
+| [fvm_scene3d_clip_get_matrix3d](../../../doc/FVM_SCENE3D_CLIP_GET_MATRIX3D.ru.md) | Заимствует живую матрицу; не выделяет копию. |
+| [fvm_scene3d_matrix3d_set](../../../doc/FVM_SCENE3D_MATRIX3D_SET.ru.md) | Публикует коэффициенты и XY атомарно. |
 | [fvm_movieclip_get_matrix](../../../include/flashvm/movieclip.h#L141) | Копирует текущую affine в память вызывающего. |
 | [fvm_scene3d_project](../../../doc/FVM_SCENE3D_PROJECT.ru.md) | Проецирует точку в разные выходные double. |
 | [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Снимает успешное закрепление хоста. |
@@ -108,11 +113,11 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../../../include/flashvm/scene3d.h#L105) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:150](../../../include/flashvm/scene3d.h#L150) |
-| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../../../include/flashvm/scene3d.h#L97) |
-| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:135](../../../include/flashvm/scene3d.h#L135) |
-| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../../../include/flashvm/scene3d.h#L119) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:107](../../../include/flashvm/scene3d.h#L107) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:192](../../../include/flashvm/scene3d.h#L192) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:99](../../../include/flashvm/scene3d.h#L99) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:139](../../../include/flashvm/scene3d.h#L139) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:121](../../../include/flashvm/scene3d.h#L121) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../../../include/flashvm/scene3d.h#L43) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../../../include/flashvm/scene3d.h#L72) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |

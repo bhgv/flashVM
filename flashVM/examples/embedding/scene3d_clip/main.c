@@ -19,6 +19,7 @@ int main(void)
     FVM_Context *context = 0; /* EN: Own one context. / RU: Один собственный контекст. */
     FVM_Object *root = 0; /* [GC:] EN: Root clip pinned below. / RU: Корень закрепляется ниже. */
     FVM_Object *child = 0; /* [GC:] EN: Borrowed child retained by root. / RU: Потомок удерживается корнем. */
+    FVM_Object *live = 0, *again = 0; /* [GC:] EN: Borrowed while root retains the matrix. / RU: Заимствованы, пока корень удерживает матрицу. */
     int pinned = 0; /* [GC:] EN: Track successful pin for error cleanup. / RU: Учёт корня для очистки. */
     int status = 1; /* EN: Fail until the whole example succeeds. / RU: Ошибка до полного успеха. */
     int has_pose; /* EN: Whether the actual parent chain has a spatial snapshot. / RU: Наличие позы среди предков. */
@@ -90,8 +91,20 @@ int main(void)
     } /* EN: End combined transform check. / RU: Конец проверки объединённого перехода. */
     printf("relative %.3f %.3f %.3f\n", copied.values[12], copied.values[13], copied.values[14]); /* EN: Expect 5,7,0. / RU: Ожидается 5,7,0. */
     printf("fallback %.3f %.3f\n", readback.x0, readback.y0); /* EN: Expect 50,20, no perspective. / RU: Ожидается 50,20 без перспективы. */
-    if (readback.x0 != 50 || readback.y0 != 20 || /* EN: Verify synchronized XY. / RU: Проверить синхронные XY. */
-        fvm_scene3d_clip_set_transform(context, root, &root2d, 0) != FVM_OK || /* EN: Restore 2D and clear pose in one operation. / RU: Восстановить 2D и удалить позу одной операцией. */
+    pose.values[12] = 80; /* EN: Change X using the live-object C API. / RU: Изменить X через C API живого объекта. */
+    if (readback.x0 != 50 || readback.y0 != 20 ||
+        fvm_scene3d_clip_get_matrix3d(context, root, &live) != FVM_OK ||
+        fvm_scene3d_clip_get_matrix3d(context, root, &again) != FVM_OK || live != again ||
+        fvm_scene3d_matrix3d_set(context, live, &pose) != FVM_OK ||
+        fvm_movieclip_get_matrix(context, root, &readback) != FVM_OK ||
+        readback.x0 != 80 || readback.y0 != 20)
+    { /* EN: Reject loss of live identity or affine synchronization. / RU: Отклонить потерю идентичности или синхронизации affine. */
+        goto cleanup;
+    }
+    printf("live %.3f %.3f\n", readback.x0, readback.y0); /* EN: Expect 80,20. / RU: Ожидается 80,20. */
+    /* [GC:] EN: Do not keep borrowed references after detaching. / RU: Не сохранять заимствованные ссылки после отвязки. */
+    live = again = 0;
+    if (fvm_scene3d_clip_set_transform(context, root, &root2d, 0) != FVM_OK || /* EN: Restore 2D and clear pose in one operation. / RU: Восстановить 2D и удалить позу одной операцией. */
         fvm_scene3d_clip_get_pose(context, root, &copied) != FVM_NOT_FOUND || /* EN: Verify no explicit pose remains. / RU: Явной позы нет. */
         fvm_movieclip_get_matrix(context, root, &readback) != FVM_OK) /* EN: Read restored native affine. / RU: Прочитать восстановленную affine. */
     { /* EN: Reject incomplete restoration. / RU: Отклонить неполное восстановление. */

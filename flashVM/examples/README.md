@@ -355,7 +355,7 @@ link demonstrated API functions to public headers and feature guides.
 **Тип / Type:** AS3, SWF 10, запускаемый через ASC и FlashVM / runnable with ASC and FlashVM.
 **README:** [EN](actionscript/swf10_spatial_tree/README.md) / [RU](actionscript/swf10_spatial_tree/README.ru.md).
 
-Пространственная поза MovieClip, независимые копии и матрица потомка в координатах документа, возврат к 2D. MovieClip pose snapshots, relative child matrix and return to 2D.
+Живая Matrix3D клипа MovieClip, независимая clone(), относительная матрица потомка и возврат к 2D. Live Matrix3D, independent clone(), relative child matrix and return to 2D.
 [SpatialTreeTutorial.as](actionscript/swf10_spatial_tree/SpatialTreeTutorial.as), [API guide](../doc/SCENE3D_CLIP.md) / [RU](../doc/SCENE3D_CLIP.ru.md).
 
 [К оглавлению](#оглавление).

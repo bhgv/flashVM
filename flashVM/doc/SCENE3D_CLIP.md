@@ -1,14 +1,14 @@
-# Spatial pose snapshots on native MovieClip trees
+# Spatial poses and live Matrix3D on native MovieClip trees
 
 [Русский](SCENE3D_CLIP.ru.md) · [Numeric geometry guide](SCENE3D_MATH.md) ·
 [Runnable C89 tutorial](../examples/embedding/scene3d_clip/README.md)
 
 ## Architecture and purpose
 
-The R06 spatial ABI now attaches independent numerical poses to real native
-MovieClip instances. A stored pose is a context-owned private Matrix3D snapshot,
-retained by the existing traced display state. It is not a pointer into caller
-memory and does not expose a mutable ActionScript object.
+The R06 ABI stores independent numeric poses and live Matrix3D attachments
+on native MovieClip instances. A private numeric copy is not a pointer into
+caller memory. Since 0.2511 a live Matrix3D and its clip retain one another
+until detached; unreachable cycles are released by either collector.
 
 Use these operations to calculate positions in a mixed 2D/spatial display tree
 before introducing perspective rendering. The live world query follows physical
@@ -27,7 +27,7 @@ the flag does not measure whether the coefficients happen to be coplanar.
 ## C API
 
 The [scene3d.h](../include/flashvm/scene3d.h) declarations are C89 compatible.
-Unlike the five context-free numeric operations, these five functions use a
+Unlike the five context-free numeric operations, these eight functions use a
 live owner-local context and clip. Each contract has its own reference:
 
 - [Set or clear a pose](FVM_SCENE3D_CLIP_SET_POSE.md).
@@ -37,6 +37,12 @@ live owner-local context and clip. Each contract has its own reference:
 - [Atomically select spatial or affine transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.md).
 - [Query a relative clip matrix](FVM_SCENE3D_CLIP_RELATIVE_POSE.md).
 
+- [Bind a live Matrix3D](FVM_SCENE3D_CLIP_BIND_MATRIX3D.md).
+- [Borrow the live Matrix3D](FVM_SCENE3D_CLIP_GET_MATRIX3D.md).
+- [Common Matrix3D mutation](FVM_SCENE3D_MATRIX3D_SET.md).
+
+[Binding implementation](../src/capi/scene3d_clip_binding.cpp) ·
+[Ownership and both GC test](../tests/avm2_scene3d_attachment.cpp) ·
 [Implementation](../src/capi/scene3d_clip.cpp) ·
 [Native graph, GC and allocation regression](../tests/avm2_scene3d_clip.cpp).
 
@@ -60,13 +66,13 @@ the old affine transform; set_transform atomically synchronizes XY on spatial
 assignment or clears the pose on affine assignment. A relative query includes
 both live scrollRect-adjusted chains without camera projection.
 The [AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md)
-checks snapshots and returning to 2D. Since 0.2510,
+checks live identity, independent copies and returning to 2D. Since 0.2510,
 [Transform.matrix](AVM2_TRANSFORM_MATRIX.md) promotes local affine on null and
 matrix3D=null resets to identity. The numeric C ABI with two null arguments
 still preserves the affine fallback. SWF 9 member rejection and historical
 null handling are tested separately.
 
-Scalar transform synchronization, whole-Transform assignment, attached camera,
+Reverse scalar-to-matrix synchronization, whole-Transform assignment, attached camera,
 projected pixels, bounds, masks, input, mixed Stage/Loader
 semantics, pose serialization and full Stage behavior remain open. R06 is not
 complete.

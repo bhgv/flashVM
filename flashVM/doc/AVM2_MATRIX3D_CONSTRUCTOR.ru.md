@@ -12,7 +12,7 @@ Matrix3D(v:Vector.<Number>=null)
 
 Нативный AS3 API в проверяемом профиле SWF 10. Интерпретатор и JIT вызывают общую реализацию.
 
-[Привязка](../src/avm2/matrix3d.cpp#L164) · [Числовая реализация](../src/avm2/matrix3d.cpp#L94)
+[Привязка](../src/avm2/matrix3d.cpp#L190) · [Числовая реализация](../src/avm2/matrix3d.cpp#L190)
 
 ## Параметры
 

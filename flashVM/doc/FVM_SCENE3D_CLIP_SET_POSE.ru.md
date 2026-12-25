@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
                                            const FVM_Scene3DMatrix *matrix);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L97) · [Реализация](../src/capi/scene3d_clip.cpp#L107)
+[Объявление](../include/flashvm/scene3d.h#L99) · [Реализация](../src/capi/scene3d_clip_binding.cpp#L202)
 
 Библиотека FlashVM, начиная с 0.2508, ABI C89; специальный графический бэкенд не нужен.
 
@@ -45,6 +45,10 @@ FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
 
 [get_pose](FVM_SCENE3D_CLIP_GET_POSE.ru.md) · [world_pose](FVM_SCENE3D_CLIP_WORLD_POSE.ru.md)
 
+
+С 0.2511 успешная замена или очистка отвязывает прежнюю живую Matrix3D.
+См. [живые привязки](SCENE3D_CLIP.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -60,6 +64,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
 | `FVM_Scene3DMatrix` | struct | [include/flashvm/scene3d.h:21](../include/flashvm/scene3d.h#L21) |
 <!-- source-links:end -->

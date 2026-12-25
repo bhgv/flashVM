@@ -12,7 +12,7 @@ static interpolate(thisMat:Matrix3D, toMat:Matrix3D, percent:Number):Matrix3D
 
 Native AS3 API in the tested SWF 10 profile. Interpreter and JIT use the shared implementation.
 
-[Binding](../src/avm2/matrix3d_interpolate.cpp#L101) · [Implementation](../src/avm2/matrix3d_interpolate.cpp#L78)
+[Binding](../src/avm2/matrix3d_interpolate.cpp#L101) · [Implementation](../src/avm2/matrix3d_interpolate.cpp#L101)
 
 ## Parameters
 

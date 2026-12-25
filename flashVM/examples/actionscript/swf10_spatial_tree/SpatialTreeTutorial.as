@@ -16,8 +16,8 @@ package // EN: Document class is in the public package. / RU: Класс док�
     { // EN: Begin document class. / RU: Начало класса документа.
 
 
-        // EN: Compose, inspect and clear a pose, reporting its independent snapshot.
-        // RU: Составить, прочитать и удалить позу, вывести независимую копию.
+        // EN: Compose, inspect and clear a pose, reporting live identity.
+        // RU: Составить, прочитать и удалить позу, проверить живую идентичность.
         public function SpatialTreeTutorial()
         { // EN: Begin frame initialization. / RU: Начало инициализации.
             super(); // EN: Initialize native document timeline. / RU: Инициализировать таймлайн документа.
@@ -30,20 +30,25 @@ package // EN: Document class is in the public package. / RU: Класс док�
             var pose:Matrix3D = new Matrix3D(); // EN: Start at identity. / RU: Начать с единичной матрицы.
             pose.appendTranslation(50, 20, 100); // EN: Compose world/parent offset. / RU: Перенос в координатах родителя.
             var view:Transform = group.transform; // EN: Native bound view retains group. / RU: Связанное представление держит группу.
-            view.matrix3D = pose; // EN: Copy spatial data and synchronize affine XY fallback. / RU: Копия позы и синхронизация XY.
-            pose.appendTranslation(900, 0, 0); // EN: Editing the original cannot change the clip. / RU: Правка исходника не меняет клип.
-            trace("group", view.matrix3D.position); // EN: 50,20,100 from the separate snapshot. / RU: 50,20,100 из отдельной копии.
+            view.matrix3D = pose; // EN: Bind this exact matrix and synchronize XY. / RU: Привязка матрицы и синхронизация XY.
+            pose.appendTranslation(30, 0, 0); // EN: Editing the attached matrix moves the clip. / RU: Правка привязанной матрицы перемещает клип.
+            trace("group", view.matrix3D.position); // EN: 80,20,100 from the live matrix. / RU: 80,20,100 из живой матрицы.
+            trace("same", view.matrix3D === pose); // EN: No copy on access. / RU: Чтение без копии.
+            var copy:Matrix3D = pose.clone(); // EN: Independent copy, suitable for another clip. / RU: Независимая копия для другого клипа.
+            copy.identity(); // EN: This does not move group. / RU: Не перемещает группу.
+            trace("clone", view.matrix3D.position.x, copy.position.x);
             var relative:Matrix3D = item.transform.getRelativeMatrix3D(this); // EN: Source in document coordinates. / RU: Потомок в координатах документа.
             if (relative != null) // EN: A spatial ancestor makes this query available. / RU: Запрос доступен при пространственном предке.
             { // EN: Begin successful query. / RU: Начало удачного запроса.
                 var point:Vector3D = relative.position; // EN: Fresh local-to-document translation. / RU: Новый перенос в координатах документа.
-                trace("item", point.x, point.y, point.z); // EN: Expect 55,27,100. / RU: Ожидается 55,27,100.
+                trace("item", point.x, point.y, point.z); // EN: Expect 85,27,100. / RU: Ожидается 85,27,100.
             } // EN: End spatial branch. / RU: Конец пространственной ветки.
             else // EN: A wholly affine chain cannot provide a spatial query. / RU: Цепочка 2D не даёт пространственный запрос.
             { // EN: Report instead of dereferencing null. / RU: Сообщить вместо разыменования null.
                 trace("no spatial ancestor"); // EN: Unexpected in this lesson. / RU: Неожиданно в данном уроке.
             } // EN: End fallback. / RU: Конец обработки отсутствия.
             view.matrix = new Matrix(1, 0, 0, 1, 10, 20); // EN: Atomically replace pose with a 2D transform. / RU: Атомарно заменить позу на 2D.
+            pose.identity(); // EN: Detached after replacement. / RU: Отвязана после замены.
             trace("flat", view.matrix3D == null, group.x, group.y); // EN: true,10,20. / RU: true,10,20.
             view.matrix = null; // EN: Promote the affine XY transform to 3D without moving the group. / RU: Перевести текущую affine XY в 3D без смещения группы.
             trace("promoted", view.matrix3D.position); // EN: Expect (10,20,0). / RU: Ожидается (10,20,0).

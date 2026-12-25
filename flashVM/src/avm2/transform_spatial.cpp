@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Adapt typed Transform values to immutable clip poses and relative
+ * [GC:] EN: Adapt typed Transform values to attached clip poses and relative
  * matrices through the same C ABI used by native hosts.
- * RU: Преобразовывать типизированные Transform в неизменяемые позы клипов
+ * RU: Связывать типизированные Transform с привязанными позами клипов
  * и относительные матрицы через тот же C ABI, что используют нативные хосты.
  */
 #include "transform_spatial.hpp"
@@ -11,6 +11,7 @@
 #include "matrix3d.hpp"
 #include "../swf/format_constants.h"
 #include "../core/runtime.hpp"
+#include "../standard/movieclip_storage.hpp"
 #include "flashvm/scene3d.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/stage.h"
@@ -51,14 +52,18 @@ size_t spatial_transform_arity(const FVM_Value &name, unsigned int version)
 /* [GC:] EN/RU: See transform_spatial.hpp. / См. transform_spatial.hpp. */
 FVM_Result read_spatial_transform(FVM_Object &target, FVM_Value &out)
 {
-    FVM_Scene3DMatrix snapshot;
-    const FVM_Result status = fvm_scene3d_clip_get_pose(target.owner, &target, &snapshot);
+    FVM_Object *matrix = 0;
+    const FVM_Result status = fvm_scene3d_clip_get_matrix3d(target.owner, &target, &matrix);
     if (status == FVM_NOT_FOUND)
     {
         default_value(ObjectType, out);
         return FVM_OK;
     }
-    return status == FVM_OK ? matrix_value(target.owner, snapshot, out) : status;
+    if (status == FVM_OK)
+    {
+        out = fvm_movieclip_storage::object(matrix);
+    }
+    return status;
 }
 
 
@@ -84,14 +89,13 @@ FVM_Result write_spatial_transform(FVM_Object &target, FVM_Value value)
     }
     else
     {
-        const Matrix3DData *data = matrix3d_value(context, value);
-        if (!data)
+        status = fvm_scene3d_clip_bind_matrix3d(context, &target, value.object);
+        if (status == FVM_ERROR)
         {
-            return FVM_INVALID_ARGUMENT;
+            return raise_error(context, NativeArgumentError,
+                "Error #2189: A Matrix3D can not be assigned to more than one DisplayObject.",
+                FVM_AVM2_MATRIX3D_OWNER_ERROR);
         }
-        FVM_Scene3DMatrix matrix;
-        std::memcpy(matrix.values, data->values, sizeof(matrix.values));
-        status = fvm_scene3d_clip_set_transform(context, &target, 0, &matrix);
         if (status == FVM_INVALID_ARGUMENT)
         {
             return raise_error(context, NativeArgumentError, "Invalid spatial matrix", FVM_AVM2_SPATIAL_MATRIX_ERROR);

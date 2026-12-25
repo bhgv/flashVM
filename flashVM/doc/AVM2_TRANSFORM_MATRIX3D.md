@@ -18,35 +18,30 @@ ReferenceError #1069/#1056.
 ## Arguments, result and side effects
 
 value is a finite column-major binary32 spatial matrix, XYZ translation in
-pixels, or null. The getter returns a separately managed Matrix3D, or null
-if the clip has no authored pose. The setter copies all 16 coefficients and
-atomically synchronizes the six XY affine coefficients. While a pose exists,
-the AS3 matrix getter returns null. Setting an ordinary matrix clears the pose;
-matrix3D=null resets the local affine to identity and clears the pose.
+pixels, or null. Since 0.2511 the getter returns the same live Matrix3D, not a
+copy. The setter attaches it to one clip and atomically synchronizes XY.
+Mutators, position and rawData writes update that clip. Reading rawData or
+position, clone() and getRelativeMatrix3D() produce independent values.
+While a pose exists, the AS3 matrix getter returns null. Setting an ordinary
+matrix detaches the pose; matrix3D=null resets the local affine to identity.
 Setting [matrix](AVM2_TRANSFORM_MATRIX.md) to null promotes the existing local
-affine to spatial form, leaving an already spatial pose unchanged. Editing the input or
-returned matrix does not edit the clip without another assignment.
+affine, leaving an already spatial pose unchanged.
 
 ## Errors, ownership and limits
 
 Wrong type raises TypeError #1034; nonfinite coefficients raise ArgumentError
-#2004. Invalid input or allocation failure preserves both prior transforms.
-Allocation of the result can fail. The VM owns and collects managed values;
-live references must not cross contexts. Owner-thread setter requests a frame
-update and does not wait on a device. Subsequent scalar changes,
-perspectiveProjection, whole-Transform copying,
-projection, bounds and input remain open.
+#2004. Attaching the same Matrix3D to another DisplayObject raises ArgumentError
+#2189 (see the [TransformBasics oracle](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics)).
+Use clone() for a second clip or detach the first. Invalid input or allocation
+failure keeps the previous ownership, affine and coefficients. Both managed
+edges are collected, including unreachable cycles. Owner thread only; do not
+transfer live references across contexts. A mutation requests a redraw without
+waiting on a device.
 
-**Known Player difference:** the [TransformBasics oracle](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics)
-expects #2189 when one Matrix3D is attached to a second DisplayObject.
-This version keeps independent snapshots and has not accepted that case.
-Since 0.2510 default string conversion returns `[object Matrix3D]`.
-
-The [recorded geom_transform trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/geom_transform/output.txt) also shows matrix=null promoting
-the current affine to spatial form, and matrix3D=null restoring identity.
-In 0.2510 these transitions are covered by the SWF 10 ASC fixture, while
-the entire external trace (including scalar changes, copying and camera)
-remains outside the accepted contract.
+Reverse scalar-to-matrix synchronization, perspectiveProjection, whole-Transform
+copying, projection, bounds and input remain open. The entire external
+[geom_transform trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/geom_transform/output.txt)
+is not accepted yet.
 
 ## Example
 
@@ -54,11 +49,12 @@ remains outside the accepted contract.
 var pose:Matrix3D = new Matrix3D();
 pose.appendTranslation(50, 20, 100);
 group.transform.matrix3D = pose;
-trace(group.transform.matrix3D.position);
+pose.appendTranslation(30, 0, 0);
+trace(group.transform.matrix3D === pose, group.transform.matrix3D.position);
 ```
 
 ```text
-Vector3D(50, 20, 100)
+true Vector3D(80, 20, 100)
 ```
 
-[C ABI](FVM_SCENE3D_CLIP_SET_TRANSFORM.md) · [Adapter](../src/avm2/transform_spatial.cpp#L66)
+[C ABI](FVM_SCENE3D_CLIP_BIND_MATRIX3D.md) · [Adapter](../src/avm2/transform_spatial.cpp#L71)
