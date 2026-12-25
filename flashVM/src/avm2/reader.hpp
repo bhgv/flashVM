@@ -141,8 +141,10 @@ struct FVM_ABCName
 };
 
 
-/* EN: Read a complete name record from reader, consuming generic arguments.
- * RU: Прочитать полную запись имени из reader, включая аргументы параметризации. */
+/* EN: Read a complete name record from reader into name; TypeName stores the
+ * base and single argument (zero denotes *). Return false on malformed input.
+ * RU: Прочитать полную запись имени из reader в name; TypeName сохраняет
+ * базу и единственный аргумент (ноль означает *). Ошибочные данные отклоняются. */
 inline bool fvm_abc_name(FVM_ABCReader &reader, FVM_ABCName &name)
 {
     name.first = 0;
@@ -167,7 +169,11 @@ inline bool fvm_abc_name(FVM_ABCReader &reader, FVM_ABCName &name)
     case FVM_ABC_RTQNAME_LA:
         return true;
     case FVM_ABC_TYPE_NAME:
-        return reader.number(name.first) && reader.list();
+    {
+        unsigned long arguments;
+        return reader.number(name.first) && reader.number(arguments) &&
+            arguments == FVM_ABC_TYPE_ARGUMENT_COUNT && reader.number(name.second);
+    }
     default:
         return false;
     }

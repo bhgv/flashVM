@@ -184,7 +184,17 @@ FVM_Result multinames(const unsigned char *data, size_t size, const FVM_ABCPool 
         }
         Name &name = out.values[i];
         unsigned int packages;
-        if (raw.kind == FVM_ABC_QNAME || raw.kind == FVM_ABC_QNAME_A)
+        if (raw.kind == FVM_ABC_TYPE_NAME)
+        {
+            if (!raw.first || raw.first >= pool.count || raw.second >= pool.count)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            name.generic_base = raw.first;
+            name.generic_argument = raw.second;
+            continue;
+        }
+        else if (raw.kind == FVM_ABC_QNAME || raw.kind == FVM_ABC_QNAME_A)
         {
             if (raw.first && raw.first >= out.spaces.size())
             {
@@ -290,6 +300,10 @@ FVM_Result read_names(const unsigned char *data, size_t size, const FVM_ABCLayou
     if (result == FVM_OK)
     {
         result = multinames(data, size, names, strings, out, limit);
+    }
+    if (result == FVM_OK)
+    {
+        result = validate_generic_names(out, limit);
     }
     return result;
 }

@@ -30,6 +30,7 @@
 #define FVM_ABC_MULTINAME_L 0x1bU    /* Known namespace set and runtime name. */
 #define FVM_ABC_MULTINAME_LA 0x1cU   /* MultinameL with attribute lookup. */
 #define FVM_ABC_TYPE_NAME 0x1dU      /* Type applied to type arguments. */
+#define FVM_ABC_TYPE_ARGUMENT_COUNT 1U /* One type argument in the AVM2 46.16 profile. */
 #define FVM_ABC_UNDEFINED 0x00U      /* Undefined option. */
 
 #define FVM_ABC_TRAIT_SLOT 0U        /* Mutable fixed slot. */
