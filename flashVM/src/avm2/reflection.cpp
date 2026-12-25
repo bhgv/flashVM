@@ -19,6 +19,7 @@
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "scalar_classes.hpp"
+#include "vector_value.hpp"
 #include "../core/numeric_constants.h"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -98,6 +99,12 @@ const NativeName Names[] = {
     {NativeFontType, "flash.text::FontType", NativeObject},
     {NativeFont, "flash.text::Font", NativeObject},
     {NativeByteArray, "flash.utils::ByteArray", NativeObject},
+    {NativeVector, "__AS3__.vec::Vector", NativeObject},
+    {NativeVectorInt, "__AS3__.vec::Vector.<int>", NativeObject},
+    {NativeVectorUInt, "__AS3__.vec::Vector.<uint>", NativeObject},
+    {NativeVectorNumber, "__AS3__.vec::Vector.<Number>", NativeObject},
+    {NativeVectorAny, "__AS3__.vec::Vector.<*>", NativeObject},
+    {NativeVectorObject, "__AS3__.vec::Vector.<Object>", NativeObject},
     {NativeEndian, "flash.utils::Endian", NativeObject},
     {NativeObjectEncoding, "flash.net::ObjectEncoding", NativeObject},
     {NativePoint, "flash.geom::Point", NativeObject},
@@ -181,6 +188,13 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
             {
                 return event;
             }
+        }
+        if (const VectorValue *vector = vector_value(context, value))
+        {
+            return vector_class(vector->type == VectorIntType ? NativeInt :
+                vector->type == VectorUIntType ? NativeUInt :
+                vector->type == VectorNumberType ? NativeNumber : NativeObject,
+                vector->type == VectorAnyType);
         }
         const GlobalNative library = library_value_id(context, value);
         if (library != NoNative)

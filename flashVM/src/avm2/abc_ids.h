@@ -78,6 +78,11 @@
 #define FVM_ABC_SHORT_SIGN_BIT 0x8000UL /* Signed 16-bit field's sign bit. */
 #define FVM_ABC_SHORT_MODULUS 65536L /* Width of that field for sign extension. */
 
+#define FVM_AVM2_VECTOR_INDEX_ERROR 1125 /* Index outside the permitted Vector range. */
+#define FVM_AVM2_VECTOR_FIXED_ERROR 1126 /* A length operation on a fixed Vector. */
+#define FVM_AVM2_APPLY_NONGENERIC_ERROR 1127 /* Type application on a nongeneric target. */
+#define FVM_AVM2_TYPE_ARGUMENT_COUNT_ERROR 1128 /* Wrong number of generic arguments. */
+#define FVM_AVM2_CORRUPT_ABC_ERROR 1107 /* Invalid runtime generic argument. */
 #define FVM_AVM2_ARGUMENT_COUNT_ERROR 1063 /* Actual count differs from the method signature. */
 #define FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR 2012 /* Native class has no public construction path. */
 #define FVM_AVM2_MATH_CONSTRUCTOR_ERROR 1076 /* Math cannot be constructed. */

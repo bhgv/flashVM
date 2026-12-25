@@ -284,7 +284,13 @@ enum GlobalNative
     NativeMMExecute, /* adobe.utils::MMExecute. */
     NativeMMEndCommand, /* adobe.utils::MMEndCommand. */
     NativeAS3Namespace, /* Public AS3 builtin namespace value. */
-    NativeFlashProxyNamespace /* flash.utils.flash_proxy namespace value. */
+    NativeFlashProxyNamespace, /* flash.utils.flash_proxy namespace value. */
+    NativeVector, /* __AS3__.vec::Vector generic factory. */
+    NativeVectorInt, /* Vector.<int> class token. */
+    NativeVectorUInt, /* Vector.<uint> class token. */
+    NativeVectorNumber, /* Vector.<Number> class token. */
+    NativeVectorAny, /* Vector.<*> class token. */
+    NativeVectorObject /* Vector.<Object> class token. */
 };
 
 

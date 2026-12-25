@@ -461,6 +461,12 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         record.pushes = 1;
         return FVM_OK;
     }
+    case ApplyType:
+        if (linker.movie.swf_version < FVM_SWF_VERSION_10)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        return decode_arguments(reader, body, record);
     case Call:
     case Construct:
         return decode_arguments(reader, body, record);

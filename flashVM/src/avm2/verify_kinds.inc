@@ -233,6 +233,7 @@ KindMask produced(const FVM_AVM2Movie &movie, const Instruction &op, InstanceKin
     case NewObject:
     case NewArray:
     case NewFunction:
+    case ApplyType:
     case PushNamespace: return SlotlessKind;
     case NewCatch: return movie.handlers[op.index].slot == FVM_AVM2_NO_SLOT ? SlotlessKind : CatchKind;
     case NewClass: return instances.encode(op.index, true);

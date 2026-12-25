@@ -209,6 +209,7 @@ FVM_JitStep instruction_handler(Opcode opcode)
         return fvm_abc_property;
     case CallPublicLate:
     case CallPublicLateVoid:
+    case ApplyType:
     case Call:
     case Construct:
     case ConstructProp:

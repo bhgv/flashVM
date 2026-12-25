@@ -11,6 +11,7 @@
 #include "library_dictionary.hpp"
 #include "bitmap.hpp"
 #include "byte_array.hpp"
+#include "vector_value.hpp"
 #include "date.hpp"
 #include "display_list.hpp"
 #include "display_options.hpp"

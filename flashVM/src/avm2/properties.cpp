@@ -14,6 +14,7 @@
 #include "bitmap.hpp"
 #include "stage.hpp"
 #include "byte_array.hpp"
+#include "vector_value.hpp"
 #include "date.hpp"
 #include "graphics.hpp"
 #include "matrix.hpp"
@@ -472,9 +473,11 @@ FVM_Result Activation::property(const Instruction &ins)
         }
         else
         {
+            VectorValue *vector = super ? 0 : vector_value(script_.context, receiver);
             ByteArray *bytes = super ? 0 : byte_array(script_.context, receiver);
             FVM_Object *date = super ? 0 : fvm_date_calendar::native(script_.context, receiver);
             result = date ? DateOperation(*this).write(*date, core_member_key(script_.movie, binding), value) :
+                vector ? VectorOperation(*this).write(*vector, core_member_key(script_.movie, binding), value) :
                 bytes ? ByteArrayOperation(*this).write(*bytes, core_member_key(script_.movie, binding, true), value) :
                 !super && regex_pattern(script_.context, receiver) ?
                 RegexOperation(*this).write(receiver, core_member_key(script_.movie, binding), value) :

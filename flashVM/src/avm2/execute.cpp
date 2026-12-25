@@ -14,6 +14,7 @@
 #include "loader.hpp"
 #include "movie_security.hpp"
 #include "scalar_classes.hpp"
+#include "vector_value.hpp"
 #include "xml_value.hpp"
 #include "flashvm/exception.h"
 #include "../avm1/encoding_constants.h"
@@ -428,6 +429,10 @@ FVM_Result Activation::call(const Instruction &ins)
     else if (ins.opcode == CallStatic)
     {
         result = call_script(ins.index, receiver, ins.arguments, args, value, true);
+    }
+    else if (ins.opcode == ApplyType)
+    {
+        result = apply_vector_type(script_, receiver, ins.arguments, args, value);
     }
     else if (ins.opcode == Construct)
     {

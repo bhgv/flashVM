@@ -3,6 +3,7 @@
  * RU: Зарегистрировать все объявления фильма и проверить достижимые методы ABC.
  */
 #include "prepare.hpp"
+#include "vector_types.hpp"
 #include "abc_ids.h"
 #include "../swf/format_constants.h"
 #include <cstring>
@@ -180,12 +181,13 @@ FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t 
         const Names &names = block.constants.names;
         for (size_t i = 1; i < names.values.size(); ++i)
         {
-            if (names.values[i].generic_base)
+            if (names.values[i].generic_base || vector_class_id(names.values[i].native))
             {
                 return FVM_UNSUPPORTED;
             }
         }
     }
+    bind_vector_names(block.constants.names);
     result = link_packages(linker, block);
     if (result != FVM_OK)
     {

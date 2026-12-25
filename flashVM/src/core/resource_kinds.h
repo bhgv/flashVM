@@ -151,4 +151,5 @@
 #define FVM_RESOURCE_AVM2_SLOT_RECORD 101 /* Sealed native AS3 record with GC-traced slots. */
 #define FVM_RESOURCE_AVM2_URL_VARIABLES 102 /* Dynamic AS3 form-query properties. */
 #define FVM_RESOURCE_AVM2_LIBRARY_VALUE 103 /* Managed native Player 9 library value. */
+#define FVM_RESOURCE_AVM2_VECTOR 104 /* Owner-local typed dense Vector with GC-traced elements. */
 #endif

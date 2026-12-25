@@ -44,6 +44,7 @@ class Activation
     friend class ObjectPropertyOperation;          /* Object property argument coercion. */
     friend FVM_Result write_amf_stream(Activation &, FVM_Object &, const FVM_Value &, const FVM_Value &);
     friend FVM_Result add_amf_property(Activation &, FVM_Object &, size_t, const FVM_Value *, FVM_Value &);
+    friend class VectorOperation;                  /* Coerces and retains typed Vector entries. */
     friend class ByteArrayOperation;               /* Uses regular AVM2 argument and property coercion. */
     friend class RegexOperation;                   /* Uses regular AVM2 coercion and callback invocation. */
 

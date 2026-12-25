@@ -15,6 +15,17 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
+    if (VectorValue *vector = vector_value(context, receiver))
+    {
+        FVM_Value name = key;
+        const FVM_Result result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        return assigned ? VectorOperation(*this).write(*vector, name, *assigned) :
+            read_core_property(receiver, name, out);
+    }
     if (dictionary_value(context, receiver))
     {
         bool present = false;

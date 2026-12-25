@@ -2,6 +2,44 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2501 — R04: five Vector specializations and applytype
+
+[Vector type binding](../src/avm2/vector_types.cpp) resolves the built-in
+`__AS3__.vec::Vector` factory and statically named `Vector.<int>`,
+`Vector.<uint>`, `Vector.<Number>`, `Vector.<*>` and `Vector.<Object>`.
+ABC applytype (0x53) uses the same [C ABI call handler](../src/avm2/handlers.cpp)
+from the interpreter and native JIT. Each specialization has its own class
+token and exact reference type; `Vector.<*>` and `Vector.<Object>` are distinct.
+Unimplemented element class parameters are not silently equated to Object.
+The linker and builtin class materialization gate the new feature to SWF 10.
+
+[Dense storage](../src/avm2/vector_value.cpp) supports construction with
+length/fixed, canonical unsigned index reads and writes (including an append
+at length), length/fixed accessors, push and pop. Numeric elements initialize
+to zero; reference elements initialize to null. Assignment uses the existing
+AS3 coercion, and push stages rooted converted values before resizing.
+The shared [GC edge visitor](../src/gc/common/edges.cpp) traces managed
+elements and strings. Capacity growth and copying charge the existing
+configured memory limit and execution work scope. The native implementation
+is original; [AVMPlus Vector semantics](https://github.com/adobe/avmplus/blob/master/core/VectorClass-impl.h)
+were consulted for default values, fixed length and empty pop behavior.
+
+[The executable fixture](../tests/avm2_vector.cpp) exercises five type
+identities, 20 trace values, typed global slots, seven runtime error paths,
+version/stack admission and collection with live object/string elements.
+Build and run using the player-images profile below:
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_vector
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_vector$' -V
+```
+
+Validation: local C++98 syntax checks passed; native CI pending.
+This is a subset: class application to other authored/native reference types,
+nested runtime specializations, casting from other containers, other Vector
+methods, enumeration, AMF3 Vector serialization and compiler lowering remain
+open. R04 is not complete.
+
 ## 0.2500 — R04: bounded ABC TypeName parsing
 
 The ABC 46.16 reader now retains the base and single argument of a TypeName

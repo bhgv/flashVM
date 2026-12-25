@@ -20,6 +20,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return XmlOperation(*this).construct(builtin, count, args, true, out);
         }
+        if (vector_class_id(builtin))
+        {
+            return VectorOperation(*this).construct(builtin, count, args, out);
+        }
         if (builtin == NativeArray)
         {
             return construct_array(count, args, out);

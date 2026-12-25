@@ -16,6 +16,8 @@
 #include "abc_ids.h"
 #include "bitmap.hpp"
 #include "scalar_classes.hpp"
+#include "vector_types.hpp"
+#include "../swf/format_constants.h"
 #include "../standard/date_calendar.hpp"
 #include "loader_state.hpp"
 #include "host_bindings.hpp"
@@ -215,7 +217,7 @@ const char *loader_event_name(LoaderEvent event)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 bool builtin_class_defined(GlobalNative id)
 {
-    return library_class(id) || id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
+    return vector_class_id(id) || library_class(id) || id == NativeMath || id == NativeEndian || id == NativeObjectEncoding || id == NativePixelSnapping ||
         id == NativeEventPhase || option_class_name(id) ||
         text_option_class(id) || gradient_option_class(id) || filter_option_class(id) ||
         (id >= NativeEventDispatcher && id <= NativeProgressEvent) || core_class_type(id) != AnyType;
@@ -225,7 +227,7 @@ bool builtin_class_defined(GlobalNative id)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    if (!builtin_class_defined(id))
+    if (!builtin_class_defined(id) || (vector_class_id(id) && movie.swf_version < FVM_SWF_VERSION_10))
     {
         return FVM_UNSUPPORTED;
     }
