@@ -45,6 +45,10 @@ package // EN: Document class is in the public package. / RU: Класс док�
             } // EN: End fallback. / RU: Конец обработки отсутствия.
             view.matrix = new Matrix(1, 0, 0, 1, 10, 20); // EN: Atomically replace pose with a 2D transform. / RU: Атомарно заменить позу на 2D.
             trace("flat", view.matrix3D == null, group.x, group.y); // EN: true,10,20. / RU: true,10,20.
+            view.matrix = null; // EN: Promote the affine XY transform to 3D without moving the group. / RU: Перевести текущую affine XY в 3D без смещения группы.
+            trace("promoted", view.matrix3D.position); // EN: Expect (10,20,0). / RU: Ожидается (10,20,0).
+            view.matrix3D = null; // EN: Reset to an identity affine and remove the spatial pose. / RU: Вернуть единичную affine и удалить позу.
+            trace("reset", view.matrix3D == null, group.x, group.y); // EN: Expect true,0,0. / RU: Ожидается true,0,0.
             group.removeChild(item); // EN: Clear the native parent edge. / RU: Удалить нативную связь с родителем.
             removeChild(group); // EN: Detach the group. GC releases unreachable objects. / RU: Отсоединить группу. GC освободит недостижимое.
         } // EN: Local managed values may now be collected. / RU: Локальные управляемые значения могут быть собраны.

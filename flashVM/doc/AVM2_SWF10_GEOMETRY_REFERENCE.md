@@ -32,6 +32,12 @@ This indexes the implemented callable methods and constructors, not the complete
 - [constructor](AVM2_PERSPECTIVEPROJECTION_CONSTRUCTOR.md)
 - [toMatrix3D](AVM2_PERSPECTIVEPROJECTION_TOMATRIX3D.md)
 
+## Transform
+
+- [getRelativeMatrix3D](AVM2_TRANSFORM_GETRELATIVEMATRIX3D.md)
+- [matrix](AVM2_TRANSFORM_MATRIX.md)
+- [matrix3D](AVM2_TRANSFORM_MATRIX3D.md)
+
 ## Utils3D
 
 - [projectVector](AVM2_UTILS3D_PROJECTVECTOR.md)
