@@ -103,6 +103,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static unsigned before_step; /* EN/RU: Guest stop before stepping / остановка гостя перед шагом. */
     static int from_console; /* EN/RU: Run with the Build console focused / запуск из активного журнала. */
     static int canvas_only; /* EN/RU: Cover panel close and immediate canvas input / проверить закрытие и ввод на холсте. */
+    static int reopen_brush; /* EN/RU: Start from the saved brush SVG / начать с сохранённого SVG мазка. */
     static BrushReplayHistory brush_history; /* EN/RU: Canvas replay variant / вариант сценария холста. */
     static int hovered; /* EN/RU: Pointer replay phase / этап проверки указателя. */
     static SDL_Point message; /* EN/RU: Interior sample of the balloon / точка внутри балуна. */
@@ -119,12 +120,17 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         memcpy(&present, &symbol, sizeof(present));
         from_console = getenv("FVM_OBJECT_BUILD_FROM_CONSOLE") != NULL;
         canvas_only = getenv("FVM_OBJECT_CANVAS") != NULL;
+        reopen_brush = getenv("FVM_OBJECT_REOPEN_BRUSH") != NULL;
         if (history != NULL)
         {
             brush_history = !strcmp(history, "redo") ? BrushReplayRedo : BrushReplayUndo;
         }
     }
-    if (phase == -2 && pixel(renderer, 226, 144) == 0xe04444)
+    if (reopen_brush && phase < 17)
+    {
+        phase = replay_reopened_brush(renderer, phase);
+    }
+    else if (phase == -2 && pixel(renderer, 226, 144) == 0xe04444)
     {
         ++phase;
         click(112, 54);

@@ -313,3 +313,48 @@ static int replay_object_canvas(SDL_Renderer *renderer, int phase, BrushReplayHi
     }
     return phase;
 }
+
+
+/* EN: Open the restored brush's AS2 editor from the canvas in a fresh session.
+ * Renderer supplies the actual scene and editor pixels. Return the next phase.
+ * RU: Открыть редактор AS2 восстановленного мазка с холста в новом сеансе.
+ * Renderer даёт пиксели сцены и редактора. Вернуть следующий этап. */
+static int replay_reopened_brush(SDL_Renderer *renderer, int phase)
+{
+    const SDL_Rect brush = {278, 207, 32, 19};
+    if (phase == -2 && marked(renderer, brush, 0x245ac4, NULL))
+    {
+        phase = 1;
+        puts("PASS the saved brush appeared in a fresh desktop session");
+        fflush(stdout);
+        secondary(291, 216);
+    }
+    else if (phase == 1 && pixel(renderer, 293, 217) == 0x293d53)
+    {
+        phase = 2;
+        click(314, 266);
+    }
+    else if (phase == 2 && pixel(renderer, 300, 392) == 0x6ba3be &&
+             pixel(renderer, 265, 420) == 0xfff3cf)
+    {
+        phase = 3;
+        SDL_SetClipboardText("");
+        click(340, 419);
+        chord(SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    }
+    else if (phase == 3)
+    {
+        char *text = SDL_GetClipboardText();
+        const int matched = text && !strcmp(text, "trace(\"fresh brush\");");
+        SDL_free(text);
+        if (matched)
+        {
+            phase = 17;
+            puts("PASS the reopened brush editor contained the exact saved AS2 script");
+            fflush(stdout);
+            close_native_window(renderer);
+        }
+    }
+    return phase;
+}

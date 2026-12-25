@@ -192,7 +192,7 @@ def paused_input(process, work, settle=False, timeout=15):
 # EN: Require visible transitions and native adoption, not just receipt of SDL events.
 # RU: Проверить видимые переходы и принятие растера помимо доставки событий SDL.
 def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS3", example=None, brush_mode=None,
-           object_console=False, object_canvas=False, brush_replay=None):
+           object_console=False, object_canvas=False, brush_replay=None, reopen_brush=False):
     assets = out / ("desktop-ide" if view == "AS2" else "desktop-ide-as3")
     history = None
     if brush_replay is not None:
@@ -207,6 +207,9 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         env["FVM_OBJECT_BUILD_FROM_CONSOLE"] = "1"
     if object_canvas:
         env["FVM_OBJECT_CANVAS"] = "1"
+    if reopen_brush:
+        saved_svg = (work / filename).read_bytes()
+        env["FVM_OBJECT_REOPEN_BRUSH"] = "1"
     if history is not None:
         env["FVM_OBJECT_BRUSH_HISTORY"] = history
     if example is not None:
@@ -328,7 +331,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS F2 set a guest-confirmed breakpoint on the call line in the bound editor",
                     "PASS Movie Watch and Pause stay visible while the guest runs",
                     "PASS paused the guest from the retained debugger controls", expected[-1]]
-    if scenario == "object-editor" and object_canvas:
+    if reopen_brush:
+        expected = ["PASS the saved brush appeared in a fresh desktop session",
+                    "PASS the reopened brush editor contained the exact saved AS2 script", expected[-1]]
+    elif scenario == "object-editor" and object_canvas:
         expected = ["PASS the bound source closed using the title button",
                     "PASS the SVG arrow selected a figure while its source editor stayed open",
                     "PASS the fresh brush opened an editable bound script from its context menu"]
@@ -422,6 +428,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 applied all nine draft node commands and replayed the geometry with Dis stopped", expected[-1]]
     if not shifted or process.returncode or not all(item in lines for item in expected):
         raise RuntimeError(f"{mode} {scenario} replay failed\n{report}")
+    if reopen_brush:
+        if (work / filename).read_bytes() != saved_svg or list(work.glob("*.as2")):
+            raise RuntimeError(f"{mode} reopened brush source changed the saved SVG or wrote a standalone file")
+        print(f"PASS {mode} AS3 reopened the restored brush and read its original AS2 script", flush=True)
+        return
     if scenario == "chrome":
         if (work / filename).read_bytes() != SCENE.encode():
             raise RuntimeError(f"{mode} {view} opening Files changed the drawing")
@@ -818,6 +829,8 @@ def main():
                        object_console=args.scenario == "object-editor" and args.object_console,
                        object_canvas=args.scenario == "object-editor" and (args.object_canvas or brush_replay is not None),
                        brush_replay=brush_replay)
+                if args.scenario == "object-editor" and args.brush_history == "redo":
+                    replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout, reopen_brush=True)
 
 
 if __name__ == "__main__":
