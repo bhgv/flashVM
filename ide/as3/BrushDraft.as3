@@ -57,7 +57,8 @@ package desktop {
                               width:Number, square:Boolean, end:Number):void {
             var fits:* = this.fits;
             this.live = null;
-            fits.put([preview, samples, origin, color, width, square, end, false]);
+            fits.put({surface:preview, samples:samples, origin:origin, color:color, width:width,
+                square:square, released:end});
         }
 
 
@@ -71,12 +72,9 @@ package desktop {
                 return 0;
             }
             var job:* = receipt[0];
-            var surface:* = job[0];
-            if (job[7]) {
-                return 1;
-            }
+            var surface:* = job.surface;
             if (receipt[1] != null && receipt[1] != "" && receipt[1] != "!") {
-                this.append(surface, receipt[1], job[2], job[3]);
+                this.append(surface, receipt[1], job.origin, job.color);
             } else {
                 paths.removeChild(surface.layer);
             }
@@ -374,7 +372,7 @@ package desktop {
                 surface = entries[at][5];
                 z = paths.getChildIndex(surface.layer);
             } else if (jobs.length > 0) {
-                surface = jobs[0][0];
+                surface = jobs[0].surface;
                 z = paths.getChildIndex(surface.layer);
             }
             if (previous != null) {

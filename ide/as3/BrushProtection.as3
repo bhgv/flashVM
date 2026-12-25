@@ -8,7 +8,7 @@ package desktop {
 
         // EN: Subtract strokes in Fills, and both strokes and fills in Behind. The caller owns all copies.
         // RU: Вычесть обводки в режиме «По заливкам», а в режиме «Позади» также заливки. Входные копии у вызывающего.
-        public static function clip(path:String, geometry:*, mode:Number, earlier:*):String {
+        public static function clip(path:String, geometry:*, mode:Number):String {
             var result:String = path;
             var outline:* = BrushPath.decode(path);
             var box:* = BrushTransform.bounds(outline);
@@ -21,7 +21,6 @@ package desktop {
             var length:Number = 0;
             var fill:Boolean = false;
             var nodes:* = null;
-            var fitted:* = null;
             for (var index:Number = 0; index < count && result != "" && result != "-"; index = index + 1) {
                 width = VectorDrawing.word(geometry, at + 8);
                 fill = mode == 2 && VectorDrawing.word(geometry, at + 16) != 0;
@@ -37,13 +36,22 @@ package desktop {
                 }
                 at = at + 32 + length * stride;
             }
-            if (mode == 2) {
-                for (index = 0; index < earlier.length && result != "" && result != "-"; index = index + 1) {
-                    fitted = BrushPath.decode(earlier[index]);
-                    nodes = BrushProtection.numeric(fitted);
-                    if (BrushProtection.touches(box, nodes, 0)) {
-                        result = BrushProtection.subtract(result, nodes);
-                    }
+            return result == "-" ? "" : result == "" ? "!" : result;
+        }
+
+
+        // EN: Cut path against copied earlier fits in drawing order, entirely on a one-shot owner.
+        // Return an empty path for complete coverage, or the failure sentinel on a rejected cut.
+        // RU: Вычесть из path копии предыдущих мазков в порядке рисования в одноразовом потоке.
+        // Вернуть пустой контур при полном перекрытии или признак ошибки при отказе операции.
+        public static asinc function cutEarlier(path:String, earlier:*):String {
+            var result:String = path;
+            var box:* = BrushTransform.bounds(BrushPath.decode(path));
+            var nodes:* = null;
+            for (var index:Number = 0; index < earlier.length && result != "" && result != "-"; index = index + 1) {
+                nodes = BrushProtection.numeric(BrushPath.decode(earlier[index]));
+                if (BrushProtection.touches(box, nodes, 0)) {
+                    result = BrushProtection.subtract(result, nodes);
                 }
             }
             return result == "-" ? "" : result == "" ? "!" : result;

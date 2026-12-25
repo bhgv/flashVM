@@ -9,9 +9,9 @@ package desktop {
         // RU: Подогнать упрощённую осевую линию. Сложный проход разложить на готовые заливки
         // с одинаковым обходом, пока воркер документа объединяет перекрытия.
         public static asinc function fit(samples:*, diameter:Number, square:Boolean, released:Number,
-                                         geometry:*, mode:Number, earlier:*):String {
+                                         geometry:*, mode:Number):String {
             var path:String = BrushOutline.outline(samples, diameter, square, released);
-            return path == "" || geometry == null ? path : BrushProtection.clip(path, geometry, mode, earlier);
+            return path == "" || geometry == null ? path : BrushProtection.clip(path, geometry, mode);
         }
 
 

@@ -460,15 +460,12 @@ package desktop {
         }
 
 
-        // EN: Undo or redo a local stroke in the display owner's history.
-        // RU: Отменить или повторить локальный мазок в истории владельца вида.
+        // EN: Change pending fits even while an earlier outline is being written.
+        // RU: Отменить или повторить ожидающий мазок даже во время записи более раннего контура.
         public function localInkHistory(forward:Boolean):Boolean {
             var brush:* = this.brush;
             var sceneBrush:* = this.sceneInk;
             var pen:* = this.pen;
-            if (this.savingInk >= 0) {
-                return false;
-            }
             var fits:* = brush.fits;
             var surface:* = fits.history(forward, this.drawnRevision, this.paths);
             if (surface != null) {
@@ -478,7 +475,7 @@ package desktop {
                 } else {
                     sceneBrush.prune();
                 }
-            } else if (sceneBrush.active() || !brush.history(forward)) {
+            } else if (this.savingInk >= 0 || sceneBrush.active() || !brush.history(forward)) {
                 return false;
             }
             this.refreshInkEdit();

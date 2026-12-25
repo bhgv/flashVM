@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Keep one asynchronous brush fit per vector pane and report completed previews in release order.
- * RU: Держать один асинхронный расчёт кисти на окно и выдавать результат в порядке отпускания.
+ * EN: Start a detached fit for each released stroke and publish receipts in drawing order.
+ * RU: Запускать отдельный расчёт для каждого мазка и принимать ответы в порядке рисования.
  */
 package desktop {
     public final class BrushFitQueue {
@@ -11,7 +11,6 @@ package desktop {
         private var earlier:* = []; // EN/RU: Fitted outlines newer than the snapshot / мазки новее снимка.
         private var nextSourceId:Number = 0; // EN/RU: Monotonic token within this pane / последовательный номер окна.
         private var undone:* = []; // EN/RU: Revoked previews available for Redo / отменённые эскизы для повтора.
-        private var task:* = null; // EN/RU: Independent AS worker for the first job / отдельный AS-поток первой задачи.
 
 
         // EN: Borrow this pane's fitted outlines in the display owner only.
@@ -21,52 +20,58 @@ package desktop {
         }
 
 
-        // EN: Retain a preview with its copied brush input and begin fitting if idle.
-        // RU: Сохранить предпросмотр с копией входа кисти и начать расчёт, если очередь простаивает.
+        // EN: Give job's raster preview a stable source token and start its independent AS task.
+        // RU: Присвоить эскизу job устойчивый идентификатор исходника и начать отдельную задачу AS.
         public function put(job:*):void {
-            var jobs:* = this.jobs;
-            var surface:* = job[0];
+            var surface:* = job.surface;
             this.undone = [];
             this.nextSourceId = this.nextSourceId + 1;
             surface.sourceId = this.nextSourceId;
-            jobs.push(job);
-            this.start();
+            this.launch(job);
         }
 
 
-        // EN: On a completion wake, return the borrowed preview and copied path. Null means no receipt.
-        // RU: По сигналу завершения вернуть предпросмотр и копию контура. Null означает отсутствие результата.
+        // EN: Return the oldest receipt once it is ready. Behind needs the accepted earlier
+        // coverage only for the final cut; fixed scene protection has already run in parallel.
+        // RU: Вернуть старейший готовый ответ. «Позади» учитывает предыдущие контуры только
+        // в финальном отсечении. Неподвижная защита сцены уже посчитана параллельно.
         public function take():* {
-            var task:* = this.task;
-            if (task == null) {
+            var jobs:* = this.jobs;
+            if (jobs.length == 0) {
                 return null;
             }
-            var result:* = task.poll();
+            var job:* = jobs[0];
+            var result:* = job.task.poll();
             if (!result.done) {
                 return null;
             }
-            var jobs:* = this.jobs;
-            var job:* = jobs.shift();
-            this.task = null;
-            var earlier:* = this.earlier;
-            if (!job[7] && this.scope != "" && result.value != null && result.value != "" && result.value != "!") {
-                earlier.push(result.value);
+            var surface:* = job.surface;
+            if (this.scope != surface.exposure || this.revision != surface.revision) {
+                this.scope = surface.exposure;
+                this.revision = surface.revision;
+                this.earlier = [];
             }
-            this.start();
-            return [job, result.value];
+            var path:* = result.value;
+            var earlier:* = this.earlier;
+            if (this.scope != "" && path != null && path != "" && path != "!") {
+                if (surface.mode == 2 && surface.protection() != null && earlier.length > 0 && !job.cut) {
+                    job.cut = true;
+                    job.task = BrushProtection.cutEarlier(path, earlier);
+                    return null;
+                }
+                earlier.push(path);
+            }
+            jobs.shift();
+            job.task = null;
+            return [job, path];
         }
 
 
-        // EN: Report local fits whose preview is still being retained.
-        // RU: Сообщить о локальных расчётах с ещё сохранённым предпросмотром.
+        // EN: Report fits or ready results still owned by visible raster previews.
+        // RU: Сообщить о расчётах или готовых результатах, ещё связанных с видимыми эскизами.
         public function pending():Boolean {
             var jobs:* = this.jobs;
-            for (var index:Number = 0; index < jobs.length; index = index + 1) {
-                if (!jobs[index][7]) {
-                    return true;
-                }
-            }
-            return false;
+            return jobs.length > 0;
         }
 
 
@@ -76,8 +81,8 @@ package desktop {
             var jobs:* = this.jobs;
             var surface:* = null;
             for (var index:Number = jobs.length - 1; index >= 0; index = index - 1) {
-                surface = jobs[index][0];
-                if (!jobs[index][7] && surface.layer.visible && surface.hit(x, y)) {
+                surface = jobs[index].surface;
+                if (surface.layer.visible && surface.hit(x, y)) {
                     return surface.sourceId;
                 }
             }
@@ -110,8 +115,8 @@ package desktop {
             var jobs:* = this.jobs;
             var surface:* = null;
             for (var index:Number = 0; index < jobs.length; index = index + 1) {
-                surface = jobs[index][0];
-                if (!jobs[index][7] && surface.sourceId == id) {
+                surface = jobs[index].surface;
+                if (surface.sourceId == id) {
                     surface.bindSource = true;
                     return true;
                 }
@@ -139,37 +144,35 @@ package desktop {
         }
 
 
-        // EN: Revoke the last unfinished preview or restart its fit on Redo. A worker's old receipt
-        // belongs only to its revoked queue entry, even when the same surface is restored.
-        // RU: Снять последний незавершённый эскиз или запустить новый расчёт при повторе.
-        // Старый ответ относится только к отменённой записи, даже при восстановлении того же слоя.
+        // EN: Undo the newest uncommitted stroke and cancel its task. Redo in revision adds
+        // the same layer to paths and starts a fresh task; no revoked receipt can be adopted.
+        // RU: Отменить последний непринятый мазок вместе с задачей. Повтор в revision добавляет
+        // тот же слой в paths и запускает новую задачу. Старый ответ не принимается.
         public function history(forward:Boolean, revision:Number, paths:*):* {
             var jobs:* = this.jobs;
             var undone:* = this.undone;
             var job:* = null;
             var surface:* = null;
             if (forward) {
-                if (undone.length == 0 || undone[undone.length - 1][0].revision != revision) {
+                if (undone.length == 0 || undone[undone.length - 1].surface.revision != revision) {
                     return null;
                 }
                 job = undone.pop();
-                surface = job[0];
+                surface = job.surface;
                 paths.addChild(surface.layer);
-                jobs.push([surface, job[1], job[2], job[3], job[4], job[5], job[6], false]);
-                this.start();
+                this.launch(job);
                 return surface;
             }
-            for (var index:Number = jobs.length - 1; index >= 0; index = index - 1) {
-                job = jobs[index];
-                if (!job[7]) {
-                    job[7] = true;
-                    surface = job[0];
-                    paths.removeChild(surface.layer);
-                    undone.push(job);
-                    return surface;
-                }
+            if (jobs.length == 0) {
+                return null;
             }
-            return null;
+            job = jobs.pop();
+            job.task.cancel();
+            job.task = null;
+            surface = job.surface;
+            paths.removeChild(surface.layer);
+            undone.push(job);
+            return surface;
         }
 
 
@@ -186,10 +189,8 @@ package desktop {
                 surface.protect(wire, entries, index);
             }
             for (index = 0; index < jobs.length; index = index + 1) {
-                if (!jobs[index][7]) {
-                    surface = jobs[index][0];
-                    surface.protect(wire, entries, entries.length);
-                }
+                surface = jobs[index].surface;
+                surface.protect(wire, entries, entries.length);
             }
             if (live != null) {
                 layer = live.layer;
@@ -215,29 +216,17 @@ package desktop {
         }
 
 
-        // EN: Submit only the head's copied samples to the separate AS worker.
-        // RU: Передать отдельному AS-потоку только копию отсчётов первой задачи.
-        private function start():void {
+        // EN: Submit job's copied samples and fixed protection to a one-shot AS worker.
+        // The job keeps only a receipt on the display owner after the worker finishes.
+        // RU: Передать копии отсчётов и неподвижной защиты job одноразовому потоку AS.
+        // После завершения потока у владельца вида остаётся только ответ задачи.
+        private function launch(job:*):void {
+            var surface:* = job.surface;
+            job.cut = false;
+            job.task = BrushOutline.fit(job.samples, job.width, job.square, job.released,
+                surface.protection(), surface.mode);
             var jobs:* = this.jobs;
-            var job:* = null;
-            var surface:* = null;
-            if (this.task != null) {
-                return;
-            }
-            while (jobs.length > 0 && jobs[0][7]) {
-                jobs.shift();
-            }
-            if (jobs.length > 0) {
-                job = jobs[0];
-                surface = job[0];
-                if (this.scope != surface.exposure || this.revision != surface.revision) {
-                    this.scope = surface.exposure;
-                    this.revision = surface.revision;
-                    this.earlier = [];
-                }
-                this.task = BrushOutline.fit(job[1], job[4], job[5], job[6],
-                    surface.protection(), surface.mode, surface.mode == 2 ? this.earlier : []);
-            }
+            jobs.push(job);
         }
     }
 }

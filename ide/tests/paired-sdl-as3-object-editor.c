@@ -89,32 +89,31 @@ static int rotation_traced(int from_console)
 }
 
 
-/* EN: Leave a fresh live brush stroke and immediately send its context click.
- * RU: Оставить новый мазок кисти и сразу нажать на нём правую кнопку. */
-static void fresh_stroke(void)
+/* EN: Leave a fresh brush stroke at the supplied window row.
+ * RU: Оставить новый мазок кисти на указанной строке окна. */
+static void fresh_stroke(int y)
 {
     SDL_Event event = {0};
     event.type = SDL_MOUSEBUTTONDOWN;
     event.button.button = SDL_BUTTON_LEFT;
     event.button.state = SDL_PRESSED;
     event.button.x = 275;
-    event.button.y = 215;
+    event.button.y = y;
     post(&event);
     for (int step = 1; step <= 8; ++step)
     {
         event.type = SDL_MOUSEMOTION;
         event.motion.state = SDL_BUTTON_LMASK;
         event.motion.x = 275 + step * 5;
-        event.motion.y = 215 + step % 3;
+        event.motion.y = y + step % 3;
         post(&event);
     }
     event.type = SDL_MOUSEBUTTONUP;
     event.button.button = SDL_BUTTON_LEFT;
     event.button.state = SDL_RELEASED;
     event.button.x = 315;
-    event.button.y = 217;
+    event.button.y = y + 2;
     post(&event);
-    secondary(291, 216);
 }
 
 
@@ -242,7 +241,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         phase = 43;
         released = SDL_GetTicks();
-        fresh_stroke();
+        if (undo_brush)
+        {
+            fresh_stroke(185);
+            fresh_stroke(165);
+        }
+        fresh_stroke(215);
+        secondary(291, 216);
     }
     else if (phase == 43 && pixel(renderer, 293, 217) == 0x293d53)
     {
@@ -325,12 +330,14 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         const Uint32 elapsed = SDL_GetTicks() - released;
         if (elapsed < 11000)
         {
-            puts("PASS Undo removed the brush preview while AS fitting was blocked");
+            puts("PASS the middle brush finished in parallel and Undo cancelled the last fit");
             fflush(stdout);
         }
         SDL_AddTimer(elapsed < 14000 ? 14000 - elapsed : 20, brush_wake, NULL);
     }
     else if (phase == 51 && SDL_GetTicks() - released >= 14000 &&
+             marked(renderer, (SDL_Rect){278, 177, 32, 19}, 0x245ac4, NULL) &&
+             marked(renderer, (SDL_Rect){278, 157, 32, 19}, 0x245ac4, NULL) &&
              !marked(renderer, (SDL_Rect){278, 207, 32, 19}, 0x245ac4, NULL))
     {
         phase = 17;
