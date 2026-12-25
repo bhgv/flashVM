@@ -46,6 +46,14 @@ package
             {
                 trace("call", e.errorID);
             }
+            try
+            {
+                t.matrix = null;
+            }
+            catch (e:TypeError)
+            {
+                trace("legacy null", e.errorID);
+            }
         }
     }
 }

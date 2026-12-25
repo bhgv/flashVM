@@ -2,6 +2,31 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2510 — R06 · Transform null transitions and Matrix3D text
+
+In SWF 10, [Transform.matrix](AVM2_TRANSFORM_MATRIX.md) promotes the local
+affine to Matrix3D when written with null; an already spatial pose is
+unchanged. [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md) written with
+null resets the local affine to identity. Both operations reuse the C89
+conversion and transactional setter. Passing two nulls to the separate
+numeric API still preserves affine. SWF 9 behavior remains unchanged.
+
+Default Matrix3D string conversion returns [object Matrix3D];
+getRelativeMatrix3D(null) uses the precise TypeError #2007 text from the
+[TransformBasics oracle](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics).
+Transitions follow the
+[recorded geom_transform trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/geom_transform/output.txt).
+This is a partial correction, not acceptance of the external corpus: live
+Matrix3D ownership, scalar synchronization, camera, Transform copying and
+rendering remain open.
+
+The [SWF 10 fixture](../tests/fixtures/avm2/swf10/SpatialTransformMovie.as),
+[SWF 9 fixture](../tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as) and
+[AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md)
+exercise new transitions, text and the historical SWF 9 error.
+Sources were prepared through GitHub after the local executor disconnected.
+Reproduction: compile with ASC and run both engines using the 0.2509 commands.
+
 ## 0.2509 — R06 · AS3 Transform spatial snapshots and atomic 2D/spatial transitions
 
 SWF 10 [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md) and

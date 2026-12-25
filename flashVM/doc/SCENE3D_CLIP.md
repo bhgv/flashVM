@@ -60,9 +60,13 @@ the old affine transform; set_transform atomically synchronizes XY on spatial
 assignment or clears the pose on affine assignment. A relative query includes
 both live scrollRect-adjusted chains without camera projection.
 The [AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md)
-checks snapshots and returning to 2D. SWF 9 member rejection is tested separately.
+checks snapshots and returning to 2D. Since 0.2510,
+[Transform.matrix](AVM2_TRANSFORM_MATRIX.md) promotes local affine on null and
+matrix3D=null resets to identity. The numeric C ABI with two null arguments
+still preserves the affine fallback. SWF 9 member rejection and historical
+null handling are tested separately.
 
 Scalar transform synchronization, whole-Transform assignment, attached camera,
-projected pixels, bounds, masks, input, exact Player null and mixed Stage/Loader
+projected pixels, bounds, masks, input, mixed Stage/Loader
 semantics, pose serialization and full Stage behavior remain open. R06 is not
 complete.

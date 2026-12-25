@@ -60,6 +60,7 @@ package
             catch (e:TypeError)
             {
                 trace("null target", e.errorID);
+                trace("null text", String(e));
             }
             try
             {
@@ -97,6 +98,19 @@ package
             trace("late call", dynamicTransform[methodName](this).position);
             t.matrix3D = null;
             trace("cleared", t.matrix3D == null, t.matrix.tx, t.matrix.ty);
+            t.matrix = new Matrix(2, 3, 4, 5, 6, 7);
+            t.matrix = null;
+            trace("promoted", t.matrix == null, t.matrix3D.rawData);
+            trace("description", "" + t.matrix3D, String(t.matrix3D));
+            t.matrix = null;
+            trace("promoted again", t.matrix3D.rawData);
+            var moved:Matrix3D = new Matrix3D();
+            moved.appendTranslation(10, 20, 30);
+            t.matrix3D = moved;
+            t.matrix = null;
+            trace("preserved", t.matrix == null, t.matrix3D.position);
+            t.matrix3D = null;
+            trace("identity", t.matrix, t.matrix3D == null);
         }
     }
 }

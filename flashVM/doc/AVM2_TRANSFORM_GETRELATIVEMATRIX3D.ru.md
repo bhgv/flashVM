@@ -47,4 +47,4 @@ if (relative != null)
 Vector3D(55, 27, 100)
 ```
 
-[C ABI](FVM_SCENE3D_CLIP_RELATIVE_POSE.ru.md) · [Адаптер](../src/avm2/transform_spatial.cpp#L99)
+[C ABI](FVM_SCENE3D_CLIP_RELATIVE_POSE.ru.md) · [Адаптер](../src/avm2/transform_spatial.cpp#L141)
