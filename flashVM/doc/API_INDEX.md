@@ -1,13 +1,17 @@
 # FlashVM C89/C++98 API index
 
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).
-- SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md).
+- SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md). [ Method reference](AVM2_SWF10_GEOMETRY_REFERENCE.md).
 - Spatial transform C API / C API пространственных преобразований: [EN](SCENE3D_MATH.md) / [RU](SCENE3D_MATH.ru.md).
   - [fvm_scene3d_compose](FVM_SCENE3D_COMPOSE.md) — Compose a parent and a local transform.
   - [fvm_scene3d_from_affine](FVM_SCENE3D_FROM_AFFINE.md) — Embed a two-dimensional transform.
   - [fvm_scene3d_project](FVM_SCENE3D_PROJECT.md) — Project a local point to Stage pixels.
   - [fvm_scene3d_relative](FVM_SCENE3D_RELATIVE.md) — Calculate a relative spatial transform.
   - [fvm_scene3d_unproject](FVM_SCENE3D_UNPROJECT.md) — Recover a point on the local plane.
+- [Live native clip poses](SCENE3D_CLIP.md) / [RU](SCENE3D_CLIP.ru.md).
+  - [fvm_scene3d_clip_get_pose](FVM_SCENE3D_CLIP_GET_POSE.md) — Get an independent authored pose.
+  - [fvm_scene3d_clip_set_pose](FVM_SCENE3D_CLIP_SET_POSE.md) — Set or clear an authored spatial pose.
+  - [fvm_scene3d_clip_world_pose](FVM_SCENE3D_CLIP_WORLD_POSE.md) — Compose the live native world pose.
 
 
 [Player 9 host services](FVM_PLAYER9_SET_CALLBACK.md)
@@ -320,6 +324,9 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../include/flashvm/flashvm.h#L78) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../include/flashvm/scene3d.h#L119) |
 | `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../include/flashvm/scene3d.h#L72) |

@@ -46,11 +46,23 @@ local 1.25 2.5 3
 
 | API | Роль в программе |
 |---|---|
-| Конструктор Matrix3D, appendScale, appendTranslation | Единичная матрица и композиция на месте, [контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#matrix3d). |
-| Конструктор Vector3D, x/y/z/w | Управляемая точка и числовые поля результата, [контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#vector3d). |
-| transformVector | Новая точка, [контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#matrix3d). |
-| decompose, recompose, Orientation3D.QUATERNION, determinant | Новые компоненты, проверяемое восстановление и определитель, [контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#matrix3d). |
-| Конструктор PerspectiveProjection, focalLength, toMatrix3D | Автономная камера, установка расстояния и новая матрица, [контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#perspective). |
-| Utils3D.projectVector | Новая спроецированная точка с однородной глубиной, [контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#perspective). |
-| clone, invert | Независимая копия и проверяемое обращение, [контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#matrix3d). |
-| Math.round, trace | Округление для вывода и передача трассы хосту, [Math](../../../src/avm2/math_members.cpp), [обработчик](../../../src/avm2/core_calls.inc). |
+| [Matrix3D()](../../../doc/AVM2_MATRIX3D_CONSTRUCTOR.ru.md) | Создание независимой единичной матрицы. |
+| [Matrix3D.appendScale](../../../doc/AVM2_MATRIX3D_APPENDSCALE.ru.md) | Композиция масштаба на месте. |
+| [Matrix3D.appendTranslation](../../../doc/AVM2_MATRIX3D_APPENDTRANSLATION.ru.md) | Композиция переноса в координатах родителя. |
+| [Vector3D()](../../../doc/AVM2_VECTOR3D_CONSTRUCTOR.ru.md) | Создание управляемой точки. |
+| [Matrix3D.transformVector](../../../doc/AVM2_MATRIX3D_TRANSFORMVECTOR.ru.md) | Возврат новой преобразованной точки. |
+| [Matrix3D.decompose](../../../doc/AVM2_MATRIX3D_DECOMPOSE.ru.md) | Возврат независимых снимков компонент. |
+| [Matrix3D.recompose](../../../doc/AVM2_MATRIX3D_RECOMPOSE.ru.md) | Восстановление на месте; проверить Boolean-результат. |
+| [PerspectiveProjection()](../../../doc/AVM2_PERSPECTIVEPROJECTION_CONSTRUCTOR.ru.md) | Создание отдельной числовой камеры. |
+| [PerspectiveProjection.toMatrix3D](../../../doc/AVM2_PERSPECTIVEPROJECTION_TOMATRIX3D.ru.md) | Возврат независимой матрицы проекции. |
+| [Utils3D.projectVector](../../../doc/AVM2_UTILS3D_PROJECTVECTOR.ru.md) | Возврат новой спроецированной точки с однородной глубиной. |
+| [Matrix3D.clone](../../../doc/AVM2_MATRIX3D_CLONE.ru.md) | Копирование матрицы без общего состояния. |
+| [Matrix3D.invert](../../../doc/AVM2_MATRIX3D_INVERT.ru.md) | Обращение на месте только при успехе. |
+| Vector3D.x, y, z, w | Чтение числовых координат. [Контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#vector3d); [исходник](../../../src/avm2/vector3d.cpp#L190). |
+| Matrix3D.determinant | Чтение определителя без изменения матрицы. [Контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#matrix3d); [исходник](../../../src/avm2/matrix3d.cpp#L180). |
+| Orientation3D.QUATERNION | Выбор кватернионного представления. [Контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#matrix3d); [исходник](../../../src/avm2/display_options.cpp#L175). |
+| PerspectiveProjection.focalLength | Задание фокусного расстояния в пикселях. [Контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#perspective); [исходник](../../../src/avm2/perspective.cpp#L150). |
+| [Math.round](../../../src/avm2/math_members.cpp) | Округление для трассы. |
+| [trace](../../../src/avm2/core_calls.inc) | Передача трассы хосту. |
+
+[Полный пофункциональный справочник геометрии](../../../doc/AVM2_SWF10_GEOMETRY_REFERENCE.ru.md).

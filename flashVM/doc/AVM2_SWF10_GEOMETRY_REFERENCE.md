@@ -1,0 +1,58 @@
+# SWF 10 spatial geometry method reference
+
+[Русский](AVM2_SWF10_GEOMETRY_REFERENCE.ru.md) · [Conceptual guide](AVM2_SWF10_GEOMETRY.md)
+
+This indexes the implemented callable methods and constructors, not the complete Player catalog. Properties and constants are described in the guide. Unimplemented pointAt/pointTowards remain open.
+
+## Matrix3D
+
+- [append](AVM2_MATRIX3D_APPEND.md)
+- [appendRotation](AVM2_MATRIX3D_APPENDROTATION.md)
+- [appendScale](AVM2_MATRIX3D_APPENDSCALE.md)
+- [appendTranslation](AVM2_MATRIX3D_APPENDTRANSLATION.md)
+- [clone](AVM2_MATRIX3D_CLONE.md)
+- [constructor](AVM2_MATRIX3D_CONSTRUCTOR.md)
+- [decompose](AVM2_MATRIX3D_DECOMPOSE.md)
+- [deltaTransformVector](AVM2_MATRIX3D_DELTATRANSFORMVECTOR.md)
+- [identity](AVM2_MATRIX3D_IDENTITY.md)
+- [interpolate](AVM2_MATRIX3D_INTERPOLATE.md)
+- [interpolateTo](AVM2_MATRIX3D_INTERPOLATETO.md)
+- [invert](AVM2_MATRIX3D_INVERT.md)
+- [prepend](AVM2_MATRIX3D_PREPEND.md)
+- [prependRotation](AVM2_MATRIX3D_PREPENDROTATION.md)
+- [prependScale](AVM2_MATRIX3D_PREPENDSCALE.md)
+- [prependTranslation](AVM2_MATRIX3D_PREPENDTRANSLATION.md)
+- [recompose](AVM2_MATRIX3D_RECOMPOSE.md)
+- [transformVector](AVM2_MATRIX3D_TRANSFORMVECTOR.md)
+- [transformVectors](AVM2_MATRIX3D_TRANSFORMVECTORS.md)
+- [transpose](AVM2_MATRIX3D_TRANSPOSE.md)
+
+## PerspectiveProjection
+
+- [constructor](AVM2_PERSPECTIVEPROJECTION_CONSTRUCTOR.md)
+- [toMatrix3D](AVM2_PERSPECTIVEPROJECTION_TOMATRIX3D.md)
+
+## Utils3D
+
+- [projectVector](AVM2_UTILS3D_PROJECTVECTOR.md)
+- [projectVectors](AVM2_UTILS3D_PROJECTVECTORS.md)
+
+## Vector3D
+
+- [add](AVM2_VECTOR3D_ADD.md)
+- [angleBetween](AVM2_VECTOR3D_ANGLEBETWEEN.md)
+- [clone](AVM2_VECTOR3D_CLONE.md)
+- [constructor](AVM2_VECTOR3D_CONSTRUCTOR.md)
+- [crossProduct](AVM2_VECTOR3D_CROSSPRODUCT.md)
+- [decrementBy](AVM2_VECTOR3D_DECREMENTBY.md)
+- [distance](AVM2_VECTOR3D_DISTANCE.md)
+- [dotProduct](AVM2_VECTOR3D_DOTPRODUCT.md)
+- [equals](AVM2_VECTOR3D_EQUALS.md)
+- [incrementBy](AVM2_VECTOR3D_INCREMENTBY.md)
+- [nearEquals](AVM2_VECTOR3D_NEAREQUALS.md)
+- [negate](AVM2_VECTOR3D_NEGATE.md)
+- [normalize](AVM2_VECTOR3D_NORMALIZE.md)
+- [project](AVM2_VECTOR3D_PROJECT.md)
+- [scaleBy](AVM2_VECTOR3D_SCALEBY.md)
+- [subtract](AVM2_VECTOR3D_SUBTRACT.md)
+- [toString](AVM2_VECTOR3D_TOSTRING.md)

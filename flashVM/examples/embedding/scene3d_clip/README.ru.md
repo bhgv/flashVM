@@ -1,0 +1,108 @@
+# Урок: запрос пространственной позы нативного дерева MovieClip
+
+[English](README.md) · [main.c](main.c) · [Руководство по позам клипов](../../../doc/SCENE3D_CLIP.ru.md) ·
+[Руководство по числовой проекции](../../../doc/SCENE3D_MATH.ru.md)
+
+Этот урок C89 позволяет вычислять составное преобразование реального дерева
+и координаты проекции без графического бэкенда. Он создаёт нативный корень
+и потомка, сохраняет пространственную позу корня, запрашивает мировую матрицу
+потомка, проецирует точку, удаляет позу и повторяет запрос. В отличие от
+[независимого урока выбора плоскости](../scene3d_pick/README.ru.md), здесь
+обходятся реальные связи родителей VM. Это урок геометрии без окна.
+
+## Сборка и запуск
+
+Из отдельно расположенного компонента FlashVM, с CMake и компиляторами C/C++:
+
+```sh
+cmake -S . -B build-scene3d -DFVM_DEFS_FILE="$PWD/cmake/profiles/minimal.defs" -DFVM_BUILD_EXAMPLES=ON
+cmake --build build-scene3d --target flashvm_examples_embedding_scene3d_clip_main
+ctest --test-dir build-scene3d -R '^flashvm_examples_embedding_scene3d_clip_main$' -V
+```
+
+## Пошаговый разбор
+
+1. Инициализируйте runtime и контекст, установите стандартную библиотеку,
+   создайте и закрепите корень. Вызовите createEmptyMovieClip с именем
+   и глубиной 1.
+2. Задайте аффинные переносы корня (10,20) и потомка (5,7).
+   Преобразуйте матрицу корня в пространственную, задайте перенос Z=100,
+   скопируйте матрицу в корень.
+3. Прочитайте сохранённую копию и запросите мировую матрицу потомка.
+   Её начало (15,27,100). Локальная точка (25,10,0) становится (40,37,100).
+   Камера с центром (100,50), фокусом 100 даёт (70,43.5).
+4. Удалите явную позу корня и повторите запрос. Мировая глубина равна нулю,
+   локальная точка переходит в (40,37). Ожидаемый вывод:
+
+```text
+pose 1 stage 70.000 43.500
+pose 0 stage 40.000 37.000
+```
+
+5. Программа проверяет числовые результаты. Общая метка очистки снимает
+   закрепление хоста, уничтожает контекст со всеми клипами и копиями,
+   затем runtime. Любой отказ или неверный результат даёт ненулевой код.
+
+## Используемый API
+
+Все контекстные вызовы выполняются синхронно в потоке-владельце.
+Графическое устройство и внешний ввод/вывод не нужны. Мировой запрос может
+вызывать обычные преобразования аффинных свойств с callback; числовые выходы
+принадлежат вызывающему.
+
+| Функция / контракт | Назначение и владение |
+|---|---|
+| [fvm_config_init](../../../include/flashvm/flashvm.h#L70) | Инициализирует конфигурацию вызывающего. |
+| [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Создаёт владеющий дескриптор runtime по конфигурации. |
+| [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Создаёт владеющий контекст в runtime. |
+| [fvm_standard_install](../../../include/flashvm/standard.h#L23) | Устанавливает стандартные нативные методы в контексте. |
+| [fvm_movieclip_create](../../../include/flashvm/movieclip.h#L121) | Создаёт управляемый GC корень; вызывающий закрепляет его. |
+| [fvm_gc_pin](../../../include/flashvm/gc.h#L60) | Удерживает корень, пока хост пользуется указателем. |
+| [fvm_value_string](../../../include/flashvm/value.h#L58) | Заимствует статический текст имени до вызова. |
+| [fvm_value_number](../../../include/flashvm/value.h#L50) | Инициализирует аргумент глубины вызывающего. |
+| [fvm_object_call](../../../include/flashvm/value.h#L184) | Вызывает createEmptyMovieClip; родитель держит возвращённого потомка. Может выполнять нативный/скриптовый код. |
+| [fvm_movieclip_set_matrix](../../../include/flashvm/movieclip.h#L145) | Копирует аффинное преобразование в состояние клипа. |
+| [fvm_scene3d_from_affine](../../../doc/FVM_SCENE3D_FROM_AFFINE.ru.md) | Преобразует принадлежащую вызывающему affine в пространственное значение. |
+| [fvm_scene3d_clip_set_pose](../../../doc/FVM_SCENE3D_CLIP_SET_POSE.ru.md) | Сохраняет неизменяемую управляемую копию; NULL удаляет. |
+| [fvm_scene3d_clip_get_pose](../../../doc/FVM_SCENE3D_CLIP_GET_POSE.ru.md) | Копирует заданную позу; NOT_FOUND означает отсутствие явной копии. |
+| [fvm_scene3d_clip_world_pose](../../../doc/FVM_SCENE3D_CLIP_WORLD_POSE.ru.md) | Копирует мировую матрицу и флаг; обходит локальный граф контекста. |
+| [fvm_scene3d_project](../../../doc/FVM_SCENE3D_PROJECT.ru.md) | Проецирует точку в разные выходные double. |
+| [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Снимает успешное закрепление хоста. |
+| [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Освобождает контекст и его управляемый граф. |
+| [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | Освобождает runtime после контекста. |
+
+См. [жизненный цикл встраивания](../../../doc/EMBEDDING_API.ru.md),
+[нативные корни GC](../../../doc/GC_NATIVE_ROOTS.ru.md) и
+[глубины MovieClip](../../../doc/MOVIECLIP_DEPTHS.md). В новых отдельных
+справочных страницах указаны пространственные объявления и реализации.
+Пока пространственные позы меняют только числовые запросы мира. Прежний вывод,
+свойства ActionScript и реальная маршрутизация ввода не изменяются.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
+| `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
+| `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
+| `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
+| `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
+| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
+| `fvm_movieclip_set_matrix` | function | [include/flashvm/movieclip.h:145](../../../include/flashvm/movieclip.h#L145) |
+| `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
+| `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
+| `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../../../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../../../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../../../include/flashvm/scene3d.h#L119) |
+| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../../../include/flashvm/scene3d.h#L43) |
+| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../../../include/flashvm/scene3d.h#L72) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
+| `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |
+| `fvm_value_string` | function | [include/flashvm/value.h:58](../../../include/flashvm/value.h#L58) |
+<!-- source-links:end -->

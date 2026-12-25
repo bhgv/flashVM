@@ -2,6 +2,72 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2508 — R06 · Снимки позы нативного клипа и пространственная цепочка предков
+
+Три новые [операции C89](SCENE3D_CLIP.ru.md) связывают числовой пространственный
+слой с реальными нативными узлами MovieClip: [`fvm_scene3d_clip_set_pose`](../include/flashvm/scene3d.h#L97),
+[`fvm_scene3d_clip_get_pose`](../include/flashvm/scene3d.h#L105), [`fvm_scene3d_clip_world_pose`](../include/flashvm/scene3d.h#L119).
+[Общая реализация](../src/capi/scene3d_clip.cpp) сохраняет независимую управляемую
+копию Matrix3D в трассируемом закрытом состоянии клипа. Публикация атомарна;
+после удаления ссылки следующие числовые запросы используют текущую affine.
+Указатель вызывающего или изменяемая матрица скрипта не удерживается.
+
+Мировая композиция обходит физические родительские связи, включает обычные
+аффинные узлы, учитывает смещение содержимого scrollRect до пространственной
+проекции, сообщает о наличии явной позы и отклоняет неверные, циклические
+и чрезмерно длинные цепочки. Матрица binary32 и флаг записываются только
+при успехе. Прежний аффинный вывод пока намеренно не изменён. Обычное
+чтение affine сохраняет прежнюю семантику преобразования свойств и callback.
+
+[Регрессия живого дерева](../tests/avm2_scene3d_clip.cpp) проверяет создание
+реальных родителя и потомка, владение копией, смешанную иерархию, учёт Z при
+смещении области показа, обратный выбор, трассируемые строки GC, откат при
+отказе выделения для первой записи и замены, чужие контексты, неверные и
+циклические цепочки, очистку и отсоединение. Строгая компиляция C++98 с
+предупреждениями как ошибками прошла. [Урок C89 на русском](../examples/embedding/scene3d_clip/README.ru.md)
+и [английском](../examples/embedding/scene3d_clip/README.md) печатает
+pose 1 stage 70.000 43.500, затем pose 0 stage 40.000 37.000. Для трёх новых
+функций есть отдельные справочные страницы RU/EN со ссылками на исходники,
+урок, указатель API и каталог примеров.
+
+```sh
+cmake -S flashVM -B build-r06 -G Ninja \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-r06 --target flashvm_tests_avm2_scene3d_clip flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_clip_main flashvm_examples_embedding_scene3d_pick_main
+ctest --test-dir build-r06 -R '^(flashvm_tests_(avm2_scene3d_clip|scene3d_api)|flashvm_examples_embedding_scene3d_(clip|pick)_main)$' -V
+```
+
+Локальный x86-64 headless: прошли 33 теста C++, числовой тест ABI C90, оба
+урока C89 и 60 запусков SWF, сгенерированных компилятором. Три новых символа
+имеют неискажённые C-имена. Для нового нативного запроса нет отдельной
+реализации интерпретатора и JIT; будущая диспетчеризация AS3 вызывает тот же
+API. Прежние регрессии нативного JIT AVM2 повторены, а не заменены числовыми
+проверками.
+
+Остаются согласованные скаляры DisplayObject и Transform.matrix3D, привязка
+перспективы, версии AS3, спроецированные пиксели, границы и попадание ввода.
+Пространственная поза пока влияет только на новый числовой запрос, не на
+вывод или прежний Transform.matrix. Перенос позы и Stage полностью не
+приняты. R06 открыт.
+
+[Проверка GitHub Actions 51856154725](https://github.com/bhgv/flashVM/actions/runs/51856154725)
+использовала те же исходники и тесты на Linux x86-64 и ARM64.
+На каждой архитектуре **из 433 проверок прошли 417, пропущено 16, ошибок нет**.
+Прежние регрессии AVM2 подтвердили нативный JIT. Отдельный тест C ABI и
+оба урока C89 также прошли на обеих архитектурах.
+
+Документация дополнена [пофункциональным справочником геометрии](AVM2_SWF10_GEOMETRY_REFERENCE.ru.md):
+41 конструктор и метод, каждый на русском и английском (82 страницы).
+Указаны сигнатура, параметры, результат, изменения состояния, ошибки, владение,
+поток выполнения, ограничения, ссылки на исходники и исполняемый фрагмент
+с ожидаемой трассой. В README урока есть отдельная ссылка на каждый
+демонстрируемый API. Все 41 фрагмент собраны в класс документа компилятором
+ASC с оптимизацией и без. Четыре локальных запуска x86-64 (оба движка и
+оба режима оптимизации) дали ожидаемые трассы; в каждом JIT-прогоне 44
+нативных входа без fallback. Дополнение Markdown сделано после CI, исходники
+движка и тестов не изменены.
+
 ## 0.2507 — R06 · Общая пространственная математика и интерфейс C89
 
 Числовая основа R06 реализована в
@@ -714,6 +780,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../include/flashvm/scene3d.h#L119) |
 | `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../include/flashvm/scene3d.h#L72) |

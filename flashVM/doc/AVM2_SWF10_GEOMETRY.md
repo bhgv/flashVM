@@ -1,6 +1,6 @@
 # SWF 10 spatial geometry
 
-[Русский](AVM2_SWF10_GEOMETRY.ru.md) · [Runnable tutorial](../examples/actionscript/swf10_geometry/README.md) · [Compatibility evidence](SWF13_3D_PROGRESS.md)
+[Русский](AVM2_SWF10_GEOMETRY.ru.md) · [Runnable tutorial](../examples/actionscript/swf10_geometry/README.md) · [Compatibility evidence](SWF13_3D_PROGRESS.md) · [Individual method references](AVM2_SWF10_GEOMETRY_REFERENCE.md)
 
 ## Execution and units
 

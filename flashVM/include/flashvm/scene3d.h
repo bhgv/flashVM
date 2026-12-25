@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Expose context-free spatial matrix, perspective and plane picking operations.
- * RU: Предоставить независимые от контекста пространственные матрицы, проекцию и выбор плоскости.
+ * EN: Expose spatial matrix, perspective, plane picking and native clip pose queries.
+ * RU: Предоставить пространственные матрицы, проекцию, выбор плоскости и запросы позы клипа.
  */
 #ifndef FLASHVM_SCENE3D_H
 #define FLASHVM_SCENE3D_H
@@ -83,6 +83,41 @@ FVM_API FVM_Result fvm_scene3d_project(const FVM_Scene3DMatrix *world, const FVM
  * Память вызывающего. Нет выделения, callback, контекста или GC. */
 FVM_API FVM_Result fvm_scene3d_unproject(const FVM_Scene3DMatrix *world, const FVM_Scene3DCamera *camera,
                                          double x, double y, double *out_x, double *out_y);
+
+
+
+/* [GC:] EN: Copy matrix as a numeric spatial pose on a live native clip, or clear
+ * it when matrix is null. Owner thread only; no script callback. Invalid input
+ * or allocation failure leaves the prior pose intact. This is a staged geometry
+ * API: it does not change Transform.matrix, the legacy raster or input route.
+ * RU: Скопировать matrix как числовую пространственную позу нативного клипа,
+ * при null удалить её. Только поток-владелец; callback скрипта отсутствует.
+ * При неверном входе или нехватке памяти прежняя поза сохраняется. Этот API
+ * геометрии пока не изменяет Transform.matrix, прежний вывод и маршрутизацию ввода. */
+FVM_API FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
+                                           const FVM_Scene3DMatrix *matrix);
+
+
+/* [GC:] EN: Read a copied authored pose. NOT_FOUND means no explicit pose; output
+ * remains unchanged on every error. Borrow the owner-local clip for this call.
+ * RU: Прочитать копию пространственной позы. NOT_FOUND означает отсутствие позы;
+ * при отказе выход прежний. Заимствует локальный для context клип на время вызова. */
+FVM_API FVM_Result fvm_scene3d_clip_get_pose(FVM_Context *context, FVM_Object *clip,
+                                           FVM_Scene3DMatrix *out);
+
+
+/* [GC:] EN: Compose the real native parent chain in spatial coordinates, using an
+ * authored pose when present and the existing affine matrix otherwise. Include
+ * scrollRect content offsets. Write out and has_pose (0 or 1) only on success.
+ * Owner thread; affine conversions may call script, so failure can carry its
+ * result. Reject invalid/cyclic/overlong graphs. Neither output may overlap.
+ * RU: Составить реальную цепочку родителей в пространственных координатах,
+ * используя заданную позу или прежнюю affine. Учесть смещения scrollRect.
+ * Записать out и has_pose (0 или 1) только при успехе. Поток-владелец; affine
+ * может вызвать скрипт, результат его отказа передаётся. Неверные, циклические
+ * и слишком длинные цепочки отклоняются. Выходы не должны пересекаться. */
+FVM_API FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
+                                             FVM_Scene3DMatrix *out, int *has_pose);
 #ifdef __cplusplus
 }
 #endif

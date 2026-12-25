@@ -1,13 +1,17 @@
 # Указатель C API FlashVM
 
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).
-- SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md).
+- SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md). [ Справочник методов](AVM2_SWF10_GEOMETRY_REFERENCE.ru.md).
 - Spatial transform C API / C API пространственных преобразований: [EN](SCENE3D_MATH.md) / [RU](SCENE3D_MATH.ru.md).
   - [fvm_scene3d_compose](FVM_SCENE3D_COMPOSE.ru.md) — Композиция родительского и локального преобразований.
   - [fvm_scene3d_from_affine](FVM_SCENE3D_FROM_AFFINE.ru.md) — Включение двумерного преобразования.
   - [fvm_scene3d_project](FVM_SCENE3D_PROJECT.ru.md) — Проекция локальной точки в пиксели сцены.
   - [fvm_scene3d_relative](FVM_SCENE3D_RELATIVE.ru.md) — Вычисление относительного пространственного преобразования.
   - [fvm_scene3d_unproject](FVM_SCENE3D_UNPROJECT.ru.md) — Восстановление точки локальной плоскости.
+- [Пространственные позы живых клипов](SCENE3D_CLIP.ru.md) / [EN](SCENE3D_CLIP.md).
+  - [fvm_scene3d_clip_get_pose](FVM_SCENE3D_CLIP_GET_POSE.ru.md) — Чтение независимой копии заданной позы.
+  - [fvm_scene3d_clip_set_pose](FVM_SCENE3D_CLIP_SET_POSE.ru.md) — Установка и удаление пространственной позы.
+  - [fvm_scene3d_clip_world_pose](FVM_SCENE3D_CLIP_WORLD_POSE.ru.md) — Композиция мировой позы живого дерева.
 
 
 [Подключение служб Player 9](FVM_PLAYER9_SET_CALLBACK.ru.md)
@@ -78,6 +82,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_input_set_keyboard_focus` | function | [include/flashvm/keyboard.h:97](../include/flashvm/keyboard.h#L97) |
 | `fvm_movieclip_dispatch_key_press` | function | [include/flashvm/clip_actions.h:106](../include/flashvm/clip_actions.h#L106) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../include/flashvm/scene3d.h#L119) |
 | `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../include/flashvm/scene3d.h#L72) |

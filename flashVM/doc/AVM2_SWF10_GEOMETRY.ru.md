@@ -1,6 +1,6 @@
 # Пространственная геометрия SWF 10
 
-[English](AVM2_SWF10_GEOMETRY.md) · [Исполняемый урок](../examples/actionscript/swf10_geometry/README.ru.md) · [Статус совместимости](SWF13_3D_PROGRESS.ru.md)
+[English](AVM2_SWF10_GEOMETRY.md) · [Исполняемый урок](../examples/actionscript/swf10_geometry/README.ru.md) · [Статус совместимости](SWF13_3D_PROGRESS.ru.md) · [Справочник каждого метода](AVM2_SWF10_GEOMETRY_REFERENCE.ru.md)
 
 ## Исполнение и единицы
 

@@ -46,11 +46,23 @@ local 1.25 2.5 3
 
 | API | Use in this program |
 |---|---|
-| Matrix3D constructor, appendScale, appendTranslation | Identity and composition in place; see [matrix contract](../../../doc/AVM2_SWF10_GEOMETRY.md#matrix3d). |
-| Vector3D constructor, x/y/z/w | Managed points and resulting numeric fields; see [vector contract](../../../doc/AVM2_SWF10_GEOMETRY.md#vector3d). |
-| transformVector | Returns a new point; see [matrix contract](../../../doc/AVM2_SWF10_GEOMETRY.md#matrix3d). |
-| decompose, recompose, Orientation3D.QUATERNION, determinant | New snapshots, checked in-place reconstruction and numeric determinant; see [matrix contract](../../../doc/AVM2_SWF10_GEOMETRY.md#matrix3d). |
-| PerspectiveProjection constructor, focalLength, toMatrix3D | Own standalone camera; set distance and obtain a fresh matrix; see [projection contract](../../../doc/AVM2_SWF10_GEOMETRY.md#perspective). |
-| Utils3D.projectVector | Returns a projected point with homogeneous depth; see [projection contract](../../../doc/AVM2_SWF10_GEOMETRY.md#perspective). |
-| clone, invert | Independent snapshot and transactional inverse; see [matrix contract](../../../doc/AVM2_SWF10_GEOMETRY.md#matrix3d). |
-| Math.round, trace | Round a displayed value and send each trace to the test host; see [math implementation](../../../src/avm2/math_members.cpp) and [trace handler](../../../src/avm2/core_calls.inc). |
+| [Matrix3D()](../../../doc/AVM2_MATRIX3D_CONSTRUCTOR.md) | Create an independent identity matrix. |
+| [Matrix3D.appendScale](../../../doc/AVM2_MATRIX3D_APPENDSCALE.md) | Compose the scale in place. |
+| [Matrix3D.appendTranslation](../../../doc/AVM2_MATRIX3D_APPENDTRANSLATION.md) | Compose translation in parent coordinates. |
+| [Vector3D()](../../../doc/AVM2_VECTOR3D_CONSTRUCTOR.md) | Create a managed point. |
+| [Matrix3D.transformVector](../../../doc/AVM2_MATRIX3D_TRANSFORMVECTOR.md) | Return a fresh transformed point. |
+| [Matrix3D.decompose](../../../doc/AVM2_MATRIX3D_DECOMPOSE.md) | Return independent component snapshots. |
+| [Matrix3D.recompose](../../../doc/AVM2_MATRIX3D_RECOMPOSE.md) | Rebuild in place; check the Boolean result. |
+| [PerspectiveProjection()](../../../doc/AVM2_PERSPECTIVEPROJECTION_CONSTRUCTOR.md) | Create a standalone numeric camera. |
+| [PerspectiveProjection.toMatrix3D](../../../doc/AVM2_PERSPECTIVEPROJECTION_TOMATRIX3D.md) | Return an independent projection matrix. |
+| [Utils3D.projectVector](../../../doc/AVM2_UTILS3D_PROJECTVECTOR.md) | Return a new projected point with homogeneous depth. |
+| [Matrix3D.clone](../../../doc/AVM2_MATRIX3D_CLONE.md) | Copy the matrix without aliasing. |
+| [Matrix3D.invert](../../../doc/AVM2_MATRIX3D_INVERT.md) | Invert in place on success only. |
+| Vector3D.x, y, z, w | Read numeric coordinates. [Contract](../../../doc/AVM2_SWF10_GEOMETRY.md#vector3d); [source](../../../src/avm2/vector3d.cpp#L190). |
+| Matrix3D.determinant | Inspect the determinant without changing the matrix. [Contract](../../../doc/AVM2_SWF10_GEOMETRY.md#matrix3d); [source](../../../src/avm2/matrix3d.cpp#L180). |
+| Orientation3D.QUATERNION | Select the quaternion representation. [Contract](../../../doc/AVM2_SWF10_GEOMETRY.md#matrix3d); [source](../../../src/avm2/display_options.cpp#L175). |
+| PerspectiveProjection.focalLength | Set the focal distance in pixels. [Contract](../../../doc/AVM2_SWF10_GEOMETRY.md#perspective); [source](../../../src/avm2/perspective.cpp#L150). |
+| [Math.round](../../../src/avm2/math_members.cpp) | Round the displayed value. |
+| [trace](../../../src/avm2/core_calls.inc) | Send the trace to the host. |
+
+[Complete geometry method reference](../../../doc/AVM2_SWF10_GEOMETRY_REFERENCE.md).
