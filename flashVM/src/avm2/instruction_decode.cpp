@@ -153,7 +153,7 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
     {
         record.pops = arity;
         record.pushes = 1;
-        return FVM_OK;
+        return scalar_version_supported(record.op.opcode, linker.movie.swf_version) ? FVM_OK : FVM_UNSUPPORTED;
     }
     unsigned int byte;
     unsigned long value;

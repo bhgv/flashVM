@@ -207,7 +207,8 @@ fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char
             return FVM_INVALID_ARGUMENT;
         }
         const unsigned long recognized = FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS |
-            (version >= FVM_SWF_ABC_MIN_VERSION ? FVM_SWF_FILE_ATTRIBUTES_AS3 : 0UL);
+            (version >= FVM_SWF_ABC_MIN_VERSION ? FVM_SWF_FILE_ATTRIBUTES_AS3 : 0UL) |
+            (version >= FVM_SWF_VERSION_10 ? FVM_SWF_FILE_ATTRIBUTES_RENDER_HINTS : 0UL);
         if (flags & ~recognized)
         {
             return FVM_UNSUPPORTED;

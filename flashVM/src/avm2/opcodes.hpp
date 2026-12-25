@@ -4,6 +4,7 @@
  */
 #ifndef FVM_AVM2_OPCODES_HPP
 #define FVM_AVM2_OPCODES_HPP
+#include "../swf/format_constants.h"
 
 namespace fvm_avm2
 {
@@ -72,6 +73,9 @@ enum Opcode
     CallPropLex = 0x4c,   /* Invoke a lexically resolved bound property. */
     CallSuperVoid = 0x4e,/* Call the lexical base and discard its result. */
     CallPropVoid = 0x4f,  /* Invoke and discard the result of a bound property. */
+    SignExtend1 = 0x50,  /* Sign-extend the low bit to Int32. */
+    SignExtend8 = 0x51,  /* Sign-extend the low byte to Int32. */
+    SignExtend16 = 0x52, /* Sign-extend the low halfword to Int32. */
     NewObject = 0x55,    /* Construct own public properties from name/value pairs. */
     NewArray = 0x56,     /* Construct dense array elements in operand order. */
     NewActivation = 0x57,/* Allocate the managed slots of this method activation. */
@@ -240,6 +244,9 @@ inline unsigned int scalar_arity(Opcode opcode)
     }
     switch (opcode)
     {
+    case SignExtend1:
+    case SignExtend8:
+    case SignExtend16:
     case Negate:
     case Increment:
     case Decrement:
@@ -251,6 +258,14 @@ inline unsigned int scalar_arity(Opcode opcode)
     default:
         return 0;
     }
+}
+
+
+/* EN: Admit the Player 10 sign-extension instructions only in the SWF 10+ profile.
+ * RU: Разрешать знаковое расширение Player 10 только в профиле SWF 10 и выше. */
+inline bool scalar_version_supported(Opcode opcode, unsigned int version)
+{
+    return version >= FVM_SWF_VERSION_10 || opcode < SignExtend1 || opcode > SignExtend16;
 }
 }
 #endif

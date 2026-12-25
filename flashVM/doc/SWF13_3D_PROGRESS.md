@@ -2,6 +2,57 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2497 — R03/R04: rendering hints and AVM2 sign extension
+
+SWF 10 FileAttributes now retains UseDirectBlit (0x40) and UseGPU (0x20)
+as hints, per the [SWF v10 specification, p. 60](https://www.flashrealtime.com/content/dam/Adobe/en/devnet/swf/pdf/swf_file_format_spec_v10.pdf#page=60).
+The [document reader](../src/swf/document.hpp) still rejects reserved bits and
+rejects these hints in older containers. The [C metadata query](../src/swf/movieclip_timeline.cpp)
+returns the same flags for a rooted or detached clip after GC. No GPU backend
+is selected or implied; the current software path remains available.
+
+AVM2 recognizes the Player 10 sign-extension instructions `sxi1` (0x50),
+`sxi8` (0x51), and `sxi16` (0x52), as described by the
+[ActionScript memory reference](https://airsdk.dev/reference/actionscript/3.0/avm2/intrinsics/memory/package-detail.html).
+The [decoder](../src/avm2/instruction_decode.cpp) uses the declaring plan's
+SWF version for admission; the verifier records a single input and signed
+integer output. For now admission is restricted to the SWF 10+ profile;
+exact player/catalogue version distinctions are not yet established.
+The [scalar operation](../src/avm2/scalar.cpp) masks the low bits and
+computes the signed value using defined unsigned arithmetic. Primitive and
+authored-object coercion use the existing numeric path. Both execution
+engines dispatch through the same C ABI [`fvm_abc_numeric`](../src/avm2/handlers.cpp#L99) in
+[handlers.cpp](../src/avm2/handlers.cpp); JIT does not require separate
+instruction implementations per processor.
+
+The [fixture](../tests/avm2_swf10_scalar_hints.cpp) verifies 17 cases
+including boundaries, discarded high bits and primitive conversion,
+all four combinations of render hints, FWS and CWS, both modes and
+root/detached execution after GC. 544 trace comparisons across 32 initializer
+executions; native JIT runs must have no interpreter entry or fallback.
+Nine invalid fixtures check old versions, reserved bits and underflow
+with inspection and transactional root/detached imports.
+
+Reproduce with the player-images build (same configuration as below):
+
+```sh
+cmake --build build-r03 --target flashvm_tests_avm2_swf10_scalar_hints
+ctest --test-dir build-r03 -R '^flashvm_tests_avm2_swf10_scalar_hints$' -V
+```
+
+Linux x86-64 Release, player-images, no StyxRPC: **354 passed, 16 skipped,
+zero failed out of 370** SWF/AVM2/codec tests.
+Previous v0.2496 Bundled dependencies CI: Ubuntu, macOS and Android arm64
+builds succeeded, Windows MSVC failed on GCC-specific atomics in
+`worker_c.c` (job 160264903849). That portability failure is outstanding.
+The documentation checker still reports pre-existing stale links outside
+this change; unrelated automatic updates were omitted.
+
+R03/R04 remain in progress. This implements sign extension, not domainMemory
+loads/stores, Vector or their compiler lowering. Rendering hints are not a
+claim of GPU acceleration. Linux x86-64 native JIT verified locally;
+other architecture and player-version oracle testing remains outstanding.
+
 ## 0.2496 — R01/R02: declaring ABC plan version and regression audit
 
 The [plan container version](../src/avm2/initializer.hpp#L414) is set by the
@@ -104,3 +155,15 @@ programs were also built and passed (31 unique programs with the AVM1 timeline).
 The documentation checker found stale anchors from earlier changes; the
 unrelated bulk refresh is deferred to a separate change. This headless build excludes image codecs,
 media and fonts; it is not a physical device or GPU validation.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+<!-- source-links:end -->

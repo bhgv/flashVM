@@ -12,11 +12,15 @@ UseNetwork сохраняется в атрибутах фильма. Сетев
 по-прежнему идут через заданную хостом политику. Protect разрешает воспроизведение
 защищённого фильма. ScriptLimits сохраняет значения рекурсии и тайм-аута как
 метаданные. Время выполнения и вложенность контролируют текущие лимиты VM.
-Аппаратные флаги возвращают UNSUPPORTED. Зарезервированные
+С v0.2497 в профиле контейнера SWF 10 сохраняются также подсказки
+UseDirectBlit (0x40) и UseGPU (0x20). Они не включают аппаратный backend
+и не обещают ускорения: доступный программный рендерер работает как раньше.
+В SWF 9 и ниже эти флаги отклоняются с UNSUPPORTED. Зарезервированные
 биты, дубли, неверные размеры/порядок и повреждённый UTF-8 — INVALID_ARGUMENT.
 Это ограниченная реализация, а не завершённая поддержка всех FileAttributes
 или sandbox. Правила битов сопоставлены с
 [pinned primary types](https://github.com/ruffle-rs/ruffle/blob/2372a4e148a67d68efd796f4477b3cddd4f880cd/swf/src/types.rs).
+Определения подсказок сверены также с [SWF specification v10, p. 60](https://www.flashrealtime.com/content/dam/Adobe/en/devnet/swf/pdf/swf_file_format_spec_v10.pdf#page=60).
 
 Атрибуты и строка сохраняются в приватном графе кадров MovieClip и передаются
 в другие контексты. C89 API [`fvm_movieclip_swf_document_info`](../include/flashvm/movieclip.h#L42) читает данные без
@@ -254,7 +258,10 @@ rewriting headers or removing tags.
 UseNetwork is retained as a document preference. File and network access uses
 the configured host policy. Protect allows playback of the protected movie.
 ScriptLimits preserves authored recursion and timeout values as metadata.
-Execution uses the VM's current limits. Hardware flags return UNSUPPORTED. Reserved
+Execution uses the VM's current limits. Since v0.2497, the SWF 10 profile
+retains UseDirectBlit (0x40) and UseGPU (0x20) as rendering hints, without
+enabling or promising hardware acceleration. Software rendering remains
+available. These flags are unsupported in SWF 9 and earlier. Reserved
 bits and malformed/duplicate/misordered data are invalid. This is a limited
 subset, with bit definitions checked against the pinned primary source above.
 

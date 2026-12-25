@@ -467,7 +467,7 @@ extern "C" FVM_Result fvm_movieclip_swf_document_info(FVM_Context *c, FVM_Object
             if (found->second.type != FVM_VALUE_NUMBER ||
                 !(flags >= 0 && flags <= FVM_SWF_FILE_ATTRIBUTES_VALID_FLAGS) ||
                 flags != (unsigned long)flags ||
-                ((unsigned long)flags & ~(FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS | FVM_SWF_FILE_ATTRIBUTES_AS3)))
+                ((unsigned long)flags & ~FVM_SWF_FILE_ATTRIBUTES_VALID_FLAGS))
             {
                 return FVM_INVALID_ARGUMENT;
             }

@@ -181,6 +181,9 @@ KindMask produced(const FVM_AVM2Movie &movie, const Instruction &op, InstanceKin
     case InstanceOf:
     case IsType:
     case IsTypeLate: return BooleanKind;
+    case SignExtend1:
+    case SignExtend8:
+    case SignExtend16:
     case PushByte:
     case PushShort:
     case PushInt:

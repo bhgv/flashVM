@@ -178,6 +178,9 @@
 /* A local movie requests network access through the embedding host's policy. */
 #define FVM_SWF_FILE_ATTRIBUTES_NETWORK 0x01UL
 #define FVM_SWF_FILE_ATTRIBUTES_AS3 0x08UL /* Selects ABC instead of AVM1. */
+#define FVM_SWF_FILE_ATTRIBUTES_GPU 0x20UL /* SWF 10 request for GPU compositing when available. */
+#define FVM_SWF_FILE_ATTRIBUTES_DIRECT_BLIT 0x40UL /* SWF 10 request for accelerated blitting when available. */
+#define FVM_SWF_FILE_ATTRIBUTES_RENDER_HINTS (FVM_SWF_FILE_ATTRIBUTES_GPU | FVM_SWF_FILE_ATTRIBUTES_DIRECT_BLIT)
 #define FVM_SWF_TAG_SYMBOL_CLASS 76U /* Map character IDs to AS3 classes. */
 #define FVM_SWF_TAG_DO_ABC_DEFINE 72U /* Legacy tag containing bare ABC. */
 #define FVM_SWF_TAG_DO_ABC 82U /* Flags and terminated name followed by ABC. */

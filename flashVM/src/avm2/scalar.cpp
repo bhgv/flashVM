@@ -310,6 +310,16 @@ FVM_Result unary(FVM_Context *context, Opcode opcode, FVM_Value &input)
     case BitNot:
         output = fvm_numeric_signed_word(~fvm_numeric_word(n));
         break;
+    case SignExtend1:
+    case SignExtend8:
+    case SignExtend16:
+    {
+        const unsigned int width = opcode == SignExtend1 ? 1U : opcode == SignExtend8 ? 8U : 16U;
+        const unsigned long modulus = 1UL << width;
+        const unsigned long bits = fvm_numeric_word(n) & (modulus - 1UL);
+        output = bits >= modulus / 2UL ? (double)bits - (double)modulus : (double)bits;
+        break;
+    }
     default:
         return FVM_ERROR;
     }

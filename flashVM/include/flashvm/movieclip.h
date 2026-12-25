@@ -32,7 +32,7 @@ typedef struct FVM_SWFDocumentInfo
 {
     unsigned long struct_size;     /* Exact structure size required by this API. */
     int file_attributes_present;   /* Distinguish absent attributes from explicit zero flags. */
-    unsigned long file_attributes; /* Supported flags are zero or HasMetadata (0x10). */
+    unsigned long file_attributes; /* Retained FileAttributes flags; rendering hints do not guarantee hardware. */
     FVM_Value metadata;            /* Undefined if absent; otherwise counted context-owned UTF-8. */
 } FVM_SWFDocumentInfo;
 
