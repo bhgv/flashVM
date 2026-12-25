@@ -6,11 +6,12 @@
 #include "flashvm/gc.h"
 #include "flashvm/standard.h"
 #include "swf_sound_fixture.hpp"
+#include "../src/swf/script_sound.h"
 
 using namespace sound_fixture;
 
 
-static Bytes source(bool malformed, bool sprite)
+static Bytes source(bool malformed, bool sprite, bool malformed_child = false)
 {
     Bytes tags, h, pcm, empty;
     h.push_back(12);
@@ -29,7 +30,13 @@ static Bytes source(bool malformed, bool sprite)
         word(nested, 7);
         word(nested, 1);
         tag(controls, 45, h);
-        tag(controls, 19, pcm);
+        Bytes child_pcm;
+        word(child_pcm, 8192);
+        if (malformed_child)
+        {
+            child_pcm.push_back(1);
+        }
+        tag(controls, 19, child_pcm);
         tag(controls, 1, empty);
         tag(controls, 0, empty);
         for (size_t i = 0; i < controls.size(); ++i)
@@ -37,8 +44,37 @@ static Bytes source(bool malformed, bool sprite)
             nested.push_back(controls[i]);
         }
         tag(tags, 39, nested);
+        Bytes place;
+        place.push_back(0x26); /* Character, matrix and instance name. */
+        word(place, 1);
+        word(place, 7);
+        place.push_back(0);
+        const char name[] = "child";
+        for (size_t i = 0; i < sizeof(name); ++i)
+        {
+            place.push_back(static_cast<unsigned char>(name[i]));
+        }
+        tag(tags, 26, place);
     }
     return movie(tags, 8);
+}
+
+
+/* EN: Capture the child's distinctive sample; the root's 4096 must not arrive.
+ * RU: Принять отличимый отсчёт дочернего потока; значение 4096 корня недопустимо. */
+static FVM_Result capture(FVM_Context *, FVM_Object *, FVM_ScriptSoundRequest *request, void *data)
+{
+    unsigned int &count = *static_cast<unsigned int *>(data);
+    if (request->operation == FVM_SCRIPT_SOUND_TIMELINE)
+    {
+        if (request->pcm_frames != 1 || request->pcm_channels != 1 || !request->pcm ||
+            request->pcm[0] != 8192)
+        {
+            return FVM_ERROR;
+        }
+        ++count;
+    }
+    return FVM_OK;
 }
 
 
@@ -127,13 +163,30 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_movieclip_load_swf_ex(
-              c, nested.begin(), nested.size(), "nested", FVM_SWF_IMPORT_MUTE_ROOT_STREAMS, &clip) == FVM_UNSUPPORTED &&
-          !clip))
+    unsigned int samples = 0;
+    unsigned long stream_id = 1;
+    int present = 0;
+    if (fvm_movieclip_load_swf_ex(c, nested.begin(), nested.size(), "nested", FVM_SWF_IMPORT_MUTE_ROOT_STREAMS,
+                                 &clip) != FVM_OK || !clip ||
+        fvm_clip_pcm_stream_id(c, clip, &stream_id) != FVM_OK || stream_id != 0 ||
+        fvm_clip_pcm_sprite_streams(clip, &present) != FVM_OK || !present ||
+        fvm_gc_pin(c, clip) != FVM_OK || fvm_script_sound_set_streaming_callback(c, capture, &samples) != FVM_OK ||
+        fvm_movieclip_advance(c, clip, 1) != FVM_OK || samples != 1)
     {
-        fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+        fprintf(stderr, "%s:%d: child PCM was not preserved independently of muted root (%u samples)\n",
+                __FILE__, __LINE__, samples);
         exit(EXIT_FAILURE);
     }
+    fvm_gc_unpin(c, clip);
+    Bytes bad_child = source(false, true, true);
+    if (fvm_load_memory(c, bad_child.begin(), bad_child.size()) != FVM_OK ||
+        fvm_movieclip_load_swf_ex(c, bad_child.begin(), bad_child.size(), "bad_child",
+                                 FVM_SWF_IMPORT_MUTE_ROOT_STREAMS, &clip) != FVM_INVALID_ARGUMENT || clip)
+    {
+        fprintf(stderr, "%s:%d: malformed child PCM bypassed strict import\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    fvm_script_sound_set_streaming_callback(c, 0, 0);
     fvm_context_destroy(c);
     fvm_runtime_destroy(r);
     return 0;

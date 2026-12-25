@@ -113,6 +113,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_loader_bytes" OR
               target STREQUAL "flashvm_tests_avm2_loader_stream" OR
               target STREQUAL "flashvm_tests_avm2_worker_domains" OR
+              target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
               target STREQUAL "flashvm_tests_avm2_native_document" OR
               target STREQUAL "flashvm_tests_avm2_source_debug" OR
               target STREQUAL "flashvm_tests_avm2_scalar_build" OR

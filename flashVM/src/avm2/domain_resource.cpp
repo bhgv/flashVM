@@ -3,6 +3,7 @@
  * RU: Хранить планы ABC, корни скриптов и машинный код загруженных клипов.
  */
 #include "domain_resource.hpp"
+#include "../swf/format_constants.h"
 #include "prepare.hpp"
 #include "../core/runtime.hpp"
 #include "../gc/common/edges.hpp"
@@ -71,6 +72,10 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     {
         return FVM_OK;
     }
+    if (plan.swf_version < FVM_SWF_ABC_MIN_VERSION || plan.swf_version > FVM_SWF_AVM2_PLAYBACK_MAX_VERSION)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     const uint64_t identity = plan.transfer_id ? plan.transfer_id : next_transfer_id();
     if (!identity)
     {
@@ -91,6 +96,7 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->owner = context;
     movie->transfer_id = identity;
     movie->resource = resource;
+    movie->swf_version = plan.swf_version;
     movie->enabled = true;
     movie->document_class = plan.document_class;
     movie->amf_output_namespace = plan.amf_output_namespace;

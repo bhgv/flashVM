@@ -31,13 +31,14 @@ byte-for-byte. Validation therefore covers the exact imported root: stream heade
 order/version, frame membership, duplicate blocks and PCM alignment. Unknown flag
 bits fail and clear the output. Import runs no actions and opens no device.
 The context retains its canonical root. The player also pins its working root across host calls.
-Compressed bytes remain opaque: this does not add MP3 decoding or A/V sync.
-Sprite streams remain unsupported. Event sounds retain their separate host callback;
+Compressed bytes in the muted root remain opaque in this import mode.
+Supported sprite streams remain active; malformed child streams still fail strict import.
+Event sounds retain their separate host callback;
 --mute installs the existing muted event callback as before.
 
 Tests cover FWS/CWS PCM, opaque MP3, mixed event/stream sound, malformed headers,
 orphan/duplicate/odd PCM blocks, strict versus opt-in import, source mismatch,
-unknown flags, nested-stream rejection and a pinned clip across GC/advance.
+unknown flags, malformed child stream rejection, preserved child PCM and a pinned clip across GC/advance.
 ## Complete measured file input (v0.664)
 
 After reading the measured file length the host probes EOF. Growth is rejected
@@ -81,9 +82,9 @@ Zero flags delegate to the same strict import behavior as the original API.
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) returns a clip; malformed input, mismatched canonical source or unknown
 flags return [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); remaining unsupported scene features (including
-sprite streams) return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48); allocation failure returns [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46).
+unsupported child sound formats) return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48); allocation failure returns [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46).
 If out itself is null there is no output to clear; otherwise every failure leaves
-*out null. Opaque compressed stream bytes are not semantically decoded or certified.
+*out null. Opaque compressed bytes in the muted **root** stream are not semantically decoded or certified.
 Event-sound callback ownership and timing are unchanged.
 
 [Runnable C89/GC and SWF8 tutorial](../examples/player/muted_stream/README.md)

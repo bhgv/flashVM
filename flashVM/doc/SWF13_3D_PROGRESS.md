@@ -2,6 +2,41 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2496 — R01/R02: declaring ABC plan version and regression audit
+
+The [plan container version](../src/avm2/initializer.hpp#L414) is set by the
+[parser](../src/swf/parser.cpp#L117), transferred to its [domain](../src/avm2/domain_resource.cpp#L99)
+and retained in [worker copies](../src/avm2/worker_plans.cpp#L327).
+The domain rejects unknown versions. This is a prerequisite for future
+versioned class/API checks; the Player 10.0/10.1 catalogues are not yet added.
+The [mixed version test](../tests/avm2_container_versions.cpp) loads SWF 9
+and 10 in either order, checks independent plans after GC, and verifies JIT
+entry statistics. The [worker test](../tests/avm2_worker_values.cpp) checks
+the declaring version of the active worker plan; six variants, two versions
+and both engines (24 local transport runs), with native entry and no fallback.
+
+Extended Linux x86-64 Release player-images build, without StyxRPC:
+**353 passed, 16 skipped, zero failed out of 369** SWF/AVM2/codec programs.
+The first run revealed the missing skip rule for desktop toolbar without
+external SWF/font and a stale expectation of unsupported child streams
+(reproduced against the v0.2494 library). The updated test verifies root-only
+muting, actual child PCM delivery and rejection of malformed child PCM.
+The toolbar without fixtures is skipped, not counted as passed.
+
+After the R03 player-images configuration:
+
+```sh
+cmake --build build-r03 --parallel 8 --target \
+  flashvm_tests_avm2_container_versions flashvm_tests_avm2_worker_values \
+  flashvm_tests_swf_muted_stream_import
+ctest --test-dir build-r03 -R '^flashvm_tests_(avm2_|swf_|image_codecs_swf_)' -j8 --output-on-failure
+```
+
+For the broad run, first build all matching test targets (or the full project).
+The 16 skips reflect missing external SWFs, tooling or host capabilities.
+Full multi-project build, physical devices, other ABIs, API catalogues and
+R03 remain open.
+
 ## 0.2495 — first part of R03: DefineBitsJPEG4
 
 R01 and R02 remain in progress; R03 has started. The shared

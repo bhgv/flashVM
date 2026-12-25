@@ -220,7 +220,7 @@ FVM_API FVM_Result fvm_movieclip_capture_paths(FVM_Context *context, FVM_Object 
      * Muting requires input to match the context's current fvm_load_memory source
      * after FWS/CWS decoding, so root stream validation uses the exact same bytes.
      * Validates header ordering, frame/count bounds and PCM block alignment before
-     * scene allocation; does not decode compressed sound or support sprite streams.
+     * scene allocation; muted root compressed data is not decoded. Supported sprite streams remain active.
      * Event sounds retain their existing explicit host callback policy. Runs no actions.
      * On failure *out is null. Owner thread, outside GC/teardown. [GC:] Root returned clip. */
 FVM_API FVM_Result fvm_movieclip_load_swf_ex(FVM_Context *, const void *, size_t, const char *,

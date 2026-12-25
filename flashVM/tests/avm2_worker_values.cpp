@@ -5,6 +5,7 @@
 #include "avm2_worker_fixture.hpp"
 #include "../ports/thread_port.h"
 #include "../src/core/runtime.hpp"
+#include "../src/avm2/domain_resource.hpp"
 #include "flashvm/exception.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
@@ -24,6 +25,7 @@ struct Probe
 {
     FVM_Context *owner;         /* Owner of the SWF and its task handles. */
     bool native;                /* Worker must enter native code when the backend is present. */
+    unsigned int version;       /* Original SWF version, preserved on the receiving heap. */
     FVM_AsyncWorkerSetup host;  /* Original host services, inherited by the worker. */
     std::vector<std::string> lines; /* Collected only in the owner thread. */
 };
@@ -41,9 +43,10 @@ FVM_Result observe_worker(FVM_Context *context, FVM_Object *, unsigned count, co
     {
         return FVM_ERROR;
     }
-    const bool active = probe.native ? stats.native_entries == 1 && !stats.interpreter_entries :
+    const FVM_AVM2Movie *plan = fvm_avm2_domain_plan(context->avm2_calling_movie);
+    const bool active = probe.native ? stats.native_entries == 1 && !stats.interpreter_entries && !stats.fallbacks :
         stats.interpreter_entries == 1 && !stats.native_entries;
-    return active ? FVM_OK : FVM_ERROR;
+    return active && plan && plan->swf_version == probe.version ? FVM_OK : FVM_ERROR;
 }
 
 
@@ -74,11 +77,12 @@ FVM_Result observe_owner(FVM_Context *context, FVM_Object *, unsigned count, con
  * callback gets the result solely through the original Task's poll method.
  * RU: Доставить оба обработчика со сборкой у владельца между ними. Второй
  * обработчик получает результат только через poll исходной задачи. */
-bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant, bool session = false)
+bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant, bool session = false, unsigned char version = 9)
 {
-    const Bytes image = movie(script(variant), 0);
+    const Bytes image = movie(script(variant), 0, false, version);
     Probe probe;
     probe.owner = 0;
+    probe.version = version;
     probe.native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
     FVM_Object *root = 0;
     const bool ready = fvm_context_create(runtime, &probe.owner) == FVM_OK &&
@@ -139,7 +143,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant, bool ses
     }
     else
     {
-        std::printf("AS3 worker value variant %d (%s) passed in %s\n", variant,
+        std::printf("SWF %u AS3 worker value variant %d (%s) passed in %s\n", static_cast<unsigned int>(version), variant,
             session ? "StyxRPC" : "local transport", probe.native ? "native AVM2 code" : "the AVM2 interpreter");
     }
     fvm_context_destroy(probe.owner);
@@ -182,9 +186,13 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     bool passed = true;
-    for (Variant variant = Graph; passed && variant < Paired; variant = static_cast<Variant>(variant + 1))
+    for (unsigned char version = 9; passed && version <= 10; ++version)
     {
-        passed = run(runtime, FVM_EXECUTION_INTERPRETER, variant) && run(runtime, FVM_EXECUTION_JIT, variant);
+        for (Variant variant = Graph; passed && variant < Paired; variant = static_cast<Variant>(variant + 1))
+        {
+            passed = run(runtime, FVM_EXECUTION_INTERPRETER, variant, false, version) &&
+                run(runtime, FVM_EXECUTION_JIT, variant, false, version);
+        }
     }
 #ifdef FVM_TEST_ASYNC_STYX
     passed = passed && run(runtime, FVM_EXECUTION_INTERPRETER, Graph, true) &&

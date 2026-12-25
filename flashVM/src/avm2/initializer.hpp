@@ -411,6 +411,7 @@ struct FVM_AVM2Movie
     size_t state_bytes;                                   /* Logical bytes charged for live script states. */
     size_t next;                                          /* First initializer not yet attempted. */
     FVM_Result fault;                                     /* Sticky error from an attempted initializer. */
+    unsigned int swf_version;                             /* Originating SWF container, not caller or stage version. */
     bool enabled;                                         /* FileAttributes selects AVM2. */
     bool constructed;                                     /* Document instance was constructed. */
     bool unloaded;                                        /* Loader or canonical root retired this movie. */
@@ -426,7 +427,7 @@ struct FVM_AVM2Movie
     FVM_AVM2Movie() : document_class(FVM_AVM2_NO_CLASS), amf_output_namespace(0),
         amf_writer_namespace(0), amf_external_namespace(0), proxy_namespace(0), public_namespace(0), class_bytes(0), registered_frame(0),
         native_bytes(0), native_methods(0),
-        visible(0), state_bytes(0), next(0), fault(FVM_OK), enabled(false), constructed(false), unloaded(false), external_bases(false),
+        visible(0), state_bytes(0), next(0), fault(FVM_OK), swf_version(0), enabled(false), constructed(false), unloaded(false), external_bases(false),
         external_interface_edges(0), transfer_id(0), owner(0), resource(0), library(0)
     {
     }

@@ -114,6 +114,7 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
         }
         if (avm2 && (document.attributes & FVM_SWF_FILE_ATTRIBUTES_AS3))
         {
+            avm2->swf_version = parsed.version;
             avm2->enabled = true;
             if ((abc.data || code == FVM_SWF_TAG_SYMBOL_CLASS) && frame > parsed.frame_count)
             {

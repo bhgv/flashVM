@@ -18,6 +18,7 @@ host needs it beyond replacement.
 Pass zero for ordinary playback or [`FVM_SWF_IMPORT_MUTE_ROOT_STREAMS`](../include/flashvm/movieclip.h#L214) when the
 host handles or mutes the root's timeline audio stream. The latter validates
 the stream in the loaded movie and omits its timeline stream controls.
+Supported child timeline PCM remains active; muting is restricted to the root.
 Event sounds and the original source bytes remain available to the host.
 Flags affect first construction. With an existing root, valid flags return
 that same root with its original import policy.
