@@ -103,7 +103,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static unsigned before_step; /* EN/RU: Guest stop before stepping / остановка гостя перед шагом. */
     static int from_console; /* EN/RU: Run with the Build console focused / запуск из активного журнала. */
     static int canvas_only; /* EN/RU: Cover panel close and immediate canvas input / проверить закрытие и ввод на холсте. */
-    static int undo_brush; /* EN/RU: Use the test-only fit barriers / расчёт с тестовыми барьерами. */
+    static BrushReplayHistory brush_history; /* EN/RU: Canvas replay variant / вариант сценария холста. */
     static int hovered; /* EN/RU: Pointer replay phase / этап проверки указателя. */
     static SDL_Point message; /* EN/RU: Interior sample of the balloon / точка внутри балуна. */
     static int source_x, source_y; /* EN/RU: Placed Movie Source body / положение тела Movie Source. */
@@ -115,10 +115,14 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     if (!present)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
+        const char *history = getenv("FVM_OBJECT_BRUSH_HISTORY");
         memcpy(&present, &symbol, sizeof(present));
         from_console = getenv("FVM_OBJECT_BUILD_FROM_CONSOLE") != NULL;
         canvas_only = getenv("FVM_OBJECT_CANVAS") != NULL;
-        undo_brush = getenv("FVM_OBJECT_BRUSH_UNDO") != NULL;
+        if (history != NULL)
+        {
+            brush_history = !strcmp(history, "redo") ? BrushReplayRedo : BrushReplayUndo;
+        }
     }
     if (phase == -2 && pixel(renderer, 226, 144) == 0xe04444)
     {
@@ -161,9 +165,9 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             type_text("this");
         }
     }
-    else if (phase >= 31 && phase <= 51)
+    else if (phase >= 31 && phase <= 53)
     {
-        phase = replay_object_canvas(renderer, phase, undo_brush);
+        phase = replay_object_canvas(renderer, phase, brush_history);
     }
     else if (phase == 20 && marked(renderer, source, 0xaed4f2, NULL))
     {

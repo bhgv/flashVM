@@ -3,6 +3,17 @@
  * RU: Проигрывать сценарии кисти с привязанным кодом через штатный ввод SDL.
  */
 
+
+/* EN: Select the normal bound Save or a worker-gated history replay.
+ * RU: Выбрать обычное сохранение кода или сценарий истории с задержкой потоков. */
+typedef enum
+{
+    BrushReplayPlain, /* Save a single bound brush / сохранить один мазок со скриптом. */
+    BrushReplayUndo,  /* Save after Undo / сохранить после отмены. */
+    BrushReplayRedo   /* Save after Undo and Redo / сохранить после отмены и повтора. */
+} BrushReplayHistory;
+
+
 /* EN: Leave a fresh brush stroke at the supplied window row.
  * RU: Оставить новый мазок кисти на указанной строке окна. */
 static void fresh_stroke(int y)
@@ -73,9 +84,11 @@ static Uint32 SDLCALL brush_wake(Uint32 delay, void *unused)
 }
 
 
-/* EN: Detect the saved pair of unbound strokes. Python checks the full SVG afterward.
- * RU: Обнаружить сохранённую пару мазков без скриптов. Затем Python проверит весь SVG. */
-static int saved_brush_pair(void)
+/* EN: Detect the two earlier strokes and the expected source state in the saved file.
+ * Python checks the full SVG afterward. Restored selects the save after Redo.
+ * RU: Обнаружить два ранних мазка и нужное состояние кода в сохранённом файле.
+ * Затем Python проверит весь SVG. Restored означает сохранение после повтора. */
+static int saved_brush_pair(int restored)
 {
     char svg[32768];
     const char prefix[] = "P|~|0|2382532|0|1|";
@@ -89,18 +102,20 @@ static int saved_brush_pair(void)
     fclose(file);
     svg[size] = '\0';
     first = strstr(svg, prefix);
-    return first != NULL && strstr(first + sizeof(prefix) - 1, prefix) != NULL;
+    return first != NULL && strstr(first + sizeof(prefix) - 1, prefix) != NULL &&
+           (strstr(svg, "74726163652822667265736820627275736822293b") != NULL) == restored;
 }
 
 
-/* EN: Drive one canvas phase using the current frame and the requested Undo variant.
+/* EN: Drive one canvas phase using the current frame and the requested history variant.
  * Return the next phase. Only the replay's display thread changes the phase.
- * RU: Выполнить этап холста по кадру renderer и признаку undo_brush. Вернуть
+ * RU: Выполнить этап холста по кадру renderer и варианту history. Вернуть
  * следующий этап. Состояние меняет только поток показа сценария. */
-static int replay_object_canvas(SDL_Renderer *renderer, int phase, int undo_brush)
+static int replay_object_canvas(SDL_Renderer *renderer, int phase, BrushReplayHistory history)
 {
     static Uint32 switch_at; /* EN/RU: Retry focus or Save after a receipt / повторить фокус или запись после ответа. */
     const SDL_Rect contour = {207, 123, 48, 46};
+    const SDL_Rect last_brush = {278, 207, 32, 19};
     if (phase == 31 && pixel(renderer, 300, 392) != 0x6ba3be)
     {
         phase = 32;
@@ -143,7 +158,7 @@ static int replay_object_canvas(SDL_Renderer *renderer, int phase, int undo_brus
     else if (phase == 42 && pixel(renderer, 102, 120) == 0xaed4f2)
     {
         phase = 43;
-        if (undo_brush)
+        if (history != BrushReplayPlain)
         {
             fresh_stroke(185);
             fresh_stroke(165);
@@ -161,7 +176,7 @@ static int replay_object_canvas(SDL_Renderer *renderer, int phase, int undo_brus
     {
         phase = 45;
         SDL_SetClipboardText("");
-        if (undo_brush)
+        if (history != BrushReplayPlain)
         {
             FILE *marker = fopen("table-ready", "w");
             if (!marker || fclose(marker) || !SDL_AddTimer(10, apply_before_typing, NULL))
@@ -181,9 +196,9 @@ static int replay_object_canvas(SDL_Renderer *renderer, int phase, int undo_brus
         SDL_free(text);
         if (matched)
         {
-            phase = undo_brush ? 49 : 46;
+            phase = history == BrushReplayPlain ? 46 : 49;
             puts("PASS the fresh brush opened an editable bound script from its context menu");
-            if (undo_brush)
+            if (history != BrushReplayPlain)
             {
                 FILE *marker = fopen("table-shifted", "w");
                 if (!marker || fclose(marker))
@@ -242,7 +257,7 @@ static int replay_object_canvas(SDL_Renderer *renderer, int phase, int undo_brus
         click(33, 48);
         SDL_AddTimer(1050, brush_wake, NULL);
     }
-    else if (phase == 50 && !marked(renderer, (SDL_Rect){278, 207, 32, 19}, 0x245ac4, NULL) &&
+    else if (phase == 50 && !marked(renderer, last_brush, 0x245ac4, NULL) &&
              marked(renderer, (SDL_Rect){278, 177, 32, 19}, 0x245ac4, NULL) &&
              marked(renderer, (SDL_Rect){278, 157, 32, 19}, 0x245ac4, NULL))
     {
@@ -252,13 +267,49 @@ static int replay_object_canvas(SDL_Renderer *renderer, int phase, int undo_brus
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
         SDL_AddTimer(1250, brush_wake, NULL);
     }
-    else if (phase == 51 && saved_brush_pair() &&
-             !marked(renderer, (SDL_Rect){278, 207, 32, 19}, 0x245ac4, NULL))
+    else if (phase == 51 && saved_brush_pair(0) && !marked(renderer, last_brush, 0x245ac4, NULL))
     {
-        phase = 17;
         puts("PASS Save wrote the surviving brush strokes");
         fflush(stdout);
+        if (history == BrushReplayRedo)
+        {
+            phase = 52;
+            chord(SDLK_y, SDL_SCANCODE_Y, KMOD_CTRL);
+        }
+        else
+        {
+            phase = 17;
+            close_native_window(renderer);
+        }
+    }
+    else if (phase == 52 && marked(renderer, last_brush, 0x245ac4, NULL))
+    {
+        phase = 53;
+        puts("PASS Redo restored the cancelled brush after the earlier Save");
+        fflush(stdout);
+        switch_at = SDL_GetTicks() + 1200;
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        SDL_AddTimer(1250, brush_wake, NULL);
+    }
+    else if (phase == 53 && saved_brush_pair(1) && marked(renderer, last_brush, 0x245ac4, NULL))
+    {
+        phase = 17;
+        puts("PASS Save wrote the restored brush and its script");
+        fflush(stdout);
         close_native_window(renderer);
+    }
+    else if (phase == 53 && SDL_GetTicks() >= switch_at)
+    {
+        switch_at = SDL_GetTicks() + 1200;
+        if (pixel(renderer, 200, 10) == 0x2546d4)
+        {
+            chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        }
+        else
+        {
+            click(33, 48);
+        }
+        SDL_AddTimer(1250, brush_wake, NULL);
     }
     return phase;
 }

@@ -14,7 +14,7 @@ import time
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
-from check_as3_brush_undo import brush_undo_movie, check_brush_undo_save
+from check_as3_brush_undo import brush_history_movie, check_brush_history_save
 from check_as3_scene_export import read_movie, records
 from check_installed_svg_startup import SCENE, percentile
 from check_scene_onion import stage as onion_stage
@@ -192,8 +192,11 @@ def paused_input(process, work, settle=False, timeout=15):
 # EN: Require visible transitions and native adoption, not just receipt of SDL events.
 # RU: Проверить видимые переходы и принятие растера помимо доставки событий SDL.
 def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS3", example=None, brush_mode=None,
-           object_console=False, object_canvas=False, brush_undo_assets=None):
-    assets = brush_undo_assets or out / ("desktop-ide" if view == "AS2" else "desktop-ide-as3")
+           object_console=False, object_canvas=False, brush_replay=None):
+    assets = out / ("desktop-ide" if view == "AS2" else "desktop-ide-as3")
+    history = None
+    if brush_replay is not None:
+        assets, history = brush_replay
     document = "/" + filename
     command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
                mode, "--window", "--", "--at", "/rpc", "--assets", assets, "--document", document,
@@ -204,8 +207,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         env["FVM_OBJECT_BUILD_FROM_CONSOLE"] = "1"
     if object_canvas:
         env["FVM_OBJECT_CANVAS"] = "1"
-    if brush_undo_assets is not None:
-        env["FVM_OBJECT_BRUSH_UNDO"] = "1"
+    if history is not None:
+        env["FVM_OBJECT_BRUSH_HISTORY"] = history
     if example is not None:
         env["FVM_HELP_EXAMPLE"] = str(example)
     if brush_mode is not None:
@@ -222,7 +225,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        if brush_undo_assets is not None:
+        if history is not None:
             shifted = paused_input(process, work, timeout=timeout)
         else:
             shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "completion-resize", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
@@ -329,12 +332,15 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS the bound source closed using the title button",
                     "PASS the SVG arrow selected a figure while its source editor stayed open",
                     "PASS the fresh brush opened an editable bound script from its context menu"]
-        if brush_undo_assets is None:
+        if history is None:
             expected.append("PASS the fresh brush and its script were saved in the same SVG")
         else:
             expected.extend(["PASS source was editable while Dis and the fit were blocked",
                              "PASS Undo removed the last brush and preserved the two earlier strokes",
                              "PASS Save wrote the surviving brush strokes"])
+            if history == "redo":
+                expected.extend(["PASS Redo restored the cancelled brush after the earlier Save",
+                                 "PASS Save wrote the restored brush and its script"])
         expected.append("PASS MovieClip desktop: independent panes and acknowledged shutdown")
     elif scenario == "object-editor":
         expected = (["PASS Build Run from the console opened the bound AS2 rotation script"] if object_console else
@@ -459,10 +465,11 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} bound AS2 completion, Movie Watch layout, SVG control help and Continue/Pause", flush=True)
         return
     if scenario == "object-editor":
-        if brush_undo_assets is not None:
-            check_brush_undo_save(work, filename, mode)
-            print(f"PASS {mode} AS3 Undo during brush fitting and Save without the cancelled drawing or code",
-                  flush=True)
+        if history is not None:
+            check_brush_history_save(work, filename, mode, history)
+            result = ("Redo saved one restored brush and its original AS2 script" if history == "redo" else
+                      "Undo during brush fitting and Save without the cancelled drawing or code")
+            print(f"PASS {mode} AS3 {result}", flush=True)
             return
         elif object_canvas:
             root = ElementTree.parse(work / filename).getroot()
@@ -704,13 +711,19 @@ def main():
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
     parser.add_argument("--object-canvas", action="store_true", help="check the bound editor title and fresh artwork")
-    parser.add_argument("--object-brush-undo", action="store_true", help="save after Undo during the AS brush fit")
+    history = parser.add_mutually_exclusive_group()
+    history.add_argument("--object-brush-undo", dest="brush_history", action="store_const", const="undo",
+                         help="save after Undo during the AS brush fit")
+    history.add_argument("--object-brush-redo", dest="brush_history", action="store_const", const="redo",
+                         help="restore and save a brush undone during fitting")
     parser.add_argument("--example", type=int, choices=range(8), action="append",
                         help="Run selected help examples (7 checks editing); default is all")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
         work = Path(directory)
-        brush_undo_assets = brush_undo_movie(args.out.resolve(), work) if args.object_brush_undo else None
+        brush_replay = None
+        if args.brush_history:
+            brush_replay = (brush_history_movie(args.out.resolve(), work, args.brush_history), args.brush_history)
         flags = shlex.split(subprocess.check_output(["sdl2-config", "--cflags"], text=True))
         driver = "source-flow" if args.scenario == "completion-resize" else args.scenario
         source = Path(__file__).with_name(f"paired-sdl-as3-{driver}.c")
@@ -803,8 +816,8 @@ def main():
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout,
                        object_console=args.scenario == "object-editor" and args.object_console,
-                       object_canvas=args.scenario == "object-editor" and (args.object_canvas or args.object_brush_undo),
-                       brush_undo_assets=brush_undo_assets)
+                       object_canvas=args.scenario == "object-editor" and (args.object_canvas or brush_replay is not None),
+                       brush_replay=brush_replay)
 
 
 if __name__ == "__main__":

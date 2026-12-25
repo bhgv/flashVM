@@ -20,13 +20,14 @@ package desktop {
         }
 
 
-        // EN: Give job's raster preview a stable source token and start its independent AS task.
-        // RU: Присвоить эскизу job устойчивый идентификатор исходника и начать отдельную задачу AS.
+        // EN: Give job a stable source token and a separate Redo revision, then start its AS task.
+        // RU: Присвоить job устойчивый идентификатор кода и отдельную ревизию повтора, запустить задачу AS.
         public function put(job:*):void {
             var surface:* = job.surface;
             this.undone = [];
             this.nextSourceId = this.nextSourceId + 1;
             surface.sourceId = this.nextSourceId;
+            job.redoRevision = surface.revision;
             this.launch(job);
         }
 
@@ -154,7 +155,7 @@ package desktop {
             var job:* = null;
             var surface:* = null;
             if (forward) {
-                if (undone.length == 0 || undone[undone.length - 1].surface.revision != revision) {
+                if (undone.length == 0 || undone[undone.length - 1].redoRevision != revision) {
                     return null;
                 }
                 job = undone.pop();
@@ -203,15 +204,42 @@ package desktop {
             return live;
         }
 
-        // EN: Keep later flat strokes on Artwork frame one after the first path becomes a clip.
-        // RU: Оставить следующие плоские мазки в первом кадре Artwork после создания первого клипа.
-        public function rebase(scene:*, revision:Number):void {
+        // EN: Advance the Redo base after our own acknowledged brush write. The original
+        // fit revision stays fixed. If a flat path became a clip, continue on Artwork frame one.
+        // RU: Продвинуть ревизию повтора после подтверждения записи своего мазка. Ревизия
+        // расчёта сохраняется. Если плоский рисунок стал клипом, продолжить на кадре 1 слоя Artwork.
+        public function adoptRevision(scene:*, previous:Number, revision:Number, promoted:Boolean):void {
             var entries:* = this.entries;
             var surface:* = null;
-            var exposure:String = "@00000001Artwork:";
+            var exposure:String = promoted ? "@00000001Artwork:" : "";
+            this.advanceRedo(this.jobs, previous, revision, exposure);
+            this.advanceRedo(this.undone, previous, revision, exposure);
+            if (!promoted) {
+                return;
+            }
             for (var index:Number = 0; index < entries.length; index = index + 1) {
                 surface = entries[index][5];
                 scene.capture(exposure, revision, surface.layer);
+            }
+        }
+
+
+        // EN: Rebase only jobs tied to the previous revision of the accepted write. A
+        // nonempty exposure supplies the destination after promotion of a flat drawing.
+        // RU: Перенести только задачи, привязанные к предыдущей ревизии принятой записи.
+        // Непустая экспозиция задаёт назначение после преобразования плоского рисунка.
+        private function advanceRedo(jobs:*, previous:Number, revision:Number, exposure:String):void {
+            var job:* = null;
+            var surface:* = null;
+            for (var index:Number = 0; index < jobs.length; index = index + 1) {
+                job = jobs[index];
+                if (job.redoRevision == previous) {
+                    job.redoRevision = revision;
+                    if (exposure != "") {
+                        surface = job.surface;
+                        surface.exposure = exposure;
+                    }
+                }
             }
         }
 

@@ -460,8 +460,10 @@ package desktop {
         }
 
 
-        // EN: Change pending fits even while an earlier outline is being written.
-        // RU: Отменить или повторить ожидающий мазок даже во время записи более раннего контура.
+        // EN: Change pending fits while an earlier outline is being written. Redo captures
+        // the restored stroke at the currently acknowledged document revision.
+        // RU: Отменить или повторить ожидающий мазок во время записи более раннего контура.
+        // Повтор ставит восстановленный мазок в очередь на подтверждённой ревизии документа.
         public function localInkHistory(forward:Boolean):Boolean {
             var brush:* = this.brush;
             var sceneBrush:* = this.sceneInk;
@@ -470,7 +472,7 @@ package desktop {
             var surface:* = fits.history(forward, this.drawnRevision, this.paths);
             if (surface != null) {
                 if (forward && surface.exposure != "") {
-                    sceneBrush.capture(surface.exposure, surface.revision, surface.layer);
+                    sceneBrush.capture(surface.exposure, this.drawnRevision, surface.layer);
                     sceneBrush.present(pen.target);
                 } else {
                     sceneBrush.prune();
@@ -801,9 +803,7 @@ package desktop {
                             if (this.drawnRevision > this.savingInk) {
                                 sceneBrush.finish(this.drawnRevision, true);
                                 brush.adopted();
-                                if (this.promotingInk) {
-                                    fits.rebase(sceneBrush, this.drawnRevision);
-                                }
+                                fits.adoptRevision(sceneBrush, this.savingInk, this.drawnRevision, this.promotingInk);
                                 if (!brush.dirty()) {
                                     this.brushTool = 0;
                                 }
