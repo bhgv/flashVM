@@ -365,7 +365,7 @@ FVM_Result ByteArrayOperation::write(ByteArray &bytes, const FVM_Value &key, con
     const size_t size = length ? static_cast<size_t>(number) : index + 1;
     if (length || size > bytes.data.size())
     {
-        status = resize_byte_array(script, bytes.data, size);
+        status = resize_byte_array(script, bytes, size);
         if (status != FVM_OK)
         {
             return status;

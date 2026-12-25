@@ -181,6 +181,9 @@ KindMask produced(const FVM_AVM2Movie &movie, const Instruction &op, InstanceKin
     case InstanceOf:
     case IsType:
     case IsTypeLate: return BooleanKind;
+    case LoadInt8:
+    case LoadInt16:
+    case LoadInt32:
     case SignExtend1:
     case SignExtend8:
     case SignExtend16:
@@ -202,6 +205,8 @@ KindMask produced(const FVM_AVM2Movie &movie, const Instruction &op, InstanceKin
     case BitOr:
     case BitXor:
     case HasNext: return SignedIntKind;
+    case LoadFloat32:
+    case LoadFloat64:
     case PushUInt:
     case PushDouble:
     case PushNaN:

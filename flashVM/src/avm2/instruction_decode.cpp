@@ -148,12 +148,12 @@ FVM_Result decode_instruction(FVM_ABCReader &reader, const FVM_ABCBody &body,
         }
         return branch(reader, body.code_size, record.op.index) ? FVM_OK : FVM_INVALID_ARGUMENT;
     }
-    const unsigned int arity = scalar_arity(record.op.opcode);
+    const unsigned int arity = scalar_arity(record.op.opcode) + memory_arity(record.op.opcode);
     if (arity)
     {
         record.pops = arity;
-        record.pushes = 1;
-        return scalar_version_supported(record.op.opcode, linker.movie.swf_version) ? FVM_OK : FVM_UNSUPPORTED;
+        record.pushes = memory_arity(record.op.opcode) == 2 ? 0 : 1;
+        return numeric_version_supported(record.op.opcode, linker.movie.swf_version) ? FVM_OK : FVM_UNSUPPORTED;
     }
     unsigned int byte;
     unsigned long value;

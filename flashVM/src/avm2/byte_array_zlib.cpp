@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "byte_array.hpp"
 #include "byte_array_ids.h"
+#include "domain_memory.hpp"
 #include "host_bindings.hpp"
 #include "zlib.h"
 #include <algorithm>
@@ -110,7 +111,11 @@ FVM_Result byte_array_zlib(Script &script, ByteArray &bytes, bool decompress)
     }
     ZlibStream codec(decompress);
     Bytes output;
-    const FVM_Result status = transform(script, codec, bytes.data, output);
+    FVM_Result status = transform(script, codec, bytes.data, output);
+    if (status == FVM_OK)
+    {
+        status = check_domain_memory_length(script.context, bytes, output.size());
+    }
     if (status == FVM_OK)
     {
         bytes.data.swap(output);

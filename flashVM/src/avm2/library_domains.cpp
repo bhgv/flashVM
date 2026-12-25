@@ -7,6 +7,7 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "domain_resource.hpp"
+#include "domain_memory.hpp"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
@@ -205,11 +206,17 @@ FVM_Result LibraryOperation::construct_domain(GlobalNative id, size_t count, con
 FVM_Result LibraryOperation::contextual(const FVM_Value &receiver, const FVM_Value &name, FVM_Value &out)
 {
     Script &script = frame_.script_;
+    const GlobalNative id = builtin_class_id(script.context, receiver);
+    if (id == NativeApplicationDomain && core_name(name, "MIN_DOMAIN_MEMORY_LENGTH") &&
+        script.movie.swf_version >= FVM_SWF_VERSION_10)
+    {
+        fvm_value_number(&out, MinDomainMemory);
+        return FVM_OK;
+    }
     if (!core_name(name, "currentDomain"))
     {
         return read_native_prototype(script, receiver, name, out);
     }
-    const GlobalNative id = builtin_class_id(script.context, receiver);
     if (id == NativeApplicationDomain)
     {
         return application_domain(*script.movie.resource, out);

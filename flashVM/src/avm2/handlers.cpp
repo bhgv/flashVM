@@ -102,6 +102,14 @@ extern "C" FVM_Result fvm_abc_numeric(FVM_JitInvocation *frame, unsigned int ind
 }
 
 
+/* EN: Adapt a verified domain memory operation at index in frame.
+ * RU: Вызвать проверенную операцию памяти домена index для frame. */
+extern "C" FVM_Result fvm_abc_memory(FVM_JitInvocation *frame, unsigned int index)
+{
+    return execute(frame, index, operate<&Activation::memory>);
+}
+
+
 /* EN: Adapt the verified coercion instruction at index in frame.
  * RU: Вызвать проверенное преобразование index для frame. */
 extern "C" FVM_Result fvm_abc_convert(FVM_JitInvocation *frame, unsigned int index)
@@ -156,6 +164,10 @@ FVM_JitStep instruction_handler(Opcode opcode)
     if (is_relative_branch(opcode))
     {
         return fvm_abc_control;
+    }
+    if (memory_arity(opcode))
+    {
+        return fvm_abc_memory;
     }
     if (scalar_arity(opcode) || is_local_numeric(opcode))
     {
