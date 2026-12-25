@@ -14,6 +14,9 @@
 #define FVM_AMF3_VECTOR_OBJECT 0x10U /* Vector with a type name and nested AMF3 values. */
 #define FVM_AMF3_VECTOR_VARIABLE 0U /* The decoded Vector permits length changes. */
 #define FVM_AMF3_VECTOR_FIXED 1U /* The decoded Vector has fixed length. */
+#define FVM_AMF3_DICTIONARY 0x11U /* Dictionary with object or String keys. */
+#define FVM_AMF3_DICTIONARY_STRONG 0U /* Keep strong object keys. */
+#define FVM_AMF3_DICTIONARY_WEAK 1U /* Observe object keys without keeping them alive. */
 #define FVM_AMF3_U29_MAX 0x1fffffffUL /* Maximum U29 and bit mask for its encoded width. */
 #define FVM_AMF3_INT_SIGN 0x10000000UL /* Sign bit of a U29 integer payload. */
 #define FVM_AMF3_INT_MODULUS 0x20000000UL /* Modulus of the signed integer payload. */

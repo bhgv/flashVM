@@ -213,6 +213,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
         const Type type = id == NativePoint ? PointType : BitmapDataType;
         return BitmapOperation(*this).method(*receiver.object, type, key, count, args, out, true);
     }
+    if (id == NativeMatrix3D && matrix3d_arity(key, true) != FVM_AVM2_NO_METHOD)
+    {
+        return Matrix3DOperation(*this).interpolate(0, count, args, out);
+    }
     if (id == NativeUtils3D)
     {
         return call_utils3d(*this, script_, key, count, args, out);

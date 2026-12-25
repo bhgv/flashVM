@@ -30,7 +30,9 @@ struct Signature
 };
 
 const Signature Methods[] = {
+    {"decompose", 0, 1}, {"recompose", 1, 2},
     {"clone", 0, 0}, {"identity", 0, 0}, {"invert", 0, 0}, {"transpose", 0, 0},
+    {"interpolateTo", 2, 2},
     {"append", 1, 1}, {"prepend", 1, 1}, {"appendScale", 3, 3}, {"prependScale", 3, 3},
     {"appendTranslation", 3, 3}, {"prependTranslation", 3, 3},
     {"appendRotation", 2, 3}, {"prependRotation", 2, 3},
@@ -147,8 +149,12 @@ bool matrix3d_member(const FVM_Value &key)
 
 
 /* EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
-size_t matrix3d_arity(const FVM_Value &key)
+size_t matrix3d_arity(const FVM_Value &key, bool is_static)
 {
+    if (is_static)
+    {
+        return core_name(key, "interpolate") ? 3 : FVM_AVM2_NO_METHOD;
+    }
     const Signature *method = signature(key);
     return method ? method->maximum : FVM_AVM2_NO_METHOD;
 }
@@ -339,9 +345,17 @@ FVM_Result Matrix3DOperation::method(Matrix3DData &matrix, const FVM_Value &key,
         return raise_error(context, NativeArgumentError, "Wrong number of Matrix3D arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
     fvm_value_undefined(&out);
+    if (core_name(key, "decompose") || core_name(key, "recompose"))
+    {
+        return components(matrix, core_name(key, "recompose"), count, args, out);
+    }
     if (core_name(key, "clone"))
     {
         return new_matrix3d_value(context, matrix, out);
+    }
+    if (core_name(key, "interpolateTo"))
+    {
+        return interpolate(&matrix, count, args, out);
     }
     if (core_name(key, "identity"))
     {

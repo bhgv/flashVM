@@ -2,6 +2,108 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2506 — R04 и R05 · Dictionary AMF3 и ориентации матриц
+
+[Dictionary AMF3](../src/avm2/amf3_dictionary.hpp) добавляет маркер 0x11
+для кодировки объектов ByteArray 3 начиная с SWF 10.
+[Чтение](../src/avm2/amf3_read_dictionary.inc) и
+[запись](../src/avm2/amf3_write_dictionary.inc) сохраняют флаг слабых
+ключей, строковые и сериализуемые объектные ключи, циклы и повторные
+ссылки. Запись снимает копию живых пар под корнями GC и различает
+объекты независимо от изменения индексов сборщиком. Целочисленные
+ключи записываются десятичной строкой. При совпадении целого ключа и
+строки возникает #2004, сохраняются исходные ByteArray, позиция и словарь.
+Другие примитивные ключи, неподдерживаемые классы, AMF0 Dictionary,
+SOL и транспорт без версии остаются вне реализации.
+
+[Компоненты Matrix3D](../src/avm2/matrix3d_components.cpp) и их
+[типизированная связь с AVM2](../src/avm2/matrix3d_component_values.cpp)
+добавляют decompose и recompose с Orientation3D.EULER_ANGLES,
+AXIS_ANGLE и QUATERNION. Три Vector3D независимы от исходной матрицы.
+Проверены знаковые дробные переносы, неравномерный масштаб,
+нечётное отражение по Z, вырождение и восстановление осей.
+Аффинная декомпозиция отбрасывает сдвиг и перспективу, при нулевых
+масштабах выбирает детерминированный базис. Учтены
+[эталонные трассы композиции](https://github.com/ruffle-rs/ruffle/blob/358beabf5a49807bafd0122a73ff62514ceb4b9a/tests/tests/swfs/avm2/matrix3d_compose/output.txt)
+и [граничные случаи](https://github.com/ruffle-rs/ruffle/blob/7d0d83720234d77654ed56eaabf0bcc7230bd1a5/tests/tests/swfs/avm2/matrix3d_recompose_edge_cases/output.txt).
+Orientation3D включён в существующее ограничение допуска SWF 10.
+
+[Интерполяция](../src/avm2/matrix3d_interpolate.cpp) добавляет
+статический interpolate и метод interpolateTo: линейный перенос,
+нормализованное кватернионное вращение по короткой дуге, безопасное
+совмещение входов и выхода, отказ при некорректном повороте. Исходные
+масштабированные базисы влияют на извлечённый поворот. Масштаб и сдвиг
+эта реализация не интерполирует.
+[Эталон более поздней версии](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/matrix3d_interpolate/output.txt)
+использован для числового примера, полного совпадения с Player 10
+на всех входах пока нет.
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_dictionary_amf flashvm_tests_avm2_matrix3d_components flashvm_tests_avm2_matrix3d_interpolate flashvm_tests_avm2_vector_nested flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(dictionary_amf|matrix3d_components|matrix3d_interpolate)' -V
+cases=flashVM/tests/fixtures/avm2/swf10
+python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as flashVM/examples/actionscript/swf10_*/*.as
+```
+
+[Тест AMF](../tests/avm2_dictionary_amf.cpp) сверяет байты, ключи,
+усечения, лимиты, слабый/сильный GC, версию и отказы.
+[Тест компонент](../tests/avm2_matrix3d_components.cpp) сверяет 27 трасс,
+восемь ошибок и числовые обратные преобразования.
+[Тест интерполяции](../tests/avm2_matrix3d_interpolate.cpp)
+сверяет пять трасс, шесть ошибок и повороты включая короткие дуги.
+Оба движка выполняют одинаковые проверки с нативными входами
+при наличии JIT. Независимый ASC компилирует настоящий ABC SWF 10
+в обоих режимах оптимизации для
+[ComponentsMovie](../tests/fixtures/avm2/swf10/ComponentsMovie.as),
+[DictionaryMovie](../tests/fixtures/avm2/swf10/DictionaryMovie.as)
+и [InterpolationMovie](../tests/fixtures/avm2/swf10/InterpolationMovie.as).
+
+Локально на Linux x86-64 без графического вывода прошла 31 тестовая
+программа и 60 запусков ASC (13 тестовых случаев и два урока,
+две настройки оптимизации, два движка). Новые исходники компонент, интерполяции и кодека прошли
+строгие проверки C++98. Изолированные изменения Dictionary
+прошли ASan/UBSan с выключенной проверкой утечек.
+
+### Вложенные типизированные контейнеры
+
+[Связывание типов Vector](../src/avm2/vector_types.cpp) поддерживает два
+уровня `Vector.<Vector.<T>>` для int, uint, Number, *, Object и
+flash.geom.Vector3D. Два прохода разрешают ссылки TypeName вперёд.
+Статический и динамический типы получают один класс и общее полное имя.
+Изначально строки равны null. Внешний вектор проверяет точный внутренний
+тип и сохраняет ссылки при сборке мусора. При несовместимой строке
+возникает #1034, старое значение сохраняется. Статическое использование
+и динамическое создание третьего уровня возвращают [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48).
+Запись вложенной специализации в AMF3 завершается отказом до публикации
+байтов, пока нет поддержки псевдонимов вложенных классов. Граф с обычными
+одноуровневыми векторами внутри `Vector.<*>` по-прежнему поддерживается.
+
+[Тест SWF](../tests/avm2_vector_nested.cpp) проверяет по 17 строк и три
+ошибки на движок, отказ для SWF 9, идентичность повторных типов, цикл с
+общей строкой, перечисление, отказ при лишней глубине и сериализации.
+[Фильм ASC](../tests/fixtures/avm2/swf10/NestedVectorMovie.as) охватывает
+все шесть базовых типов и проверяет 12 строк с оптимизацией и без неё.
+На Linux x86-64 прошли оба движка, каждый вариант дал пять нативных
+входов. Под ASan и UBSan с отключённой проверкой утечек прошли
+avm2_vector_nested, avm2_vector, avm2_vector_amf и avm2_vector_collections.
+
+### Руководства API и исполняемые уроки
+
+Добавлены двуязычные руководства [геометрия](AVM2_SWF10_GEOMETRY.ru.md) /
+[EN](AVM2_SWF10_GEOMETRY.md) и [типизированные контейнеры и AMF3](AVM2_SWF10_CONTAINERS.ru.md) /
+[EN](AVM2_SWF10_CONTAINERS.md).
+[Урок пространственной проекции](../examples/actionscript/swf10_geometry/README.ru.md) /
+[EN](../examples/actionscript/swf10_geometry/README.md) и
+[урок общего типизированного графа](../examples/actionscript/swf10_typed_data/README.ru.md) /
+[EN](../examples/actionscript/swf10_typed_data/README.md) содержат построчные RU/EN комментарии,
+команды компиляции, ссылки API, ожидаемый вывод, владение и ограничения.
+Оба урока выполняются ASC harness в обоих движках при двух настройках оптимизации.
+
+R04 и R05 остаются частичными. Произвольные специализации Vector глубже двух уровней,
+полная семантика дженериков, прочие ключи Dictionary и варианты AMF,
+Matrix3D.pointAt и Utils3D.pointTowards, точное поведение при
+бесконечных и вырожденных входах и интеграция сцены R06 ещё открыты.
+
 ## 0.2505 — R05 · Matrix3D, перспектива и однородная проекция
 
 [Matrix3D](../src/avm2/matrix3d.cpp) хранит коэффициенты binary32 по
@@ -540,4 +642,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

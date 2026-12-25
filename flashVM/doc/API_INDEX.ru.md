@@ -1,5 +1,9 @@
 # Указатель C API FlashVM
 
+- SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).
+- SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md).
+
+
 [Подключение служб Player 9](FVM_PLAYER9_SET_CALLBACK.ru.md)
 
 

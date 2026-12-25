@@ -17,7 +17,7 @@ using namespace avm2_test;
 
 /* EN: Assemble an initializer with a typed global slot and public late names.
  * RU: Собрать инициализатор с типизированным глобальным слотом и поздними именами. */
-Bytes image(const unsigned char *code, size_t count, unsigned char version = 10)
+Bytes image(const unsigned char *code, size_t count, unsigned char version = 10, unsigned char slot_type = 14)
 {
     const unsigned char header[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(header, header + sizeof(header));
@@ -30,7 +30,7 @@ Bytes image(const unsigned char *code, size_t count, unsigned char version = 10)
     }
     const unsigned char spaces[] = {3, 0x16, 0, 0x16, 11, 2, 1, 1};
     abc.insert(abc.end(), spaces, spaces + sizeof(spaces));
-    u30(abc, 22);
+    u30(abc, slot_type == 14 ? 22 : 30);
     for (unsigned int i = 1; i <= 10; ++i)
     {
         const unsigned char qname[] = {7, static_cast<unsigned char>(i == 2 ? 2 : 1), static_cast<unsigned char>(i)};
@@ -44,10 +44,20 @@ Bytes image(const unsigned char *code, size_t count, unsigned char version = 10)
         7, 1, 16, 7, 1, 17 /* 20: shift, 21: unshift. */
     };
     abc.insert(abc.end(), generics, generics + sizeof(generics));
+    if (slot_type != 14)
+    {
+        const unsigned char nested[] = {
+            0x1d, 2, 1, 23, 0x1d, 2, 1, 0, /* 22: forward Vector.<Vector.<*>>, 23: Vector.<*>. */
+            0x1d, 2, 1, 11, 0x1d, 2, 1, 12, /* 24: nested int, 25: nested uint. */
+            0x1d, 2, 1, 13, 0x1d, 2, 1, 15, /* 26: nested Number, 27: nested Object. */
+            0x1d, 2, 1, 14, 0x1d, 2, 1, 24 /* 28: alias of 22, 29: three levels. */
+        };
+        abc.insert(abc.end(), nested, nested + sizeof(nested));
+    }
     const unsigned char script[] = {
         1, 0, 0, 0, 0, /* One method. */
         0, 0, 1, 0, 1, /* No metadata/classes; one script with one trait. */
-        18, 0, 1, 14, 0, /* holder: Vector.<*>, default null. */
+        18, 0, 1, slot_type, 0, /* holder: typed Vector, default null. */
         1 /* One method body. */
     };
     abc.insert(abc.end(), script, script + sizeof(script));

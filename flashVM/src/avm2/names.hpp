@@ -295,7 +295,14 @@ enum GlobalNative
     NativeProjection, /* flash.geom.PerspectiveProjection. */
     NativeUtils3D, /* Static flash.geom.Utils3D operations. */
     NativeVector3D, /* flash.geom.Vector3D. */
-    NativeMatrix3D /* flash.geom.Matrix3D. */
+    NativeMatrix3D, /* flash.geom.Matrix3D. */
+    NativeOrientation3D, /* flash.geom.Orientation3D. */
+    NativeVectorNestedInt, /* Vector.<Vector.<int>> class token. */
+    NativeVectorNestedUInt, /* Vector.<Vector.<uint>> class token. */
+    NativeVectorNestedNumber, /* Vector.<Vector.<Number>> class token. */
+    NativeVectorNestedAny, /* Vector.<Vector.<*>> class token. */
+    NativeVectorNestedObject, /* Vector.<Vector.<Object>> class token. */
+    NativeVectorNestedSpatial /* Vector.<Vector.<flash.geom.Vector3D>> class token. */
 };
 
 

@@ -8,6 +8,7 @@
 #include "loader.hpp"
 #include "byte_array_ids.h"
 #include "vector_amf.hpp"
+#include "amf3_dictionary.hpp"
 #include "../core/numeric_words.hpp"
 #include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
@@ -59,7 +60,7 @@ class Writer
     size_t limit_;      /* Remaining memory budget for retained reference tables. */
     size_t capacity_;   /* Maximum wire length at the destination cursor. */
     ByteArray output_;  /* Staged wire bytes and cursor shared with externalizable objects. */
-    fvm_detail::map<unsigned long, size_t> objects_; /* Object indices keyed by stable owner slot. */
+    fvm_detail::map<uintptr_t, size_t> objects_; /* Indices by rooted object address across GC slot compaction. */
     fvm_detail::map<fvm_detail::string, size_t> strings_; /* String indices by counted bytes. */
     unsigned int call_depth_; /* Depth of the initiating ByteArray operation. */
     FVM_Value writer_;  /* ObjectEncoding writer for this serialization. */
@@ -201,8 +202,10 @@ class Writer
      * RU: Записать ссылку на объект либо зарегистрировать объект до записи его потомков. */
     bool reference(const FVM_Value &value)
     {
-        const unsigned long slot = static_cast<unsigned long>(value.object->gc_slot);
-        const fvm_detail::map<unsigned long, size_t>::const_iterator found = objects_.find(slot);
+        /* [GC:] EN: The collector may renumber slots during a nested guest callback.
+         * RU: Сборщик может перенумеровать ячейки при вложенном вызове скрипта. */
+        const uintptr_t identity = reinterpret_cast<uintptr_t>(value.object);
+        const fvm_detail::map<uintptr_t, size_t>::const_iterator found = objects_.find(identity);
         if (found != objects_.end())
         {
             u29(static_cast<unsigned long>(found->second) << FVM_AMF3_REF_SHIFT);
@@ -210,9 +213,9 @@ class Writer
         }
         const size_t index = objects_.size();
         require(index <= FVM_AMF3_REF_LIMIT, FVM_UNSUPPORTED);
-        reserve(sizeof(fvm_detail::map<unsigned long, size_t>::entry));
+        reserve(sizeof(fvm_detail::map<uintptr_t, size_t>::entry));
         reserve(sizeof(FVM_Value));
-        objects_[slot] = index;
+        objects_[identity] = index;
         retained_.push_back(value);
         return false;
     }
@@ -335,6 +338,7 @@ class Writer
     }
 
 #include "amf3_write_vector.inc"
+#include "amf3_write_dictionary.inc"
 
 
     /* EN: Serialize a supported managed buffer or data object without executing accessors.
@@ -344,6 +348,11 @@ class Writer
         FVM_Object *object = item.object;
         require(object && object->owner == context_);
         require(script_ || !fvm_xml::state(context_, object), FVM_UNSUPPORTED);
+        if (object->resource_kind == FVM_RESOURCE_AVM2_LIBRARY_VALUE && dictionary_value(context_, item))
+        {
+            dictionary(item, depth);
+            return;
+        }
         const VectorValue *vector = vector_value(context_, item);
         if (vector)
         {

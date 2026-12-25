@@ -1,0 +1,12 @@
+default true
+empty true true
+type __AS3__.vec::Vector.<__AS3__.vec::Vector.<int>> true
+cast true true true
+copy true true 9
+find 0 1 -1
+each true 9 8
+each true 9 8
+coercion 1034 true
+numeric 0 0 false
+objects true true kept false
+spatial 5 __AS3__.vec::Vector.<__AS3__.vec::Vector.<flash.geom::Vector3D>>

@@ -1,0 +1,7 @@
+start Vector3D(0, 0, 0)
+middle Vector3D(5, 10, 15)
+end Vector3D(10, 20, 30)
+in place Vector3D(2.5, 5, 7.5) Vector3D(10, 20, 30)
+rotation 0.707107,0.707107
+scaled 0.529999,0.847998
+self 1,0

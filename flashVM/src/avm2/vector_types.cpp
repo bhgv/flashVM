@@ -6,67 +6,93 @@
 
 namespace fvm_avm2
 {
-
-
-/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
-GlobalNative vector_class(GlobalNative element, bool wildcard)
+namespace
 {
-    if (wildcard)
+/* EN: Pair one Vector class and its exact element binding.
+ * RU: Связать класс Vector с точным типом его элементов. */
+struct Specialization
+{
+    GlobalNative id; /* Canonical class token. */
+    Type type; /* Exact Vector type. */
+    GlobalNative argument; /* Element class or NoNative for the wildcard. */
+    Type element; /* Coercion applied on writes. */
+    const char *name; /* Qualified reflection name. */
+};
+
+
+/* EN: Static TypeName and dynamic applytype share this finite set. Do not
+ * collapse unsupported element classes or deeper vectors into Object.
+ * RU: У TypeName и applytype один конечный набор типов. Не подменять
+ * неподдерживаемые классы элементов и более глубокие векторы на Object. */
+const Specialization specializations[] = {
+    {NativeVectorInt, VectorIntType, NativeInt, IntType,
+        "__AS3__.vec::Vector.<int>"},
+    {NativeVectorUInt, VectorUIntType, NativeUInt, UIntType,
+        "__AS3__.vec::Vector.<uint>"},
+    {NativeVectorNumber, VectorNumberType, NativeNumber, NumberType,
+        "__AS3__.vec::Vector.<Number>"},
+    {NativeVectorAny, VectorAnyType, NoNative, AnyType,
+        "__AS3__.vec::Vector.<*>"},
+    {NativeVectorObject, VectorObjectType, NativeObject, ObjectType,
+        "__AS3__.vec::Vector.<Object>"},
+    {NativeVectorSpatial, VectorSpatialType, NativeVector3D, Vector3DType,
+        "__AS3__.vec::Vector.<flash.geom::Vector3D>"},
+    {NativeVectorNestedInt, VectorNestedIntType, NativeVectorInt, VectorIntType,
+        "__AS3__.vec::Vector.<__AS3__.vec::Vector.<int>>"},
+    {NativeVectorNestedUInt, VectorNestedUIntType, NativeVectorUInt, VectorUIntType,
+        "__AS3__.vec::Vector.<__AS3__.vec::Vector.<uint>>"},
+    {NativeVectorNestedNumber, VectorNestedNumberType, NativeVectorNumber, VectorNumberType,
+        "__AS3__.vec::Vector.<__AS3__.vec::Vector.<Number>>"},
+    {NativeVectorNestedAny, VectorNestedAnyType, NativeVectorAny, VectorAnyType,
+        "__AS3__.vec::Vector.<__AS3__.vec::Vector.<*>>"},
+    {NativeVectorNestedObject, VectorNestedObjectType, NativeVectorObject, VectorObjectType,
+        "__AS3__.vec::Vector.<__AS3__.vec::Vector.<Object>>"},
+    {NativeVectorNestedSpatial, VectorNestedSpatialType, NativeVectorSpatial, VectorSpatialType,
+        "__AS3__.vec::Vector.<__AS3__.vec::Vector.<flash.geom::Vector3D>>"}
+};
+const size_t count = sizeof(specializations) / sizeof(*specializations); /* Number of concrete types. */
+
+
+/* EN: Skip unrelated built-ins on the ordinary class lookup path.
+ * RU: Пропускать посторонние встроенные типы при обычном поиске класса. */
+const Specialization *specialization(GlobalNative id)
+{
+    if ((id < NativeVectorInt || id > NativeVectorSpatial) &&
+        (id < NativeVectorNestedInt || id > NativeVectorNestedSpatial))
     {
-        return NativeVectorAny;
+        return 0;
     }
-    switch (element)
+    for (size_t i = 0; i < count; ++i)
     {
-    case NativeInt: return NativeVectorInt;
-    case NativeUInt: return NativeVectorUInt;
-    case NativeNumber: return NativeVectorNumber;
-    case NativeObject: return NativeVectorObject;
-    case NativeVector3D: return NativeVectorSpatial;
-    default: return NoNative;
+        if (specializations[i].id == id)
+        {
+            return &specializations[i];
+        }
     }
+    return 0;
 }
 
 
-/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
-Type vector_type(GlobalNative id)
+/* EN: Locate the descriptor shared by coercion and reflection.
+ * RU: Найти общий дескриптор для приведения и рефлексии. */
+const Specialization *specialization(Type type)
 {
-    switch (id)
+    for (size_t i = 0; i < count; ++i)
     {
-    case NativeVectorInt: return VectorIntType;
-    case NativeVectorUInt: return VectorUIntType;
-    case NativeVectorNumber: return VectorNumberType;
-    case NativeVectorAny: return VectorAnyType;
-    case NativeVectorObject: return VectorObjectType;
-    case NativeVectorSpatial: return VectorSpatialType;
-    default: return AnyType;
+        if (specializations[i].type == type)
+        {
+            return &specializations[i];
+        }
     }
+    return 0;
 }
 
 
-/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
-Type vector_element_type(Type vector)
-{
-    switch (vector)
-    {
-    case VectorIntType: return IntType;
-    case VectorUIntType: return UIntType;
-    case VectorNumberType: return NumberType;
-    case VectorObjectType: return ObjectType;
-    case VectorSpatialType: return Vector3DType;
-    default: return AnyType;
-    }
-}
-
-
-/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
-bool vector_class_id(GlobalNative id)
-{
-    return id == NativeVector || vector_type(id) != AnyType;
-}
-
-
-/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
-void bind_vector_names(Names &names)
+/* EN: Bind ordinary arguments first, then already resolved TypeNames. The
+ * second pass handles forward references without walking untrusted chains.
+ * RU: Сначала связать обычные аргументы, затем уже разрешённые TypeName.
+ * Второй проход обрабатывает ссылки вперёд без обхода недоверенных цепочек. */
+void bind_level(Names &names, bool nested)
 {
     for (size_t i = 1; i < names.values.size(); ++i)
     {
@@ -78,7 +104,8 @@ void bind_vector_names(Names &names)
         const Name &base = names.values[name.generic_base];
         const Name &element = names.values[name.generic_argument];
         if (base.native != NativeVector || !base.qualified || base.xml_attribute ||
-            (name.generic_argument && (!element.qualified || !element.builtin_type || element.generic_base)))
+            nested != (element.generic_base != 0) ||
+            (name.generic_argument && (!element.builtin_type || (!nested && !element.qualified))))
         {
             continue;
         }
@@ -90,5 +117,72 @@ void bind_vector_names(Names &names)
             name.builtin_type = true;
         }
     }
+}
+}
+
+
+/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
+GlobalNative vector_class(GlobalNative element, bool wildcard)
+{
+    if (!wildcard && element == NoNative)
+    {
+        return NoNative;
+    }
+    const GlobalNative argument = wildcard ? NoNative : element;
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (specializations[i].argument == argument)
+        {
+            return specializations[i].id;
+        }
+    }
+    return NoNative;
+}
+
+
+/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
+Type vector_type(GlobalNative id)
+{
+    const Specialization *entry = specialization(id);
+    return entry ? entry->type : AnyType;
+}
+
+
+/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
+const char *vector_class_name(GlobalNative id)
+{
+    const Specialization *entry = specialization(id);
+    return entry ? entry->name : 0;
+}
+
+
+/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
+GlobalNative vector_class_for_type(Type type)
+{
+    const Specialization *entry = specialization(type);
+    return entry ? entry->id : NoNative;
+}
+
+
+/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
+Type vector_element_type(Type vector)
+{
+    const Specialization *entry = specialization(vector);
+    return entry ? entry->element : AnyType;
+}
+
+
+/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
+bool vector_class_id(GlobalNative id)
+{
+    return id == NativeVector || specialization(id) != 0;
+}
+
+
+/* EN/RU: See vector_types.hpp. / См. vector_types.hpp. */
+void bind_vector_names(Names &names)
+{
+    bind_level(names, false);
+    bind_level(names, true);
 }
 }

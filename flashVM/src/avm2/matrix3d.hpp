@@ -27,9 +27,17 @@ FVM_Result new_matrix3d_value(FVM_Context *context, const Matrix3DData &data, FV
 bool matrix3d_member(const FVM_Value &key);
 
 
-/* EN: Return the method's formal parameter count or NO_METHOD.
- * RU: Вернуть число формальных параметров метода или NO_METHOD. */
-size_t matrix3d_arity(const FVM_Value &key);
+/* EN: Return the class or instance method arity, or NO_METHOD.
+ * RU: Вернуть арность метода класса либо экземпляра или NO_METHOD. */
+size_t matrix3d_arity(const FVM_Value &key, bool is_static = false);
+
+
+/* EN: Interpolate translation and normalized raw rotation from source to target.
+ * Keep out unchanged on invalid orientation. All three matrices may alias.
+ * RU: Интерполировать перенос и нормализованный исходный поворот от source к target.
+ * При неверной ориентации сохранить out. Допустимо совпадение всех трёх матриц. */
+bool matrix3d_interpolate(const Matrix3DData &source, const Matrix3DData &target,
+                          double percent, Matrix3DData &out);
 
 
 /* EN: Convert typed arguments before committing changes to matrix or output vectors.
@@ -37,6 +45,11 @@ size_t matrix3d_arity(const FVM_Value &key);
 class Matrix3DOperation
 {
     Activation &frame_; /* Live AVM2 frame owning receiver and arguments. */
+
+
+    /* [GC:] EN: Convert between a matrix and the three Vector3D components in the chosen style.
+     * RU: Перевести матрицу в три компонента Vector3D выбранного вида либо выполнить обратную операцию. */
+    FVM_Result components(Matrix3DData &matrix, bool recompose, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* EN: Transform complete coordinate triples into a growable or fixed target.
@@ -70,6 +83,13 @@ class Matrix3DOperation
     /* EN: Replace a typed position or the complete numeric payload.
      * RU: Заменить типизированную позицию или весь набор числовых данных. */
     FVM_Result write(Matrix3DData &matrix, const FVM_Value &key, const FVM_Value &value);
+
+
+    /* [GC:] EN: For null receiver return a new interpolated matrix, otherwise update the receiver.
+     * Validate count rooted args and propagate conversion errors before mutation.
+     * RU: При нулевом receiver вернуть новую интерполированную матрицу, иначе изменить receiver.
+     * До записи проверить count удерживаемых args и передать ошибки приведения. */
+    FVM_Result interpolate(Matrix3DData *receiver, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* EN: Invoke a transformation on the given matrix, writing the AS3 result to out.

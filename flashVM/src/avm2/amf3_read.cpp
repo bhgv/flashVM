@@ -7,6 +7,7 @@
 #include "amf_contracts.hpp"
 #include "byte_array_ids.h"
 #include "vector_amf.hpp"
+#include "amf3_dictionary.hpp"
 #include "../core/numeric_words.hpp"
 #include "../core/property_key.hpp"
 #include "../core/string_internal.hpp"
@@ -385,6 +386,7 @@ class Reader
     }
 
 #include "amf3_read_vector.inc"
+#include "amf3_read_dictionary.inc"
 
   public:
 
@@ -438,6 +440,8 @@ class Reader
             return array(depth);
         case AmfObject:
             return object(depth);
+        case FVM_AMF3_DICTIONARY:
+            return dictionary(depth);
         case FVM_AMF3_VECTOR_INT:
         case FVM_AMF3_VECTOR_UINT:
         case FVM_AMF3_VECTOR_NUMBER:
