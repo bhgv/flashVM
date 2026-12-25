@@ -7,7 +7,6 @@ import base64
 import os
 from pathlib import Path
 import shlex
-import shutil
 import signal
 import subprocess
 import sys
@@ -15,6 +14,7 @@ import time
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
+from check_as3_brush_undo import brush_undo_movie, check_brush_undo_save
 from check_as3_scene_export import read_movie, records
 from check_installed_svg_startup import SCENE, percentile
 from check_scene_onion import stage as onion_stage
@@ -333,8 +333,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
             expected.append("PASS the fresh brush and its script were saved in the same SVG")
         else:
             expected.extend(["PASS source was editable while Dis and the fit were blocked",
-                             "PASS the middle brush finished in parallel and Undo cancelled the last fit",
-                             "PASS the late fit never revived the cancelled brush stroke"])
+                             "PASS Undo removed the last brush and preserved the two earlier strokes",
+                             "PASS Save wrote the surviving brush strokes"])
         expected.append("PASS MovieClip desktop: independent panes and acknowledged shutdown")
     elif scenario == "object-editor":
         expected = (["PASS Build Run from the console opened the bound AS2 rotation script"] if object_console else
@@ -460,8 +460,10 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         return
     if scenario == "object-editor":
         if brush_undo_assets is not None:
-            if (work / filename).read_bytes() != OBJECT_EDITOR_SCENE.encode():
-                raise RuntimeError(f"{mode} changed the saved SVG after cancelling its brush")
+            check_brush_undo_save(work, filename, mode)
+            print(f"PASS {mode} AS3 Undo during brush fitting and Save without the cancelled drawing or code",
+                  flush=True)
+            return
         elif object_canvas:
             root = ElementTree.parse(work / filename).getroot()
             scene = next(node.text for node in root if node.get("id") == "flashvm-scene-v1")
@@ -691,53 +693,6 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     print(f"PASS {mode} AS3 scroll with Dis paused, reversal, tile adoption, minimap jumps, fixed shelves and drag", flush=True)
 
 
-# EN: Delay the first and last fits in a private replay movie. Verify that the
-# middle fit finishes before either of them, using the real task receipts at Undo.
-# RU: Задержать первый и последний расчёты в отдельном тестовом фильме. При Undo
-# проверить по штатным ответам, что средний расчёт завершился раньше обоих.
-def brush_undo_movie(out, work):
-    ide = Path(__file__).resolve().parents[1]
-    fixture = work / "brush-undo"
-    fixture.mkdir()
-    for name in ("build_as3_view.py", "build_tutorials.py"):
-        shutil.copyfile(ide / name, fixture / name)
-    for name in ("as2", "assets"):
-        (fixture / name).symlink_to(ide / name, target_is_directory=True)
-    shutil.copytree(ide / "as3", fixture / "as3")
-    outline = fixture / "as3" / "BrushOutline.as3"
-    source = outline.read_text(encoding="utf-8")
-    marker = "            var path:String = BrushOutline.outline(samples, diameter, square, released);"
-    if source.count(marker) != 1 or source.count("geometry:*, mode:Number):String {") != 1:
-        raise RuntimeError("Cannot locate the ActionScript brush worker entry")
-    outline.write_text(source.replace("geometry:*, mode:Number):String {",
-                                      "geometry:*, mode:Number, replayDelay:Number):String {")
-                       .replace(marker, "            var clock:* = new Date();\n"
-                                "            var now:Number = clock.getTime();\n"
-                                "            var deadline:Number = now + replayDelay;\n"
-                                "            while (now < deadline) {\n"
-                                "                clock = new Date();\n"
-                                "                now = clock.getTime();\n"
-                                "            }\n" + marker),
-                       encoding="utf-8")
-    queue = fixture / "as3" / "BrushFitQueue.as3"
-    source = queue.read_text(encoding="utf-8")
-    launch = "surface.protection(), surface.mode);"
-    undo = "            job = jobs.pop();"
-    if source.count(launch) != 1 or source.count(undo) != 1:
-        raise RuntimeError("Cannot locate the brush queue's task launch and Undo")
-    queue.write_text(source.replace(launch, "surface.protection(), surface.mode, surface.sourceId == 2 ? 0 : 12000);")
-                     .replace(undo, "            if (jobs.length != 3 || jobs[0].task.poll().done ||\n"
-                              "                !jobs[1].task.poll().done || jobs[2].task.poll().done) {\n"
-                              '                throw new Error("The middle brush did not finish in parallel");\n'
-                              "            }\n" + undo),
-                     encoding="utf-8")
-    assets = fixture / "installed"
-    shutil.copytree(out / "desktop-ide-as3", assets)
-    subprocess.run([sys.executable, fixture / "build_as3_view.py", assets / "desktop-view.swf",
-                    "--disvm", out / "disvm-runtime" / "disvm"], check=True)
-    return assets
-
-
 # EN: Use the installed package and the same SVG as the launcher test.
 # RU: Использовать установленный пакет и тот же SVG, что в проверке запуска.
 def main():
@@ -749,7 +704,7 @@ def main():
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
     parser.add_argument("--object-canvas", action="store_true", help="check the bound editor title and fresh artwork")
-    parser.add_argument("--object-brush-undo", action="store_true", help="gate the AS brush fit for the canvas Undo replay")
+    parser.add_argument("--object-brush-undo", action="store_true", help="save after Undo during the AS brush fit")
     parser.add_argument("--example", type=int, choices=range(8), action="append",
                         help="Run selected help examples (7 checks editing); default is all")
     args = parser.parse_args()

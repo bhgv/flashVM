@@ -90,74 +90,7 @@ static int rotation_traced(int from_console)
 }
 
 
-/* EN: Leave a fresh brush stroke at the supplied window row.
- * RU: Оставить новый мазок кисти на указанной строке окна. */
-static void fresh_stroke(int y)
-{
-    SDL_Event event = {0};
-    event.type = SDL_MOUSEBUTTONDOWN;
-    event.button.button = SDL_BUTTON_LEFT;
-    event.button.state = SDL_PRESSED;
-    event.button.x = 275;
-    event.button.y = y;
-    post(&event);
-    for (int step = 1; step <= 8; ++step)
-    {
-        event.type = SDL_MOUSEMOTION;
-        event.motion.state = SDL_BUTTON_LMASK;
-        event.motion.x = 275 + step * 5;
-        event.motion.y = y + step % 3;
-        post(&event);
-    }
-    event.type = SDL_MOUSEBUTTONUP;
-    event.button.button = SDL_BUTTON_LEFT;
-    event.button.state = SDL_RELEASED;
-    event.button.x = 315;
-    event.button.y = y + 2;
-    post(&event);
-}
-
-
-/* EN: Type into the already visible source field and read back its local selection.
- * RU: Ввести текст в показанное поле исходника и прочитать его локальное выделение. */
-static Uint32 SDLCALL type_fresh_source(Uint32 delay, void *unused)
-{
-    (void)delay;
-    (void)unused;
-    type_text("trace(\"fresh brush\");");
-    chord(SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
-    chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
-    return 0;
-}
-
-
-/* EN: Start a source Apply with Dis stopped, then type before it can reply.
- * RU: Запустить применение кода при остановленном Dis и набрать текст до его ответа. */
-static Uint32 SDLCALL apply_before_typing(Uint32 delay, void *unused)
-{
-    (void)unused;
-    if (access("dis-paused", F_OK))
-    {
-        return delay;
-    }
-    chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
-    if (!SDL_AddTimer(350, type_fresh_source, NULL))
-    {
-        exit(2);
-    }
-    return 0;
-}
-
-
-/* EN: Ask SDL for a frame after the test-only fit gate expires.
- * RU: Запросить кадр SDL после окончания тестовой задержки расчёта. */
-static Uint32 SDLCALL brush_wake(Uint32 delay, void *unused)
-{
-    (void)delay;
-    (void)unused;
-    hover(326, 221);
-    return 0;
-}
+#include "paired-sdl-as3-object-canvas.inc"
 
 
 /* EN: Follow the visible error and both commands through the shared Build menu.
@@ -167,12 +100,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase = -2; /* EN/RU: Begin with the existing scene's selection / начать с выделения в готовой сцене. */
     static Uint32 opened;
-    static Uint32 switch_at; /* EN/RU: Retry focus after a document receipt / повтор фокуса после ответа. */
-    static Uint32 released; /* EN/RU: Brush drag start in ms / начало жеста кисти в мс. */
     static unsigned before_step; /* EN/RU: Guest stop before stepping / остановка гостя перед шагом. */
     static int from_console; /* EN/RU: Run with the Build console focused / запуск из активного журнала. */
     static int canvas_only; /* EN/RU: Cover panel close and immediate canvas input / проверить закрытие и ввод на холсте. */
-    static int undo_brush; /* EN/RU: Use the installed test-only gated fit / расчёт с тестовой задержкой. */
+    static int undo_brush; /* EN/RU: Use the test-only fit barriers / расчёт с тестовыми барьерами. */
     static int hovered; /* EN/RU: Pointer replay phase / этап проверки указателя. */
     static SDL_Point message; /* EN/RU: Interior sample of the balloon / точка внутри балуна. */
     static int source_x, source_y; /* EN/RU: Placed Movie Source body / положение тела Movie Source. */
@@ -230,168 +161,9 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             type_text("this");
         }
     }
-    else if (phase == 31 && pixel(renderer, 300, 392) != 0x6ba3be)
+    else if (phase >= 31 && phase <= 51)
     {
-        phase = 32;
-        puts("PASS the bound source closed using the title button");
-        fflush(stdout);
-        click(33, 48);
-    }
-    else if (phase == 32 && pixel(renderer, 226, 144) == 0xe04444)
-    {
-        phase = 33;
-        secondary(226, 144);
-    }
-    else if (phase == 33 && pixel(renderer, 228, 145) == 0x293d53)
-    {
-        phase = 34;
-        click(247, 190);
-    }
-    else if (phase == 34 && pixel(renderer, 300, 392) == 0x6ba3be)
-    {
-        phase = 39;
-        click(33, 48);
-    }
-    else if (phase == 39 && pixel(renderer, 226, 144) == 0xe04444)
-    {
-        phase = 40;
-        click(395, 232);
-    }
-    else if (phase == 40 && !marked(renderer, contour, 0x1687df, NULL))
-    {
-        phase = 41;
-        click(226, 144);
-    }
-    else if (phase == 41 && marked(renderer, contour, 0x1687df, NULL))
-    {
-        phase = 42;
-        puts("PASS the SVG arrow selected a figure while its source editor stayed open");
-        fflush(stdout);
-        click(112, 120);
-    }
-    else if (phase == 42 && pixel(renderer, 102, 120) == 0xaed4f2)
-    {
-        phase = 43;
-        released = SDL_GetTicks();
-        if (undo_brush)
-        {
-            fresh_stroke(185);
-            fresh_stroke(165);
-        }
-        fresh_stroke(215);
-        secondary(291, 216);
-    }
-    else if (phase == 43 && pixel(renderer, 293, 217) == 0x293d53)
-    {
-        phase = 44;
-        click(314, 266);
-    }
-    else if (phase == 44 && pixel(renderer, 600, 392) == 0x6ba3be &&
-             pixel(renderer, 675, 418) == 0xf2f3f1)
-    {
-        phase = 45;
-        SDL_SetClipboardText("");
-        if (undo_brush)
-        {
-            FILE *marker = fopen("table-ready", "w");
-            if (!marker || fclose(marker) || !SDL_AddTimer(10, apply_before_typing, NULL))
-            {
-                exit(2);
-            }
-        }
-        else
-        {
-            type_fresh_source(0, NULL);
-        }
-    }
-    else if (phase == 45)
-    {
-        char *text = SDL_GetClipboardText();
-        const int matched = text && !strcmp(text, "trace(\"fresh brush\");");
-        SDL_free(text);
-        if (matched)
-        {
-            phase = undo_brush ? 49 : 46;
-            puts("PASS the fresh brush opened an editable bound script from its context menu");
-            if (undo_brush && SDL_GetTicks() - released < 11000)
-            {
-                FILE *marker = fopen("table-shifted", "w");
-                if (!marker || fclose(marker))
-                {
-                    exit(2);
-                }
-                puts("PASS source was editable while Dis and the fit were blocked");
-            }
-            fflush(stdout);
-            /* EN/RU: Restore the SVG card / вернуть окно SVG его карточкой. */
-            click(33, 48);
-            switch_at = SDL_GetTicks() + 1000;
-            SDL_AddTimer(1050, brush_wake, NULL);
-        }
-    }
-    else if (phase == 46 && pixel(renderer, 200, 10) == 0x2546d4)
-    {
-        phase = 48;
-        fputs("AS3 SVG focus confirmed, requesting Save\n", stderr);
-        switch_at = SDL_GetTicks() + 1200;
-        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
-        SDL_AddTimer(1250, brush_wake, NULL);
-    }
-    else if (phase == 48)
-    {
-        char svg[32768];
-        FILE *file = fopen("Scene.svg", "r");
-        if (file != NULL)
-        {
-            const size_t size = fread(svg, 1, sizeof(svg) - 1, file);
-            fclose(file);
-            svg[size] = '\0';
-            if (strstr(svg, "74726163652822667265736820627275736822293b") != NULL)
-            {
-                phase = 17;
-                puts("PASS the fresh brush and its script were saved in the same SVG");
-                fflush(stdout);
-                close_native_window(renderer);
-            }
-        }
-        if (phase == 48 && SDL_GetTicks() >= switch_at)
-        {
-            switch_at = SDL_GetTicks() + 1200;
-            chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
-            SDL_AddTimer(1250, brush_wake, NULL);
-        }
-    }
-    else if (phase == 49 && pixel(renderer, 200, 10) == 0x2546d4)
-    {
-        phase = 50;
-        chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
-    }
-    else if ((phase == 46 || phase == 49) && SDL_GetTicks() >= switch_at)
-    {
-        switch_at = SDL_GetTicks() + 1000;
-        click(33, 48);
-        SDL_AddTimer(1050, brush_wake, NULL);
-    }
-    else if (phase == 50 && !marked(renderer, (SDL_Rect){278, 207, 32, 19}, 0x245ac4, NULL))
-    {
-        phase = 51;
-        const Uint32 elapsed = SDL_GetTicks() - released;
-        if (elapsed < 11000)
-        {
-            puts("PASS the middle brush finished in parallel and Undo cancelled the last fit");
-            fflush(stdout);
-        }
-        SDL_AddTimer(elapsed < 14000 ? 14000 - elapsed : 20, brush_wake, NULL);
-    }
-    else if (phase == 51 && SDL_GetTicks() - released >= 14000 &&
-             marked(renderer, (SDL_Rect){278, 177, 32, 19}, 0x245ac4, NULL) &&
-             marked(renderer, (SDL_Rect){278, 157, 32, 19}, 0x245ac4, NULL) &&
-             !marked(renderer, (SDL_Rect){278, 207, 32, 19}, 0x245ac4, NULL))
-    {
-        phase = 17;
-        puts("PASS the late fit never revived the cancelled brush stroke");
-        fflush(stdout);
-        close_native_window(renderer);
+        phase = replay_object_canvas(renderer, phase, undo_brush);
     }
     else if (phase == 20 && marked(renderer, source, 0xaed4f2, NULL))
     {
