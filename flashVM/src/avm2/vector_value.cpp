@@ -183,7 +183,8 @@ FVM_Result apply_vector_type(Script &script, const FVM_Value &factory, size_t co
 /* EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
 size_t vector_arity(const FVM_Value &key)
 {
-    return core_name(key, "push") || core_name(key, "pop") ? 0 : FVM_AVM2_NO_METHOD;
+    return core_name(key, "push") || core_name(key, "pop") || core_name(key, "shift") ||
+        core_name(key, "unshift") ? 0 : vector_sequence_arity(key);
 }
 
 
@@ -268,15 +269,32 @@ FVM_Result VectorOperation::construct(GlobalNative id, size_t count, const FVM_V
             return status;
         }
     }
-    std::auto_ptr<VectorValue> vector(new VectorValue(vector_type(id)));
-    const FVM_Result status = resize_vector(script, *vector, static_cast<size_t>(length.number));
-    if (status != FVM_OK)
+    const size_t size = static_cast<size_t>(length.number);
+    if (size > byte_array_limit(script) / sizeof(FVM_Value))
     {
-        return status;
+        return FVM_OUT_OF_MEMORY;
     }
-    vector->fixed = fixed.boolean != 0;
+    const FVM_Result status = charge_byte_array(script, size * sizeof(FVM_Value));
+    return status == FVM_OK ? new_vector(script.context, vector_type(id), size, fixed.boolean != 0, out) : status;
+}
+
+
+/* [GC:] EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
+FVM_Result new_vector(FVM_Context *context, Type type, size_t length, bool fixed, FVM_Value &out)
+{
+    if (!context || type < VectorIntType || type > VectorObjectType || length > static_cast<size_t>(-1) / sizeof(FVM_Value))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    std::auto_ptr<VectorValue> vector(new VectorValue(type));
+    vector->elements.resize(length);
+    for (size_t i = 0; i < length; ++i)
+    {
+        initial_element(type, vector->elements[i]);
+    }
+    vector->fixed = fixed;
     FVM_Object *object = 0;
-    const FVM_Result created = fvm_object_create(script.context, &object);
+    const FVM_Result created = fvm_object_create(context, &object);
     if (created == FVM_OK)
     {
         object->resource_kind = FVM_RESOURCE_AVM2_VECTOR;
@@ -346,14 +364,15 @@ FVM_Result VectorOperation::method(VectorValue &vector, const FVM_Value &key, si
                                    const FVM_Value *args, FVM_Value &out)
 {
     Script &script = frame_.script_;
-    const bool push = core_name(key, "push");
-    if (!push && !core_name(key, "pop"))
+    const bool front = core_name(key, "shift") || core_name(key, "unshift");
+    const bool push = core_name(key, "push") || core_name(key, "unshift");
+    if (!push && !front && !core_name(key, "pop"))
     {
         return FVM_NOT_FOUND;
     }
     if (!push && count)
     {
-        return raise_error(script.context, NativeArgumentError, "Vector.pop expects no arguments",
+        return raise_error(script.context, NativeArgumentError, "Vector removal expects no arguments",
                            FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
     if (vector.fixed)
@@ -372,7 +391,20 @@ FVM_Result VectorOperation::method(VectorValue &vector, const FVM_Value &key, si
         }
         else
         {
-            out = vector.elements.back();
+            if (front)
+            {
+                const FVM_Result charged = charge_byte_array(script, vector.elements.size() * sizeof(FVM_Value));
+                if (charged != FVM_OK)
+                {
+                    return charged;
+                }
+                out = vector.elements[0];
+                std::copy(vector.elements.begin() + 1, vector.elements.end(), vector.elements.begin());
+            }
+            else
+            {
+                out = vector.elements.back();
+            }
             vector.elements.pop_back();
         }
         return FVM_OK;
@@ -409,14 +441,26 @@ FVM_Result VectorOperation::method(VectorValue &vector, const FVM_Value &key, si
     {
         return FVM_OUT_OF_MEMORY;
     }
+    if (front && count)
+    {
+        status = charge_byte_array(script, prior * sizeof(FVM_Value));
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
     status = resize_vector(script, vector, prior + count);
     if (status != FVM_OK)
     {
         return status;
     }
+    if (front && count && prior)
+    {
+        std::copy_backward(vector.elements.begin(), vector.elements.begin() + prior, vector.elements.end());
+    }
     for (size_t i = 0; i < count; ++i)
     {
-        vector.elements[prior + i] = converted[i];
+        vector.elements[(front ? 0 : prior) + i] = converted[i];
     }
     fvm_value_number(&out, static_cast<double>(vector.elements.size()));
     return FVM_OK;

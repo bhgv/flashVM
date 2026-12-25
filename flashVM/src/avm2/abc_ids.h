@@ -95,6 +95,7 @@
 #define FVM_AVM2_BOUND_CONSTRUCTOR_ERROR 1064 /* A bound method was used as a constructor. */
 #define FVM_AVM2_AMBIGUOUS_BINDING_ERROR 1008 /* More than one trait matches the same name. */
 #define FVM_AVM2_XML_FILTER_TYPE_ERROR 1123 /* E4X filter requires XML or XMLList. */
+#define FVM_AVM2_CLASS_COERCION_ARITY_ERROR 1112 /* Class conversion expects one value. */
 #define FVM_AVM2_COERCION_ERROR 1034 /* A value fails conversion to the required class. */
 #define FVM_AVM2_INSTANCEOF_ERROR 1040 /* Right operand of instanceof is not a class or function. */
 #define FVM_AVM2_TYPE_OPERAND_ERROR 1041 /* Right operand of is/as is an object without a class. */

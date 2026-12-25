@@ -4,6 +4,7 @@
  */
 #include "native_library.hpp"
 #include "activation.hpp"
+#include "vector_value.hpp"
 #include "url_variables.hpp"
 #include "xml_value.hpp"
 #include "abc_ids.h"
@@ -118,6 +119,12 @@ FVM_Result Activation::primitive_member(const FVM_Value &receiver, const Instanc
         found = true;
         const FVM_Result status = read_core_property(receiver, name, callable);
         return status == FVM_OK ? call_value(callable, receiver, 0, 0, out) : status;
+    }
+    VectorValue *vector = vector_value(script_.context, receiver);
+    if (vector && core_name(name, "toString"))
+    {
+        found = true;
+        return VectorOperation(*this).sequence(receiver, *vector, name, 0, 0, out);
     }
     if (bytes && core_name(name, "toString"))
     {

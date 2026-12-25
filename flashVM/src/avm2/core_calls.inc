@@ -69,7 +69,9 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     }
     if (VectorValue *vector = vector_value(script_.context, receiver))
     {
-        return VectorOperation(*this).method(*vector, key, count, args, out);
+        VectorOperation op(*this);
+        return vector_sequence_arity(key) != FVM_AVM2_NO_METHOD ?
+            op.sequence(receiver, *vector, key, count, args, out) : op.method(*vector, key, count, args, out);
     }
     ByteArray *bytes = byte_array(script_.context, receiver);
     if (bytes)

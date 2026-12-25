@@ -7,6 +7,8 @@
 #include "amf3.hpp"
 #include "loader.hpp"
 #include "byte_array_ids.h"
+#include "vector_amf.hpp"
+#include "../core/numeric_words.hpp"
 #include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
 #include "../core/object_root_scope.hpp"
@@ -332,6 +334,9 @@ class Writer
         return writer.nested_status_;
     }
 
+#include "amf3_write_vector.inc"
+
+
     /* EN: Serialize a supported managed buffer or data object without executing accessors.
      * RU: Сериализовать поддерживаемый буфер или объект данных без вызова аксессоров. */
     void object(const FVM_Value &item, unsigned int depth)
@@ -339,6 +344,12 @@ class Writer
         FVM_Object *object = item.object;
         require(object && object->owner == context_);
         require(script_ || !fvm_xml::state(context_, object), FVM_UNSUPPORTED);
+        const VectorValue *vector = vector_value(context_, item);
+        if (vector)
+        {
+            vector_data(item, *vector, depth);
+            return;
+        }
         const ByteArray *bytes = byte_array(context_, item);
         const bool indexed = object->resource_kind == FVM_RESOURCE_ARRAY;
         const bool date = fvm_date_calendar::native(context_, item) != 0;

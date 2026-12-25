@@ -7,6 +7,7 @@
 #include "global_functions.hpp"
 #include "slot_records.hpp"
 #include "activation.hpp"
+#include "vector_value.hpp"
 #include "bitmap.hpp"
 #include "byte_array.hpp"
 #include "date.hpp"
@@ -42,8 +43,6 @@
 namespace fvm_avm2
 {
 
-static const int CLASS_COERCION_ARITY_ERROR = 1112; /* A class coercion requires one argument. */
-
 
 /* EN: Coerce the borrowed argument to a linked class or interface in its declaring domain.
  * Do not allocate an instance. Return an AS3 exception for wrong arity or incompatible input.
@@ -54,7 +53,7 @@ static FVM_Result cast_class(const FVM_AVM2Movie &domain, const FVM_Value &klass
 {
     if (count != 1)
     {
-        return raise_error(domain.owner, NativeArgumentError, "Class cast expects one value", CLASS_COERCION_ARITY_ERROR);
+        return raise_error(domain.owner, NativeArgumentError, "Class cast expects one value", FVM_AVM2_CLASS_COERCION_ARITY_ERROR);
     }
     const size_t index = class_index(domain, klass);
     if (index == FVM_AVM2_NO_CLASS)
@@ -84,6 +83,10 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
     if (builtin == NativeXml || builtin == NativeXmlList)
     {
         return XmlOperation(*this).construct(builtin, count, args, false, out);
+    }
+    if (vector_type(builtin) != AnyType)
+    {
+        return VectorOperation(*this).convert(builtin, count, args, out);
     }
     if (builtin == NativeArray)
     {
