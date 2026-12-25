@@ -216,6 +216,10 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
         } else if (objectdraft(desktop, command.filecommand) != nil && command.action != desk->OpenFile) {
             saveobjectscript(desktop, command.filecommand, current.revision, 0);
         } else if (current.kind == panes->Editor || current.kind == panes->Vector) {
+            if (current.kind == panes->Vector && command.action != desk->OpenFile &&
+                !applybrushdrafts(desktop, command.filecommand)) {
+                return;
+            }
             if (command.action == desk->SaveFile && current.path != "" && !desktop.shift) {
                 result := panecall(windows[command.filecommand - 1], panes->Save, "", nil);
                 panecall(windows[1], panes->SetText, "Save status=" + string result.status, nil);

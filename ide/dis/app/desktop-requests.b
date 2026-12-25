@@ -100,8 +100,11 @@ persistlocalink(desktop: ref DesktopState, stroke: ref PairedInk)
         desktop.textids[slot] == stroke.x && desktop.shown[slot].kind == panes->Vector &&
         desktop.shown[slot].revision == stroke.revision) {
         result := panecall(desktop.windows[slot], panes->DrawStroke, string stroke.points,
-            ref Uibridge->Message(codec->Request, 1, 0, stroke.revision, stroke.mode, 0, ""));
+            ref Uibridge->Message(codec->Request, 1, 0, stroke.revision, stroke.mode, stroke.y, ""));
         status = result.status;
+        if (status == Idecore->Ok && stroke.y > 0) {
+            bindbrushscript(desktop, stroke.slot, stroke.y, result.transfer);
+        }
     }
     if (status != Idecore->Ok) {
         send(codec, desktop.output, desktop.desk->InputAck, desktop.view.ticket, stroke.slot, 1, "");

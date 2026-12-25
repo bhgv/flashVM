@@ -18,7 +18,7 @@ package desktop {
         private var drag:* = null; // EN/RU: Press-time entry, point, bounds and handle / мазок, точка, рамка и ручка нажатия.
         private var nodes:Boolean = false; // EN/RU: Node tool visibility / показ ручек в режиме узлов.
         private var selecting:Boolean = false; // EN/RU: Show selection adornments / показ рамки выделения.
-        private var fits:* = new BrushFitQueue(); // EN/RU: Fit queue for this pane / очередь расчётов окна.
+        public var fits:*; // EN/RU: Fit queue for this pane / очередь расчётов окна.
         private var live:* = null; // EN/RU: Surface under a captured pointer / поверхность текущего захвата.
 
 
@@ -26,6 +26,7 @@ package desktop {
         // RU: Использовать преобразование страницы документа для каждого мазка.
         public function BrushDraft(paths:*) {
             this.paths = paths;
+            this.fits = new BrushFitQueue(this.entries);
             var selection:* = new Sprite();
             var motion:* = new Sprite();
             selection.mouseEnabled = false;
@@ -56,7 +57,7 @@ package desktop {
                               width:Number, square:Boolean, end:Number):void {
             var fits:* = this.fits;
             this.live = null;
-            fits.put([preview, samples, origin, color, width, square, end]);
+            fits.put([preview, samples, origin, color, width, square, end, false]);
         }
 
 
@@ -71,6 +72,9 @@ package desktop {
             }
             var job:* = receipt[0];
             var surface:* = job[0];
+            if (job[7]) {
+                return 1;
+            }
             if (receipt[1] != null && receipt[1] != "" && receipt[1] != "!") {
                 this.append(surface, receipt[1], job[2], job[3]);
             } else {
@@ -84,7 +88,7 @@ package desktop {
         // RU: Сообщить о локальных расчётах с ещё сохранённым предпросмотром.
         public function pending():Boolean {
             var fits:* = this.fits;
-            return fits.jobs.length > 0;
+            return fits.pending();
         }
 
 
@@ -109,23 +113,6 @@ package desktop {
             }
         }
 
-        // EN: Find the frontmost local fill at a stage position.
-        // RU: Найти переднюю локальную заливку в точке сцены.
-        private function hit(x:Number, y:Number):* {
-            var entries:* = this.entries;
-            var entry:* = null;
-            var surface:* = null;
-            for (var index:Number = entries.length - 1; index >= 0; index = index - 1) {
-                entry = entries[index];
-                surface = entry[5];
-                if (surface.hit(x, y)) {
-                    return entry;
-                }
-            }
-            return null;
-        }
-
-
         // EN: Change the local selection display after a toolbar switch.
         // RU: Обновить показ локального выделения при переключении инструмента.
         public function tool(code:Number):void {
@@ -147,7 +134,8 @@ package desktop {
         // EN: Select the frontmost draft at a completed tap after a pending fit.
         // RU: Выделить передний черновик по щелчку после окончания расчёта.
         public function pick(x:Number, y:Number):Boolean {
-            var entry:* = this.hit(x, y);
+            var fits:* = this.fits;
+            var entry:* = fits.outlineAt(x, y);
             this.pickEntry(entry);
             return entry != null;
         }
@@ -168,8 +156,9 @@ package desktop {
                     entry = selected;
                 }
             }
+            var fits:* = this.fits;
             if (entry == null) {
-                entry = this.hit(x, y);
+                entry = fits.outlineAt(x, y);
             }
             if (entry == null) {
                 this.pickEntry(null);
@@ -454,33 +443,13 @@ package desktop {
         }
 
 
-        // EN: Refresh protection from the first affected stroke after a document or history change.
-        // RU: Обновить защиту с первого затронутого мазка после изменения документа или истории.
+        // EN: Refresh local coverage after a document or history change.
+        // RU: Обновить локальные маски после правки документа или истории.
         public function refreshProtection(wire:*, first:Number):void {
-            var entries:* = this.entries;
             var fits:* = this.fits;
-            var jobs:* = fits.jobs;
-            var live:* = this.live;
-            var surface:* = null;
-            var layer:* = null;
-            var index:Number = 0;
-            for (index = first; index < entries.length; index = index + 1) {
-                surface = entries[index][5];
-                surface.protect(wire, entries, index);
-            }
-            for (index = 0; index < jobs.length; index = index + 1) {
-                surface = jobs[index][0];
-                surface.protect(wire, entries, entries.length);
-            }
-            if (live != null) {
-                layer = live.layer;
-                if (layer.parent == this.paths) {
-                    live.protect(wire, entries, entries.length);
-                } else {
-                    this.live = null;
-                }
-            }
+            this.live = fits.protect(wire, first, this.live, this.paths);
         }
+
 
         // EN: Choose one draft entry and reset its active handle.
         // RU: Выбрать мазок и сбросить активную ручку.

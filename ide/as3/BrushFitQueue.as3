@@ -4,17 +4,31 @@
  */
 package desktop {
     public final class BrushFitQueue {
+        private var entries:*; // EN/RU: Fitted outlines owned by the same pane / контуры того же владельца.
         public var jobs:* = []; // EN/RU: Released gestures borrowed only by the pane / отпущенные жесты владельца окна.
         private var scope:String = ""; // EN/RU: Last fitted timeline exposure / экспозиция последних мазков.
         private var revision:Number = -1; // EN/RU: Scope's original snapshot / исходная ревизия экспозиции.
         private var earlier:* = []; // EN/RU: Fitted outlines newer than the snapshot / мазки новее снимка.
+        private var nextSourceId:Number = 0; // EN/RU: Monotonic token within this pane / последовательный номер окна.
+        private var undone:* = []; // EN/RU: Revoked previews available for Redo / отменённые эскизы для повтора.
         private var task:* = null; // EN/RU: Independent AS worker for the first job / отдельный AS-поток первой задачи.
+
+
+        // EN: Borrow this pane's fitted outlines in the display owner only.
+        // RU: Заимствовать список готовых контуров окна только во владельце вида.
+        public function BrushFitQueue(entries:*) {
+            this.entries = entries;
+        }
 
 
         // EN: Retain a preview with its copied brush input and begin fitting if idle.
         // RU: Сохранить предпросмотр с копией входа кисти и начать расчёт, если очередь простаивает.
         public function put(job:*):void {
             var jobs:* = this.jobs;
+            var surface:* = job[0];
+            this.undone = [];
+            this.nextSourceId = this.nextSourceId + 1;
+            surface.sourceId = this.nextSourceId;
             jobs.push(job);
             this.start();
         }
@@ -35,11 +49,169 @@ package desktop {
             var job:* = jobs.shift();
             this.task = null;
             var earlier:* = this.earlier;
-            if (this.scope != "" && result.value != null && result.value != "" && result.value != "!") {
+            if (!job[7] && this.scope != "" && result.value != null && result.value != "" && result.value != "!") {
                 earlier.push(result.value);
             }
             this.start();
             return [job, result.value];
+        }
+
+
+        // EN: Report local fits whose preview is still being retained.
+        // RU: Сообщить о локальных расчётах с ещё сохранённым предпросмотром.
+        public function pending():Boolean {
+            var jobs:* = this.jobs;
+            for (var index:Number = 0; index < jobs.length; index = index + 1) {
+                if (!jobs[index][7]) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
+        // EN: Pick a visible released preview or outline for a code editor, including during fitting.
+        // RU: Найти видимый отпущенный эскиз или контур для редактора кода, в том числе во время расчёта.
+        public function sourceAt(x:Number, y:Number, saving:Boolean):Number {
+            var jobs:* = this.jobs;
+            var surface:* = null;
+            for (var index:Number = jobs.length - 1; index >= 0; index = index - 1) {
+                surface = jobs[index][0];
+                if (!jobs[index][7] && surface.layer.visible && surface.hit(x, y)) {
+                    return surface.sourceId;
+                }
+            }
+            var entry:* = this.outlineAt(x, y);
+            var entries:* = this.entries;
+            return entry == null || (saving && entry == entries[0]) ? 0 : entry[5].sourceId;
+        }
+
+
+        // EN: Find the frontmost local fill at a stage position.
+        // RU: Найти переднюю локальную заливку в точке сцены.
+        public function outlineAt(x:Number, y:Number):* {
+            var entries:* = this.entries;
+            var entry:* = null;
+            var surface:* = null;
+            for (var index:Number = entries.length - 1; index >= 0; index = index - 1) {
+                entry = entries[index];
+                surface = entry[5];
+                if (surface.layer.visible && surface.hit(x, y)) {
+                    return entry;
+                }
+            }
+            return null;
+        }
+
+
+        // EN: Remember that this exact visible job needs a persistent script target.
+        // RU: Запомнить, что именно этой видимой задаче требуется постоянная привязка скрипта.
+        private function pendingSource(id:Number):Boolean {
+            var jobs:* = this.jobs;
+            var surface:* = null;
+            for (var index:Number = 0; index < jobs.length; index = index + 1) {
+                surface = jobs[index][0];
+                if (!jobs[index][7] && surface.sourceId == id) {
+                    surface.bindSource = true;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
+        // EN: Mark one retained surface for binding, or query for a ready binding with id zero.
+        // RU: Отметить один сохранённый мазок для привязки или проверить готовность с нулевым id.
+        public function requestSource(id:Number):Boolean {
+            var entries:* = this.entries;
+            var surface:* = null;
+            if (id > 0 && this.pendingSource(id)) {
+                return true;
+            }
+            for (var index:Number = 0; index < entries.length; index = index + 1) {
+                surface = entries[index][5];
+                if (id == 0 ? surface.bindSource : surface.sourceId == id) {
+                    surface.bindSource = true;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
+        // EN: Revoke the last unfinished preview or restart its fit on Redo. A worker's old receipt
+        // belongs only to its revoked queue entry, even when the same surface is restored.
+        // RU: Снять последний незавершённый эскиз или запустить новый расчёт при повторе.
+        // Старый ответ относится только к отменённой записи, даже при восстановлении того же слоя.
+        public function history(forward:Boolean, revision:Number, paths:*):* {
+            var jobs:* = this.jobs;
+            var undone:* = this.undone;
+            var job:* = null;
+            var surface:* = null;
+            if (forward) {
+                if (undone.length == 0 || undone[undone.length - 1][0].revision != revision) {
+                    return null;
+                }
+                job = undone.pop();
+                surface = job[0];
+                paths.addChild(surface.layer);
+                jobs.push([surface, job[1], job[2], job[3], job[4], job[5], job[6], false]);
+                this.start();
+                return surface;
+            }
+            for (var index:Number = jobs.length - 1; index >= 0; index = index - 1) {
+                job = jobs[index];
+                if (!job[7]) {
+                    job[7] = true;
+                    surface = job[0];
+                    paths.removeChild(surface.layer);
+                    undone.push(job);
+                    return surface;
+                }
+            }
+            return null;
+        }
+
+
+        // EN: Refresh protection from the first affected stroke after a document or history change.
+        // RU: Обновить защиту с первого затронутого мазка после изменения документа или истории.
+        public function protect(wire:*, first:Number, live:*, paths:*):* {
+            var entries:* = this.entries;
+            var jobs:* = this.jobs;
+            var surface:* = null;
+            var layer:* = null;
+            var index:Number = 0;
+            for (index = first; index < entries.length; index = index + 1) {
+                surface = entries[index][5];
+                surface.protect(wire, entries, index);
+            }
+            for (index = 0; index < jobs.length; index = index + 1) {
+                if (!jobs[index][7]) {
+                    surface = jobs[index][0];
+                    surface.protect(wire, entries, entries.length);
+                }
+            }
+            if (live != null) {
+                layer = live.layer;
+                if (layer.parent == paths) {
+                    live.protect(wire, entries, entries.length);
+                } else {
+                    live = null;
+                }
+            }
+            return live;
+        }
+
+        // EN: Keep later flat strokes on Artwork frame one after the first path becomes a clip.
+        // RU: Оставить следующие плоские мазки в первом кадре Artwork после создания первого клипа.
+        public function rebase(scene:*, revision:Number):void {
+            var entries:* = this.entries;
+            var surface:* = null;
+            var exposure:String = "@00000001Artwork:";
+            for (var index:Number = 0; index < entries.length; index = index + 1) {
+                surface = entries[index][5];
+                scene.capture(exposure, revision, surface.layer);
+            }
         }
 
 
@@ -49,7 +221,13 @@ package desktop {
             var jobs:* = this.jobs;
             var job:* = null;
             var surface:* = null;
-            if (this.task == null && jobs.length > 0) {
+            if (this.task != null) {
+                return;
+            }
+            while (jobs.length > 0 && jobs[0][7]) {
+                jobs.shift();
+            }
+            if (jobs.length > 0) {
                 job = jobs[0];
                 surface = job[0];
                 if (this.scope != surface.exposure || this.revision != surface.revision) {

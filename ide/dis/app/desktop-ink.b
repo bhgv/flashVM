@@ -10,7 +10,7 @@ PairedInk: adt
     slot: int; # Stable vector pane 1..8.
     revision: int; # Source revision from its vector declaration.
     x: int; # Window pixel of the initial press, or pane generation for an explicit saved outline.
-    y: int; # Window pixel of the initial press.
+    y: int; # Initial press pixel or saved brush token / Пиксель нажатия или идентификатор мазка.
     mode: int; # Document-side point encoding and node selection mode.
     width: int; # Bytes per sample. One carries an ASCII outline byte.
     used: int; # Number of bytes already accepted.

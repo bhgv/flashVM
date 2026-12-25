@@ -16,6 +16,8 @@ package desktop {
         public var mode:Number; // EN/RU: Brush mode captured at press / режим кисти на момент нажатия.
         public var origin:Number; // EN/RU: Press coordinates packed in page units / упакованная точка нажатия.
         public var exposure:String = ""; // EN/RU: Timeline scope captured at press / экспозиция на момент нажатия.
+        public var sourceId:Number = 0; // EN/RU: Released stroke identity / идентификатор отпущенного мазка.
+        public var bindSource:Boolean = false; // EN/RU: Commit as script artwork / записать как рисунок со скриптом.
         public var revision:Number = 0; // EN/RU: Press-time document revision / ревизия на момент нажатия.
         private var captured:*; // EN/RU: Immutable press-time copy for the fit / неизменяемый снимок для подгонки.
         private var page:*; // EN/RU: Validated document geometry / подтверждённая геометрия листа.

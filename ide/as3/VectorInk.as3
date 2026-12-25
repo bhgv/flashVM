@@ -472,8 +472,8 @@ package desktop {
         // RU: Сериализовать локальный мазок только по явной команде, которой нужен снимок документа.
         public function saveStroke(ticket:String, entry:*):String {
             var header:String = "fvd1:00000001000000010001002a" + ticket + entry[2] +
-                "00000000" + SourceExchange.word(entry[0]) + SourceExchange.word(entry[1]);
-            return this.pathParts(entry[3], entry.length == 5 ? entry[4] : "h", header);
+                SourceExchange.word(entry[5]) + SourceExchange.word(entry[0]) + SourceExchange.word(entry[1]);
+            return this.pathParts(entry[3], entry[4], header);
         }
 
 

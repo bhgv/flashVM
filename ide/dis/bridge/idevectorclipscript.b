@@ -387,8 +387,17 @@ sceneclipmake(doc: ref Document, x, y: int): (string, string, int)
             break;
         }
     }
-    if (selected < 0) {
-        return ("", "", 0);
+    (project, rows, slot, nil) := sceneclipindex(doc, selected);
+    return (project, rows, slot);
+}
+
+
+# EN: Convert a checked standalone path by index, without repeating a hit-test.
+# RU: Преобразовать проверенный плоский контур по индексу, без повторного поиска под мышью.
+sceneclipindex(doc: ref Document, selected: int): (string, string, int, string)
+{
+    if (doc.project != "" || len doc.points || len doc.chain || selected < 0 || selected >= len doc.shapes) {
+        return ("", "", 0, "");
     }
     sys := load Sys Sys->PATH;
     art := doc.shapes[selected];
@@ -402,7 +411,8 @@ sceneclipmake(doc: ref Document, x, y: int): (string, string, int)
     local := scrubtransform(art, SvgMatrix(1.0, 0.0, 0.0, 1.0, real -left, real -top), "");
     rows := "M|12|1\nG|1|ClipArt|1\nA|0|" + clipstyle(sys, local) + "\nC|1|1|clip_1|" +
         string (right-left) + "|" + string (bottom-top) + "|~\nL|Artwork|1\nK|1\n";
-    for (i = 0; i < len doc.shapes; i++) {
+    location := "";
+    for (i := 0; i < len doc.shapes; i++) {
         art = doc.shapes[i];
         name := art.objectid;
         if (name == "") {
@@ -411,6 +421,8 @@ sceneclipmake(doc: ref Document, x, y: int): (string, string, int)
         if (i == selected) {
             quad := sys->sprint("M %d %d L %d %d L %d %d L %d %d Z",
                 left, top, right, top, right, bottom, left, bottom);
+            (nil, fields) := sys->tokenize(name + "|1|0|0|1|~|" + quad, "|");
+            location = placementcode("Artwork", 1, i, fields);
             rows += "P|" + name + "|1|0|0|1|~|" + quad + "\n";
         } else {
             rows += "P|" + name + "|0|" + clipstyle(sys, art) + "\n";
@@ -420,20 +432,20 @@ sceneclipmake(doc: ref Document, x, y: int): (string, string, int)
     for (at := 0; at < len cover && cover[at] != '\n'; at++) {
     }
     if (at == len cover) {
-        return ("", "", 0);
+        return ("", "", 0, "");
     }
     opening := "  <metadata id=\"" + SceneId + "\">\n";
     project := cover[:at+1] + opening + rows + "</metadata>\n" + cover[at+1:];
     if (len array of byte project > MaxSVG) {
-        return ("", "", 0);
+        return ("", "", 0, "");
     }
     # Check the inserted element. The unchanged cover was serialized from this owner.
     # Проверить вставленный элемент. Обложка сериализована из проверенного документа.
     (valid, checked) := readscene(ref Reader(project, at+len opening, 0), array[] of {"id", SceneId}, scenepaths(doc));
     if (!valid || checked != rows) {
-        return ("", "", 0);
+        return ("", "", 0, "");
     }
-    return (project, rows, 1);
+    return (project, rows, 1, location);
 }
 
 # EN: Preserve the path's join marks, gradient and independent fill/stroke paint.

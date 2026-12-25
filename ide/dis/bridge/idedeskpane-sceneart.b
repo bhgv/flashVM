@@ -72,7 +72,7 @@ sceneartstyle(vector: Idevector, doc: ref Idevector->Document, event: ref Uibrid
 # A held frame writes its source key. Between tween endpoints, insert a sampled key.
 # RU: Добавить проверенный контур, сохранив экземпляры и флаги старых ключей.
 # Удерживаемый кадр меняет исходный ключ. Между ключами интерполяции создаётся выборка.
-sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, request: Request, codec: Uibridge): int
+sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, request: Request, codec: Uibridge, sys: Sys): (int, string)
 {
     event := request.event;
     layers := cursor.layers;
@@ -83,7 +83,7 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     frame := 0;
     brush := event.first == StrokeSceneBrush;
     if (event.flags != doc.revision || cursor.document != doc || cursor.tick != nil) {
-        return Idecore->Conflict;
+        return (Idecore->Conflict, "");
     }
     if (brush) {
         (selected, frame, color, path) = scenebrushscope(codec, layers, wire);
@@ -91,22 +91,22 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         name := layers.names[selected];
         start := 9 + len name;
         if (len wire <= start + 1 || wire[0] != '@' || wire[9:start] != name || wire[start] != ':') {
-            return Idecore->Conflict;
+            return (Idecore->Conflict, "");
         }
         (validframe, displayed) := codec->parseword(array of byte wire[1:9], 0);
         if (!validframe || displayed != cursor.frame) {
-            return Idecore->Conflict;
+            return (Idecore->Conflict, "");
         }
         frame = displayed;
         path = wire[start+1:];
     }
     if (selected < 0 || !(layers.mask & (1 << selected)) || frame < 1 || frame > cursor.extent) {
-        return Idecore->Conflict;
+        return (Idecore->Conflict, "");
     }
     rows := doc.scene[layers.offset:];
     (first, body, tail, exact) := keyrange(rows, selected, frame);
     if (first < 0) {
-        return Idecore->Conflict;
+        return (Idecore->Conflict, "");
     }
     draft := vector->create();
     draft.color = color;
@@ -115,15 +115,15 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     width := doc.width;
     if (event.first == StrokeFigure) {
         if (doc.tool != vector->Rectangle && doc.tool != vector->Ellipse) {
-            return Idecore->Conflict;
+            return (Idecore->Conflict, "");
         }
         width = 1;
     } else if (event.first == StrokePencil) {
         if (doc.tool != vector->Pen) {
-            return Idecore->Conflict;
+            return (Idecore->Conflict, "");
         }
         if (len path < 2 || (path[0] != 'l' && path[0] != 'd')) {
-            return Idecore->Invalid;
+            return (Idecore->Invalid, "");
         }
         draft.fill = path[0] == 'd';
         if (draft.fill) {
@@ -143,14 +143,15 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         status = vector->penpath(draft, path, width);
     }
     if (status != vector->Ok) {
-        return vectorstatus(status);
+        return (vectorstatus(status), "");
     }
     added := "";
+    artrow := "";
     if (brush) {
         # EN/RU: Reuse checked key rows directly / использовать готовые проверенные строки ключа.
         art := vector->flatrows(draft);
         if (len art > 4) {
-            added = art[4:];
+            artrow = added = art[4:];
         }
     } else {
         (valid, rowsadded) := vector->keyartcommit("", vector->svg(draft));
@@ -159,7 +160,7 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
         }
     }
     if (added == "") {
-        return Idecore->Invalid;
+        return (Idecore->Invalid, "");
     }
     at := keynumberend(rows, first + 2);
     flags := 0;
@@ -173,7 +174,23 @@ sceneartstroke(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->D
     if (rows[tail-1] != '\n') {
         added = "\n" + added;
     }
-    return editscenerows(cursor, vector, doc, rows[:tail] + added + rows[tail:]);
+    candidate := rows[:tail] + added + rows[tail:];
+    if (brush && event.second > 0) {
+        prefix := doc.scene[:layers.offset];
+        row := len prefix + tail + len added - len artrow;
+        (converted, slot, location) := vector->scenebrushclip(doc, prefix + candidate, row, draft.shapes[0]);
+        if (!slot) {
+            return (Idecore->Invalid, "");
+        }
+        # Convert replaces the path row, so use the established root-offset parser.
+        # Преобразование меняет длину строки. Границу слоёв определяет штатный разбор.
+        split := vector->rootlayerstart(converted);
+        if (split < 0 || !applysceneprefix(cursor, vector, doc, converted[:split], converted[split:])) {
+            return (Idecore->Invalid, "");
+        }
+        return (Idecore->Ok, objectdescriptor(cursor, vector, doc, sys, slot, 2, frame, location));
+    }
+    return (editscenerows(cursor, vector, doc, candidate), "");
 }
 
 

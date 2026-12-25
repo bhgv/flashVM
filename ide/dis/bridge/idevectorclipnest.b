@@ -37,6 +37,23 @@ openclipplacement(doc: ref Document, frame, x, y, nested, open: int): (string, s
     if ((nested && parent == 0) || hit == nil || hit.slot != 0 || (hit.flags & 13) != 0) {
         return ("", "", 0, "");
     }
+    (modified, slot, location) := promotecliprows(sys, rows, assets, hit, parent, chain);
+    if (modified == "") {
+        return ("", "", 0, "");
+    }
+    project := withclipmetadata(doc, modified);
+    if (project == "") {
+        return ("", "", 0, "");
+    }
+    return (project, modified, slot, location);
+}
+
+
+# EN: Wrap the supplied placement exactly, including callers that already own its path.
+# RU: Обернуть точное размещение, в том числе когда вызывающий уже владеет его контуром.
+promotecliprows(sys: Sys, rows: list of string, assets: array of ref ScrubAsset, hit: ref ClipHit,
+    parent: int, chain: string): (string, int, string)
+{
     free := 0;
     for (i := 0; i < len assets; i++) {
         if (assets[i] == nil) {
@@ -45,7 +62,7 @@ openclipplacement(doc: ref Document, frame, x, y, nested, open: int): (string, s
         }
     }
     if (free == 0) {
-        return ("", "", 0, "");
+        return ("", 0, "");
     }
 
     # Shape tweens were refused above, so the picked contour is the held artwork.
@@ -64,7 +81,7 @@ openclipplacement(doc: ref Document, frame, x, y, nested, open: int): (string, s
         left, top, right, top, right, bottom, left, bottom);
     (id, name) := nestedclipname(sys, rows);
     if (id == 0) {
-        return ("", "", 0, "");
+        return ("", 0, "");
     }
     rgb := hd tl tl fields;
     width := hd tl tl tl fields;
@@ -85,16 +102,57 @@ openclipplacement(doc: ref Document, frame, x, y, nested, open: int): (string, s
     body := sys->sprint("%d|0|0|1|~%s|%s", free, pivot, quad);
     modified := nestcliprows(sys, rows, parent, hit, declaration, body);
     if (modified == "") {
-        return ("", "", 0, "");
-    }
-    project := withclipmetadata(doc, modified);
-    if (project == "") {
-        return ("", "", 0, "");
+        return ("", 0, "");
     }
     (nil, placed) := sys->tokenize(hd hit.fields + "|" + body, "|");
     chain += placementcode(hit.layername, hit.key, hit.ordinal, placed) + "\n";
-    return (project, modified, free, chain);
+    return (modified, free, chain);
 }
+
+# EN: Promote the brush row just constructed by the pane. offset names its exact row in
+# the candidate scene, and art supplies its validated nodes. No pointer hit is replayed.
+# RU: Преобразовать строку кисти, только что созданную панелью. offset задаёт точную
+# строку будущей сцены, art хранит проверенные узлы. Повторного попадания мышью нет.
+scenebrushclip(doc: ref Document, candidate: string, offset: int, art: ref Shape): (string, int, string)
+{
+    sys := load Sys Sys->PATH;
+    (nil, rows) := sys->tokenize(candidate, "\n");
+    (valid, nil, assets) := scrubassets(sys, rows, scenepaths(doc));
+    if (!valid) {
+        return ("", 0, "");
+    }
+    hit := ref ClipHit;
+    at := 0;
+    root := 1;
+    for (rest := rows; rest != nil; rest = tl rest) {
+        row := hd rest;
+        if (row[0] == 'T') {
+            root = 0;
+        } else if (row[0] == 'E') {
+            root = 1;
+        } else if (root) {
+            (nil, fields) := sys->tokenize(row[2:], "|");
+            case row[0] {
+            'L' =>
+                hit.layer++;
+                hit.layername = hd fields;
+            'K' =>
+                hit.key = int hd fields;
+                hit.ordinal = 0;
+            'P' =>
+                if (at == offset && int hd tl fields == 0) {
+                    hit.fields = fields;
+                    hit.art = art;
+                    return promotecliprows(sys, rows, assets, hit, 0, "");
+                }
+                hit.ordinal++;
+            }
+        }
+        at += len row + 1;
+    }
+    return ("", 0, "");
+}
+
 
 # EN: Reserve identifiers across library definitions and exports before serializing.
 # RU: Зарезервировать идентификаторы библиотеки и экспорта до записи.

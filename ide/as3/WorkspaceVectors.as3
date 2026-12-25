@@ -403,7 +403,7 @@ package desktop {
             var last:Number = slot == 0 ? 8 : slot;
             for (var index:Number = first; index <= last; index = index + 1) {
                 owner = owners[index];
-                if (owner != null && owner.timelineInk(slot == 0)) {
+                if (owner != null && (owner.timelineInk(slot == 0) || (slot == 0 && owner.sourceInk(0)))) {
                     return owner;
                 }
             }

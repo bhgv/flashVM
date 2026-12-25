@@ -109,6 +109,15 @@ package desktop {
             this.visible = true;
         }
 
+        // EN: Keep the pointed draft available until its context menu is dismissed or used.
+        // RU: Удержать выбранный мазок до закрытия меню или выбора команды.
+        public function holdsBrush():Boolean {
+            var points:* = this.points;
+            var point:* = points[this.owner];
+            return this.visible && point != null && point.length == 48;
+        }
+
+
         public function choose(target:*):String {
             var buttons:* = this.buttons;
             var points:* = this.points;
@@ -136,6 +145,29 @@ package desktop {
             if (point != null) {
                 this.commandPoint = document.refreshObjectPoint(point);
             }
+        }
+
+
+        // EN: Resolve an exact local stroke before scheduling any geometry write.
+        // RU: Найти точный локальный мазок до планирования записи геометрии.
+        public function prepareBrush(name:String, slot:Number, document:*):Number {
+            var points:* = this.points;
+            var point:* = this.commandPoint == "" ? points[slot] : this.commandPoint;
+            if (point == null || point.length != 48) {
+                return 0;
+            }
+            var profile:Number = Number(name.substr(13));
+            if (profile >= 1 && profile <= 3) {
+                if (document != null && document.sourceInk(VectorDrawing.word(point, 40))) {
+                    return 1;
+                }
+                this.notice(this.russian ? "Мазок изменился. Откройте меню снова." :
+                    "The brush stroke changed. Open its menu again.", false);
+                this.commandPoint = "";
+                return -1;
+            }
+            this.commandPoint = point.substr(0, 40);
+            return 0;
         }
 
 

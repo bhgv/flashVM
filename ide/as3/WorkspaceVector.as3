@@ -52,6 +52,7 @@ package desktop {
         private var sceneInk:* = new TimelineBrush(); // EN/RU: Released brush exposure / экспозиция отпущенной кисти.
         private var brushTool:Number = 0; // EN/RU: Local brush or selection override / локальная кисть или стрелка.
         private var savingInk:Number = -1; // EN/RU: Base revision of explicit document synchronization / ревизия явного сохранения.
+        private var promotingInk:Boolean = false; // EN/RU: Converting the flat page to a scene / преобразование плоского листа в сцену.
         private var inkSaveFailed:Boolean = false; // EN/RU: Last export was refused / последнее сохранение отклонено.
         private var revision:Number = 0; // EN/RU: Exact visible document revision / точная ревизия документа.
 
@@ -464,7 +465,20 @@ package desktop {
         public function localInkHistory(forward:Boolean):Boolean {
             var brush:* = this.brush;
             var sceneBrush:* = this.sceneInk;
-            if (sceneBrush.active() || this.savingInk >= 0 || !brush.history(forward)) {
+            var pen:* = this.pen;
+            if (this.savingInk >= 0) {
+                return false;
+            }
+            var fits:* = brush.fits;
+            var surface:* = fits.history(forward, this.drawnRevision, this.paths);
+            if (surface != null) {
+                if (forward && surface.exposure != "") {
+                    sceneBrush.capture(surface.exposure, surface.revision, surface.layer);
+                    sceneBrush.present(pen.target);
+                } else {
+                    sceneBrush.prune();
+                }
+            } else if (sceneBrush.active() || !brush.history(forward)) {
                 return false;
             }
             this.refreshInkEdit();
@@ -561,12 +575,22 @@ package desktop {
                 return null;
             }
             this.savingInk = this.drawnRevision;
+            var surface:* = entry[5];
+            var source:Number = surface.bindSource ? surface.sourceId : 0;
+            this.promotingInk = source > 0 && !scene.active();
             if (scene.active()) {
-                return [this.slot, scene.revision, this.identity, scene.encode(entry), "j"];
+                return [this.slot, scene.revision, this.identity, scene.encode(entry), "j", source];
             }
             var modes:String = entry[6];
             return [this.slot, this.drawnRevision, this.identity, entry[1] + SourceExchange.word(entry[3]) +
-                String(entry[4]) + (modes == "" ? "" : "@" + modes + ":") + BrushPath.encode(entry[0])];
+                String(entry[4]) + (modes == "" ? "" : "@" + modes + ":") + BrushPath.encode(entry[0]), "h", source];
+        }
+
+
+        // EN: Report the current brush publication while a bound source stays editable.
+        // RU: Сообщить о записи мазка, пока связанный редактор принимает ввод.
+        public function writingInk():Boolean {
+            return this.savingInk >= 0;
         }
 
 
@@ -696,8 +720,23 @@ package desktop {
             if (!(p.x >= 0 && p.x <= 1000 && p.y >= 0 && p.y <= 600)) {
                 return "";
             }
+            var brush:* = this.brush;
+            var fits:* = brush.fits;
+            var source:Number = context ? fits.sourceAt(x, y, this.savingInk >= 0) : 0;
             return SourceExchange.word(pane.slot) + this.identity + SourceExchange.word(this.drawnRevision) +
-                SourceExchange.word(Math.floor(p.x)) + SourceExchange.word(Math.floor(p.y));
+                SourceExchange.word(Math.floor(p.x)) + SourceExchange.word(Math.floor(p.y)) +
+                (source == 0 ? "" : SourceExchange.word(source));
+        }
+
+
+        // EN: Mark the exact released local stroke named by the context menu, or query for a ready binding.
+        // RU: Отметить точный отпущенный мазок из контекстного меню или проверить готовность привязки.
+        public function sourceInk(id:Number):Boolean {
+            var brush:* = this.brush;
+            var entry:* = brush.first();
+            var fits:* = brush.fits;
+            return (id == 0 || this.savingInk < 0 || entry == null || entry[5].sourceId != id) &&
+                fits.requestSource(id);
         }
 
 
@@ -724,6 +763,7 @@ package desktop {
             var views:* = null;
             var previous:* = null;
             var brush:* = this.brush;
+            var fits:* = brush.fits;
             var retainPaths:Boolean = false;
             var sceneBrush:* = this.sceneInk;
             var brushResult:Number = brush.turn();
@@ -764,6 +804,9 @@ package desktop {
                             if (this.drawnRevision > this.savingInk) {
                                 sceneBrush.finish(this.drawnRevision, true);
                                 brush.adopted();
+                                if (this.promotingInk) {
+                                    fits.rebase(sceneBrush, this.drawnRevision);
+                                }
                                 if (!brush.dirty()) {
                                     this.brushTool = 0;
                                 }

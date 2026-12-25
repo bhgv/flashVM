@@ -7,8 +7,10 @@ import base64
 import os
 from pathlib import Path
 import shlex
+import shutil
 import signal
 import subprocess
+import sys
 import time
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
@@ -190,8 +192,8 @@ def paused_input(process, work, settle=False, timeout=15):
 # EN: Require visible transitions and native adoption, not just receipt of SDL events.
 # RU: Проверить видимые переходы и принятие растера помимо доставки событий SDL.
 def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS3", example=None, brush_mode=None,
-           object_console=False, object_canvas=False):
-    assets = out / ("desktop-ide" if view == "AS2" else "desktop-ide-as3")
+           object_console=False, object_canvas=False, brush_undo_assets=None):
+    assets = brush_undo_assets or out / ("desktop-ide" if view == "AS2" else "desktop-ide-as3")
     document = "/" + filename
     command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
                mode, "--window", "--", "--at", "/rpc", "--assets", assets, "--document", document,
@@ -202,6 +204,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         env["FVM_OBJECT_BUILD_FROM_CONSOLE"] = "1"
     if object_canvas:
         env["FVM_OBJECT_CANVAS"] = "1"
+    if brush_undo_assets is not None:
+        env["FVM_OBJECT_BRUSH_UNDO"] = "1"
     if example is not None:
         env["FVM_HELP_EXAMPLE"] = str(example)
     if brush_mode is not None:
@@ -321,7 +325,14 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if scenario == "object-editor" and object_canvas:
         expected = ["PASS the bound source closed using the title button",
                     "PASS the SVG arrow selected a figure while its source editor stayed open",
-                    "PASS the fresh brush opened an editable bound script from its context menu", expected[-1]]
+                    "PASS the fresh brush opened an editable bound script from its context menu"]
+        if brush_undo_assets is None:
+            expected.append("PASS the fresh brush and its script were saved in the same SVG")
+        else:
+            expected.extend(["PASS source was editable before the fit could complete",
+                             "PASS Undo removed the brush preview while AS fitting was blocked",
+                             "PASS the late fit never revived the cancelled brush stroke"])
+        expected.append("PASS MovieClip desktop: independent panes and acknowledged shutdown")
     elif scenario == "object-editor":
         expected = (["PASS Build Run from the console opened the bound AS2 rotation script"] if object_console else
                     ["PASS AS3 selected artwork on an existing scene timeline",
@@ -445,6 +456,21 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         print(f"PASS {mode} bound AS2 completion, Movie Watch layout, SVG control help and Continue/Pause", flush=True)
         return
     if scenario == "object-editor":
+        if brush_undo_assets is not None:
+            if (work / filename).read_bytes() != OBJECT_EDITOR_SCENE.encode():
+                raise RuntimeError(f"{mode} changed the saved SVG after cancelling its brush")
+        elif object_canvas:
+            root = ElementTree.parse(work / filename).getroot()
+            scene = next(node.text for node in root if node.get("id") == "flashvm-scene-v1")
+            rows = scene.splitlines()
+            code = 'trace("fresh brush");'.encode().hex()
+            clips = [row.split("|")[1] for row in rows if row.startswith("C|") and row.endswith("|" + code)]
+            layer = rows.index("L|Actor|1")
+            next_layer = next((i for i in range(layer + 1, len(rows)) if rows[i].startswith("L|")), len(rows))
+            if len(clips) != 1 or not any(row.startswith("P|~|" + clips[0] + "|") for row in rows[layer:next_layer]):
+                raise RuntimeError(f"{mode} did not save the exact new brush clip and its AS2 source on Actor")
+            if list(work.glob("*.as2")):
+                raise RuntimeError(f"{mode} wrote a separate AS2 file for a brush draft")
         timings = ", ".join(line for line in lines if line.startswith(("Object script opened in ", "Object script reopened ")))
         label = "bound editor title close, SVG selection and context menu on fresh ink" if object_canvas else (
             "bound AS2 Run from the Build console" if object_console else "bound AS2 diagnostic, Run and source-level Debug")
@@ -662,6 +688,39 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     print(f"PASS {mode} AS3 scroll with Dis paused, reversal, tile adoption, minimap jumps, fixed shelves and drag", flush=True)
 
 
+# EN: Delay only the AS worker in a private replay movie. Its display owner and
+# installed document services exercise their ordinary input and publication paths.
+# RU: Задержать только поток AS в отдельном тестовом фильме. Владелец вида и
+# установленные службы документа проходят штатные пути ввода и публикации.
+def brush_undo_movie(out, work):
+    ide = Path(__file__).resolve().parents[1]
+    fixture = work / "brush-undo"
+    fixture.mkdir()
+    for name in ("build_as3_view.py", "build_tutorials.py"):
+        shutil.copyfile(ide / name, fixture / name)
+    for name in ("as2", "assets"):
+        (fixture / name).symlink_to(ide / name, target_is_directory=True)
+    shutil.copytree(ide / "as3", fixture / "as3")
+    outline = fixture / "as3" / "BrushOutline.as3"
+    source = outline.read_text(encoding="utf-8")
+    marker = "            var path:String = BrushOutline.outline(samples, diameter, square, released);"
+    if source.count(marker) != 1:
+        raise RuntimeError("Cannot locate the ActionScript brush worker entry")
+    outline.write_text(source.replace(marker, "            var clock:* = new Date();\n"
+                                      "            var now:Number = clock.getTime();\n"
+                                      "            var deadline:Number = now + 12000;\n"
+                                      "            while (now < deadline) {\n"
+                                      "                clock = new Date();\n"
+                                      "                now = clock.getTime();\n"
+                                      "            }\n" + marker),
+                       encoding="utf-8")
+    assets = fixture / "installed"
+    shutil.copytree(out / "desktop-ide-as3", assets)
+    subprocess.run([sys.executable, fixture / "build_as3_view.py", assets / "desktop-view.swf",
+                    "--disvm", out / "disvm-runtime" / "disvm"], check=True)
+    return assets
+
+
 # EN: Use the installed package and the same SVG as the launcher test.
 # RU: Использовать установленный пакет и тот же SVG, что в проверке запуска.
 def main():
@@ -673,11 +732,13 @@ def main():
                         default="camera")
     parser.add_argument("--object-console", action="store_true", help="run the bound AS2 console regression")
     parser.add_argument("--object-canvas", action="store_true", help="check the bound editor title and fresh artwork")
+    parser.add_argument("--object-brush-undo", action="store_true", help="gate the AS brush fit for the canvas Undo replay")
     parser.add_argument("--example", type=int, choices=range(8), action="append",
                         help="Run selected help examples (7 checks editing); default is all")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="desktop-camera-") as directory:
         work = Path(directory)
+        brush_undo_assets = brush_undo_movie(args.out.resolve(), work) if args.object_brush_undo else None
         flags = shlex.split(subprocess.check_output(["sdl2-config", "--cflags"], text=True))
         driver = "source-flow" if args.scenario == "completion-resize" else args.scenario
         source = Path(__file__).with_name(f"paired-sdl-as3-{driver}.c")
@@ -770,7 +831,8 @@ def main():
                 (work / "Scene.svg").write_text(fixture, encoding="utf-8")
                 replay(args.out.resolve(), work, mode, args.scenario, timeout=args.timeout,
                        object_console=args.scenario == "object-editor" and args.object_console,
-                       object_canvas=args.scenario == "object-editor" and args.object_canvas)
+                       object_canvas=args.scenario == "object-editor" and (args.object_canvas or args.object_brush_undo),
+                       brush_undo_assets=brush_undo_assets)
 
 
 if __name__ == "__main__":

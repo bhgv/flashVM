@@ -219,6 +219,8 @@ Idevector: module
     # EN/RU: Wrap a selected standalone shape as a MovieClip / обернуть выделенную фигуру в MovieClip.
     flatrows: fn(doc: ref Document): string; # Editable layer source / источник слоя.
     sceneclipmake: fn(doc: ref Document, x, y: int): (string, string, int);
+    sceneclipindex: fn(doc: ref Document, selected: int): (string, string, int, string); # Exact flat path / точный плоский контур.
+    scenebrushclip: fn(doc: ref Document, candidate: string, offset: int, art: ref Shape): (string, int, string);
     # EN/RU: Wrap a visible path inside a placed MovieClip / обернуть видимый контур внутри клипа.
     scenenestclip: fn(doc: ref Document, frame, x, y, nested, open: int): (string, string, int);
     openclipplacement: fn(doc: ref Document, frame, x, y, nested, open: int): (string, string, int, string);

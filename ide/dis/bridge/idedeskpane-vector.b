@@ -171,7 +171,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             vectorhistory(cursor, vector, doc, request.event.code == 6);
         } else if (doc.project != "" && sceneartrequest(cursor, request)) {
             if (request.operation == DrawStroke) {
-                status = sceneartstroke(cursor, vector, doc, request, codec);
+                (status, transfer) = sceneartstroke(cursor, vector, doc, request, codec, sys);
             } else {
                 status = sceneartstyle(vector, doc, request.event);
             }
@@ -189,7 +189,11 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         } else if (request.operation == DrawStroke) {
             status = Idecore->Conflict;
             if (!inkfailure) {
-                status = portablestroke(vector, doc, request, jobs != nil);
+                if (request.event != nil && request.event.first == StrokeSavedOutline && request.event.second > 0) {
+                    (status, transfer) = flatbrushscript(cursor, vector, doc, sys, request);
+                } else {
+                    status = portablestroke(vector, doc, request, jobs != nil);
+                }
             }
         } else if (request.operation == Draw) {
             e := request.event;

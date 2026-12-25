@@ -51,7 +51,7 @@ Idedesktop: module
     ChromeReorder: con 10; # Current ticket, source shelf slot and one payload word naming the destination slot.
     ChromeScene: con 11; # Current ticket, focused scene operation and one word with the target slot.
     ChromeWorkspace: con 12; # Current ticket, workspace action, optional four-word viewport rectangle.
-    ChromeObject: con 13; # Current ticket, dialect, pane identity, revision and logical point.
+    ChromeObject: con 13; # Dialect and pane identity, revision, point, optional brush token / диалект, окно, ревизия, точка, идентификатор мазка.
     ChromeLibrary: con 15; # Focused vector library and key commands / команды библиотеки векторного окна.
     ChromeAppearance: con 14; # Workspace appearance option / настройка внешнего вида.
     ChromeOpen: con 7; # Workspace path selected by the local file chooser.

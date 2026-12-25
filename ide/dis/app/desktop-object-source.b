@@ -8,6 +8,8 @@ ObjectDraft: adt {
     frame: int;       # Frame caption or clip exposure offset / номер в заголовке или смещение клипа.
     location: string; # Exact instance chain / точная цепочка экземпляра.
     base: string; # Last accepted hex or "~" / последние принятые байты или "~".
+    brush: int; # Opened before the local brush was stored / исходник открыт до записи мазка.
+    deferred, revision: int; # Apply mode and frozen source revision while fitting / режим и ревизия исходника при расчёте.
 };
 
 objectdraft(desktop: ref DesktopState, slot: int): ref ObjectDraft
@@ -34,7 +36,8 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
         }
         return;
     }
-    if (profile < 1 || profile > 8 || profile == 5 || len event.text != 40) {
+    waitingbrush := len event.text == 48 && desktop.snapshotmode == "paired-as3" && profile >= 1 && profile <= 3;
+    if (profile < 1 || profile > 8 || profile == 5 || (len event.text != 40 && !waitingbrush)) {
         return;
     }
     codec := desktop.codec;
@@ -51,6 +54,16 @@ openobjectscript(desktop: ref DesktopState, event: ref Uibridge->Message)
     }
     scene := desktop.windows[parent-1];
     panes := desktop.panes;
+    if (waitingbrush) {
+        (valid, token) := codec->parseword(bytes, 40);
+        if (valid && token > 0) {
+            # EN/RU: Reserve a source editor without asking the scene to fit or hit-test.
+            # Открыть редактор, не запрашивая расчёт и поиск фигуры у сцены.
+            registerscript(desktop, parent, profile, 0, "0|-1|" + string token + "|" +
+                frametext(desktop, "Brush", "Мазок") + "|~");
+        }
+        return;
+    }
     if (profile == 4) {
         converted := panecall(scene, panes->VectorControl, "", ref Uibridge->Message(Uibridge->Request, 0,
             panes->MakeObjectClip, revision, x, y, ""));
@@ -172,7 +185,7 @@ registerscript(desktop: ref DesktopState, parent, profile, frame: int, descripto
     desktop.draftnames[free] = name + ".as" + string profile;
     desktop.families[free] = 3;
     desktop.windows[free] = owner;
-    draft := ref ObjectDraft(owner, scene, parent, epoch, clip, serial, profile, frame, location, saved);
+    draft := ref ObjectDraft(owner, scene, parent, epoch, clip, serial, profile, frame, location, saved, clip < 0, 0, 0);
     desktop.objectdrafts[free] = draft;
     focusobjectdraft(desktop, free+1);
     if (desktop.snapshotmode == "paired-as3") {
@@ -183,6 +196,72 @@ registerscript(desktop: ref DesktopState, parent, profile, frame: int, descripto
     followboundsource(desktop, free+1);
     return (free+1, 1);
 }
+
+# EN: Resolve all dialect drafts of this exact stroke, leaving their editor owners and text intact.
+# RU: Привязать редакторы всех диалектов точного мазка, сохранив владельцев и введённый текст.
+bindbrushscript(desktop: ref DesktopState, parent, token: int, descriptor: string)
+{
+    (line, tail) := tabsplit(descriptor, '\n');
+    (count, fields) := desktop.sys->tokenize(line, "|");
+    if (count != 5) {
+        return;
+    }
+    epoch := int hd fields;
+    clip := int hd tl fields;
+    serial := int hd tl tl fields;
+    name := hd tl tl tl fields;
+    frame := 0;
+    location := "";
+    if (tail != "") {
+        (number, route) := tabsplit(tail[1:], '\n');
+        frame = int number;
+        if (route != "") {
+            location = route[1:];
+        }
+    }
+    for (slot := 1; slot <= len desktop.windows; slot++) {
+        draft := objectdraft(desktop, slot);
+        if (draft != nil && draft.clip == -1 && draft.parent == desktop.windows[parent-1] &&
+            draft.serial == token) {
+            draft.epoch = epoch;
+            draft.clip = clip;
+            draft.serial = serial;
+            draft.frame = frame;
+            draft.location = location;
+            desktop.draftnames[slot-1] = name + " AS" + string draft.profile + ".as" + string draft.profile;
+            if (draft.deferred) {
+                mode := draft.deferred - 1;
+                draft.deferred = 0;
+                saveobjectscript(desktop, slot, draft.revision, mode);
+            }
+        }
+    }
+}
+
+
+# EN: Apply dirty source tabs opened for brush strokes before saving their shared SVG.
+# Undo can leave an unbound draft open, which has no placement to write into.
+# RU: Применить изменённые вкладки кисти перед записью общего SVG.
+# После Undo непривязанная вкладка может остаться открытой без фигуры для записи.
+applybrushdrafts(desktop: ref DesktopState, parent: int): int
+{
+    panes := desktop.panes;
+    for (slot := 1; slot <= len desktop.windows; slot++) {
+        draft := objectdraft(desktop, slot);
+        if (draft != nil && draft.brush && draft.clip > 0 && draft.parent == desktop.windows[parent-1]) {
+            current := panecall(draft.editor, panes->Snapshot, "", nil);
+            if (current.revision != current.saved) {
+                saveobjectscript(desktop, slot, current.revision, 0);
+                accepted := panecall(draft.editor, panes->Snapshot, "", nil);
+                if (accepted.saved != current.revision) {
+                    return 0;
+                }
+            }
+        }
+    }
+    return 1;
+}
+
 
 focusobjectdraft(desktop: ref DesktopState, slot: int)
 {
@@ -203,6 +282,11 @@ saveobjectscript(desktop: ref DesktopState, slot, revision, test: int): int
     draft := objectdraft(desktop, slot);
     if (draft == nil || desktop.windows[draft.parentslot-1] != draft.parent) {
         objectnote(desktop, frametext(desktop, "The original scene has been closed.", "Исходная сцена закрыта."), 0);
+        return 0;
+    }
+    if (draft.clip < 0 && test != 2) {
+        draft.deferred = test + 1;
+        draft.revision = revision;
         return 0;
     }
     if (test == 3 && draft.profile != 2 && desktop.snapshotmode != "paired-as3") {

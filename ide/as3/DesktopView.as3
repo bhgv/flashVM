@@ -63,6 +63,7 @@ package {
         private var activeSlot:Number = 0; // EN/RU: Focused slot or zero / окно с фокусом или ноль.
         private var brushSave:* = null; // EN/RU: Owner flushing an explicit document command / владелец, сохраняющий рисунок по команде.
         private var brushSaveAction:String = ""; // EN/RU: Command deferred until its local draft is durable / команда после сохранения черновика.
+        private var queuedSourceSave:String = ""; // EN/RU: Exact source saving after ink acknowledgement / исходник для записи после мазка.
         private var queuedObject:String = ""; // EN/RU: Object action awaiting a scene receipt / команда объекта после подтверждения сцены.
         // EN/RU: Create desktop controls / создать контролы рабочего стола.
         public function DesktopView() {
@@ -170,6 +171,7 @@ package {
         // EN/RU: Route a stage click to window chrome or its control / направить нажатие по рамке или контролу.
         private function handleClick(event:MouseEvent):void {
             var removal:* = this.removal;
+            var screen:* = this.stage;
             var pane:* = event.target;
             var gesture:* = this.gesture;
             var sources:* = this.sources;
@@ -214,6 +216,7 @@ package {
                 if (sources.sourceMenu(event, this.terminal, this.waiting) ||
                     menu.objectPointer(event, sources, this.activeSlot)) {
                     this.redraw = true;
+                    screen.invalidate();
                     return;
                 }
             }
@@ -351,24 +354,31 @@ package {
             var menu:* = this.popup;
             var owner:* = null;
             var slot:Number = this.activeSlot;
+            var brushSource:Number = 0;
             var objectCommand:Boolean = action.indexOf("shelf:object-") == 0 && action != "shelf:object-parent";
             var vectors:* = sources.vectors;
             var confirm:* = this.confirmation;
             menu.dismiss();
             if (this.fileTicket == "" && !confirm.visible && (action == "00000017" || action == "00000018")) {
+                if (vectors.inkHistory(slot, action == "00000018")) {
+                    this.redraw = true;
+                    return;
+                }
                 owner = vectors.timelineInkOwner(slot);
                 if (owner != null && (this.brushSave == null || this.brushSave == owner)) {
                     this.brushSave = owner;
                     this.brushSaveAction = action;
                     return;
                 }
-                if (vectors.inkHistory(slot, action == "00000018")) {
-                    this.redraw = true;
-                    return;
-                }
             }
             if (this.fileTicket == "" && !confirm.visible && vectors.inkCommand(slot, action, this.terminal)) {
                 this.redraw = true;
+                return;
+            }
+            var brushWrite:* = this.brushSave;
+            if (action == "00000002" && this.waiting && this.fileTicket == "" && !confirm.visible &&
+                brushWrite != null && brushWrite.writingInk() && sources.boundSource(slot)) {
+                this.queuedSourceSave = sources.sourceTarget(slot);
                 return;
             }
             if (objectCommand && this.waiting && this.fileTicket == "" && !confirm.visible) {
@@ -387,8 +397,13 @@ package {
                 slot = objectCommand ? menu.objectCommandSlot(this.activeSlot, null) : this.activeSlot;
                 owner = objectCommand ? vectors.objectOwner(slot) :
                     vectors.dirtyInkOwner(action == "00000007" ? 0 : slot);
+                brushSource = objectCommand ? menu.prepareBrushSource(action, slot, owner) : 0;
+                if (brushSource < 0) {
+                    this.redraw = true;
+                    return;
+                }
                 if (owner != null) {
-                    if (owner.dirtyInk() || owner.workingInk()) {
+                    if (brushSource == 0 && (owner.dirtyInk() || owner.workingInk())) {
                         this.brushSave = owner;
                         this.brushSaveAction = action;
                         return;
@@ -508,7 +523,7 @@ package {
         }
         // EN/RU: Drain frames and select repaint or delay / принять кадры и выбрать отрисовку или задержку.
         private function terminalEvent():* {
-            this.redraw = this.resizeDirty;
+            this.redraw = this.redraw || this.resizeDirty;
             this.resizeDirty = false;
             var port:* = this.terminal;
             var sources:* = this.sources;
@@ -550,6 +565,7 @@ package {
                 }
             }
             var dialog:* = this.dialog;
+            var popup:* = this.popup;
             var vectors:* = sources.vectors;
             var currentLayout:* = this.layout;
             if (vectors.recover && !this.waiting && this.pending == "" && this.stagedTicket == "" && !gesture.captured()) {
@@ -567,18 +583,28 @@ package {
                 this.updateMenu();
             }
             if (!this.waiting && this.fileTicket == "" && !confirm.visible && !gesture.captured() && !vectors.editingInk()) {
-                if (this.brushSave == null) {
-                    this.brushSave = vectors.timelineInkOwner(0);
-                }
-                if (this.brushSave != null) {
-                    this.saveLocalBrush();
+                if (this.queuedSourceSave != "") {
+                    queued = this.queuedSourceSave;
+                    this.queuedSourceSave = "";
+                    if (queued == sources.sourceTarget(this.activeSlot)) {
+                        this.requestTool("00000002");
+                    }
                 } else if (this.queuedObject != "") {
                     queued = this.queuedObject;
                     this.queuedObject = "";
                     this.requestTool(queued, true);
                 } else {
-                    this.pending = vectors.selectionRequest(this.ticket);
-                    this.waiting = this.pending != "";
+                    if (this.brushSave == null && !popup.holdsBrush()) {
+                        this.brushSave = vectors.timelineInkOwner(0);
+                    }
+                    if (this.brushSave != null) {
+                        if (this.brushSaveAction != "" || !popup.holdsBrush()) {
+                            this.saveLocalBrush();
+                        }
+                    } else {
+                        this.pending = vectors.selectionRequest(this.ticket);
+                        this.waiting = this.pending != "";
+                    }
                 }
             }
             if (this.pending == "camera") {
@@ -603,6 +629,7 @@ package {
             var next:* = tools.nextTurn(menu.debugRail, movie, port,
                 this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || this.redraw || help == 0,
                 sources.busy() || (this.pending != "" && this.pending != "camera"));
+            this.redraw = false;
             if (next !== true && help > 0) {
                 next = tools.reportDelay(next, help);
             }
@@ -837,12 +864,15 @@ package {
             this.redraw = true;
         }
 
-        // EN: Keep the current source editable while only the window geometry is awaiting Dis.
-        // RU: Разрешить ввод в текущем исходнике, пока Dis подтверждает только геометрию окна.
+        // EN: Keep bound code editable while the document stores its brush outline.
+        // RU: Продолжить ввод связанного кода, пока документ записывает контур мазка.
         private function sourceEditAllowed():Boolean {
             var confirm:* = this.confirmation;
-            return this.fileTicket == "" && !confirm.visible &&
-                (!this.waiting || (this.resizingSource > 0 && this.resizingSource == this.activeSlot));
+            var owner:* = this.brushSave;
+            var sources:* = this.sources;
+            return this.fileTicket == "" && !confirm.visible && (!this.waiting ||
+                (this.resizingSource > 0 && this.resizingSource == this.activeSlot) ||
+                (owner != null && owner.writingInk() && sources.boundSource(this.activeSlot)));
         }
         // EN/RU: Apply the acknowledged focus / применить подтверждённый фокус.
         private function applyFocus(slot:Number):void {

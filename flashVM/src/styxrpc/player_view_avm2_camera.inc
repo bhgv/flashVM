@@ -288,9 +288,20 @@ static FVM_Result set_stage_movie_preview(FVM_Context *c, FVM_Object *receiver, 
 static int stage_publication(FVM_PairedView *view, FVM_Context *c, int input)
 {
     FVM_Value host, fields[2], result;
+    int requested = 0;
     int changed = !view->painted || (input && !view->stage_motion);
     view->stage_motion = 0;
-    if (!view->stage_bound || !changed || view->drag_key)
+    if (!view->stage_bound)
+    {
+        return 1;
+    }
+    /* EN: An overlay can invalidate Stage in the same SDL batch as a native ink update.
+     * RU: Меню может обновить Stage в том же пакете SDL, что и нативный след кисти. */
+    if (fvm_stage_take_update(c, &requested) != FVM_OK)
+    {
+        return 0;
+    }
+    if ((!changed && !requested) || view->drag_key)
     {
         return 1;
     }

@@ -379,6 +379,22 @@ package desktop {
             return menu.commandSlot(fallback);
         }
 
+        // EN: Protect a local stroke from automatic adoption while its menu is open.
+        // RU: Защитить локальный мазок от автоматической записи, пока открыто его меню.
+        public function holdsBrush():Boolean {
+            var objects:* = this.objects;
+            return objects.holdsBrush();
+        }
+
+
+        // EN: Check whether this menu choice opens code for a still-owned local brush stroke.
+        // RU: Проверить, открывает ли пункт код ещё принадлежащего окну локального мазка.
+        public function prepareBrushSource(action:String, slot:Number, document:*):Number {
+            var objects:* = this.objects;
+            return objects.prepareBrush(action, slot, document);
+        }
+
+
         // EN: Encode scene or task operations against the same acknowledged ticket as regular tools.
         // RU: Закодировать действия сцены или задачи с тем же подтверждённым билетом.
         public function shelfRequest(action:*, ticket:String, slot:Number, gesture:*, owner:*):String {

@@ -46,18 +46,11 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
             return (Idecore->Conflict, "");
         }
         (slot, location) := wrapobject(cursor, vector, doc, event.first, event.second, event.id == 1, 1);
-        (serial, name, source) := vector->sceneclipscript(doc, slot, profile);
-        if (!serial) {
+        descriptor := objectdescriptor(cursor, vector, doc, sys, slot, profile, cursor.frame, location);
+        if (descriptor == "") {
             return (Idecore->Invalid, "");
         }
-        (scope, key, start, end) := sourceroute(location);
-        offset := 0;
-        if (scope != "") {
-            offset = cursor.frame - key;
-            location = location[:start] + string sourcetoken(cursor, scope, key) + location[end:];
-        }
-        descriptor := sys->sprint("%d|%d|%d|%s|%s", cursor.epoch, slot, serial, name, source);
-        return (Idecore->Ok, descriptor + "\n" + string offset + "\n" + location);
+        return (Idecore->Ok, descriptor);
     }
     if (event.flags != cursor.epoch || doc.revision == Sys->Maxint) {
         return (Idecore->Conflict, "");
@@ -79,6 +72,64 @@ objectscriptcontrol(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevect
     }
     return (Idecore->Ok, "");
 }
+
+# EN: Build a checked source binding for a placed clip in its original exposure.
+# RU: Собрать проверенную привязку к размещению клипа на исходной экспозиции.
+objectdescriptor(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, sys: Sys,
+    slot, profile, frame: int, location: string): string
+{
+    (serial, name, source) := vector->sceneclipscript(doc, slot, profile);
+    if (!serial) {
+        return "";
+    }
+    (scope, key, start, end) := sourceroute(location);
+    offset := 0;
+    if (scope != "") {
+        offset = frame - key;
+        location = location[:start] + string sourcetoken(cursor, scope, key) + location[end:];
+    }
+    return sys->sprint("%d|%d|%d|%s|%s\n%d\n%s", cursor.epoch, slot, serial, name, source, offset, location);
+}
+
+
+# EN: Create one clip from a finished standalone brush outline with no intermediate document revision.
+# RU: Создать клип из готового плоского мазка без промежуточной ревизии документа.
+flatbrushscript(cursor: ref SceneCursor, vector: Idevector, doc: ref Idevector->Document, sys: Sys,
+    request: Request): (int, string)
+{
+    wire := request.text;
+    event := request.event;
+    if (event.flags != doc.revision || doc.revision == Sys->Maxint || len wire <= 14 ||
+        pendingbrush(doc) || len doc.points || len doc.chain || len doc.shapes >= Idevector->MaxShapes) {
+        return (Idecore->Conflict, "");
+    }
+    color := inkhex(array of byte wire, 5, 8);
+    if (color < 0 || color > 16rffffff) {
+        return (Idecore->Invalid, "");
+    }
+    art := vector->create();
+    art.tool = Idevector->Brush;
+    art.color = color;
+    status := vector->brushoutline(art, wire[14:], 0, 1, 1);
+    if (status != Idevector->Ok) {
+        return (vectorstatus(status), "");
+    }
+    candidate := *doc;
+    candidate.shapes = array[len doc.shapes + 1] of ref Idevector->Shape;
+    candidate.shapes[0:] = doc.shapes;
+    candidate.shapes[len doc.shapes] = art.shapes[0];
+    (project, rows, slot, location) := vector->sceneclipindex(ref candidate, len doc.shapes);
+    if (!slot) {
+        return (Idecore->Invalid, "");
+    }
+    recordobject(cursor, doc);
+    doc.project = project;
+    doc.scene = rows;
+    doc.revision++;
+    refreshobjectscene(cursor, vector, doc, doc.shapes);
+    return (Idecore->Ok, objectdescriptor(cursor, vector, doc, sys, slot, 2, 1, location));
+}
+
 
 # EN: Promote editable artwork to a clip as one undoable scene change.
 # RU: Преобразовать редактируемый контур в клип одной операцией отмены.
