@@ -12,6 +12,8 @@
 #include "vector_value.hpp"
 #include "../core/scene_numeric.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include "flashvm/scene3d.h"
+#include <cstring>
 #include <memory>
 
 namespace fvm_avm2
@@ -123,6 +125,30 @@ Matrix3DData *matrix3d_value(FVM_Context *context, const FVM_Value &value)
 }
 
 
+/* EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
+const Matrix3DData &matrix3d_payload(const FVM_Object &receiver)
+{
+    return *static_cast<const Matrix3DData *>(receiver.resource);
+}
+
+
+/* [GC:] EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
+FVM_Result matrix3d_publish(FVM_Object &receiver, const Matrix3DData &candidate)
+{
+    const Matrix3DData &current = matrix3d_payload(receiver);
+    if (std::memcmp(current.values, candidate.values, sizeof(candidate.values)) == 0)
+    {
+        return FVM_OK;
+    }
+    FVM_Scene3DMatrix matrix;
+    std::memcpy(matrix.values, candidate.values, sizeof(matrix.values));
+    FVM_Context *context = receiver.owner;
+    const FVM_Result status = fvm_scene3d_matrix3d_set(context, &receiver, &matrix);
+    return status == FVM_INVALID_ARGUMENT ? raise_error(context, NativeArgumentError,
+        "Invalid spatial matrix", FVM_AVM2_SPATIAL_MATRIX_ERROR) : status;
+}
+
+
 /* [GC:] EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
 FVM_Result new_matrix3d_value(FVM_Context *context, const Matrix3DData &data, FVM_Value &out)
 {
@@ -209,12 +235,14 @@ FVM_Result Matrix3DOperation::read(const Matrix3DData &matrix, const FVM_Value &
 
 
 /* EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
-FVM_Result Matrix3DOperation::write(Matrix3DData &matrix, const FVM_Value &key, const FVM_Value &value)
+FVM_Result Matrix3DOperation::write(FVM_Object &receiver, const FVM_Value &key, const FVM_Value &value)
 {
     FVM_Context *context = frame_.script_.context;
+    Matrix3DData matrix = matrix3d_payload(receiver);
     if (core_name(key, "rawData"))
     {
-        return set_raw(context, matrix, value);
+        const FVM_Result status = set_raw(context, matrix, value);
+        return status == FVM_OK ? matrix3d_publish(receiver, matrix) : status;
     }
     if (core_name(key, "position"))
     {
@@ -227,7 +255,7 @@ FVM_Result Matrix3DOperation::write(Matrix3DData &matrix, const FVM_Value &key, 
             }
             matrix.set_position(vector3d_snapshot(*source));
         }
-        return FVM_OK;
+        return matrix3d_publish(receiver, matrix);
     }
     return raise_error(context, NativeReferenceError, "Cannot write Matrix3D property",
         matrix3d_member(key) ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
@@ -275,7 +303,7 @@ FVM_Result Matrix3DOperation::vertices(const Matrix3DData &matrix, const FVM_Val
 
 
 /* EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
-FVM_Result Matrix3DOperation::modify(Matrix3DData &matrix, const FVM_Value &key, size_t count, const FVM_Value *args)
+FVM_Result Matrix3DOperation::modify(FVM_Object &receiver, const FVM_Value &key, size_t count, const FVM_Value *args)
 {
     FVM_Context *context = frame_.script_.context;
     const bool rotation = core_name(key, "appendRotation") || core_name(key, "prependRotation");
@@ -293,6 +321,9 @@ FVM_Result Matrix3DOperation::modify(Matrix3DData &matrix, const FVM_Value &key,
         }
         coordinates[i] = number.number;
     }
+    /* EN: Read current coefficients after any valueOf callback has returned.
+     * RU: Прочитать текущие коэффициенты после возможного callback valueOf. */
+    Matrix3DData matrix = matrix3d_payload(receiver);
     if (rotation)
     {
         const FVM_Object *axis = vector3d_value(context, args[1]);
@@ -311,7 +342,7 @@ FVM_Result Matrix3DOperation::modify(Matrix3DData &matrix, const FVM_Value &key,
             pivot = vector3d_snapshot(*point);
         }
         matrix.rotate(coordinates[0], vector3d_snapshot(*axis), pivot, prepend);
-        return FVM_OK;
+        return matrix3d_publish(receiver, matrix);
     }
     const Vector3DData xyz = {coordinates[0], coordinates[1], coordinates[2], 0};
     if (core_name(key, "appendScale") || core_name(key, "prependScale"))
@@ -326,12 +357,12 @@ FVM_Result Matrix3DOperation::modify(Matrix3DData &matrix, const FVM_Value &key,
     {
         matrix.translate(xyz, prepend);
     }
-    return FVM_OK;
+    return matrix3d_publish(receiver, matrix);
 }
 
 
 /* EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
-FVM_Result Matrix3DOperation::method(Matrix3DData &matrix, const FVM_Value &key, size_t count,
+FVM_Result Matrix3DOperation::method(FVM_Object &receiver, const FVM_Value &key, size_t count,
                                      const FVM_Value *args, FVM_Value &out)
 {
     const Signature *method = signature(key);
@@ -347,16 +378,17 @@ FVM_Result Matrix3DOperation::method(Matrix3DData &matrix, const FVM_Value &key,
     fvm_value_undefined(&out);
     if (core_name(key, "decompose") || core_name(key, "recompose"))
     {
-        return components(matrix, core_name(key, "recompose"), count, args, out);
+        return components(receiver, core_name(key, "recompose"), count, args, out);
     }
     if (core_name(key, "clone"))
     {
-        return new_matrix3d_value(context, matrix, out);
+        return new_matrix3d_value(context, matrix3d_payload(receiver), out);
     }
     if (core_name(key, "interpolateTo"))
     {
-        return interpolate(&matrix, count, args, out);
+        return interpolate(&receiver, count, args, out);
     }
+    Matrix3DData matrix = matrix3d_payload(receiver);
     if (core_name(key, "identity"))
     {
         matrix = Matrix3DData();
@@ -394,8 +426,8 @@ FVM_Result Matrix3DOperation::method(Matrix3DData &matrix, const FVM_Value &key,
     }
     else
     {
-        return modify(matrix, key, count, args);
+        return modify(receiver, key, count, args);
     }
-    return FVM_OK;
+    return matrix3d_publish(receiver, matrix);
 }
 }

@@ -87,11 +87,13 @@ FVM_API FVM_Result fvm_scene3d_unproject(const FVM_Scene3DMatrix *world, const F
 
 
 /* [GC:] EN: Copy matrix as a numeric spatial pose on a live native clip, or clear
- * it when matrix is null. Owner thread only; no script callback. Invalid input
+ * it when matrix is null, detaching any previous live Matrix3D on success.
+ * Owner thread only; no script callback. Invalid input
  * or allocation failure leaves the prior pose intact. This is a staged geometry
  * API: it does not change the stored affine, legacy raster or input route.
  * RU: Скопировать matrix как числовую пространственную позу нативного клипа,
- * при null удалить её. Только поток-владелец; callback скрипта отсутствует.
+ * при null удалить её. При успехе отвязать прежнюю живую Matrix3D.
+ * Только поток-владелец; callback скрипта отсутствует.
  * При неверном входе или нехватке памяти прежняя поза сохраняется. Этот API
  * геометрии не меняет сохранённую affine, прежний вывод и маршрутизацию ввода. */
 FVM_API FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
@@ -124,17 +126,57 @@ FVM_API FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object 
  * With matrix only, copy the pose and synchronize the six XY affine coefficients
  * (no perspective) for the existing display path. With affine only, apply it
  * and clear the pose. With both null, clear the pose and preserve current affine.
- * Both nonnull is invalid. No script callback; caller retains input storage.
+ * Both nonnull is invalid. Detach the previous live Matrix3D on success.
+ * No script callback; caller retains input storage.
  * Invalid data or allocation failure leaves both transforms unchanged. Owner thread.
  * RU: Атомарно выбрать поэтапное пространственное или аффинное преобразование
  * клипа. Только matrix: скопировать позу и синхронизировать шесть коэффициентов
  * XY (без перспективы) для прежнего вывода. Только affine: применить её, удалив
  * позу. Оба null: удалить позу, сохранив текущую affine. Оба не null — ошибка.
- * Нет callback скрипта; входы принадлежат вызывающему. При неверных данных
+ * При успехе отвязать прежнюю живую Matrix3D. Нет callback скрипта;
+ * входы принадлежат вызывающему. При неверных данных
  * или нехватке памяти обе матрицы неизменны. Только поток-владелец. */
 FVM_API FVM_Result fvm_scene3d_clip_set_transform(FVM_Context *context, FVM_Object *clip,
                                                 const FVM_Affine *affine,
                                                 const FVM_Scene3DMatrix *matrix);
+
+
+/* [GC:] EN: Bind the existing context-owned Matrix3D to clip, updating its XY
+ * affine fallback. FVM_ERROR means another clip already owns matrix; invalid
+ * types, nonfinite coefficients or foreign context return INVALID_ARGUMENT.
+ * Rebinding the same matrix to its clip is allowed. On failure nothing changes.
+ * Both edges are traced, not pins. Owner thread only; no script callback.
+ * RU: Привязать существующую Matrix3D контекста к clip, обновив affine XY.
+ * FVM_ERROR — матрица уже принадлежит другому клипу; неверно заданный тип,
+ * бесконечность или чужой контекст — INVALID_ARGUMENT. Повторная привязка
+ * к своему клипу допустима. При отказе ничего не изменяется. Обе ссылки
+ * трассируемые, не pin. Только поток-владелец; нет callback скрипта. */
+FVM_API FVM_Result fvm_scene3d_clip_bind_matrix3d(FVM_Context *context, FVM_Object *clip,
+                                                FVM_Object *matrix);
+
+
+/* [GC:] EN: Borrow a clip's unique live Matrix3D, activating a private numeric
+ * pose on first access without changing its affine. NOT_FOUND if no pose;
+ * out remains unchanged on error. Root/pin before retaining across GC; owner thread.
+ * RU: Заимствовать единственную живую Matrix3D клипа, при первом чтении
+ * активировать числовую позу без изменения affine. NOT_FOUND при отсутствии;
+ * out неизменен при ошибке. Удерживать корень/pin при сохранении через GC;
+ * только поток-владелец. */
+FVM_API FVM_Result fvm_scene3d_clip_get_matrix3d(FVM_Context *context, FVM_Object *clip,
+                                                FVM_Object **out);
+
+
+/* [GC:] EN: Copy all coefficients into matrix. For an attached matrix, require
+ * finite values and atomically update its owner's XY affine, then request redraw.
+ * Detached Matrix3D may retain IEEE NaN/Inf. Invalid inputs or allocation failure
+ * preserve all coefficients and display state. Caller owns values; owner thread.
+ * RU: Копировать все коэффициенты в matrix. Для привязанной матрицы требовать
+ * конечные значения, атомарно обновить affine XY владельца и запросить вывод.
+ * Отдельная Matrix3D допускает IEEE NaN/Inf. Ошибка входа или выделения
+ * сохраняет коэффициенты и состояние сцены. values принадлежит вызывающему;
+ * только поток-владелец. */
+FVM_API FVM_Result fvm_scene3d_matrix3d_set(FVM_Context *context, FVM_Object *matrix,
+                                           const FVM_Scene3DMatrix *values);
 
 
 /* [GC:] EN: Compute the visual source-to-target transform using both live world

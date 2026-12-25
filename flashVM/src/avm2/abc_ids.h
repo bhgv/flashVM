@@ -112,6 +112,7 @@
 #define FVM_AVM2_GRAPHICS_COORDINATE_ERROR 2004 /* Graphics geometry outside engine bounds. */
 #define FVM_AVM2_SCALE_GRID_ARGUMENT_ERROR 2004 /* Invalid coordinates for DisplayObject.scale9Grid. */
 #define FVM_AVM2_SPATIAL_MATRIX_ERROR 2004 /* EN: Invalid spatial transform. / RU: Неверное пространственное преобразование. */
+#define FVM_AVM2_MATRIX3D_OWNER_ERROR 2189 /* EN: Matrix3D already attached to another DisplayObject. / RU: Matrix3D уже принадлежит другому DisplayObject. */
 #define FVM_AVM2_DISPLAY_CHILD_BOUNDS 2006 /* Child index outside its current range. */
 #define FVM_AVM2_TEXT_LINE_BOUNDS 2006 /* TextField line index outside its visual layout. */
 #define FVM_AVM2_VIDEO_DIMENSION_RANGE 2006 /* Video dimensions outside the Player 9 domain. */

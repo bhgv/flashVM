@@ -98,7 +98,7 @@ bool matrix3d_interpolate(const Matrix3DData &source, const Matrix3DData &target
 
 
 /* [GC:] EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
-FVM_Result Matrix3DOperation::interpolate(Matrix3DData *receiver, size_t count,
+FVM_Result Matrix3DOperation::interpolate(FVM_Object *receiver, size_t count,
                                           const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
@@ -108,7 +108,7 @@ FVM_Result Matrix3DOperation::interpolate(Matrix3DData *receiver, size_t count,
         return raise_error(context, NativeArgumentError, "Wrong number of Matrix3D interpolation arguments",
                            FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
-    const Matrix3DData *source = receiver ? receiver : matrix3d_value(context, args[0]);
+    const Matrix3DData *source = receiver ? &matrix3d_payload(*receiver) : matrix3d_value(context, args[0]);
     if (!source)
     {
         return matrix_error(context, args[0], true);
@@ -134,8 +134,7 @@ FVM_Result Matrix3DOperation::interpolate(Matrix3DData *receiver, size_t count,
     {
         return new_matrix3d_value(context, result, out);
     }
-    *receiver = result;
     fvm_value_undefined(&out);
-    return FVM_OK;
+    return matrix3d_publish(*receiver, result);
 }
 }
