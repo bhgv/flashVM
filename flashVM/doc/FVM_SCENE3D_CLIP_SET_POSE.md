@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
                                            const FVM_Scene3DMatrix *matrix);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L97) · [Implementation](../src/capi/scene3d_clip.cpp#L107)
+[Declaration](../include/flashvm/scene3d.h#L99) · [Implementation](../src/capi/scene3d_clip_binding.cpp#L202)
 
 FlashVM library, since 0.2508, C89 ABI; no graphics backend required.
 
@@ -45,6 +45,10 @@ The independent numeric API does not change the legacy affine renderer or pointe
 
 [get_pose](FVM_SCENE3D_CLIP_GET_POSE.md) · [world_pose](FVM_SCENE3D_CLIP_WORLD_POSE.md)
 
+
+Since 0.2511 successful replacement or clearing detaches the previous live Matrix3D.
+See [live attachments](SCENE3D_CLIP.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -60,6 +64,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
 | `FVM_Scene3DMatrix` | struct | [include/flashvm/scene3d.h:21](../include/flashvm/scene3d.h#L21) |
 <!-- source-links:end -->

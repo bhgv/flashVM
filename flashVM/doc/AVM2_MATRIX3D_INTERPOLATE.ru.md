@@ -12,7 +12,7 @@ static interpolate(thisMat:Matrix3D, toMat:Matrix3D, percent:Number):Matrix3D
 
 Нативный AS3 API в проверяемом профиле SWF 10. Интерпретатор и JIT вызывают общую реализацию.
 
-[Привязка](../src/avm2/matrix3d_interpolate.cpp#L101) · [Числовая реализация](../src/avm2/matrix3d_interpolate.cpp#L78)
+[Привязка](../src/avm2/matrix3d_interpolate.cpp#L101) · [Числовая реализация](../src/avm2/matrix3d_interpolate.cpp#L101)
 
 ## Параметры
 

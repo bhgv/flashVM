@@ -210,9 +210,9 @@ FVM_Result Activation::property(const Instruction &ins)
         {
             result = ProjectionOperation(*this).write(*camera, binding.member, value);
         }
-        else if (Matrix3DData *matrix = super ? 0 : matrix3d_value(script_.context, receiver))
+        else if (!super && matrix3d_value(script_.context, receiver))
         {
-            result = Matrix3DOperation(*this).write(*matrix, binding.member, value);
+            result = Matrix3DOperation(*this).write(*receiver.object, binding.member, value);
         }
         else if (!super && matrix_value(script_.context, receiver))
         {

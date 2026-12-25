@@ -12,7 +12,7 @@ Matrix3D(v:Vector.<Number>=null)
 
 Native AS3 API in the tested SWF 10 profile. Interpreter and JIT use the shared implementation.
 
-[Binding](../src/avm2/matrix3d.cpp#L164) · [Implementation](../src/avm2/matrix3d.cpp#L94)
+[Binding](../src/avm2/matrix3d.cpp#L190) · [Implementation](../src/avm2/matrix3d.cpp#L190)
 
 ## Parameters
 

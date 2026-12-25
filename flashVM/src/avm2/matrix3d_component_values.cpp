@@ -102,7 +102,7 @@ bool unpack(FVM_Context *context, const VectorValue &source, Matrix3DComponents 
 
 
 /* [GC:] EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
-FVM_Result Matrix3DOperation::components(Matrix3DData &matrix, bool recompose, size_t count,
+FVM_Result Matrix3DOperation::components(FVM_Object &receiver, bool recompose, size_t count,
                                          const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
@@ -129,6 +129,7 @@ FVM_Result Matrix3DOperation::components(Matrix3DData &matrix, bool recompose, s
         }
     }
     Matrix3DComponents parts;
+    Matrix3DData matrix = matrix3d_payload(receiver);
     if (!recompose)
     {
         matrix3d_decompose(matrix, style, parts);
@@ -140,6 +141,6 @@ FVM_Result Matrix3DOperation::components(Matrix3DData &matrix, bool recompose, s
         return raise_error(context, NativeArgumentError, "Invalid quaternion", FVM_MATRIX3D_INVALID_ROTATION);
     }
     fvm_value_boolean(&out, present);
-    return FVM_OK;
+    return present ? matrix3d_publish(receiver, matrix) : FVM_OK;
 }
 }

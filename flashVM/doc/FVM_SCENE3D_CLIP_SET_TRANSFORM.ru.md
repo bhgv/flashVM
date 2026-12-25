@@ -19,7 +19,7 @@ FVM_Result fvm_scene3d_clip_set_transform(FVM_Context *context, FVM_Object *clip
                                         const FVM_Scene3DMatrix *matrix);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L135) · [Реализация](../src/capi/scene3d_clip.cpp#L239)
+[Объявление](../include/flashvm/scene3d.h#L139) · [Реализация](../src/capi/scene3d_clip_binding.cpp#L223)
 
 Библиотека FlashVM, C89, начиная с 0.2509; графический бэкенд не требуется.
 
@@ -59,6 +59,10 @@ Z=100, проверяет XY-матрицу и затем возвращает �
 
 [set_pose](FVM_SCENE3D_CLIP_SET_POSE.ru.md) · [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.ru.md)
 
+
+С 0.2511 успешная замена или очистка отвязывает прежнюю живую Matrix3D.
+См. [живые привязки](SCENE3D_CLIP.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -75,6 +79,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:135](../include/flashvm/scene3d.h#L135) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:139](../include/flashvm/scene3d.h#L139) |
 | `FVM_Scene3DMatrix` | struct | [include/flashvm/scene3d.h:21](../include/flashvm/scene3d.h#L21) |
 <!-- source-links:end -->

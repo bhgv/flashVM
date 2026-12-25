@@ -145,7 +145,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         }
         if (matrix3d)
         {
-            return Matrix3DOperation(*this).write(*matrix3d, name, *assigned);
+            return Matrix3DOperation(*this).write(*receiver.object, name, *assigned);
         }
         if (spatial)
         {

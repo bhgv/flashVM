@@ -1,0 +1,21 @@
+same true
+owner 2189 ArgumentError: Error #2189: A Matrix3D can not be assigned to more than one DisplayObject.
+other true
+copy 10 20 30
+raw 50 20 30
+translate 53 25 37
+scale 106 50 74
+clone 106 0
+relative 106 0
+inverse true -10 -20 -30
+transpose 0 0 0
+rotation 1 0 0
+interpolate 10 20 30
+recompose true 20 40 60
+invalid 2004
+retained 20 40 60 true
+compose 20 40 60
+callback 25 40 60
+reused 0 23 44 65
+detached 7 8 true
+clear 0 0 true

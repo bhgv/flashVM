@@ -2,6 +2,41 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2511 — R06 · Live Matrix3D attachments through a common C ABI
+
+[Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md) now returns the exact bound
+object. A second owner is rejected (#2189); a detached object may be attached
+again. Raw data and position reads, clone() and relative matrices remain copies.
+The same [binding](FVM_SCENE3D_CLIP_BIND_MATRIX3D.md),
+[lookup](FVM_SCENE3D_CLIP_GET_MATRIX3D.md) and
+[mutation](FVM_SCENE3D_MATRIX3D_SET.md) C89 functions serve both AVM2 engines
+and native hosts. Typed, dynamic and bound invokes share the mutation barrier.
+Numeric set_pose and set_transform retain their independent-copy contracts.
+Failed allocations preserve both managed edges, affine and matrix coefficients.
+The full and background collectors trace both edges and retire unreachable cycles.
+
+The [native regression](../tests/avm2_scene3d_attachment.cpp) sweeps allocation
+boundaries, foreign contexts, numeric binding/clearing, redraw and both GC
+paths with both string policies. The [SWF fixture](../tests/fixtures/avm2/swf10/MatrixAttachmentMovie.as),
+[AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md) and
+[C89 tutorial](../examples/embedding/scene3d_clip/README.md) demonstrate
+live identity, mutation, cloning and detachment. Reproduction follows the 0.2509
+ASC commands and the new reference pages.
+
+[GitHub Actions 51863740599](https://github.com/bhgv/flashVM/actions/runs/51863740599)
+confirmed the initial implementation on Linux x86-64 and ARM64: 418 of 434
+passed, 16 skipped, zero failures, 34 focused C++ tests, three C89 checks and
+80 ASC/SWF playbacks per architecture, including the pinned unmodified
+[TransformBasics](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics)
+source and recorded output. Both ASC optimization settings and both engines
+matched that reference. A local executor was unavailable.
+
+Still open: reverse scalar-to-Matrix3D synchronization, attached camera,
+Transform copying, projected rendering/viewport/hit tests and the full
+geom_transform corpus. This completes the attachment slice, not R06 or the
+SWF 10 profile.
+
+
 ## 0.2510 — R06 · Transform null transitions and Matrix3D text
 
 In SWF 10, [Transform.matrix](AVM2_TRANSFORM_MATRIX.md) promotes the local
