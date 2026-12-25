@@ -323,14 +323,16 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
                 puts("PASS source was editable while Dis and the fit were blocked");
             }
             fflush(stdout);
-            click(970, 94);
+            /* EN/RU: Restore the SVG card / вернуть окно SVG его карточкой. */
+            click(33, 48);
             switch_at = SDL_GetTicks() + 1000;
             SDL_AddTimer(1050, brush_wake, NULL);
         }
     }
-    else if (phase == 46 && pixel(renderer, 226, 144) == 0xe04444)
+    else if (phase == 46 && pixel(renderer, 200, 10) == 0x2546d4)
     {
         phase = 48;
+        fputs("AS3 SVG focus confirmed, requesting Save\n", stderr);
         switch_at = SDL_GetTicks() + 1200;
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
         SDL_AddTimer(1250, brush_wake, NULL);
@@ -359,7 +361,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             SDL_AddTimer(1250, brush_wake, NULL);
         }
     }
-    else if (phase == 49 && pixel(renderer, 226, 144) == 0xe04444)
+    else if (phase == 49 && pixel(renderer, 200, 10) == 0x2546d4)
     {
         phase = 50;
         chord(SDLK_z, SDL_SCANCODE_Z, KMOD_CTRL);
@@ -367,7 +369,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if ((phase == 46 || phase == 49) && SDL_GetTicks() >= switch_at)
     {
         switch_at = SDL_GetTicks() + 1000;
-        click(970, 94);
+        click(33, 48);
         SDL_AddTimer(1050, brush_wake, NULL);
     }
     else if (phase == 50 && !marked(renderer, (SDL_Rect){278, 207, 32, 19}, 0x245ac4, NULL))
