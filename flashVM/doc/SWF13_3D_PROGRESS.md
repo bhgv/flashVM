@@ -2,6 +2,73 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2507 — R06 · Shared spatial scene math and C89 interface
+
+The numeric foundation of R06 is now implemented in
+[scene3d_math.cpp](../src/avm2/scene3d_math.cpp), using the existing
+Matrix3DData and Vector3DData layer.
+It embeds affine transforms in spatial homogeneous matrices, composes
+parent and child transforms, computes source relative to a target,
+projects around a supplied camera center, and finds local x/y on a
+tilted plane from a stage pixel. The inverse plane computation also
+works for a collapsed local Z axis, but rejects an eye-plane
+intersection or collapsed projected area. Invalid or nonfinite inputs
+do not publish invalid positions.
+
+The [C89 embedding interface](../include/flashvm/scene3d.h) exposes
+[fvm_scene3d_from_affine](../include/flashvm/scene3d.h#L43), [fvm_scene3d_compose](../include/flashvm/scene3d.h#L50), [fvm_scene3d_relative](../include/flashvm/scene3d.h#L60),
+[fvm_scene3d_project](../include/flashvm/scene3d.h#L72) and [fvm_scene3d_unproject](../include/flashvm/scene3d.h#L84). Its
+[implementation](../src/capi/scene3d.cpp) uses the same math, with
+transactional pointer and coefficient checks. All data belongs to
+the caller; no VM context, allocation, callbacks or graphics device.
+Matrices use binary32 coefficients and the camera uses double coordinates.
+This adds a reusable C ABI for future scene integration, without
+changing the existing 2D transform path.
+
+See the [API guide](SCENE3D_MATH.md) /
+[RU](SCENE3D_MATH.ru.md) and the [plane picking tutorial](../examples/embedding/scene3d_pick/README.md) /
+[RU](../examples/embedding/scene3d_pick/README.ru.md), including line-by-line
+bilingual comments, ownership, error handling and an expected output.
+Geometry, projection and AMF3 headers also receive additional Russian
+descriptions of members and retained state.
+
+```sh
+cmake -S flashVM -B build-r06 -G Ninja \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-r06 --target flashvm_tests_avm2_scene3d_math flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_pick_main
+ctest --test-dir build-r06 -R '^(flashvm_tests_(avm2_scene3d_math|scene3d_api)|flashvm_examples_embedding_scene3d_pick_main)$' -V
+```
+
+[Numeric regression](../tests/avm2_scene3d_math.cpp) covers 357 tilted points,
+mixed hierarchies, sibling-relative coordinates, homogeneous matrices,
+singular and eye-plane cases. A [C test](../tests/scene3d_api.c)
+exercises the exported C linkage, hierarchy, projection, inverse plane,
+alias validity and transactional errors. Local isolated C90/C++98
+strict builds, ASan/UBSan with leak detection disabled, and linkage against
+the full x86-64 headless runtime passed. The runnable tutorial prints
+stage 58.333 38.889 and local 25.000 10.000.
+
+This is a numerical foundation, not complete R06 acceptance. Actual
+DisplayObject z/scaleZ/rotationX/rotationY, Transform.matrix3D and
+perspective attachment, projected display bounds, shared render and
+input coordinates, masks, and device integration remain to be implemented
+and tested; no Stage3D support is claimed.
+
+The complete local selected run passed 32 C++ executables, the C ABI
+regression, the C tutorial and 60 compiler-generated SWF playbacks.
+The new C ABI symbols were verified with nm as unmangled exports.
+
+[GitHub Actions 51854127471](https://github.com/bhgv/flashVM/actions/runs/51854127471)
+ran the same runtime and test sources on Linux x86-64 and ARM64.
+Each architecture recorded **416 passed, 16 skipped and zero failed
+out of 432** in the selected AVM2, SWF, image, worker, channel and mutex
+regressions. Both jobs confirmed the existing AVM2 native JIT regressions.
+The C89 spatial API and runnable tutorial also passed in both jobs
+(two additional tests outside the 432-test set). Five individual API reference
+pages are available in each language, linked from the guide and tutorial. Their
+C89 syntax snippets and relative links were checked after the CI run.
+
 ## 0.2506 — R04 and R05 · Dictionary AMF3 and matrix orientation
 
 [Dictionary AMF3](../src/avm2/amf3_dictionary.hpp) adds marker 0x11
@@ -637,5 +704,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
+| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |
+| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../include/flashvm/scene3d.h#L72) |
+| `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:60](../include/flashvm/scene3d.h#L60) |
+| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:84](../include/flashvm/scene3d.h#L84) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

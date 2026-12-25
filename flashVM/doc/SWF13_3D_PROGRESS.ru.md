@@ -2,6 +2,72 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2507 — R06 · Общая пространственная математика и интерфейс C89
+
+Числовая основа R06 реализована в
+[scene3d_math.cpp](../src/avm2/scene3d_math.cpp) поверх существующих
+Matrix3DData и Vector3DData. Преобразует аффинную матрицу в однородную,
+составляет преобразования родителя и потомка, вычисляет относительное
+преобразование, проецирует с заданным центром камеры и восстанавливает
+локальные x/y наклонной плоскости по экранному пикселю. Обратный расчёт
+работает при схлопнутой локальной оси Z, отклоняет пересечение в
+плоскости глаза и вырожденную проекцию. Неверные и бесконечные входы
+не публикуют неверные координаты.
+
+[Интерфейс встраивания C89](../include/flashvm/scene3d.h) предоставляет
+[fvm_scene3d_from_affine](../include/flashvm/scene3d.h#L43), [fvm_scene3d_compose](../include/flashvm/scene3d.h#L50), [fvm_scene3d_relative](../include/flashvm/scene3d.h#L60),
+[fvm_scene3d_project](../include/flashvm/scene3d.h#L72) и [fvm_scene3d_unproject](../include/flashvm/scene3d.h#L84).
+[Реализация](../src/capi/scene3d.cpp) использует общую математику
+с проверками указателей, коэффициентов и сохранением выходов при
+отказе. Данные принадлежат вызывающему; контекст VM, выделение,
+callback и графическое устройство не нужны. Матрицы имеют коэффициенты
+binary32, камера хранит double. Это общий C ABI для будущего
+подключения сцены; существующее аффинное преобразование 2D сохраняется.
+
+Добавлены [руководство](SCENE3D_MATH.ru.md) /
+[EN](SCENE3D_MATH.md) и [урок выбора плоскости](../examples/embedding/scene3d_pick/README.ru.md) /
+[EN](../examples/embedding/scene3d_pick/README.md) с двуязычными
+построчными комментариями, владением, обработкой ошибок и ожидаемым
+выводом. В заголовках геометрии, проекции и AMF3 добавлены русские
+пояснения полей и удерживаемого состояния.
+
+```sh
+cmake -S flashVM -B build-r06 -G Ninja \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-r06 --target flashvm_tests_avm2_scene3d_math flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_pick_main
+ctest --test-dir build-r06 -R '^(flashvm_tests_(avm2_scene3d_math|scene3d_api)|flashvm_examples_embedding_scene3d_pick_main)$' -V
+```
+
+[Числовой тест](../tests/avm2_scene3d_math.cpp) проверяет 357 наклонных
+точек, смешанные иерархии, относительные координаты, однородные матрицы,
+вырождения и случаи плоскости глаза. [Тест на C](../tests/scene3d_api.c)
+проверяет экспорт C, иерархию, проекции, обратный выбор, совпадение
+указателей и отказ без изменения результата. Локально прошли
+строгие сборки C90/C++98, ASan/UBSan с выключенной проверкой утечек,
+а также связывание с полной headless библиотекой x86-64.
+Урок выводит stage 58.333 38.889 и local 25.000 10.000.
+
+R06 остаётся частичным. Реальные z/scaleZ/rotationX/rotationY
+DisplayObject, Transform.matrix3D и прикрепляемая перспектива,
+спроецированные границы, общие координаты вывода и ввода, маски
+и интеграция устройств ещё требуют реализации и проверки.
+Поддержка Stage3D пока не заявляется.
+
+Полный локальный выборочный прогон прошли 32 программы C++,
+регрессия ABI на C, урок C и 60 запусков SWF из ASC.
+Новые экспортированные символы C без искажения имён проверены nm.
+
+[Проверка GitHub Actions 51854127471](https://github.com/bhgv/flashVM/actions/runs/51854127471)
+использовала те же исходники и тесты на Linux x86-64 и ARM64.
+На каждой архитектуре в наборе AVM2, SWF, изображений, потоков, каналов
+и мьютексов **из 432 проверок прошли 416, пропущено 16, ошибок нет**.
+Оба прогона подтвердили регрессии нативного JIT AVM2.
+Тест пространственного ABI C89 и исполняемый урок также прошли на обеих
+архитектурах (две отдельные проверки сверх набора из 432). Для пяти функций
+созданы отдельные страницы справочника на каждом языке, связанные с
+руководством и уроком; синтаксис C89 и относительные ссылки проверены после CI.
+
 ## 0.2506 — R04 и R05 · Dictionary AMF3 и ориентации матриц
 
 [Dictionary AMF3](../src/avm2/amf3_dictionary.hpp) добавляет маркер 0x11
@@ -648,5 +714,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
+| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |
+| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../include/flashvm/scene3d.h#L72) |
+| `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:60](../include/flashvm/scene3d.h#L60) |
+| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:84](../include/flashvm/scene3d.h#L84) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

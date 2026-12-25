@@ -13,10 +13,10 @@ namespace fvm_avm2
  * RU: Отделять однородную координату от евклидовых длин и произведений. */
 struct Vector3DData
 {
-    double x; /* Horizontal component. */
-    double y; /* Vertical component. */
-    double z; /* Depth component. */
-    double w; /* Homogeneous coordinate or user data. */
+    double x; /* EN: Horizontal component. / RU: Горизонтальная компонента. */
+    double y; /* EN: Vertical component. / RU: Вертикальная компонента. */
+    double z; /* EN: Depth component. / RU: Компонента глубины. */
+    double w; /* EN: Homogeneous coordinate or user data. / RU: Однородная координата или данные пользователя. */
 
 
     /* EN: Return the three-component scalar product.

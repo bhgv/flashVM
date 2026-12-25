@@ -8,18 +8,18 @@
 
 namespace fvm_avm2
 {
-class Activation; /* Rooted call frame. */
-struct Matrix3DData; /* Column-major homogeneous projection. */
+class Activation; /* EN: Rooted call frame. / RU: Кадр вызова под корнем GC. */
+struct Matrix3DData; /* EN: Column-major homogeneous projection. / RU: Однородная проекция по столбцам. */
 
 
 /* EN: Numeric camera state. The independent camera uses the Player's 500-pixel surface.
  * RU: Числовое состояние камеры. Отдельная камера использует поверхность Player шириной 500 пикселей. */
 struct ProjectionData
 {
-    double degrees; /* Horizontal field of view. */
-    double half_width; /* Half of the projection surface width in pixels. */
-    double x; /* Copied projection center, horizontal coordinate. */
-    double y; /* Copied projection center, vertical coordinate. */
+    double degrees; /* EN: Horizontal field of view. / RU: Горизонтальный угол обзора. */
+    double half_width; /* EN: Half of the projection surface width in pixels. / RU: Половина ширины поверхности проекции в пикселях. */
+    double x; /* EN: Copied projection center, horizontal coordinate. / RU: Горизонтальная координата копии центра проекции. */
+    double y; /* EN: Copied projection center, vertical coordinate. / RU: Вертикальная координата копии центра проекции. */
 
 
     /* EN: Initialize standalone projection defaults. / RU: Задать начальную автономную проекцию. */
@@ -51,7 +51,7 @@ bool projection_member(const FVM_Value &key);
  * RU: Выполнить вызовы AS3 удерживаемой проекции в домене вызывающего кода. */
 class ProjectionOperation
 {
-    Activation &frame_; /* Active conversion and exception context. */
+    Activation &frame_; /* EN: Active conversion and exception context. / RU: Активный контекст преобразования и исключения. */
 
   public:
 

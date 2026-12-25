@@ -1,0 +1,58 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Compose spatial display transforms and map between a local plane and the Stage.
+ * RU: Составлять пространственные преобразования и связывать локальную плоскость со сценой.
+ */
+#ifndef FVM_AVM2_SCENE3D_MATH_HPP
+#define FVM_AVM2_SCENE3D_MATH_HPP
+#include "matrix3d_math.hpp"
+#include "flashvm/affine.h"
+
+namespace fvm_avm2
+{
+
+
+/* EN: Provide a camera in the same pixel space as the transformed display.
+ * Its eye is at (x, y, -focal). The caller supplies the Stage-dependent distance.
+ * RU: Описать камеру в тех же пиксельных координатах, что и преобразованный объект.
+ * Глаз находится в (x, y, -focal). Расстояние задаёт вызывающий код с учётом размера сцены. */
+struct Scene3DCamera
+{
+    double x;     /* EN: Horizontal projection center in pixels. / RU: Горизонтальный центр в пикселях. */
+    double y;     /* EN: Vertical projection center in pixels. / RU: Вертикальный центр в пикселях. */
+    double focal; /* EN: Positive focal distance in pixels. / RU: Положительное фокусное расстояние в пикселях. */
+};
+
+
+/* EN: Embed local in a 3D hierarchy without changing depth. Pure 2D trees retain their affine path.
+ * RU: Включить local в иерархию 3D без изменения глубины. Деревья 2D используют прежний аффинный путь. */
+Matrix3DData scene3d_affine(const FVM_Affine &local);
+
+
+/* EN: Return parent times local. The child's coordinates are transformed first, without projection.
+ * RU: Вернуть произведение parent на local. Координаты потомка преобразуются первыми, без проекции. */
+Matrix3DData scene3d_world(const Matrix3DData &parent, const Matrix3DData &local);
+
+
+/* EN: Map world from the source's local frame into target's local frame. Both matrices share
+ * a world space. A singular target or a nonfinite result returns false and leaves out untouched.
+ * RU: Перевести точки из локальной системы источника world в локальную систему target через
+ * общие мировые координаты. При вырождении цели или нечисловом результате сохранить out. */
+bool scene3d_relative(const Matrix3DData &world, const Matrix3DData &target, Matrix3DData &out);
+
+
+/* EN: Transform local xyz as a point and project about camera's center. Publish distinct x and y
+ * only when both coordinates are finite and the point is strictly in front of the eye.
+ * RU: Преобразовать локальную точку xyz и спроецировать относительно центра camera. Записать
+ * разные выходы x и y лишь для конечных координат и точки строго перед глазом. */
+bool scene3d_project(const Matrix3DData &world, const Scene3DCamera &camera,
+                     const Vector3DData &local, double &x, double &y);
+
+
+/* EN: Intersect the Stage ray through (x,y) with local z=0. Return xyz with w=0.
+ * A collapsed projected plane, invalid camera or hidden intersection leaves local unchanged.
+ * RU: Пересечь луч сцены через (x,y) с локальной плоскостью z=0. Вернуть xyz с w=0.
+ * При вырожденной проекции, неверной камере или скрытом пересечении сохранить local. */
+bool scene3d_unproject(const Matrix3DData &world, const Scene3DCamera &camera,
+                       double x, double y, Vector3DData &local);
+}
+#endif

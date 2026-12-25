@@ -14,9 +14,9 @@ namespace fvm_avm2
  * RU: Выбрать форму представления среднего компонента. */
 enum OrientationStyle
 {
-    EulerAngles, /* Rotation about X, Y, Z in radians. */
-    AxisAngle,   /* Unit direction with radians in w. */
-    Quaternion   /* Unit quaternion with scalar part in w. */
+    EulerAngles, /* EN: Rotation about X, Y, Z in radians. / RU: Повороты вокруг X, Y, Z в радианах. */
+    AxisAngle,   /* EN: Unit direction with radians in w. / RU: Единичное направление с углом в радианах в w. */
+    Quaternion   /* EN: Unit quaternion with scalar part in w. / RU: Единичный кватернион со скалярной частью в w. */
 };
 
 
@@ -24,9 +24,9 @@ enum OrientationStyle
  * RU: Хранить независимые пространственные значения в принятом порядке. */
 struct Matrix3DComponents
 {
-    Vector3DData position; /* Translation of the origin. */
-    Vector3DData rotation; /* Orientation in the caller's style. */
-    Vector3DData scale;    /* Column scales. An odd reflection is carried by z. */
+    Vector3DData position; /* EN: Translation of the origin. / RU: Перенос начала координат. */
+    Vector3DData rotation; /* EN: Orientation in the caller's style. / RU: Ориентация в выбранном вызывающим представлении. */
+    Vector3DData scale;    /* EN: Column scales. An odd reflection is carried by z. / RU: Масштабы столбцов, нечётное отражение относится к z. */
 };
 
 

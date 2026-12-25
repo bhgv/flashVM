@@ -69,6 +69,7 @@
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
+    - [scene3d_pick](#example-embedding-scene3d_pick) — <small><em>C89: перспектива и обратный выбор плоскости / Perspective and plane picking</em></small>
     - [stage_quality](#example-embedding-stage_quality) — <small><em>ToggleQuality и края треугольника LOW/HIGH</em></small>
     - [stroke_styles](#example-embedding-stroke_styles) — <small><em>C89: торцы, round/линейные кривые и bounds</em></small>
   - [input](#group-embedding-input)
@@ -872,6 +873,17 @@ C89 host останавливает однокадровый MovieClip, реги
 Показывает пакет с ожиданием и постоянную фоновую очередь, передачу владения снимком и получение готовых пикселей. [Подробно по-русски](embedding/parallel_render/README.ru.md).
 
 **Файлы:** [example.as](embedding/parallel_render/example.as), [main.c](embedding/parallel_render/main.c).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-scene3d_pick"></a>
+#### scene3d_pick
+
+**Тип / Type:** исполняемый C89 / runnable C89.
+**README:** [EN](embedding/scene3d_pick/README.md) / [RU](embedding/scene3d_pick/README.ru.md).
+
+Вложенные матрицы, камера и обратный выбор наклонной локальной плоскости. Nested matrices, camera and inverse picking of a tilted local plane.
+[main.c](embedding/scene3d_pick/main.c), [API guide](../doc/SCENE3D_MATH.md) / [RU](../doc/SCENE3D_MATH.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -2321,6 +2333,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resource_exceptions.as — actionscript/resource_exceptions.as](#example-actionscript-resource_exceptions-as)
 - [resource_snapshots — debugger/resource_snapshots](#example-debugger-resource_snapshots)
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
+- [scene3d_pick — embedding/scene3d_pick](#example-embedding-scene3d_pick)
 - [script_functions — embedding/script_functions](#example-embedding-script_functions)
 - [script_methods — embedding/script_methods](#example-embedding-script_methods)
 - [sdl — frontends/sdl](#example-frontends-sdl)

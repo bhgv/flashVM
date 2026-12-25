@@ -21,10 +21,10 @@ namespace fvm_avm2
  * При вызове внешнего сериализатора сборщик может перенумеровать ячейки кучи. */
 class AmfDictionaryKeys
 {
-    typedef fvm_detail::map<fvm_detail::string, bool> Names; /* Unique text, including embedded NUL. */
-    typedef fvm_detail::map<uintptr_t, bool> Objects;         /* Identities borrowed from codec roots. */
-    Names names_;     /* Owned copies for wire-name collision detection. */
-    Objects objects_; /* Per-Dictionary identity set. */
+    typedef fvm_detail::map<fvm_detail::string, bool> Names; /* EN: Unique text, including embedded NUL. / RU: Уникальный текст, включая встроенные NUL. */
+    typedef fvm_detail::map<uintptr_t, bool> Objects;         /* EN: Identities borrowed from codec roots. / RU: Идентичности из корней кодека. */
+    Names names_;     /* EN: Owned copies for wire-name collision detection. / RU: Копии для выявления совпадений имён при записи. */
+    Objects objects_; /* EN: Per-Dictionary identity set. / RU: Множество идентичностей отдельного словаря. */
 
   public:
 

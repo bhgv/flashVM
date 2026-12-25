@@ -9,8 +9,8 @@
 
 namespace fvm_avm2
 {
-class Activation; /* Rooted call frame. */
-class Script; /* Owner context and active execution budget. */
+class Activation; /* EN: Rooted call frame. / RU: Кадр вызова под корнем GC. */
+class Script; /* EN: Owner context and active execution budget. / RU: Контекст владельца и активный бюджет исполнения. */
 
 
 /* EN: Return the arity of an implemented Utils3D member or the no-method sentinel.
