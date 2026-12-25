@@ -23,6 +23,7 @@
 #include "matrix3d.hpp"
 #include "perspective.hpp"
 #include "display_transform.hpp"
+#include "transform_spatial.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
 #include "function_constructor.hpp"

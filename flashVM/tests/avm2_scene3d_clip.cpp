@@ -189,6 +189,68 @@ bool publish_with_failures(FVM_Context *context, FVM_Object *clip, const FVM_Sce
 }
 
 
+/* EN: Compare the six affine coordinates without relying on pointer identity.
+ * RU: Сравнить шесть аффинных координат независимо от указателей. */
+bool equal_affine(const FVM_Affine &a, const FVM_Affine &b)
+{
+    const double av[] = {a.xx, a.yx, a.xy, a.yy, a.x0, a.y0};
+    const double bv[] = {b.xx, b.yx, b.xy, b.yy, b.x0, b.y0};
+    for (size_t i = 0; i < sizeof(av) / sizeof(av[0]); ++i)
+    {
+        if (std::fabs(av[i] - bv[i]) > 1e-6)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+/* [GC:] EN: Sweep all allocation boundaries of one combined transition. Verify
+ * old affine and spatial snapshots after every failure; both change on success.
+ * RU: Перебрать все границы выделения объединённого перехода. После каждого
+ * отказа проверить обе прежние матрицы; при успехе обе меняются. */
+bool transition(FVM_Context *context, FVM_Object *clip, const FVM_Affine *affine,
+                const FVM_Scene3DMatrix *matrix, const FVM_Affine &expected)
+{
+    FVM_Scene3DMatrix old_pose;
+    const FVM_Result before_pose = fvm_scene3d_clip_get_pose(context, clip, &old_pose);
+    FVM_Affine before;
+    if (!check((before_pose == FVM_NOT_FOUND || before_pose == FVM_OK) &&
+        fvm_movieclip_get_matrix(context, clip, &before) == FVM_OK, "transition before"))
+    {
+        return false;
+    }
+    const long max_attempts = 1024; /* EN: Bound the map-copy fault sweep. / RU: Ограничить перебор отказов копирования таблиц. */
+    for (long attempt = 0; attempt < max_attempts; ++attempt)
+    {
+        allocation_allowance = attempt;
+        const FVM_Result result = fvm_scene3d_clip_set_transform(context, clip, affine, matrix);
+        allocation_allowance = -1;
+        FVM_Affine current;
+        FVM_Scene3DMatrix current_pose;
+        const FVM_Result read_pose = fvm_scene3d_clip_get_pose(context, clip, &current_pose);
+        if (!check(fvm_movieclip_get_matrix(context, clip, &current) == FVM_OK, "transition readback"))
+        {
+            return false;
+        }
+        if (result == FVM_OK)
+        {
+            return check(attempt > 0 && equal_affine(current, expected) &&
+                (matrix ? read_pose == FVM_OK && std::memcmp(&current_pose, matrix, sizeof(current_pose)) == 0 :
+                          read_pose == FVM_NOT_FOUND), "transition success");
+        }
+        if (!check(result == FVM_OUT_OF_MEMORY && equal_affine(current, before) && read_pose == before_pose &&
+            (before_pose != FVM_OK || std::memcmp(&current_pose, &old_pose, sizeof(current_pose)) == 0) &&
+            fvm_gc_collect(context, 0) == FVM_OK, "combined transition rollback"))
+        {
+            return false;
+        }
+    }
+    return check(false, "combined transition sweep exceeded bound");
+}
+
+
 /* [GC:] EN: Run the numeric and GC checks in context; foreign is another live context.
  * RU: Выполнить числовые проверки и GC в context; foreign — другой живой контекст. */
 bool exercise(FVM_Context *context, FVM_Context *foreign)
@@ -272,6 +334,19 @@ bool exercise(FVM_Context *context, FVM_Context *foreign)
     {
         return false;
     }
+    FVM_Scene3DMatrix relative;
+    int relative_spatial = -1;
+    if (!check(fvm_scene3d_clip_relative_pose(context, leaf, middle, &relative, &relative_spatial) == FVM_OK &&
+        relative_spatial == 1 && position(relative, 5, 7, 0), "relative live child coordinates"))
+    {
+        return false;
+    }
+    const FVM_Scene3DMatrix saved_relative = relative;
+    if (!check(fvm_scene3d_clip_relative_pose(foreign, leaf, middle, &relative, &relative_spatial) == FVM_INVALID_ARGUMENT &&
+        std::memcmp(&relative, &saved_relative, sizeof(relative)) == 0 && relative_spatial == 1, "relative foreign rollback"))
+    {
+        return false;
+    }
     copy = world;
     pose.values[0] = std::numeric_limits<float>::infinity();
     if (!check(fvm_scene3d_clip_set_pose(context, middle, &pose) == FVM_INVALID_ARGUMENT &&
@@ -302,6 +377,40 @@ bool exercise(FVM_Context *context, FVM_Context *foreign)
         fvm_gc_collect(context, 0) == FVM_OK &&
         fvm_scene3d_clip_world_pose(context, leaf, &world, &has_pose) == FVM_OK &&
         has_pose == 0 && position(world, 16, 28, 0), "clear and affine viewport"))
+    {
+        return false;
+    }
+    const FVM_Affine flat = {2, 0, 0, -3, 50, 60};
+    FVM_Scene3DMatrix full;
+    if (!check(fvm_scene3d_from_affine(&flat, &full) == FVM_OK, "transition seed"))
+    {
+        return false;
+    }
+    full.values[14] = 100;
+    if (!transition(context, leaf, 0, &full, flat))
+    {
+        return false;
+    }
+    const FVM_Affine second = {1, 0, 0, 0, 80, 90};
+    if (!check(fvm_scene3d_from_affine(&second, &full) == FVM_OK, "singular seed"))
+    {
+        return false;
+    }
+    full.values[14] = 70;
+    if (!transition(context, leaf, 0, &full, second) ||
+        !check(fvm_scene3d_clip_relative_pose(context, root, leaf, &relative, &relative_spatial) == FVM_INVALID_ARGUMENT &&
+            std::memcmp(&relative, &saved_relative, sizeof(relative)) == 0 && relative_spatial == 1, "singular target rollback") ||
+        !check(fvm_scene3d_clip_set_transform(context, leaf, &leaf2d, &full) == FVM_INVALID_ARGUMENT &&
+            fvm_scene3d_clip_get_pose(context, leaf, &relative) == FVM_OK &&
+            std::memcmp(&relative, &full, sizeof(relative)) == 0 &&
+            fvm_movieclip_get_matrix(context, leaf, &unchanged) == FVM_OK &&
+            equal_affine(unchanged, second), "ambiguous transition rejected") ||
+        !check(fvm_scene3d_clip_set_transform(context, leaf, 0, 0) == FVM_OK &&
+            fvm_scene3d_clip_get_pose(context, leaf, &relative) == FVM_NOT_FOUND &&
+            fvm_movieclip_get_matrix(context, leaf, &unchanged) == FVM_OK &&
+            equal_affine(unchanged, second), "clear preserves current XY") ||
+        !transition(context, leaf, 0, &full, second) ||
+        !transition(context, leaf, &leaf2d, 0, leaf2d))
     {
         return false;
     }
@@ -344,7 +453,7 @@ int main()
     }
     if (ok)
     {
-        std::puts("PASS live scene3d clip poses, ancestry, viewport, snapshot, allocation rollback and GC");
+        std::puts("PASS live scene3d clip poses, relative matrices, atomic affine transitions, viewport, allocation rollback and GC");
     }
     return ok ? 0 : 1;
 }

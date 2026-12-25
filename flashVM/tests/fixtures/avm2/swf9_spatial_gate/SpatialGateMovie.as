@@ -1,0 +1,51 @@
+// Copyright (c) 2026 bhgv
+// EN: A SWF 9 caller must not see the SWF 10 Transform members.
+// RU: Вызывающий код SWF 9 не должен видеть члены Transform SWF 10.
+package
+{
+    import flash.display.MovieClip;
+
+
+    // EN: Use only dynamically spelled names to avoid accidental SWF 10 type imports.
+    // RU: Использовать динамические имена без импорта типов SWF 10.
+    public class SpatialGateMovie extends MovieClip
+    {
+
+
+        // EN: Observe reflection and read/write errors on the historical profile.
+        // RU: Проверить рефлексию и ошибки чтения/записи в прежнем профиле.
+        public function SpatialGateMovie()
+        {
+            super();
+            var t:Object = transform;
+            var key:String = "matrix3D";
+            var method:String = "getRelativeMatrix3D";
+            trace("members", key in t, method in t, "matrix" in t);
+            trace("reflection", t.hasOwnProperty(key), t.hasOwnProperty(method), t.hasOwnProperty("matrix"));
+            try
+            {
+                trace(t[key]);
+            }
+            catch (e:ReferenceError)
+            {
+                trace("read", e.errorID);
+            }
+            try
+            {
+                t[key] = null;
+            }
+            catch (e:ReferenceError)
+            {
+                trace("write", e.errorID);
+            }
+            try
+            {
+                t[method](this);
+            }
+            catch (e:ReferenceError)
+            {
+                trace("call", e.errorID);
+            }
+        }
+    }
+}

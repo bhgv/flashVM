@@ -2,6 +2,96 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2509 — R06 · Пространственный Transform AS3 и атомарные переходы 2D/3D
+
+В SWF 10 [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.ru.md) и
+[Transform.getRelativeMatrix3D](AVM2_TRANSFORM_GETRELATIVEMATRIX3D.ru.md)
+работают через общее нативное состояние клипа и C89 API в обоих движках.
+Адаптер учитывает версию контейнера вызывающего ABC, обслуживает типизированные,
+динамические обращения и связанные методы, сообщает о неперечисляемых
+фиксированных членах и отклоняет новые члены для SWF 9.
+
+[fvm_scene3d_clip_set_transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.ru.md) копирует
+все 16 коэффициентов binary32 и синхронизирует непроецированную affine XY
+одной операцией. Неверный вход или отказ выделения сохраняют обе матрицы.
+Запись affine удаляет пространственную копию; запись null удаляет позу,
+сохраняя текущую XY. Независимый числовой set_pose сохраняет прежний контракт.
+AS3 matrix возвращает null при явной позе, matrix3D — свежую управляемую копию
+либо null.
+
+[fvm_scene3d_clip_relative_pose](FVM_SCENE3D_CLIP_RELATIVE_POSE.ru.md) вычисляет
+inverse(target_world) * source_world для реальных нативных клипов с учётом
+начала содержимого scrollRect. Выходы C транзакционны. Адаптер AS3 выдаёт null
+при отсутствии пространственной позы у источника и предков. Оба новых
+C-вызова используют прежнее нативное хранилище и проверенную математику
+без дублирования арифметики JIT.
+
+[Нативная регрессия](../tests/avm2_scene3d_clip.cpp) проверяет смешанную
+иерархию, относительные координаты, вырожденную и чужую цели, отказ выделения
+на каждой границе первой записи, замены позы и возврата в 2D; очистка
+сохраняет текущую affine. [SWF 10](../tests/fixtures/avm2/swf10/SpatialTransformMovie.as)
+проверяет типизированные и динамические обращения, связанный метод, рефлексию
+и исключения. [SWF 9](../tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as)
+проверяет отсутствие новых членов, рефлексию и ошибки доступа. Оба компилируются
+ASC с оптимизацией и без и запускаются в интерпретаторе и нативном JIT.
+[Урок AS3](../examples/actionscript/swf10_spatial_tree/README.ru.md) и
+[урок C89](../examples/embedding/scene3d_clip/README.ru.md) включают ожидаемый
+вывод, правила владения и отдельные ссылки на API на двух языках.
+
+```sh
+cmake -S flashVM -B build-r06 -G Ninja \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-r06 --target flashvm_tests_avm2_scene3d_clip flashvm_tests_avm2_timeline flashvm_examples_embedding_scene3d_clip_main
+ctest --test-dir build-r06 -R '^(flashvm_tests_avm2_scene3d_clip|flashvm_examples_embedding_scene3d_clip_main)$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r06/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialTransformMovie.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r06/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as
+```
+
+В уроке указана зафиксированная ревизия ASC. Affine XY не является
+перспективной отрисовкой. Открыты взаимная синхронизация скаляров, копирование
+всего Transform, привязка камеры, точная семантика null и относительного
+scrollRect/Stage в Player, проецированные пиксели/границы/маски/ввод,
+смешанные версии Loader и сериализация. R06 не завершён.
+
+На локальном x86-64 прошли 33 программы регрессии C++, 56 запусков
+компилированных SWF 10 (включая закреплённые Vector-тесты), четыре запуска
+SWF 9 и 12 запусков трёх уроков AS3 в обоих движках и вариантах оптимизации.
+Итого 72 запуска ASC/SWF. Для новых SWF 10, SWF 9 и урока пространственного
+дерева нативных входов соответственно 7, 6 и 3 на запуск JIT; подмены
+интерпретатором не было. Строгая компиляция C90/C++98 прошла, урок C89
+напечатал relative 5.000 7.000 0.000, fallback 50.000 20.000, reset 10.000 20.000.
+Два новых символа C ABI проверены через nm.
+
+Дополнительно новые нативные операции и C++-регрессия отдельно прошли
+ASan/UBSan при линковке с остальной headless-библиотекой без инструментирования
+(проверка утечек отключена).
+
+**Открытая проверка совместимости.** Внешний эталон
+[TransformBasics из Shumway/Ruffle](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics) компилировался ASC с
+оптимизацией и без и выполнялся в обоих движках. Все четыре сравнения трасс
+с оригинальным Player выявили различия. Текущая реализация принимает одну
+Matrix3D для двух клипов, так как сохраняет снимки; в Player повторная привязка
+вызывает ArgumentError #2189. Преобразование Matrix3D в строку выдаёт
+[object Object] вместо [object Matrix3D]; текст TypeError для null цели отличается
+(код #2007 проверен нашим тестом). После успешной повторной установки второй
+объект получает пространственную позу, тогда как эталон после отказа возвращает
+null. Поэтому этот корпус пока не считается пройденным; нужна привязка
+управляемого Matrix3D к одному владельцу, обновление при изменении матрицы
+и точное строковое представление. Это четыре дополнительных сравнительных
+запуска сверх 72 успешно проверенных.
+
+[Проверка GitHub Actions 51858675041](https://github.com/bhgv/flashVM/actions/runs/51858675041)
+использовала те же исходники и тесты на Linux x86-64 и ARM64.
+На каждой архитектуре в наборе AVM2, SWF, изображений, потоков, каналов
+и мьютексов **из 433 проверок прошли 417, пропущено 16, ошибок нет**.
+Оба прогона подтвердили работу нативного JIT на новых примерах.
+Дополнительно на каждой архитектуре прошли 72 положительных сравнения трасс
+ASC/SWF и три проверки C89 API и уроков. Описанные выше четыре сравнения
+TransformBasics остаются отдельными непройденными локальными проверками.
+
 ## 0.2508 — R06 · Снимки позы нативного клипа и пространственная цепочка предков
 
 Три новые [операции C89](SCENE3D_CLIP.ru.md) связывают числовой пространственный
@@ -781,7 +871,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:150](../include/flashvm/scene3d.h#L150) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:135](../include/flashvm/scene3d.h#L135) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../include/flashvm/scene3d.h#L119) |
 | `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |

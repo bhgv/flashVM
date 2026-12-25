@@ -1,0 +1,69 @@
+# Tutorial: spatial pose in a MovieClip tree
+
+[Русский](README.ru.md) · [SpatialTreeTutorial.as](SpatialTreeTutorial.as) · [Guide](../../../doc/SCENE3D_CLIP.md)
+
+This runnable AS3 document class shows how to create a parent and child,
+assign a spatial pose, query coordinates relative to the document and return
+to 2D. The lesson is numeric; it needs no GPU or perspective rasterization.
+
+## Walkthrough
+
+1. Create a MovieClip group and child; attach both. Child offset is (5,7).
+2. Create Matrix3D, translate (50,20,100) and assign transform.matrix3D.
+   Synchronize the original affine XY path; do not retain the input matrix.
+3. Modify the supplied Matrix3D. Reading the snapshot shows the old translation.
+4. getRelativeMatrix3D(this) maps the child into document coordinates (55,27,100).
+   Check null before reading the result.
+5. Assign an ordinary Matrix to clear the pose. Detach child and group.
+   GC frees unreachable values; no manual free is needed.
+
+## Build and run
+
+From the repository root: CMake, Ninja, C/C++ toolchains, Java, Python 3 and Git.
+ASC and compile-time declarations come from the pinned Ruffle revision; they
+are not loaded as VM classes.
+
+```sh
+cmake -S flashVM -B build-r04 -G Ninja \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build-r04 --target flashvm_tests_avm2_timeline
+git init ruffle-asc
+git -C ruffle-asc remote add origin https://github.com/ruffle-rs/ruffle.git
+git -C ruffle-asc sparse-checkout set tools/asc core/src/avm2/globals
+git -C ruffle-asc fetch --depth 1 --filter=blob:none origin 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+git -C ruffle-asc checkout --detach FETCH_HEAD
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_spatial_tree/SpatialTreeTutorial.as
+```
+
+Both engines and both ASC optimization settings compare the exact trace.
+
+## Expected trace
+
+```text
+group Vector3D(50, 20, 100)
+item 55 27 100
+flat true 10 20
+```
+
+## API and implementation
+
+| API | Purpose, ownership and limits |
+|---|---|
+| [MovieClip()](../../../src/avm2/construct_value.inc) | Creates a managed native node. |
+| [addChild](../../../src/avm2/display_list.cpp) | Adds a retained parent edge. |
+| [removeChild](../../../src/avm2/display_list.cpp) | Detaches a child without manually deleting it. |
+| [DisplayObject.x, y](../../../src/avm2/display.cpp) | Read/write local affine pixels before spatial assignment. |
+| [Matrix3D()](../../../doc/AVM2_MATRIX3D_CONSTRUCTOR.md) | New independent identity matrix. |
+| [Matrix3D.appendTranslation](../../../doc/AVM2_MATRIX3D_APPENDTRANSLATION.md) | Mutate the receiver coordinates. |
+| [DisplayObject.transform](../../../src/avm2/display_transform.cpp) | Bound wrapper retaining the node. |
+| [Transform.matrix3D](../../../doc/AVM2_TRANSFORM_MATRIX3D.md) | Copy pose in/out; no aliasing. |
+| [Transform.getRelativeMatrix3D](../../../doc/AVM2_TRANSFORM_GETRELATIVEMATRIX3D.md) | Fresh relative matrix or null; no GPU wait. |
+| [Matrix3D.position](../../../src/avm2/matrix3d.cpp) | Independent translation Vector3D. |
+| [Vector3D.x, y, z](../../../src/avm2/vector3d.cpp) | Read the numeric copy. |
+| [Matrix()](../../../src/avm2/matrix.cpp) | Allocate an affine matrix; managed by GC. |
+| [Transform.matrix](../../../src/avm2/display_transform.cpp) | Copy affine, clear the spatial pose atomically. |
+| [trace](../../../src/avm2/core_calls.inc) | Send diagnostics to the test host. |
+
+Owner thread only; no manual destruction. Spatial scalar properties, camera binding, projected rendering, bounds and input hit testing remain open.

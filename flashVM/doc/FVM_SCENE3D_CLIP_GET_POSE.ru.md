@@ -39,7 +39,7 @@ FVM_Result fvm_scene3d_clip_get_pose(FVM_Context *context, FVM_Object *clip,
 
 Урок читает позу для проверки глубины 100 и проверяет [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) после удаления.
 
-Механизм числовой подготовки не изменяет существующий 2D-render, Transform.matrix или обработку событий указателя. Привязка ActionScript, полное поведение Stage и сериализация позы ещё не приняты.
+Независимый числовой API не меняет affine прежнего вывода или ввод. Начиная с 0.2509, [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.ru.md) читает эту позу, а [set_transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.ru.md) синхронизирует XY. Полное поведение Stage и сериализация позы остаются открытыми.
 
 ## См. также
 

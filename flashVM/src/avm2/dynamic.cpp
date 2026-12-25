@@ -29,6 +29,7 @@
 #include "matrix3d.hpp"
 #include "perspective.hpp"
 #include "display_transform.hpp"
+#include "transform_spatial.hpp"
 #include "core_members.hpp"
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
@@ -226,7 +227,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     else if (native != NoNative)
     {
         FVM_Value constant;
-        present = read_core_member(context, receiver, name, constant) == FVM_OK ||
+        present = read_core_member(context, receiver, name, constant, script_.movie.swf_version) == FVM_OK ||
             (native == NativeDate && date_arity(name, true) != FVM_AVM2_NO_METHOD) ||
             ((native == NativePoint || native == NativeBitmapData) &&
                 bitmap_arity(native == NativePoint ? PointType : BitmapDataType, name, true) != FVM_AVM2_NO_METHOD) ||
@@ -254,7 +255,8 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     }
     else if (transform_target(context, receiver))
     {
-        present = transform_property(name) != 0;
+        present = transform_property(name, script_.movie.swf_version) != 0 ||
+            spatial_transform_arity(name, script_.movie.swf_version) != FVM_AVM2_NO_METHOD;
     }
     else if (const FVM_Object *matrix = matrix_value(context, receiver))
     {

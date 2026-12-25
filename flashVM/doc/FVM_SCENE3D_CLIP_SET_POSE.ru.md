@@ -39,7 +39,7 @@ FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
 
 Урок задаёт глубину корня 100, затем удаляет позу нулевым указателем. Запрос мировой матрицы потомка меняет has_pose=1 на has_pose=0.
 
-Механизм числовой подготовки не изменяет существующий 2D-render, Transform.matrix или обработку событий указателя. Привязка ActionScript, полное поведение Stage и сериализация позы ещё не приняты.
+Независимый числовой API не меняет affine прежнего вывода или ввод. Начиная с 0.2509, [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.ru.md) читает эту позу, а [set_transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.ru.md) синхронизирует XY. Полное поведение Stage и сериализация позы остаются открытыми.
 
 ## См. также
 

@@ -2,6 +2,8 @@
 
 [Русский](AVM2_SWF10_GEOMETRY.ru.md) · [Runnable tutorial](../examples/actionscript/swf10_geometry/README.md) · [Compatibility evidence](SWF13_3D_PROGRESS.md) · [Individual method references](AVM2_SWF10_GEOMETRY_REFERENCE.md)
 
+For spatial properties of native clips, see the [live tree guide](SCENE3D_CLIP.md) and [AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md).
+
 ## Execution and units
 
 These native AS3 classes require a SWF 10 or later container accepted by the player. SWF 10 is the currently tested new profile. The interpreter and native CPU JIT call the same AVM2 handlers (see [native.cpp](../src/avm2/native.cpp)); there is no separate JIT implementation of the arithmetic. Use degrees for Matrix3D rotations and perspective fieldOfView, radians for Vector3D.angleBetween and the orientation components. Translation and coordinates use pixel units. Vector3D stores Number components; Matrix3D stores binary32 coefficients in four consecutive columns, with translation at indices 12, 13, 14.

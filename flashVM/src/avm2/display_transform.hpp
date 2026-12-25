@@ -30,18 +30,22 @@ FVM_Result construct_transform(FVM_Context *context, size_t count, const FVM_Val
 FVM_Object *transform_target(FVM_Context *context, const FVM_Value &value);
 
 
-/* EN: Match a public Transform property and return its native key or null.
- * RU: Вернуть нативное имя открытого свойства Transform либо null. */
-const char *transform_property(const FVM_Value &name);
+/* EN: Match public Transform property name for caller SWF version, return native key or null.
+ * RU: Найти открытое свойство Transform для версии SWF вызывающего, вернуть имя или null. */
+const char *transform_property(const FVM_Value &name, unsigned int version);
 
 
-/* [GC:] EN: Return the current geometry snapshot for one admitted property.
- * RU: Вернуть снимок текущей геометрии для поддерживаемого свойства. */
-FVM_Result read_transform(FVM_Object &transform, FVM_Object &target, const FVM_Value &name, FVM_Value &out);
+/* [GC:] EN: Read name on transform bound to target, using the caller SWF version.
+ * Publish a managed snapshot in out or an error; owner thread.
+ * RU: Прочитать name у transform, связанного с target, с учётом версии SWF.
+ * Записать управляемую копию в out либо вернуть ошибку; поток-владелец. */
+FVM_Result read_transform(FVM_Object &transform, FVM_Object &target, const FVM_Value &name, FVM_Value &out, unsigned int version);
 
 
-/* [GC:] EN: Apply a typed matrix or color snapshot to a rooted Transform.
- * RU: Применить типизированную матрицу или цвет к удерживаемому Transform. */
-FVM_Result write_transform(FVM_Object &transform, FVM_Object &target, const FVM_Value &name, FVM_Value value);
+/* [GC:] EN: Apply value to name of rooted transform and target for caller SWF version.
+ * Validate type before publishing; request a stage update on success.
+ * RU: Применить value к name удерживаемых transform и target с учётом версии SWF.
+ * Проверить тип до записи; при успехе запросить обновление сцены. */
+FVM_Result write_transform(FVM_Object &transform, FVM_Object &target, const FVM_Value &name, FVM_Value value, unsigned int version);
 }
 #endif

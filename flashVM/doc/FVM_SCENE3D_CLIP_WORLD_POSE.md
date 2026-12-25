@@ -40,7 +40,7 @@ The caller retains the live clip until return and while it holds its pointer. Do
 
 The tutorial reads a child of a translated spatial parent, projects the point, clears the parent pose and repeats. Use the numeric API to apply a camera to the world matrix. A zero flag allows the caller to choose the original double-precision affine route.
 
-This numeric staging mechanism does not change legacy 2D rendering, Transform.matrix or pointer dispatch. ActionScript bindings, complete Stage behavior and pose serialization are not accepted yet.
+The independent numeric API does not change the legacy affine renderer or pointer dispatch. Since 0.2509 [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md) reads this pose; [set_transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.md) additionally synchronizes XY. Complete Stage behavior and pose serialization remain open.
 
 ## See also
 

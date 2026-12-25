@@ -7,6 +7,8 @@
 #include "array_instance.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
+#include "display_transform.hpp"
+#include "transform_spatial.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
 #include "external_classes.hpp"
@@ -40,7 +42,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const FVM_AVM2Movie *domain = instance_domain(script.context, receiver);
     const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
-    if (!target.storage && !array && !native_data_object(script.context, receiver.object))
+    if (!target.storage && !array && !native_data_object(script.context, receiver.object) && !transform_target(script.context, receiver))
     {
         return FVM_NOT_FOUND;
     }
@@ -78,6 +80,20 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (transform_target(context, receiver))
+    {
+        const unsigned int version = frame_.script_.movie.swf_version;
+        const bool fixed = transform_property(key, version) ||
+            spatial_transform_arity(key, version) != FVM_AVM2_NO_METHOD;
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
+                "Cannot enumerate a missing Transform member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
     }
     FVM_Object *object = receiver.type == FVM_VALUE_OBJECT ? receiver.object : 0;
     const FVM_AVM2Movie *domain = instance_domain(context, receiver);

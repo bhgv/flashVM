@@ -3,6 +3,9 @@
  * RU: Использовать общую с AVM1 привязку Transform и цветовое состояние.
  */
 #include "display_transform.hpp"
+#include "transform_spatial.hpp"
+#include "../swf/format_constants.h"
+#include "flashvm/scene3d.h"
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -73,8 +76,12 @@ FVM_Object *transform_target(FVM_Context *context, const FVM_Value &value)
 
 
 /* EN/RU: See display_transform.hpp. / См. display_transform.hpp. */
-const char *transform_property(const FVM_Value &name)
+const char *transform_property(const FVM_Value &name, unsigned int version)
 {
+    if (version >= FVM_SWF_VERSION_10 && core_name(name, "matrix3D"))
+    {
+        return "matrix3D";
+    }
     const char *const fields[] = {"matrix", "concatenatedMatrix", "colorTransform", "concatenatedColorTransform", "pixelBounds"};
     for (size_t i = 0; i < sizeof(fields) / sizeof(*fields); ++i)
     {
@@ -88,26 +95,61 @@ const char *transform_property(const FVM_Value &name)
 
 
 /* [GC:] EN/RU: See display_transform.hpp. / См. display_transform.hpp. */
-FVM_Result read_transform(FVM_Object &transform, FVM_Object &target, const FVM_Value &name, FVM_Value &out)
+FVM_Result read_transform(FVM_Object &transform, FVM_Object &target, const FVM_Value &name, FVM_Value &out, unsigned int version)
 {
     FVM_Context *context = transform.owner;
+    if (spatial_transform_member(name))
+    {
+        if (version < FVM_SWF_VERSION_10)
+        {
+            return raise_error(context, NativeReferenceError, "Spatial Transform member not found",
+                               FVM_AVM2_SEALED_READ_ERROR);
+        }
+        return core_name(name, "matrix3D") ? read_spatial_transform(target, out) : FVM_NOT_FOUND;
+    }
     const bool local = core_name(name, "matrix");
     if (local || core_name(name, "concatenatedMatrix"))
     {
+        if (local && version >= FVM_SWF_VERSION_10)
+        {
+            FVM_Scene3DMatrix pose;
+            const FVM_Result read = fvm_scene3d_clip_get_pose(context, &target, &pose);
+            if (read == FVM_OK)
+            {
+                default_value(ObjectType, out);
+                return FVM_OK;
+            }
+            if (read != FVM_NOT_FOUND)
+            {
+                return read;
+            }
+        }
         FVM_Affine matrix;
         const FVM_Result result = local ? fvm_movieclip_get_matrix(context, &target, &matrix) :
             fvm_transform_scene_matrix(context, &target, &matrix);
         return result == FVM_OK ? new_matrix_value(context, matrix, out) : result;
     }
-    const char *key = transform_property(name);
+    const char *key = transform_property(name, version);
     return key ? fvm_object_get(context, &transform, key, &out) : FVM_NOT_FOUND;
 }
 
 
 /* [GC:] EN/RU: See display_transform.hpp. / См. display_transform.hpp. */
-FVM_Result write_transform(FVM_Object &transform, FVM_Object &target, const FVM_Value &name, FVM_Value value)
+FVM_Result write_transform(FVM_Object &transform, FVM_Object &target, const FVM_Value &name, FVM_Value value, unsigned int version)
 {
     FVM_Context *context = transform.owner;
+    if (spatial_transform_member(name))
+    {
+        if (version < FVM_SWF_VERSION_10)
+        {
+            return raise_error(context, NativeReferenceError, "Spatial Transform member not found",
+                               FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        if (core_name(name, "matrix3D"))
+        {
+            return write_spatial_transform(target, value);
+        }
+    }
     const bool matrix = core_name(name, "matrix");
     if (!matrix && !core_name(name, "colorTransform"))
     {
@@ -125,7 +167,9 @@ FVM_Result write_transform(FVM_Object &transform, FVM_Object &target, const FVM_
     if (matrix)
     {
         const FVM_Affine snapshot = matrix_snapshot(*value.object);
-        result = fvm_movieclip_set_matrix(context, &target, &snapshot);
+        result = version >= FVM_SWF_VERSION_10 ?
+            fvm_scene3d_clip_set_transform(context, &target, &snapshot, 0) :
+            fvm_movieclip_set_matrix(context, &target, &snapshot);
     }
     else
     {

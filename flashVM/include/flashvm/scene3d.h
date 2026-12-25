@@ -89,11 +89,11 @@ FVM_API FVM_Result fvm_scene3d_unproject(const FVM_Scene3DMatrix *world, const F
 /* [GC:] EN: Copy matrix as a numeric spatial pose on a live native clip, or clear
  * it when matrix is null. Owner thread only; no script callback. Invalid input
  * or allocation failure leaves the prior pose intact. This is a staged geometry
- * API: it does not change Transform.matrix, the legacy raster or input route.
+ * API: it does not change the stored affine, legacy raster or input route.
  * RU: Скопировать matrix как числовую пространственную позу нативного клипа,
  * при null удалить её. Только поток-владелец; callback скрипта отсутствует.
  * При неверном входе или нехватке памяти прежняя поза сохраняется. Этот API
- * геометрии пока не изменяет Transform.matrix, прежний вывод и маршрутизацию ввода. */
+ * геометрии не меняет сохранённую affine, прежний вывод и маршрутизацию ввода. */
 FVM_API FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
                                            const FVM_Scene3DMatrix *matrix);
 
@@ -118,6 +118,38 @@ FVM_API FVM_Result fvm_scene3d_clip_get_pose(FVM_Context *context, FVM_Object *c
  * и слишком длинные цепочки отклоняются. Выходы не должны пересекаться. */
 FVM_API FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
                                              FVM_Scene3DMatrix *out, int *has_pose);
+
+
+/* [GC:] EN: Select a clip's staged spatial or affine transform atomically.
+ * With matrix only, copy the pose and synchronize the six XY affine coefficients
+ * (no perspective) for the existing display path. With affine only, apply it
+ * and clear the pose. With both null, clear the pose and preserve current affine.
+ * Both nonnull is invalid. No script callback; caller retains input storage.
+ * Invalid data or allocation failure leaves both transforms unchanged. Owner thread.
+ * RU: Атомарно выбрать поэтапное пространственное или аффинное преобразование
+ * клипа. Только matrix: скопировать позу и синхронизировать шесть коэффициентов
+ * XY (без перспективы) для прежнего вывода. Только affine: применить её, удалив
+ * позу. Оба null: удалить позу, сохранив текущую affine. Оба не null — ошибка.
+ * Нет callback скрипта; входы принадлежат вызывающему. При неверных данных
+ * или нехватке памяти обе матрицы неизменны. Только поток-владелец. */
+FVM_API FVM_Result fvm_scene3d_clip_set_transform(FVM_Context *context, FVM_Object *clip,
+                                                const FVM_Affine *affine,
+                                                const FVM_Scene3DMatrix *matrix);
+
+
+/* [GC:] EN: Compute the visual source-to-target transform using both live world
+ * poses, including scrollRect origins. Write out and source_has_pose (0 or 1)
+ * only on success. A singular target, invalid graph or foreign clip fails.
+ * Caller owns nonoverlapping outputs, owner thread; affine coercions may call
+ * script. The result excludes camera projection, and may describe a 2D tree.
+ * RU: Вычислить матрицу вывода из source в target по живым мировым позам, включая
+ * начала scrollRect. Записать out и source_has_pose (0 или 1) лишь при успехе.
+ * Вырожденная цель, неверное дерево или чужой клип дают отказ. Непересекающиеся
+ * выходы принадлежат вызывающему; поток-владелец; affine может вызывать скрипт.
+ * Результат исключает проекцию камеры и может описывать дерево 2D. */
+FVM_API FVM_Result fvm_scene3d_clip_relative_pose(FVM_Context *context, FVM_Object *source,
+                                                FVM_Object *target, FVM_Scene3DMatrix *out,
+                                                int *source_has_pose);
 #ifdef __cplusplus
 }
 #endif

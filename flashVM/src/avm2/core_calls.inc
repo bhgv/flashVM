@@ -121,6 +121,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return MatrixOperation(*this).method(*matrix, key, count, args, out);
     }
+    if (FVM_Object *target = transform_target(script_.context, receiver))
+    {
+        return call_spatial_transform(*target, key, count, args, out, script_.movie.swf_version);
+    }
     if (const ProjectionData *camera = projection_value(script_.context, receiver))
     {
         return ProjectionOperation(*this).method(*camera, key, count, out);
