@@ -4,6 +4,7 @@
  */
 #include "prepare.hpp"
 #include "abc_ids.h"
+#include "../swf/format_constants.h"
 #include <cstring>
 
 namespace fvm_avm2
@@ -174,6 +175,17 @@ FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t 
         return result;
     }
     linker.limit -= initial - available;
+    if (movie.swf_version < FVM_SWF_VERSION_10)
+    {
+        const Names &names = block.constants.names;
+        for (size_t i = 1; i < names.values.size(); ++i)
+        {
+            if (names.values[i].generic_base)
+            {
+                return FVM_UNSUPPORTED;
+            }
+        }
+    }
     result = link_packages(linker, block);
     if (result != FVM_OK)
     {

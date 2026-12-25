@@ -49,7 +49,9 @@ bool pools(FVM_ABCReader &reader, FVM_ABCLayout &out)
                 break;
             default:
                 FVM_ABCName name;
-                valid = fvm_abc_name(reader, name);
+                valid = fvm_abc_name(reader, name) &&
+                    (name.kind != FVM_ABC_TYPE_NAME ||
+                        (name.first && name.first < count && name.second < count));
                 break;
             }
             if (!valid)

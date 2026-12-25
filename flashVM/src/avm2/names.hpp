@@ -318,6 +318,8 @@ struct Name
     unsigned long text;  /* String index; zero for wildcard or unsupported runtime name. */
     unsigned long attribute_text; /* XML attribute spelling, outside ordinary traits. */
     unsigned long space; /* Namespace index for QName or set index for Multiname. */
+    unsigned long generic_base; /* TypeName base index; zero for all ordinary names. */
+    unsigned long generic_argument; /* TypeName parameter index; zero denotes wildcard *. */
     Type type;           /* Scalar type if builtin_type is true. */
     GlobalNative native; /* Recognized global name, independent of user traits. */
     bool qualified;      /* Named QName rather than namespace-set Multiname. */
@@ -351,6 +353,13 @@ struct Names
  * Размер таблиц списывается из limit. Байты принадлежат data. */
 FVM_Result read_names(const unsigned char *data, size_t size, const FVM_ABCLayout &layout,
                       const fvm_detail::vector<FVM_Value> &strings, size_t &limit, Names &out);
+
+
+/* EN: Validate all retained TypeName links, including forward references and
+ * cycles, using at most limit temporary bytes; does not resolve runtime classes.
+ * RU: Проверить все ссылки TypeName, включая ссылки вперёд и циклы,
+ * используя не более limit временных байтов; не разрешает классы исполнения. */
+FVM_Result validate_generic_names(const Names &names, size_t limit);
 
 
 /* EN: Resolve a type index in names, rejecting unknown types for execution.
