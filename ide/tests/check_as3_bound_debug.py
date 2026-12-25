@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-"""Verify AS1 and AS3 MovieClip debugging in the installed desktop.
-Проверить отладку MovieClip на AS1 и AS3 в установленной IDE.
+"""Verify editing, Test Movie and debugging of MovieClip scripts in the installed desktop.
+Проверить редактирование, Test Movie и отладку скриптов MovieClip в установленной IDE.
 """
 
 import argparse
@@ -9,8 +9,32 @@ from pathlib import Path
 import signal
 import subprocess
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
 
 from check_as3_desktop_camera import MIXED_KEYS, ONION_SCENE
+
+
+# EN: Place a scripted child inside the red clip at the normal editor target.
+# Two separate brush outlines provide an independent paint layer to compare on save.
+# RU: Поместить дочерний клип с кодом внутрь красного клипа в обычной точке редактора.
+# Два контура кисти дают независимый слой для сравнения после сохранения.
+def nested_scene():
+    old = 'trace("NESTED OLD");'.encode().hex()
+    parent = (
+        "T|4|ChildClip|4|ChildClip|120|120\n"
+        f"J|1|{old}\nL|ChildArt|1\nK|1\n"
+        "P|child-art|0|14697540|0|1|~|M 0 0 L 120 0 L 120 120 L 0 120 Z \nE|4\n"
+        "T|3|ParentClip|3|ParentClip|120|120\nL|ParentArt|1\nK|1\n"
+        "P|child|4|0|0|1|~|M 0 0 L 120 0 L 120 120 L 0 120 Z \nE|3\n"
+    )
+    paint = (
+        "L|Brushes|1\nK|1\n"
+        "P|brush-a|0|2382532|0|1|~|M 440 361 L 580 361 C 590 361 590 381 580 381 L 440 381 C 430 381 430 361 440 361 Z \n"
+        "P|brush-b|0|2267477|0|1|~|M 610 401 L 742 401 C 752 401 752 421 742 421 L 610 421 C 600 421 600 401 610 401 Z \n"
+    )
+    return (ONION_SCENE.replace("L|Backdrop|1", parent + "L|Backdrop|1")
+            .replace("L|Actor|1\nK|1\nP|before|0|14697540", "L|Actor|1\nK|1|2\nP|before|3|0")
+            .replace("L|Guide|0", paint + "L|Guide|0"))
 
 
 # EN: Require an actual stop, step, breakpoint and trace from the installed UI.
@@ -18,6 +42,8 @@ from check_as3_desktop_camera import MIXED_KEYS, ONION_SCENE
 def replay(args, work, language, mode):
     work.mkdir()
     fixture = ONION_SCENE
+    if args.nested:
+        fixture = nested_scene()
     if args.timeline:
         # A later AS3 callback must have its own source unit. / Следующий скрипт AS3 получает отдельную единицу.
         later = 'trace("Later frame");'.encode().hex()
@@ -27,6 +53,9 @@ def replay(args, work, language, mode):
                SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                FVM_IDE_CRASH_DIR=str(work / "reports"))
     env.pop("FVM_REPLAY_MOVIE_AS1", None)
+    env.pop("FVM_REPLAY_NESTED_CODE", None)
+    if args.nested:
+        env["FVM_REPLAY_NESTED_CODE"] = "1"
     if args.timeline:
         env["FVM_REPLAY_TIMELINE_CODE"] = "1"
     if language == "AS1":
@@ -42,6 +71,23 @@ def replay(args, work, language, mode):
             os.killpg(process.pid, signal.SIGKILL)
             report, _ = process.communicate()
             raise RuntimeError(f"{language} {mode} did not finish\n{report}") from None
+    if args.nested:
+        first = 'trace("NESTED NEW");'
+        code = first + '\ntrace("NESTED END");'
+        old_row = 'J|1|' + 'trace("NESTED OLD");'.encode().hex()
+        new_row = 'J|1|' + code.encode().hex()
+        markers = ("opened existing nested source in", "Test Movie presented the first nested scene frame in",
+                   "Test Movie produced updated child output in", "Debug stopped in nested source in",
+                   "Debug stepped to the next nested source line", "saved only the nested source",
+                   "independent panes and acknowledged shutdown")
+        if process.returncode or any(marker not in report for marker in markers):
+            raise RuntimeError(report)
+        source = ElementTree.fromstring(fixture).find("{*}metadata").text.splitlines()
+        actual = ElementTree.parse(work / "Scene.svg").find("{*}metadata").text.splitlines()
+        if actual != [new_row if row == old_row else row for row in source] or list(work.glob("*.as3")):
+            raise RuntimeError(f"{mode} changed the nested placement, brush shapes or source storage")
+        print(report, end="", flush=True)
+        return
     expected = ("opened at the first authored line", "stepped to the second authored line",
                 "honored the source editor breakpoint", "produced the exact guest trace")
     markers = tuple(f"PASS bound Debug {step}" for step in expected)
@@ -67,11 +113,13 @@ def main():
     for name in ("disvm", "player", "assets", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     parser.add_argument("--timeout", type=int, default=45)
-    parser.add_argument("--timeline", action="store_true", help="edit a root frame through the Frame menu")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--timeline", action="store_true", help="edit a root frame through the Frame menu")
+    target.add_argument("--nested", action="store_true", help="run and debug an edited nested AS3 MovieClip")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="paired-bound-debug-") as directory:
         root = Path(directory)
-        for language in ("AS1", "AS3"):
+        for language in (("AS3",) if args.nested else ("AS1", "AS3")):
             for mode in ("--no-jit", "--jit"):
                 print(f"{language} {mode} bound Debug", flush=True)
                 replay(args, root / f"{language}-{mode[2:]}", language, mode)

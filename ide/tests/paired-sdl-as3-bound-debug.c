@@ -261,6 +261,154 @@ static void advance(SDL_Renderer *renderer)
 }
 
 
+/* EN: Match the new child script in the saved document. The host checks all other rows.
+ * RU: Сверить новый скрипт дочернего клипа в SVG. Остальные строки проверяет хост. */
+static int nested_saved(void)
+{
+    FILE *file = fopen("Scene.svg", "r");
+    if (!file)
+    {
+        return 0;
+    }
+    const char *row = "J|1|747261636528224e4553544544204e455722293b0a747261636528224e455354454420454e4422293b\n";
+    char line[256];
+    int found = 0;
+    while (fgets(line, sizeof(line), file))
+    {
+        if (!strcmp(line, row))
+        {
+            found = 1;
+            break;
+        }
+    }
+    fclose(file);
+    return found;
+}
+
+
+/* EN: Edit the loaded child source, measure its Test output and Debug stop, then save via SVG.
+ * RU: Изменить загруженный код дочернего клипа, измерить вывод Test и остановку Debug, затем сохранить SVG. */
+static void advance_nested(SDL_Renderer *renderer)
+{
+    static int phase;                /* Next visible receipt / следующее видимое подтверждение. */
+    static Uint32 submitted;         /* Command submission, ms / время команды в мс. */
+    static Uint32 copied_at;         /* Last Output request, ms / время запроса вывода в мс. */
+    static int presented;           /* First painted scene captured / первый кадр сцены замечен. */
+    static unsigned first_stop;      /* Debug entry marker / отметка входа в Debug. */
+    const Uint32 now = SDL_GetTicks();
+    const unsigned stop = phase >= 9 ? movie_stop_stamp(renderer) : 0;
+    int x, y;
+    if (phase == 6 && !presented && pixel(renderer, 470, 312) == 0x245ac4 &&
+        pixel(renderer, 550, 335) == 0x229955)
+    {
+        presented = 1;
+        printf("PASS Test Movie presented the first nested scene frame in %u ms\n", now - submitted);
+        fflush(stdout);
+    }
+    if (phase == 0 && pixel(renderer, 226, 144) == 0xe04444)
+    {
+        click(112, 54);
+    }
+    else if (phase == 1 && pixel(renderer, 102, 48) == 0xaed4f2)
+    {
+        context_click(226, 144);
+    }
+    else if (phase == 2 && pixel(renderer, 228, 145) == 0x293d53)
+    {
+        submitted = now;
+        click(247, 345);
+    }
+    else if (phase == 3 && pixel(renderer, 300, 392) == 0x6ba3be &&
+             pixel(renderer, 289, 418) == 0xf2f3f1 &&
+             marker(renderer, (SDL_Rect){266, 413, 19, 20}, 0xfff3cf))
+    {
+        select_all();
+        copy_line();
+    }
+    else if (phase == 4 && copied("trace(\"NESTED OLD\");"))
+    {
+        printf("PASS opened existing nested source in %u ms\n", now - submitted);
+        type_text("trace(\"NESTED NEW\");");
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        type_text("trace(\"NESTED END\");");
+        click(968, 346);
+    }
+    else if (phase == 5 && pixel(renderer, 970, 356) == 0xffca6d && pixel(renderer, 915, 339) == 0x4e5355)
+    {
+        SDL_SetClipboardText("");
+        submitted = now;
+        click(894, 346);
+    }
+    else if (phase == 6 && presented && copied("NESTED NEW\nNESTED END\n"))
+    {
+        printf("PASS Test Movie produced updated child output in %u ms\n", now - submitted);
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+    }
+    else if (phase == 6)
+    {
+        if (now - copied_at >= 180 && copy_movie_output(renderer))
+        {
+            copied_at = now;
+        }
+        return;
+    }
+    else if (phase == 7 && pixel(renderer, 300, 392) == 0x6ba3be)
+    {
+        click(343, 420);
+    }
+    else if (phase == 8 && pixel(renderer, 332, 385) == 0x2546d4)
+    {
+        submitted = now;
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (phase == 9 && stop)
+    {
+        first_stop = stop;
+        printf("PASS Debug reached the first stop in %u ms\n", now - submitted);
+        chord(SDLK_g, SDL_SCANCODE_G, KMOD_CTRL);
+    }
+    else if (phase == 10 && title(renderer, 0x212f3d, &x, &y))
+    {
+        copy_line();
+    }
+    else if (phase == 11 && copied("trace(\"NESTED NEW\");"))
+    {
+        printf("PASS Debug stopped in nested source in %u ms\n", now - submitted);
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+    }
+    else if (phase == 12 && stop && stop != first_stop)
+    {
+        copy_line();
+    }
+    else if (phase == 13 && copied("trace(\"NESTED END\");"))
+    {
+        puts("PASS Debug stepped to the next nested source line");
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+    }
+    else if (phase == 14 && !stop)
+    {
+        click(33, 48);
+    }
+    else if (phase == 15 && pixel(renderer, 200, 10) == 0x2546d4)
+    {
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+    }
+    else if (phase == 16 && nested_saved())
+    {
+        puts("PASS saved only the nested source");
+        close_native_window(renderer);
+    }
+    else
+    {
+        return;
+    }
+    fprintf(stderr, "AS3 nested replay phase %d\n", phase);
+    fflush(stdout);
+    ++phase;
+}
+
+
 /* EN: Advance the replay on the owning SDL thread before presenting a frame.
  * RU: Выполнить переход сценария на потоке SDL перед показом кадра. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -271,6 +419,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
         memcpy(&present, &symbol, sizeof(present));
     }
-    advance(renderer);
+    if (getenv("FVM_REPLAY_NESTED_CODE") != NULL)
+    {
+        advance_nested(renderer);
+    }
+    else
+    {
+        advance(renderer);
+    }
     present(renderer);
 }
