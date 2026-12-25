@@ -34,6 +34,11 @@ struct VectorValue
 VectorValue *vector_value(FVM_Context *context, const FVM_Value &value);
 
 
+/* EN: Allocate initialized elements after the caller has checked and charged the size.
+ * RU: Выделить и заполнить элементы после проверки и учёта размера вызывающим кодом. */
+FVM_Result new_vector(FVM_Context *context, Type type, size_t length, bool fixed, FVM_Value &out);
+
+
 /* [GC:] EN: Report the number of dense entries and visit their strong edges.
  * RU: Вернуть число плотных записей и обойти их сильные ссылки. */
 size_t vector_edges(const FVM_Object *object);
@@ -55,6 +60,11 @@ FVM_Result read_vector(FVM_Context *context, const VectorValue &vector, const FV
  * RU: Проверить наличие члена без чтения; найти объявленную арность метода. */
 bool has_vector_member(const VectorValue &vector, const FVM_Value &key);
 size_t vector_arity(const FVM_Value &key);
+
+
+/* EN: Find a sequence method by its public name.
+ * RU: Найти метод последовательности по открытому имени. */
+size_t vector_sequence_arity(const FVM_Value &key);
 
 
 class VectorOperation
@@ -82,8 +92,19 @@ class VectorOperation
     FVM_Result write(VectorValue &vector, const FVM_Value &key, const FVM_Value &value);
 
 
-    /* EN: Execute push/pop, preserving element roots and subtype.
-     * RU: Выполнить push/pop, сохранив корни элементов и подтип. */
+    /* EN: Call a specialized class as a conversion function.
+     * RU: Вызвать специализированный класс как функцию преобразования. */
+    FVM_Result convert(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* EN: Execute sequence operations using the original rooted receiver.
+     * RU: Выполнить операции над последовательностью с исходным удерживаемым получателем. */
+    FVM_Result sequence(const FVM_Value &receiver, VectorValue &vector, const FVM_Value &key,
+                        size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* EN: Insert or remove elements at either end of the sequence.
+     * RU: Добавить или удалить элементы с любого конца последовательности. */
     FVM_Result method(VectorValue &vector, const FVM_Value &key, size_t count,
                       const FVM_Value *args, FVM_Value &out);
 };

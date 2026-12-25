@@ -2,6 +2,51 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2502 — R04 · Приведение, методы, перебор и AMF3 для Vector
+
+[Приведение к тому же типу](../src/avm2/vector_conversion.cpp) сохраняет
+объект и fixed. Для другого Vector, Array или индексируемого объекта
+движок читает длину один раз и последовательно приводит элементы,
+удерживая новый результат переменной длины от сборки мусора. Четыре
+формы вызова используют [общий C ABI](../src/avm2/handlers.cpp) в обоих
+режимах. При [переборе](../src/avm2/enumeration.cpp) курсор начинается
+с единицы, числовые ключи с нуля, а значения читаются в момент обращения.
+Уменьшение длины завершает перебор для устаревшего курсора.
+
+К [операциям с началом Vector](../src/avm2/vector_value.cpp) добавились
+shift и unshift. [Методы](../src/avm2/vector_methods.cpp) включают reverse,
+slice, concat, indexOf, lastIndexOf, join, toString и toLocaleString.
+В SWF 10 concat добавляет блоки аргументов в обратном порядке согласно
+[историческому поведению AVMPlus](https://github.com/adobe/avmplus/blob/master/core/VectorImpl.as).
+Join ограничивает рекурсию и сохраняет встроенные нулевые байты.
+
+[Чтение](../src/avm2/amf3_read_vector.inc) и [запись](../src/avm2/amf3_write_vector.inc)
+ByteArray AMF3 поддерживают маркеры 0x0d–0x10, числа в сетевом порядке,
+fixed, ссылки на строки и объекты, циклы. Маркер объектов различает
+звёздочку (*) и Object без имени. Нужен скрипт с известной версией SWF
+от 10. Другие псевдонимы классов, AMF0, SOL и транспорт без версии не охвачены.
+
+С профилем player-images ниже запустить тесты [коллекций](../tests/avm2_vector_collections.cpp),
+[методов](../tests/avm2_vector_methods.cpp) и [формата AMF3](../tests/avm2_vector_amf.cpp).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_vector flashvm_tests_avm2_vector_collections flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_amf
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_vector(_collections|_methods|_amf)?$' -V
+```
+
+Локальные тесты Linux x86-64 без графики прошли в интерпретаторе и
+нативном JIT без fallback. Тесты коллекций и методов проверяют 19 и 28
+строк trace, пять и три ошибки на режим, а также лимит работы. Для AMF3
+проверены эталонные байты, GC, обрезанные данные, ограничения и отказ
+SWF 9. В R04 остаются методы с обратными вызовами, splice, sort, другие
+классы элементов, вложенные типы, компилятор и независимые SWF.
+
+[Проверка GitHub Actions 51849342842](https://github.com/bhgv/flashVM/actions/runs/51849342842)
+использовала те же исходники и тесты на Linux x86-64 и ARM64.
+На каждой архитектуре в наборе AVM2, SWF, изображений, потоков, каналов
+и мьютексов **из 419 проверок прошли 403, пропущено 16, ошибок нет**.
+Оба прогона подтвердили работу нативного JIT на новых примерах.
+
 ## 0.2501 — R04: пять специализаций Vector и applytype
 
 [Связывание типов Vector](../src/avm2/vector_types.cpp) разрешает встроенную

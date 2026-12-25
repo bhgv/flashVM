@@ -8,6 +8,12 @@
 #define FVM_AMF_ENCODING_3 3U /* AMF3 and the initial AS3 default. */
 #define FVM_AVM2_AMF_ENCODING_ERROR 2008 /* Invalid objectEncoding enum value. */
 #define FVM_AVM2_AMF_FORMAT_ERROR 2004 /* Unsupported or malformed serialized value. */
+#define FVM_AMF3_VECTOR_INT 0x0dU /* Vector of signed 32-bit words. */
+#define FVM_AMF3_VECTOR_UINT 0x0eU /* Vector of unsigned 32-bit words. */
+#define FVM_AMF3_VECTOR_NUMBER 0x0fU /* Vector of IEEE-754 doubles. */
+#define FVM_AMF3_VECTOR_OBJECT 0x10U /* Vector with a type name and nested AMF3 values. */
+#define FVM_AMF3_VECTOR_VARIABLE 0U /* The decoded Vector permits length changes. */
+#define FVM_AMF3_VECTOR_FIXED 1U /* The decoded Vector has fixed length. */
 #define FVM_AMF3_U29_MAX 0x1fffffffUL /* Maximum U29 and bit mask for its encoded width. */
 #define FVM_AMF3_INT_SIGN 0x10000000UL /* Sign bit of a U29 integer payload. */
 #define FVM_AMF3_INT_MODULUS 0x20000000UL /* Modulus of the signed integer payload. */

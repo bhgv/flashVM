@@ -210,7 +210,8 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
     if (block.constants.names.values[name].generic_base &&
         record.op.opcode != GetLex && record.op.opcode != FindPropStrict &&
         record.op.opcode != FindProperty && record.op.opcode != FindDefinition &&
-        record.op.opcode != ConstructProp)
+        record.op.opcode != ConstructProp && record.op.opcode != CallProperty &&
+        record.op.opcode != CallPropLex && record.op.opcode != CallPropVoid)
     {
         return FVM_UNSUPPORTED;
     }

@@ -206,6 +206,10 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     {
         result = call_global_function(binding.native, ins.arguments, args, value);
     }
+    else if (native_global && vector_type(binding.native) != AnyType)
+    {
+        result = VectorOperation(*this).convert(binding.native, ins.arguments, args, value);
+    }
     else if (native_global && binding.native == NativeArray)
     {
         result = construct_array(ins.arguments, args, value);

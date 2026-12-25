@@ -4,6 +4,7 @@
  */
 #include "proxy.hpp"
 #include "activation.hpp"
+#include "vector_value.hpp"
 #include "array_instance.hpp"
 #include "library_dictionary.hpp"
 #include "host_bindings.hpp"
@@ -256,6 +257,7 @@ FVM_Result Activation::enumerate(const Instruction &ins)
     fvm_value_undefined(&value);
     FVM_Result result = FVM_OK;
     const GlobalNative name_kind = library_value_id(script_.context, receiver);
+    const VectorValue *vector = vector_value(script_.context, receiver);
     const bool name_fields = name_kind == NativeQName || name_kind == NativeNamespace;
     if (proxy_receiver(script_.movie, receiver))
     {
@@ -301,11 +303,19 @@ FVM_Result Activation::enumerate(const Instruction &ins)
             value = dictionary_element(*receiver.object, cursor, ins.opcode == NextValue);
         }
     }
-    else if (name_fields || xml_value(script_.context, receiver))
+    else if (vector || name_fields || xml_value(script_.context, receiver))
     {
-        const size_t count = name_fields ? LibrarySecond - LibraryFirst + 1U :
+        const size_t count = vector ? vector->elements.size() : name_fields ? LibrarySecond - LibraryFirst + 1U :
             receiver.object->resource_kind == FVM_RESOURCE_AVM2_XML ?
             1 : receiver.object->indexed.size();
+        if (vector)
+        {
+            /* EN: A live dense cursor needs no slot bits. Reject stale and fractional cursors.
+             * RU: Живому плотному курсору не нужны биты слота. Отбросить устаревшие и дробные значения. */
+            cursor = index.type == FVM_VALUE_NUMBER && index.number >= 0 &&
+                index.number <= count && index.number == std::floor(index.number) ?
+                static_cast<size_t>(index.number) : count + 1;
+        }
         if (local || ins.opcode == HasNext)
         {
             result = script_.work.step();
@@ -330,7 +340,11 @@ FVM_Result Activation::enumerate(const Instruction &ins)
         }
         else if (cursor && cursor <= count)
         {
-            if (name_fields)
+            if (vector && ins.opcode == NextValue)
+            {
+                value = vector->elements[cursor - 1];
+            }
+            else if (name_fields)
             {
                 result = xml_name_entry(*receiver.object, name_kind, cursor, ins.opcode, value);
             }

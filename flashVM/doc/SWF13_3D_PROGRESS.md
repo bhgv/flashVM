@@ -2,6 +2,51 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2502 — R04 · Vector conversions, methods, enumeration and AMF3
+
+[Class conversion](../src/avm2/vector_conversion.cpp) preserves identity
+and fixed length for the same specialization. For a different Vector,
+Array or indexed object it reads length once, then fetches and coerces
+each element into a rooted, variable-length result. The four call forms
+share the [AVM2 C ABI](../src/avm2/handlers.cpp) in both execution modes.
+[Live enumeration](../src/avm2/enumeration.cpp) uses one-based cursors,
+numeric zero-based keys and current values. Shrinking terminates stale cursors.
+
+[Front edits](../src/avm2/vector_value.cpp) add shift and unshift.
+[Sequence methods](../src/avm2/vector_methods.cpp) add reverse, slice,
+concat, indexOf, lastIndexOf, join, toString and toLocaleString.
+SWF 10 concat appends argument blocks in reverse order. The
+[AVMPlus implementation](https://github.com/adobe/avmplus/blob/master/core/VectorImpl.as)
+documents these legacy semantics. Join bounds recursion and preserves NUL bytes.
+
+ByteArray AMF3 [reading](../src/avm2/amf3_read_vector.inc) and
+[writing](../src/avm2/amf3_write_vector.inc) cover markers 0x0d–0x10,
+big-endian numbers, fixed length, object and string references and cycles.
+The object marker distinguishes wildcard (*) from unnamed Object.
+A known SWF 10 or later script is required. Other class aliases, AMF0,
+unversioned SOL and transports remain outside this support.
+
+Use the player-images profile below and run the [collection](../tests/avm2_vector_collections.cpp),
+[method](../tests/avm2_vector_methods.cpp) and [wire](../tests/avm2_vector_amf.cpp) fixtures.
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_vector flashvm_tests_avm2_vector_collections flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_amf
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_vector(_collections|_methods|_amf)?$' -V
+```
+
+Local Linux x86-64 headless tests passed in the interpreter and native
+JIT without fallback. Collection and method fixtures compare 19 and 28
+traces, five and three errors per mode, and a work limit. The AMF3 fixture
+checks independent bytes, GC, truncation, bounds and the SWF 9 rejection.
+R04 remains open for callback methods, splice, sort, other element classes,
+nested specializations, compiler coverage and independent SWFs.
+
+[GitHub Actions 51849342842](https://github.com/bhgv/flashVM/actions/runs/51849342842)
+ran the same runtime and test sources on Linux x86-64 and ARM64.
+Each architecture recorded **403 passed, 16 skipped and zero failed
+out of 419** in the selected AVM2, SWF, image, worker, channel and mutex
+regressions. Both jobs confirmed native JIT in the new fixtures.
+
 ## 0.2501 — R04: five Vector specializations and applytype
 
 [Vector type binding](../src/avm2/vector_types.cpp) resolves the built-in
