@@ -1,0 +1,14 @@
+values 3 2 4 6
+delete true 2
+slice 4|6
+reverse 6|4|2
+search 1 2
+filter 6|4
+map 6|5|4
+after 6|4|2
+convert 2.5|4|2 true 6
+uint 4294967295 true
+objects 9 ok
+splice 4 6|3|5|2
+sort 2|3|5|6
+amf 2|3|5|6 false

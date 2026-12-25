@@ -77,6 +77,7 @@ void default_value(Type type, FVM_Value &out)
     case VectorNumberType:
     case VectorAnyType:
     case VectorObjectType:
+    case VectorSpatialType:
     case ArrayType:
     case DateType:
     case RegExpType:
@@ -99,6 +100,7 @@ void default_value(Type type, FVM_Value &out)
     case MovieClipType:
     case SimpleButtonType:
     case GraphicsType:
+    case Vector3DType:
     case MatrixType:
     case ColorTransformType:
     case TransformType:
@@ -171,7 +173,7 @@ void default_value(Type type, FVM_Value &out)
 /* EN/RU: See types.hpp. / См. types.hpp. */
 bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type, size_t klass)
 {
-    if (type >= VectorIntType && type <= VectorObjectType)
+    if (type >= VectorIntType && type <= VectorSpatialType)
     {
         const VectorValue *vector = vector_value(movie.owner, value);
         return vector && vector->type == type;
@@ -215,6 +217,7 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case MovieClipType:
     case SimpleButtonType:
     case GraphicsType:
+    case Vector3DType:
     case MatrixType:
     case ColorTransformType:
     case TransformType:
@@ -284,7 +287,7 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
 /* EN/RU: See types.hpp. / См. types.hpp. */
 FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool convert_string)
 {
-    if (type >= VectorIntType && type <= VectorObjectType)
+    if (type >= VectorIntType && type <= VectorSpatialType)
     {
         if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
         {
@@ -365,6 +368,7 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case MovieClipType:
     case SimpleButtonType:
     case GraphicsType:
+    case Vector3DType:
     case MatrixType:
     case ColorTransformType:
     case TransformType:

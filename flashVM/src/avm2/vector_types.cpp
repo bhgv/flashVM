@@ -21,6 +21,7 @@ GlobalNative vector_class(GlobalNative element, bool wildcard)
     case NativeUInt: return NativeVectorUInt;
     case NativeNumber: return NativeVectorNumber;
     case NativeObject: return NativeVectorObject;
+    case NativeVector3D: return NativeVectorSpatial;
     default: return NoNative;
     }
 }
@@ -36,6 +37,7 @@ Type vector_type(GlobalNative id)
     case NativeVectorNumber: return VectorNumberType;
     case NativeVectorAny: return VectorAnyType;
     case NativeVectorObject: return VectorObjectType;
+    case NativeVectorSpatial: return VectorSpatialType;
     default: return AnyType;
     }
 }
@@ -50,6 +52,7 @@ Type vector_element_type(Type vector)
     case VectorUIntType: return UIntType;
     case VectorNumberType: return NumberType;
     case VectorObjectType: return ObjectType;
+    case VectorSpatialType: return Vector3DType;
     default: return AnyType;
     }
 }

@@ -12,6 +12,7 @@
 #include "byte_array.hpp"
 #include "bitmap.hpp"
 #include "matrix.hpp"
+#include "vector3d.hpp"
 #include "core_members.hpp"
 #include "date.hpp"
 #include "host_bindings.hpp"
@@ -143,6 +144,7 @@ FVM_Result Activation::primitive_member(const FVM_Value &receiver, const Instanc
     }
     if (!member && core_name(name, "toString") &&
         (loader_instance(script_.context, EventType, receiver) || matrix_value(script_.context, receiver) ||
+         vector3d_value(script_.context, receiver) ||
          bitmap_arity(bitmap_value_type(script_.context, receiver), name) != FVM_AVM2_NO_METHOD))
     {
         found = true;

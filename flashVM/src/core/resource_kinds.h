@@ -152,4 +152,5 @@
 #define FVM_RESOURCE_AVM2_URL_VARIABLES 102 /* Dynamic AS3 form-query properties. */
 #define FVM_RESOURCE_AVM2_LIBRARY_VALUE 103 /* Managed native Player 9 library value. */
 #define FVM_RESOURCE_AVM2_VECTOR 104 /* Owner-local typed dense Vector with GC-traced elements. */
+#define FVM_RESOURCE_AVM2_VECTOR3D 105 /* Typed flash.geom.Vector3D with four numeric slots. */
 #endif

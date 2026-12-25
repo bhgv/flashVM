@@ -78,7 +78,8 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             return prototype;
         }
     }
-    if (library_value_id(context, receiver) != NoNative || library_class(builtin) || builtin == NativeXml)
+    if (library_value_id(context, receiver) != NoNative || library_class(builtin) ||
+        builtin == NativeXml || builtin == NativeVector3D)
     {
         FVM_Value name = key;
         const FVM_Result result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -112,13 +113,14 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             read_text_format(*receiver.object, name, out);
     }
     FVM_Object *date = fvm_date_calendar::native(context, receiver);
+    FVM_Object *spatial = vector3d_value(context, receiver);
     FVM_Object *matrix = matrix_value(context, receiver);
     FVM_Object *transform = transform_target(context, receiver);
     FVM_Object *timer = timer_value(context, receiver);
     const Type bitmap = bitmap_value_type(context, receiver);
     const GlobalNative filter = filter_value_id(context, receiver);
-    if (date || matrix || transform || timer || bitmap != AnyType || filter != NoNative || graphics_owner(context, receiver) ||
-        regex_pattern(context, receiver) || byte_array(context, receiver))
+    if (date || spatial || matrix || transform || timer || bitmap != AnyType || filter != NoNative ||
+        graphics_owner(context, receiver) || regex_pattern(context, receiver) || byte_array(context, receiver))
     {
         FVM_Value name = key;
         const FVM_Result status = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
@@ -134,6 +136,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         if (date)
         {
             return DateOperation(*this).write(*date, name, *assigned);
+        }
+        if (spatial)
+        {
+            return Vector3DOperation(*this).write(*spatial, name, *assigned);
         }
         if (matrix)
         {

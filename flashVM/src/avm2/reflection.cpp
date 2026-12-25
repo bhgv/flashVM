@@ -105,11 +105,13 @@ const NativeName Names[] = {
     {NativeVectorNumber, "__AS3__.vec::Vector.<Number>", NativeObject},
     {NativeVectorAny, "__AS3__.vec::Vector.<*>", NativeObject},
     {NativeVectorObject, "__AS3__.vec::Vector.<Object>", NativeObject},
+    {NativeVectorSpatial, "__AS3__.vec::Vector.<flash.geom::Vector3D>", NativeObject},
     {NativeEndian, "flash.utils::Endian", NativeObject},
     {NativeObjectEncoding, "flash.net::ObjectEncoding", NativeObject},
     {NativePoint, "flash.geom::Point", NativeObject},
     {NativeRectangle, "flash.geom::Rectangle", NativeObject},
     {NativeMatrix, "flash.geom::Matrix", NativeObject},
+    {NativeVector3D, "flash.geom::Vector3D", NativeObject},
     {NativeColorTransform, "flash.geom::ColorTransform", NativeObject},
     {NativeTransform, "flash.geom::Transform", NativeObject},
     {NativeChannel, "flashvm::Channel", NativeObject},
@@ -193,6 +195,7 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
         {
             return vector_class(vector->type == VectorIntType ? NativeInt :
                 vector->type == VectorUIntType ? NativeUInt :
+                vector->type == VectorSpatialType ? NativeVector3D :
                 vector->type == VectorNumberType ? NativeNumber : NativeObject,
                 vector->type == VectorAnyType);
         }
@@ -218,7 +221,7 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
         const GlobalNative ids[] = {NativeFunction, NativeDate, NativeRegExp, NativeXml, NativeXmlList, NativeBitmapData,
             NativeBitmap, NativeShape, NativeMovieClip, NativeSprite, NativeStage, NativeLoader, NativeTextField,
             NativeSimpleButton, NativeFont,
-            NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeKeyboardEvent,
+            NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeVector3D, NativeKeyboardEvent,
             NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeLoaderInfo, NativeEventDispatcher,
             NativeColorTransform, NativeTransform, NativeURLVariables};
         for (size_t i = 0; i < sizeof(ids) / sizeof(*ids); ++i)

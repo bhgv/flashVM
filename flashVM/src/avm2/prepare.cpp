@@ -181,7 +181,8 @@ FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t 
         const Names &names = block.constants.names;
         for (size_t i = 1; i < names.values.size(); ++i)
         {
-            if (names.values[i].generic_base || vector_class_id(names.values[i].native))
+            if (names.values[i].generic_base || vector_class_id(names.values[i].native) ||
+                names.values[i].native == NativeVector3D)
             {
                 return FVM_UNSUPPORTED;
             }

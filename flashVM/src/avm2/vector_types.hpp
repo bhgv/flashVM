@@ -25,6 +25,14 @@ Type vector_type(GlobalNative id);
 Type vector_element_type(Type vector);
 
 
+/* EN: Test whether packed slots for type are initialized to null.
+ * RU: Проверить, инициализируются ли плотные ячейки типа type значением null. */
+inline bool vector_reference_elements(Type type)
+{
+    return type == VectorAnyType || type == VectorObjectType || type == VectorSpatialType;
+}
+
+
 /* EN: Classify supported TypeNames after graph validation and version gating.
  * RU: Распознать поддерживаемые TypeName после проверки графа и версии. */
 void bind_vector_names(Names &names);

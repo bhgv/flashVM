@@ -45,7 +45,7 @@ void open_gap(VectorValue &vector, size_t first, size_t removed, size_t inserted
     if (inserted)
     {
         FVM_Value initial;
-        if (vector.type == VectorAnyType || vector.type == VectorObjectType)
+        if (vector_reference_elements(vector.type))
         {
             default_value(ObjectType, initial);
         }

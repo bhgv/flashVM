@@ -1,0 +1,11 @@
+length 6.25 2.5
+projection -0.75 1 0 2
+original -1.5 2 0 2
+normal 0 0 1 1
+comparison true false
+distance 1.25 3.125
+default true
+typed true 2 true 1
+search 1 -1 1
+coercion 1034 true
+cancel 0 0 0 2

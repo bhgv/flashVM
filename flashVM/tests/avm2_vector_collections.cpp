@@ -31,6 +31,11 @@ bool collections(FVM_Runtime *runtime, FVM_ExecutionMode mode)
         0x5d, 1, 0xd2, 0x46, 20, 0, 0x4f, 1, 1,
         0x5d, 1, 0xd2, 0x66, 19, 0x4f, 1, 1,
         0x5d, 1, 0xd1, 0x66, 19, 0x4f, 1, 1,
+        /* Deleting an index succeeds without creating a hole or shortening the vector. */
+        0x5d, 1, 0xd2, 0x24, 0, 0x6a, 16, 0x4f, 1, 1,
+        0x5d, 1, 0xd2, 0x6a, 19, 0x4f, 1, 1,
+        0x5d, 1, 0xd2, 0x66, 19, 0x4f, 1, 1,
+        0x5d, 1, 0xd2, 0x6a, 8, 0x4f, 1, 1,
         /* A one-based cursor gives a zero-based numeric key and a live value. */
         0xd2, 0x24, 0, 0x1f, 0xd7,
         0x5d, 1, 0xd2, 0xd3, 0x1e, 0x24, 0, 0xac, 0x4f, 1, 1,
@@ -49,7 +54,7 @@ bool collections(FVM_Runtime *runtime, FVM_ExecutionMode mode)
         0x47
     };
     const char *expected[] = {"2", "3", "true", "true", "false", "4294967295", "4", "6",
-        "4294967294", "-1", "true", "42", "true", "4294967295", "false", "true", "0", "kept", "true"};
+        "4294967294", "-1", "true", "true", "4294967294", "false", "true", "42", "true", "4294967295", "false", "true", "0", "kept", "true"};
     const Bytes swf = image(code, sizeof(code));
     Trace trace;
     FVM_Context *context = 0;
@@ -107,7 +112,7 @@ int main()
     fvm_runtime_destroy(runtime);
     if (ok)
     {
-        std::printf("PASS Vector casts, live enumeration, shifts, 19 traces and 5 faults per mode%s\n",
+        std::printf("PASS Vector casts, live enumeration, shifts, 23 traces and 5 faults per mode%s\n",
             fvm_jit_available() ? ", native JIT" : ", interpreter");
     }
     return ok ? 0 : 1;

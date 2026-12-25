@@ -2,6 +2,68 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2504 — R04 and R05 · ASC, weak Dictionary values and Vector3D
+
+The independent [ASC tests](../tests/fixtures/avm2/swf10/run_asc_trace.py)
+exposed a runtime lookup failure (#1065) when the compiler emits a
+Multiname containing the public, AS3 and __AS3__.vec namespaces.
+[Factory lookup](../src/avm2/builtin_names.cpp) now recognizes the package
+in a set before applytype. Static TypeName binding still checks a qualified
+base. Deleting a numeric Vector property reports success while keeping the
+dense element. Reference searches accept an Object probe.
+
+A weak [Dictionary](../src/avm2/library_dictionary.cpp) previously kept
+its value alive even after the key expired. After final marking, the
+[owner sweep](../src/gc/common/weak_object.cpp) drops the private pair's
+value edge. An otherwise unreachable value can be reclaimed on the next
+collection. A strong path from the value back to the key still keeps it
+alive. [The test](../tests/avm2_dictionary_gc.cpp) covers both engines,
+both collectors, both string policies, finalizer revival, reuse and teardown.
+The isolated GC change reproduced the old failure and passed ASan/UBSan
+on Linux x86-64 with leak detection disabled.
+
+[Vector3D](../src/avm2/vector3d.cpp) exposes x/y/z/w, length, lengthSquared,
+three shared axes, clone, toString and spatial operations including dot and
+cross products, normalization, projection, angle and distance. Its
+[math](../src/avm2/vector3d_math.cpp) preserves fractional coordinates.
+The asymmetric fourth-coordinate nearEquals test follows
+[recorded Player output](https://github.com/ruffle-rs/ruffle/blob/4e689c6c17dbf62273f611a5fa8bb7d3c00650a3/tests/tests/swfs/avm2/vector3d/output.txt#L212-L224).
+The [SWF fixture](../tests/avm2_vector3d.cpp) compares 43 traces and
+seven errors per engine, checks GC and rejects SWF 9. `Vector.<Vector3D>`
+adds nullable typed elements, exact class identity and checked assignments.
+AMF3 for that additional specialization, other classes, full namespace
+precedence and later Player APIs remain open. R04 and R05 are partial.
+
+Reproduce with the player-images profile below, Java and Python 3.
+Only compile-time imports use the pinned Ruffle sources. The VM loads
+the generated test SWFs, never the import library. Original documents
+[VectorMovie](../tests/fixtures/avm2/swf10/VectorMovie.as) and
+[Vector3DMovie](../tests/fixtures/avm2/swf10/Vector3DMovie.as) run alongside
+four external reference cases. No external binaries are vendored.
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_vector3d flashvm_tests_avm2_dictionary_gc flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(vector3d|dictionary_gc)$' -V
+git init ruffle-asc
+git -C ruffle-asc remote add origin https://github.com/ruffle-rs/ruffle.git
+git -C ruffle-asc sparse-checkout set tools/asc core/src/avm2/globals tests/tests/swfs/avm2/{vector_enumeration,vector_int_access,vector_int_delete,array_vector_null_callback}
+git -C ruffle-asc fetch --depth 1 --filter=blob:none origin 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+git -C ruffle-asc checkout --detach FETCH_HEAD
+cases=flashVM/tests/fixtures/avm2/swf10
+python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as
+```
+
+Local Linux x86-64 headless verification passed 23 executables and
+24 ASC playbacks (six cases, two optimization settings, interpreter
+and native JIT). This checks compiler-generated ABC against expected
+traces, without claiming an Adobe playerglobal or hardware GPU check.
+
+[GitHub Actions 51850940541](https://github.com/bhgv/flashVM/actions/runs/51850940541)
+ran the same runtime and test sources on Linux x86-64 and ARM64.
+Each architecture recorded **408 passed, 16 skipped and zero failed
+out of 424** in the selected AVM2, SWF, image, worker, channel and mutex
+regressions. Both jobs confirmed native JIT in the new fixtures.
+
 ## 0.2503 — R04 · Vector callbacks, splice and sort
 
 [Callbacks](../src/avm2/vector_callbacks.cpp) implement map, filter, some,
