@@ -111,7 +111,10 @@ const NativeName Names[] = {
     {NativePoint, "flash.geom::Point", NativeObject},
     {NativeRectangle, "flash.geom::Rectangle", NativeObject},
     {NativeMatrix, "flash.geom::Matrix", NativeObject},
+    {NativeUtils3D, "flash.geom::Utils3D", NativeObject},
     {NativeVector3D, "flash.geom::Vector3D", NativeObject},
+    {NativeProjection, "flash.geom::PerspectiveProjection", NativeObject},
+    {NativeMatrix3D, "flash.geom::Matrix3D", NativeObject},
     {NativeColorTransform, "flash.geom::ColorTransform", NativeObject},
     {NativeTransform, "flash.geom::Transform", NativeObject},
     {NativeChannel, "flashvm::Channel", NativeObject},
@@ -221,7 +224,8 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
         const GlobalNative ids[] = {NativeFunction, NativeDate, NativeRegExp, NativeXml, NativeXmlList, NativeBitmapData,
             NativeBitmap, NativeShape, NativeMovieClip, NativeSprite, NativeStage, NativeLoader, NativeTextField,
             NativeSimpleButton, NativeFont,
-            NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeVector3D, NativeKeyboardEvent,
+            NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeVector3D, NativeMatrix3D,
+            NativeProjection, NativeKeyboardEvent,
             NativeMouseEvent, NativeFocusEvent, NativeTimerEvent, NativeTimer, NativeEvent, NativeLoaderInfo, NativeEventDispatcher,
             NativeColorTransform, NativeTransform, NativeURLVariables};
         for (size_t i = 0; i < sizeof(ids) / sizeof(*ids); ++i)

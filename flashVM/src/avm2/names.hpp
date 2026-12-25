@@ -292,7 +292,10 @@ enum GlobalNative
     NativeVectorAny, /* Vector.<*> class token. */
     NativeVectorObject, /* Vector.<Object> class token. */
     NativeVectorSpatial, /* Vector.<flash.geom.Vector3D> class token. */
-    NativeVector3D /* flash.geom.Vector3D. */
+    NativeProjection, /* flash.geom.PerspectiveProjection. */
+    NativeUtils3D, /* Static flash.geom.Utils3D operations. */
+    NativeVector3D, /* flash.geom.Vector3D. */
+    NativeMatrix3D /* flash.geom.Matrix3D. */
 };
 
 

@@ -37,6 +37,8 @@ bool is_native_reference_cast(GlobalNative id)
     case NativeStage:
     case NativeLoader:
     case NativeTextField:
+    case NativeProjection:
+    case NativeMatrix3D:
     case NativeVector3D:
     case NativeURLVariables:
     case NativeIEventDispatcher:
@@ -149,6 +151,10 @@ Type core_class_type(GlobalNative id)
         return GraphicsType;
     case NativeVector3D:
         return Vector3DType;
+    case NativeProjection:
+        return ProjectionType;
+    case NativeMatrix3D:
+        return Matrix3DType;
     case NativeMatrix:
         return MatrixType;
     case NativeColorTransform:

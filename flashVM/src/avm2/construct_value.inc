@@ -44,6 +44,14 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return construct_transform(script_.context, count, args, out);
         }
+        if (builtin == NativeProjection)
+        {
+            return ProjectionOperation(*this).construct(count, out);
+        }
+        if (builtin == NativeMatrix3D)
+        {
+            return Matrix3DOperation(*this).construct(count, args, out);
+        }
         if (builtin == NativeVector3D)
         {
             return Vector3DOperation(*this).construct(count, args, out);
@@ -65,6 +73,11 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         if (option_constructor_class(builtin))
         {
             return construct_option(script_, value, builtin, count, out);
+        }
+        if (builtin == NativeUtils3D)
+        {
+            return raise_error(script_.context, NativeArgumentError, "Utils3D cannot be constructed",
+                               FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR);
         }
         if (builtin == NativeClass || builtin == NativeMath)
         {

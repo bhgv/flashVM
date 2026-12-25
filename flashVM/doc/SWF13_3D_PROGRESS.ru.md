@@ -2,6 +2,71 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2505 — R05 · Matrix3D, перспектива и однородная проекция
+
+[Matrix3D](../src/avm2/matrix3d.cpp) хранит коэффициенты binary32 по
+столбцам, выдаёт независимые rawData и position, определитель,
+clone, identity, transpose и invert. При вырождении invert сохраняет
+исходную матрицу. Append и prepend поддерживают полное произведение
+матриц, перенос, масштаб и вращение с дополнительной точкой поворота.
+transformVector, deltaTransformVector и transformVectors используют
+одну числовую реализацию для обоих движков.
+[Математический слой](../src/avm2/matrix3d_math.cpp) сохраняет
+дробные координаты и однородную строку при произведениях 4x4.
+
+Автономная [PerspectiveProjection](../src/avm2/perspective.cpp)
+имеет начальный угол обзора 55 градусов на поверхности шириной
+500 пикселей, копируемый Point центра и взаимное преобразование
+фокусного расстояния и угла. Неверные границы дают #2182 или #2186,
+нулевой центр даёт #2007. toMatrix3D возвращает новую матрицу
+с глубиной в однородной координате. Центр будет учтён при интеграции
+камеры с деревом сцены в R06.
+
+[Utils3D](../src/avm2/utils3d.cpp) реализует projectVector и
+projectVectors для типизированных числовых буферов, сохраняет UV,
+записывает обратную однородную глубину в T и увеличивает короткие
+нефиксированные буферы. Проверяются null, типы и длина фиксированных
+буферов.
+
+Воспроизведение с профилем SWF 10 и указанной в 0.2504 ревизией ASC.
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_matrix3d flashvm_tests_avm2_utils3d flashvm_tests_avm2_projection flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(matrix3d|utils3d|projection)$' -V
+cases=flashVM/tests/fixtures/avm2/swf10
+python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as
+```
+
+[Тесты матриц](../tests/avm2_matrix3d.cpp) сверяют 32 трассы и восемь
+ошибок, включая вырождение и вращение вокруг ненулевой точки.
+[Тест проекции](../tests/avm2_projection.cpp) сверяет четыре фокусных
+расстояния с [независимым эталоном](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/perspective_projection/output.txt),
+четыре трассы и шесть ошибок.
+[Тест Utils3D](../tests/avm2_utils3d.cpp) сверяет семь трасс и пять
+ошибок, включая записанные
+[значения проекции](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/utils3d/output.txt).
+Все три проверяют допуск SWF 10 и входы в нативный код при наличии JIT.
+Собственные программы [Matrix3DMovie](../tests/fixtures/avm2/swf10/Matrix3DMovie.as),
+[ProjectionMovie](../tests/fixtures/avm2/swf10/ProjectionMovie.as) и
+[Utils3DMovie](../tests/fixtures/avm2/swf10/Utils3DMovie.as)
+выполняют настоящий ABC компилятора ASC в обоих режимах.
+
+R05 остаётся частичным: декомпозиция, рекомпозиция, ориентации,
+интерполяция и наведение ещё не приняты в этой версии. Интеграция
+сцен R06 и обратная проекция при выборе, GPU, оставшиеся API и
+полная проверка нечисловых и бесконечных координат не завершены.
+
+Локально на Linux x86-64 без графического вывода прошли 26 тестовых
+программ и 36 запусков ASC (девять случаев, два режима оптимизации
+и два движка). Новые исходники прошли строгую проверку синтаксиса
+C++98 с предупреждениями как ошибками.
+
+[Проверка GitHub Actions 51852015373](https://github.com/bhgv/flashVM/actions/runs/51852015373)
+использовала те же исходники и тесты на Linux x86-64 и ARM64.
+На каждой архитектуре в наборе AVM2, SWF, изображений, потоков, каналов
+и мьютексов **из 427 проверок прошли 411, пропущено 16, ошибок нет**.
+Оба прогона подтвердили работу нативного JIT на новых примерах.
+
 ## 0.2504 — R04 и R05 · ASC, слабые ключи Dictionary и Vector3D
 
 [Независимые тесты ASC](../tests/fixtures/avm2/swf10/run_asc_trace.py)

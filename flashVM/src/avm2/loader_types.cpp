@@ -103,6 +103,10 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
             loader_instance(context, DisplayObjectType, value);
     case GraphicsType:
         return graphics_owner(context, value) != 0;
+    case ProjectionType:
+        return kind == FVM_RESOURCE_AVM2_PROJECTION;
+    case Matrix3DType:
+        return kind == FVM_RESOURCE_AVM2_MATRIX3D;
     case Vector3DType:
         return kind == FVM_RESOURCE_AVM2_VECTOR3D;
     case MatrixType:

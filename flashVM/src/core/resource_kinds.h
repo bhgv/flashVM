@@ -153,4 +153,6 @@
 #define FVM_RESOURCE_AVM2_LIBRARY_VALUE 103 /* Managed native Player 9 library value. */
 #define FVM_RESOURCE_AVM2_VECTOR 104 /* Owner-local typed dense Vector with GC-traced elements. */
 #define FVM_RESOURCE_AVM2_VECTOR3D 105 /* Typed flash.geom.Vector3D with four numeric slots. */
+#define FVM_RESOURCE_AVM2_MATRIX3D 106 /* Typed flash.geom.Matrix3D with native binary32 coefficients. */
+#define FVM_RESOURCE_AVM2_PROJECTION 107 /* Numeric standalone flash.geom.PerspectiveProjection. */
 #endif

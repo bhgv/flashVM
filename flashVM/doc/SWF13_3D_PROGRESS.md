@@ -2,6 +2,69 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2505 — R05 · Matrix3D, perspective and homogeneous projection
+
+[Matrix3D](../src/avm2/matrix3d.cpp) now has binary32 column-major
+coefficients, independent rawData and position objects, determinant,
+clone, identity, transpose and inversion. Singular inversion leaves
+the matrix unchanged. Append and prepend support full matrix
+composition, translation, scale and rotation with an optional pivot.
+transformVector, deltaTransformVector and transformVectors use the
+same numeric implementation from both execution engines. The
+[math layer](../src/avm2/matrix3d_math.cpp) preserves fractional
+coordinates and the homogeneous row for general 4x4 products.
+
+The standalone [PerspectiveProjection](../src/avm2/perspective.cpp)
+starts with a horizontal field of view of 55 degrees on a 500-pixel
+surface, a copied Point center and mutually converted focal length
+and angle. Invalid limits produce #2182 or #2186, null center produces
+#2007. toMatrix3D returns a fresh matrix with depth in the homogeneous
+coordinate. The center is reserved for applying the camera to the
+display tree in R06.
+
+[Utils3D](../src/avm2/utils3d.cpp) implements projectVector and
+projectVectors for typed numeric buffers. It preserves the input UV
+coordinates, writes the reciprocal homogeneous depth in T and
+grows short nonfixed destinations. Nulls, type errors and fixed
+short buffers are checked.
+
+Reproduce with the SWF 10 profile and pinned ASC checkout of 0.2504.
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_matrix3d flashvm_tests_avm2_utils3d flashvm_tests_avm2_projection flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(matrix3d|utils3d|projection)$' -V
+cases=flashVM/tests/fixtures/avm2/swf10
+python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as
+```
+
+[Matrix tests](../tests/avm2_matrix3d.cpp) check 32 traces and eight
+errors, including singular matrices and rotations around nonzero pivots.
+[Projection tests](../tests/avm2_projection.cpp) compare four focal
+lengths with the [independent reference output](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/perspective_projection/output.txt),
+four traces and six errors. [Utils3D tests](../tests/avm2_utils3d.cpp)
+check seven traces and five errors, including the recorded
+[projection values](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/utils3d/output.txt).
+All three check SWF 10 admission and native entries when JIT is available.
+The original [Matrix3DMovie](../tests/fixtures/avm2/swf10/Matrix3DMovie.as),
+[ProjectionMovie](../tests/fixtures/avm2/swf10/ProjectionMovie.as) and
+[Utils3DMovie](../tests/fixtures/avm2/swf10/Utils3DMovie.as) also
+exercise real ASC-generated ABC in both modes.
+
+R05 remains partial: decomposition, recomposition, orientation,
+interpolation and aiming are still open in this version. R06 scene
+integration and inverse hit testing, GPU rendering, remaining APIs
+and exhaustive nonfinite behavior have not been accepted.
+
+Local Linux x86-64 headless verification passed 26 executables and
+36 ASC playbacks (nine cases, two optimization settings, two engines).
+The new sources passed strict C++98 syntax checks with warnings as errors.
+
+[GitHub Actions 51852015373](https://github.com/bhgv/flashVM/actions/runs/51852015373)
+ran the same runtime and test sources on Linux x86-64 and ARM64.
+Each architecture recorded **411 passed, 16 skipped and zero failed
+out of 427** in the selected AVM2, SWF, image, worker, channel and mutex
+regressions. Both jobs confirmed native JIT in the new fixtures.
+
 ## 0.2504 — R04 and R05 · ASC, weak Dictionary values and Vector3D
 
 The independent [ASC tests](../tests/fixtures/avm2/swf10/run_asc_trace.py)
