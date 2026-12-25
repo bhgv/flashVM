@@ -280,7 +280,9 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 46 && pixel(renderer, 226, 144) == 0xe04444)
     {
         phase = 48;
-        switch_at = SDL_GetTicks();
+        switch_at = SDL_GetTicks() + 1200;
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        SDL_AddTimer(1250, brush_wake, NULL);
     }
     else if (phase == 48)
     {
