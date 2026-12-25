@@ -38,7 +38,8 @@ enum PackageFlag
     ProfilerPackage = 2097152U, /* flash.profiler. */
     DebuggerPackage = 4194304U, /* flash.debugger. */
     TracePackage = 8388608U, /* flash.trace. */
-    AdobeUtilsPackage = 16777216U /* adobe.utils. */
+    AdobeUtilsPackage = 16777216U, /* adobe.utils. */
+    VectorPackage = 33554432U /* __AS3__.vec. */
 };
 
 

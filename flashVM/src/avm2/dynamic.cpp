@@ -15,6 +15,7 @@
 #include "array_instance.hpp"
 #include "bitmap.hpp"
 #include "byte_array.hpp"
+#include "vector_value.hpp"
 #include "date.hpp"
 #include "display_list.hpp"
 #include "events.hpp"
@@ -210,6 +211,10 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         FVM_Value ignored;
         present = read_regexp(context, receiver, name, ignored) == FVM_OK || regexp_arity(name) != FVM_AVM2_NO_METHOD;
+    }
+    else if (const VectorValue *vector = vector_value(context, receiver))
+    {
+        present = has_vector_member(*vector, name);
     }
     else if (const ByteArray *bytes = byte_array(context, receiver))
     {

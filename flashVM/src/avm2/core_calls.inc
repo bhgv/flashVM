@@ -67,6 +67,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return RegexOperation(*this).method(receiver, key, count, args, out);
     }
+    if (VectorValue *vector = vector_value(script_.context, receiver))
+    {
+        return VectorOperation(*this).method(*vector, key, count, args, out);
+    }
     ByteArray *bytes = byte_array(script_.context, receiver);
     if (bytes)
     {

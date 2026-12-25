@@ -3,6 +3,7 @@
  * RU: Связать фиксированные члены скрипта со статическими именами пространств.
  */
 #include "core_members.hpp"
+#include "vector_types.hpp"
 #include "prepare.hpp"
 #include "abc_ids.h"
 #include <cstring>
@@ -285,6 +286,30 @@ FVM_Result link_property(Linker &linker, const Block &block, ScriptLink &script,
         return FVM_OK;
     }
     const Name &name = names.values[name_id];
+    if (name.generic_base)
+    {
+        if (vector_type(name.native) == AnyType)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        const size_t retained = plan_size(movie);
+        const size_t width = sizeof(Property) + sizeof(fvm_detail::map<unsigned long, size_t>::entry);
+        if (retained > linker.limit || temporary > linker.limit - retained ||
+            width > linker.limit - retained - temporary)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        Property link = Property();
+        link.entry = FVM_AVM2_NO_ENTRY;
+        link.native = name.native;
+        link.binding = NoBinding;
+        fvm_value_undefined(&link.member);
+        index = movie.properties.size();
+        movie.properties.push_back(link);
+        script.names[name_id] = index;
+        linker.limit -= sizeof(fvm_detail::map<unsigned long, size_t>::entry);
+        return FVM_OK;
+    }
     const bool xml_only = name.xml_wildcard || name.xml_attribute || name.xml_any_namespace;
     if (!name.text && !xml_only)
     {

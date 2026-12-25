@@ -86,6 +86,7 @@ enum Opcode
     SignExtend1 = 0x50,  /* Sign-extend the low bit to Int32. */
     SignExtend8 = 0x51,  /* Sign-extend the low byte to Int32. */
     SignExtend16 = 0x52, /* Sign-extend the low halfword to Int32. */
+    ApplyType = 0x53,     /* Apply a runtime class argument to a generic factory. */
     NewObject = 0x55,    /* Construct own public properties from name/value pairs. */
     NewArray = 0x56,     /* Construct dense array elements in operand order. */
     NewActivation = 0x57,/* Allocate the managed slots of this method activation. */

@@ -16,6 +16,7 @@
 #include "bound_method.hpp"
 #include "bitmap.hpp"
 #include "byte_array.hpp"
+#include "vector_value.hpp"
 #include "core_members.hpp"
 #include "date.hpp"
 #include "../standard/date_constants.h"
@@ -149,7 +150,7 @@ bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
         regex_pattern(context, receiver) ||
-        byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
+        vector_value(context, receiver) || byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
         matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
         bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
         id == NativeString || id == NativeMath || id == NativeDate || id == NativePoint || id == NativeBitmapData ||
@@ -260,6 +261,10 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (regex_pattern(context, receiver))
     {
         return read_regexp(context, receiver, key, out);
+    }
+    if (const VectorValue *vector = vector_value(context, receiver))
+    {
+        return read_vector(context, *vector, key, out);
     }
     const ByteArray *bytes = byte_array(context, receiver);
     if (bytes)
@@ -389,6 +394,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     const Type bitmap = bitmap_value_type(script_.context, receiver);
     const size_t arity = array ? array_member_arity(key) :
         regex_pattern(script_.context, receiver) ? regexp_arity(key) :
+        vector_value(script_.context, receiver) ? vector_arity(key) :
         byte_array(script_.context, receiver) ? byte_array_arity(key) :
         fvm_date_calendar::native(script_.context, receiver) ? date_arity(key, false) :
         id == NativeDate ? date_arity(key, true) :

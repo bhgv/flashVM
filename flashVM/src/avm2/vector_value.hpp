@@ -1,0 +1,91 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Owner-local typed Vector storage and shared AVM2 operations.
+ * RU: Типизированное хранилище Vector и общие операции AVM2 владельца.
+ */
+#ifndef FVM_AVM2_VECTOR_VALUE_HPP
+#define FVM_AVM2_VECTOR_VALUE_HPP
+#include "vector_types.hpp"
+
+struct FVM_GCVisitor; /* Visitor common to all collectors. */
+
+namespace fvm_avm2
+{
+class Activation; /* Rooted call frame. */
+class Script; /* Current domain and work budget. */
+
+
+struct VectorValue
+{
+    fvm_detail::vector<FVM_Value> elements; /* Packed owned elements; visited by GC. */
+    Type type; /* Exact specialization, not the element coercion type. */
+    bool fixed; /* True when length-changing operations are prohibited. */
+
+
+    /* EN: Make an empty variable-length vector of specialization kind.
+     * RU: Создать пустой Vector специализации kind с изменяемой длиной. */
+    explicit VectorValue(Type kind) : type(kind), fixed(false)
+    {
+    }
+};
+
+
+/* EN: Borrow the local Vector resource of value, or null.
+ * RU: Заимствовать локальный ресурс Vector значения value либо null. */
+VectorValue *vector_value(FVM_Context *context, const FVM_Value &value);
+
+
+/* [GC:] EN: Report the number of dense entries and visit their strong edges.
+ * RU: Вернуть число плотных записей и обойти их сильные ссылки. */
+size_t vector_edges(const FVM_Object *object);
+void visit_vector(const FVM_Object *object, const FVM_GCVisitor &visitor);
+
+
+/* EN: Apply a supported element class token to the Vector factory.
+ * RU: Применить поддерживаемый маркер типа к фабрике Vector. */
+FVM_Result apply_vector_type(Script &script, const FVM_Value &factory, size_t count,
+                             const FVM_Value *args, FVM_Value &out);
+
+
+/* EN: Read a public member/key; signal index faults, or NOT_FOUND for methods.
+ * RU: Прочитать открытый член/индекс либо вернуть ошибку границ или NOT_FOUND. */
+FVM_Result read_vector(FVM_Context *context, const VectorValue &vector, const FVM_Value &key, FVM_Value &out);
+
+
+/* EN: Test a member without reading a value; find the declared method arity.
+ * RU: Проверить наличие члена без чтения; найти объявленную арность метода. */
+bool has_vector_member(const VectorValue &vector, const FVM_Value &key);
+size_t vector_arity(const FVM_Value &key);
+
+
+class VectorOperation
+{
+    Activation &frame_; /* Borrowed frame containing rooted receiver and operands. */
+
+
+    /* [GC:] EN: Coerce and retain one element before changing the receiver.
+     * RU: Привести и удержать один элемент до изменения получателя. */
+    FVM_Result element(Type type, FVM_Value &value);
+
+  public:
+
+
+    /* EN: Borrow frame for one native operation.
+     * RU: Заимствовать кадр для одной нативной операции. */
+    explicit VectorOperation(Activation &frame) : frame_(frame)
+    {
+    }
+
+
+    /* EN: Construct a bounded dense Vector or assign one property.
+     * RU: Создать ограниченный плотный Vector либо записать свойство. */
+    FVM_Result construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+    FVM_Result write(VectorValue &vector, const FVM_Value &key, const FVM_Value &value);
+
+
+    /* EN: Execute push/pop, preserving element roots and subtype.
+     * RU: Выполнить push/pop, сохранив корни элементов и подтип. */
+    FVM_Result method(VectorValue &vector, const FVM_Value &key, size_t count,
+                      const FVM_Value *args, FVM_Value &out);
+};
+}
+#endif

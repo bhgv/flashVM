@@ -4,6 +4,7 @@
  */
 #include "native_library.hpp"
 #include "types.hpp"
+#include "vector_value.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
 #include "instance.hpp"
@@ -71,6 +72,11 @@ void default_value(Type type, FVM_Value &out)
     case GradientBevelFilterType:
     case ConvolutionFilterType:
     case DisplacementMapFilterType:
+    case VectorIntType:
+    case VectorUIntType:
+    case VectorNumberType:
+    case VectorAnyType:
+    case VectorObjectType:
     case ArrayType:
     case DateType:
     case RegExpType:
@@ -165,6 +171,11 @@ void default_value(Type type, FVM_Value &out)
 /* EN/RU: See types.hpp. / См. types.hpp. */
 bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type, size_t klass)
 {
+    if (type >= VectorIntType && type <= VectorObjectType)
+    {
+        const VectorValue *vector = vector_value(movie.owner, value);
+        return vector && vector->type == type;
+    }
     if (library_reference(type))
     {
         return library_instance(movie.owner, value, type);
@@ -273,6 +284,16 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
 /* EN/RU: See types.hpp. / См. types.hpp. */
 FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool convert_string)
 {
+    if (type >= VectorIntType && type <= VectorObjectType)
+    {
+        if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
+        {
+            default_value(type, value);
+            return FVM_OK;
+        }
+        const VectorValue *vector = vector_value(context, value);
+        return vector && vector->type == type ? FVM_OK : FVM_ERROR;
+    }
     if (library_reference(type))
     {
         if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)

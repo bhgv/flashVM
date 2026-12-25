@@ -8,6 +8,7 @@
 #include "../../standard/text_state.hpp"
 #include "../../avm2/domain_resource.hpp"
 #include "../../avm2/array_instance.hpp"
+#include "../../avm2/vector_value.hpp"
 #include "../../capi/variable_refs.hpp"
 
 
@@ -153,7 +154,7 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
 size_t fvm_gc_edge_entries(const FVM_Object *object)
 {
     const size_t domain = object->resource_kind == FVM_RESOURCE_AVM2_DOMAIN ? fvm_avm2_domain_edges(object) : 0;
-    return domain + (fvm_avm2::array_instance_fields(object) != 0) + object->method_values.size() + object->watchers.size() + object->accessors.size() +
+    return domain + fvm_avm2::vector_edges(object) + (fvm_avm2::array_instance_fields(object) != 0) + object->method_values.size() + object->watchers.size() + object->accessors.size() +
         object->implemented_interfaces.size() + object->methods.size() + object->metamethods.size() +
         object->properties.size() + object->indexed.size();
 }
@@ -165,6 +166,10 @@ void fvm_gc_visit_edges(const FVM_Object *object, const FVM_GCVisitor &visitor)
     if (object->resource_kind == FVM_RESOURCE_AVM2_DOMAIN)
     {
         fvm_avm2_visit_domain(object, visitor);
+    }
+    if (object->resource_kind == FVM_RESOURCE_AVM2_VECTOR)
+    {
+        fvm_avm2::visit_vector(object, visitor);
     }
     if (visitor.string && object->resource_kind == FVM_RESOURCE_TEXT_FIELD)
     {

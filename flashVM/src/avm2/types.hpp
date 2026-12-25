@@ -198,7 +198,12 @@ enum Type
     SpreadMethodType /* Native SpreadMethod reference or null. */,
     PixelSnappingType /* Native PixelSnapping reference or null. */,
     ObjectEncodingType, /* Native ObjectEncoding reference or null. */
-    IMEType /* Native input method event dispatcher or null. */
+    IMEType, /* Native input method event dispatcher or null. */
+    VectorIntType, /* Dense Vector of signed 32-bit integers. */
+    VectorUIntType, /* Dense Vector of unsigned 32-bit integers. */
+    VectorNumberType, /* Dense Vector of binary64 numbers. */
+    VectorAnyType, /* Dense Vector of arbitrary AS3 values. */
+    VectorObjectType /* Dense Vector of Object values. */
 };
 
 

@@ -207,6 +207,13 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
     {
         return decode_late(reader, body, linker, block, script, name, temporary, record);
     }
+    if (block.constants.names.values[name].generic_base &&
+        record.op.opcode != GetLex && record.op.opcode != FindPropStrict &&
+        record.op.opcode != FindProperty && record.op.opcode != FindDefinition &&
+        record.op.opcode != ConstructProp)
+    {
+        return FVM_UNSUPPORTED;
+    }
     const FVM_Result result = link_property(linker, block, script, name, record.op.index, temporary);
     if (result != FVM_OK)
     {

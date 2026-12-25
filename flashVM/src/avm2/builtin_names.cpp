@@ -54,6 +54,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
     }
     if (kind == FVM_ABC_PACKAGE_NS)
     {
+        if (matches(uri, "__AS3__.vec", sizeof("__AS3__.vec") - 1))
+        {
+            return VectorPackage;
+        }
         if (matches(uri, "adobe.utils", sizeof("adobe.utils") - 1))
         {
             return AdobeUtilsPackage;
@@ -147,6 +151,12 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
  * RU: Распознать поддерживаемые имена типов и нативных функций. */
 void builtins(const FVM_Value &text, unsigned int packages, Name &out)
 {
+    if (packages == VectorPackage && out.qualified && !out.xml_attribute &&
+        matches(text, "Vector", sizeof("Vector") - 1))
+    {
+        out.native = NativeVector;
+        return;
+    }
     if (packages & (PublicPackage | ErrorsPackage))
     {
         GlobalNative error = out.public_member ? error_class(text, false) : NoNative;

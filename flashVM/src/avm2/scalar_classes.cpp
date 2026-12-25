@@ -6,6 +6,7 @@
 #include "slot_records.hpp"
 #include "payload_events.hpp"
 #include "scalar_classes.hpp"
+#include "vector_types.hpp"
 #include "host_bindings.hpp"
 #include "../core/runtime.hpp"
 
@@ -48,6 +49,10 @@ bool is_native_reference_cast(GlobalNative id)
 /* EN/RU: See scalar_classes.hpp. / См. scalar_classes.hpp. */
 Type core_class_type(GlobalNative id)
 {
+    if (vector_type(id) != AnyType)
+    {
+        return vector_type(id);
+    }
     if (is_scalar_class(id))
     {
         static const Type Types[] = {BooleanType, NumberType, IntType, UIntType, StringType};
