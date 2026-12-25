@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "paired-sdl-as3-input.h"
 #include <dlfcn.h>
+#include <unistd.h>
 
 /* EN: Post a secondary press/release at the canvas target.
  * RU: Отправить нажатие и отпускание ПКМ по цели на холсте. */
@@ -114,6 +115,37 @@ static void fresh_stroke(int y)
     event.button.x = 315;
     event.button.y = y + 2;
     post(&event);
+}
+
+
+/* EN: Type into the already visible source field and read back its local selection.
+ * RU: Ввести текст в показанное поле исходника и прочитать его локальное выделение. */
+static Uint32 SDLCALL type_fresh_source(Uint32 delay, void *unused)
+{
+    (void)delay;
+    (void)unused;
+    type_text("trace(\"fresh brush\");");
+    chord(SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
+    chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+    return 0;
+}
+
+
+/* EN: Start a source Apply with Dis stopped, then type before it can reply.
+ * RU: Запустить применение кода при остановленном Dis и набрать текст до его ответа. */
+static Uint32 SDLCALL apply_before_typing(Uint32 delay, void *unused)
+{
+    (void)unused;
+    if (access("dis-paused", F_OK))
+    {
+        return delay;
+    }
+    chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+    if (!SDL_AddTimer(350, type_fresh_source, NULL))
+    {
+        exit(2);
+    }
+    return 0;
 }
 
 
@@ -258,10 +290,19 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
              pixel(renderer, 675, 418) == 0xf2f3f1)
     {
         phase = 45;
-        type_text("trace(\"fresh brush\");");
-        chord(SDLK_a, SDL_SCANCODE_A, KMOD_CTRL);
         SDL_SetClipboardText("");
-        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        if (undo_brush)
+        {
+            FILE *marker = fopen("table-ready", "w");
+            if (!marker || fclose(marker) || !SDL_AddTimer(10, apply_before_typing, NULL))
+            {
+                exit(2);
+            }
+        }
+        else
+        {
+            type_fresh_source(0, NULL);
+        }
     }
     else if (phase == 45)
     {
@@ -274,7 +315,12 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             puts("PASS the fresh brush opened an editable bound script from its context menu");
             if (undo_brush && SDL_GetTicks() - released < 11000)
             {
-                puts("PASS source was editable before the fit could complete");
+                FILE *marker = fopen("table-shifted", "w");
+                if (!marker || fclose(marker))
+                {
+                    exit(2);
+                }
+                puts("PASS source was editable while Dis and the fit were blocked");
             }
             fflush(stdout);
             click(970, 94);

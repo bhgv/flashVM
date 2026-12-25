@@ -53,7 +53,7 @@ package {
         private var resizeDirty:Boolean = false; // EN/RU: New local chrome needs paint / нужно показать новую геометрию.
         private var resizeWanted:String = ""; // EN/RU: Latest native extent as two wire words / последний нативный размер.
         private var resizeSent:String = ""; // EN/RU: Extent awaiting layout receipt / размер в ожидании ответа.
-        private var resizingSource:Number = 0; // EN/RU: Active source awaiting only geometry / исходник, ожидающий лишь геометрию.
+        private var sourceClosing:Boolean = false; // EN/RU: Close or Quit awaiting a receipt / ожидание закрытия или выхода.
         private var stagedLayout:WorkspaceLayout; // EN/RU: Incoming desktop / входящий рабочий стол.
         private var layout:WorkspaceLayout; // EN/RU: Presented desktop / показанный рабочий стол.
         private var docking:Boolean = false; // EN/RU: Awaiting shelf refresh / ожидание обновления полки.
@@ -226,6 +226,7 @@ package {
                 if (event.type == "click" && (pane is DesktopPane || pane is WorkspaceGroup) &&
                     pane.titleControl(event.stageX, event.stageY) == "close") {
                     if (tools.admit("00000008", false, confirm) && tools.begin("close-source", sources, pane.slot)) {
+                        this.sourceClosing = true;
                         this.waiting = true;
                         sources.flush(0);
                     }
@@ -419,6 +420,7 @@ package {
                 this.pending = menu.shelfRequest(action, this.ticket, this.activeSlot, this.gesture, this);
                 this.waiting = this.pending != "";
             } else if (!menu.local(action, this.terminal) && tools.begin(action, sources, this.activeSlot)) {
+                this.sourceClosing = action == "00000007" || action == "00000008";
                 this.waiting = true;
                 sources.flush(action == "00000019" || action == "0000001a" ? this.activeSlot : 0);
             }
@@ -579,7 +581,6 @@ package {
                 this.resizeWanted != "" && this.resizeWanted != this.resizeSent &&
                 this.resizeWanted != currentLayout.confirmedExtent && !gesture.captured()) {
                 this.resizeSent = this.resizeWanted;
-                this.resizingSource = sources.hasSource(this.activeSlot) ? this.activeSlot : 0;
                 this.pending = "fvd1:000000010000000100010025" + this.ticket + this.resizeSent;
                 this.waiting = true;
                 this.updateMenu();
@@ -717,6 +718,7 @@ package {
             var menu:* = this.popup;
             var brushSave:* = this.brushSave;
             var points:* = sources.breakpoints;
+            var focusedSource:* = null;
             if (wire.length < 53 || wire.substr(0, 21) != "fvd1:0000000700000000") {
                 return;
             }
@@ -782,6 +784,7 @@ package {
                     sources.reload(staging.activeSlot);
                 }
                 this.fileTicket = this.stagedFile;
+                focusedSource = sources.sourceAt(screen.focus);
                 this.removeChild(current.paneLayer);
                 this.removeChild(current.shelf);
                 this.removeChild(this.confirmation);
@@ -802,7 +805,7 @@ package {
                 this.redraw = true;
                 staging.companionPreviews = current.companionPreviews;
                 sources.commit(staging);
-                if ((this.resizingSource > 0 && this.resizingSource == this.activeSlot) ||
+                if ((focusedSource != null && sources.sourceTarget(this.activeSlot) == focusedSource.identity) ||
                     (this.activeSlot != current.activeSlot && sources.boundSource(this.activeSlot))) {
                     sources.focusSource(this.activeSlot);
                 }
@@ -859,21 +862,22 @@ package {
                 return;
             }
             this.pending = gesture.finishWheel(this.ticket, this.layout, this.sources, this.fileTicket);
-            this.resizingSource = 0;
+            this.sourceClosing = false;
             this.waiting = this.pending != "";
             this.updateMenu();
             this.redraw = true;
         }
 
-        // EN: Keep bound code editable while the document stores its brush outline.
-        // RU: Продолжить ввод связанного кода, пока документ записывает контур мазка.
+        // EN: A committed source keeps editing its local draft during background receipts.
+        // Close, Quit and modal dialogs still own keyboard admission.
+        // RU: Буфер опубликованного исходника принимает локальный ввод во время фоновых ответов.
+        // При закрытии, выходе и модальном диалоге вводом управляет соответствующая команда.
         private function sourceEditAllowed():Boolean {
             var confirm:* = this.confirmation;
-            var owner:* = this.brushSave;
             var sources:* = this.sources;
-            return this.fileTicket == "" && !confirm.visible && (!this.waiting ||
-                (this.resizingSource > 0 && this.resizingSource == this.activeSlot) ||
-                (owner != null && owner.writingInk() && sources.boundSource(this.activeSlot)));
+            var removal:* = this.removal;
+            return this.fileTicket == "" && !confirm.visible && !removal.visible &&
+                (!this.waiting || (!this.sourceClosing && sources.hasSource(this.activeSlot)));
         }
         // EN/RU: Apply the acknowledged focus / применить подтверждённый фокус.
         private function applyFocus(slot:Number):void {
@@ -906,8 +910,9 @@ package {
                 if (hit != null) {
                     layout.raise(hit);
                 }
-                if (!this.waiting && pane is TextField && pane.type == "input" &&
-                    (sources.sourceAt(pane) != null || pane.parent is MovieSource)) {
+                if (pane is TextField && pane.type == "input" &&
+                    ((this.sourceEditAllowed() && sources.sourceAt(pane) != null) ||
+                     (!this.waiting && pane.parent is MovieSource))) {
                     textDrag.begin(pane, event.stageX, event.stageY);
                 }
                 if (!vectors.beginDeferredPick(pane, event.stageX, event.stageY, this.waiting,
@@ -957,7 +962,6 @@ package {
                 }
                 this.pending = result[0];
                 this.docking = result[1];
-                this.resizingSource = result[2] == true && sources.hasSource(slot) ? slot : 0;
                 this.waiting = true;
             }
         }

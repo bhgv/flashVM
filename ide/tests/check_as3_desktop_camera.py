@@ -222,9 +222,12 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         (work / marker).unlink(missing_ok=True)
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           start_new_session=True, text=True) as process:
-        shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "completion-resize", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
-            process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll"),
-            timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
+        if brush_undo_assets is not None:
+            shifted = paused_input(process, work, timeout=timeout)
+        else:
+            shifted = scenario in ("windows", "auxiliary", "chrome", "wide", "selection", "drawing", "source-gutter", "movie-source", "terminal-scroll", "source-flow", "completion-resize", "help-examples", "api-context", "course-links", "movieclip-lesson", "debug-session", "object-editor", "onion", "mixed-keys", "timing", "frame-source", "library-place", "image-import", "library-removal", "library-update") or paused_input(
+                process, work, settle=scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "outline", "text-scroll"),
+                timeout=timeout if scenario in ("ink", "brush-modes", "brush-selection", "draft-nodes", "pen", "source-catalog") else 15)
         try:
             report, _ = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -329,7 +332,7 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         if brush_undo_assets is None:
             expected.append("PASS the fresh brush and its script were saved in the same SVG")
         else:
-            expected.extend(["PASS source was editable before the fit could complete",
+            expected.extend(["PASS source was editable while Dis and the fit were blocked",
                              "PASS the middle brush finished in parallel and Undo cancelled the last fit",
                              "PASS the late fit never revived the cancelled brush stroke"])
         expected.append("PASS MovieClip desktop: independent panes and acknowledged shutdown")
