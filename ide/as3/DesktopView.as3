@@ -171,7 +171,7 @@ package {
         // EN/RU: Route a stage click to window chrome or its control / направить нажатие по рамке или контролу.
         private function handleClick(event:MouseEvent):void {
             var removal:* = this.removal;
-            var screen:* = this.stage;
+            var port:* = this.terminal;
             var pane:* = event.target;
             var gesture:* = this.gesture;
             var sources:* = this.sources;
@@ -216,7 +216,9 @@ package {
                 if (sources.sourceMenu(event, this.terminal, this.waiting) ||
                     menu.objectPointer(event, sources, this.activeSlot)) {
                     this.redraw = true;
-                    screen.invalidate();
+                    if (port != null && port.invalidateDesktopOverlay != null) {
+                        port.invalidateDesktopOverlay();
+                    }
                     return;
                 }
             }
@@ -523,7 +525,7 @@ package {
         }
         // EN/RU: Drain frames and select repaint or delay / принять кадры и выбрать отрисовку или задержку.
         private function terminalEvent():* {
-            this.redraw = this.redraw || this.resizeDirty;
+            this.redraw = this.resizeDirty;
             this.resizeDirty = false;
             var port:* = this.terminal;
             var sources:* = this.sources;
@@ -629,7 +631,6 @@ package {
             var next:* = tools.nextTurn(menu.debugRail, movie, port,
                 this.fileTicket != "" || confirm.visible || menu.expanded(), dialog.takePreview() || changed || this.redraw || help == 0,
                 sources.busy() || (this.pending != "" && this.pending != "camera"));
-            this.redraw = false;
             if (next !== true && help > 0) {
                 next = tools.reportDelay(next, help);
             }

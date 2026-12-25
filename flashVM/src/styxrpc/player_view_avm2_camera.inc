@@ -288,20 +288,9 @@ static FVM_Result set_stage_movie_preview(FVM_Context *c, FVM_Object *receiver, 
 static int stage_publication(FVM_PairedView *view, FVM_Context *c, int input)
 {
     FVM_Value host, fields[2], result;
-    int requested = 0;
     int changed = !view->painted || (input && !view->stage_motion);
     view->stage_motion = 0;
-    if (!view->stage_bound)
-    {
-        return 1;
-    }
-    /* EN: An overlay can invalidate Stage in the same SDL batch as a native ink update.
-     * RU: Меню может обновить Stage в том же пакете SDL, что и нативный след кисти. */
-    if (fvm_stage_take_update(c, &requested) != FVM_OK)
-    {
-        return 0;
-    }
-    if ((!changed && !requested) || view->drag_key)
+    if (!view->stage_bound || !changed || view->drag_key)
     {
         return 1;
     }
@@ -314,6 +303,25 @@ static int stage_publication(FVM_PairedView *view, FVM_Context *c, int input)
 }
 
 
+/* EN: Publish stage chrome above damage from the same native motion batch.
+ * RU: Показать элементы сцены поверх изменений того же пакета движений. */
+static FVM_Result invalidate_desktop_overlay(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_PairedView *view = state;
+    (void)c;
+    (void)receiver;
+    (void)args;
+    if (count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    view->painted = 0;
+    fvm_value_boolean(out, 1);
+    return FVM_OK;
+}
+
+
 /* EN: Expose the paired camera only with the detached raster worker.
  * RU: Открыть парную камеру только при наличии отдельного потока растеризации. */
 static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_PairedView *view)
@@ -323,6 +331,7 @@ static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_Pai
         fvm_object_define_method_rooted(c, port, "publishCamera", move_stage_camera, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "setMoviePreviewFrames", set_stage_movie_preview, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "growInk", grow_stage_ink, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "invalidateDesktopOverlay", invalidate_desktop_overlay, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "repaintCameraPane", repaint_stage_pane, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "previewPaneDrag", preview_stage_drag, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "previewPaneResize", preview_stage_resize, view, NULL) != FVM_OK)
