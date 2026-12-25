@@ -56,6 +56,11 @@ FVM_Result apply_vector_type(Script &script, const FVM_Value &factory, size_t co
 FVM_Result read_vector(FVM_Context *context, const VectorValue &vector, const FVM_Value &key, FVM_Value &out);
 
 
+/* EN: Recognize a canonical index name independently of the current length.
+ * RU: Распознать каноническое имя индекса независимо от текущей длины. */
+bool vector_index_name(const FVM_Value &key);
+
+
 /* EN: Test a member without reading a value; find the declared method arity.
  * RU: Проверить наличие члена без чтения; найти объявленную арность метода. */
 bool has_vector_member(const VectorValue &vector, const FVM_Value &key);

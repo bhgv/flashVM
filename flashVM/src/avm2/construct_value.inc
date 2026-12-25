@@ -44,6 +44,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return construct_transform(script_.context, count, args, out);
         }
+        if (builtin == NativeVector3D)
+        {
+            return Vector3DOperation(*this).construct(count, args, out);
+        }
         if (builtin == NativeMatrix)
         {
             return MatrixOperation(*this).construct(count, args, out);

@@ -19,6 +19,7 @@
 #include "events.hpp"
 #include "graphics.hpp"
 #include "matrix.hpp"
+#include "vector3d.hpp"
 #include "display_transform.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"

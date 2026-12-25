@@ -24,6 +24,7 @@
 #include "font.hpp"
 #include "graphics.hpp"
 #include "matrix.hpp"
+#include "vector3d.hpp"
 #include "display_transform.hpp"
 #include "core_members.hpp"
 #include "domain_resource.hpp"
@@ -96,6 +97,13 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
         fvm_value_boolean(&out, 1);
         return FVM_OK;
     }
+    if (!fixed && vector_value(script_.context, receiver) && vector_index_name(name))
+    {
+        /* EN: Delete addresses dynamic properties. Numeric Vector slots stay packed.
+         * RU: Delete обращается к динамическим свойствам. Плотные ячейки Vector сохраняются. */
+        fvm_value_boolean(&out, true);
+        return FVM_OK;
+    }
     int deleted = 0;
     FVM_Result result = FVM_OK;
     if ((loader_instance(script_.context, FontType, receiver) && font_property(name)) ||
@@ -156,6 +164,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         return FVM_OK;
     }
     const GlobalNative native = builtin_class_id(context, receiver);
+    if (native == NativeVector3D || vector3d_value(context, receiver))
+    {
+        present = vector3d_member(name, native == NativeVector3D);
+        return FVM_OK;
+    }
     if ((native == NativeFont && font_arity(name, true) != FVM_AVM2_NO_METHOD) ||
         (loader_instance(context, FontType, receiver) && (font_property(name) || font_arity(name, false) != FVM_AVM2_NO_METHOD)))
     {

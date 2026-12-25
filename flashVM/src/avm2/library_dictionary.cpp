@@ -116,6 +116,10 @@ FVM_Result dictionary_read(FVM_Object &dictionary, const FVM_Value &key, FVM_Val
 FVM_Result dictionary_write(FVM_Object &dictionary, const FVM_Value &key, const FVM_Value &value)
 {
     FVM_Context *context = dictionary.owner;
+    if (fvm_validate_value(context, &key) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     FVM_Value retained = value;
     FVM_Result result = fvm_native_result(context, FVM_OK, &retained);
     if (result != FVM_OK)
@@ -152,7 +156,11 @@ FVM_Result dictionary_write(FVM_Object &dictionary, const FVM_Value &key, const 
     entry->indexed[1] = retained;
     if (load_slot(&dictionary, LibraryFirst).boolean && key.type == FVM_VALUE_OBJECT)
     {
-        FVM_WeakObjectRef *weak = new (std::nothrow) FVM_WeakObjectRef(*key.object);
+        /* [GC:] EN: The private pair owns the handle and the dependent value.
+         * Never erase the dictionary slot here, as it may have been reused.
+         * RU: Закрытая пара владеет ссылкой и зависимым значением. Ячейку
+         * словаря трогать нельзя, она уже может принадлежать другой паре. */
+        FVM_WeakObjectRef *weak = new (std::nothrow) FVM_WeakObjectRef(*key.object, entry, 1);
         if (!weak)
         {
             return FVM_OUT_OF_MEMORY;

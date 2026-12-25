@@ -35,7 +35,7 @@ void release_vector(void *resource)
 void initial_element(Type type, FVM_Value &out)
 {
     fvm_value_undefined(&out);
-    if (type == VectorAnyType || type == VectorObjectType)
+    if (vector_reference_elements(type))
     {
         out.type = FVM_VALUE_NULL;
     }
@@ -197,6 +197,14 @@ size_t vector_arity(const FVM_Value &key)
 
 
 /* EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
+bool vector_index_name(const FVM_Value &key)
+{
+    size_t index;
+    return index_key(key, index);
+}
+
+
+/* EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
 bool has_vector_member(const VectorValue &vector, const FVM_Value &key)
 {
     size_t index;
@@ -238,6 +246,10 @@ FVM_Result read_vector(FVM_Context *context, const VectorValue &vector, const FV
 FVM_Result VectorOperation::element(Type type, FVM_Value &value)
 {
     const FVM_Result result = frame_.coerce_operand(value, vector_element_type(type), FVM_AVM2_NO_CLASS);
+    if (result == FVM_ERROR && type == VectorSpatialType)
+    {
+        return raise_error(frame_.script_.context, NativeTypeError, "Expected a Vector3D element", FVM_AVM2_COERCION_ERROR);
+    }
     return fvm_native_result(frame_.script_.context, result, &value);
 }
 
@@ -290,7 +302,7 @@ FVM_Result VectorOperation::construct(GlobalNative id, size_t count, const FVM_V
 /* [GC:] EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
 FVM_Result new_vector(FVM_Context *context, Type type, size_t length, bool fixed, FVM_Value &out)
 {
-    if (!context || type < VectorIntType || type > VectorObjectType || length > static_cast<size_t>(-1) / sizeof(FVM_Value))
+    if (!context || type < VectorIntType || type > VectorSpatialType || length > static_cast<size_t>(-1) / sizeof(FVM_Value))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -392,7 +404,7 @@ FVM_Result VectorOperation::method(VectorValue &vector, const FVM_Value &key, si
         if (vector.elements.empty())
         {
             initial_element(vector.type, out);
-            if (vector.type == VectorAnyType || vector.type == VectorObjectType)
+            if (vector_reference_elements(vector.type))
             {
                 fvm_value_undefined(&out);
             }

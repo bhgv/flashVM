@@ -121,6 +121,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return MatrixOperation(*this).method(*matrix, key, count, args, out);
     }
+    if (FVM_Object *v = vector3d_value(script_.context, receiver))
+    {
+        return Vector3DOperation(*this).method(v, key, count, args, out);
+    }
     if (array_receiver(script_.context, receiver))
     {
         return visit_array(receiver, key, count, args, out);
@@ -146,6 +150,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
         }
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
+    if (id == NativeVector3D)
+    {
+        return Vector3DOperation(*this).method(0, key, count, args, out);
+    }
     if (id == NativeLoaderInfo && core_name(key, "getLoaderInfoByDefinition"))
     {
         return call_loader(script_, receiver, key, count, args, out, available_, depth_ + 1);

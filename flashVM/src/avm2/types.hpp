@@ -203,7 +203,9 @@ enum Type
     VectorUIntType, /* Dense Vector of unsigned 32-bit integers. */
     VectorNumberType, /* Dense Vector of binary64 numbers. */
     VectorAnyType, /* Dense Vector of arbitrary AS3 values. */
-    VectorObjectType /* Dense Vector of Object values. */
+    VectorObjectType, /* Dense Vector of Object values. */
+    VectorSpatialType, /* Dense Vector of Vector3D references or nulls. */
+    Vector3DType /* Native spatial vector or null. */
 };
 
 

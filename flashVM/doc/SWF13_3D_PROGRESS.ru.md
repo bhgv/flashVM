@@ -2,6 +2,64 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2504 — R04 и R05 · ASC, слабые ключи Dictionary и Vector3D
+
+[Независимые тесты ASC](../tests/fixtures/avm2/swf10/run_asc_trace.py)
+выявили ошибку #1065 при поиске Vector через Multiname с открытым
+пространством, AS3 и __AS3__.vec. [Поиск фабрики](../src/avm2/builtin_names.cpp)
+теперь распознаёт пакет в наборе пространств до applytype.
+Для статического TypeName сохраняется проверка квалифицированной базы.
+Удаление числового свойства Vector возвращает успех и оставляет элемент
+на месте. Поиск в ссылочном векторе принимает аргумент Object.
+
+[Dictionary](../src/avm2/library_dictionary.cpp) со слабым ключом ранее
+удерживал значение и после исчезновения ключа. Теперь после финальной
+маркировки [сборщик владельца](../src/gc/common/weak_object.cpp) удаляет
+ссылку на значение из закрытой пары. При отсутствии других ссылок
+значение освобождается на следующем проходе. Сильная обратная ссылка
+из значения на ключ по-прежнему удерживает его.
+[Тест](../tests/avm2_dictionary_gc.cpp) охватывает оба движка, оба сборщика,
+оба режима строк, восстановление финализатором, повторное использование
+ячейки и завершение контекста. Отдельная проверка правки GC воспроизвела
+старую ошибку и прошла с ASan/UBSan на Linux x86-64 без проверки утечек.
+
+[Vector3D](../src/avm2/vector3d.cpp) поддерживает x/y/z/w, length,
+lengthSquared, три общие оси, clone, toString, скалярное и векторное
+произведения, нормализацию, проекцию, угол и расстояние.
+[Математические операции](../src/avm2/vector3d_math.cpp) сохраняют
+дробные координаты. Асимметрия четвёртой координаты nearEquals повторяет
+[записанный вывод Player](https://github.com/ruffle-rs/ruffle/blob/4e689c6c17dbf62273f611a5fa8bb7d3c00650a3/tests/tests/swfs/avm2/vector3d/output.txt#L212-L224).
+[Тест SWF](../tests/avm2_vector3d.cpp) сверяет 43 строки и семь ошибок
+на движок, GC и отказ SWF 9. `Vector.<Vector3D>` поддерживает null,
+точную идентичность класса и проверку присваивания. Для этой новой
+специализации остаётся AMF3. Другие классы, все приоритеты пространств
+имён и API поздних версий требуют дальнейшей работы. R04 и R05 открыты.
+
+Для воспроизведения нужны профиль player-images ниже, Java и Python 3.
+Исходники Ruffle заданной ревизии дают объявления при компиляции.
+ВМ загружает только собранные тестовые SWF. Собственные документы
+[VectorMovie](../tests/fixtures/avm2/swf10/VectorMovie.as) и
+[Vector3DMovie](../tests/fixtures/avm2/swf10/Vector3DMovie.as) дополнены
+четырьмя внешними примерами с эталонными трассами. Внешние бинарные
+файлы в репозиторий не добавляются.
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_vector3d flashvm_tests_avm2_dictionary_gc flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(vector3d|dictionary_gc)$' -V
+git init ruffle-asc
+git -C ruffle-asc remote add origin https://github.com/ruffle-rs/ruffle.git
+git -C ruffle-asc sparse-checkout set tools/asc core/src/avm2/globals tests/tests/swfs/avm2/{vector_enumeration,vector_int_access,vector_int_delete,array_vector_null_callback}
+git -C ruffle-asc fetch --depth 1 --filter=blob:none origin 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+git -C ruffle-asc checkout --detach FETCH_HEAD
+cases=flashVM/tests/fixtures/avm2/swf10
+python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as
+```
+
+Локально на Linux x86-64 без графики прошли 23 тестовые программы
+и 24 запуска SWF из ASC (шесть примеров, два режима оптимизации, интерпретатор
+и нативный JIT). Проверен вывод скомпилированного ABC. Каталог Adobe
+playerglobal и аппаратный GPU в эту проверку не входят.
+
 ## 0.2503 — R04 · Обратные вызовы, splice и sort у Vector
 
 [Методы](../src/avm2/vector_callbacks.cpp) map, filter, some, every и

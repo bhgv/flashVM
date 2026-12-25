@@ -290,7 +290,9 @@ enum GlobalNative
     NativeVectorUInt, /* Vector.<uint> class token. */
     NativeVectorNumber, /* Vector.<Number> class token. */
     NativeVectorAny, /* Vector.<*> class token. */
-    NativeVectorObject /* Vector.<Object> class token. */
+    NativeVectorObject, /* Vector.<Object> class token. */
+    NativeVectorSpatial, /* Vector.<flash.geom.Vector3D> class token. */
+    NativeVector3D /* flash.geom.Vector3D. */
 };
 
 

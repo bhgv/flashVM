@@ -14,6 +14,8 @@ class FVM_WeakObjectRef
     FVM_WeakObjectRef **link_; /* Slot that points to this edge. */
     FVM_WeakObjectRef *next_;  /* Next weak edge on the same context. */
     FVM_Object *object_;      /* Borrowed object, cleared by its owner collector. */
+    FVM_Object *holder_;      /* Optional object owning this handle until resource release. */
+    unsigned long slot_;      /* Private value to drop when the target dies. */
 
     FVM_WeakObjectRef(const FVM_WeakObjectRef &);
     FVM_WeakObjectRef &operator=(const FVM_WeakObjectRef &);
@@ -22,8 +24,12 @@ class FVM_WeakObjectRef
 
 
     /* [GC:] EN: Observe object on its owning thread without pinning it.
-     * RU: Наблюдать object в потоке владельца без закрепления объекта. */
-    explicit FVM_WeakObjectRef(FVM_Object &object);
+     * An optional same-context holder must own this handle as its resource
+     * and destroy it before retirement. Expiry erases its private indexed slot.
+     * RU: Наблюдать object в потоке владельца без закрепления. Необязательный
+     * holder из того же контекста владеет ссылкой как ресурсом и освобождает
+     * её до удаления объекта. При потере цели удаляется закрытая ячейка slot. */
+    explicit FVM_WeakObjectRef(FVM_Object &object, FVM_Object *holder = 0, unsigned long slot = 0);
 
 
     /* [GC:] EN: Unlink this edge without dereferencing its target.

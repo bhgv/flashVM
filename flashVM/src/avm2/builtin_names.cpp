@@ -151,7 +151,11 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
  * RU: Распознать поддерживаемые имена типов и нативных функций. */
 void builtins(const FVM_Value &text, unsigned int packages, Name &out)
 {
-    if (packages == VectorPackage && out.qualified && !out.xml_attribute &&
+    /* EN: ASC can resolve the factory through a namespace set before applytype.
+     * Static TypeName binding separately requires a qualified base in vector_types.cpp.
+     * RU: ASC может найти фабрику в наборе пространств имён перед applytype.
+     * Для статического TypeName в vector_types.cpp отдельно проверяется квалифицированная база. */
+    if ((packages & VectorPackage) && !out.xml_attribute && !out.xml_any_namespace &&
         matches(text, "Vector", sizeof("Vector") - 1))
     {
         out.native = NativeVector;
@@ -261,6 +265,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {DisplayPackage, "SpreadMethod", NativeSpreadMethod, SpreadMethodType},
         {DisplayPackage, "InterpolationMethod", NativeInterpolationMethod, InterpolationMethodType},
         {GeomPackage, "Matrix", NativeMatrix, MatrixType},
+        {GeomPackage, "Vector3D", NativeVector3D, Vector3DType},
         {GeomPackage, "ColorTransform", NativeColorTransform, ColorTransformType},
         {GeomPackage, "Transform", NativeTransform, TransformType},
         {GeomPackage, "Point", NativePoint, PointType},

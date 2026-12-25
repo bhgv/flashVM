@@ -234,10 +234,13 @@ FVM_Result VectorOperation::sequence(const FVM_Value &receiver, VectorValue &vec
     {
         fvm_value_number(&values[0], 0);
         fvm_value_number(&values[1], method == IndexOf ? 0 : FVM_INT32_MAX_NUMBER);
+        /* EN: Reference vectors search with an Object argument even for a narrower element type.
+         * RU: При поиске в ссылочном векторе аргумент имеет тип Object даже для более узкого типа элементов. */
+        const Type probe = vector_reference_elements(vector.type) ? VectorObjectType : vector.type;
         for (size_t i = 0; i < count; ++i)
         {
             values[i] = args[i];
-            const FVM_Result status = search && i == 0 ? element(vector.type, values[i]) :
+            const FVM_Result status = search && i == 0 ? element(probe, values[i]) :
                 frame_.coerce_operand(values[i], NumberType, FVM_AVM2_NO_CLASS);
             if (status != FVM_OK)
             {

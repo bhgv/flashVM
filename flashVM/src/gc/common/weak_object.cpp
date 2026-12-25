@@ -7,8 +7,8 @@
 
 
 /* [GC:] EN/RU: See weak_object.hpp. / См. weak_object.hpp. */
-FVM_WeakObjectRef::FVM_WeakObjectRef(FVM_Object &object)
-    : link_(&object.owner->gc_weak_objects), next_(*link_), object_(&object)
+FVM_WeakObjectRef::FVM_WeakObjectRef(FVM_Object &object, FVM_Object *holder, unsigned long slot)
+    : link_(&object.owner->gc_weak_objects), next_(*link_), object_(&object), holder_(holder), slot_(slot)
 {
     if (next_)
     {
@@ -44,6 +44,15 @@ void FVM_WeakObjectRef::sweep(FVM_Context &context)
         if (edge->object_ && !edge->object_->gc_marked)
         {
             edge->object_ = 0;
+            /* [GC:] EN: Dead holders have already unlinked their handles. Erasure
+             * cannot allocate or run guest code. The old value was marked this pass.
+             * RU: Мёртвые владельцы уже отсоединили ссылки. Удаление ячейки
+             * не выделяет память и не вызывает скрипт. Значение уже помечено. */
+            if (edge->holder_)
+            {
+                edge->holder_->indexed.erase(edge->slot_);
+                edge->holder_ = 0;
+            }
         }
     }
 }
