@@ -100,12 +100,6 @@ const NativeName Names[] = {
     {NativeFont, "flash.text::Font", NativeObject},
     {NativeByteArray, "flash.utils::ByteArray", NativeObject},
     {NativeVector, "__AS3__.vec::Vector", NativeObject},
-    {NativeVectorInt, "__AS3__.vec::Vector.<int>", NativeObject},
-    {NativeVectorUInt, "__AS3__.vec::Vector.<uint>", NativeObject},
-    {NativeVectorNumber, "__AS3__.vec::Vector.<Number>", NativeObject},
-    {NativeVectorAny, "__AS3__.vec::Vector.<*>", NativeObject},
-    {NativeVectorObject, "__AS3__.vec::Vector.<Object>", NativeObject},
-    {NativeVectorSpatial, "__AS3__.vec::Vector.<flash.geom::Vector3D>", NativeObject},
     {NativeEndian, "flash.utils::Endian", NativeObject},
     {NativeObjectEncoding, "flash.net::ObjectEncoding", NativeObject},
     {NativePoint, "flash.geom::Point", NativeObject},
@@ -196,11 +190,7 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
         }
         if (const VectorValue *vector = vector_value(context, value))
         {
-            return vector_class(vector->type == VectorIntType ? NativeInt :
-                vector->type == VectorUIntType ? NativeUInt :
-                vector->type == VectorSpatialType ? NativeVector3D :
-                vector->type == VectorNumberType ? NativeNumber : NativeObject,
-                vector->type == VectorAnyType);
+            return vector_class_for_type(vector->type);
         }
         const GlobalNative library = library_value_id(context, value);
         if (library != NoNative)
@@ -264,6 +254,10 @@ FVM_Result native_name(GlobalNative id, bool super, FVM_Value &out)
     {
         return super && id == NativeContextMenuItem ? native_name(NativeEventDispatcher, false, out) :
             fvm_value_string(&out, super ? "Object" : name);
+    }
+    if (const char *name = vector_class_name(id))
+    {
+        return fvm_value_string(&out, super ? "Object" : name);
     }
     if (const char *name = option_class_name(id))
     {

@@ -230,6 +230,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
             (native == NativeDate && date_arity(name, true) != FVM_AVM2_NO_METHOD) ||
             ((native == NativePoint || native == NativeBitmapData) &&
                 bitmap_arity(native == NativePoint ? PointType : BitmapDataType, name, true) != FVM_AVM2_NO_METHOD) ||
+            (native == NativeMatrix3D && matrix3d_arity(name, true) != FVM_AVM2_NO_METHOD) ||
             (native == NativeUtils3D && utils3d_arity(name) != FVM_AVM2_NO_METHOD) ||
             (native == NativeMath && math_member_arity(name) != FVM_AVM2_NO_METHOD) ||
             (native == NativeString && core_name(name, "fromCharCode"));

@@ -1,0 +1,10 @@
+eulerAngles 3 -2.5 -4 true -24 -5.5
+copy -2.5 -2.5
+axisAngle 3 -2.5 -4 true -24 -5.5
+copy -2.5 -2.5
+quaternion 3 -2.5 -4 true -24 -5.5
+copy -2.5 -2.5
+missing false -24
+style error 2187
+collapse true 0
+recover true -24

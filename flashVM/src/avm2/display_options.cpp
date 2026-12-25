@@ -170,13 +170,20 @@ const OptionConstant Constants[] = {
     {NativeXMLNodeType, "XML_DECLARATION", 0, 13},
     {NativePrintJobOrientation, "LANDSCAPE", "landscape", 0},
     {NativePrintJobOrientation, "PORTRAIT", "portrait", 0},
-}; /* Flash Player 9 members, including the 9.0.28 full-screen constant. */
+    {NativeOrientation3D, "EULER_ANGLES", "eulerAngles", 0},
+    {NativeOrientation3D, "AXIS_ANGLE", "axisAngle", 0},
+    {NativeOrientation3D, "QUATERNION", "quaternion", 0},
+}; /* Player 9 options and SWF 10 orientation styles. */
 }
 
 
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 {
+    if ((packages & GeomPackage) && core_name(name, "Orientation3D"))
+    {
+        return NativeOrientation3D;
+    }
     if (!(packages & (DisplayPackage | NetPackage | SystemPackage | TextPackage | UiPackage | XmlPackage | PrintingPackage)))
     {
         return NoNative;
@@ -196,6 +203,10 @@ GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 const char *option_class_name(GlobalNative id)
 {
+    if (id == NativeOrientation3D)
+    {
+        return "flash.geom::Orientation3D";
+    }
     return id >= NativeActionScriptVersion && id <= NativePrintJobOrientation ?
         Classes[id - NativeActionScriptVersion].qualified : 0;
 }

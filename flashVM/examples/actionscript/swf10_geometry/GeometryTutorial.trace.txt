@@ -1,0 +1,4 @@
+world 12.5 2.5 5
+restore true 6
+screen 250 50 5
+local 1.25 2.5 3

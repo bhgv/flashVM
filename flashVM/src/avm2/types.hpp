@@ -207,7 +207,13 @@ enum Type
     VectorSpatialType, /* Dense Vector of Vector3D references or nulls. */
     Vector3DType, /* Native spatial vector or null. */
     ProjectionType, /* Native perspective camera or null. */
-    Matrix3DType /* Native homogeneous matrix or null. */
+    Matrix3DType, /* Native homogeneous matrix or null. */
+    VectorNestedIntType, /* Vector.<Vector.<int>> or null. */
+    VectorNestedUIntType, /* Vector.<Vector.<uint>> or null. */
+    VectorNestedNumberType, /* Vector.<Vector.<Number>> or null. */
+    VectorNestedAnyType, /* Vector.<Vector.<*>> or null. */
+    VectorNestedObjectType, /* Vector.<Vector.<Object>> or null. */
+    VectorNestedSpatialType /* Vector.<Vector.<flash.geom.Vector3D>> or null. */
 };
 
 

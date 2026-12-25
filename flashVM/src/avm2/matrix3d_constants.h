@@ -11,4 +11,8 @@
 #define FVM_MATRIX3D_NULL_ARGUMENT 2007   /* A required geometry operand was null. */
 #define FVM_MATRIX3D_ZERO_SCALE 2183      /* At least one requested scale factor was zero. */
 
+#define FVM_MATRIX3D_PARTS 3U             /* Position, orientation and scale in the component vector. */
+#define FVM_MATRIX3D_INVALID_STYLE 2187   /* Unrecognized Orientation3D spelling. */
+#define FVM_MATRIX3D_INVALID_ROTATION 2004 /* Quaternion is non-finite or not a unit quaternion. */
+
 #endif

@@ -155,7 +155,7 @@ bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
         regex_pattern(context, receiver) ||
         vector_value(context, receiver) || byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
-        projection_value(context, receiver) ||
+        projection_value(context, receiver) || id == NativeMatrix3D ||
         id == NativeVector3D || vector3d_value(context, receiver) || matrix3d_value(context, receiver) ||
         matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
         bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
@@ -208,6 +208,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value constant;
     if ((url_variables(context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD) ||
+        (id == NativeMatrix3D && matrix3d_arity(key, true) != FVM_AVM2_NO_METHOD) ||
         (id == NativeUtils3D && utils3d_arity(key) != FVM_AVM2_NO_METHOD) ||
         (id == NativeVector3D && vector3d_member(key, true)) ||
         (id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
@@ -424,6 +425,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         id == NativeDate ? date_arity(key, true) :
         graphics_owner(script_.context, receiver) ? graphics_arity(key) :
         camera && core_name(key, "toMatrix3D") ? 0 :
+        id == NativeMatrix3D ? matrix3d_arity(key, true) :
         matrix3d ? matrix3d_arity(key) :
         matrix_value(script_.context, receiver) ? matrix_arity(key) :
         (id == NativeVector3D || vector3d_value(script_.context, receiver)) ?

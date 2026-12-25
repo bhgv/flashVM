@@ -14,6 +14,9 @@
 - [resource_files — embedding/resource_files](#example-embedding-resource_files)
     - [shared_mutex.as](#example-actionscript-shared_mutex-as) — <small><em>Общий mutex и канал между worker</em></small>
     - [sprite_resources.as](#example-actionscript-sprite_resources-as) — <small><em>Экземпляры спрайта из ресурсов SWF</em></small>
+  - [swf10](#group-actionscript-swf10)
+    - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
+    - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
 - [debugger](#group-debugger)
   - [inspection](#group-debugger-inspection)
     - [channel_inspection](#example-debugger-channel_inspection) — <small><em>Заморозка очереди и просмотр сообщения</em></small>
@@ -326,6 +329,31 @@ link demonstrated API functions to public headers and feature guides.
 Создаёт два независимых экземпляра экспортированного спрайта Hero и обращается к его таймлайну. Требует заранее загруженного SWF с ExportAssets и меткой second; показывает использование ресурсов документа, а не создание спрайта из пустого объекта.
 
 **Файлы:** [sprite_resources.as](actionscript/sprite_resources.as).
+
+[К оглавлению](#оглавление).
+
+<a id="group-actionscript-swf10"></a>
+### swf10
+
+<a id="example-actionscript-swf10_geometry"></a>
+#### swf10_geometry
+
+**Тип / Type:** AS3, SWF 10, запускаемый через ASC и FlashVM / runnable with ASC and FlashVM.
+**README:** [EN](actionscript/swf10_geometry/README.md) / [RU](actionscript/swf10_geometry/README.ru.md).
+
+Композиция, декомпозиция, обратная матрица и проекция дробной точки автономной камерой. Compose, decompose, invert and project a fractional point with a standalone camera.
+[GeometryTutorial.as](actionscript/swf10_geometry/GeometryTutorial.as), [API guide](../doc/AVM2_SWF10_GEOMETRY.md) / [RU](../doc/AVM2_SWF10_GEOMETRY.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_typed_data"></a>
+#### swf10_typed_data
+
+**Тип / Type:** AS3, SWF 10, запускаемый через ASC и FlashVM / runnable with ASC and FlashVM.
+**README:** [EN](actionscript/swf10_typed_data/README.md) / [RU](actionscript/swf10_typed_data/README.ru.md).
+
+Преобразование типизированных Vector, сортировка, сериализация Dictionary с общими ссылками. Convert and sort typed Vectors, round trip a Dictionary with shared references through AMF3.
+[TypedDataTutorial.as](actionscript/swf10_typed_data/TypedDataTutorial.as), [API guide](../doc/AVM2_SWF10_CONTAINERS.md) / [RU](../doc/AVM2_SWF10_CONTAINERS.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -676,7 +704,7 @@ owner и читает ответ по одному байту с проверк�
 
 **Тип:** C/C++ — собираемый пример. **README:** [embedding/gc/README.md](embedding/gc/README.md).
 
-Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L217) перестаёт быть допустимым для доступа.
+Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L229) перестаёт быть допустимым для доступа.
 
 **Файлы:** [main.c](embedding/gc/main.c), [usage.as](embedding/gc/usage.as).
 
@@ -2179,7 +2207,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
 | `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `fvm_video_present` | function | [include/flashvm/multimedia.h:189](../include/flashvm/multimedia.h#L189) |
@@ -2315,6 +2343,8 @@ Source line links describe the current checkout, including in historical notes.
 - [stop_binding — multimedia/stop_binding](#example-multimedia-stop_binding)
 - [string.as — actionscript/string.as](#example-actionscript-string-as)
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
+- [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
+- [swf10_typed_data — actionscript/swf10_typed_data](#example-actionscript-swf10_typed_data)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)
 - [swf_audio_queue — multimedia/swf_audio_queue](#example-multimedia-swf_audio_queue)
 - [swf_event_mixer — multimedia/swf_event_mixer](#example-multimedia-swf_event_mixer)

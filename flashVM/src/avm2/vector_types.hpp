@@ -20,16 +20,42 @@ GlobalNative vector_class(GlobalNative element, bool wildcard);
 Type vector_type(GlobalNative id);
 
 
+/* EN: Return the canonical class token for a concrete Vector instance.
+ * RU: Вернуть канонический маркер класса экземпляра Vector. */
+GlobalNative vector_class_for_type(Type type);
+
+
+/* EN: Return the qualified name of a specialization or null for other IDs.
+ * RU: Вернуть полное имя специализации или нулевой указатель для прочих классов. */
+const char *vector_class_name(GlobalNative id);
+
+
 /* EN: Return the element coercion type for a supported specialization.
  * RU: Вернуть тип приведения элемента поддерживаемой специализации. */
 Type vector_element_type(Type vector);
+
+
+/* EN: Keep the two specialization families independent of other geometry types.
+ * RU: Сохранять независимость двух семейств специализаций от типов геометрии. */
+inline bool nested_vector_type(Type type)
+{
+    return type >= VectorNestedIntType && type <= VectorNestedSpatialType;
+}
+
+
+/* EN: Recognize both sets of concrete Vector instances.
+ * RU: Распознать обе группы конкретных экземпляров Vector. */
+inline bool vector_instance_type(Type type)
+{
+    return (type >= VectorIntType && type <= VectorSpatialType) || nested_vector_type(type);
+}
 
 
 /* EN: Test whether packed slots for type are initialized to null.
  * RU: Проверить, инициализируются ли плотные ячейки типа type значением null. */
 inline bool vector_reference_elements(Type type)
 {
-    return type == VectorAnyType || type == VectorObjectType || type == VectorSpatialType;
+    return type == VectorAnyType || type == VectorObjectType || type == VectorSpatialType || nested_vector_type(type);
 }
 
 

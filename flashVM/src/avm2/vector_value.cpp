@@ -246,9 +246,9 @@ FVM_Result read_vector(FVM_Context *context, const VectorValue &vector, const FV
 FVM_Result VectorOperation::element(Type type, FVM_Value &value)
 {
     const FVM_Result result = frame_.coerce_operand(value, vector_element_type(type), FVM_AVM2_NO_CLASS);
-    if (result == FVM_ERROR && type == VectorSpatialType)
+    if (result == FVM_ERROR && (type == VectorSpatialType || nested_vector_type(type)))
     {
-        return raise_error(frame_.script_.context, NativeTypeError, "Expected a Vector3D element", FVM_AVM2_COERCION_ERROR);
+        return raise_error(frame_.script_.context, NativeTypeError, "Incompatible Vector element", FVM_AVM2_COERCION_ERROR);
     }
     return fvm_native_result(frame_.script_.context, result, &value);
 }
@@ -302,7 +302,7 @@ FVM_Result VectorOperation::construct(GlobalNative id, size_t count, const FVM_V
 /* [GC:] EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
 FVM_Result new_vector(FVM_Context *context, Type type, size_t length, bool fixed, FVM_Value &out)
 {
-    if (!context || type < VectorIntType || type > VectorSpatialType || length > static_cast<size_t>(-1) / sizeof(FVM_Value))
+    if (!context || !vector_instance_type(type) || length > static_cast<size_t>(-1) / sizeof(FVM_Value))
     {
         return FVM_INVALID_ARGUMENT;
     }

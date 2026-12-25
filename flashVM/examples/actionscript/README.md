@@ -12,3 +12,11 @@ SWF/AVM1, а не отдельные CMake-программы.
 - [shared_mutex.as](shared_mutex.md)
 - [sprite_resources.as](sprite_resources.md)
 - [string.as](string.md)
+
+## AS3 / SWF 10
+
+Исполняемые уроки с независимым ASC и проверкой обоих движков FlashVM.
+Runnable tutorials with independent ASC and both FlashVM engines.
+
+- [swf10_geometry EN](swf10_geometry/README.md) / [RU](swf10_geometry/README.ru.md)
+- [swf10_typed_data EN](swf10_typed_data/README.md) / [RU](swf10_typed_data/README.ru.md)

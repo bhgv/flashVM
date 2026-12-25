@@ -16,7 +16,6 @@ namespace
 {
 using namespace fvm_movieclip_storage;
 const unsigned long FirstEntry = LibrarySecond; /* Indices before this hold the class tag and weak flag. */
-const size_t EntryLimit = 65536; /* Bound the number of published entries per dictionary. */
 
 
 /* EN: Release the non-owning object key handle. / RU: Освободить слабую ссылку ключа. */
@@ -85,6 +84,50 @@ unsigned long find(FVM_Object &dictionary, const FVM_Value &key)
     }
     return 0;
 }
+
+
+/* [GC:] EN: Install a pair in free_slot using the caller's validated key and
+ * managed value retained. A weak object key never becomes a strong pair edge.
+ * RU: Записать в free_slot проверенный key и управляемое значение retained.
+ * Слабый объектный ключ не создаёт сильной ссылки из пары. */
+FVM_Result publish(FVM_Object &dictionary, unsigned long free_slot, const FVM_Value &key, const FVM_Value &retained)
+{
+    FVM_Context *context = dictionary.owner;
+    FVM_Object *entry = 0;
+    FVM_Result result = fvm_object_create(context, &entry);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(context, entry);
+    entry->indexed[1] = retained;
+    if (load_slot(&dictionary, LibraryFirst).boolean && key.type == FVM_VALUE_OBJECT)
+    {
+        /* [GC:] EN: The private pair owns the handle and the dependent value.
+         * Never erase the dictionary slot here, as it may have been reused.
+         * RU: Закрытая пара владеет ссылкой и зависимым значением. Ячейку
+         * словаря трогать нельзя, она уже может принадлежать другой паре. */
+        FVM_WeakObjectRef *weak = new (std::nothrow) FVM_WeakObjectRef(*key.object, entry, 1);
+        if (!weak)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        entry->resource = weak;
+        entry->release_resource = release_key;
+    }
+    else
+    {
+        FVM_Value managed = key;
+        result = fvm_native_result(context, FVM_OK, &managed);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        entry->indexed[0] = managed;
+    }
+    dictionary.indexed[free_slot] = object(entry);
+    return FVM_OK;
+}
 }
 
 
@@ -133,7 +176,7 @@ FVM_Result dictionary_write(FVM_Object &dictionary, const FVM_Value &key, const 
         return FVM_OK;
     }
     unsigned long free_slot = 0;
-    for (unsigned long i = FirstEntry; i < FirstEntry + EntryLimit && !free_slot; ++i)
+    for (unsigned long i = FirstEntry; i < FirstEntry + FVM_AVM2_DICTIONARY_ENTRY_LIMIT && !free_slot; ++i)
     {
         FVM_Object *entry = load_object(&dictionary, i);
         FVM_Value ignored;
@@ -146,40 +189,38 @@ FVM_Result dictionary_write(FVM_Object &dictionary, const FVM_Value &key, const 
     {
         return FVM_UNSUPPORTED;
     }
-    FVM_Object *entry = 0;
-    result = fvm_object_create(context, &entry);
-    if (result != FVM_OK)
+    return publish(dictionary, free_slot, key, retained);
+}
+
+
+/* [GC:] EN/RU: See library_dictionary.hpp. / См. library_dictionary.hpp. */
+FVM_Result dictionary_append(FVM_Object &dictionary, size_t count, const FVM_Value &key, const FVM_Value &value)
+{
+    if (count >= FVM_AVM2_DICTIONARY_ENTRY_LIMIT || dictionary.indexed.size() != FirstEntry + count ||
+        fvm_validate_value(dictionary.owner, &key) != FVM_OK)
     {
-        return result;
+        return FVM_INVALID_ARGUMENT;
     }
-    FVM_ObjectRootScope root(context, entry);
-    entry->indexed[1] = retained;
-    if (load_slot(&dictionary, LibraryFirst).boolean && key.type == FVM_VALUE_OBJECT)
+    const unsigned long slot = FirstEntry + static_cast<unsigned long>(count);
+    if (dictionary.indexed.find(slot) != dictionary.indexed.end())
     {
-        /* [GC:] EN: The private pair owns the handle and the dependent value.
-         * Never erase the dictionary slot here, as it may have been reused.
-         * RU: Закрытая пара владеет ссылкой и зависимым значением. Ячейку
-         * словаря трогать нельзя, она уже может принадлежать другой паре. */
-        FVM_WeakObjectRef *weak = new (std::nothrow) FVM_WeakObjectRef(*key.object, entry, 1);
-        if (!weak)
-        {
-            return FVM_OUT_OF_MEMORY;
-        }
-        entry->resource = weak;
-        entry->release_resource = release_key;
+        return FVM_INVALID_ARGUMENT;
     }
-    else
+    FVM_Value retained = value;
+    const FVM_Result result = fvm_native_result(dictionary.owner, FVM_OK, &retained);
+    return result == FVM_OK ? publish(dictionary, slot, key, retained) : result;
+}
+
+
+/* [GC:] EN/RU: See library_dictionary.hpp. / См. library_dictionary.hpp. */
+bool dictionary_pair(const FVM_Value &entry, FVM_Value &key, FVM_Value &value)
+{
+    if (entry.type != FVM_VALUE_OBJECT || !entry.object || !key_of(*entry.object, key))
     {
-        FVM_Value managed = key;
-        result = fvm_native_result(context, FVM_OK, &managed);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        entry->indexed[0] = managed;
+        return false;
     }
-    dictionary.indexed[free_slot] = object(entry);
-    return FVM_OK;
+    value = load_slot(entry.object, 1);
+    return true;
 }
 
 
@@ -197,7 +238,7 @@ void dictionary_erase(FVM_Object &dictionary, const FVM_Value &key)
 /* EN/RU: See library_dictionary.hpp. / См. library_dictionary.hpp. */
 size_t dictionary_next(FVM_Object &dictionary, size_t cursor)
 {
-    for (size_t i = cursor < FirstEntry ? FirstEntry : cursor + 1; i < FirstEntry + EntryLimit; ++i)
+    for (size_t i = cursor < FirstEntry ? FirstEntry : cursor + 1; i < FirstEntry + FVM_AVM2_DICTIONARY_ENTRY_LIMIT; ++i)
     {
         FVM_Object *entry = load_object(&dictionary, static_cast<unsigned long>(i));
         FVM_Value key;

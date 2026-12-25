@@ -79,7 +79,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         }
     }
     if (library_value_id(context, receiver) != NoNative || library_class(builtin) ||
-        builtin == NativeXml || builtin == NativeVector3D)
+        builtin == NativeXml || builtin == NativeVector3D || builtin == NativeOrientation3D)
     {
         FVM_Value name = key;
         const FVM_Result result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
