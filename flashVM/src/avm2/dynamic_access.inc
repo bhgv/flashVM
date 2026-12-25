@@ -157,7 +157,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         }
         if (transform)
         {
-            return write_transform(*receiver.object, *transform, name, *assigned);
+            return write_transform(*receiver.object, *transform, name, *assigned, script_.movie.swf_version);
         }
         if (timer)
         {

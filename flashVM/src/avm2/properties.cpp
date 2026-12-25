@@ -204,7 +204,7 @@ FVM_Result Activation::property(const Instruction &ins)
         }
         else if (FVM_Object *node = super ? 0 : transform_target(script_.context, receiver))
         {
-            result = write_transform(*receiver.object, *node, binding.member, value);
+            result = write_transform(*receiver.object, *node, binding.member, value, script_.movie.swf_version);
         }
         else if (ProjectionData *camera = super ? 0 : projection_value(script_.context, receiver))
         {

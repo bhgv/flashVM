@@ -34,6 +34,7 @@
 #include "matrix3d.hpp"
 #include "perspective.hpp"
 #include "display_transform.hpp"
+#include "transform_spatial.hpp"
 #include "regexp.hpp"
 #include "timer.hpp"
 #include "text_field.hpp"
@@ -157,7 +158,7 @@ bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
         vector_value(context, receiver) || byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
         projection_value(context, receiver) || id == NativeMatrix3D ||
         id == NativeVector3D || vector3d_value(context, receiver) || matrix3d_value(context, receiver) ||
-        matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
+        matrix_value(context, receiver) || transform_target(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
         bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
         id == NativeUtils3D || id == NativeString || id == NativeMath || id == NativeDate || id == NativePoint || id == NativeBitmapData ||
         loader_instance(context, FontType, receiver);
@@ -234,7 +235,8 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 
 
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
-FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out)
+FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out,
+                            unsigned int version)
 {
     const FVM_Result library = read_library_member(context, receiver, key, out);
     if (library != FVM_NOT_FOUND)
@@ -265,7 +267,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     }
     if (FVM_Object *target = transform_target(context, receiver))
     {
-        return read_transform(*receiver.object, *target, key, out);
+        return read_transform(*receiver.object, *target, key, out, version);
     }
     if (const FVM_Object *v = vector3d_value(context, receiver))
     {
@@ -394,7 +396,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         LibraryOperation(*this).contextual(receiver, key, out);
     if (read == FVM_NOT_FOUND)
     {
-        read = read_core_member(script_.context, receiver, key, out);
+        read = read_core_member(script_.context, receiver, key, out, script_.movie.swf_version);
     }
     if (read != FVM_NOT_FOUND)
     {
@@ -428,6 +430,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         id == NativeMatrix3D ? matrix3d_arity(key, true) :
         matrix3d ? matrix3d_arity(key) :
         matrix_value(script_.context, receiver) ? matrix_arity(key) :
+        transform_target(script_.context, receiver) ? spatial_transform_arity(key, script_.movie.swf_version) :
         (id == NativeVector3D || vector3d_value(script_.context, receiver)) ?
             vector3d_arity(key, id == NativeVector3D) :
         timer_value(script_.context, receiver) ? timer_arity(key) :

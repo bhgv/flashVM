@@ -35,9 +35,16 @@ ctest --test-dir build-scene3d -R '^flashvm_examples_embedding_scene3d_clip_main
 ```text
 pose 1 stage 70.000 43.500
 pose 0 stage 40.000 37.000
+relative 5.000 7.000 0.000
+fallback 50.000 20.000
+reset 10.000 20.000
 ```
 
-5. The program checks numerical results. The cleanup label balances the host
+5. Select the spatial transform with X=50 using set_transform. The relative
+   query gives (5,7,0) and the root affine has (50,20). Restore the original
+   affine (10,20) in one operation, clearing the pose.
+
+6. The program checks numerical results. The cleanup label balances the host
    pin, destroys the context (including all managed clips and copies), then
    the runtime. An unsuccessful call or incorrect result exits nonzero.
 
@@ -63,6 +70,9 @@ property conversion callbacks; numeric outputs are caller-owned.
 | [fvm_scene3d_clip_set_pose](../../../doc/FVM_SCENE3D_CLIP_SET_POSE.md) | Store a managed immutable snapshot; null clears it. |
 | [fvm_scene3d_clip_get_pose](../../../doc/FVM_SCENE3D_CLIP_GET_POSE.md) | Copy authored pose; NOT_FOUND means no explicit snapshot. |
 | [fvm_scene3d_clip_world_pose](../../../doc/FVM_SCENE3D_CLIP_WORLD_POSE.md) | Copy world matrix and explicit-pose flag; context-local traversal. |
+| [fvm_scene3d_clip_relative_pose](../../../doc/FVM_SCENE3D_CLIP_RELATIVE_POSE.md) | Copies relative matrix and flag; affine read may call script. |
+| [fvm_scene3d_clip_set_transform](../../../doc/FVM_SCENE3D_CLIP_SET_TRANSFORM.md) | Atomically synchronizes XY and pose or returns to 2D. |
+| [fvm_movieclip_get_matrix](../../../include/flashvm/movieclip.h#L141) | Copies current affine to caller storage. |
 | [fvm_scene3d_project](../../../doc/FVM_SCENE3D_PROJECT.md) | Project the point into distinct output doubles. |
 | [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Balance the successful host pin. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Release the owned context and its managed graph. |
@@ -72,9 +82,8 @@ See [embedding lifecycle](../../../doc/EMBEDDING_API.md#lifecycle),
 [native GC roots](../../../doc/GC_NATIVE_ROOTS.md) and
 [MovieClip depth semantics](../../../doc/MOVIECLIP_DEPTHS.md) for supporting
 contracts. The new per-function pages link every spatial declaration and
-implementation. Spatial poses currently affect only numeric world queries;
-legacy rendering, ActionScript properties and actual input dispatch remain
-unchanged.
+implementation. Independent set_pose only affects numeric queries; set_transform also synchronizes
+legacy XY. Perspective rasterization and input routing remain unchanged.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -91,12 +100,15 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
+| `fvm_movieclip_get_matrix` | function | [include/flashvm/movieclip.h:141](../../../include/flashvm/movieclip.h#L141) |
 | `fvm_movieclip_set_matrix` | function | [include/flashvm/movieclip.h:145](../../../include/flashvm/movieclip.h#L145) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../../../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:150](../../../include/flashvm/scene3d.h#L150) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../../../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:135](../../../include/flashvm/scene3d.h#L135) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../../../include/flashvm/scene3d.h#L119) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../../../include/flashvm/scene3d.h#L43) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../../../include/flashvm/scene3d.h#L72) |

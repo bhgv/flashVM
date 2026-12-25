@@ -1,0 +1,16 @@
+initial 10 20 true true true
+reflection true true false
+flat true
+snapshot Vector3D(50, 20, 100) true 50 20
+late Vector3D(50, 20, 100)
+relative Vector3D(5, 7, 0)
+world Vector3D(55, 27, 100)
+bound Vector3D(55, 27, 100) 1
+null target 2007
+wrong matrix 1034
+arity 1063
+nonfinite 2004
+retained Vector3D(50, 20, 100)
+affine true 11 12 true
+late call Vector3D(80, 20, 100)
+cleared true 80 20

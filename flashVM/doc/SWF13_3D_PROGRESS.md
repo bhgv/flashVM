@@ -2,6 +2,68 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2509 — R06 · AS3 Transform spatial snapshots and atomic 2D/spatial transitions
+
+SWF 10 [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md) and
+[Transform.getRelativeMatrix3D](AVM2_TRANSFORM_GETRELATIVEMATRIX3D.md) now use the
+common native clip storage and C89 API from both engines. The adapter checks the
+calling ABC's container version, exposes the same typed, runtime-name and bound
+method behavior, advertises nonenumerable fixed members and rejects the new
+members for a SWF 9 caller.
+
+[fvm_scene3d_clip_set_transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.md) copies all
+16 binary32 entries and synchronizes the unprojected XY affine fallback in one
+operation. Invalid input or an allocation failure preserves both matrices.
+Affine assignment clears the spatial snapshot, and a null spatial assignment
+clears it while keeping the current XY fallback. The numeric-only set_pose
+retains its independent storage behavior. AS3 matrix returns null for an
+explicit pose; matrix3D returns a fresh managed snapshot or null.
+
+[fvm_scene3d_clip_relative_pose](FVM_SCENE3D_CLIP_RELATIVE_POSE.md) computes
+inverse(target_world) * source_world for real native clips, including viewport
+content origins. The C outputs are transactional. The AS3 binding returns
+null when no source ancestor has an explicit pose. Both new C calls use the
+existing native storage and checked math without duplicated JIT arithmetic.
+
+[Native regression](../tests/avm2_scene3d_clip.cpp) checks mixed ancestry,
+relative coordinates, singular and foreign targets, allocation failure at every
+boundary for initial spatial assignment, replacement and return to 2D; clear
+preserves the current affine. [SWF 10 fixture](../tests/fixtures/avm2/swf10/SpatialTransformMovie.as)
+checks typed/late reads, writes, bound method, reflection and exceptions.
+[SWF 9 fixture](../tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as)
+checks member absence, reflection and reference errors. Both are compiled by
+ASC without and with optimization and played in the interpreter and native
+JIT. The [AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md)
+and [C89 tutorial](../examples/embedding/scene3d_clip/README.md) include expected
+traces, ownership and per-member API links in both languages.
+
+```sh
+cmake -S flashVM -B build-r06 -G Ninja \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-r06 --target flashvm_tests_avm2_scene3d_clip flashvm_tests_avm2_timeline flashvm_examples_embedding_scene3d_clip_main
+ctest --test-dir build-r06 -R '^(flashvm_tests_avm2_scene3d_clip|flashvm_examples_embedding_scene3d_clip_main)$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r06/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialTransformMovie.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r06/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as
+```
+
+The pinned ASC checkout steps are in the tutorial. The unprojected XY fallback
+is not perspective rendering. Coherent scalar mutation, whole Transform copy,
+attached cameras, exact Player null and relative scrollRect/Stage semantics,
+projected pixels/bounds/masks/input, mixed Loader versions and serialization
+remain open. R06 is not complete.
+
+Local x86-64: 33 C++ regression programs, 56 compiler-generated SWF 10
+playbacks (including the pinned Vector fixtures), four SWF 9 playbacks and
+12 playbacks of the three AS3 tutorials in both engines and optimization
+settings. Total 72 ASC/SWF playbacks. The new SWF 10 fixture, SWF 9 fixture and
+spatial-tree tutorial have respectively 7, 6 and 3 native entries per JIT
+run, with no interpreter fallback. Strict C90/C++98 compilation passed; the
+C89 tutorial printed relative 5.000 7.000 0.000, fallback 50.000 20.000,
+reset 10.000 20.000. Both new C ABI symbols were verified with nm.
+
 ## 0.2508 — R06 · Native clip pose snapshots and spatial ancestry
 
 Three new [C89 operations](SCENE3D_CLIP.md) connect the spatial numeric layer
@@ -771,7 +833,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:150](../include/flashvm/scene3d.h#L150) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:135](../include/flashvm/scene3d.h#L135) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../include/flashvm/scene3d.h#L119) |
 | `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |

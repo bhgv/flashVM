@@ -2,6 +2,8 @@
 
 [English](AVM2_SWF10_GEOMETRY.md) · [Исполняемый урок](../examples/actionscript/swf10_geometry/README.ru.md) · [Статус совместимости](SWF13_3D_PROGRESS.ru.md) · [Справочник каждого метода](AVM2_SWF10_GEOMETRY_REFERENCE.ru.md)
 
+Для пространственных свойств нативных клипов см. [руководство](SCENE3D_CLIP.ru.md) и [урок AS3](../examples/actionscript/swf10_spatial_tree/README.ru.md).
+
 ## Исполнение и единицы
 
 Эти нативные классы AS3 требуют SWF 10 или более поздний допущенный контейнер. SWF 10 — новый проверяемый профиль. Интерпретатор и нативный JIT процессора вызывают общие обработчики AVM2 ([native.cpp](../src/avm2/native.cpp)). Углы поворотов Matrix3D и fieldOfView заданы в градусах, Vector3D.angleBetween и компоненты ориентации — в радианах. Координаты и переносы задаются в пикселях. Vector3D хранит Number, Matrix3D — коэффициенты binary32 в четырёх последовательных столбцах, перенос в индексах 12, 13, 14.

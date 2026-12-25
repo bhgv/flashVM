@@ -16,6 +16,7 @@
     - [sprite_resources.as](#example-actionscript-sprite_resources-as) — <small><em>Экземпляры спрайта из ресурсов SWF</em></small>
   - [swf10](#group-actionscript-swf10)
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
+    - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
     - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
 - [debugger](#group-debugger)
   - [inspection](#group-debugger-inspection)
@@ -345,6 +346,17 @@ link demonstrated API functions to public headers and feature guides.
 
 Композиция, декомпозиция, обратная матрица и проекция дробной точки автономной камерой. Compose, decompose, invert and project a fractional point with a standalone camera.
 [GeometryTutorial.as](actionscript/swf10_geometry/GeometryTutorial.as), [API guide](../doc/AVM2_SWF10_GEOMETRY.md) / [RU](../doc/AVM2_SWF10_GEOMETRY.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_spatial_tree"></a>
+#### swf10_spatial_tree
+
+**Тип / Type:** AS3, SWF 10, запускаемый через ASC и FlashVM / runnable with ASC and FlashVM.
+**README:** [EN](actionscript/swf10_spatial_tree/README.md) / [RU](actionscript/swf10_spatial_tree/README.ru.md).
+
+Пространственная поза MovieClip, независимые копии и матрица потомка в координатах документа, возврат к 2D. MovieClip pose snapshots, relative child matrix and return to 2D.
+[SpatialTreeTutorial.as](actionscript/swf10_spatial_tree/SpatialTreeTutorial.as), [API guide](../doc/SCENE3D_CLIP.md) / [RU](../doc/SCENE3D_CLIP.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -2370,6 +2382,7 @@ Source line links describe the current checkout, including in historical notes.
 - [string.as — actionscript/string.as](#example-actionscript-string-as)
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
+- [swf10_spatial_tree — actionscript/swf10_spatial_tree](#example-actionscript-swf10_spatial_tree)
 - [swf10_typed_data — actionscript/swf10_typed_data](#example-actionscript-swf10_typed_data)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)
 - [swf_audio_queue — multimedia/swf_audio_queue](#example-multimedia-swf_audio_queue)

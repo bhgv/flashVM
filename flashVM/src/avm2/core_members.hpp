@@ -38,9 +38,12 @@ FVM_Value core_member_key(const FVM_AVM2Movie &movie, const Property &binding, b
 bool core_name(const FVM_Value &key, const char *name);
 
 
-/* EN: Read a scalar property or constant, or return NOT_FOUND for other members.
- * RU: Прочитать свойство скаляра или константу. Для остальных вернуть NOT_FOUND. */
-FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out);
+/* EN: Read a scalar property or constant in context on receiver, identified by key,
+ * using caller SWF version. Write out on success; NOT_FOUND for unknown members.
+ * RU: Прочитать свойство или константу receiver по key в context с учётом
+ * версии SWF вызывающего; при успехе записать out, иначе NOT_FOUND для неизвестного. */
+FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out,
+                            unsigned int version);
 
 
 /* EN: Report the formal arity of a native member, or NO_METHOD on a miss.

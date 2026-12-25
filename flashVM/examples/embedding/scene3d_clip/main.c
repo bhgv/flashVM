@@ -25,6 +25,7 @@ int main(void)
     FVM_Value args[2], result; /* EN: Method arguments and returned child. / RU: Аргументы и возвращённый потомок. */
     FVM_Affine root2d = {1, 0, 0, 1, 10, 20}; /* EN: Root translation in pixels. / RU: Перенос корня в пикселях. */
     FVM_Affine child2d = {1, 0, 0, 1, 5, 7}; /* EN: Child translation relative to root. / RU: Перенос потомка относительно корня. */
+    FVM_Affine readback; /* EN: Caller-owned root affine snapshot. / RU: Копия affine корня вызывающего. */
     FVM_Scene3DMatrix pose, copied, world; /* EN: Independent caller-owned snapshots. / RU: Независимые копии вызывающего. */
     FVM_Scene3DCamera camera = {100, 50, 100}; /* EN: Center and focal distance in pixels. / RU: Центр и фокус в пикселях. */
     double x, y; /* EN: Independent Stage coordinate outputs. / RU: Разные выходные координаты сцены. */
@@ -75,7 +76,29 @@ int main(void)
         goto cleanup; /* EN: Shared cleanup for every error. / RU: Общая очистка на любой ошибке. */
     } /* EN: End clear check. / RU: Конец проверки удаления. */
     printf("pose %d stage %.3f %.3f\n", has_pose, x, y); /* EN: Expected 0, 40, 37. / RU: Ожидается 0, 40, 37. */
-    if (fabs(x - 40) <= 1e-6 && fabs(y - 37) <= 1e-6) /* EN: Verify unchanged 2D coordinates. / RU: Проверить исходные координаты 2D. */
+    if (fabs(x - 40) > 1e-6 || fabs(y - 37) > 1e-6) /* EN: Confirm original 2D path before changing it. / RU: Проверить прежний путь 2D. */
+    { /* EN: Reject a mismatching result. / RU: Отклонить неверный результат. */
+        goto cleanup; /* EN: Release owners. / RU: Освободить владельцев. */
+    } /* EN: End original path verification. / RU: Конец проверки прежнего пути. */
+    pose.values[12] = 50; /* EN: Set a different X so synchronization is visible. / RU: Изменить X для проверки синхронизации. */
+    if (fvm_scene3d_clip_set_transform(context, root, 0, &pose) != FVM_OK || /* EN: Atomically apply spatial and affine fallback. / RU: Атомарно применить позу и affine. */
+        fvm_scene3d_clip_relative_pose(context, child, root, &copied, &has_pose) != FVM_OK || /* EN: Query child in root coordinates. / RU: Запросить потомка в координатах корня. */
+        has_pose != 1 || copied.values[12] != 5 || copied.values[13] != 7 || copied.values[14] != 0 || /* EN: Check relative coordinates. / RU: Проверить относительные координаты. */
+        fvm_movieclip_get_matrix(context, root, &readback) != FVM_OK) /* EN: Read the XY fallback from native display state. / RU: Прочитать XY из нативного состояния. */
+    { /* EN: Report any failed transition or query. / RU: Обработать ошибку перехода или запроса. */
+        goto cleanup; /* EN: Release managed graph. / RU: Освободить управляемый граф. */
+    } /* EN: End combined transform check. / RU: Конец проверки объединённого перехода. */
+    printf("relative %.3f %.3f %.3f\n", copied.values[12], copied.values[13], copied.values[14]); /* EN: Expect 5,7,0. / RU: Ожидается 5,7,0. */
+    printf("fallback %.3f %.3f\n", readback.x0, readback.y0); /* EN: Expect 50,20, no perspective. / RU: Ожидается 50,20 без перспективы. */
+    if (readback.x0 != 50 || readback.y0 != 20 || /* EN: Verify synchronized XY. / RU: Проверить синхронные XY. */
+        fvm_scene3d_clip_set_transform(context, root, &root2d, 0) != FVM_OK || /* EN: Restore 2D and clear pose in one operation. / RU: Восстановить 2D и удалить позу одной операцией. */
+        fvm_scene3d_clip_get_pose(context, root, &copied) != FVM_NOT_FOUND || /* EN: Verify no explicit pose remains. / RU: Явной позы нет. */
+        fvm_movieclip_get_matrix(context, root, &readback) != FVM_OK) /* EN: Read restored native affine. / RU: Прочитать восстановленную affine. */
+    { /* EN: Reject incomplete restoration. / RU: Отклонить неполное восстановление. */
+        goto cleanup; /* EN: Release owners. / RU: Освободить владельцев. */
+    } /* EN: End return-to-2D check. / RU: Конец проверки возврата в 2D. */
+    printf("reset %.3f %.3f\n", readback.x0, readback.y0); /* EN: Expect 10,20. / RU: Ожидается 10,20. */
+    if (readback.x0 == 10 && readback.y0 == 20) /* EN: Verify unchanged 2D coordinates. / RU: Проверить исходные координаты 2D. */
     { /* EN: All numeric results passed. / RU: Все числовые проверки прошли. */
         status = 0; /* EN: Success. / RU: Успех. */
     } /* EN: End result check. / RU: Конец проверки результата. */

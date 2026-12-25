@@ -10,8 +10,11 @@
   - [fvm_scene3d_unproject](FVM_SCENE3D_UNPROJECT.md) — Recover a point on the local plane.
 - [Live native clip poses](SCENE3D_CLIP.md) / [RU](SCENE3D_CLIP.ru.md).
   - [fvm_scene3d_clip_get_pose](FVM_SCENE3D_CLIP_GET_POSE.md) — Get an independent authored pose.
+  - [fvm_scene3d_clip_relative_pose](FVM_SCENE3D_CLIP_RELATIVE_POSE.md) — Relative matrix of live clips.
   - [fvm_scene3d_clip_set_pose](FVM_SCENE3D_CLIP_SET_POSE.md) — Set or clear an authored spatial pose.
+  - [fvm_scene3d_clip_set_transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.md) — Atomic 2D/spatial transition.
   - [fvm_scene3d_clip_world_pose](FVM_SCENE3D_CLIP_WORLD_POSE.md) — Compose the live native world pose.
+- [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md), [Transform.getRelativeMatrix3D](AVM2_TRANSFORM_GETRELATIVEMATRIX3D.md) — SWF 10 profile.
 
 
 [Player 9 host services](FVM_PLAYER9_SET_CALLBACK.md)
@@ -325,7 +328,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../include/flashvm/flashvm.h#L78) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:150](../include/flashvm/scene3d.h#L150) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:135](../include/flashvm/scene3d.h#L135) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../include/flashvm/scene3d.h#L119) |
 | `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |

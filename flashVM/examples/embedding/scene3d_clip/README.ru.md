@@ -37,9 +37,16 @@ ctest --test-dir build-scene3d -R '^flashvm_examples_embedding_scene3d_clip_main
 ```text
 pose 1 stage 70.000 43.500
 pose 0 stage 40.000 37.000
+relative 5.000 7.000 0.000
+fallback 50.000 20.000
+reset 10.000 20.000
 ```
 
-5. Программа проверяет числовые результаты. Общая метка очистки снимает
+5. Выберите пространственное преобразование с X=50 через set_transform.
+   Относительный запрос даёт (5,7,0), affine корня — (50,20).
+   Верните исходную affine (10,20) одной операцией, удалив позу.
+
+6. Программа проверяет числовые результаты. Общая метка очистки снимает
    закрепление хоста, уничтожает контекст со всеми клипами и копиями,
    затем runtime. Любой отказ или неверный результат даёт ненулевой код.
 
@@ -66,6 +73,9 @@ pose 0 stage 40.000 37.000
 | [fvm_scene3d_clip_set_pose](../../../doc/FVM_SCENE3D_CLIP_SET_POSE.ru.md) | Сохраняет неизменяемую управляемую копию; NULL удаляет. |
 | [fvm_scene3d_clip_get_pose](../../../doc/FVM_SCENE3D_CLIP_GET_POSE.ru.md) | Копирует заданную позу; NOT_FOUND означает отсутствие явной копии. |
 | [fvm_scene3d_clip_world_pose](../../../doc/FVM_SCENE3D_CLIP_WORLD_POSE.ru.md) | Копирует мировую матрицу и флаг; обходит локальный граф контекста. |
+| [fvm_scene3d_clip_relative_pose](../../../doc/FVM_SCENE3D_CLIP_RELATIVE_POSE.ru.md) | Копирует матрицу между клипами и флаг; возможны callback при чтении affine. |
+| [fvm_scene3d_clip_set_transform](../../../doc/FVM_SCENE3D_CLIP_SET_TRANSFORM.ru.md) | Атомарно синхронизирует XY и позу либо возвращается в 2D. |
+| [fvm_movieclip_get_matrix](../../../include/flashvm/movieclip.h#L141) | Копирует текущую affine в память вызывающего. |
 | [fvm_scene3d_project](../../../doc/FVM_SCENE3D_PROJECT.ru.md) | Проецирует точку в разные выходные double. |
 | [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Снимает успешное закрепление хоста. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Освобождает контекст и его управляемый граф. |
@@ -75,8 +85,8 @@ pose 0 stage 40.000 37.000
 [нативные корни GC](../../../doc/GC_NATIVE_ROOTS.ru.md) и
 [глубины MovieClip](../../../doc/MOVIECLIP_DEPTHS.md). В новых отдельных
 справочных страницах указаны пространственные объявления и реализации.
-Пока пространственные позы меняют только числовые запросы мира. Прежний вывод,
-свойства ActionScript и реальная маршрутизация ввода не изменяются.
+Независимый set_pose меняет только числовой запрос; set_transform также
+синхронизирует XY прежнего вывода. Перспективная растеризация и ввод ещё не изменены.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -93,12 +103,15 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
+| `fvm_movieclip_get_matrix` | function | [include/flashvm/movieclip.h:141](../../../include/flashvm/movieclip.h#L141) |
 | `fvm_movieclip_set_matrix` | function | [include/flashvm/movieclip.h:145](../../../include/flashvm/movieclip.h#L145) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../../../include/flashvm/scene3d.h#L105) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:150](../../../include/flashvm/scene3d.h#L150) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../../../include/flashvm/scene3d.h#L97) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:135](../../../include/flashvm/scene3d.h#L135) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../../../include/flashvm/scene3d.h#L119) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../../../include/flashvm/scene3d.h#L43) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../../../include/flashvm/scene3d.h#L72) |

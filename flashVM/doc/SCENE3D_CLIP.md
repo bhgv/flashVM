@@ -27,12 +27,15 @@ the flag does not measure whether the coefficients happen to be coplanar.
 ## C API
 
 The [scene3d.h](../include/flashvm/scene3d.h) declarations are C89 compatible.
-Unlike the five context-free numeric operations, these three functions use a
+Unlike the five context-free numeric operations, these five functions use a
 live owner-local context and clip. Each contract has its own reference:
 
 - [Set or clear a pose](FVM_SCENE3D_CLIP_SET_POSE.md).
 - [Get an authored pose](FVM_SCENE3D_CLIP_GET_POSE.md).
 - [Compose the live world pose](FVM_SCENE3D_CLIP_WORLD_POSE.md).
+
+- [Atomically select spatial or affine transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.md).
+- [Query a relative clip matrix](FVM_SCENE3D_CLIP_RELATIVE_POSE.md).
 
 [Implementation](../src/capi/scene3d_clip.cpp) ·
 [Native graph, GC and allocation regression](../tests/avm2_scene3d_clip.cpp).
@@ -50,11 +53,16 @@ VM errors. A live traversal is not a frozen graph snapshot across reentrant
 script mutation. It stops on invalid or excessively long ancestry, including
 cycles. Do not query or mutate a context from a foreign thread.
 
-The staged pose is independent of the legacy affine transform. Setting it does
-not alter the legacy raster, Transform.matrix, ordinary hit testing, bounds,
-pointer dispatch or SWF/ActionScript properties. Changing a 2D transform does not
-replace a stored pose; clear that pose to resume using the current affine
-matrix. Camera ownership, scalar z/scaleZ/rotationX/Y/Z, Transform.matrix3D,
-synchronized authored transforms, projected rendering and picking, mixed Loader
-version gates, pose transport/serialization, and complete Stage behavior remain
-open. This foundation is not full R06 or Stage3D acceptance.
+Since 0.2509, [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md) and
+[Transform.getRelativeMatrix3D](AVM2_TRANSFORM_GETRELATIVEMATRIX3D.md) call
+the shared C ABI in the interpreter and JIT. The independent set_pose preserves
+the old affine transform; set_transform atomically synchronizes XY on spatial
+assignment or clears the pose on affine assignment. A relative query includes
+both live scrollRect-adjusted chains without camera projection.
+The [AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md)
+checks snapshots and returning to 2D. SWF 9 member rejection is tested separately.
+
+Scalar transform synchronization, whole-Transform assignment, attached camera,
+projected pixels, bounds, masks, input, exact Player null and mixed Stage/Loader
+semantics, pose serialization and full Stage behavior remain open. R06 is not
+complete.

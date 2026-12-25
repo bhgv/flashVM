@@ -39,7 +39,7 @@ The caller retains the live clip until return and while it holds its pointer. Do
 
 The tutorial sets root depth to 100 and later clears the pose using a null pointer. The child world query changes from has_pose=1 to has_pose=0.
 
-This numeric staging mechanism does not change legacy 2D rendering, Transform.matrix or pointer dispatch. ActionScript bindings, complete Stage behavior and pose serialization are not accepted yet.
+The independent numeric API does not change the legacy affine renderer or pointer dispatch. Since 0.2509 [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md) reads this pose; [set_transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.md) additionally synchronizes XY. Complete Stage behavior and pose serialization remain open.
 
 ## See also
 
