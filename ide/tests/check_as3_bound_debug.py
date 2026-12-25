@@ -73,7 +73,7 @@ def replay(args, work, language, mode):
             raise RuntimeError(f"{language} {mode} did not finish\n{report}") from None
     if args.nested:
         first = 'trace("NESTED NEW");'
-        code = first + '\ntrace("NESTED END");'
+        code = first + '\ntrace("NESTED END");\ntrace("SAVED WITH SVG");'
         old_row = 'J|1|' + 'trace("NESTED OLD");'.encode().hex()
         new_row = 'J|1|' + code.encode().hex()
         markers = ("opened existing nested source in", "Test Movie presented the first nested scene frame in",

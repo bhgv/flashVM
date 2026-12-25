@@ -217,7 +217,7 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
             saveobjectscript(desktop, command.filecommand, current.revision, 0);
         } else if (current.kind == panes->Editor || current.kind == panes->Vector) {
             if (current.kind == panes->Vector && command.action != desk->OpenFile &&
-                !applybrushdrafts(desktop, command.filecommand)) {
+                !applyobjectdrafts(desktop, command.filecommand)) {
                 return;
             }
             if (command.action == desk->SaveFile && current.path != "" && !desktop.shift) {

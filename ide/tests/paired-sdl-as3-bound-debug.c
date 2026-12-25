@@ -270,7 +270,9 @@ static int nested_saved(void)
     {
         return 0;
     }
-    const char *row = "J|1|747261636528224e4553544544204e455722293b0a747261636528224e455354454420454e4422293b\n";
+    const char *row = "J|1|747261636528224e4553544544204e455722293b"
+        "0a747261636528224e455354454420454e4422293b"
+        "0a74726163652822534156454420574954482053564722293b\n";
     char line[256];
     int found = 0;
     while (fgets(line, sizeof(line), file))
@@ -388,13 +390,25 @@ static void advance_nested(SDL_Renderer *renderer)
     }
     else if (phase == 14 && !stop)
     {
+        click(343, 420);
+    }
+    else if (phase == 15 && pixel(renderer, 332, 385) == 0x2546d4)
+    {
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        type_text("trace(\"SAVED WITH SVG\");");
+        select_all();
+        copy_line();
+    }
+    else if (phase == 16 && copied("trace(\"NESTED NEW\");\ntrace(\"NESTED END\");\ntrace(\"SAVED WITH SVG\");"))
+    {
         click(33, 48);
     }
-    else if (phase == 15 && pixel(renderer, 200, 10) == 0x2546d4)
+    else if (phase == 17 && pixel(renderer, 200, 10) == 0x2546d4)
     {
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
     }
-    else if (phase == 16 && nested_saved())
+    else if (phase == 18 && nested_saved())
     {
         puts("PASS saved only the nested source");
         close_native_window(renderer);

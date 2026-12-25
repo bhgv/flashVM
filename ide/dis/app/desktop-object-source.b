@@ -8,7 +8,6 @@ ObjectDraft: adt {
     frame: int;       # Frame caption or clip exposure offset / номер в заголовке или смещение клипа.
     location: string; # Exact instance chain / точная цепочка экземпляра.
     base: string; # Last accepted hex or "~" / последние принятые байты или "~".
-    brush: int; # Opened before the local brush was stored / исходник открыт до записи мазка.
     deferred, revision: int; # Apply mode and frozen source revision while fitting / режим и ревизия исходника при расчёте.
 };
 
@@ -185,7 +184,7 @@ registerscript(desktop: ref DesktopState, parent, profile, frame: int, descripto
     desktop.draftnames[free] = name + ".as" + string profile;
     desktop.families[free] = 3;
     desktop.windows[free] = owner;
-    draft := ref ObjectDraft(owner, scene, parent, epoch, clip, serial, profile, frame, location, saved, clip < 0, 0, 0);
+    draft := ref ObjectDraft(owner, scene, parent, epoch, clip, serial, profile, frame, location, saved, 0, 0);
     desktop.objectdrafts[free] = draft;
     focusobjectdraft(desktop, free+1);
     if (desktop.snapshotmode == "paired-as3") {
@@ -239,16 +238,18 @@ bindbrushscript(desktop: ref DesktopState, parent, token: int, descriptor: strin
 }
 
 
-# EN: Apply dirty source tabs opened for brush strokes before saving their shared SVG.
-# Undo can leave an unbound draft open, which has no placement to write into.
-# RU: Применить изменённые вкладки кисти перед записью общего SVG.
-# После Undo непривязанная вкладка может остаться открытой без фигуры для записи.
-applybrushdrafts(desktop: ref DesktopState, parent: int): int
+# EN: Apply changed MovieClip sources to their shared SVG before saving it.
+# A pending or cancelled brush has no clip to update. Return zero if a checked
+# draft was rejected, leaving the source available for correction in its editor.
+# RU: Применить изменённые исходники MovieClip перед сохранением общего SVG.
+# У рассчитываемого или отменённого мазка нет клипа для записи. При отказе
+# вернуть ноль и оставить исходник для исправления в редакторе.
+applyobjectdrafts(desktop: ref DesktopState, parent: int): int
 {
     panes := desktop.panes;
     for (slot := 1; slot <= len desktop.windows; slot++) {
         draft := objectdraft(desktop, slot);
-        if (draft != nil && draft.brush && draft.clip > 0 && draft.parent == desktop.windows[parent-1]) {
+        if (draft != nil && draft.clip > 0 && draft.parent == desktop.windows[parent-1]) {
             current := panecall(draft.editor, panes->Snapshot, "", nil);
             if (current.revision != current.saved) {
                 saveobjectscript(desktop, slot, current.revision, 0);
