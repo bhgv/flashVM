@@ -113,13 +113,15 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             read_text_format(*receiver.object, name, out);
     }
     FVM_Object *date = fvm_date_calendar::native(context, receiver);
+    ProjectionData *camera = projection_value(context, receiver);
+    Matrix3DData *matrix3d = matrix3d_value(context, receiver);
     FVM_Object *spatial = vector3d_value(context, receiver);
     FVM_Object *matrix = matrix_value(context, receiver);
     FVM_Object *transform = transform_target(context, receiver);
     FVM_Object *timer = timer_value(context, receiver);
     const Type bitmap = bitmap_value_type(context, receiver);
     const GlobalNative filter = filter_value_id(context, receiver);
-    if (date || spatial || matrix || transform || timer || bitmap != AnyType || filter != NoNative ||
+    if (date || camera || matrix3d || spatial || matrix || transform || timer || bitmap != AnyType || filter != NoNative ||
         graphics_owner(context, receiver) || regex_pattern(context, receiver) || byte_array(context, receiver))
     {
         FVM_Value name = key;
@@ -136,6 +138,14 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         if (date)
         {
             return DateOperation(*this).write(*date, name, *assigned);
+        }
+        if (camera)
+        {
+            return ProjectionOperation(*this).write(*camera, name, *assigned);
+        }
+        if (matrix3d)
+        {
+            return Matrix3DOperation(*this).write(*matrix3d, name, *assigned);
         }
         if (spatial)
         {

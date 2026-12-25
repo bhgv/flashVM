@@ -1,0 +1,9 @@
+default 55 true 250 250
+copied -3.25 5.5 false
+right angle 250
+first 250,0,0,0,0,250,0,0,0,0,1,1,0,0,0,0
+independent 250 100 false
+projected 75 -25
+null 2007 -3.25
+angle 2182 100
+focus 2186 100

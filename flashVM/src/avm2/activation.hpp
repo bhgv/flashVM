@@ -39,6 +39,8 @@ class Activation
     friend class LibraryOperation;                 /* Uses lexical scope and coercion for standard library types. */
     friend class QueryOperation;                   /* Uses script coercion and budget for form fields. */
     friend class ReflectionOperation;              /* Resolves a definition within the current call budget. */
+    friend class ProjectionOperation;              /* Coerces projection properties in this frame. */
+    friend class Matrix3DOperation;                /* Coerces 3D transforms and charges vertex traversal. */
     friend class Vector3DOperation;                /* Coerces typed spatial coordinates and arguments. */
     friend class MatrixOperation;                  /* Coerces typed coefficients and method arguments. */
     friend class DateOperation;                    /* AS3 coercion for Date methods and properties. */

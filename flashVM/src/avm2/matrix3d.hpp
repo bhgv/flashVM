@@ -1,0 +1,81 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Bind typed Matrix3D values to AVM2 property, constructor and call handlers.
+ * RU: Связать Matrix3D с обработчиками свойств, конструкторов и вызовов AVM2.
+ */
+#ifndef FVM_AVM2_MATRIX3D_HPP
+#define FVM_AVM2_MATRIX3D_HPP
+#include "names.hpp"
+#include "matrix3d_math.hpp"
+
+namespace fvm_avm2
+{
+class Activation; /* Supplies script conversions and the current work budget. */
+
+
+/* EN: Borrow the local typed matrix of value, or return null.
+ * RU: Заимствовать локальную типизированную матрицу value либо вернуть ноль. */
+Matrix3DData *matrix3d_value(FVM_Context *context, const FVM_Value &value);
+
+
+/* [GC:] EN: Publish a new context-owned matrix initialized from data.
+ * RU: Создать принадлежащую контексту матрицу из копии data. */
+FVM_Result new_matrix3d_value(FVM_Context *context, const Matrix3DData &data, FVM_Value &out);
+
+
+/* EN: Test whether key denotes a public member without allocating its value.
+ * RU: Проверить наличие открытого члена key без создания его значения. */
+bool matrix3d_member(const FVM_Value &key);
+
+
+/* EN: Return the method's formal parameter count or NO_METHOD.
+ * RU: Вернуть число формальных параметров метода или NO_METHOD. */
+size_t matrix3d_arity(const FVM_Value &key);
+
+
+/* EN: Convert typed arguments before committing changes to matrix or output vectors.
+ * RU: Преобразовывать типизированные аргументы до изменения матрицы или выходных векторов. */
+class Matrix3DOperation
+{
+    Activation &frame_; /* Live AVM2 frame owning receiver and arguments. */
+
+
+    /* EN: Transform complete coordinate triples into a growable or fixed target.
+     * RU: Преобразовать полные тройки координат в изменяемый либо фиксированный вектор. */
+    FVM_Result vertices(const Matrix3DData &matrix, const FVM_Value *args);
+
+
+    /* EN: Apply a translation, scale or rotation after converting numeric inputs.
+     * RU: Выполнить перенос, масштабирование или поворот после приведения числовых аргументов. */
+    FVM_Result modify(Matrix3DData &matrix, const FVM_Value &key, size_t count, const FVM_Value *args);
+
+  public:
+
+
+    /* EN: Borrow the active frame. / RU: Заимствовать активный кадр. */
+    explicit Matrix3DOperation(Activation &frame) : frame_(frame)
+    {
+    }
+
+
+    /* [GC:] EN: Create an identity matrix or copy the supplied Vector of Numbers.
+     * RU: Создать единичную матрицу либо скопировать заданный Vector чисел. */
+    FVM_Result construct(size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Read a determinant, copied translation or independent raw coefficient vector.
+     * RU: Прочитать определитель, копию позиции либо независимый вектор коэффициентов. */
+    FVM_Result read(const Matrix3DData &matrix, const FVM_Value &key, FVM_Value &out);
+
+
+    /* EN: Replace a typed position or the complete numeric payload.
+     * RU: Заменить типизированную позицию или весь набор числовых данных. */
+    FVM_Result write(Matrix3DData &matrix, const FVM_Value &key, const FVM_Value &value);
+
+
+    /* EN: Invoke a transformation on the given matrix, writing the AS3 result to out.
+     * RU: Выполнить преобразование матрицы и записать результат AS3 в out. */
+    FVM_Result method(Matrix3DData &matrix, const FVM_Value &key, size_t count,
+                      const FVM_Value *args, FVM_Value &out);
+};
+}
+#endif

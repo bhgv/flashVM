@@ -121,6 +121,14 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return MatrixOperation(*this).method(*matrix, key, count, args, out);
     }
+    if (const ProjectionData *camera = projection_value(script_.context, receiver))
+    {
+        return ProjectionOperation(*this).method(*camera, key, count, out);
+    }
+    if (Matrix3DData *matrix = matrix3d_value(script_.context, receiver))
+    {
+        return Matrix3DOperation(*this).method(*matrix, key, count, args, out);
+    }
     if (FVM_Object *v = vector3d_value(script_.context, receiver))
     {
         return Vector3DOperation(*this).method(v, key, count, args, out);
@@ -204,6 +212,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         const Type type = id == NativePoint ? PointType : BitmapDataType;
         return BitmapOperation(*this).method(*receiver.object, type, key, count, args, out, true);
+    }
+    if (id == NativeUtils3D)
+    {
+        return call_utils3d(*this, script_, key, count, args, out);
     }
     if (id == NativeMath)
     {

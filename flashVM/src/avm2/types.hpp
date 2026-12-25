@@ -205,7 +205,9 @@ enum Type
     VectorAnyType, /* Dense Vector of arbitrary AS3 values. */
     VectorObjectType, /* Dense Vector of Object values. */
     VectorSpatialType, /* Dense Vector of Vector3D references or nulls. */
-    Vector3DType /* Native spatial vector or null. */
+    Vector3DType, /* Native spatial vector or null. */
+    ProjectionType, /* Native perspective camera or null. */
+    Matrix3DType /* Native homogeneous matrix or null. */
 };
 
 

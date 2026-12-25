@@ -100,6 +100,8 @@ void default_value(Type type, FVM_Value &out)
     case MovieClipType:
     case SimpleButtonType:
     case GraphicsType:
+    case ProjectionType:
+    case Matrix3DType:
     case Vector3DType:
     case MatrixType:
     case ColorTransformType:
@@ -217,6 +219,8 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case MovieClipType:
     case SimpleButtonType:
     case GraphicsType:
+    case ProjectionType:
+    case Matrix3DType:
     case Vector3DType:
     case MatrixType:
     case ColorTransformType:
@@ -368,6 +372,8 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case MovieClipType:
     case SimpleButtonType:
     case GraphicsType:
+    case ProjectionType:
+    case Matrix3DType:
     case Vector3DType:
     case MatrixType:
     case ColorTransformType:

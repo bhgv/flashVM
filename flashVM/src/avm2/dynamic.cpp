@@ -16,6 +16,7 @@
 #include "bitmap.hpp"
 #include "byte_array.hpp"
 #include "vector_value.hpp"
+#include "utils3d.hpp"
 #include "date.hpp"
 #include "display_list.hpp"
 #include "events.hpp"
@@ -25,6 +26,8 @@
 #include "graphics.hpp"
 #include "matrix.hpp"
 #include "vector3d.hpp"
+#include "matrix3d.hpp"
+#include "perspective.hpp"
 #include "display_transform.hpp"
 #include "core_members.hpp"
 #include "domain_resource.hpp"
@@ -164,6 +167,16 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         return FVM_OK;
     }
     const GlobalNative native = builtin_class_id(context, receiver);
+    if (projection_value(context, receiver))
+    {
+        present = projection_member(name);
+        return FVM_OK;
+    }
+    if (matrix3d_value(context, receiver))
+    {
+        present = matrix3d_member(name);
+        return FVM_OK;
+    }
     if (native == NativeVector3D || vector3d_value(context, receiver))
     {
         present = vector3d_member(name, native == NativeVector3D);
@@ -217,6 +230,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
             (native == NativeDate && date_arity(name, true) != FVM_AVM2_NO_METHOD) ||
             ((native == NativePoint || native == NativeBitmapData) &&
                 bitmap_arity(native == NativePoint ? PointType : BitmapDataType, name, true) != FVM_AVM2_NO_METHOD) ||
+            (native == NativeUtils3D && utils3d_arity(name) != FVM_AVM2_NO_METHOD) ||
             (native == NativeMath && math_member_arity(name) != FVM_AVM2_NO_METHOD) ||
             (native == NativeString && core_name(name, "fromCharCode"));
     }

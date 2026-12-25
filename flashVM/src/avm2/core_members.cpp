@@ -17,6 +17,7 @@
 #include "bitmap.hpp"
 #include "byte_array.hpp"
 #include "vector_value.hpp"
+#include "utils3d.hpp"
 #include "core_members.hpp"
 #include "date.hpp"
 #include "../standard/date_constants.h"
@@ -30,6 +31,8 @@
 #include "loader.hpp"
 #include "matrix.hpp"
 #include "vector3d.hpp"
+#include "matrix3d.hpp"
+#include "perspective.hpp"
 #include "display_transform.hpp"
 #include "regexp.hpp"
 #include "timer.hpp"
@@ -152,10 +155,11 @@ bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
         regex_pattern(context, receiver) ||
         vector_value(context, receiver) || byte_array(context, receiver) || fvm_date_calendar::native(context, receiver) ||
-        id == NativeVector3D || vector3d_value(context, receiver) ||
+        projection_value(context, receiver) ||
+        id == NativeVector3D || vector3d_value(context, receiver) || matrix3d_value(context, receiver) ||
         matrix_value(context, receiver) || graphics_owner(context, receiver) || timer_value(context, receiver) ||
         bitmap_value_type(context, receiver) != AnyType || filter_value_id(context, receiver) != NoNative ||
-        id == NativeString || id == NativeMath || id == NativeDate || id == NativePoint || id == NativeBitmapData ||
+        id == NativeUtils3D || id == NativeString || id == NativeMath || id == NativeDate || id == NativePoint || id == NativeBitmapData ||
         loader_instance(context, FontType, receiver);
 }
 
@@ -192,7 +196,7 @@ static unsigned int constructor_length(GlobalNative id, const FVM_Value &key)
     }
     const bool global_error = (id >= NativeError && id <= NativeVerifyError) ||
         id == NativeDefinitionError || id == NativeUninitializedError;
-    return global_error || id == NativeObject || id == NativeClass || id == NativeXml || id == NativeXmlList ||
+    return global_error || id == NativeMatrix3D || id == NativeObject || id == NativeClass || id == NativeXml || id == NativeXmlList ||
         id == NativeFunction || id == NativeNumber || id == NativeInt || id == NativeUInt || id == NativeString ||
         id == NativeArray || id == NativeBoolean || id == NativeRegExp ? 1U : 0U;
 }
@@ -204,11 +208,12 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value constant;
     if ((url_variables(context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD) ||
+        (id == NativeUtils3D && utils3d_arity(key) != FVM_AVM2_NO_METHOD) ||
         (id == NativeVector3D && vector3d_member(key, true)) ||
         (id == NativeArray && read_array_option(key, constant) == FVM_OK) ||
         (id == NativeEndian && read_endian(key, constant) == FVM_OK) ||
         (id == NativeObjectEncoding && read_object_encoding_constant(key, constant) == FVM_OK) ||
-        constructor_length(id, key) ||
+        constructor_length(id, key) || (id == NativeProjection && core_name(key, "length")) ||
         (event_constructor(id) && read_event_constant(context, receiver, id, key, constant) == FVM_OK) ||
         (id == NativeEventPhase && read_event_phase(key, constant) == FVM_OK) ||
         (id == NativePixelSnapping && read_pixel_snapping(context, key, constant) == FVM_OK) ||
@@ -299,7 +304,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     }
     const GlobalNative id = builtin_class_id(context, receiver);
     const unsigned int length = constructor_length(id, key);
-    if (length)
+    if (length || (id == NativeProjection && core_name(key, "length")))
     {
         fvm_value_number(&out, length);
         return FVM_OK;
@@ -381,7 +386,11 @@ static size_t boolean_member_arity(const FVM_Value &key)
 FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out,
                                          bool as3_namespace)
 {
-    FVM_Result read = LibraryOperation(*this).contextual(receiver, key, out);
+    const Matrix3DData *matrix3d = matrix3d_value(script_.context, receiver);
+    const ProjectionData *camera = projection_value(script_.context, receiver);
+    FVM_Result read = camera ? ProjectionOperation(*this).read(*camera, key, out) :
+        matrix3d ? Matrix3DOperation(*this).read(*matrix3d, key, out) :
+        LibraryOperation(*this).contextual(receiver, key, out);
     if (read == FVM_NOT_FOUND)
     {
         read = read_core_member(script_.context, receiver, key, out);
@@ -414,6 +423,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         fvm_date_calendar::native(script_.context, receiver) ? date_arity(key, false) :
         id == NativeDate ? date_arity(key, true) :
         graphics_owner(script_.context, receiver) ? graphics_arity(key) :
+        camera && core_name(key, "toMatrix3D") ? 0 :
+        matrix3d ? matrix3d_arity(key) :
         matrix_value(script_.context, receiver) ? matrix_arity(key) :
         (id == NativeVector3D || vector3d_value(script_.context, receiver)) ?
             vector3d_arity(key, id == NativeVector3D) :
@@ -427,6 +438,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         receiver.type == FVM_VALUE_STRING ? string_member_arity(key) :
         receiver.type == FVM_VALUE_NUMBER ? number_member_arity(key) :
         receiver.type == FVM_VALUE_BOOLEAN ? boolean_member_arity(key) :
+        id == NativeUtils3D ? utils3d_arity(key) :
         id == NativeMath ? math_member_arity(key) :
         id == NativeFont || loader_instance(script_.context, FontType, receiver) ? font_arity(key, id == NativeFont) :
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;
