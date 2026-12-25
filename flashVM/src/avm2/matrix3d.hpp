@@ -9,7 +9,7 @@
 
 namespace fvm_avm2
 {
-class Activation; /* Supplies script conversions and the current work budget. */
+class Activation; /* EN: Supplies script conversions and the current work budget. / RU: Предоставляет преобразования скрипта и текущий бюджет работы. */
 
 
 /* EN: Borrow the local typed matrix of value, or return null.
@@ -44,7 +44,7 @@ bool matrix3d_interpolate(const Matrix3DData &source, const Matrix3DData &target
  * RU: Преобразовывать типизированные аргументы до изменения матрицы или выходных векторов. */
 class Matrix3DOperation
 {
-    Activation &frame_; /* Live AVM2 frame owning receiver and arguments. */
+    Activation &frame_; /* EN: Live AVM2 frame owning receiver and arguments. / RU: Активный кадр AVM2 с receiver и аргументами. */
 
 
     /* [GC:] EN: Convert between a matrix and the three Vector3D components in the chosen style.

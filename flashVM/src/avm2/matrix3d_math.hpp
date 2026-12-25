@@ -15,7 +15,7 @@ namespace fvm_avm2
  * RU: Сохранять точность коэффициентов и порядок столбцов Matrix3D.rawData. */
 struct Matrix3DData
 {
-    float values[FVM_MATRIX3D_ELEMENTS]; /* Four consecutive columns including the homogeneous row. */
+    float values[FVM_MATRIX3D_ELEMENTS]; /* EN: Four consecutive columns including the homogeneous row. / RU: Четыре столбца подряд, включая однородную строку. */
 
 
     /* EN: Initialize the unit matrix. / RU: Создать единичную матрицу. */
