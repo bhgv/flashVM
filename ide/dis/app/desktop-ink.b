@@ -48,7 +48,7 @@ documentinkfragment(text: string): int
 # draft bytes, including the frame, layer and line or dot discriminator.
 # Marker 'j' is the fitted brush with its copied exposure and color.
 # Marker 'm' extends node selection.
-# The current input turn owns the assembly.
+# Pointer fragments live in one input turn. Saved outlines can span turns.
 # RU: Добавить фрагмент жеста текущего вида или готового контура. Готовый контур
 # сохраняет прежний билет при смене раскладки. При записи persistlocalink
 # проверяет поколение окна и ревизию документа. Панель, ревизия, смещение и число
@@ -58,7 +58,7 @@ documentinkfragment(text: string): int
 # карандаша, включая кадр, слой и признак линии или точки.
 # Маркер 'j' передаёт готовый мазок с экспозицией и цветом.
 # Маркер 'm' меняет выделение узлов.
-# Буфер принадлежит текущему циклу ввода.
+# Буфер жеста живёт один цикл ввода, буфер записи контура может жить дольше.
 appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
           stroke: ref PairedInk): ref PairedInk
 {

@@ -122,6 +122,7 @@ scenebrushclip(doc: ref Document, candidate: string, offset: int, art: ref Shape
         return ("", 0, "");
     }
     hit := ref ClipHit;
+    hit.layer = 0;
     at := 0;
     root := 1;
     for (rest := rows; rest != nil; rest = tl rest) {

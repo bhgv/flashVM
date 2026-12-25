@@ -388,6 +388,42 @@ checkpromotionorder(vector: Idevector)
 }
 
 
+# EN: Repeatedly promote the exact brush row on the second root layer. A new
+# ClipHit can reuse memory occupied during an earlier promotion.
+# RU: Повторно обернуть точную строку мазка на втором корневом слое. Новый
+# ClipHit может занять память, использованную при предыдущем преобразовании.
+checkbrushpromotion(vector: Idevector)
+{
+    path := "M 414 495 L 504 501 L 544 497 C 544 497 544 497 545 497 L 575 503 " +
+        "C 577 504 578 506 578 508 C 577 510 575 511 573 511 L 573 511 L 544 505 L 504 509 " +
+        "C 504 509 504 509 504 509 L 414 503 C 412 503 410 501 410 499 C 410 497 412 495 414 495 Z";
+    background := "L|Back|1\nK|1\nP|back|0|65280|0|1|~|M 40 60 L 940 60 L 940 520 L 40 520 Z\n";
+    actor := "L|Actor|1\nK|1\nP|actor|0|16711680|0|1|~|M 160 160 L 280 160 L 280 280 L 160 280 Z\n";
+    nextkey := "K|2\nP|next|0|255|0|1|~|M 160 160 L 280 160 L 280 280 L 160 280 Z\n";
+    before := background + actor;
+    (status, doc) := vector->parse("<svg>\n  <metadata id=\"flashvm-scene-v1\">\n" +
+        before + nextkey + "</metadata>\n</svg>");
+    if (status != vector->Ok) {
+        raise "fail: brush promotion fixture";
+    }
+    placed := "P|~|1|0|0|1|~|M 410 495 L 578 495 L 578 511 L 410 511 Z\n";
+    expected := before + placed + nextkey;
+    for (i := 0; i < 32; i++) {
+        draft := vector->create();
+        if (vector->brushoutline(draft, path, 0, 1, 1) != vector->Ok) {
+            raise "fail: saved brush path";
+        }
+        stroke := vector->flatrows(draft);
+        (rows, slot, location) := vector->scenebrushclip(doc, before + stroke[4:] + nextkey,
+            len before, draft.shapes[0]);
+        if (slot != 1 || location != "Actor|1|1|1|~|M 410 495 L 578 495 L 578 511 L 410 511 Z\n" ||
+            len rows < len expected || rows[len rows-len expected:] != expected) {
+            raise "fail: brush promotion on the second root layer";
+        }
+    }
+}
+
+
 # EN: Compare independent owners, artwork admission, and two stale writes.
 # RU: Проверить независимых владельцев, правку графики и две устаревшие записи.
 init()
@@ -396,6 +432,7 @@ init()
     vector := load Idevector Idevector->PATH;
     panes := load Idedeskpane Idedeskpane->PATH;
     checkpromotionorder(vector);
+    checkbrushpromotion(vector);
     file := sys->open("library.svg", Sys->OREAD);
     bytes := array[65536] of byte;
     count := sys->read(file, bytes, len bytes);
