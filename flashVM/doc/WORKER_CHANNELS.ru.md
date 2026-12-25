@@ -1,6 +1,6 @@
 # Взаимодействие потоков через каналы (C89 API)
 
-Каждый [`FVM_Worker`](../src/capi/worker_c.c#L14) создаёт независимые Runtime и Context в системном потоке. Первым аргументом C-функция получает свой контекст. Передавать указатели на обычные объекты AVM1 между контекстами нельзя. Вместо этого приложение может передать указатели на созданные отдельно [`FVM_Channel`](../src/capi/channel_c.c#L30) через `userdata` функции потока. Эти указатели должны оставаться действительными до завершения `join`.
+Каждый [`FVM_Worker`](../src/capi/worker_c.c#L14) создаёт независимые Runtime и Context в системном потоке. Первым аргументом C-функция получает свой контекст. Передавать указатели на обычные объекты AVM1 между контекстами нельзя. Вместо этого приложение может передать указатели на созданные отдельно [`FVM_Channel`](../src/capi/channel_c.c#L31) через `userdata` функции потока. Эти указатели должны оставаться действительными до завершения `join`.
 
 ## Сообщения, время жизни и ошибки
 
@@ -19,13 +19,13 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Channel` | struct | [src/capi/channel_c.c:30](../src/capi/channel_c.c#L30) |
+| `FVM_Channel` | struct | [src/capi/channel_c.c:31](../src/capi/channel_c.c#L31) |
 | `fvm_channel_recv` | function | [include/flashvm/channel.h:110](../include/flashvm/channel.h#L110) |
 | `fvm_channel_send` | function | [include/flashvm/channel.h:106](../include/flashvm/channel.h#L106) |
 | `fvm_channel_try_recv` | function | [include/flashvm/channel.h:133](../include/flashvm/channel.h#L133) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `FVM_Worker` | struct | [src/capi/worker_c.c:14](../src/capi/worker_c.c#L14) |
+| `FVM_Worker` | struct | [src/capi/worker_state.h:17](../src/capi/worker_state.h#L17) |
 | `fvm_worker_stop` | function | [include/flashvm/worker.h:99](../include/flashvm/worker.h#L99) |
 <!-- source-links:end -->

@@ -1,38 +1,11 @@
-/* FlashVM: C embedding API: worker.
- * File: src/capi/worker_c.c.
+/* Copyright (c) 2026 bhgv
+ * EN: Worker creation, execution, cancellation, join and result ownership.
+ * RU: Создание, исполнение, отмена, join и владение результатом worker.
  */
 
-#include "flashvm/worker.h"
-#include "../core/worker_context.h"
-#include "../../ports/thread_port.h"
-#include "../../ports/channel_sync.h"
+#include "worker_state.h"
 #include <stdlib.h>
 #include <string.h>
-
-
-/* Define FVM_Worker struct and its representation. */
-struct FVM_Worker
-{
-    FVM_PortThread *thread;
-    FVM_Config config;
-    FVM_WorkerFunction callback;
-    void *userdata;
-    FVM_Value input;
-    FVM_Value output;
-    FVM_Result result;
-    int joined;
-    int joining;
-    FVM_PortSync *sync;
-    int started;
-    int finished;
-    int stop_requested; /* Atomic cancellation flag, also read under the channel lock. */
-    FVM_Channel *waiting_channel; /* Borrowed by the synchronous worker wait, under sync. */
-    void (*notify)(void *); /* Native, nonblocking host wake, protected by sync. */
-    void *notify_state;     /* Borrowed until worker join. */
-    FVM_WorkerCheckpoint checkpoint; /* Worker-local host control hook, if installed. */
-    void *checkpoint_state;          /* Borrowed by that same worker through its VM lifetime. */
-    int avm2_import;                 /* Plans restored from a nested result on this worker thread. */
-};
 
 
 /* EN/RU: See worker_context.h. / См. worker_context.h. */
@@ -406,7 +379,7 @@ void fvm_worker_signal_owner(FVM_Worker *w)
 /* EN/RU: See worker_context.h. / См. worker_context.h. */
 int fvm_worker_cancelled(FVM_Worker *w)
 {
-    return w && __atomic_load_n(&w->stop_requested, __ATOMIC_ACQUIRE);
+    return w && fvm_port_stop_flag_read(&w->stop_requested);
 }
 
 /* EN/RU: See worker_context.h. / См. worker_context.h. */
@@ -434,7 +407,7 @@ FVM_Result fvm_worker_stop(FVM_Worker *w)
 
     /* Computation / Вычисление и обновление состояния. */
     fvm_port_sync_lock(w->sync);
-    __atomic_store_n(&w->stop_requested, 1, __ATOMIC_RELEASE);
+    fvm_port_stop_flag_set(&w->stop_requested);
     fvm_channel_wake_worker(w->waiting_channel);
     w->started = 1;
     fvm_port_sync_signal_all(w->sync);

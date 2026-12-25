@@ -2,6 +2,36 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2498 — R01: переносимость отмены worker
+
+Предыдущая Windows-сборка Bundled dependencies остановилась на
+GCC-специфичных операциях `__ATOMIC_ACQUIRE` / `__ATOMIC_RELEASE` в C worker.
+Новый [платформенный флаг](../ports/stop_flag.h) сохраняет acquire/release
+для GCC/Clang, использует [interlocked MSVC](https://learn.microsoft.com/en-us/cpp/intrinsics/interlockedcompareexchange-intrinsic-functions)
+на Microsoft и не захватывает второй мьютекс при проверке отмены под
+мьютексом канала. [Приватная запись worker](../src/capi/worker_state.h)
+вынесена из [реализации жизненного цикла](../src/capi/worker_c.c).
+Публичный ABI не изменён; интерпретатор и JIT используют существующий
+общий механизм кооперативной отмены.
+
+[Тест отмены каналов](../tests/worker_stop_channel.c): 16 повторов
+для send/recv ожидающего worker и отмены до старта (64 нативных потока).
+Проверяет повторный stop, реальное исключение отмены, неизменность очереди,
+снятие регистрации ожидания. Канал не закрывается для пробуждения worker.
+[Справочник остановки worker](WORKER_CANCELLATION.ru.md) разделяет
+скриптовую обёртку и прямой блокирующий C API.
+
+```sh
+cmake --build build-r03 --target flashvm_tests_worker_stop_channel
+ctest --test-dir build-r03 -R '^flashvm_tests_worker_stop_channel$' -V
+```
+
+Linux x86-64 Release, player-images, без StyxRPC: **397 пройдены,
+16 пропущены, 0 упали из 413** тестов SWF/AVM2/кодеков/worker/каналов/мьютексов,
+включая предыдущий тест знакового расширения в нативном JIT.
+Ветка MSVC требует подтверждения реальной компиляцией и исполнением
+в Windows CI; пока не считаем её проверенной.
+
 ## 0.2497 — R03/R04: подсказки рендера и знаковое расширение AVM2
 
 FileAttributes SWF 10 сохраняет UseDirectBlit (0x40) и UseGPU (0x20)

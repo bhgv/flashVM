@@ -2,6 +2,36 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2498 — R01: worker cancellation portability
+
+The preceding Bundled dependencies Windows build failed on the GCC-specific
+`__ATOMIC_ACQUIRE` / `__ATOMIC_RELEASE` calls in the C worker implementation.
+The new [platform flag](../ports/stop_flag.h) preserves acquire/release
+semantics on GCC/Clang, uses [MSVC interlocked intrinsics](https://learn.microsoft.com/en-us/cpp/intrinsics/interlockedcompareexchange-intrinsic-functions)
+on Microsoft targets, and does not acquire a second mutex when cancellation
+is read under the channel mutex. The [private worker record](../src/capi/worker_state.h)
+is separated from its [lifecycle implementation](../src/capi/worker_c.c).
+No public ABI change; the interpreter and JIT share the existing cooperative
+polling/cancellation mechanism.
+
+[Worker channel test](../tests/worker_stop_channel.c): 16 repetitions of
+send and recv in a waiting worker and before start (64 native threads).
+Checks idempotent stop, actual cancellation exception, unchanged pending
+queue size and cleanup of wait registrations. No channel close is used
+to unblock the worker. The [worker cancellation reference](WORKER_CANCELLATION.md)
+distinguishes the script wrapper from direct raw C blocking I/O.
+
+```sh
+cmake --build build-r03 --target flashvm_tests_worker_stop_channel
+ctest --test-dir build-r03 -R '^flashvm_tests_worker_stop_channel$' -V
+```
+
+Linux x86-64 Release player-images, without StyxRPC: **397 passed,
+16 skipped, zero failed out of 413** SWF/AVM2/codecs/worker/channel/mutex
+tests, including the previous native JIT sign-extension test.
+The Windows-specific branch still requires MSVC CI compilation and
+execution; do not count Windows as verified yet.
+
 ## 0.2497 — R03/R04: rendering hints and AVM2 sign extension
 
 SWF 10 FileAttributes now retains UseDirectBlit (0x40) and UseGPU (0x20)

@@ -1,6 +1,6 @@
 # Worker/channel integration (C89 API)
 
-Each [`FVM_Worker`](../src/capi/worker_c.c#L14) creates an independent Runtime and Context on a native OS thread. Its callback receives that context as the first argument. Ordinary AVM1 object pointers must never cross the context boundary. Host code may instead pass pointers to separately created [`FVM_Channel`](../src/capi/channel_c.c#L30) instances in the callback's `userdata`; that pointer must remain valid until `join` completes.
+Each [`FVM_Worker`](../src/capi/worker_c.c#L14) creates an independent Runtime and Context on a native OS thread. Its callback receives that context as the first argument. Ordinary AVM1 object pointers must never cross the context boundary. Host code may instead pass pointers to separately created [`FVM_Channel`](../src/capi/channel_c.c#L31) instances in the callback's `userdata`; that pointer must remain valid until `join` completes.
 
 ## Message lifetime and errors
 
@@ -19,13 +19,13 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Channel` | struct | [src/capi/channel_c.c:30](../src/capi/channel_c.c#L30) |
+| `FVM_Channel` | struct | [src/capi/channel_c.c:31](../src/capi/channel_c.c#L31) |
 | `fvm_channel_recv` | function | [include/flashvm/channel.h:110](../include/flashvm/channel.h#L110) |
 | `fvm_channel_send` | function | [include/flashvm/channel.h:106](../include/flashvm/channel.h#L106) |
 | `fvm_channel_try_recv` | function | [include/flashvm/channel.h:133](../include/flashvm/channel.h#L133) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `FVM_Worker` | struct | [src/capi/worker_c.c:14](../src/capi/worker_c.c#L14) |
+| `FVM_Worker` | struct | [src/capi/worker_state.h:17](../src/capi/worker_state.h#L17) |
 | `fvm_worker_stop` | function | [include/flashvm/worker.h:99](../include/flashvm/worker.h#L99) |
 <!-- source-links:end -->
