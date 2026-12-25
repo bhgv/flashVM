@@ -117,6 +117,7 @@ if [[ "$arch" != riscv64 ]]; then
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario object-editor --timeout "$timeout"
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario object-editor --object-brush-undo --timeout "$((timeout * 2))"
     python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario object-editor --object-canvas --timeout "$((timeout * 2))"
+    python3 ide/tests/check_as3_stale_brush_snapshot.py "$out" --timeout "$((timeout * 2))"
 fi
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario chrome --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario source-flow --timeout "$timeout"

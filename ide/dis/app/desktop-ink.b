@@ -7,6 +7,7 @@
 # RU: Буфер принадлежит текущему циклу ввода рабочего стола и одному билету.
 PairedInk: adt
 {
+    ticket: int; # Sender's ticket shared by every fragment / билет отправителя для всех фрагментов.
     slot: int; # Stable vector pane 1..8.
     revision: int; # Source revision from its vector declaration.
     x: int; # Window pixel of the initial press, or pane generation for an explicit saved outline.
@@ -18,15 +19,27 @@ PairedInk: adt
 };
 
 
-# EN: Append a fragment for the current ticket. Payload is eight hex digits
-# each for pane, revision, sample offset and total. Optional 't' adds six
+# EN: Identify strokes located by document generation and revision, with no view hit test.
+# RU: Определить мазки, привязанные к поколению и ревизии документа без проверки попадания в окно.
+documentink(mode: int): int
+{
+    return mode == Idedeskpane->StrokeSavedOutline || mode == Idedeskpane->StrokeSceneBrush;
+}
+
+
+# EN: Append a fragment for a pointer in the current view or for a saved outline.
+# A saved outline retains its earlier ticket through a layout change. Its pane
+# generation and document revision are checked on commit by persistlocalink.
+# Payload is eight hex digits each for pane, revision, sample offset and total. Optional 't' adds six
 # elapsed-time digits to each five-digit point. Marker 'v' counts ASCII bytes
 # of one fitted path instead of samples. Marker 'c' counts the scoped Pencil
 # draft bytes, including the frame, layer and line or dot discriminator.
 # Marker 'j' is the fitted brush with its copied exposure and color.
 # Marker 'm' extends node selection.
 # The current input turn owns the assembly.
-# RU: Добавить фрагмент текущего билета. Панель, ревизия, смещение и число
+# RU: Добавить фрагмент жеста текущего вида или готового контура. Готовый контур
+# сохраняет прежний билет при смене раскладки. При записи persistlocalink
+# проверяет поколение окна и ревизию документа. Панель, ревизия, смещение и число
 # точек задаются по восемь шестнадцатеричных цифр. Маркер 't' добавляет шесть
 # цифр времени к пяти цифрам каждой точки. Маркер 'v' считает байты ASCII
 # готового контура вместо отсчётов. Маркер 'c' считает байты черновика
@@ -41,7 +54,7 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
     start := 32;
     width := 5;
     mode := Idedeskpane->StrokePoints;
-    if (event.flags != ticket || len bytes <= start) {
+    if (len bytes <= start) {
         return nil;
     }
     (slotok, slot) := codec->parseword(bytes, 0);
@@ -100,7 +113,8 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
         mode = Idedeskpane->StrokeExtend;
         limit = 2;
     }
-    if (count > limit) {
+    if (count > limit || (event.flags != ticket &&
+        (!documentink(mode) || event.flags <= 0 || event.flags > ticket))) {
         return nil;
     }
     payload := len bytes - start;
@@ -111,9 +125,10 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
         return nil;
     }
     if (offset == 0) {
-        stroke = ref PairedInk(slot, revision, event.first, event.second, mode, width, 0, array[width * count] of byte);
+        stroke = ref PairedInk(event.flags, slot, revision, event.first, event.second, mode, width, 0,
+            array[width * count] of byte);
     }
-    if (stroke == nil || slot != stroke.slot || revision != stroke.revision ||
+    if (stroke == nil || event.flags != stroke.ticket || slot != stroke.slot || revision != stroke.revision ||
         event.first != stroke.x || event.second != stroke.y ||
         mode != stroke.mode || width != stroke.width || width * count != len stroke.points || width * offset != stroke.used) {
         return nil;
