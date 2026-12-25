@@ -183,6 +183,14 @@ FVM_Result apply_vector_type(Script &script, const FVM_Value &factory, size_t co
 /* EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
 size_t vector_arity(const FVM_Value &key)
 {
+    if (core_name(key, "sort"))
+    {
+        return 1;
+    }
+    if (core_name(key, "splice") || vector_callback_arity(key) != FVM_AVM2_NO_METHOD)
+    {
+        return 2;
+    }
     return core_name(key, "push") || core_name(key, "pop") || core_name(key, "shift") ||
         core_name(key, "unshift") ? 0 : vector_sequence_arity(key);
 }

@@ -2,6 +2,50 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2503 — R04 · Обратные вызовы, splice и sort у Vector
+
+[Методы](../src/avm2/vector_callbacks.cpp) map, filter, some, every и
+forEach запоминают начальную длину и читают элементы при обходе.
+Сборщик мусора видит текущий элемент, индекс, получатель, результат
+вызова и создаваемый вектор. Предикаты проверяют строгое логическое
+значение. В SWF 10 прямой вызов AS3::map выполняет обработчик и возвращает
+undefined. Публичный map создаёт Vector исходной специализации.
+
+[Splice](../src/avm2/vector_splice.cpp) возвращает удалённые элементы
+в Vector переменной длины и поддерживает отрицательные смещения и
+количество удаляемых элементов. Сохранена особенность SWF 10, позволяющая
+изменить длину фиксированного вектора через splice с сохранением fixed.
+Приведение после переноса хвоста может вызвать пользовательский код,
+поэтому при каждой вставке границы проверяются повторно.
+[Sort](../src/avm2/core_calls.inc) использует [сортировку Array](../src/avm2/array_sort.cpp)
+для чисел, текста, обратного порядка, проверки уникальности, возврата
+индексов и вызова компаратора. Прямой вызов AS3::sort возвращает сам вектор.
+Оба движка используют общие обработчики AVM2. Предел версии SWF сохранён.
+
+Поведение сверено с [VectorImpl.as](https://github.com/adobe/avmplus/blob/master/core/VectorImpl.as),
+[VectorClass-impl.h](https://github.com/adobe/avmplus/blob/master/core/VectorClass-impl.h)
+и [версионными условиями AVMPlus](https://github.com/adobe/avmplus/blob/master/core/AvmCore.cpp#L5950-L5973).
+Тесты [обработчиков](../tests/avm2_vector_callbacks.cpp), [splice](../tests/avm2_vector_splice.cpp)
+и [сортировки](../tests/avm2_vector_sort.cpp) используют собственный байткод SWF 10.
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_vector_callbacks flashvm_tests_avm2_vector_splice flashvm_tests_avm2_vector_sort
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_vector_(callbacks|splice|sort)$' -V
+```
+
+Локальные прогоны Linux x86-64 прошли в интерпретаторе и нативном JIT.
+Проверены 13 фильмов с обработчиками, 16 результатов splice, четыре
+ошибки splice, GC, изменение при приведении, передача исключений и
+лимиты работы. Нужны отдельные проверки извлечённых методов AS3,
+смешанных пространств имён, независимого компилятора, порядка элементов
+при равных ключах и других типов Vector. R04 остаётся открытым.
+
+[Проверка GitHub Actions 51850135057](https://github.com/bhgv/flashVM/actions/runs/51850135057)
+использовала те же исходники и тесты на Linux x86-64 и ARM64.
+На каждой архитектуре в наборе AVM2, SWF, изображений, потоков, каналов
+и мьютексов **из 422 проверок прошли 406, пропущено 16, ошибок нет**.
+Оба прогона подтвердили работу нативного JIT на новых примерах.
+
 ## 0.2502 — R04 · Приведение, методы, перебор и AMF3 для Vector
 
 [Приведение к тому же типу](../src/avm2/vector_conversion.cpp) сохраняет

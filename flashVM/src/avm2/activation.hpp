@@ -133,10 +133,12 @@ class Activation
     FVM_Result write_filter(FVM_Object &filter, GlobalNative id, const FVM_Value &key, FVM_Value value);
 
 
-    /* [GC:] EN: Call a core method with rooted arguments, or return NOT_FOUND before dispatch.
-     * RU: Вызвать встроенный метод с удерживаемыми аргументами либо вернуть NOT_FOUND до вызова. */
+    /* [GC:] EN: Call key with rooted args on receiver, preserving an explicit AS3 namespace.
+     * Write out on success or return NOT_FOUND before dispatch.
+     * RU: Вызвать key с удерживаемыми args на receiver, сохраняя явное пространство AS3.
+     * При успехе записать out, при отсутствии метода вернуть NOT_FOUND до вызова. */
     FVM_Result call_core_member(const FVM_Value &receiver, const FVM_Value &key,
-                                size_t count, const FVM_Value *args, FVM_Value &out);
+                                size_t count, const FVM_Value *args, FVM_Value &out, bool as3 = false);
 
 
     /* [GC:] EN: Return a numeric value or its formatted string. Coerce the rooted radix

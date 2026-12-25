@@ -56,22 +56,6 @@ SequenceMethod identify(const FVM_Value &key)
 }
 
 
-/* EN: Keep the offset as Number until after negative adjustment and bounds checks.
- * RU: Сохранить тип Number до поправки на отрицательное смещение и проверки границ. */
-size_t clamp(double offset, size_t length)
-{
-    if (offset < 0)
-    {
-        offset += static_cast<double>(length);
-    }
-    if (!(offset > 0))
-    {
-        return 0;
-    }
-    return offset >= static_cast<double>(length) ? length : static_cast<size_t>(offset);
-}
-
-
 /* [GC:] EN: Preflight sizes and types before allocating a shallow, non-fixed copy.
  * The receiver contributes [start,end), followed by every vector in args.
  * RU: Проверить размеры и типы до создания поверхностной копии переменной длины.
@@ -179,6 +163,22 @@ FVM_Result append_text(Script &script, Bytes &buffer, const FVM_Value &text)
 }
 
 
+/* EN: Keep the offset as Number until after negative adjustment and bounds checks.
+ * RU: Сохранить тип Number до поправки на отрицательное смещение и проверки границ. */
+size_t vector_clamp(double offset, size_t length)
+{
+    if (offset < 0)
+    {
+        offset += static_cast<double>(length);
+    }
+    if (!(offset > 0))
+    {
+        return 0;
+    }
+    return offset >= static_cast<double>(length) ? length : static_cast<size_t>(offset);
+}
+
+
 /* EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
 size_t vector_sequence_arity(const FVM_Value &key)
 {
@@ -245,10 +245,10 @@ FVM_Result VectorOperation::sequence(const FVM_Value &receiver, VectorValue &vec
             }
         }
         const size_t length = vector.elements.size();
-        const size_t offset = clamp(values[1].number, length);
+        const size_t offset = vector_clamp(values[1].number, length);
         if (!search)
         {
-            return copy_sequence(script, vector, clamp(values[0].number, length), offset, 0, 0, out);
+            return copy_sequence(script, vector, vector_clamp(values[0].number, length), offset, 0, 0, out);
         }
         const bool backwards = method == LastIndexOf;
         size_t cursor = backwards && offset < length ? offset + 1 : offset;

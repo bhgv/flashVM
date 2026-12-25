@@ -2,6 +2,49 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2503 — R04 · Vector callbacks, splice and sort
+
+[Callbacks](../src/avm2/vector_callbacks.cpp) implement map, filter, some,
+every and forEach. They snapshot the initial length, read each element
+live and root the current item, index, receiver, callback result and
+unpublished output. Predicate methods use strict Boolean results.
+A direct SWF 10 AS3::map call executes the callback and yields undefined.
+The public map returns a new Vector with the input specialization.
+
+[Splice](../src/avm2/vector_splice.cpp) returns a variable-length Vector
+of the removed items. It supports negative offsets and delete counts.
+The historical SWF 10 behavior allows splice to resize a fixed Vector,
+preserving its fixed flag. Coercion can run user code after the tail moves,
+so the destination is checked again for each insertion.
+[Sort](../src/avm2/core_calls.inc) reuses the [Array ordering code](../src/avm2/array_sort.cpp)
+for numeric, text, descending, unique, index and comparator modes. Direct
+AS3::sort returns the receiver. Both engines use the existing shared
+AVM2 handlers. The SWF admission ceiling is unchanged.
+
+Behavior references include [VectorImpl.as](https://github.com/adobe/avmplus/blob/master/core/VectorImpl.as),
+[VectorClass-impl.h](https://github.com/adobe/avmplus/blob/master/core/VectorClass-impl.h)
+and [AVMPlus version switches](https://github.com/adobe/avmplus/blob/master/core/AvmCore.cpp#L5950-L5973).
+The [callback](../tests/avm2_vector_callbacks.cpp), [splice](../tests/avm2_vector_splice.cpp)
+and [sorting](../tests/avm2_vector_sort.cpp) tests use original SWF 10 bytecode.
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_vector_callbacks flashvm_tests_avm2_vector_splice flashvm_tests_avm2_vector_sort
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_vector_(callbacks|splice|sort)$' -V
+```
+
+Local Linux x86-64 runs passed in the interpreter and native JIT,
+including 13 callback movies, 16 splice traces, four splice faults,
+GC, mutation during conversion, throw propagation and work limits.
+Separate coverage is still needed for extracted AS3 namespace closures,
+mixed namespace sets, independent compiler output, exact sort tie order
+and further Vector element types. R04 remains open.
+
+[GitHub Actions 51850135057](https://github.com/bhgv/flashVM/actions/runs/51850135057)
+ran the same runtime and test sources on Linux x86-64 and ARM64.
+Each architecture recorded **406 passed, 16 skipped and zero failed
+out of 422** in the selected AVM2, SWF, image, worker, channel and mutex
+regressions. Both jobs confirmed native JIT in the new fixtures.
+
 ## 0.2502 — R04 · Vector conversions, methods, enumeration and AMF3
 
 [Class conversion](../src/avm2/vector_conversion.cpp) preserves identity
