@@ -65,7 +65,8 @@ jobs:
                       --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as flashVM/examples/actionscript/swf10_*/*.as
 
                   python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as            - name: Build and verify C spatial ABI and tutorial
+                      --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as
+            - name: Build and verify C spatial ABI and tutorial
               shell: bash
               run: |
                   cmake -S flashVM -B build-r04 -DFVM_BUILD_EXAMPLES=ON
