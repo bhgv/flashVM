@@ -40,6 +40,7 @@
 #include "text_field.hpp"
 #include "xml_value.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../swf/format_constants.h"
 #include "../core/string_internal.hpp"
 #include "../standard/movieclip_construction.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -153,7 +154,8 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
     }
     result = !super && ins.opcode != ConstructProp && intrinsic_receiver(script_.context, receiver) ?
         call_core_member(receiver, amf_member_key(script_.movie, binding, receiver),
-                         ins.arguments, args, value) : FVM_NOT_FOUND;
+                         ins.arguments, args, value, binding.as3_member &&
+                         binding.member.type != FVM_VALUE_STRING) : FVM_NOT_FOUND;
     if (result != FVM_NOT_FOUND)
     {
         return result;

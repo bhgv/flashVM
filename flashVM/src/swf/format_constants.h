@@ -122,7 +122,8 @@
 /* SWF version 8 compatibility boundary. */
 #define FVM_SWF_VERSION_8 8U
 #define FVM_SWF_VERSION_9 9U
-#define FVM_SWF_VERSION_10 10U /* Earliest version with the Shape4 winding flag. */
+#define FVM_SWF_VERSION_10 10U /* First Vector specializations and domain memory. */
+#define FVM_SWF_VERSION_13 13U /* AS3::map and fractional comparator fixes, independent of movie admission. */
 /* Solid fill style discriminator. */
 #define FVM_SWF_FILL_SOLID 0x00U
 /* Linear gradient fill style. */

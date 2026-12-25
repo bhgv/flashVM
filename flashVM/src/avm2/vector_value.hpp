@@ -67,6 +67,16 @@ size_t vector_arity(const FVM_Value &key);
 size_t vector_sequence_arity(const FVM_Value &key);
 
 
+/* EN: Resolve a possibly negative Number within a sequence of the given length.
+ * RU: Ограничить смещение типа Number с учётом отсчёта от конца при отрицательном значении. */
+size_t vector_clamp(double offset, size_t length);
+
+
+/* EN: Return the callback method arity for key or the no-method sentinel.
+ * RU: Вернуть арность метода с обработчиком для key либо признак отсутствия метода. */
+size_t vector_callback_arity(const FVM_Value &key);
+
+
 class VectorOperation
 {
     Activation &frame_; /* Borrowed frame containing rooted receiver and operands. */
@@ -101,6 +111,17 @@ class VectorOperation
      * RU: Выполнить операции над последовательностью с исходным удерживаемым получателем. */
     FVM_Result sequence(const FVM_Value &receiver, VectorValue &vector, const FVM_Value &key,
                         size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Invoke a rooted callback and return the method-specific result or its failure.
+     * RU: Вызвать удерживаемый обработчик и вернуть результат метода либо ошибку. */
+    FVM_Result callbacks(const FVM_Value &receiver, VectorValue &vector, const FVM_Value &key,
+                         size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Replace a range in vector using rooted args and return the removed elements.
+     * RU: Заменить диапазон в vector с удержанием args и вернуть удалённые элементы. */
+    FVM_Result splice(VectorValue &vector, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* EN: Insert or remove elements at either end of the sequence.

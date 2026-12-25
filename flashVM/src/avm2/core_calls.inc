@@ -6,7 +6,7 @@
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Value &key,
-                                       size_t count, const FVM_Value *args, FVM_Value &out)
+                                       size_t count, const FVM_Value *args, FVM_Value &out, bool as3)
 {
     if (key.type != FVM_VALUE_STRING)
     {
@@ -70,6 +70,35 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     if (VectorValue *vector = vector_value(script_.context, receiver))
     {
         VectorOperation op(*this);
+        if (core_name(key, "splice"))
+        {
+            return op.splice(*vector, count, args, out);
+        }
+        if (core_name(key, "sort"))
+        {
+            if (count != 1)
+            {
+                return raise_error(script_.context, NativeArgumentError, "Vector.sort expects one argument",
+                                   FVM_AVM2_ARGUMENT_COUNT_ERROR);
+            }
+            const FVM_Result status = sort_array(receiver, false, count, args, out);
+            if (as3 && status == FVM_OK)
+            {
+                out = receiver;
+            }
+            return status;
+        }
+        if (vector_callback_arity(key) != FVM_AVM2_NO_METHOD)
+        {
+            const FVM_Result status = op.callbacks(receiver, *vector, key, count, args, out);
+            /* EN: Before SWF 13 only the explicit AS3 wrapper discarded the mapped Vector.
+             * RU: До SWF 13 результат map отбрасывала только явная обёртка пространства AS3. */
+            if (as3 && status == FVM_OK && script_.movie.swf_version < FVM_SWF_VERSION_13 && core_name(key, "map"))
+            {
+                fvm_value_undefined(&out);
+            }
+            return status;
+        }
         return vector_sequence_arity(key) != FVM_AVM2_NO_METHOD ?
             op.sequence(receiver, *vector, key, count, args, out) : op.method(*vector, key, count, args, out);
     }
