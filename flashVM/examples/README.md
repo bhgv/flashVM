@@ -77,6 +77,7 @@
     - [scene3d_clip](#example-embedding-scene3d_clip) — <small><em>C89: поза реального дерева клипов / Native clip tree pose</em></small>
     - [scene3d_copy](#example-embedding-scene3d_copy) — <small><em>C89: атомарное копирование позы и цвета / Atomic pose and color copy</em></small>
     - [scene3d_pick](#example-embedding-scene3d_pick) — <small><em>C89: перспектива и обратный выбор плоскости / Perspective and plane picking</em></small>
+    - [scene3d_plane](#example-embedding-scene3d_plane) — <small><em>C89: подготовленная проекция и границы плоскости / Prepared plane projection and bounds</em></small>
     - [scene3d_points](#example-embedding-scene3d_points) — <small><em>C89: проекция точки и обратный луч / Point projection and inverse ray</em></small>
     - [scene3d_projection](#example-embedding-scene3d_projection) — <small><em>C89: локальная и ближайшая камера / Local and nearest cameras</em></small>
     - [stage_quality](#example-embedding-stage_quality) — <small><em>ToggleQuality и края треугольника LOW/HIGH</em></small>
@@ -968,6 +969,12 @@ C89: независимые матрицы, цвет и сохранение к�
 [main.c](embedding/scene3d_pick/main.c), [API guide](../doc/SCENE3D_MATH.md) / [RU](../doc/SCENE3D_MATH.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-scene3d_plane"></a>
+#### scene3d_plane
+**README:** [EN](embedding/scene3d_plane/README.md) / [RU](embedding/scene3d_plane/README.ru.md).
+
+[main.c](embedding/scene3d_plane/main.c), [prepare](../doc/FVM_SCENE3D_PLANE_PREPARE.md) / [RU](../doc/FVM_SCENE3D_PLANE_PREPARE.ru.md), [bounds](../doc/FVM_SCENE3D_PLANE_BOUNDS.md) / [RU](../doc/FVM_SCENE3D_PLANE_BOUNDS.ru.md), [project](../doc/FVM_SCENE3D_PLANE_PROJECT.md) / [RU](../doc/FVM_SCENE3D_PLANE_PROJECT.ru.md), [unproject](../doc/FVM_SCENE3D_PLANE_UNPROJECT.md) / [RU](../doc/FVM_SCENE3D_PLANE_UNPROJECT.ru.md).
 
 <a id="example-embedding-scene3d_points"></a>
 
@@ -2438,6 +2445,7 @@ Source line links describe the current checkout, including in historical notes.
 - [scene3d_clip — embedding/scene3d_clip](#example-embedding-scene3d_clip)
 - [scene3d_copy — embedding/scene3d_copy](#example-embedding-scene3d_copy)
 - [scene3d_pick — embedding/scene3d_pick](#example-embedding-scene3d_pick)
+- [scene3d_plane — embedding/scene3d_plane](#example-embedding-scene3d_plane)
 - [scene3d_points — embedding/scene3d_points](#example-embedding-scene3d_points)
 - [scene3d_projection — embedding/scene3d_projection](#example-embedding-scene3d_projection)
 - [script_functions — embedding/script_functions](#example-embedding-script_functions)
