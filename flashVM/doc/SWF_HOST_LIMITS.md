@@ -127,6 +127,8 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L095 / 0.2576 | No historical Player oracle for mixed metrics and no local CMake/Ninja. | C90/C++98 syntax checks with/without fonts; actual source builds and SWF runs in the existing CI branch. |
 | L096 / 0.2576 | CI 51977756970: four compile jobs passed, publication stopped because master advanced with an independent IDE fix. | Preserve b827b1f0a and retest the combined series without overwriting master; 27 native JIT entries, zero in interpreter. |
 | L097 / 0.2577 | Different RGB/alpha with common shaping policy; run changes inside graphemes reject. | Verify independent paint paths and post-GC RGBA8; no cross-style ligature compatibility claim. [Reference](AVM2_FTE_MIXED_PAINT.md). |
+| L098 / 0.2578 | Explicit START up to 64 stops, then 36 px increments from the last; historical continuation origin unverified. CENTER/END/DECIMAL and nonzero lineOffset remain open. | Check real atoms, positions, wrapping, unsupported alignment and transactional C outputs. [Reference](AVM2_FTE_START_TABS.md). |
+| L099 / 0.2577 | CI 51978680108: four profiles and publication passed; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 29 JIT entries. [Commit](https://github.com/bhgv/flashVM/commit/fa8058b92125c9c121d8d4e0b3130c4699a953a0) verified, IDE fix preserved. |
 
 ## Add an entry
 

@@ -86,4 +86,15 @@ FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, siz
     double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out,
     const fvm_detail::vector<FVM_TextLayoutImage> *images = 0);
 
+
+/* EN: Create single-face layout with explicit START stops followed by a
+ * repeating period. Borrow font, text, options, flags and sorted count stops
+ * until return; out owns the result and is null on failure.
+ * RU: Создать одношрифтовую раскладку с явными START-позициями и последующим
+ * периодом. Заимствовать шрифт, текст, настройки, флаги и count отсортированных
+ * позиций до возврата; out владеет результатом, null при ошибке. */
+FVM_Result fvm_text_layout_create_grid(FVM_Font *font, const char *text, size_t size,
+    const FVM_TextLayoutOptions *options, unsigned int flags, const double *stops,
+    size_t count, double period, FVM_TextLayout **out);
+
 #endif

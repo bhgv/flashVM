@@ -18,6 +18,7 @@
 - Homogeneous FTE group layout / Компоновка однородных групп FTE: [EN](AVM2_FTE_GROUP_LAYOUT.md) / [RU](AVM2_FTE_GROUP_LAYOUT.ru.md).
 - FTE mixed faces and sizes / Разные шрифты и размеры FTE: [EN](AVM2_FTE_MIXED_FACES.md) / [RU](AVM2_FTE_MIXED_FACES.ru.md).
 - FTE mixed colors and opacity / Разные цвета и прозрачность FTE: [EN](AVM2_FTE_MIXED_PAINT.md) / [RU](AVM2_FTE_MIXED_PAINT.ru.md).
+- FTE START tab stops / Позиции табуляции START: [EN](AVM2_FTE_START_TABS.md) / [RU](AVM2_FTE_START_TABS.ru.md).
 - Native TextLine scene and chain / Нативные строки TextLine: [EN](AVM2_SWF10_TEXT_LINE.md) / [RU](AVM2_SWF10_TEXT_LINE.ru.md).
 - Native FTE first line composition / Нативная компоновка строки: [EN](AVM2_FTE_LINE_LAYOUT.md) / [RU](AVM2_FTE_LINE_LAYOUT.ru.md).
 - SWF 10 FontDescription · CFF [EN](AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](AVM2_SWF10_FONT_DESCRIPTION.ru.md).

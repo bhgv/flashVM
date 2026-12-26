@@ -77,6 +77,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_text_layout_create_configured` | function | [include/flashvm/text_layout.h:106](../include/flashvm/text_layout.h#L106) |
 | `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:122](../include/flashvm/text_layout.h#L122) |
 | `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:99](../include/flashvm/text_layout.h#L99) |
-| `FVM_TextLayout` | struct | [src/capi/text_layout_c.cpp:16](../src/capi/text_layout_c.cpp#L16) |
+| `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:7](../src/capi/text_layout_snapshot.inc#L7) |
 | `FVM_TextLayoutOptions` | struct | [include/flashvm/text_layout.h:33](../include/flashvm/text_layout.h#L33) |
 <!-- source-links:end -->

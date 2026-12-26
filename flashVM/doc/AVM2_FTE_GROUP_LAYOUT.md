@@ -23,7 +23,7 @@ ActionScript continues to use TextBlock.createTextLine, the existing query metho
 - `raw`: caller-owned output slot for the full counted UTF-16 logical text encoded as a VM String, or null for a null direct TextElement.
 - `leaf`: caller-owned output pointer for a borrowed representative TextElement; null for an empty source.
 
-[FVM_OK](../include/flashvm/flashvm.h#L44) sets both outputs. A direct TextElement is borrowed without generating a new string; a group has its content validated and the composed logical string is context-owned. Root the returned string before another managed operation; keep content rooted to retain the representative. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects incompatible handles or bad links, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported group profiles or limits, [FVM_ERROR](../include/flashvm/flashvm.h#L45) and [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) cover work exhaustion and allocation failures. There are no guest invocations or tree mutations. The existing [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L347), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L349) and [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) consume the same source helper, so both execution modes and C callers use the same positions and graph.
+[FVM_OK](../include/flashvm/flashvm.h#L44) sets both outputs. A direct TextElement is borrowed without generating a new string; a group has its content validated and the composed logical string is context-owned. Root the returned string before another managed operation; keep content rooted to retain the representative. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects incompatible handles or bad links, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported group profiles or limits, [FVM_ERROR](../include/flashvm/flashvm.h#L45) and [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) cover work exhaustion and allocation failures. There are no guest invocations or tree mutations. The existing [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L359), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L354) and [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) consume the same source helper, so both execution modes and C callers use the same positions and graph.
 
 ## Example
 
@@ -42,10 +42,10 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:187](../src/avm2/fte_boundary.cpp#L187) |
-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
+| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:359](../src/avm2/fte_line_layout.cpp#L359) |
 | `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
 | `fvm_fte_layout_source` | function | [src/avm2/fte_layout_source.cpp:206](../src/avm2/fte_layout_source.cpp#L206) |
-| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:349](../src/avm2/fte_line_chain.cpp#L349) |
+| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:354](../src/avm2/fte_line_chain.cpp#L354) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

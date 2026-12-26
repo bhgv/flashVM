@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2578 — R08 · START tabs
+
+[Explicit START positions](AVM2_FTE_START_TABS.md) use the shared native layout with 36 px repetition past the last stop. A C90 entry accepts an array; the AS adapter consumes the copied Vector.<TabStop>. Existing finite and periodic native APIs retain their behavior. Tests check positions 20, 50, 86 px, width 98 px, copy isolation and CENTER refusal; also check a tab atom and unchanged C outputs. Split the oversized text_layout_c.cpp into responsibility-based modules under 500 lines without rearranging implementation order. Nonzero lineOffset, other alignments and the exact continuation origin against historical Player remain open.
+
+[CI 51978680108](https://github.com/bhgv/flashVM/actions/runs/51978680108) verified the combined 0.2577 tree: 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled) per each of four profiles, 216/216 text on both text-jit jobs. Both ASC variants: 29 native JIT entries, zero in interpreter, no fallback. [Commit fa8058b92](https://github.com/bhgv/flashVM/commit/fa8058b92125c9c121d8d4e0b3130c4699a953a0) verified in master; independent IDE fix preserved.
+
 ## 0.2577 — R08 · FTE paint runs
 
 [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md): new independent paint paths use the shared shaped layout, preserve logical metrics and copy into the ordinary Graphics scene. C90 ownership now uses [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L101) to release aggregate and separate paint paths; atoms remain independent. Tests check suffix paint, grapheme-edge rejection, isolated paths and post-GC RGBA8 samples. R08 remains open.

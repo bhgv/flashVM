@@ -53,3 +53,5 @@ The checkGroupedSource procedure creates nested groups with the same locked form
 The checkMixedFaces procedure composes real 20/10 px faces with advances 12/6, checks proportional metrics across a wrap and refuses a font switch inside the combining cluster. See [FTE mixed faces](../../../doc/AVM2_FTE_MIXED_FACES.md).
 
 The checkMixedPaint procedure uses two A leaves, red alpha 1 and green alpha 0.5, width 24 px; wrapping at 12 px preserves green on the second line. The C host checks distinct outlines and actual scene pixels after GC. See [paint paths](../../../doc/AVM2_FTE_MIXED_PAINT.md).
+
+The checkStartTabs procedure verifies stops at 20, 50 and 86, width 98 px, copied vector isolation and CENTER refusal. See [START tab stops](../../../doc/AVM2_FTE_START_TABS.md).

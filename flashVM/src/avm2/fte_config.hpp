@@ -41,5 +41,15 @@ FVM_Result clone_fte_config(FVM_Object &record, FVM_Value &out);
 /* [GC:] EN: Copy/validate a rooted tab Vector; deep copy its individual records.
  * RU: Проверить и глубоко скопировать удерживаемый Vector и его записи табуляции. */
 FVM_Result copy_fte_tabs(FVM_Context *context, const FVM_Value &input, FVM_Value &out);
+
+/* [GC:] EN: Borrow the rooted block's private copied TabStop vector. Fill
+ * positions[0..count) (capacity supplied by caller) with START stops only.
+ * Null/empty returns count zero; non-START or over-limit returns UNSUPPORTED.
+ * RU: Заимствовать закрытую копию вектора TabStop удерживаемого блока.
+ * Заполнить positions[0..count) (capacity задаёт вызывающий) позициями START.
+ * Null/пустой вектор даёт ноль; иной тип или лимит — UNSUPPORTED. */
+FVM_Result read_fte_start_tabs(FVM_Context *context, const FVM_Value &input,
+    double *positions, size_t capacity, size_t &count);
+
 }
 #endif

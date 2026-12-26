@@ -1,0 +1,64 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Verify the shared C90 START tab grid and transactional outputs.
+ * RU: Проверить общую START-сетку C90 и транзакционные выходы.
+ */
+#ifndef FVM_TEST_AVM2_FTE_TAB_CHECKS_HPP
+#define FVM_TEST_AVM2_FTE_TAB_CHECKS_HPP
+#include "../src/avm2/fte_atoms.h"
+#include "../src/capi/text_layout_tab_grid.hpp"
+#include <cstdio>
+
+namespace avm2_fte_line_test
+{
+
+
+/* EN: Confirm explicit stops, arithmetic continuation and old finite semantics.
+ * RU: Проверить явные позиции, арифметическое продолжение и прежнюю конечную сетку. */
+inline bool tab_grid_arithmetic()
+{
+    const double stops[] = {20, 50};
+    double x = -1;
+    return fvm_text_next_tab(12, stops, 2, 36, x) && x == 20 &&
+        fvm_text_next_tab(32, stops, 2, 36, x) && x == 50 &&
+        fvm_text_next_tab(62, stops, 2, 36, x) && x == 86 &&
+        fvm_text_next_tab(86, stops, 2, 36, x) && x == 122 &&
+        fvm_text_next_tab(-10, 0, 0, 36, x) && x == 36 &&
+        !fvm_text_next_tab(100, stops, 2, 0, x) && x == 36 &&
+        !fvm_text_next_tab(1000000, stops, 2, 36, x) && x == 36;
+}
+
+
+/* [GC:] EN: Rooted source from the real AS movie: second hard line is B-tab-A.
+ * Use sorted positions, check a real synthetic tab atom; reject duplicate
+ * positions without altering an existing result. Release detached ownership.
+ * RU: Удерживаемый источник реального AS-ролика: вторая строка Б-tab-A.
+ * Использовать сортированные позиции, проверить настоящий атом табуляции,
+ * отклонить дубликаты без изменения существующего выхода. Освободить снимок. */
+inline bool custom_tabs(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *source)
+{
+    const double stops[] = {20, 50};
+    const double duplicate[] = {20, 20};
+    FVM_FTELineLayout line = FVM_FTELineLayout();
+    FVM_FTEAtomTable *table = 0;
+    FVM_FTEAtom atom;
+    const bool success = tab_grid_arithmetic() &&
+        fvm_fte_compose_line_start_tabs(context, movie, source, 5, 100, 0, stops, 2, &line, &table) == FVM_OK &&
+        line.length == 3 && line.advance == 32 && line.has_tabs &&
+        fvm_fte_atom_table_count(table) == 3 &&
+        fvm_fte_atom_table_get(table, 1, &atom) == FVM_OK && atom.begin == 6 &&
+        atom.x == 12 && atom.width == 8;
+    FVM_Path *path = line.path;
+    FVM_FTEAtomTable *prior = table;
+    const bool rejected =
+        fvm_fte_compose_line_start_tabs(context, movie, source, 5, 100, 0, duplicate, 2, &line, &table) ==
+            FVM_INVALID_ARGUMENT && line.path == path && table == prior;
+    fvm_fte_line_layout_dispose(&line);
+    fvm_fte_atom_table_destroy(table);
+    if (!success || !rejected)
+    {
+        std::fprintf(stderr, "FTE START tab C API failed\n");
+    }
+    return success && rejected;
+}
+}
+#endif

@@ -23,6 +23,7 @@
 #include "../src/avm2/font_lookup.h"
 #include "flashvm/gc.h"
 #include "avm2_fte_paint_checks.hpp"
+#include "avm2_fte_tab_checks.hpp"
 #include <cmath>
 #include <cstdio>
 
@@ -399,7 +400,7 @@ inline bool check(FVM_Context *context, FVM_Object *root)
     {
         return false;
     }
-    if (!mixed_paint(context, movie, root))
+    if (!mixed_paint(context, movie, root) || !custom_tabs(context, movie, source.object))
     {
         return false;
     }

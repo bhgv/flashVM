@@ -61,7 +61,7 @@ getTextFormat/getNewTextFormat return fresh managed Arrays (including an empty
 Array for no custom table); mutation of source/snapshot Arrays does not edit the
 native field. Keep managed results rooted across GC on the context owner thread.
 
-[FVM_TEXT_STYLE_HAS_TABS](../src/standard/text_constants.h#L48) adds a bounded u32 count and tagged numeric positions after
+[FVM_TEXT_STYLE_HAS_TABS](../src/standard/text_constants.h#L50) adds a bounded u32 count and tagged numeric positions after
 optional indent. Legacy records restore an empty table, current/future transfer
 separately and old readers reject the unknown flag. Reader count is checked before
 allocation; restore checks table bounds/order/integer values and exact flag/table
@@ -94,6 +94,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_text_layout_glyph_path` | function | [include/flashvm/text_layout.h:218](../include/flashvm/text_layout.h#L218) |
 | `FVM_TEXT_LAYOUT_MAX_TAB_STOPS` | macro / define | [include/flashvm/text_layout.h:14](../include/flashvm/text_layout.h#L14) |
 | `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:199](../include/flashvm/text_layout.h#L199) |
-| `FVM_TEXT_STYLE_HAS_TABS` | macro / define | [src/standard/text_constants.h:48](../src/standard/text_constants.h#L48) |
-| `FVM_TextLayout` | struct | [src/capi/text_layout_c.cpp:16](../src/capi/text_layout_c.cpp#L16) |
+| `FVM_TEXT_STYLE_HAS_TABS` | macro / define | [src/standard/text_constants.h:50](../src/standard/text_constants.h#L50) |
+| `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:7](../src/capi/text_layout_snapshot.inc#L7) |
 <!-- source-links:end -->

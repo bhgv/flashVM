@@ -47,6 +47,7 @@ FVM_Result fvm_fte_group_layout_runs(FVM_Context *context, FVM_Object *content,
  * независимой раскладки. Без подстановки и гостевых вызовов. */
 FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie *movie,
     const FVM_Value &text, size_t offset, const fvm_detail::vector<FVM_FTELayoutRun> &runs,
-    const FVM_TextLayoutOptions &options, double tab_period, FVM_ExecutionWorkScope &work,
+    const FVM_TextLayoutOptions &options, const double *stops, size_t count,
+    double tab_period, FVM_ExecutionWorkScope &work,
     FVM_TextLayout **out, fvm_detail::vector<size_t> &ends);
 #endif

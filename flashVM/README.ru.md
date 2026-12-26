@@ -16,11 +16,11 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2577** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2578** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 
-[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md)
+[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Позиции START FTE](doc/AVM2_FTE_START_TABS.ru.md)
 
 [Роадмап SWF 10–51, 3D и AIR (R01–R55)](doc/SWF13_3D_ROADMAP.ru.md) · [Статус](doc/SWF13_3D_PROGRESS.ru.md) · [Графические пути AS3](doc/AVM2_GRAPHICS_DRAWPATH.ru.md) · [Треугольники AS3](doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) · [Константы Graphics](doc/AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) · [Живые векторы GraphicsPath](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md) · [Объект GraphicsPath](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md) · [Графические записи](doc/AVM2_SWF10_GRAPHICS_DATA.ru.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.ru.md) · [Перспективные UV/UVT mesh](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md) · [Перспективные заливки контуров](doc/FVM_PROJECTIVE_PAINT.ru.md) · [Перспективные обводки](doc/FVM_PATH_STROKE_OUTLINE.ru.md) · [Экранные обводки](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md) · [Общее покрытие и hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md)
 

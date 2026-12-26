@@ -38,7 +38,7 @@ TabStop(alignment:String = "start", position:Number = 0,
     decimalAlignmentToken:String = "")
 ```
 
-The three constructor fields are writable. Alignment is start, center, end or decimal. Position is a nonnegative pixel offset. The token is a counted string used for decimal alignment. The runtime validates these settings but does not yet compose tabbed lines. TextBlock requires strictly increasing positions and concrete non-null TabStop entries. Both assignment and retrieval copy the vector and every tab record; changing a returned object never mutates the block. The independent vector retains the ordinary typed Vector behavior.
+The three constructor fields are writable. Alignment is start, center, end or decimal. Position is a nonnegative pixel offset. The token is a counted string used for decimal alignment. [START tab composition](AVM2_FTE_START_TABS.md) consumes explicit positions; CENTER/END/DECIMAL remain unsupported. TextBlock requires strictly increasing positions and concrete non-null TabStop entries. Both assignment and retrieval copy the vector and every tab record; changing a returned object never mutates the block. The independent vector retains the ordinary typed Vector behavior.
 
 ## TextJustifier, SpaceJustifier and EastAsianJustifier
 

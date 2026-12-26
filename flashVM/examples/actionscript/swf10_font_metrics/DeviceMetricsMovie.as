@@ -11,6 +11,7 @@ package
     import flash.text.engine.ContentElement;
     import flash.text.engine.GroupElement;
     import flash.text.engine.TextBlock;
+    import flash.text.engine.TabStop;
     import flash.text.engine.TextLine;
     import flash.display.DisplayObjectContainer;
     import flash.display.Sprite;
@@ -117,6 +118,7 @@ package
             checkGroupedSource();
             checkMixedFaces();
             checkMixedPaint();
+            checkStartTabs();
         }
 
 
@@ -425,6 +427,31 @@ package
             catch (bad:Error)
             {
                 trace("paint grapheme rejected", badBlock.firstLine === null);
+            }
+        }
+
+
+        // EN: Verify explicit START stops, repeat past the last, and reject CENTER.
+        // RU: Проверить позиции START, период после последней и отказ CENTER.
+        private function checkStartTabs():void
+        {
+            var tabs:Vector.<TabStop> = new Vector.<TabStop>(2);
+            tabs[0] = new TabStop("start", 20);
+            tabs[1] = new TabStop("start", 50);
+            var block:TextBlock = new TextBlock(new TextElement("A\tA\tA\tA", lineSource.elementFormat), tabs);
+            tabs[0].position = 25;
+            var line:TextLine = block.createTextLine();
+            trace("start tabs", line.atomCount, line.textWidth, line.hasTabs,
+                line.getAtomBounds(2).x, line.getAtomBounds(4).x, line.getAtomBounds(6).x);
+            tabs[0].alignment = "center";
+            block.tabStops = tabs;
+            try
+            {
+                trace(block.createTextLine());
+            }
+            catch (bad:Error)
+            {
+                trace("center rejected", block.firstLine === line, line.validity);
             }
         }
 

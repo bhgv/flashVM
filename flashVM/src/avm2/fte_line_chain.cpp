@@ -10,6 +10,7 @@
 #include "initializer.hpp"
 #include "core_members.hpp"
 #include "vector_value.hpp"
+#include "flashvm/text_layout.h"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include <new>
@@ -141,11 +142,8 @@ void detach(FVM_Object *block, FVM_Object *first, FVM_Object *last)
  * RU: Допускать только настройки, реально поддержанные компоновщиком. */
 bool simple_block(FVM_Object *block)
 {
-    const FVM_Value tabs = field(block, BlockTabs);
-    const VectorValue *vector = vector_value(block->owner, tabs);
     const FVM_Value justifier = field(block, BlockJustifier);
-    return (tabs.type == FVM_VALUE_NULL || (vector && vector->elements.empty())) &&
-        library_value_id(block->owner, justifier) == NativeSpaceJustifier &&
+    return library_value_id(block->owner, justifier) == NativeSpaceJustifier &&
         core_name(load_slot(justifier.object, LibraryFirst + 1), "unjustified") &&
         !load_slot(justifier.object, LibraryFirst + 2).boolean &&
         core_name(field(block, BlockRotation), "rotate0") &&
@@ -216,8 +214,15 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
             {
                 return FVM_UNSUPPORTED;
             }
-            status = fvm_fte_compose_line_atoms(context, movie, element.object, start,
-                width < 0 ? 0 : width, fit, &layout.value, &layout.atoms);
+            double stops[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
+            size_t count = 0;
+            status = read_fte_start_tabs(context, field(block, BlockTabs), stops,
+                FVM_TEXT_LAYOUT_MAX_TAB_STOPS, count);
+            if (status == FVM_OK)
+            {
+                status = fvm_fte_compose_line_start_tabs(context, movie, element.object, start,
+                    width < 0 ? 0 : width, fit, stops, count, &layout.value, &layout.atoms);
+            }
             if (status != FVM_OK)
             {
                 return status;

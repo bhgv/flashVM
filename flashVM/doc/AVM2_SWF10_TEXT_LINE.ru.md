@@ -61,6 +61,7 @@ if (line != null)
 [Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
 
 [Справочник TextLine Adobe AIR SDK](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [Справочник TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
+[Позиции START](AVM2_FTE_START_TABS.ru.md) поддержаны при нулевом lineOffset; остальные выравнивания пока отклоняются.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -72,9 +73,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:307](../src/avm2/fte_line_chain.cpp#L307) |
-| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:349](../src/avm2/fte_line_chain.cpp#L349) |
-| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:333](../src/avm2/fte_line_chain.cpp#L333) |
+| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:312](../src/avm2/fte_line_chain.cpp#L312) |
+| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:354](../src/avm2/fte_line_chain.cpp#L354) |
+| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:338](../src/avm2/fte_line_chain.cpp#L338) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

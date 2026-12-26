@@ -51,4 +51,6 @@ mixed face missing true invalid
 paint atoms 2 24 12 2
 paint wrap 1 1 12 true
 paint grapheme rejected true
+start tabs 7 98 true 20 50 86
+center rejected true invalid
 style absent 0

@@ -35,6 +35,20 @@ FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const struct FVM_AVM
     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out,
     FVM_FTEAtomTable **atoms);
 
+
+
+/* [GC:] EN: Same as compose_line_atoms, with count increasing START positions
+ * (px relative to line origin, [0,1000000], max 64). Borrow stops only until
+ * return; null with count zero uses the default 36 px grid. After last stop,
+ * repeat at 36 px from it. Invalid grid leaves both outputs untouched.
+ * RU: Как compose_line_atoms, с count возрастающими позициями START
+ * (px от начала строки, [0,1000000], максимум 64). Заимствовать stops до
+ * возврата; null при count=0 — обычная сетка 36 px. После последней позиции
+ * повторять шаг 36 px от неё. Неверная сетка оставляет оба выхода неизменными. */
+FVM_Result fvm_fte_compose_line_start_tabs(FVM_Context *context, const struct FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
+    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
+
 /* EN: Read immutable table count/index or release the owned table (null allowed).
  * No context required, immutable readers may run concurrently.
  * RU: Прочитать размер/индекс неизменяемой таблицы или освободить её (null допустим).
