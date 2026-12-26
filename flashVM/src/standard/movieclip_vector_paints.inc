@@ -10,17 +10,42 @@
  * compositor заливок для сплошных, bitmap и gradient-обводок. Искусственные
  * рёбра отсечения не обводятся; ссылки остаются под барьером отрисовки. */
 FVM_Result render_projective_stroke(FVM_Context *c, FVM_Object *part, const FVM_Path *local,
-    const SpatialRender &projection, double width, FVM_StrokeCaps cap, unsigned join,
+    const SpatialRender &projection, double width, bool screen_space, FVM_StrokeCaps cap, unsigned join,
     double limit, double rgb, double alpha, const ColorAffine &transform,
     FVM_RasterSurface *surface, FVM_RasterSurface *coverage, FVM_MoviePathSink sink,
     void *sink_data, FVM_MovieRaster *recording)
 {
-    OwnedPath outline(0), projected(0);
-    FVM_Result r = fvm_path_stroke_outline(local, width, cap.start, cap.end, join, limit,
-        0.03125, FVM_PATH_STROKE_OUTLINE_MAX_WORK, &outline.path);
-    if (r == FVM_OK)
+    OwnedPath outline(0), projected(0), centerline(0);
+    FVM_Result r = FVM_OK;
+    if (screen_space)
     {
-        r = spatial_fill_path(projection, outline.path, &projected.path);
+        /* EN: Pad before clipping so visible viewport edges cannot manufacture
+         * a cap. Near-depth cuts still terminate the visible centerline.
+         * RU: Расширить viewport до отсечения: его видимые края не создают
+         * торец. Отсечение по глубине завершает видимую ось. */
+        const double pad = width * (limit / 2 + 1) + 2;
+        FVM_PathBounds expanded = projection.viewport;
+        expanded.x_min -= pad;
+        expanded.y_min -= pad;
+        expanded.x_max += pad;
+        expanded.y_max += pad;
+        r = fvm_scene3d_project_centerline_device(&projection.world, &projection.camera,
+            &projection.device, local, &expanded, 1e-6, 0.125,
+            FVM_SCENE3D_PROJECTED_PATH_MAX_WORK, &centerline.path);
+        if (r == FVM_OK)
+        {
+            r = fvm_path_stroke_outline(centerline.path, width, cap.start, cap.end, join, limit,
+                0.03125, FVM_PATH_STROKE_OUTLINE_MAX_WORK, &projected.path);
+        }
+    }
+    else
+    {
+        r = fvm_path_stroke_outline(local, width, cap.start, cap.end, join, limit,
+            0.03125, FVM_PATH_STROKE_OUTLINE_MAX_WORK, &outline.path);
+        if (r == FVM_OK)
+        {
+            r = spatial_fill_path(projection, outline.path, &projected.path);
+        }
     }
     if (r != FVM_OK || !fvm_path_count(projected.path))
     {
@@ -83,9 +108,9 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
         FVM_Object *part = i->second.object;
         FVM_Path *p = 0;
         /* EN: Clip fills and normal-stroke coverage in their local plane.
-         * Screen-dependent widths retain their existing affine fallback.
+         * Screen-space none/hairline use projected centerlines; other modes retain the affine fallback.
          * RU: Отсекать заливки и покрытие normal в их локальной плоскости.
-         * Экранозависимые ширины пока сохраняют прежний affine-путь. */
+         * None/hairline используют проекцию оси; остальные режимы сохраняют affine-путь. */
         const bool textured_mesh = part->properties.find("bitmap") != part->properties.end() &&
             part->properties.find("mesh") != part->properties.end();
         const bool spatial_fill = projection != 0;
@@ -251,10 +276,11 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            if (r == FVM_OK && projection && width > 0 &&
-                scale_mode == FVM_STROKE_SCALE_NORMAL && !pixel_hinting)
+            const bool screen_space = width == 0 || scale_mode == FVM_STROKE_SCALE_NONE;
+            if (r == FVM_OK && projection && !pixel_hinting &&
+                (screen_space || scale_mode == FVM_STROKE_SCALE_NORMAL))
             {
-                r = render_projective_stroke(c, part, p, *projection, width, cap, join,
+                r = render_projective_stroke(c, part, p, *projection, width == 0 ? 1 : width, screen_space, cap, join,
                     miter_limit, rgb, a, transform, surface, coverage, sink, sink_data, recording);
                 if (r != FVM_OK)
                 {
@@ -264,8 +290,8 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
             }
             if (r == FVM_OK && spatial_fill)
             {
-                /* EN: Only screen-dependent strokes use the legacy affine path.
-                 * RU: Только экранозависимые обводки используют прежний affine-путь. */
+                /* EN: Only unresolved axis-dependent/hinted strokes retain the affine path.
+                 * RU: Только неподдержанные одноосевые/подсказанные обводки сохраняют affine-путь. */
                 r = fvm_path_transform(p, &world);
             }
             double effective = r == FVM_OK ? stroke_width(width, world, scale_mode) : 0;

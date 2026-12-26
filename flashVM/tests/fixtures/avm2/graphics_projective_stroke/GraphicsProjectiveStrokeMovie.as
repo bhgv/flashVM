@@ -92,6 +92,20 @@ package
             hidden.graphics.lineStyle(20, 0xffffff);
             hidden.graphics.moveTo(0,0);
             hidden.graphics.lineTo(80,0);
+            // EN: Screen width is constant even though the centerline is projected.
+            // RU: Экранная толщина постоянна при перспективной оси.
+            var screen:MovieClip = new MovieClip();
+            addChild(screen);
+            tilt(screen, 24, 130);
+            screen.graphics.lineStyle(12, 0x00ff00, 1, false, "none", "none");
+            screen.graphics.moveTo(0,0);
+            screen.graphics.lineTo(80,0);
+
+            // EN: A hidden hairline must not leak into its old affine position.
+            // RU: Скрытая hairline не должна появиться в прежней affine-позиции.
+            hidden.graphics.lineStyle(0, 0xffffff);
+            hidden.graphics.moveTo(0,20);
+            hidden.graphics.lineTo(80,20);
             trace("projective stroke ready");
         }
 
