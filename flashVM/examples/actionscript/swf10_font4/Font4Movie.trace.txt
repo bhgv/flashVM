@@ -3,5 +3,10 @@ linked FVM Shapes true
 faces 1 embeddedCFF
 constant true true false
 FVM Shapes boldItalic embeddedCFF
+metrics true 0 -16 20 20 true true
+unknown true true
+scaled -32 40 20
+independent 0 7
 styles true false false false
 coverage true false true true
+metricGC -16 20

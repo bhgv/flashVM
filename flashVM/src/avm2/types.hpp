@@ -235,7 +235,8 @@ enum Type
     ContentElementType, /* Base content reference / Ссылка на базовый тип. */
     TextElementType, /* Text leaf / Текстовый лист. */
     GraphicElementType, /* Graphic leaf / Графический лист. */
-    VectorContentElementType /* Vector.<ContentElement> or null / Вектор элементов или null. */
+    VectorContentElementType, /* Vector.<ContentElement> or null / Вектор элементов или null. */
+    FontMetricsType /* FTE metrics snapshot / Снимок метрик FTE. */
 };
 
 

@@ -62,6 +62,10 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Новые записи SWF10 следуют за прежним непрерывным диапазоном. */
     // EN: Appended token preserves the already published marker Vector IDs.
     // RU: Добавленный токен сохраняет опубликованные ID векторов маркеров.
+    if (id == NativeFontMetrics)
+    {
+        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1];
+    }
     if (id >= NativeFontDescription && id <= NativeGraphicElement)
     {
         const size_t index = NativeProductManager - NativeNamespace + 1 +
@@ -130,7 +134,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
+    return id == NativeFontMetrics || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
 
@@ -204,7 +208,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
+    return type == FontMetricsType || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
         (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
 }

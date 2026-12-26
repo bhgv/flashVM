@@ -3,7 +3,7 @@
  * RU: Использовать в AS3 Font неизменяемые контуры отрисовщика.
  */
 #include "font.hpp"
-#include "font_lookup.h"
+#include "font_lookup.hpp"
 #include "flashvm/standard_text.h"
 #include "activation.hpp"
 #include "core_members.hpp"
@@ -44,24 +44,6 @@ size_t property_index(const FVM_Value &name)
         }
     }
     return count;
-}
-
-
-/* [GC:] EN: Borrow the FTE catalog of this movie without exposing CFF to TextField.
- * RU: Получить каталог FTE фильма, не передавая CFF в TextField. */
-FVM_Object *cff_catalog(const FVM_AVM2Movie &movie)
-{
-    FVM_Object *catalog = 0;
-    return movie.library && private_object(movie.library, FVM_TEXT_LIBRARY_CFF_KEY, catalog) == FVM_OK ?
-        catalog : 0;
-}
-
-
-/* [GC:] EN: Test the private marker on a live managed face on the owner thread.
- * RU: Проверить внутреннюю метку живого шрифта в потоке владельца. */
-bool cff_face(FVM_Object *face)
-{
-    return face && face->properties.find(FVM_TEXT_FACE_CFF_KEY) != face->properties.end();
 }
 
 
@@ -412,72 +394,4 @@ FVM_Result FontOperation::enumerate(FVM_Value &out)
     }
     return frame_.construct_array(faces.size(), faces.begin(), out);
 }
-}
-
-
-/* [GC:] EN: Search only real CFF records. A TextField outline with the same
- * name is a different font. Never probe the host or construct a Font wrapper.
- * RU: Искать только CFF. Обычный шрифт TextField с тем же именем не подходит.
- * Не обращаться к хосту и не создавать обёртку Font. */
-extern "C" FVM_Result fvm_avm2_cff_compatible(FVM_Context *context, const FVM_AVM2Movie *movie,
-    const FVM_Value *family, unsigned int variant, int *found)
-{
-    using namespace fvm_avm2;
-    using namespace fvm_movieclip_storage;
-    if (!context || !movie || movie->owner != context || (movie->library && movie->library->owner != context) ||
-        !family || family->type != FVM_VALUE_STRING || !family->string || !found ||
-        (variant & ~(FVM_TEXT_FONT_BOLD | FVM_TEXT_FONT_ITALIC)))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_ExecutionWorkScope work(context);
-    FVM_Object *catalogs[] = {cff_catalog(*movie), context->avm2_font_registry};
-    for (size_t c = 0; c < sizeof(catalogs) / sizeof(*catalogs); ++c)
-    {
-        if (!catalogs[c])
-        {
-            continue;
-        }
-        const Slots &entries = catalogs[c]->indexed;
-        for (Slots::const_iterator i = entries.begin(); i != entries.end(); ++i)
-        {
-            FVM_Result status = work.step();
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-            FVM_Object *face = i->second.type == FVM_VALUE_OBJECT ? i->second.object : 0;
-            if (!cff_face(face))
-            {
-                continue;
-            }
-            FVM_Value style, name;
-            status = field(face, "variant", style);
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-            if (style.number != variant)
-            {
-                continue;
-            }
-            status = field(face, "name", name);
-            int order = 0;
-            if (status == FVM_OK)
-            {
-                status = fvm_string_order(name, *family, order, true);
-            }
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-            if (order == 0)
-            {
-                *found = 1;
-                return FVM_OK;
-            }
-        }
-    }
-    *found = 0;
-    return FVM_OK;
 }
