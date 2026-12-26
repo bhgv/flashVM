@@ -1,0 +1,75 @@
+# Copyright (c) 2026 bhgv
+# EN: Verify only the duplicated progress history repair; preserve original code tree.
+# RU: Проверить только исправление дубликата истории, сохранить исходники.
+name: FlashVM 0.2517 progress repair
+on:
+    push:
+        branches: [r06-progress-repair-2517]
+permissions:
+    contents: write
+jobs:
+    verify:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 5
+                  persist-credentials: true
+            - name: Verify the two repaired files and historical tail
+              shell: bash
+              run: |
+                  set -eu
+                  base=84c652b0aeec6c6ff0a67b871898c6fe03fbf4b6
+                  prior=cac91906678d7cbe153df392ef6950afc95a1457
+                  candidate=3c35558f10ac23403de497ae710aa2969eee0d0b
+                  tree=26f0bc21b979b9c1ced54033f0af6325795e1254
+                  test "$(git rev-parse HEAD^)" = "$candidate"
+                  test "$(git rev-parse "$candidate^")" = "$base"
+                  test "$(git rev-parse "$base^")" = "$prior"
+                  test "$(git rev-parse "$candidate^{tree}")" = "$tree"
+                  git diff --check "$base" "$candidate"
+                  python3 - "$base" "$candidate" "$prior" <<'PY'
+                  import re, subprocess, sys
+                  base, candidate, prior = sys.argv[1:]
+                  paths = ['flashVM/doc/SWF13_3D_PROGRESS.md', 'flashVM/doc/SWF13_3D_PROGRESS.ru.md']
+                  files = subprocess.check_output(['git','diff','--name-only',base,candidate], text=True).splitlines()
+                  assert sorted(files) == sorted(paths), files
+                  for p in paths:
+                      old = subprocess.check_output(['git','show',f'{prior}:{p}'], text=True)
+                      new = subprocess.check_output(['git','show',f'{candidate}:{p}'], text=True)
+                      tail = new.index('## 0.2516')
+                      assert new[tail:] == old[old.index('## 0.2516'):], p
+                      headings = re.findall(r'^## 0\.\d+', new, re.M)
+                      assert len(set(headings)) == len(headings) and headings[0] == '## 0.2517', p
+                      assert new.count("ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_(plane|math)$' -V") == 1, p
+                      assert new.count('actions/runs/51881472636') == 1, p
+                      print('Verified unique progress headings and exact historical tail:', p)
+                  PY
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = "$base"
+                  git worktree add --detach "$RUNNER_TEMP/repair" "$candidate"
+                  git -C "$RUNNER_TEMP/repair" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit --amend --no-edit --reset-author --no-gpg-sign
+                  ready="$(git -C "$RUNNER_TEMP/repair" rev-parse HEAD)"
+                  test "$(git rev-parse "$ready^{tree}")" = "$tree"
+                  test "$(git rev-parse "$ready^")" = "$base"
+                  git log -1 --format='Verified %H %an <%ae> %cn <%ce>' "$ready"
+                  git format-patch -1 "$ready" --stdout > "$RUNNER_TEMP/flashvm-v0.2517-progress-repair.patch"
+                  git worktree add --detach "$RUNNER_TEMP/check" "$base"
+                  git -C "$RUNNER_TEMP/check" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv am --3way "$RUNNER_TEMP/flashvm-v0.2517-progress-repair.patch"
+                  test "$(git -C "$RUNNER_TEMP/check" rev-parse HEAD^{tree})" = "$tree"
+                  printf '%s\n' "$ready" > "$RUNNER_TEMP/verified-ready-sha"
+                  echo "Verified patch tree $tree"
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              with:
+                  name: flashvm-v0.2517-progress-repair-patch
+                  path: |
+                      ${{ runner.temp }}/flashvm-v0.2517-progress-repair.patch
+                      ${{ runner.temp }}/verified-ready-sha
+                  if-no-files-found: error
+                  retention-days: 30
+            - name: Preserve verified repair
+              shell: bash
+              run: |
+                  ready="$(cat "$RUNNER_TEMP/verified-ready-sha")"
+                  git push https://github.com/bhgv/flashVM.git "$ready:refs/heads/r06-progress-repair-2517-ready"
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r06-progress-repair-2517-ready | cut -f1)" = "$ready"
+                  echo "Verified ready ref $ready"
