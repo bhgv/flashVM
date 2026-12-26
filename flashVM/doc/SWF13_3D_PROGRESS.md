@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2584 — R08 · Bounded Pixel Bender record decoder
+
+[Native PBJ C90](PBJ_RECORDS.md): immutable input copy, counted record directory, metadata ownership, bounded IF nesting, complete texture references, explicit unknown-opcode/type rejection. NOP framing differs between reference implementations; unsupported until independent evidence. Source-built native probes and tutorial; semantic validation, shader evaluator and AS/JIT API binding remain open. Local executor unavailable, so the reused source-only CI branch is the reproducible source candidate; no binary artifact or new branch.
+
+[CI 51986197944](https://github.com/bhgv/flashVM/actions/runs/51986197944) verified 0.2583: four profiles, 5/5 focused, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit, two SDL probes per CPU. Both variants of SpaceJustifier 9 native JIT entries, DeviceMetricsMovie 29, zero interpreter entries. [Commit 9b329fd](https://github.com/bhgv/flashVM/commit/9b329fd55c690aebcb6e5a7269308c73c0274f55) verified in master.
+
 ## 0.2583 — R08 · Mixed-face and hard-break SpaceJustifier
 
 [Interword composition](AVM2_FTE_SPACE_JUSTIFIER.md) uses actual advances of mixed fonts and separate paints with a common shaping policy. allButLast distinguishes the final block line from a hard break before more text; CRLF consumes two UTF-16 units. Public C JUSTIFY preserves the old natural width of each paragraph end. Probes: 90/60 widths for CRLF, 60 for terminal LF, 90 for ALL, mixed sizes/paints 90/48 and positions 24/78. Justified tabs, letter expansion, other settings and historical Player remain open.

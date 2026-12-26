@@ -116,6 +116,7 @@
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
+    - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
     - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
     - [scene3d_bounds](#example-embedding-scene3d_bounds) — <small><em>C89: пространственные границы сцены / Projected Stage bounds</em></small>
     - [scene3d_clip](#example-embedding-scene3d_clip) — <small><em>C89: поза реального дерева клипов / Native clip tree pose</em></small>
@@ -1435,6 +1436,18 @@ C89 host останавливает однокадровый MovieClip, реги
 Показывает пакет с ожиданием и постоянную фоновую очередь, передачу владения снимком и получение готовых пикселей. [Подробно по-русски](embedding/parallel_render/README.ru.md).
 
 **Файлы:** [example.as](embedding/parallel_render/example.as), [main.c](embedding/parallel_render/main.c).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_records"></a>
+#### pbj_records
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_records/README.md) / [RU](embedding/pbj_records/README.ru.md).
+
+Формирует две записи PBJ в памяти, читает неизменяемый каталог и освобождает владеющий объект. Builds two PBJ records in memory, reads their immutable directory and releases the owner. Без исполнения шейдера / no shader execution.
+
+[main.c](embedding/pbj_records/main.c), [PBJ API](../doc/PBJ_RECORDS.md) / [RU](../doc/PBJ_RECORDS.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3050,6 +3063,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resource_exceptions.as — actionscript/resource_exceptions.as](#example-actionscript-resource_exceptions-as)
 - [resource_snapshots — debugger/resource_snapshots](#example-debugger-resource_snapshots)
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
+- [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
 - [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)
 - [scene3d_bounds — embedding/scene3d_bounds](#example-embedding-scene3d_bounds)
 - [scene3d_clip — embedding/scene3d_clip](#example-embedding-scene3d_clip)
