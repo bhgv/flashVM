@@ -4,7 +4,16 @@
 package
 {
     import flash.display.MovieClip;
-    import flash.text.engine.*;
+    import flash.text.engine.ContentElement;
+    import flash.text.engine.TextElement;
+    import flash.text.engine.GraphicElement;
+    import flash.text.engine.GroupElement;
+    import flash.text.engine.TextBlock;
+    import flash.text.engine.TabStop;
+    import flash.text.engine.TextJustifier;
+    import flash.text.engine.SpaceJustifier;
+    import flash.text.engine.EastAsianJustifier;
+    import flash.text.engine.FontDescription;
     import flash.utils.getQualifiedClassName;
     import flash.utils.getQualifiedSuperclassName;
 
@@ -15,7 +24,7 @@ package
         public function TextBlockMovie()
         {
             super();
-            var head:TextElement = new TextElement("A" + String.fromCharCode(0xD83D, 0xDE00));
+            var head:TextElement = new TextElement("A\uD83D\uDE00");
             var tail:TextElement = new TextElement("tail");
             var picture:GraphicElement = new GraphicElement();
             var items:Vector.<ContentElement> = new Vector.<ContentElement>();

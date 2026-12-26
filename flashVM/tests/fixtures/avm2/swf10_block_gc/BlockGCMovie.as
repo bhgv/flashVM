@@ -5,7 +5,12 @@ package
 {
     import flash.display.MovieClip;
     import flash.events.Event;
-    import flash.text.engine.*;
+    import flash.text.engine.ContentElement;
+    import flash.text.engine.TextElement;
+    import flash.text.engine.GroupElement;
+    import flash.text.engine.TextBlock;
+    import flash.text.engine.TabStop;
+    import flash.text.engine.SpaceJustifier;
 
     public final class BlockGCMovie extends MovieClip
     {
