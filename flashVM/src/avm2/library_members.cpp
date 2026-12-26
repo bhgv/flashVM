@@ -7,6 +7,8 @@
 #include "core_members.hpp"
 #include "font_description.hpp"
 #include "element_format.hpp"
+#include "content_element.hpp"
+#include "content_text.h"
 #include "xml_settings.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
@@ -161,6 +163,15 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_element_format(*receiver.object, name, out);
     }
+    if (content_element_constant(klass, name))
+    {
+        fvm_value_number(&out, FVM_FTE_GRAPHIC_ELEMENT);
+        return FVM_OK;
+    }
+    if (content_element_class(id))
+    {
+        return read_content_element(*receiver.object, id, name, out);
+    }
     if (id == NativeGraphicsPath)
     {
         return read_graphics_path_field(*receiver.object, name, out);
@@ -212,6 +223,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeElementFormat)
     {
         return write_element_format(*receiver.object, name, value);
+    }
+    if (content_element_class(id))
+    {
+        return write_content_element(*receiver.object, id, name, value);
     }
     if (id == NativeGraphicsPath)
     {
@@ -299,6 +314,10 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
     if (id == NativeFontDescription || id == NativeElementFormat)
     {
         return core_name(name, "clone") ? 0 : FVM_AVM2_NO_METHOD;
+    }
+    if (content_element_class(id))
+    {
+        return content_element_arity(id, name);
     }
     if (id == NativeGraphicsPath)
     {

@@ -21,7 +21,10 @@ package
             trace("gate", domain.hasDefinition("flash.text.engine.BreakOpportunity"),
                 domain.hasDefinition("flash.text.engine.TypographicCase"),
                 domain.hasDefinition("flash.text.engine.FontDescription"),
-                domain.hasDefinition("flash.text.engine.ElementFormat"));
+                domain.hasDefinition("flash.text.engine.ElementFormat"),
+                domain.hasDefinition("flash.text.engine.ContentElement"),
+                domain.hasDefinition("flash.text.engine.TextElement"),
+                domain.hasDefinition("flash.text.engine.GraphicElement"));
             try
             {
                 getDefinitionByName("flash.text.engine::FontLookup");
