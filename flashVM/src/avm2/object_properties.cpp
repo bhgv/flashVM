@@ -8,6 +8,7 @@
 #include "bound_method.hpp"
 #include "core_members.hpp"
 #include "font_description.hpp"
+#include "element_format.hpp"
 #include "display_transform.hpp"
 #include "graphics.hpp"
 #include "text_field.hpp"
@@ -59,7 +60,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const bool static_option = swf10_option_class(id) && native_version_allowed(id, script.movie.swf_version);
     const GlobalNative library = library_value_id(script.context, receiver);
     if (!target.storage && !array && id != NativeFontType && !static_option && !graphics_data_object(library) &&
-        library != NativeFontDescription && library != NativeFileReference && !native_data_object(script.context, receiver.object) &&
+        library != NativeFontDescription && library != NativeElementFormat && library != NativeFileReference && !native_data_object(script.context, receiver.object) &&
         !transform_target(script.context, receiver) && !graphics_owner(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
     {
         return FVM_NOT_FOUND;
@@ -138,14 +139,15 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
         return FVM_OK;
     }
     const GlobalNative graphic_data = library_value_id(context, receiver);
-    if (graphic_data == NativeFontDescription)
+    if (graphic_data == NativeFontDescription || graphic_data == NativeElementFormat)
     {
-        const bool fixed = description_property(key) || core_name(key, "clone");
+        const bool fixed = (graphic_data == NativeFontDescription ? description_property(key) :
+            element_format_property(key)) || core_name(key, "clone");
         if (write)
         {
             fvm_value_undefined(&out);
             return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
-                "Cannot enumerate a missing FontDescription member", FVM_AVM2_SEALED_WRITE_ERROR);
+                "Cannot enumerate a missing FTE style member", FVM_AVM2_SEALED_WRITE_ERROR);
         }
         fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
         return FVM_OK;
