@@ -1,0 +1,21 @@
+# EN: Inspect existing whole-Transform transaction before the next R06 series.
+# RU: Проверить текущую транзакцию Transform перед следующей серией R06.
+name: R06 full Transform audit
+on:
+    push:
+        branches: [r06-copy-transform-audit]
+permissions:
+    contents: read
+jobs:
+    audit:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 1
+            - name: Locate shared transactions and existing tests
+              run: |
+                  git grep -n -E 'fvm_exec_clip_copy_transform|fvm_transform_scene_set_color|fvm_scene3d_clip_set_transform|fvm_scene3d_detail::clip_state' -- flashVM/src flashVM/tests flashVM/include
+                  git ls-files 'flashVM/src/*' | grep -Ei 'transform|scene3d|matrix3d' 
+                  git ls-files 'flashVM/tests/*' | grep -Ei 'transform|scene3d'
