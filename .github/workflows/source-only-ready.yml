@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Reuse the current CI branch; publish the verified exact source-only tree.
 # RU: Использовать существующую ветку CI; публиковать проверенное дерево исходников.
-name: SWF 10 homogeneous group composition acceptance
+name: SWF 10 mixed FTE face acceptance
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -23,10 +23,10 @@ jobs:
               run: |
                   set -eu
                   cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 2d65902627e5f74e827d6cb53a85789c2f0f258a
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 3952e4e67106077d614aae7a046f699596602ac0
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/fte.patch"
-                  test "$(git write-tree)" = 1a1535693afc4541cc60d31eb2e96254e780fc2d
+                  test "$(git write-tree)" = aaeb11981a8f3e767707bc35a0d953b587b0fb1a
                   git diff --cached --check
                   python3 tools/check_source_only.py
                   sudo apt-get update
@@ -96,16 +96,16 @@ jobs:
               run: |
                   set -eu
                   cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 2d65902627e5f74e827d6cb53a85789c2f0f258a
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 3952e4e67106077d614aae7a046f699596602ac0
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/fte.patch"
                   git diff --cached --check
                   python3 tools/check_source_only.py
-                  test "$(git write-tree)" = 1a1535693afc4541cc60d31eb2e96254e780fc2d
-                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2575 Compose homogeneous nested FTE content trees' -m 'Share a bounded native source helper for group text, line composition, lookup and navigation; preserve original managed ownership and reject mixed profiles.'
-                  test "$(git show -s --format=%T HEAD)" = 1a1535693afc4541cc60d31eb2e96254e780fc2d
-                  test "$(git show -s --format=%P HEAD)" = 2d65902627e5f74e827d6cb53a85789c2f0f258a
+                  test "$(git write-tree)" = aaeb11981a8f3e767707bc35a0d953b587b0fb1a
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2576 Shape mixed FTE font faces and sizes' -m 'Resolve actual font spans and use the established variable-height layout, with full-source grapheme checks and native/JIT coverage.'
+                  test "$(git show -s --format=%T HEAD)" = aaeb11981a8f3e767707bc35a0d953b587b0fb1a
+                  test "$(git show -s --format=%P HEAD)" = 3952e4e67106077d614aae7a046f699596602ac0
                   echo "Verified source candidate $(git rev-parse HEAD)"
-                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 2d65902627e5f74e827d6cb53a85789c2f0f258a
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 3952e4e67106077d614aae7a046f699596602ac0
                   git push https://github.com/bhgv/flashVM.git HEAD:refs/heads/master
                   echo "Published master $(git rev-parse HEAD)"
