@@ -29,17 +29,27 @@ package desktop {
         private var lanes:* = []; // EN/RU: Table, task rail and menu rail / стол и две полки.
 
 
-        // EN: Keep desktop lanes for the life of this movie, independent of replacement layouts.
-        // RU: Сохранять потоки до выгрузки фильма независимо от замены раскладки.
+        // EN: Prepare the table worker for the first burst. Shelf workers wait for scroll input.
+        // RU: Подготовить поток стола для первой серии. Потоки полок ждут прокрутку.
         public function WheelPreview() {
+            this.laneAt(0);
+        }
+
+
+        // EN: Create each desktop lane on its first wheel batch and retain it across layouts.
+        // RU: Создать поток при первом пакете колеса и сохранить его при смене раскладки.
+        private function laneAt(index:Number):* {
             var lanes:* = this.lanes;
+            var lane:* = lanes[index];
             var input:* = null;
             var output:* = null;
-            for (var i:Number = 0; i < 3; i = i + 1) {
+            if (lane == null) {
                 input = new Channel("local", 1);
                 output = new Channel("local", 1);
-                lanes.push([input, output, WheelPreview.reduce(input, output), null, false, [], 0, 0]);
+                lane = [input, output, WheelPreview.reduce(input, output), null, false, [], 0, 0];
+                lanes[index] = lane;
             }
+            return lane;
         }
 
 
@@ -96,12 +106,11 @@ package desktop {
             if (event.ctrlKey || layout.tableHit(event.stageX, event.stageY)) {
                 return false;
             }
-            var lanes:* = this.lanes;
             var left:Boolean = event.stageX < 80;
             var owner:* = left ? layout : menu.shelf;
             var limit:Number = owner.railLimit();
             if (limit > 0) {
-                this.offer(lanes[left ? 1 : 2], owner, owner.railOffset, limit, -Math.round(event.delta * 32 / 3));
+                this.offer(this.laneAt(left ? 1 : 2), owner, owner.railOffset, limit, -Math.round(event.delta * 32 / 3));
             }
             return true;
         }
@@ -119,6 +128,9 @@ package desktop {
             var changed:Boolean = false;
             for (var i:Number = 0; i < lanes.length; i = i + 1) {
                 lane = lanes[i];
+                if (lane == null) {
+                    continue;
+                }
                 output = lane[1];
                 if (lane[4] && output.pending() != 0) {
                     owner = lane[3];
