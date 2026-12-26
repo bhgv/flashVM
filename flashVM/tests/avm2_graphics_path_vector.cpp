@@ -4,6 +4,11 @@
  */
 #include "flashvm/graphics_path.h"
 #include "flashvm/gc.h"
+#include "flashvm/graphics_data.h"
+#include "flashvm/standard.h"
+#include "flashvm/scene3d.h"
+#include "../src/avm2/library_values.hpp"
+#include "../src/avm2/loader_state.hpp"
 #include "../src/avm2/vector_value.hpp"
 #include <cstdio>
 #include <limits>
@@ -157,6 +162,103 @@ bool bounded_work()
     }
     return ok;
 }
+
+/* [GC:] EN: Exercise the C batch boundary without ABC and check actual retained
+ * state, not just the error result. RU: Проверить C границу пакета без ABC,
+ * сравнить реальное сохраняемое состояние, а не только код ошибки. */
+bool drawing_batch(FVM_Context *context, FVM_Context *foreign)
+{
+    using namespace fvm_movieclip_storage;
+    FVM_Object *clip = 0, *data = 0, *paths = 0;
+    FVM_Value list, other, fill, mesh, vertices, end;
+    if (fvm_standard_install(context) != FVM_OK ||
+        fvm_movieclip_create(context, "data", 1, &clip) != FVM_OK ||
+        fvm_gc_pin(context, clip) != FVM_OK ||
+        state(clip, data) != FVM_OK || private_object(data, "paths", paths) != FVM_OK ||
+        new_vector(context, VectorGraphicsDataType, 0, false, list) != FVM_OK ||
+        fvm_gc_pin(context, list.object) != FVM_OK ||
+        new_vector(foreign, VectorGraphicsDataType, 0, false, other) != FVM_OK ||
+        new_library_value(context, NativeGraphicsSolidFill, fill) != FVM_OK ||
+        fvm_gc_pin(context, fill.object) != FVM_OK ||
+        new_library_value(context, NativeGraphicsTrianglePath, mesh) != FVM_OK ||
+        fvm_gc_pin(context, mesh.object) != FVM_OK ||
+        new_library_value(context, NativeGraphicsEndFill, end) != FVM_OK ||
+        fvm_gc_pin(context, end.object) != FVM_OK ||
+        new_vector(context, VectorNumberType, 6, false, vertices) != FVM_OK ||
+        fvm_gc_pin(context, vertices.object) != FVM_OK)
+    {
+        return false;
+    }
+    const double xy[] = {0, 0, 40, 0, 0, 40};
+    VectorValue *numbers = vector_value(context, vertices);
+    for (size_t i = 0; i < 6; ++i)
+    {
+        numbers->elements[i] = number(xy[i]);
+    }
+    fill.object->indexed[LibraryFirst] = number(0x224466);
+    fill.object->indexed[LibrarySecond] = number(0.75);
+    mesh.object->indexed[LibraryFirst] = vertices;
+    FVM_Value culling;
+    fvm_value_string(&culling, "none");
+    mesh.object->indexed[LibraryFourth] = culling;
+
+    VectorValue *records = vector_value(context, list);
+    records->elements.push_back(fill);
+    records->elements.push_back(mesh);
+    records->elements.push_back(end);
+    if (fvm_graphics_clip_draw_data(context, clip, list.object, 10) != FVM_OK ||
+        fvm_graphics_clip_draw_data(context, clip, list.object, 9) != FVM_UNSUPPORTED ||
+        fvm_graphics_clip_draw_data(context, clip, other.object, 10) != FVM_INVALID_ARGUMENT ||
+        fvm_graphics_clip_draw_data(context, clip, vertices.object, 10) != FVM_INVALID_ARGUMENT ||
+        paths->indexed.size() != 1)
+    {
+        return false;
+    }
+    FVM_Object *part = paths->indexed.begin()->second.object;
+    FVM_Value rgb, alpha, active, original_pen;
+    if (!part || field(part, "rgb", rgb) != FVM_OK || rgb.number != 0x224466 ||
+        field(part, "alpha", alpha) != FVM_OK || alpha.number != 75 ||
+        field(data, "fill", active) != FVM_OK || active.number != 0 ||
+        field(data, "cx", original_pen) != FVM_OK)
+    {
+        return false;
+    }
+
+    /* EN: Modify the live record, draw it into scratch, then fail at the last
+     * item. Earlier visible geometry and all current styles must survive.
+     * RU: Изменить живую запись, нарисовать во временное состояние, затем
+     * ошибиться на последней записи. Прежняя геометрия и стили сохраняются. */
+    for (size_t i = 0; i < 6; i += 2)
+    {
+        numbers->elements[i] = number(xy[i] + 60);
+    }
+    fill.object->indexed[LibraryFirst] = number(0xff0000);
+    records->elements[2] = object(0);
+    if (fvm_graphics_clip_draw_data(context, clip, list.object, 10) != FVM_INVALID_ARGUMENT)
+    {
+        return false;
+    }
+    FVM_Object *same_data = 0, *same_paths = 0;
+    FVM_Value same_pen, same_fill;
+    int first = -1, second = -1;
+    if (state(clip, same_data) != FVM_OK || same_data != data ||
+        private_object(same_data, "paths", same_paths) != FVM_OK || same_paths != paths ||
+        paths->indexed.size() != 1 || paths->indexed.begin()->second.object != part ||
+        field(data, "cx", same_pen) != FVM_OK || same_pen.number != original_pen.number ||
+        field(data, "fill", same_fill) != FVM_OK || same_fill.number != 0 ||
+        fvm_gc_collect(context, 0) != FVM_OK ||
+        fvm_scene3d_clip_hit_shape(context, clip, 5, 5, &first) != FVM_OK || first != 1 ||
+        fvm_scene3d_clip_hit_shape(context, clip, 65, 5, &second) != FVM_OK || second != 0)
+    {
+        return false;
+    }
+    const unsigned long old_limit = context->runtime->config.instruction_limit;
+    context->runtime->config.instruction_limit = 1;
+    const FVM_Result budget = fvm_graphics_clip_draw_data(context, clip, list.object, 10);
+    context->runtime->config.instruction_limit = old_limit;
+    return budget == FVM_ERROR && paths->indexed.size() == 1;
+}
+
 }
 
 
@@ -171,7 +273,7 @@ int main()
         fvm_context_create(runtime, &context) == FVM_OK &&
         fvm_context_create(runtime, &foreign) == FVM_OK &&
         vectors(context, commands, data);
-    const bool result = ready && valid_and_failure(context, foreign, commands, data) && bounded_work();
+    const bool result = ready && valid_and_failure(context, foreign, commands, data) && bounded_work() && drawing_batch(context, foreign);
     if (foreign)
     {
         fvm_context_destroy(foreign);
@@ -188,6 +290,6 @@ int main()
     {
         return 1;
     }
-    std::puts("GraphicsPath vector append: copy, fixed, version, limits, work, GC passed");
+    std::puts("GraphicsPath vector append and GraphicsData batch: copy, fixed, version, limits, rollback, work, GC passed");
     return 0;
 }

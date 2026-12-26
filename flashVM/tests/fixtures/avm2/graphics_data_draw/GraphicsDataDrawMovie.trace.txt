@@ -1,0 +1,6 @@
+draw true true false
+copied true true
+rejected 2004
+rollback false true true
+null record 2004
+empty false
