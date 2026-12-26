@@ -10,7 +10,7 @@ The [own shape C ABI](FVM_SCENE3D_CLIP_HIT_OWN_SHAPE.md) and [local pointer C AB
 
 ```sh
 cmake --build build-r04 --target flashvm_tests_avm2_scene3d_hit flashvm_tests_avm2_scene3d_input
-ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_hit$' -V
+ctest --test-dir build-r04 -V -R '^flashvm_tests_avm2_scene3d_hit$'
 python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
   --runner build-r04/flashvm_tests_avm2_scene3d_input flashVM/tests/fixtures/avm2/spatial_input/SpatialInputMovie.as \
   flashVM/examples/actionscript/swf10_spatial_input/SpatialInputTutorial.as
