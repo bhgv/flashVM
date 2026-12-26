@@ -622,6 +622,24 @@ FVM_API FVM_Result fvm_scene3d_screen_stroke_outline_device(const FVM_Scene3DMat
     const FVM_Path *local, const FVM_PathBounds *viewport, double width,
     unsigned start_cap, unsigned end_cap, unsigned join, double miter_limit, FVM_Path **out);
 
+
+/* [GC:] EN: Snapshot clip relative to a retained drawing root. Root must be
+ * clip or its ancestor; ignore root pose and ancestors but retain root scroll
+ * origin, and compose descendant visual poses without inverting the root.
+ * Nearest camera within the subtree (including root), otherwise default camera.
+ * require_pose=1 returns NOT_FOUND for no descendant spatial pose; 0 also
+ * permits flat chains. Outputs unchanged on failure, owner thread; same
+ * ownership and callback contract as fvm_scene3d_clip_projection_state.
+ * RU: Скопировать позу clip относительно удерживаемого корня рисования.
+ * root — clip или предок; исключить его позу и внешних предков, сохранив
+ * scroll origin. Композиция поз потомков без обращения матрицы корня.
+ * Ближайшая камера в поддереве (включая root), иначе камера по умолчанию.
+ * require_pose=1: NOT_FOUND без пространственной позы потомка; 0 допускает 2D.
+ * Выходы неизменны при отказе; контракт владения, потока и callback как у
+ * fvm_scene3d_clip_projection_state. */
+FVM_API FVM_Result fvm_scene3d_clip_subtree_projection_state(FVM_Context *context, FVM_Object *clip,
+    FVM_Object *root, int require_pose, FVM_Scene3DMatrix *world, FVM_Scene3DCamera *camera);
+
 #ifdef __cplusplus
 }
 #endif
