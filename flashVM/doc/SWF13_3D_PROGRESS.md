@@ -2,6 +2,18 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2542 — R07 · Projected screen-width centerlines
+
+[Shared centerline C ABI](FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) uses the same bounded homogeneous subdivision as fill projection, clips open chains individually and preserves explicit visible rings. The native display path uses screen-space coverage expansion for scale mode none and hairline without pixel hinting. Padded viewport clipping avoids synthetic visible edge caps; local inverse bitmap/gradient sampling remains shared. [C89 comparison](../examples/embedding/stroke_outline/README.md), [AS3 tutorial](../examples/actionscript/swf10_projective_stroke/README.md), [numeric test](../tests/avm2_scene3d_path.cpp), [real SWF](../tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_stroke_render flashVM/tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as
+```
+
+Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51912100680) passed on Linux x86-64 and ARM64 (work branch originally numbered 0.2541; release renumbered after the independent SWF history integration). Per architecture: 179 real SWF interpreter/JIT pairs (151 timeline, six input, four spatial raster, 18 Graphics raster), twelve SWF9 and two SWF13 admission/rejection pairs. CTest groups: 17 early numeric, 43 AVM2, six legacy Transform, 462 broad (434 passed, 28 skipped), nine legacy stroke/duplicate, 280 geometry/raster (277 passed, three separately exercised), 23 C ABI/tutorial and 13 minimal. The fixture checks 27 RGB/alpha probes in two host views, direct and detached recording after GC; both compiler variants used 15 native JIT entries with no fallback. [Targeted CI](https://github.com/bhgv/flashVM/actions/runs/51911732964) also passed. Local C++98/FMA and ASan/UBSan numeric tests passed (LeakSanitizer disabled); C89 tutorial gives normal/screen edge 0/1.
+
+Near-depth cuts create an open endpoint; tessellated curve join and AA precision remain approximations. Axis-dependent modes, pixelHinting, exact screen-width hit tests and BitmapData.draw spatial basis remain open. No SWF13 admission or Stage3D.
+
 ## 0.2540 — R07 · Qualified ASC fixture names and legacy filter acceptance
 
 The ASC fixture wrapper accepts one explicit dotted document class (`--document-class`), preserves the original default-package/eager cases and rejects use with multiple sources or vector oracles. Its [independent host unit test](../tests/fixtures/avm2/swf10/test_asc_movie.py) checks short/long SWF tag headers, SymbolClass root character id zero and the no-document DoABC path without Java. It is registered as `flashvm_asc_movie_host`.

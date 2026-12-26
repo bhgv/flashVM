@@ -78,5 +78,10 @@ FVM_Result scene3d_clip_rect(const FVM_Scene3DPlane &plane, const FVM_PathBounds
 FVM_Result scene3d_project_fill_path(const FVM_Scene3DPlane &plane, const FVM_Path &local,
                                      const FVM_PathBounds &viewport, double near_depth,
                                      double tolerance, unsigned long max_work, FVM_Path **out);
+/* EN: Same bounded projection as fill, but do not close open contours.
+ * RU: Та же ограниченная проекция, но не замыкать открытые контуры. */
+FVM_Result scene3d_project_centerline(const FVM_Scene3DPlane &plane, const FVM_Path &local,
+    const FVM_PathBounds &viewport, double near_depth, double tolerance,
+    unsigned long max_work, FVM_Path **out);
 }
 #endif

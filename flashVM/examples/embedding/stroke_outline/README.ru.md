@@ -20,6 +20,8 @@ ctest --test-dir build-stroke -R '^flashvm_examples_embedding_stroke_outline_mai
 - [fvm_scene3d_project_fill_path_device](../../../doc/FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.ru.md): проекция и отсечение.
 - [fvm_path_hit_test](../../../include/flashvm/path.h#L103): попадание в точку (толщина 0 для заливки).
 
+Спроецировать исходную ось через [fvm_scene3d_project_centerline_device](../../../doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md), затем развернуть экранное перо. В (80,35) проекция локальной полуширины 3.6, экранная — шесть пикселей. Ожидается `normal/screen edge: 0/1`. Оба дополнительных пути освобождаются при любом исходе.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -31,5 +33,6 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_path_hit_test` | function | [include/flashvm/path.h:103](../../../include/flashvm/path.h#L103) |
 | `fvm_path_stroke_outline` | function | [include/flashvm/stroke_outline.h:48](../../../include/flashvm/stroke_outline.h#L48) |
+| `fvm_scene3d_project_centerline_device` | function | [include/flashvm/scene3d.h:601](../../../include/flashvm/scene3d.h#L601) |
 | `fvm_scene3d_project_fill_path_device` | function | [include/flashvm/scene3d.h:580](../../../include/flashvm/scene3d.h#L580) |
 <!-- source-links:end -->

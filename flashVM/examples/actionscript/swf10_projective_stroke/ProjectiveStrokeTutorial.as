@@ -33,6 +33,12 @@ package
             card.graphics.moveTo(0,0);
             card.graphics.curveTo(40,-30,80,0);
             card.graphics.lineTo(120,0);
+            // EN: Contrast a green screen-width pen below the local-width curve.
+            // RU: Сравнить зелёное экранное перо ниже кривой локальной ширины.
+            card.graphics.lineStyle(12, 0x22aa44, 1, false, "none", "round", "round");
+            card.graphics.moveTo(0,40);
+            card.graphics.curveTo(40,10,80,40);
+            card.graphics.lineTo(120,40);
             trace("projective stroke tutorial ready");
         }
     }

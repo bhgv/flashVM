@@ -19,12 +19,14 @@ Positive normal-width strokes without pixel hinting expand into a [coverage unio
 ## Limitations
 
 - Not Stage3D: no z buffer, AGAL or programmable shaders.
-- Screen-dependent strokes, text and BitmapData.draw still use the former affine path; full mixed-scene visual compatibility is not asserted.
+- Axis-dependent or hinted strokes, text and BitmapData.draw still use the former affine path; full mixed-scene visual compatibility is not asserted.
 - Spatial Scale9 deformation is not applied; dimensionless path sink capture returns UNSUPPORTED for a spatial node.
 - Edge effects, spatial drag, special button states, mixed Loader versions and full clipping equivalence need separate tests.
 - Curves are approximated by straight segments before clipping; very small features may disappear.
 
 [Native pixel runner](../tests/avm2_scene3d_render.cpp) · [SWF10 fixture](../tests/fixtures/avm2/spatial_render/SpatialRenderMovie.as) · [Spatial input](AVM2_SPATIAL_INPUT.md).
+
+Screen-width none and hairline without pixelHinting use [open centerline projection](FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) followed by screen-space coverage expansion.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
