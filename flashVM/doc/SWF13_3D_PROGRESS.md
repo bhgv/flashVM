@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2567 — R08 · FTE FontMetrics and design units
+
+[FontMetrics](AVM2_SWF10_FONT_METRICS.md) and [ElementFormat.getFontMetrics()](AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) provide SWF 10 managed snapshots from embedded Font4/CFF faces or exact device faces registered by a C host. The shared internal C90 interface reads FreeType design units and optional OS/2 metrics, scales size and coordinates, returns unavailable measurements as NaN and rejects missing faces without substitution. Mutable fields and independent rectangles retain normal object lifetime. Common fixed-member membership now covers FTE styles and content without invoking getters. Font face, BiDi and metrics code are separated into readable modules without changing the public C ABI. [AS3 tutorial](../examples/actionscript/swf10_font_metrics/README.md) · [C regression](../tests/font_fte_metrics.c) · [device host](../tests/avm2_font_metrics_device.cpp).
+
+[Release CI 51956939173](https://github.com/bhgv/flashVM/actions/runs/51956939173): 2/2 focused and 23/23 AVM2 CTests in each minimal-jit/text-jit profile on Linux x86-64 and ARM64, 216/216 additional text tests in each text-jit profile. The two ASC variants ran in interpreter and JIT: seven native entries for the FontMetrics tutorial and four for device metrics, plus embedded Font4 FWS/CWS and collection/retention checks. SWF 9 static/dynamic gating and earlier FTE fixtures passed. [L062–L066](SWF_HOST_LIMITS.md) record the recovered environment failure, corrected acceptance failures, historical reference limits and documentation debt. GroupElement, TextBlock, TextLine and complete glyph composition remain open. R08 continues.
+
 ## 0.2566 — R08 · Managed FTE content leaves and UTF-16 editing
 
 [ContentElement, TextElement and GraphicElement](AVM2_SWF10_CONTENT_ELEMENT.md) have native class identity, typed vectors, retained format/graphic/dispatcher/user data, locked attached formats, raw and visible text, and atomic UTF-16 replacement. The common internal C90 interface preserves individual UTF-16 units and rejects invalid ranges without changing the destination. Both engines use the existing native member path. [AS3 tutorial](../examples/actionscript/swf10_content_element/README.md) · [C regression](../tests/avm2_content_text.c) · [GC fixture](../tests/fixtures/avm2/swf10_content_element_gc/ContentElementGCMovie.as).

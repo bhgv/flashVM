@@ -1,6 +1,6 @@
 # SWF 10 · flash.text.engine.FontDescription
 
-[Русский](AVM2_SWF10_FONT_DESCRIPTION.ru.md) · [Try it](../examples/actionscript/swf10_font_description/README.md) · [Option values](AVM2_SWF10_TEXT_OPTIONS.md) · [Embed a face](AVM2_SWF10_FONT4.md)
+[Русский](AVM2_SWF10_FONT_DESCRIPTION.ru.md) · [Try it](../examples/actionscript/swf10_font_description/README.md) · [Option values](AVM2_SWF10_TEXT_OPTIONS.md) · [Embed a face](AVM2_SWF10_FONT4.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.md)
 
 Use a description to keep a reusable font request. Check a particular face before choosing it for a caption. This fragment assumes the dictionary from [Font4Movie](../examples/actionscript/swf10_font4/Font4Movie.as).
 
@@ -42,6 +42,6 @@ Arguments are optional strings in the order shown. Use the same properties to ma
 
 The [interpreter and JIT adapter](../src/avm2/font_description.cpp) passes a borrowed counted name and style bits to the [internal C ABI](../src/avm2/font_lookup.h). [Lookup](../src/avm2/font.cpp#L422) charges the caller per face and leaves the output untouched on failure. The [SWF 9 probe](../tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as) expects the class to be absent.
 
-Line composition, device matching and comparison with the historic player remain open. [Reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/FontDescription.html) · [Ledger](SWF_HOST_LIMITS.md).
+getFontMetrics can now measure exact host-registered device slots. System font discovery, line composition and comparison with the historic player remain open. [Reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/FontDescription.html) · [Ledger](SWF_HOST_LIMITS.md).
 
 Use [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) to combine this description with size, color, typography and text layout options.

@@ -250,7 +250,14 @@ def article_sections(name, declaration, ru, types):
         return property_sections(name, declaration, ru, syntax, value_heading, example_heading, guide_heading)
     parameters = declaration_parameters(declaration.syntax, "as3")
     result = declaration.syntax.rsplit("):", 1)[-1]
-    if operation:
+    if name == "flash.text.engine.ElementFormat.getFontMetrics":
+        intro = ("Создаёт независимый снимок метрик зарегистрированного или встроенного CFF-шрифта."
+                 if ru else "Create an independent design metric snapshot for a registered or embedded CFF face.")
+        example = ("import flash.text.engine.ElementFormat;\nimport flash.text.engine.FontDescription;\n"
+                   "import flash.text.engine.FontMetrics;\n"
+                   'var f:ElementFormat = new ElementFormat(new FontDescription("FVM Device", "bold"), 20);\n'
+                   "var m:FontMetrics = f.getFontMetrics();\ntrace(m.emBox.width);")
+    elif operation:
         intro, example = operation[ru], operation[2]
     else:
         intro = (f"Метод `{short_name}` класса `{short_owner}`." if ru else
@@ -308,6 +315,17 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
             imports += "import flash.text.engine.FontDescription;\n"
         example = (imports + f"var style:{short} = new {short}();\n"
                    f"trace(style.{member});\nstyle.{member} = {values[member]};\ntrace(style.{member});")
+    elif owner == "flash.text.engine.FontMetrics":
+        syntax = f"public var {member}:{value_type}"
+        note = ("Изменяемый снимок. Размеры и смещения в пикселях, масштабы безразмерны; "
+                "неизвестные метрики от шрифта — NaN." if ru else
+                "Mutable snapshot. Lengths and offsets are pixels, scales are ratios; unavailable font metrics are NaN.")
+        example = ("import flash.geom.Rectangle;\nimport flash.text.engine.FontMetrics;\n"
+                   "var m:FontMetrics = new FontMetrics(new Rectangle(0, -16, 20, 20), "
+                   "-5, 1, 2, 1, 3, 0.5, -8, 0.6);\n"
+                   + f"trace(m.{member});\n")
+        example += ("m.emBox = new Rectangle(0, -8, 10, 10);" if member == "emBox" else
+                    f"m.{member} = 1;")
     elif owner == "flash.text.engine.ContentElement":
         readonly = {"groupElement", "rawText", "text", "textBlock", "textBlockBeginIndex"}
         imports = "import flash.text.engine.ContentElement;\nimport flash.text.engine.TextElement;\n"

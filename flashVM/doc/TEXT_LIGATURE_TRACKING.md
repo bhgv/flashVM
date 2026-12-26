@@ -9,7 +9,7 @@ not mutate the font's persistent state. This is OpenType feature selection, not
 a promise to split every script cluster or every font technology.
 
 The API borrows font/text/language only during the call and returns an owned
-[FVM_TextRun](../src/capi/font_c.cpp#L102) released by [fvm_text_run_destroy](../include/flashvm/font.h#L133). Use the same font/size when exporting
+[FVM_TextRun](../src/capi/font_c.cpp#L24) released by [fvm_text_run_destroy](../include/flashvm/font.h#L133). Use the same font/size when exporting
 its path with [fvm_text_run_path](../include/flashvm/font.h#L139). Mutable font handles require caller serialization;
 independent handles may run on separate threads. No VM, GC, callback or device
 is used. Unknown flags, invalid UTF-8/direction/input are INVALID_ARGUMENT and
@@ -86,5 +86,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:122](../include/flashvm/text_layout.h#L122) |
 | `fvm_text_run_destroy` | function | [include/flashvm/font.h:133](../include/flashvm/font.h#L133) |
 | `fvm_text_run_path` | function | [include/flashvm/font.h:139](../include/flashvm/font.h#L139) |
-| `FVM_TextRun` | struct | [src/capi/font_c.cpp:102](../src/capi/font_c.cpp#L102) |
+| `FVM_TextRun` | struct | [src/capi/font_c.cpp:24](../src/capi/font_c.cpp#L24) |
 <!-- source-links:end -->

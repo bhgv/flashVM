@@ -7,6 +7,7 @@
 #include "core_members.hpp"
 #include "font_description.hpp"
 #include "element_format.hpp"
+#include "fte_style_members.hpp"
 #include "content_element.hpp"
 #include "content_text.h"
 #include "xml_settings.hpp"
@@ -159,6 +160,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_description(*receiver.object, name, out);
     }
+    if (id == NativeFontMetrics)
+    {
+        return read_font_metrics(*receiver.object, name, out);
+    }
     if (id == NativeElementFormat)
     {
         return read_element_format(*receiver.object, name, out);
@@ -219,6 +224,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeFontDescription)
     {
         return write_description(*receiver.object, name, value);
+    }
+    if (id == NativeFontMetrics)
+    {
+        return write_font_metrics(*receiver.object, name, value);
     }
     if (id == NativeElementFormat)
     {
@@ -311,9 +320,9 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
-    if (id == NativeFontDescription || id == NativeElementFormat)
+    if (fte_style_class(id))
     {
-        return core_name(name, "clone") ? 0 : FVM_AVM2_NO_METHOD;
+        return fte_style_arity(id, name);
     }
     if (content_element_class(id))
     {

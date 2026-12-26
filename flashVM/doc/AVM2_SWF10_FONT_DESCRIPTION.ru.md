@@ -1,6 +1,6 @@
 # SWF 10 · flash.text.engine.FontDescription
 
-[English](AVM2_SWF10_FONT_DESCRIPTION.md) · [Урок](../examples/actionscript/swf10_font_description/README.ru.md) · [Значения параметров](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [Встраивание шрифта](AVM2_SWF10_FONT4.ru.md)
+[English](AVM2_SWF10_FONT_DESCRIPTION.md) · [Урок](../examples/actionscript/swf10_font_description/README.ru.md) · [Значения параметров](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [Встраивание шрифта](AVM2_SWF10_FONT4.ru.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.ru.md)
 
 Сохраните параметры шрифта для нескольких надписей. Перед выбором начертания проверьте его наличие. В этом фрагменте предполагается словарь из [Font4Movie](../examples/actionscript/swf10_font4/Font4Movie.as).
 
@@ -42,6 +42,6 @@ subtitle.fontWeight = FontWeight.NORMAL;
 
 [Общий код интерпретатора и JIT](../src/avm2/font_description.cpp) передаёт заимствованную строку с длиной и флаги начертания во [внутренний C ABI](../src/avm2/font_lookup.h). [Поиск](../src/avm2/font.cpp#L422) учитывает каждый шрифт в бюджете вызова и при ошибке сохраняет выходное значение. В [пробе SWF 9](../tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as) ожидается отсутствие класса.
 
-Вёрстка строк, системные шрифты и сравнение с историческим плеером остаются открытыми. [Справочник](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/FontDescription.html) · [Журнал](SWF_HOST_LIMITS.ru.md).
+getFontMetrics теперь измеряет точные начертания, зарегистрированные хостом. Автоматический поиск шрифтов ОС, вёрстка строк и сравнение с историческим плеером остаются открытыми. [Справочник](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/FontDescription.html) · [Журнал](SWF_HOST_LIMITS.ru.md).
 
 Используйте [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.ru.md), чтобы объединить описание с размером, цветом, типографикой и параметрами вёрстки.

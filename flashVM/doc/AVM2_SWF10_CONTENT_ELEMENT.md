@@ -1,6 +1,6 @@
 # SWF 10 · ContentElement, TextElement and GraphicElement
 
-[Русский](AVM2_SWF10_CONTENT_ELEMENT.ru.md) · [Runnable AS3 example](../examples/actionscript/swf10_content_element/README.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) · [FTE options](AVM2_SWF10_TEXT_OPTIONS.md)
+[Русский](AVM2_SWF10_CONTENT_ELEMENT.ru.md) · [Runnable AS3 example](../examples/actionscript/swf10_content_element/README.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) · [FTE options](AVM2_SWF10_TEXT_OPTIONS.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.md)
 
 A FTE content leaf describes one run of text or an inline object before composing a paragraph. Unlike TextField, the leaf is not itself a display-list node. Create a TextElement or GraphicElement; construction of the abstract ContentElement raises ArgumentError. Both implement the ContentElement reference type and can be stored in a Vector.<ContentElement>. These classes and the typed vector are admitted in SWF 10 and later, not SWF 9.
 

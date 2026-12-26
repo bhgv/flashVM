@@ -1,6 +1,6 @@
 # SWF 10 · flash.text.engine.ElementFormat
 
-[English](AVM2_SWF10_ELEMENT_FORMAT.md) · [Запуск примера](../examples/actionscript/swf10_element_format/README.ru.md) · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.ru.md) · [Параметры FTE](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.ru.md)
+[English](AVM2_SWF10_ELEMENT_FORMAT.md) · [Запуск примера](../examples/actionscript/swf10_element_format/README.ru.md) · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.ru.md) · [Параметры FTE](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.ru.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.ru.md)
 
 Формат объединяет описание шрифта и параметры текста в управляемом объекте AS3. Его можно подготовить независимо от раскладки текста.
 
@@ -48,4 +48,4 @@ heading.fontSize = 24;
 
 ## Реализация и границы
 
-[Нативная управляемая запись](../src/avm2/element_format.cpp) хранит все ссылки на значения и класс в видимых GC полях; интерпретатор и нативный JIT используют общие обработчики свойств и конструктора. [Проба SWF 9](../tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as) ожидает отсутствия ElementFormat. [Тест GC](../tests/fixtures/avm2/swf10_element_format_gc/ElementFormatGCMovie.as) проверяет стили после сборки и свойства копии. Реализовано только состояние формата: FontMetrics, TextElement, TextBlock, формирование глифов и геометрия строки предстоят. При реальной раскладке потребуется проверять NaN и бесконечность; самой раскладки пока нет.
+[Нативная управляемая запись](../src/avm2/element_format.cpp) хранит все ссылки на значения и класс в видимых GC полях; интерпретатор и нативный JIT используют общие обработчики свойств и конструктора. [Проба SWF 9](../tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as) ожидает отсутствия ElementFormat. [Тест GC](../tests/fixtures/avm2/swf10_element_format_gc/ElementFormatGCMovie.as) проверяет стили после сборки и свойства копии. Формат теперь поддерживает [getFontMetrics](AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md) и листья ContentElement. TextBlock, формирование глифов и геометрия строки предстоят. При реальной раскладке потребуется проверять NaN и бесконечность; самой раскладки пока нет.

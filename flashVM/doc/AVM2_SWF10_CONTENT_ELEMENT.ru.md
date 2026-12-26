@@ -1,6 +1,6 @@
 # SWF 10 · ContentElement, TextElement и GraphicElement
 
-[English](AVM2_SWF10_CONTENT_ELEMENT.md) · [Исполняемый урок AS3](../examples/actionscript/swf10_content_element/README.ru.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.ru.md) · [Параметры FTE](AVM2_SWF10_TEXT_OPTIONS.ru.md)
+[English](AVM2_SWF10_CONTENT_ELEMENT.md) · [Исполняемый урок AS3](../examples/actionscript/swf10_content_element/README.ru.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.ru.md) · [Параметры FTE](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.ru.md)
 
 Лист содержимого FTE описывает фрагмент текста либо встроенный объект до раскладки абзаца. В отличие от TextField, лист сам не является узлом сцены. Создавайте TextElement или GraphicElement; создание абстрактного ContentElement вызывает ArgumentError. Оба поддерживают ссылочный тип ContentElement и могут храниться в Vector.<ContentElement>. Эти классы и специализация вектора допускаются в SWF 10 и выше, но не SWF 9.
 

@@ -1,6 +1,6 @@
 # SWF 10 · flash.text.engine.ElementFormat
 
-[Русский](AVM2_SWF10_ELEMENT_FORMAT.ru.md) · [Run the example](../examples/actionscript/swf10_element_format/README.md) · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.md) · [Option values](AVM2_SWF10_TEXT_OPTIONS.md) · [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.md)
+[Русский](AVM2_SWF10_ELEMENT_FORMAT.ru.md) · [Run the example](../examples/actionscript/swf10_element_format/README.md) · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.md) · [Option values](AVM2_SWF10_TEXT_OPTIONS.md) · [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.md)
 
 A format combines a font request and text style properties in a managed AS3 object. It can be prepared independently of text layout.
 
@@ -48,4 +48,4 @@ A negative font size raises ArgumentError 2004. Unknown option strings raise Arg
 
 ## Implementation and limits
 
-The [native managed record](../src/avm2/element_format.cpp) holds all referenced values and class identities in GC-visible slots; interpreter and native JIT share the property and constructor helpers. [SWF 9 gating probe](../tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as) expects ElementFormat to be absent. [GC fixture](../tests/fixtures/avm2/swf10_element_format_gc/ElementFormatGCMovie.as) keeps styles across a collection and tests clone behavior. This record supplies style state only: FontMetrics, TextElement, TextBlock, shaping and text line geometry remain future FTE work. Nonfinite field values must be validated before actual layout, which is not yet implemented.
+The [native managed record](../src/avm2/element_format.cpp) holds all referenced values and class identities in GC-visible slots; interpreter and native JIT share the property and constructor helpers. [SWF 9 gating probe](../tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as) expects ElementFormat to be absent. [GC fixture](../tests/fixtures/avm2/swf10_element_format_gc/ElementFormatGCMovie.as) keeps styles across a collection and tests clone behavior. This record now supports [getFontMetrics](AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) and ContentElement leaves. TextBlock, shaping and text line geometry remain future FTE work. Nonfinite field values must be validated before actual layout, which is not yet implemented.
