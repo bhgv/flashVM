@@ -1,0 +1,76 @@
+# Copyright (c) 2026 bhgv
+# EN: Branch-only acceptance for real local file reads, GTK and legacy transport.
+# RU: Приёмка настоящего локального чтения, GTK и прежних передач на рабочей ветке.
+name: FlashVM 0.2551 native GTK load verification
+
+on:
+    push:
+        branches: [r08-gtk-local-load-ci]
+
+permissions:
+    contents: read
+
+jobs:
+    native:
+        name: Native GTK and SDL (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 5
+            - name: Install native test tools
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y --no-install-recommends libsdl2-dev libgtk-3-0t64 libxtst6 xvfb xauth python3-pil
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Compile desktop without HTTP and run real descriptor checks
+              shell: bash
+              run: |
+                  set -eu
+                  sdl_config="$(find /usr/lib -iname sdl2-config.cmake -print -quit)"
+                  test -n "$sdl_config"
+                  cmake -S flashVM -B build-r08-gtk -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF \
+                      -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_DESKTOP_WINDOW_TESTS=ON \
+                      -DFVM_PLAYER_HTTP=OFF -DFVM_PLAYER_SOCKET_HTTP=OFF -DSDL2_DIR="$(dirname "$sdl_config")"
+                  cmake --build build-r08-gtk --parallel 4 --target flashvm_player flashvm_frontend_local_file_test
+                  ctest --test-dir build-r08-gtk -R '^flashvm_native_local_file$' -V
+            - name: Real X11 GTK binary, empty, dismissal and retry SWF tests
+              shell: bash
+              run: |
+                  xvfb-run -a -s '-screen 0 1024x768x24' bash -c '
+                      export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"
+                      /usr/bin/python3 flashVM/frontend/tests/native_file_load.py \
+                          --player build-r08-gtk/frontend/flashvm_player --ruffle ruffle-asc
+                  '
+            - name: Retest original chooser and HTTP transfers with native socket provider
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r08-gtk -DFVM_PLAYER_SOCKET_HTTP=ON
+                  cmake --build build-r08-gtk --parallel 4 --target flashvm_player flashvm_frontend_local_file_test
+                  xvfb-run -a -s '-screen 0 1024x768x24' bash -c '
+                      export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"
+                      ctest --test-dir build-r08-gtk -R "^flashvm_native_(local_file|file_chooser_|file_transfer_)" -V
+                  ' | tee "$RUNNER_TEMP/gtk-legacy.log"
+                  grep -q '100% tests passed, 0 tests failed out of 5' "$RUNNER_TEMP/gtk-legacy.log"
+                  ! grep -Eq 'Skipped|Not Run' "$RUNNER_TEMP/gtk-legacy.log"
+            - name: Bilingual global help
+              run: |
+                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/flashvm-help"
+                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/flashvm-help"

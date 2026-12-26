@@ -7,6 +7,7 @@
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).
 - SWF 10 SampleDataEvent / Аудиособытие SampleDataEvent: [EN](AVM2_SWF10_SAMPLE_DATA_EVENT.md) / [RU](AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md).
 - SWF 10 FileReference.load / Локальная загрузка файла: [EN](AVM2_SWF10_FILE_LOAD.md) / [RU](AVM2_SWF10_FILE_LOAD.ru.md).
+  - Native Linux GTK / Нативный GTK Linux: [EN](LINUX_FILE_REFERENCE_LOAD.md) / [RU](LINUX_FILE_REFERENCE_LOAD.ru.md).
   - [FileReference.load()](AVM2_FILE_REFERENCE_LOAD.ru.md), [FileReference.data](AVM2_FILE_REFERENCE_DATA.ru.md).
   - [fvm_avm1_set_file_host_ex](FVM_AVM1_SET_FILE_HOST_EX.ru.md), [fvm_avm2_file_load_complete](FVM_AVM2_FILE_LOAD_COMPLETE.ru.md).
 - SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md). [ Справочник методов](AVM2_SWF10_GEOMETRY_REFERENCE.ru.md).

@@ -57,7 +57,7 @@ suggestion supplies a basename. The native host owns the actual file path and
 I/O. The host supplies metadata available from its platform and reports the file
 events after returning from the request.
 
-AS3 SWF 10 adds [local file loading](AVM2_SWF10_FILE_LOAD.md) through an explicit extended setter. The legacy binding and standalone GTK host retain their original behavior.
+AS3 SWF 10 adds [local file loading](AVM2_SWF10_FILE_LOAD.md) through an explicit extended setter. The legacy binding retains its original behavior. The opt-in GTK host also implements [local SWF 10 reads](LINUX_FILE_REFERENCE_LOAD.md) independently of HTTP.
 
 ## Use the Linux desktop chooser
 
