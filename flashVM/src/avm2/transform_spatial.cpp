@@ -37,7 +37,8 @@ FVM_Result matrix_value(FVM_Context *context, const FVM_Scene3DMatrix &matrix, F
 /* EN/RU: See transform_spatial.hpp. / См. transform_spatial.hpp. */
 bool spatial_transform_member(const FVM_Value &name)
 {
-    return core_name(name, "matrix3D") || core_name(name, "getRelativeMatrix3D");
+    return core_name(name, "matrix3D") || core_name(name, "perspectiveProjection") ||
+        core_name(name, "getRelativeMatrix3D");
 }
 
 

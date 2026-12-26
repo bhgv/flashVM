@@ -36,6 +36,7 @@ package
             var key:String = "matrix3D";
             var method:String = "getRelativeMatrix3D";
             trace("members", key in t, method in t, "matrix" in t);
+            trace("camera gate", "perspectiveProjection" in t, t.hasOwnProperty("perspectiveProjection"));
             trace("reflection", t.hasOwnProperty(key), t.hasOwnProperty(method), t.hasOwnProperty("matrix"));
             try
             {

@@ -141,7 +141,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         }
         if (camera)
         {
-            return ProjectionOperation(*this).write(*camera, name, *assigned);
+            return ProjectionOperation(*this).write(*receiver.object, name, *assigned);
         }
         if (matrix3d)
         {

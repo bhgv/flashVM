@@ -34,6 +34,33 @@ typedef struct FVM_Scene3DCamera
 } FVM_Scene3DCamera;
 
 
+/* EN: Authored perspective settings, independent of the current surface width.
+ * RU: Заданные параметры перспективы независимо от текущей ширины поверхности. */
+typedef struct FVM_Scene3DProjection
+{
+    double field_of_view; /* EN: Horizontal degrees in (0,180). / RU: Горизонтальные градусы (0,180). */
+    double center_x; /* EN: Center in Stage pixels. / RU: Центр в пикселях сцены. */
+    double center_y;
+} FVM_Scene3DProjection;
+
+
+/* EN: Convert a finite projection and positive surface width to a camera.
+ * The focal length is rounded to binary32 pixels. Invalid or nonrepresentable
+ * results leave out unchanged. Context-free; no allocation or callbacks.
+ * RU: Преобразовать конечную проекцию и положительную ширину в камеру.
+ * Фокусное расстояние округляется до binary32 в пикселях. При неверном
+ * или непредставимом результате out прежний. Без контекста и выделения. */
+FVM_API FVM_Result fvm_scene3d_projection_to_camera(const FVM_Scene3DProjection *projection,
+                                                     double width, FVM_Scene3DCamera *out);
+
+
+/* EN: Compute the horizontal angle in degrees from positive finite width
+ * and focal length. Preserve out if the angle is not in the open interval.
+ * RU: Вычислить горизонтальный угол в градусах из положительных конечных
+ * ширины и фокуса. Сохранить out, если угол вне открытого интервала. */
+FVM_API FVM_Result fvm_scene3d_projection_from_focal(double width, double focal, double *out);
+
+
 /* EN: Convert a finite 2D affine matrix to a finite homogeneous binary32 transform.
  * Return INVALID_ARGUMENT on invalid pointers or overflow; preserve out on failure.
  * No context, allocation or callback. Caller owns both objects.
@@ -251,6 +278,38 @@ FVM_API FVM_Result fvm_scene3d_clip_get_rotation(FVM_Context *context, FVM_Objec
  * поток-владелец. */
 FVM_API FVM_Result fvm_scene3d_clip_set_rotation(FVM_Context *context, FVM_Object *clip,
                                                 unsigned int axis, double value);
+
+
+/* [GC:] EN: Read copied local projection and current positive surface width.
+ * Stage/root always have a default; an ordinary clip without explicit settings
+ * returns NOT_FOUND. Distinct outputs are unchanged on failure. Owner thread.
+ * RU: Прочитать копию локальной проекции и текущую положительную ширину.
+ * Stage/корень имеют значения по умолчанию; обычный клип без заданных
+ * параметров даёт NOT_FOUND. Раздельные выходы неизменны при отказе. */
+FVM_API FVM_Result fvm_scene3d_clip_get_projection(FVM_Context *context, FVM_Object *clip,
+                                                   FVM_Scene3DProjection *out, double *width);
+
+
+/* [GC:] EN: Copy local authored projection; NULL clears ordinary clips and
+ * restores the implicit default for Stage/root. Validate before publication
+ * and request redraw on success. Caller retains clip; no script callback.
+ * RU: Скопировать локальную проекцию; NULL удаляет её у обычного клипа и
+ * возвращает неявное значение Stage/корня. Проверить до публикации и при
+ * успехе запросить вывод. Вызывающий удерживает клип; без callback скрипта. */
+FVM_API FVM_Result fvm_scene3d_clip_set_projection(FVM_Context *context, FVM_Object *clip,
+                                                   const FVM_Scene3DProjection *projection);
+
+
+/* [GC:] EN: Resolve the nearest local projection along the native parent
+ * chain, including the clip itself. Return only numeric settings and width;
+ * no change of coordinate system, projection, or clipping. NOT_FOUND for
+ * a detached chain without camera. Invalid traversal preserves both outputs.
+ * RU: Найти ближайшую локальную проекцию по нативной цепочке родителей,
+ * включая сам клип. Только числовые параметры и ширина, без смены системы
+ * координат, проекции и отсечения. NOT_FOUND для отдельной цепочки без камеры.
+ * При неверном обходе оба выхода прежние. */
+FVM_API FVM_Result fvm_scene3d_clip_resolve_projection(FVM_Context *context, FVM_Object *clip,
+                                                       FVM_Scene3DProjection *out, double *width);
 
 
 /* [GC:] EN: Compute the visual source-to-target transform using both live world
