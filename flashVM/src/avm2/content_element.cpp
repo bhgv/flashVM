@@ -6,6 +6,7 @@
  */
 #include "content_element.hpp"
 #include "content_text.h"
+#include "content_group.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -23,24 +24,6 @@ namespace fvm_avm2
 namespace
 {
 using namespace fvm_movieclip_storage;
-
-
-/* EN: Shared fields first, subtype-specific fields next, native identity last.
- * RU: Сначала общие поля, затем поля подтипа, в конце идентичность класса. */
-enum ContentSlot
-{
-    Raw,        /* Counted string / Строка с длиной. */
-    Format,     /* Optional locked style / Необязательный заблокированный стиль. */
-    Mirror,     /* Optional dispatcher / Необязательный диспетчер. */
-    Rotation,   /* Unit rotation / Поворот элемента. */
-    UserData,   /* Arbitrary managed value / Произвольное управляемое значение. */
-    Parent,     /* Future group owner / Будущий владелец-группа. */
-    Block,      /* Future text block owner / Будущий владелец-блок. */
-    Graphic,    /* Optional retained display object / Удерживаемый объект сцены. */
-    Width,      /* Reserved width / Резервируемая ширина. */
-    Height,     /* Reserved height / Резервируемая высота. */
-    Constructor /* Native class identity / Идентичность нативного класса. */
-};
 
 
 /* EN: Construct a null reference, without allocating anything.
@@ -135,7 +118,7 @@ void publish_field(FVM_Object &record, ContentSlot slot, const FVM_Value &value)
 /* EN/RU: See content_element.hpp. / См. content_element.hpp. */
 bool content_element_class(GlobalNative id)
 {
-    return id >= NativeContentElement && id <= NativeGraphicElement;
+    return id == NativeGroupElement || (id >= NativeContentElement && id <= NativeGraphicElement);
 }
 
 
@@ -154,13 +137,26 @@ bool content_element_property(GlobalNative id, const FVM_Value &name)
     return content_element_class(id) && (member_slot(id, name, slot, type) ||
         core_name(name, "rawText") || core_name(name, "text") ||
         core_name(name, "groupElement") || core_name(name, "textBlock") ||
-        core_name(name, "textBlockBeginIndex"));
+        core_name(name, "textBlockBeginIndex") ||
+        (id == NativeGroupElement && core_name(name, "elementCount")));
 }
 
 
 /* [GC:] EN/RU: See content_element.hpp. / См. content_element.hpp. */
 FVM_Result read_content_element(FVM_Object &record, GlobalNative id, const FVM_Value &name, FVM_Value &out)
 {
+    if (id == NativeGroupElement)
+    {
+        if (core_name(name, "elementCount"))
+        {
+            fvm_value_number(&out, static_cast<double>(group_count(record)));
+            return FVM_OK;
+        }
+        if (core_name(name, "rawText") || core_name(name, "text"))
+        {
+            return fvm_fte_group_text(record.owner, &record, core_name(name, "text"), &out);
+        }
+    }
     if (core_name(name, "text"))
     {
         const FVM_Value raw = load_slot(&record, LibraryFirst + Raw);
@@ -225,6 +221,10 @@ FVM_Result write_content_element(FVM_Object &record, GlobalNative id, const FVM_
     {
         result = validate(context, slot, values[0]);
     }
+    if (result == FVM_OK && slot == Rotation)
+    {
+        result = validate_content_rotation(record, values[0]);
+    }
     if (result == FVM_OK)
     {
         publish_field(record, slot, values[0]);
@@ -236,7 +236,8 @@ FVM_Result write_content_element(FVM_Object &record, GlobalNative id, const FVM_
 /* EN/RU: See content_element.hpp. / См. content_element.hpp. */
 size_t content_element_arity(GlobalNative id, const FVM_Value &name)
 {
-    return id == NativeTextElement && core_name(name, "replaceText") ? 3U : FVM_AVM2_NO_METHOD;
+    return id == NativeGroupElement ? group_arity(name) :
+        (id == NativeTextElement && core_name(name, "replaceText") ? 3U : FVM_AVM2_NO_METHOD);
 }
 
 
@@ -255,8 +256,9 @@ FVM_Result LibraryOperation::construct_content_element(const FVM_Value &klass, G
         return raise_error(context, NativeArgumentError, "ContentElement is abstract", FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR);
     }
     const bool graphic = id == NativeGraphicElement;
+    const bool group = id == NativeGroupElement;
     const ContentSlot text_order[] = {Raw, Format, Mirror, Rotation};
-    const Type text_types[] = {StringType, ElementFormatType, EventDispatcherType, StringType};
+    const Type text_types[] = {group ? VectorContentElementType : StringType, ElementFormatType, EventDispatcherType, StringType};
     const ContentSlot graphic_order[] = {Graphic, Width, Height, Format, Mirror, Rotation};
     const Type graphic_types[] = {DisplayObjectType, NumberType, NumberType, ElementFormatType, EventDispatcherType, StringType};
     const size_t maximum = graphic ? sizeof(graphic_order) / sizeof(*graphic_order) :
@@ -289,6 +291,13 @@ FVM_Result LibraryOperation::construct_content_element(const FVM_Value &klass, G
     {
         fields[order[i]] = args[i];
         FVM_Result result = frame_.coerce_operand(fields[order[i]], types[i], FVM_AVM2_NO_CLASS);
+        if (result == FVM_ERROR && (types[i] == VectorContentElementType ||
+            types[i] == ElementFormatType || types[i] == EventDispatcherType ||
+            types[i] == DisplayObjectType))
+        {
+            return raise_error(context, NativeTypeError, "Incompatible content constructor field",
+                FVM_AVM2_COERCION_ERROR);
+        }
         if (result == FVM_OK)
         {
             result = validate(context, order[i], fields[order[i]]);
@@ -310,6 +319,17 @@ FVM_Result LibraryOperation::construct_content_element(const FVM_Value &klass, G
         created.object->indexed[LibraryFirst + i] = fields[i];
     }
     created.object->indexed[LibraryFirst + Constructor] = klass;
+    if (group)
+    {
+        created.object->indexed[LibraryFirst + Raw] = null_value();
+        created.object->indexed[LibraryFirst + Children] = null_value();
+        FVM_Value removed;
+        const FVM_Result status = fvm_fte_group_replace(context, created.object, 0, 0, &fields[Raw], &removed);
+        if (status != FVM_OK)
+        {
+            return group_error(context, status);
+        }
+    }
     if (fields[Format].type == FVM_VALUE_OBJECT)
     {
         lock_element_format(*fields[Format].object);

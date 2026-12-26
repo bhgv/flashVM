@@ -313,6 +313,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     {
         return clone_element_format(*receiver.object, count, out);
     }
+    if (id == NativeGroupElement)
+    {
+        return content_group_method(*receiver.object, name, count, args, out);
+    }
     if (id == NativeTextElement && core_name(name, "replaceText"))
     {
         return replace_content_text(*receiver.object, count, args, out);

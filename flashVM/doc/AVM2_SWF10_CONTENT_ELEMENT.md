@@ -1,6 +1,6 @@
 # SWF 10 · ContentElement, TextElement and GraphicElement
 
-[Русский](AVM2_SWF10_CONTENT_ELEMENT.ru.md) · [Runnable AS3 example](../examples/actionscript/swf10_content_element/README.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) · [FTE options](AVM2_SWF10_TEXT_OPTIONS.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.md)
+[Русский](AVM2_SWF10_CONTENT_ELEMENT.ru.md) · [Runnable AS3 example](../examples/actionscript/swf10_content_element/README.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) · [FTE options](AVM2_SWF10_TEXT_OPTIONS.md) · [GroupElement](AVM2_SWF10_GROUP_ELEMENT.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.md)
 
 A FTE content leaf describes one run of text or an inline object before composing a paragraph. Unlike TextField, the leaf is not itself a display-list node. Create a TextElement or GraphicElement; construction of the abstract ContentElement raises ArgumentError. Both implement the ContentElement reference type and can be stored in a Vector.<ContentElement>. These classes and the typed vector are admitted in SWF 10 and later, not SWF 9.
 
@@ -38,7 +38,7 @@ A successful constructor or assignment of `elementFormat` locks the supplied sty
 | userData:* | read/write | null; arbitrary retained managed value |
 | rawText:String | read | counted source, including graphic markers; null for an uninitialized text leaf |
 | text:String | read | visible source with U+FDEF removed; setter on TextElement only |
-| groupElement:GroupElement | read | null for an unattached leaf |
+| groupElement:GroupElement | read | direct parent group or null for an unattached leaf |
 | textBlock:TextBlock | read | null for an unattached leaf |
 | textBlockBeginIndex:int | read | -1 for an unattached leaf |
 
@@ -60,7 +60,7 @@ The [managed native records](../src/avm2/content_element.cpp) retain styles, eve
 
 ## Limitations and references
 
-No GroupElement, TextBlock, TextLine, event mirroring, font measurement or real FTE glyph shaping is included. Historical Adobe behavior for literal marker/null strings, exact error numbers and exceptional argument order has not been compared against an installed Player. The published tests verify the described FlashVM contract. API signatures were checked against the public [ContentElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/ContentElement.html), [TextElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextElement.html) and [GraphicElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GraphicElement.html).
+GroupElement and FontMetrics are implemented in the linked chapters. TextBlock, TextLine, event mirroring and real FTE glyph shaping remain open. Historical Adobe behavior for literal marker/null strings, exact error numbers and exceptional argument order has not been compared against an installed Player. The published tests verify the described FlashVM contract. API signatures were checked against the public [ContentElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/ContentElement.html), [TextElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextElement.html) and [GraphicElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GraphicElement.html).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

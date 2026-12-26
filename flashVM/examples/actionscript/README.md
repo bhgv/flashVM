@@ -27,6 +27,7 @@ Runnable tutorials with independent ASC and both FlashVM engines.
 - [swf10_font_metrics EN](swf10_font_metrics/README.md) / [RU](swf10_font_metrics/README.ru.md)
 - [swf10_native_file_load EN](swf10_native_file_load/README.md) / [RU](swf10_native_file_load/README.ru.md)
 - [swf10_geometry EN](swf10_geometry/README.md) / [RU](swf10_geometry/README.ru.md)
+- [swf10_group_element EN](swf10_group_element/README.md) / [RU](swf10_group_element/README.ru.md)
 - [swf10_text_options EN](swf10_text_options/README.md) / [RU](swf10_text_options/README.ru.md)
 - [swf10_typed_data EN](swf10_typed_data/README.md) / [RU](swf10_typed_data/README.ru.md)
 - [swf10_dynamic_sound EN](swf10_dynamic_sound/README.md) / [RU](swf10_dynamic_sound/README.ru.md)

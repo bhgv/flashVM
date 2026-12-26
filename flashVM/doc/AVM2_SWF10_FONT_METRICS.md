@@ -1,6 +1,6 @@
 # SWF 10 · FontMetrics
 
-[Русский](AVM2_SWF10_FONT_METRICS.ru.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) · [getFontMetrics](AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) · [Runnable tutorials](../examples/actionscript/swf10_font_metrics/README.md)
+[Русский](AVM2_SWF10_FONT_METRICS.ru.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) · [getFontMetrics](AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) · [Runnable tutorials](../examples/actionscript/swf10_font_metrics/README.md) · [GroupElement](AVM2_SWF10_GROUP_ELEMENT.md)
 
 A FontMetrics is a mutable snapshot of font design measurements at an ElementFormat's requested size. Unlike a text layout, it has no string, glyph placements or display node. It can describe an em square and the horizontal decorations and script positioning needed by a future line compositor. The original nine SWF 10 fields are admitted; the later `lineGap` property/constructor argument is not exposed yet.
 

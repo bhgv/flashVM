@@ -50,7 +50,7 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build-text/f
   --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_content_element_gc/ContentElementGCMovie.as
 ```
 
-Static dependencies in SWF 9 must be rejected. Groups, TextBlock, layout, font metrics and line events are not implemented yet.
+Static dependencies in SWF 9 must be rejected. [Groups](../swf10_group_element/README.md) and [font metrics](../swf10_font_metrics/README.md) are available in separate tutorials. TextBlock, layout and line events are still open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
