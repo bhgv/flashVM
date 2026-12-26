@@ -21,6 +21,8 @@ package desktop {
         private var assets:*; // EN/RU: Borrowed archive reader / штатный ридер архива.
         private var port:*; // EN/RU: Paired help port / канал справки.
         private var chosen:*; // EN/RU: Opens one validated result / открывает выбранный результат.
+        private var shards:* = []; // EN/RU: Remaining index parts / оставшиеся части индекса.
+        private var accumulated:* = []; // EN/RU: Ranked results across parts / результаты всех частей.
         private var searched:String = ""; // EN/RU: Query attached to results / запрос для результатов.
 
 
@@ -170,6 +172,8 @@ package desktop {
                 status.text = locale == 0 ? "Search index unavailable" : "Указатель поиска недоступен";
                 return;
             }
+            this.shards = assets.globalIndexes(this.port, locale);
+            this.accumulated = [];
             task = HelpSearch.find(indexes[locale], needle);
             this.task = task;
             status.text = locale == 0 ? "Searching…" : "Поиск…";
@@ -192,6 +196,9 @@ package desktop {
             var task:* = this.task;
             var status:* = this.status;
             var result:* = null;
+            var shards:* = this.shards;
+            var assets:* = this.assets;
+            var text:String = "";
             if (!this.visible || task == null) {
                 return -1;
             }
@@ -203,10 +210,48 @@ package desktop {
             if (result.status != 0 || result.value == null) {
                 status.text = this.locale == 0 ? "Search unavailable" : "Поиск недоступен";
             } else {
-                this.rows = result.value;
+                this.accumulated = HelpSearch.merge(this.accumulated, result.value);
+                this.rows = this.accumulated;
+                this.paint();
+                if (shards.length > 0) {
+                    text = assets.topic(this.port, shards.shift());
+                    if (text == "") {
+                        status.text = this.locale == 0 ? "Search index incomplete" : "Указатель поиска неполон";
+                        return 0;
+                    }
+                    this.task = HelpSearch.find(text, this.searched);
+                    status.text = this.locale == 0 ? "Searching all project documents…" : "Поиск по всем документам проекта…";
+                    return 45;
+                }
+                this.rows = this.accumulated;
                 this.paint();
             }
             return 0;
+        }
+
+
+        // EN: Merge sorted per-part matches, keeping only the best 48 unique targets.
+        // RU: Объединить результаты частей, оставив до 48 лучших уникальных адресов.
+        private static function merge(left:*, right:*):* {
+            var output:* = [];
+            var seen:* = {};
+            var i:Number = 0;
+            var j:Number = 0;
+            var item:* = null;
+            while (output.length < 48 && (i < left.length || j < right.length)) {
+                if (j >= right.length || (i < left.length && left[i][2] <= right[j][2])) {
+                    item = left[i];
+                    i = i + 1;
+                } else {
+                    item = right[j];
+                    j = j + 1;
+                }
+                if (seen["@" + item[1]] == null) {
+                    seen["@" + item[1]] = true;
+                    output.push(item);
+                }
+            }
+            return output;
         }
 
 
@@ -234,7 +279,7 @@ package desktop {
                 if (rank >= 0) {
                     bucket = buckets[rank];
                     if (bucket.length < 48) {
-                        bucket.push([fields[0], fields[1]]);
+                        bucket.push([fields[0], fields[1], rank]);
                     }
                 }
             }

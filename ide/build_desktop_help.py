@@ -11,6 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from as3_catalog import generated_articles
 from build_course_help import write_course
 from build_editor_catalog import catalog_records
+from build_global_help import write_global
 from build_help_examples import EXAMPLES, SOURCES, compile_examples
 from build_editor_reference import guide_articles, language_articles
 from build_tutorials import TUTORIALS, illustration, tutorial_sections
@@ -181,9 +182,23 @@ def write_tree(root, movies):
     # RU: Общее меню справки и поиск редактора используют один двуязычный источник.
     if set(global_articles) != {"en", "ru"}:
         raise ValueError("missing bilingual SWF history reference")
-    sections.append(("Global reference", "Глобальная справка", len(lessons), 1))
+    # EN: Convert supported project SVGs through the existing checked illustration format.
+    # RU: Преобразовать поддерживаемые SVG проекта в существующий формат схем.
+    def global_figure(source, target):
+        try:
+            width, height, drawing = illustration(source)
+        except (ValueError, KeyError, OSError, SyntaxError):
+            return None
+        write(target, source.read_text(encoding="utf-8"), "global-reference")
+        write(target + ".draw", f"{width}\t{height}\n{drawing}", "global-reference")
+        return target
+
+    components = write_global(write, global_figure, topics)
+    sections.append(("Global reference", "Глобальная справка", len(lessons), len(components) + 2))
+    lessons.append(("global-index", "Full project contents", "Полное оглавление проекта"))
     lessons.append(("swf-history", "SWF 1–43 and Flash Player 1–32",
                     "История SWF 1–43 и Flash Player 1–32"))
+    lessons.extend(("global-index-" + group, titles[0], titles[1]) for group, titles, count in components)
     for locale, suffix in (("en", ".md"), ("ru", ".ru.md")):
         article = global_articles[locale]
         # The tutorial alias lives one directory away from the guide.

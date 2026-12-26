@@ -44,30 +44,40 @@ followDesktopReference = function(note, link) {
             if (target.indexOf("/en/") + 1) {
                 russian = 0;
             }
-            var leaf = target.substr(target.lastIndexOf("/") + 1);
-            var name = leaf.split(".md")[0];
-            var locale = _root.desktopReferenceLocale(state.language, russian);
-            var article = _root.desktopReferenceArticle(locale, name, russian);
-            if (!article) {
-                article = _root.desktopHelpText("guides/" + leaf);
-                if (article) {
-                    russian = 1 * !!(leaf.indexOf(".ru.md") + 1);
-                    var end = article.indexOf("\n");
-                    if ((end + 1) * !article.indexOf("# ")) {
-                        name = article.substring(2, end);
+            if (target.indexOf("global/") == 0) {
+                var globalPage = _root.desktopHelpText(target);
+                if (globalPage) {
+                    var title = globalPage.substring(2, globalPage.indexOf("\n"));
+                    var added = _root.pushDesktopReferenceVisit(state, title, globalPage, russian);
+                } else {
+                    state.message = ["Article unavailable", "Статья недоступна"][russian];
+                }
+            } else {
+                var leaf = target.substr(target.lastIndexOf("/") + 1);
+                var name = leaf.split(".md")[0];
+                var locale = _root.desktopReferenceLocale(state.language, russian);
+                var article = _root.desktopReferenceArticle(locale, name, russian);
+                if (!article) {
+                    article = _root.desktopHelpText("guides/" + leaf);
+                    if (article) {
+                        russian = 1 * !!(leaf.indexOf(".ru.md") + 1);
+                        var end = article.indexOf("\n");
+                        if ((end + 1) * !article.indexOf("# ")) {
+                            name = article.substring(2, end);
+                        }
                     }
                 }
-            }
-            if (!article) {
-                var entry = _root.desktopCodeBuiltinEntry(state.language, name);
-                if (entry) {
-                    article = _root.desktopCodeHelpPage(state.language, entry, russian);
+                if (!article) {
+                    var entry = _root.desktopCodeBuiltinEntry(state.language, name);
+                    if (entry) {
+                        article = _root.desktopCodeHelpPage(state.language, entry, russian);
+                    }
                 }
-            }
-            if (article) {
-                var added = _root.pushDesktopReferenceVisit(state, name, article, russian);
-            } else {
-                state.message = ["Article unavailable", "Статья недоступна"][russian];
+                if (article) {
+                    var added = _root.pushDesktopReferenceVisit(state, name, article, russian);
+                } else {
+                    state.message = ["Article unavailable", "Статья недоступна"][russian];
+                }
             }
         }
     }

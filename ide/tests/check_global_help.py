@@ -1,0 +1,95 @@
+# Copyright (c) 2026 bhgv
+"""Verify coverage, language pairs, reachability and indexes in installed help ZIPs.
+Проверить охват, языковые пары, достижимость и индексы установленной справки."""
+
+import argparse
+from collections import Counter
+from pathlib import Path
+import re
+import sys
+from zipfile import ZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_global_help import ROOT, MAX_SHARD, inventory, reader_path, source_documents
+
+
+# EN: Read each logical asset using the same volume map as the IDE; fail on a missing member.
+# RU: Читать логические ресурсы через карту томов IDE; сообщить об отсутствующем файле.
+def check(directory):
+    with ZipFile(directory / "catalog.zip") as archive:
+        locations = dict(row.split("\t") for row in archive.read("locations.tsv").decode().splitlines())
+        sections = archive.read("tutorials/sections.tsv").decode()
+        lessons = archive.read("tutorials/lessons.tsv").decode()
+        if "Global reference\tГлобальная справка" not in sections or "global-index\t" not in lessons:
+            raise RuntimeError("global navigation is not in the installed Help menu")
+        shards = {locale: archive.read(f"search/global-{locale}.tsv").decode().splitlines()
+                  for locale in ("en", "ru")}
+    volumes = {name: ZipFile(directory / (name + ".zip")) for name in set(locations.values())}
+
+    # EN: Read a checked location without trusting a filename from the document itself.
+    # RU: Читать проверенный адрес, не доверяя имени файла, полученному из статьи.
+    def read(path):
+        return volumes[locations[path]].read(path).decode()
+
+    try:
+        pairs, sources = inventory()
+        rows = [line.split("\t") for line in read("global/sources.tsv").splitlines()]
+        expected = {path.relative_to(ROOT).as_posix() for path in source_documents()}
+        if {row[0] for row in rows} != expected:
+            raise RuntimeError("the installed source inventory differs from the project")
+        expected_pages = {reader_path(key, locale) for key in pairs for locale in ("en", "ru")}
+        if {row[4] for row in rows} != expected_pages or len(rows) != len(expected_pages):
+            raise RuntimeError("lost or duplicated document/language pair")
+        missing = Counter()
+        for source, key, locale, original, path in rows:
+            text = read(path)
+            counterpart = reader_path(key, "ru" if locale == "en" else "en")
+            if counterpart not in text or source not in text:
+                raise RuntimeError(f"source provenance or language link missing: {path}")
+            if locale != original:
+                missing[locale] += 1
+                notice = "Translation unavailable" if locale == "en" else "Перевод отсутствует"
+                if notice not in text:
+                    raise RuntimeError(f"unmarked translation fallback: {path}")
+
+        # Restrict verification to generated logical links, retaining authored external URLs.
+        local = re.compile(r"\]\((global/[^)#]+)(?:#[^)]*)?\)")
+        visited = set()
+        queue = ["global/en/index.md", "global/ru/index.md"]
+        while queue:
+            path = queue.pop()
+            if path in visited:
+                continue
+            visited.add(path)
+            for target in local.findall(read(path)):
+                if target not in locations:
+                    raise RuntimeError(f"broken internal link {path}: {target}")
+                if target.endswith(".md") and target not in visited:
+                    queue.append(target)
+        if expected_pages - visited:
+            raise RuntimeError(f"unreachable documentation pages: {len(expected_pages - visited)}")
+        for locale, names in shards.items():
+            covered = set()
+            for name in names:
+                text = read(name)
+                if len(text.encode()) > MAX_SHARD:
+                    raise RuntimeError(f"oversized full-text search index: {name}")
+                for line in text.splitlines():
+                    title, path, source, body = line.split("\t")
+                    if path not in locations:
+                        raise RuntimeError(f"unresolvable search result: {path}")
+                    covered.add(source.split(" ", 1)[0])
+            expected_sources = {row[0] for row in rows if row[2] == locale}
+            if covered != expected_sources:
+                raise RuntimeError(f"incomplete {locale} project search")
+        print(f"PASS {len(expected)} original documents; {len(expected_pages)} language views; "
+              f"{len(visited)} reachable pages; untranslated EN={missing['en']}, RU={missing['ru']}")
+    finally:
+        for volume in volumes.values():
+            volume.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("help", type=Path)
+    check(parser.parse_args().help)

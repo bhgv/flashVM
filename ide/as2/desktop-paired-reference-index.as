@@ -12,6 +12,7 @@ desktopReferenceIndex = function(language, ru) {
         cache = [];
         var names = [];
         var records = _root.desktopHelpRows("index/" + locale.substr(0, locale.length - 1) + ".tsv");
+        records = records.concat(_root.desktopHelpRows("index/global-" + ["en", "ru"][ru] + ".tsv"));
         var at = 0;
         while (Math.max(0, records.length - at)) {
             var fields = records[at];

@@ -1,3 +1,5 @@
+[Global help for every component](../docs/GLOBAL_HELP.md)
+
 [Native UI/Dis owners / Системные потоки UI и Dis](../disVM/runtime/THREADING.md) · [RU](../disVM/runtime/THREADING.ru.md)
 
 [Compiled paired terminal with ActionScript and Limbo sources](examples/paired-terminal/README.md)
@@ -34,7 +36,7 @@
 
 # FlashVM Limbo IDE and host build tools
 
-Version **0.7.40**. [Русский](README.ru.md).
+Version **0.7.41**. [Русский](README.ru.md).
 
 [Source editor](CODE-EDITOR.md) covers completion, declaration navigation and built-in help.
 

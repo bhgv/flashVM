@@ -1,3 +1,5 @@
+[Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
+
 [Native UI/Dis owners / Системные потоки UI и Dis](../disVM/runtime/THREADING.md) · [RU](../disVM/runtime/THREADING.ru.md)
 
 [Собранный парный терминал с исходниками ActionScript и Limbo](examples/paired-terminal/README.ru.md)
@@ -34,7 +36,7 @@
 
 # Backend сборки для IDE
 
-Версия **0.7.40**. [English](README.md).
+Версия **0.7.41**. [English](README.md).
 
 [Редактор исходников](CODE-EDITOR.ru.md) описывает подсказки, переход к объявлениям и справку библиотеки.
 

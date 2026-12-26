@@ -1,3 +1,5 @@
+[Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
+
 [Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Кнопки и Scale9](doc/SWF_BUTTON_GRID.ru.md) · [Команды сцены, маски и эффекты](doc/SWF_SCENE_CONTROLS.md) · [Встроенное видео](../examples/firststeps/video/README.md)
 
 [История SWF 1–43 и Flash Player 1–32](doc/SWF_HISTORY.ru.md)
@@ -12,7 +14,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.2542** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2543** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

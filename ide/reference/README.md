@@ -1,3 +1,5 @@
+[Global help for every component](../../docs/GLOBAL_HELP.md)
+
 # IDE API reference
 
 **Global reference:** open the general Help menu → Global reference → SWF 1–43 and Flash Player 1–32. The article is also searchable; the offline bundle is generated from the [shared Markdown reference](../../flashVM/doc/SWF_HISTORY.md).

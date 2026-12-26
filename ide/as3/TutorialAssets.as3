@@ -103,6 +103,28 @@ package desktop {
         }
 
 
+        // EN: Return the ordered full-text search shards, or an empty list for older packages.
+        // RU: Вернуть список частей полнотекстового индекса либо пустой список старой поставки.
+        public function globalIndexes(port:*, locale:Number):* {
+            var text:String = this.readText(port, locale == 0 ? "search/global-en.tsv" : "search/global-ru.tsv");
+            var list:* = text.split("\n");
+            if (list.length > 0 && list[list.length - 1] == "") {
+                list.pop();
+            }
+            return list;
+        }
+
+
+        // EN: Map a catalog entry to a global contents page or a normal lesson.
+        // RU: Сопоставить запись каталога с общим оглавлением либо обычным уроком.
+        public function lessonPath(key:String, locale:Number):String {
+            if (key.indexOf("global-index") == 0) {
+                return "global/" + (locale == 0 ? "en/" : "ru/") + key.substr(7) + ".md";
+            }
+            return "tutorials/" + key + (locale == 0 ? ".md" : ".ru.md");
+        }
+
+
         // EN: Find an installed movie or draft class by reference symbol or exact course file.
         // RU: Найти фильм или класс черновика по символу справочника либо точному пути файла курса.
         public function example(article:*):* {
@@ -124,6 +146,9 @@ package desktop {
             var profile:String = edition == 1 ? "limbo" : edition == 4 ? "as3" : "avm1";
             var language:String = address.indexOf("/ru/") >= 0 ? "ru" :
                 address.indexOf("/en/") >= 0 || locale == 0 ? "en" : "ru";
+            if (address.indexOf("global/") == 0 && paths["@" + address] != null) {
+                return address;
+            }
             parts.pop();
             for (var i:Number = 0; i < relative.length; i = i + 1) {
                 part = relative[i];

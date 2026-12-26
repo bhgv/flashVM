@@ -1,0 +1,51 @@
+# Global project help
+
+[Русский](GLOBAL_HELP.ru.md) · [Workspace](../README.md) · [IDE](../ide/README.md)
+
+The workspace has one generated navigation tree for its documentation. The
+original Markdown sources remain authoritative; independently distributed
+components retain their existing README, documentation viewer and API reference.
+
+## Contents by component
+
+- [Workspace build and installation](../BUILDING.md), [native build](../BUILD-NATIVE.md), [first steps](../README-FIRSTSTEPS.en.md)
+- [FlashVM player](../flashVM/README.md), [C API index](../flashVM/doc/API_INDEX.md), [SWF and player history](../flashVM/doc/SWF_HISTORY.md)
+- [DisVM](../disVM/README.md), [runtime volumes](../disVM/runtime/VFS-VOLUMES.md)
+- [DesktopIDE](../ide/README.md), [source editor](../ide/CODE-EDITOR.md), [language API reference](../ide/reference/README.md), [AS3 course](../ide/as3/course/README.md), [tutorials](../ide/tutorials/README.md)
+- [Compilers](../compiler/README.md), [AS1](../compiler/as1/README.md), [AS2](../compiler/as2/README.md), [AS3](../compiler/as3/README.md), [Limbo](../compiler/limbo/README.md)
+- [FIR](../fir/README.md), [linker](../linker/README.md)
+- [Styx](../lib/styx/README.md), [UniBus](../lib/libunibus/README.md), [Styx RPC](../lib/styxrpc/README.md)
+- [Physical carriers](../remote_phy/README.md), [dependencies](../external/README.md)
+
+In the IDE, open **Help → Tutorials → Global reference → Full project
+contents**. Select a component and directory; the reader follows local
+document links without a network connection. Select **EN** or **RU** to open
+the corresponding article. Missing translations display the original text
+with an explicit notice; the generator does not invent translations.
+
+**Search help** in the AS3 desktop searches language API declarations and
+every complete project article in the selected catalog language. Results
+arrive in ranked batches while the remaining index volumes are searched.
+The legacy AS2 reference-window live suggestions use titles, source paths,
+headings and a bounded excerpt. The original source documents are still
+available in that reader.
+
+## Build and maintain
+
+Run from the workspace with Python 3 (build-time only):
+
+```sh
+python3 ide/build_desktop_help.py out/global-help
+python3 ide/tests/check_global_help.py out/global-help
+```
+
+The normal installed IDE build generates the same help volumes. Rebuild and
+reinstall the IDE after adding documents or changing the help software.
+The package includes tracked Markdown/RST documentation under the workspace
+components, including the repository's checked-in upstream Markdown; external
+downloaded dependency submodules, build outputs, binary manuals, arbitrary
+HTML and unsupported illustrations are not converted into IDE articles.
+Links to non-document source files and unsupported local media remain repository
+URLs. Existing supported SVG diagrams are bundled through the safe drawing
+projection. The root `python3 view_docs.py` opens the workspace help and can
+also browse the original source paths.

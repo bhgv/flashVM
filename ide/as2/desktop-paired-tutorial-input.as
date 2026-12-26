@@ -19,8 +19,22 @@ runDesktopTutorialCommand = function(command, value) {
             desktopTutorialPage = 0;
         }
         if (!command.indexOf("lesson")) {
-            desktopTutorialLesson = value;
-            desktopTutorialPage = 0;
+            var key = desktopTutorialPages[value][0];
+            if (key.indexOf("global-index") == 0) {
+                var ru = desktopTutorialLanguage;
+                var page = _root.desktopHelpText("global/" + ["en/", "ru/"][ru] + key.substr(7) + ".md");
+                var title = desktopTutorialPages[value][1 + ru];
+                if (page) {
+                    var state = [];
+                    state.language = "as2";
+                    state.history = [[title, page, ru, 0, 1]];
+                    state.index = 0;
+                    var note = _root.openDesktopFloatingNote(false, title, page, 40, 70, false, false, state);
+                }
+            } else {
+                desktopTutorialLesson = value;
+                desktopTutorialPage = 0;
+            }
         }
         if (!command.indexOf("list")) {
             desktopTutorialLesson = 0 - 1;

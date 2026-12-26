@@ -65,6 +65,27 @@ if(DVM_DESKTOP_BYTECODE)
     file(GLOB_RECURSE paired_reference "${root}/ide/reference/*.md" "${root}/ide/reference/*.tsv"
         "${root}/ide/reference/*.svg" "${root}/flashVM/doc/*.md")
     list(APPEND paired_reference "${root}/ide/MOVIECLIP-AUTHORING.md" "${root}/ide/MOVIECLIP-AUTHORING.ru.md")
+    set(global_packager "${root}/ide/build_global_help.py")
+    # EN: Detect newly added documents and changed local diagrams on subsequent builds.
+    # RU: Обнаружить новые документы и изменённые локальные схемы при следующих сборках.
+    if(NOT CMAKE_VERSION VERSION_LESS "3.12")
+        file(GLOB global_root_docs CONFIGURE_DEPENDS "${root}/*.md" "${root}/*.markdown" "${root}/*.rst")
+        foreach(global_component docs flashVM disVM ide compiler fir linker lib common examples remote_phy toolchains tools external)
+            file(GLOB_RECURSE global_component_docs CONFIGURE_DEPENDS
+                "${root}/${global_component}/*.md" "${root}/${global_component}/*.markdown"
+                "${root}/${global_component}/*.rst" "${root}/${global_component}/*.svg")
+            list(APPEND global_discovered ${global_component_docs})
+        endforeach()
+        list(APPEND global_discovered ${global_root_docs})
+    endif()
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env PYTHONDONTWRITEBYTECODE=1
+        "${PYTHON_EXECUTABLE}" "${global_packager}" --dependencies
+        RESULT_VARIABLE global_result OUTPUT_VARIABLE global_files OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT global_result EQUAL 0)
+        message(FATAL_ERROR "Cannot enumerate global help sources")
+    endif()
+    string(REPLACE "\n" ";" global_files "${global_files}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${global_packager}" ${global_files})
     set(course_packager "${root}/ide/build_course_help.py")
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env PYTHONDONTWRITEBYTECODE=1
         "${PYTHON_EXECUTABLE}" "${course_packager}" --dependencies
@@ -95,7 +116,7 @@ if(DVM_DESKTOP_BYTECODE)
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/help-volumes/.manifest"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_desktop_help.py" "${CMAKE_CURRENT_BINARY_DIR}/help-volumes" ${help_example_args}
         DEPENDS ${help_example_dependencies} "${root}/ide/build_help_examples.py" ${paired_tutorials} ${paired_reference} "${root}/ide/reference/shortcuts.txt"
-            "${course_packager}" ${course_files}
+            "${course_packager}" ${course_files} "${global_packager}" ${global_files} ${global_discovered}
             "${root}/ide/build_desktop_help.py" "${root}/ide/build_tutorials.py"
             "${root}/ide/build_editor_catalog.py" "${root}/ide/as3_catalog.py" "${root}/ide/editor_reference_data.py"
             "${root}/ide/as3_reference_api.py" "${root}/ide/as3_reference_examples.py"

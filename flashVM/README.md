@@ -1,3 +1,5 @@
+[Global help for every component](../docs/GLOBAL_HELP.md)
+
 [Authored SWF text](doc/SWF_AUTHORED_TEXT.md) · [Buttons and Scale9](doc/SWF_BUTTON_GRID.md) · [Scene controls, masks and effects](doc/SWF_SCENE_CONTROLS.md) · [Embedded video](../examples/firststeps/video/README.md)
 
 [SWF 1–43 and Flash Player 1–32 history](doc/SWF_HISTORY.md)
@@ -12,7 +14,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version **0.2542** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2543** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

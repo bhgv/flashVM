@@ -52,6 +52,8 @@ for path in sys.argv[2:]:
 PY
 test -f "$out/desktop-ide/default-as3"
 python3 tools/test_desktop_selection.py "$out"
+python3 ide/tests/check_global_help.py "$out/desktop-ide-as3/help"
+python3 ide/tests/check_global_help_ui.py "$out" --timeout "$((timeout * 3))"
 if ! readelf -d "$player" | grep 'NEEDED.*libSDL2'; then
     printf 'The installed player needs a shared SDL2 build for this replay.\n' >&2
     exit 2

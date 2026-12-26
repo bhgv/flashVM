@@ -3,6 +3,7 @@
 
 import re
 from as3_reference_api import declarations
+from build_global_help import global_link
 from editor_reference_data import AVM1_NATIVE_REFERENCES, NATIVE_DOCS, REFERENCE, guide_map
 
 ROOT = REFERENCE.parents[1]  # Repository holding Markdown sources / корень дерева Markdown.
@@ -52,6 +53,9 @@ def repository_links(page, article):
                 return "](../reference/avm1/" + locale + "/" + target.name + fragment + ")"
         if bundled:
             return match[0]
+        local = global_link(ROOT, page.relative_to(ROOT).as_posix(), match[1])
+        if local:
+            return "](" + local + ")"
         return "](https://github.com/bhgv/flashVM/blob/master/" + target.relative_to(ROOT).as_posix() + fragment + ")"
     return WORD.sub(replace, article)
 

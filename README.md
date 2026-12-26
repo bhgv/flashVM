@@ -1,3 +1,5 @@
+[Global help for every component](docs/GLOBAL_HELP.md)
+
 [Editor idle waits and unchanged frames](disVM/runtime/EDITOR-IDLE.md).
 
 [Learn ActionScript 3 from scratch](ide/as3/course/README.md)
@@ -10,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2542**. [Русская версия](README.ru.md).
+Development version **0.2543**. [Русская версия](README.ru.md).
 
 [Completion plan for SWF 9, AVM2 and the AS3 toolchain](flashVM/doc/SWF9_COMPLETION.md#remaining-work-in-order)
 

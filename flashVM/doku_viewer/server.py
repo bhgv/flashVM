@@ -203,9 +203,12 @@ def navigation(root, component=""):
     if component:
         groups.insert(0, ("Repository", ""))
         # Workspace-only navigation: detached VM browsing never inspects siblings.
-        for title, folder in [("Compilers", "compiler"), ("Linker", "linker"), ("FIR", "fir"),
-                              ("Standalone Styx", "lib/styx"), ("Standalone libunibus", "lib/libunibus"),
-                              ("Standalone Styx RPC", "lib/styxrpc")]:
+        for title, folder in [("Project documentation", "docs"), ("DesktopIDE", "ide"),
+                              ("DisVM", "disVM"), ("Compilers", "compiler"), ("Linker", "linker"), ("FIR", "fir"),
+                              ("Libraries", "lib"), ("Shared infrastructure", "common"),
+                              ("Workspace examples", "examples"), ("Remote PHY", "remote_phy"),
+                              ("Toolchains", "toolchains"), ("Development tools", "tools"),
+                              ("External integration", "external")]:
             if os.path.isdir(os.path.join(root, folder)):
                 groups.append((title, folder))
     blocks = []
@@ -221,7 +224,9 @@ def navigation(root, component=""):
             ]
         else:
             for current, directories, names in os.walk(base, followlinks=False):
-                directories[:] = sorted(d for d in directories if not d.startswith("."))
+                directories[:] = sorted(d for d in directories if not d.startswith(".")
+                                        and d not in ("build", "out", "CMakeFiles", "__pycache__", "node_modules")
+                                        and not (folder == "external" and d == "upstream"))
                 for name in names:
                     if name.lower().endswith(".md"):
                         files.append(
@@ -352,6 +357,8 @@ def main(root=None, component=""):
         parser.exit(1, "Cannot start server: %s\n" % error)
     server.root = root
     server.home = os.path.join(component, "README.md").replace(os.sep, "/")
+    if component and os.path.isfile(os.path.join(root, "docs", "GLOBAL_HELP.md")):
+        server.home = "docs/GLOBAL_HELP.md"
     server.nav = navigation(root, component)
     address = "http://127.0.0.1:%d/" % server.server_address[1]
     print("FlashVM documentation: " + address)

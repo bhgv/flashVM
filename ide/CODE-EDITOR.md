@@ -1,3 +1,5 @@
+[Global help for every component](../docs/GLOBAL_HELP.md)
+
 # DesktopIDE source editor
 
 Global help is available from the IDE: see the [shared reference and search](reference/README.md).

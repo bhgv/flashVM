@@ -1,3 +1,5 @@
+[Глобальная справка всех компонентов](docs/GLOBAL_HELP.ru.md)
+
 [Простой редактора и неизменные кадры](disVM/runtime/EDITOR-IDLE.ru.md).
 
 [Курс ActionScript 3 с нуля](ide/as3/course/README.ru.md)
@@ -14,7 +16,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2542**. [English](README.md).
+Версия разработки **0.2543**. [English](README.md).
 
 [План завершения SWF 9, AVM2 и тулчейна AS3](flashVM/doc/SWF9_COMPLETION.ru.md#порядок-оставшихся-работ)
 

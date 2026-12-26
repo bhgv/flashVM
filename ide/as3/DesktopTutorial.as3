@@ -54,7 +54,7 @@ package desktop {
             this.bar = [this.button("Back", 16, 48, 72),
                 this.button("EN", 490, 48, 50), this.button("RU", 554, 48, 50),
                 this.button("<", 16, 398, 65), this.button(">", 539, 398, 65),
-                this.button("Search AS3", 100, 48, 132)];
+                this.button("Search help", 100, 48, 132)];
             this.example = new HelpExampleActions(this.button("Run example", 244, 48, 180),
                 this.button("Open example in editor", 91, 398, 232));
             var search:* = new HelpSearch(this.searchResult);
@@ -199,7 +199,7 @@ package desktop {
                 path = assets.referencePath(article, this.referenceEdition, this.locale);
                 note = assets.reference(port, article, this.referenceEdition, this.locale);
             } else if (lesson != null) {
-                path = "tutorials/" + lesson[0] + (this.locale == 0 ? ".md" : ".ru.md");
+                path = assets.lessonPath(lesson[0], this.locale);
                 note = assets.topic(port, path);
             }
             if (path != "") {
@@ -224,7 +224,7 @@ package desktop {
             if (exampleRequested && located) {
                 title.text = (russianArticle ? "Пример · " : "Example · ") + article[0];
             }
-            searchButton.setCaption(russianArticle ? "Поиск AS3" : "Search AS3");
+            searchButton.setCaption(russianArticle ? "Поиск справки" : "Search help");
             example.show(assets.example(path), russianArticle, this.launchExample != null);
             this.selectLanguages(bar, russianArticle ? 1 : 0);
             back.visible = path != "" || section != null;
