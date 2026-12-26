@@ -14,7 +14,7 @@
 FVM_Result fvm_scene3d_projection_from_focal(double width, double focal, double *out);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L61) · [Реализация](../src/capi/scene3d_projection.cpp#L162)
+[Объявление](../include/flashvm/scene3d.h#L61) · [Реализация](../src/capi/scene3d_projection.cpp#L174)
 
 Библиотека FlashVM, с 0.2514, ABI C89; без графического backend.
 

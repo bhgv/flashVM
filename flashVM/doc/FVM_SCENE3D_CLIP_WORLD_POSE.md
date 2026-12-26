@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
                                              FVM_Scene3DMatrix *out, int *has_pose);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L121) · [Implementation](../src/capi/scene3d_clip.cpp#L167)
+[Declaration](../include/flashvm/scene3d.h#L121) · [Implementation](../src/capi/scene3d_clip.cpp#L303)
 
 FlashVM library, since 0.2508, C89 ABI; no graphics backend required.
 
@@ -45,6 +45,8 @@ The independent numeric API does not change the legacy affine renderer or pointe
 ## See also
 
 [set_pose](FVM_SCENE3D_CLIP_SET_POSE.md) · [get_pose](FVM_SCENE3D_CLIP_GET_POSE.md)
+
+Since 0.2516 [DisplayObject coordinate queries](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.md) use the [shared world/camera snapshot](FVM_SCENE3D_CLIP_PROJECTION_STATE.md) with the numeric projection/inverse C APIs. An ordinary affine chain retains the original double path. See the [AS3 tutorial](../examples/actionscript/swf10_spatial_points/README.md) and [C89 tutorial](../examples/embedding/scene3d_points/README.md). Perspective rasterization, bounds and hit testing are not yet enabled.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

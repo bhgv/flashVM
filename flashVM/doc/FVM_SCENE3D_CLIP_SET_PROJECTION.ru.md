@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_set_projection(FVM_Context *context, FVM_Object *cli
                                                    const FVM_Scene3DProjection *projection);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L299) · [Реализация](../src/capi/scene3d_projection.cpp#L208)
+[Объявление](../include/flashvm/scene3d.h#L299) · [Реализация](../src/capi/scene3d_projection.cpp#L220)
 
 Библиотека FlashVM, с 0.2514, ABI C89; без графического backend.
 

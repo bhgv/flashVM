@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_projection_to_camera(const FVM_Scene3DProjection *project
                                                      double width, FVM_Scene3DCamera *out);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L53) · [Реализация](../src/capi/scene3d_projection.cpp#L136)
+[Объявление](../include/flashvm/scene3d.h#L53) · [Реализация](../src/capi/scene3d_projection.cpp#L148)
 
 Библиотека FlashVM, с 0.2514, ABI C89; без графического backend.
 

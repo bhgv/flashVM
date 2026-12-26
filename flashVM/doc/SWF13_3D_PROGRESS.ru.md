@@ -2,6 +2,24 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2516 — R06 · Пространственные запросы координат
+
+[Снимок проекции C ABI](FVM_SCENE3D_CLIP_PROJECTION_STATE.ru.md) читает мировую матрицу и ближайшую камеру в том же обходе живого дерева, сохраняя смещения scrollRect. Проверка поз без callback оставляет точный исходный double affine-путь для полностью плоской цепочки. [DisplayObject.localToGlobal/globalToLocal](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.ru.md) используют общую проекцию и обратный луч в SWF 10; новые local3DToGlobal/globalToLocal3D проверяют версию при прямом, динамическом вызове и привязке функции. Запрос не меняет позу и камеру. Отказ числовой проекции или пересечения даёт NaN x/y.
+
+[Нативная регрессия](../tests/avm2_scene3d_points.cpp), [AS3-тест](../tests/fixtures/avm2/swf10/SpatialPointMovie.as), [проверка SWF9](../tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as), [урок AS3](../examples/actionscript/swf10_spatial_points/README.ru.md), [урок C89](../examples/embedding/scene3d_points/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_points flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_points$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialPointMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_points/SpatialPointTutorial.as
+```
+
+ПРИЁМКА_2516
+
+Проекция проверяется аналитическими значениями и обратным проходом, а не оригинальной числовой трассой Flash для произвольных 3D-запросов. Камера отдельных цепочек и неопределённые пересечения пока предварительные. Растр, пространственные границы, hit testing, маски и ввод мыши/drag ещё не закончены.
+
 ## 0.2515 — R06 · Атомарное копирование пространственного Transform
 
 [DisplayObject.transform](AVM2_DISPLAYOBJECT_TRANSFORM.ru.md) с SWF 10 использует новый [C API копирования](FVM_SCENE3D_CLIP_COPY_TRANSFORM.ru.md), общий для интерпретатора и JIT. Сохраняет прежний SWF 9/AVM1 путь. Матрица (включая состояние знаковых масштабов и углов), affine и локальный цвет копируются в независимую цель; 2D-источник удаляет прежнюю 3D-позу. Дети, родитель и локальная камера цели не меняются. Самоприсваивание не меняет живую Matrix3D. Общая транзакция восстанавливает обе карты при отказе выделения; старую обратную ссылку отвязывает только успешная последняя публикация позы. Геттеры источника могут запускать скрипт до транзакции; явные побочные эффекты сохраняются.

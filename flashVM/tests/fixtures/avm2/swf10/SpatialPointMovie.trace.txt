@@ -4,6 +4,8 @@ inverse3d 40 -20 0 0
 unchanged 40 -20 true
 depth 140 190 12
 closure 1 140 190
+viewport 175 190 40 -20
+tilted 165.217 215.217 40 0
 override 210 285
 inherit 160 210
 eye true true true true
@@ -11,3 +13,5 @@ collapsed true true
 flat 260 250 40 -20 0 true true
 flat-depth 160 210 true
 null 2007
+type 1034
+arity 1063

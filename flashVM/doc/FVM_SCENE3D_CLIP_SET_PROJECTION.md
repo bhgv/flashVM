@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_set_projection(FVM_Context *context, FVM_Object *cli
                                                    const FVM_Scene3DProjection *projection);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L299) · [Implementation](../src/capi/scene3d_projection.cpp#L208)
+[Declaration](../include/flashvm/scene3d.h#L299) · [Implementation](../src/capi/scene3d_projection.cpp#L220)
 
 FlashVM library, since 0.2514, C89 ABI; no graphics backend.
 

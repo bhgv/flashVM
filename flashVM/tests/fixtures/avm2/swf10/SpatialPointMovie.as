@@ -8,6 +8,7 @@ package
     import flash.geom.Matrix;
     import flash.geom.Point;
     import flash.geom.PerspectiveProjection;
+    import flash.geom.Rectangle;
     import flash.geom.Vector3D;
 
     public class SpatialPointMovie extends MovieClip
@@ -47,6 +48,22 @@ package
             pixel = closed(vector);
             trace("closure", closed.length, rounded(pixel.x), rounded(pixel.y));
 
+            // EN: The viewport origin is subtracted in local coordinates.
+            // RU: Начало viewport вычитается в локальных координатах.
+            panel.scrollRect = new Rectangle(10, 20, 100, 100);
+            pixel = panel.localToGlobal(input);
+            local = panel.globalToLocal(pixel);
+            trace("viewport", rounded(pixel.x), rounded(pixel.y), rounded(local.x), rounded(local.y));
+            panel.scrollRect = null;
+
+            // EN: Rotate the local plane; the inverse follows its actual orientation.
+            // RU: Повернуть локальную плоскость; обратный луч учитывает наклон.
+            panel.rotationY = 90;
+            pixel = panel.localToGlobal(new Point(40, 0));
+            local = panel.globalToLocal(pixel);
+            trace("tilted", rounded(pixel.x), rounded(pixel.y), rounded(local.x), rounded(local.y));
+            panel.transform.matrix = new Matrix(1, 0, 0, 1, 220, 270);
+
             // EN: An authored child camera overrides the nearest ancestor.
             // RU: Заданная камера потомка заменяет ближайшую камеру предка.
             panel.transform.perspectiveProjection = camera;
@@ -84,6 +101,23 @@ package
             catch (e:TypeError)
             {
                 trace("null", e.errorID);
+            }
+            var dynamicPanel:Object = panel;
+            try
+            {
+                dynamicPanel.local3DToGlobal(new Point());
+            }
+            catch (e:TypeError)
+            {
+                trace("type", e.errorID);
+            }
+            try
+            {
+                dynamicPanel.local3DToGlobal();
+            }
+            catch (e:ArgumentError)
+            {
+                trace("arity", e.errorID);
             }
         }
 

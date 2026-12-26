@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
                                              FVM_Scene3DMatrix *out, int *has_pose);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L121) · [Реализация](../src/capi/scene3d_clip.cpp#L167)
+[Объявление](../include/flashvm/scene3d.h#L121) · [Реализация](../src/capi/scene3d_clip.cpp#L303)
 
 Библиотека FlashVM, начиная с 0.2508, ABI C89; специальный графический бэкенд не нужен.
 
@@ -45,6 +45,8 @@ FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
 ## См. также
 
 [set_pose](FVM_SCENE3D_CLIP_SET_POSE.ru.md) · [get_pose](FVM_SCENE3D_CLIP_GET_POSE.ru.md)
+
+С 0.2516 пространственные [запросы координат DisplayObject](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.ru.md) используют [общий снимок мировой матрицы и камеры](FVM_SCENE3D_CLIP_PROJECTION_STATE.ru.md) и числовые C API проекции/обратного луча. Обычная 2D-цепочка сохраняет прежний double-путь. См. [урок AS3](../examples/actionscript/swf10_spatial_points/README.ru.md) и [урок C89](../examples/embedding/scene3d_points/README.ru.md). Перспективная растеризация, границы и hit testing пока не включены.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
