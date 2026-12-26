@@ -55,9 +55,9 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
     const GlobalNative id = builtin_class_id(script.context, receiver);
-    const bool graphic_option = graphics_option_class(id) && native_version_allowed(id, script.movie.swf_version);
+    const bool static_option = swf10_option_class(id) && native_version_allowed(id, script.movie.swf_version);
     const GlobalNative library = library_value_id(script.context, receiver);
-    if (!target.storage && !array && id != NativeFontType && !graphic_option && !graphics_data_object(library) &&
+    if (!target.storage && !array && id != NativeFontType && !static_option && !graphics_data_object(library) &&
         library != NativeFileReference && !native_data_object(script.context, receiver.object) &&
         !transform_target(script.context, receiver) && !graphics_owner(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
     {
@@ -172,14 +172,14 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     const bool sealed = target.storage && domain->classes[target.index].sealed;
     const bool index = array && array_index_name(key);
     FVM_Object *storage = target.storage && !array ? target.storage : object;
-    /* EN: Graphic selector constants are own fixed, non-enumerable traits.
-     * RU: Константы селекторов Graphics — собственные фиксированные неперечисляемые трейты. */
+    /* EN: Graphics and FTE constants are own fixed, non-enumerable traits.
+     * RU: Константы Graphics и FTE — собственные фиксированные неперечисляемые трейты. */
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value option;
-    const bool graphic_option = graphics_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version) &&
+    const bool static_option = swf10_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version) &&
         read_option_constant(id, key, option) == FVM_OK;
     bool fixed = (id == NativeFontType && text_constant(context, id, key, option) == FVM_OK) ||
-        graphic_option || (array && core_name(key, "length")) ||
+        static_option || (array && core_name(key, "length")) ||
         (loader_instance(context, DisplayObjectType, receiver) &&
          spatial_display_property(key, frame_.script_.movie.swf_version));
     if (target.storage)

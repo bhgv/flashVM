@@ -1,0 +1,33 @@
+// Copyright (c) 2026 bhgv
+// EN: Check both ends of the FTE class range in an older movie.
+// RU: Проверить обе границы диапазона классов FTE в старом фильме.
+package
+{
+    import flash.display.MovieClip;
+    import flash.system.ApplicationDomain;
+    import flash.utils.getDefinitionByName;
+
+
+    // EN: No static dependency on the newer package.
+    // RU: Статической зависимости от нового пакета нет.
+    public final class TextOptionsGateMovie extends MovieClip
+    {
+        // EN: Probe, then try resolving a missing definition.
+        // RU: Проверить наличие, затем запросить отсутствующий класс.
+        public function TextOptionsGateMovie()
+        {
+            super();
+            var domain:ApplicationDomain = ApplicationDomain.currentDomain;
+            trace("gate", domain.hasDefinition("flash.text.engine.BreakOpportunity"),
+                domain.hasDefinition("flash.text.engine.TypographicCase"));
+            try
+            {
+                getDefinitionByName("flash.text.engine::FontLookup");
+            }
+            catch (error:ReferenceError)
+            {
+                trace("absent", error.errorID);
+            }
+        }
+    }
+}
