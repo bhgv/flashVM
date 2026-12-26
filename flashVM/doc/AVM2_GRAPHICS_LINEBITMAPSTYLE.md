@@ -28,4 +28,4 @@ graphics.lineTo(100, 20);
 
 [Runtime dispatcher](../src/avm2/graphics.cpp) · [Style publisher](../src/standard/bitmap_fill.cpp) · [Live pixel regression](../tests/fixtures/avm2/graphics_stroke_data/GraphicsStrokeDataMovie.as) · [Tutorial](../examples/actionscript/swf10_graphics_stroke/README.md).
 
-Null behavior, bounds and callback-free native publication are FlashVM policies. Physical Flash Player parity, perspective texture sampling and mixed-version loaders are not certified.
+Null behavior, bounds and callback-free native publication are FlashVM policies. [Normal positive-width perspective strokes](FVM_PATH_STROKE_OUTLINE.md) use local inverse bitmap sampling. Physical Flash Player parity, screen-dependent perspective modes and mixed-version loaders are not certified.

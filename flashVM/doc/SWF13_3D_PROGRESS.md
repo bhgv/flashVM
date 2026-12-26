@@ -2,6 +2,20 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2539 — R07 · Project normal local stroke coverage
+
+[Shared stroke outline C ABI](FVM_PATH_STROKE_OUTLINE.md) expands a local positive-width centerline into closed polygons with consistent winding. Bodies, caps, bevel/round/clipped-miter joins and subdivided curves compose as one nonzero coverage union. After projection and clipping, solid, bitmap and gradient normal strokes use that same coverage; local bitmap/gradient coordinates are sampled via the inverse map. The retained recording snapshots geometry and styles. Native C89 clients and the interpreter/JIT display path use the same implementation.
+
+[Numeric test](../tests/stroke_outline.cpp), [real SWF](../tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as), [pixel runner](../tests/avm2_graphics_projective_stroke_render.cpp), [C89 tutorial](../examples/embedding/stroke_outline/README.md), [AS3 tutorial](../examples/actionscript/swf10_projective_stroke/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_stroke_render flashVM/tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as
+```
+
+Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51910120680) passed on Linux x86-64 and ARM64. Per architecture: 177 real SWF interpreter/JIT pairs (149 timeline, six input, four spatial raster, 18 Graphics raster), twelve SWF9 and two SWF13 admission/rejection pairs. CTest groups: 17 early numeric, 43 AVM2, six legacy Transform, 462 broad (434 passed, 28 skipped), nine legacy stroke/duplicate, 280 geometry/raster (277 passed, three separately exercised), 23 C ABI/tutorial and 12 minimal. The new fixture compares 22 RGB/alpha probes in two host views, direct and detached output after GC; both compiler variants used 13 native JIT entries with no fallback. [Targeted CI](https://github.com/bhgv/flashVM/actions/runs/51909184965) also passed. Local C++98/FMA and ASan/UBSan numeric tests passed; LeakSanitizer was unavailable in the local execution sandbox.
+
+The bounded local 1/32-pixel curve tolerance is a FlashVM approximation, not exact Adobe AA. Hairlines, pixel hinting, nonnormal scale modes, native SWF-authored stroke variants, explicit gradient UV/UVT and full BitmapData.draw spatial semantics remain open. No SWF 13 admission or Stage3D.
+
 ## 0.2538 — R07 · Inverse projective bitmap and gradient contour paints
 
 [Projective paint C ABI](FVM_PROJECTIVE_PAINT.md) prepares a copied inverse device homography from the shared world/camera/host plane, with positive normalized depth. Ordinary bitmap and gradient fill matrices keep their local meaning. Projected path coverage and inverse sample share the same plane; direct and detached raster reuse existing bitmap/gradient samplers and alpha composition. Recording copies the map, accounts for cropped tile origins and declines the affine-only cache key. The retained bitmap memory-limit path now checks recording extent instead of assuming a destination pointer.
