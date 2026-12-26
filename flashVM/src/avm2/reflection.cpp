@@ -13,6 +13,7 @@
 #include "activation.hpp"
 #include "bound_method.hpp"
 #include "builtin_names.hpp"
+#include "builtin_version.hpp"
 #include "host_bindings.hpp"
 #include "filters.hpp"
 #include "instance.hpp"

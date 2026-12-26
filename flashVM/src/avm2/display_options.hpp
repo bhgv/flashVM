@@ -21,6 +21,14 @@ GlobalNative option_class_id(const FVM_Value &name, unsigned int packages);
 const char *option_class_name(GlobalNative id);
 
 
+/* EN: Identify the three SWF 10 Graphics option classes.
+ * RU: Определить три класса параметров Graphics SWF 10. */
+inline bool graphics_option_class(GlobalNative id)
+{
+    return id == NativeGraphicsPathCommand || id == NativeGraphicsPathWinding || id == NativeTriangleCulling;
+}
+
+
 /* EN: Recognize option classes whose instance has an ordinary native prototype.
  * RU: Распознать классы параметров с обычным нативным прототипом экземпляра. */
 bool option_constructor_class(GlobalNative id);

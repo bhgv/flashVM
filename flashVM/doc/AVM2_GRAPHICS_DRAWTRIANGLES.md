@@ -22,6 +22,6 @@ Malformed selectors and geometry map to ArgumentError #2004; null vertices to Ty
 
 ### Remaining compatibility
 
-No explicit gradient UV, world perspective textured triangles, Stage3D, triangle anti-aliasing guarantee, class tokens TriangleCulling or GraphicsTrianglePath, IGraphicsData or drawGraphicsData. Solid projected/vector-sink paths use the outline; ordinary bitmap/gradient without UV uses normal path fill. Stroke/coverage follow the existing path implementation. Test real movies separately from admission gates.
+[TriangleCulling](AVM2_SWF10_GRAPHICS_OPTIONS.md) is available from SWF 10. No explicit gradient UV, world perspective textured triangles, Stage3D, triangle anti-aliasing guarantee, GraphicsTrianglePath, IGraphicsData or drawGraphicsData. Solid projected/vector-sink paths use the outline; ordinary bitmap/gradient without UV uses normal path fill. Stroke/coverage follow the existing path implementation. Test real movies separately from admission gates.
 
 [SWF 10 fixture](../tests/fixtures/avm2/graphics_triangles/GraphicsTrianglesMovie.as) · [SWF 9 gate](../tests/fixtures/avm2/graphics_triangles_gate/GraphicsTrianglesGateMovie.as) · [Pixel regression](../tests/avm2_graphics_triangles_render.cpp)

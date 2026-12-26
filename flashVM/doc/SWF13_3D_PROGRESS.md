@@ -2,6 +2,21 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2529 — R07 · Graphics selector class tokens and versioned definitions
+
+[Native option classes](AVM2_SWF10_GRAPHICS_OPTIONS.md): GraphicsPathCommand, GraphicsPathWinding, TriangleCulling from SWF 10. The shared option table uses the C ABI path selector values; constants are own non-enumerable fixed members. Native class tokens support direct and reflective name resolution, immutable constants, and use by the existing drawPath/drawTriangles bridges. The shared SWF-level gate now covers both static ABC admission and reflective definitions for the SWF 10 vector, geometry and Graphics option classes.
+
+[SWF 10 fixture](../tests/fixtures/avm2/graphics_options/GraphicsOptionsMovie.as), [dynamic SWF 9 gate](../tests/fixtures/avm2/graphics_options_gate/GraphicsOptionsGateMovie.as), [static SWF 9 gate](../tests/fixtures/avm2/graphics_options_static_gate/GraphicsOptionsStaticGateMovie.as), [AS3 tutorial](../examples/actionscript/swf10_graphics_options/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_timeline
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/graphics_options/GraphicsOptionsMovie.as
+```
+
+Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51896134908), Linux x86-64 and ARM64, per architecture: 11 early numeric/C ABI, 43 focused AVM2, 6 legacy Transform, 452 broad (431 passed, 21 skipped), 274 raster/geometry (273 passed, one real SWF runner separately exercised), 19 C ABI/tutorial and two headless minimal checks. 111 successful real-movie interpreter/JIT pairs (97 timeline, 6 input, 4 spatial raster, 4 Graphics path/triangle raster, including repeated examples); two SWF 9 static option-admission pairs and two SWF 13 pairs explicitly rejected before trace. Dynamic SWF 9 reflective rejection and the SWF 10 option fixture exercised both engines and two independent compiler settings.
+
+No SWF 13 CUBIC_CURVE_TO class constant or playback admission yet. Typed instances of these option classes and complete historical class reflection/constructor behavior, GraphicsPath/GraphicsTrianglePath and IGraphicsData objects, perspective textured geometry and mixed Loader admission remain open.
+
 ## 0.2528 — R07 · Retained Graphics.drawTriangles
 
 [AS3 drawTriangles](AVM2_GRAPHICS_DRAWTRIANGLES.md) is admitted from SWF 10 using one native method table and [shared C ABI](FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.md) for both execution modes and hosts. Typed vertices, indices and UV/UVT are checked and copied against VM work limits; culling occurs in local geometry, empty indices draw nothing, invalid input does not publish partially. Native retained parts store a flattened numeric mesh and a silhouette outline, keep the current bitmap live, reconstruct the affine device mesh without re-culling, and use the same raster for direct and detached output.

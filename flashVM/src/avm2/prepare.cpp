@@ -4,6 +4,7 @@
  */
 #include "prepare.hpp"
 #include "vector_types.hpp"
+#include "builtin_version.hpp"
 #include "abc_ids.h"
 #include "../swf/format_constants.h"
 #include <cstring>
@@ -181,10 +182,7 @@ FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t 
         const Names &names = block.constants.names;
         for (size_t i = 1; i < names.values.size(); ++i)
         {
-            if (names.values[i].generic_base || vector_class_id(names.values[i].native) ||
-                names.values[i].native == NativeProjection || names.values[i].native == NativeUtils3D ||
-                names.values[i].native == NativeVector3D || names.values[i].native == NativeMatrix3D ||
-                names.values[i].native == NativeOrientation3D)
+            if (names.values[i].generic_base || !native_version_allowed(names.values[i].native, movie.swf_version))
             {
                 return FVM_UNSUPPORTED;
             }

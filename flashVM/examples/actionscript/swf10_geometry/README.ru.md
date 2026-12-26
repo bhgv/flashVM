@@ -60,7 +60,7 @@ local 1.25 2.5 3
 | [Matrix3D.invert](../../../doc/AVM2_MATRIX3D_INVERT.ru.md) | Обращение на месте только при успехе. |
 | Vector3D.x, y, z, w | Чтение числовых координат. [Контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#vector3d); [исходник](../../../src/avm2/vector3d.cpp#L190). |
 | Matrix3D.determinant | Чтение определителя без изменения матрицы. [Контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#matrix3d); [исходник](../../../src/avm2/matrix3d.cpp#L180). |
-| Orientation3D.QUATERNION | Выбор кватернионного представления. [Контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#matrix3d); [исходник](../../../src/avm2/display_options.cpp#L175). |
+| Orientation3D.QUATERNION | Выбор кватернионного представления. [Контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#matrix3d); [исходник](../../../src/avm2/display_options.cpp#L176). |
 | PerspectiveProjection.focalLength | Задание фокусного расстояния в пикселях. [Контракт](../../../doc/AVM2_SWF10_GEOMETRY.ru.md#perspective); [исходник](../../../src/avm2/perspective.cpp#L272). |
 | [Math.round](../../../src/avm2/math_members.cpp) | Округление для трассы. |
 | [trace](../../../src/avm2/core_calls.inc) | Передача трассы хосту. |
