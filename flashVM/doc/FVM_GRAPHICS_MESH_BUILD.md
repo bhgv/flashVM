@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Copy and validate the numeric inputs of the future AS3 Graphics.drawTriangles bridge. The mesh contains only surviving, nondegenerate triangles, with independent vertex and texture-coordinate storage. Coordinates are local pixels, y down; positive signed area is clockwise. No graphics device, context or AVM is needed.
+Copy and validate the numeric inputs of the AS3 Graphics.drawTriangles bridge. The mesh contains only surviving, nondegenerate triangles, with independent vertex and texture-coordinate storage. Coordinates are local pixels, y down; positive signed area is clockwise. No graphics device, context or AVM is needed.
 
 ```c
 #include <flashvm/graphics_mesh.h>
@@ -43,7 +43,7 @@ All source coordinates and indices are checked even if a triangle would be culle
 
 Errors: [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for invalid inputs/index/count/limit, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) for SWF below 10, [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) for allocation. Failed build/get preserve output. Borrowed inputs only need to live during build.
 
-The positive-T requirement, bounds, exact counts and zero-area rule are FlashVM numeric safety policies; historical malformed-input behavior needs a separate oracle. The numbers are not a Stage3D mesh, and this standalone build API does not expose AS3 drawTriangles. A separate [reference raster](FVM_GRAPHICS_MESH_DRAW.md) can draw it in device pixels.
+The positive-T requirement, bounds, exact counts and zero-area rule are FlashVM numeric safety policies; historical malformed-input behavior needs a separate oracle. The numbers are not a Stage3D mesh, and this standalone build API does not execute AS3; [drawTriangles](AVM2_GRAPHICS_DRAWTRIANGLES.md) calls it through the [clip C API](FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.md). A separate [reference raster](FVM_GRAPHICS_MESH_DRAW.md) can draw it in device pixels.
 
 Historical orientation contract: [Adobe AS3 Developer's Guide, Using triangles for 3D effects](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf#page=383).
 

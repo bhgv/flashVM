@@ -81,7 +81,30 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
                 FVM_Value rule;
                 int even_odd =
                     field(part, "even_odd", rule) == FVM_OK && rule.type == FVM_VALUE_NUMBER && rule.number != 0;
-                if (part->properties.find("bitmap") != part->properties.end())
+                const bool textured = part->properties.find("bitmap") != part->properties.end();
+                const bool mesh_paint = part->properties.find("mesh") != part->properties.end();
+                if (mesh_paint && textured && projection)
+                {
+                    /* EN: Do not silently flatten explicit UVT world projection.
+                     * RU: Не заменять мировую проекцию явного UVT плоской. */
+                    return FVM_UNSUPPORTED;
+                }
+                if (mesh_paint && !projection && !sink)
+                {
+                    FVM_GraphicsMesh *mesh = 0;
+                    r = fvm_movieclip_mesh_device(c, part, world, &mesh);
+                    if (r == FVM_OK)
+                    {
+                        const FVM_RasterColor solid = color(rgb, a, transform);
+                        r = textured ? fvm_movieclip_bitmap_draw_mesh(c, part, mesh, surface,
+                                transform.multiply, transform.add, recording) :
+                            recording ? fvm_movie_raster_mesh(recording, mesh, solid, 0,
+                                FVM_GRAPHICS_MESH_MAX_RASTER_WORK) :
+                            fvm_graphics_mesh_draw(mesh, surface, solid, 0, FVM_GRAPHICS_MESH_MAX_RASTER_WORK);
+                    }
+                    fvm_graphics_mesh_destroy(mesh);
+                }
+                else if (textured)
                 {
                     r = fvm_movieclip_bitmap_draw(
                         c, part, world, p, surface, transform.multiply, transform.add, even_odd,
