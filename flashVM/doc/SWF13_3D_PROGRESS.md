@@ -2,6 +2,22 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2523 — R06 · Actual perspective solid-fill raster
+
+The [device projection C ABI](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.md) moves the host affine into homogeneous numerators before division. [Rendering](AVM2_SPATIAL_RENDER.md) snapshots world/camera per node and uses the same numeric path for direct raster, detached recording, geometric mask, scrollRect and background. Flat chains retain the previous route; the affine preview cache is not used for a spatial fill.
+
+[Pixel test](../tests/avm2_scene3d_render.cpp), [SWF10 fixture](../tests/fixtures/avm2/spatial_render/SpatialRenderMovie.as), [AS3 tutorial](../examples/actionscript/swf10_spatial_render/README.md), [C89 tutorial](../examples/embedding/scene3d_path_device/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_render
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_scene3d_render flashVM/tests/fixtures/avm2/spatial_render/SpatialRenderMovie.as
+```
+
+ACCEPTANCE_2523
+
+Perspective strokes, textures, gradients, text, BitmapData.draw, spatial Scale9, drag, special button state, mixed Loader and Stage3D/AGAL remain open. Dimensionless path sink capture returns UNSUPPORTED for a spatial node.
+
 ## 0.2522 — R06 · Projective fill geometry
 
 The [C ABI](FVM_SCENE3D_PROJECT_FILL_PATH.md) accepts local paths with straight, quadratic and cubic segments, clips before perspective division and returns an independently owned Stage path. Adaptive de Casteljau subdivision is bounded by tolerance and work. The caller retains the fill rule; errors leave the input path and output slot unchanged.

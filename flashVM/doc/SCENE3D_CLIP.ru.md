@@ -103,3 +103,6 @@ R06 открыт.
 С 0.2519 [пространственные границы сцены](AVM2_DISPLAYOBJECT_SPATIAL_BOUNDS.ru.md) используют [общий C ABI](FVM_SCENE3D_CLIP_STAGE_BOUNDS.ru.md) для getBounds(stage), getRect(stage), hitTestPoint(false) и hitTestObject. Каждый узел проецируется отдельно; геометрия с ребра допустима. Границы кривых консервативны. Произвольные target-координаты, отсечение у глаза, растр и ввод остаются открытыми.
 
 С 0.2521 [геометрический ввод AS3](AVM2_SPATIAL_INPUT.ru.md) использует [проверку собственных контуров](FVM_SCENE3D_CLIP_HIT_OWN_SHAPE.ru.md) и [общий обратный луч указателя](FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.ru.md). Пространственные маски, viewport, hitArea, MouseEvent.localX/Y, getObjectsUnderPoint и mouseX/Y используют пространственную геометрию. Старые свойства и плоские цепочки сохраняют прежний путь; 3D drag и вывод остаются открытыми.
+
+С 0.2523 [пространственный вывод одноцветных заливок](AVM2_SPATIAL_RENDER.ru.md) подключён к прямому растру и записи кадра через [C ABI проекции в устройство](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.ru.md). Пространственные контуры масок и viewport используют тот же путь; обводки, bitmap/gradient, текст и BitmapData.draw пока остаются affine.
+

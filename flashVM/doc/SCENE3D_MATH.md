@@ -52,7 +52,9 @@ The separate live clip pose layer attaches numeric snapshots, but this numeric l
 
 Since 0.2520 [local rectangle clipping](FVM_SCENE3D_CLIP_RECT.md) applies five homogeneous half-planes and returns up to nine vertices with local, Stage coordinates and depth. The API is not wired into the rasterizer: this is a rendering building block, not 3D raster support.
 
-Since 0.2522 [projected fill paths](FVM_SCENE3D_PROJECT_FILL_PATH.md) generate bounded Stage geometry from local curves, retaining the fill rule. Display-list rendering integration remains open.
+Since 0.2522 [projected fill paths](FVM_SCENE3D_PROJECT_FILL_PATH.md) generate bounded Stage geometry from local curves, retaining the fill rule. At 0.2522 that API was still a numeric building block.
+
+Since 0.2523 [projective solid-fill rendering](AVM2_SPATIAL_RENDER.md) is integrated into direct raster and detached frame recording using the [device projection C ABI](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.md). Spatial silhouettes and viewport outlines use the same path; strokes, bitmap/gradient, text and BitmapData.draw remain affine.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -320,6 +320,20 @@ FVM_Result fvm_movie_raster_text(FVM_MovieRaster *job, const FVM_Path *path, con
 
 /* EN: Read current paint count during owner capture.
  * RU: Прочитать число команд во время записи владельцем. */
+/* EN: Read extent without touching any managed heap state.
+ * RU: Прочитать размеры без обращения к управляемой куче. */
+bool fvm_movie_raster_extent(const FVM_MovieRaster *job, unsigned int &width, unsigned int &height)
+{
+    if (!job)
+    {
+        return false;
+    }
+    width = job->width;
+    height = job->height;
+    return true;
+}
+
+
 size_t fvm_movie_raster_count(const FVM_MovieRaster *job)
 {
     return job ? job->paints.size() : 0;
