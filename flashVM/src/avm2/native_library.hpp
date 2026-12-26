@@ -84,6 +84,11 @@ class LibraryOperation
     /* [GC:] EN: Construct a retained GraphicsPath; append through the common C ABI.
      * RU: Создать сохраняемый GraphicsPath; добавлять через общий C ABI. */
     FVM_Result construct_graphics_path(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);
+
+    /* [GC:] EN: Construct a typed graphics-data record with managed fields.
+     * RU: Создать типизированную запись graphics-data с управляемыми полями. */
+    FVM_Result construct_graphics_data(const FVM_Value &klass, GlobalNative id,
+        size_t count, const FVM_Value *args, FVM_Value &out);
     FVM_Result graphics_path_method(FVM_Object &path, const FVM_Value &name, size_t count,
                                    const FVM_Value *args, FVM_Value &out);
     FVM_Result global(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);

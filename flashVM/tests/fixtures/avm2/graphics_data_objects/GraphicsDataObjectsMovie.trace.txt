@@ -1,0 +1,14 @@
+defaults true true true none
+identity true true
+culling error 2008
+culling positive
+solid defaults 0 1
+solid 1122867 0.5
+interfaces true true true true false
+own true false
+vectors 4 2 true
+items true true true
+vector class __AS3__.vec::Vector.<flash.display::IGraphicsData>
+wrong type 1034
+preserved 4
+shape true false
