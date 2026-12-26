@@ -2,6 +2,20 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2533 — R07 · Transactional drawGraphicsData through the common C ABI
+
+[Shared batch C ABI](FVM_GRAPHICS_CLIP_DRAW_DATA.md) applies the four admitted native graphics-data record classes in order. It decodes the current typed vectors with the existing numeric path/mesh helpers, shares solid-fill state updates with the legacy pen, and prepares changes in private managed state. Both native display-state and path-table identities survive the final map exchange. Prior geometry and styles survive every rejected batch; inputs are copied and may be edited afterwards. The same dispatcher serves interpreter and JIT.
+
+[SWF 10 draw/rollback fixture](../tests/fixtures/avm2/graphics_data_draw/GraphicsDataDrawMovie.as), [SWF 9 method gate](../tests/fixtures/avm2/graphics_data_draw_gate/GraphicsDataDrawGateMovie.as), [direct/detached pixel regression](../tests/avm2_graphics_data_render.cpp), [AS3 tutorial](../examples/actionscript/swf10_draw_graphics_data/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_data_render flashVM/tests/fixtures/avm2/graphics_data_draw/GraphicsDataDrawMovie.as
+```
+
+Acceptance: pending full branch verification.
+
+The all-or-nothing transaction and bounded list are FlashVM policies. This is native SWF 10 Graphics, not Stage3D; readGraphicsData, other fill/stroke records, backend mask/filter interactions and explicit world-perspective texture paths remain open. No SWF 13 admission.
+
 ## 0.2532 — R07 · Typed graphics-data records and marker vectors
 
 [Native graphics data](AVM2_SWF10_GRAPHICS_DATA.md): GraphicsTrianglePath retains its three nullable numeric vectors and validates the culling selector before writing. GraphicsSolidFill retains a typed color and alpha; GraphicsEndFill is a zero-argument marker. GraphicsPath and GraphicsTrianglePath implement IGraphicsPath/IGraphicsData; solid and end-fill implement IGraphicsFill/IGraphicsData. Exact Vector specializations for all three markers share existing vector coercion, GC and methods. Previously published type IDs remain stable.

@@ -4,7 +4,7 @@ Current round/round curves: [analytic bounds](ROUND_CURVE_BOUNDS.md). Earlier bl
 
 Current round/hairline correction: [contract](ROUND_STROKE_BOUNDS.md). The separate legacy round-only policy described below is historical.
 
-[MovieClip.lineStyle](../src/standard/movieclip.cpp#L2052) now connects supported Flash Player 8 option strings to the
+[MovieClip.lineStyle](../src/standard/movieclip.cpp#L2040) now connects supported Flash Player 8 option strings to the
 same selected stroke geometry used by restored LINESTYLE2 records. It supports
 round, none (butt) and square caps and round, bevel and miter joins on solid and linear,
 radial or interior focal-gradient strokes. The reference signature is Adobe's
@@ -36,13 +36,13 @@ separate reference acceptance.
 
 ## State, snapshots and allocation
 
-[line_style](../src/standard/movieclip.cpp#L2052) converts width/color/alpha through [line_number](../src/standard/movieclip.cpp#L1945), then [line_options](../src/standard/movieclip.cpp#L1958)
+[line_style](../src/standard/movieclip.cpp#L2040) converts width/color/alpha through [line_number](../src/standard/movieclip.cpp#L1933), then [line_options](../src/standard/movieclip.cpp#L1946)
 handles Boolean hinting and scale/cap/join strings before publication, in argument
-order; optional strings are compared by [line_option](../src/standard/movieclip.cpp#L1936). Only the miter branch converts miterLimit after the join string. User conversion callbacks can run script and mutate state;
+order; optional strings are compared by [line_option](../src/standard/movieclip.cpp#L1924). Only the miter branch converts miterLimit after the join string. User conversion callbacks can run script and mutate state;
 those deliberate side effects are not rolled back. The staged state is copied
 after conversion so their latest fill/drawing state is retained.
 
-[line_style](../src/standard/movieclip.cpp#L2052) builds a temporary property map, resets absent cap/join to round,
+[line_style](../src/standard/movieclip.cpp#L2040) builds a temporary property map, resets absent cap/join to round,
 removes only the current lineGradient and resets the active drawing record. One
 map swap publishes the new style after every allocation succeeds. Native
 allocation failure or unsupported/failed conversion cannot partially replace
