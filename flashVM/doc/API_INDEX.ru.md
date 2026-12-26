@@ -4,6 +4,8 @@
 - Роадмап SWF 10–43 / FP32 (R01–R48): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
 - Журнал ограничений и доступа: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
 
+- SWF 10 DefineFont4 / Встроенные шрифты CFF: [EN](AVM2_SWF10_FONT4.md) / [RU](AVM2_SWF10_FONT4.ru.md).
+  - [fvm_swf_font4_open](FVM_SWF_FONT4_OPEN.ru.md) · [Font4Movie](../examples/actionscript/swf10_font4/README.ru.md).
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).
 - SWF 10 SampleDataEvent / Аудиособытие SampleDataEvent: [EN](AVM2_SWF10_SAMPLE_DATA_EVENT.md) / [RU](AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md).
 - SWF 10 Sound.extract / Извлечение PCM Sound: [EN](AVM2_SWF10_SOUND_EXTRACT.md) / [RU](AVM2_SWF10_SOUND_EXTRACT.ru.md).
@@ -92,8 +94,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:102](../include/flashvm/avm1_file_reference.h#L102) |
-| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:115](../include/flashvm/avm1_file_reference.h#L115) |
+| `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
+| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
 | `fvm_input_dispatch_keyboard` | function | [include/flashvm/keyboard.h:108](../include/flashvm/keyboard.h#L108) |
@@ -123,4 +125,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:51](../include/flashvm/stage.h#L51) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
+| `fvm_swf_font4_open` | function | [include/flashvm/swf_font4.h:34](../include/flashvm/swf_font4.h#L34) |
 <!-- source-links:end -->

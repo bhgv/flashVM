@@ -4,6 +4,8 @@
 - SWF 10–43 / FP32 roadmap (R01–R48): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
 - Limitations and access ledger: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
 
+- SWF 10 DefineFont4 / Встроенные шрифты CFF: [EN](AVM2_SWF10_FONT4.md) / [RU](AVM2_SWF10_FONT4.ru.md).
+  - [fvm_swf_font4_open](FVM_SWF_FONT4_OPEN.md) · [Font4Movie](../examples/actionscript/swf10_font4/README.md).
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).
 - SWF 10 SampleDataEvent / Аудиособытие SampleDataEvent: [EN](AVM2_SWF10_SAMPLE_DATA_EVENT.md) / [RU](AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md).
 - SWF 10 Sound.extract / Извлечение PCM Sound: [EN](AVM2_SWF10_SOUND_EXTRACT.md) / [RU](AVM2_SWF10_SOUND_EXTRACT.ru.md).
@@ -312,8 +314,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_audio_stop_binding_close` | function | [include/flashvm/audio_stop.h:24](../include/flashvm/audio_stop.h#L24) |
 | `fvm_audio_stop_binding_create` | function | [include/flashvm/audio_stop.h:19](../include/flashvm/audio_stop.h#L19) |
 | `FVM_AudioQueueBackend` | struct | [include/flashvm/swf_sound_output.h:18](../include/flashvm/swf_sound_output.h#L18) |
-| `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:102](../include/flashvm/avm1_file_reference.h#L102) |
-| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:115](../include/flashvm/avm1_file_reference.h#L115) |
+| `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
+| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../include/flashvm/flashvm.h#L70) |
@@ -372,6 +374,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
+| `fvm_swf_font4_open` | function | [include/flashvm/swf_font4.h:34](../include/flashvm/swf_font4.h#L34) |
 | `fvm_swf_sound_at` | function | [include/flashvm/swf_sound.h:169](../include/flashvm/swf_sound.h#L169) |
 | `fvm_swf_sound_count` | function | [include/flashvm/swf_sound.h:165](../include/flashvm/swf_sound.h#L165) |
 | `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:73](../include/flashvm/swf_sound.h#L73) |

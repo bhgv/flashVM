@@ -129,6 +129,10 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
                 out.text_glyphs.clear();
                 out.text_fonts.clear();
             }
+            else if (font->tag == FVM_SWF_TAG_DEFINE_FONT4)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
             else if (!waiting)
             {
                 out.text_fonts[font_id] = font->name;

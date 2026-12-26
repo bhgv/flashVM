@@ -152,6 +152,10 @@ FVM_Result inspect_timeline(FVM_Context *context,
             return FVM_INVALID_ARGUMENT;
         }
         const unsigned int text_version = text_resource_version(tag);
+        if (tag == FVM_SWF_TAG_DEFINE_FONT4 && !sprites)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
         if (text_version)
         {
             if (version < text_version || !text || !shapes)

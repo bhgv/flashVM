@@ -2,6 +2,12 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md)
 
+## 0.2559 — R08 · DefineFont4 and allocation-free plain text reentry
+
+[SWF 10 Font](AVM2_SWF10_FONT4.md) links a top-level CFF face with SymbolClass, registers it once and checks Unicode coverage after GC. The [C89 API](FVM_SWF_FONT4_OPEN.md) also supports standalone layout and contour extraction. Cached plain text no longer allocates an HTML lookup key during onScroller. Pending images keep dimension checks.
+
+[Linux x86-64 and ARM64](https://github.com/bhgv/flashVM/actions/runs/51935819164) passed 5/5 native tests in both text-jit and minimal-jit. Each text build passed 215/215 regression tests, 2/2 MarkupLayout pixel tests and six [ASC movie pairs](../examples/actionscript/swf10_font4/README.md) with both compiler modes. SWF 9 produced four native JIT entries, SWF 10 FWS/CWS seven each, no fallback. No-font builds check explicit refusal. Full FTE and device fonts remain open. See [L031–L034](SWF_HOST_LIMITS.md).
+
 ## 0.2558 — R08 · Linux GTK3 local file output
 
 [Native SAVE](LINUX_FILE_REFERENCE_SAVE.md) uses the common C API snapshot and a gesture-authorized dialog. A worker writes to an unnamed temporary file. The VM owner publishes only after cancellation and exact size checks. A competing destination is preserved. [AS3 tutorial](../examples/actionscript/swf10_native_file_save/README.md), [descriptor test](../frontend/tests/native_file_save.c), [window test](../frontend/tests/native_file_save.py).
