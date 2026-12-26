@@ -25,7 +25,7 @@ No public C89 layout, callback index, wire tag or resource type changes.
 Disposed images contribute no pixels; live changes appear in subsequent renders.
 Malformed owned metadata returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before destination writes.
 
-The private [fvm_path_bitmap_paint_quality](../src/capi/bitmap_paint_c.cpp#L277) helper accepts width zero for a fill or
+The private [fvm_path_bitmap_paint_quality](../src/capi/bitmap_paint_c.cpp#L407) helper accepts width zero for a fill or
 a finite positive width up to [FVM_BITMAP_STROKE_MAX_WIDTH](../src/render/quality_internal.hpp#L108) for a round stroke.
 It borrows path, surfaces and paint only during the synchronous call; it invokes
 no script or host callback. It validates before backend selection, so valid
@@ -75,9 +75,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_BITMAP_STROKE_MAX_WIDTH` | macro / define | [src/render/quality_internal.hpp:108](../src/render/quality_internal.hpp#L108) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_bitmap_draw` | function | [src/standard/bitmap_fill.cpp:217](../src/standard/bitmap_fill.cpp#L220) |
+| `fvm_movieclip_bitmap_draw` | function | [src/standard/bitmap_fill.cpp:220](../src/standard/bitmap_fill.cpp#L220) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:277](../src/capi/bitmap_paint_c.cpp#L277) |
+| `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:407](../src/capi/bitmap_paint_c.cpp#L407) |
 | `fvm_path_draw_bitmap` | function | [include/flashvm/bitmap_paint.h:30](../include/flashvm/bitmap_paint.h#L30) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:327](../src/swf/shape.cpp#L327) |
 | `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:222](../src/swf/shape_graph.cpp#L222) |

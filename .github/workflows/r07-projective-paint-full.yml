@@ -1,0 +1,276 @@
+# Copyright (c) 2026 bhgv
+# EN: Temporary branch-only acceptance for projective bitmap/gradient contours, GC and full regressions.
+# RU: Временная приёмка перспективных bitmap/gradient контуров, GC и полных регрессий на рабочей ветке.
+name: FlashVM 0.2538 verification
+
+on:
+    push:
+        branches: [r07-projective-paint-full]
+
+permissions:
+    contents: read
+
+jobs:
+    native:
+        name: Vector and regression (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+                  fetch-depth: 16
+                  submodules: false # player-images does not use external media/SDL/TLS submodules
+            - name: Review changed documentation and source anchors
+              shell: bash
+              run: |
+                  git diff --check 8cc95b6e612aa6995cad31b4bec7cccbbc964984 HEAD
+                  python3 - <<'PY'
+                  import pathlib, re, subprocess
+                  files = subprocess.check_output(['git', 'diff', '--name-only', '8cc95b6e612aa6995cad31b4bec7cccbbc964984', 'HEAD'], text=True).splitlines()
+                  checked = 0
+                  for name in files:
+                      p = pathlib.Path(name)
+                      if not p.suffix == '.md' or not name.startswith(('flashVM/doc/FVM_GRAPHICS_', 'flashVM/doc/AVM2_GRAPHICS_DRAWPATH', 'flashVM/doc/AVM2_GRAPHICS_DRAWTRIANGLES', 'flashVM/doc/AVM2_SWF10_GRAPHICS_OPTIONS', 'flashVM/doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT', 'flashVM/doc/AVM2_SWF10_GRAPHICS_DATA', 'flashVM/doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL', 'flashVM/doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL', 'flashVM/doc/AVM2_SWF10_GRAPHICS_STROKE', 'flashVM/doc/AVM2_GRAPHICS_LINEBITMAPSTYLE', 'flashVM/doc/BITMAP_STROKES', 'flashVM/doc/FVM_PROJECTIVE_PAINT', 'flashVM/examples/actionscript/swf10_projective_paint/', 'flashVM/examples/embedding/projective_paint/', 'flashVM/examples/actionscript/swf10_projective_mesh/', 'flashVM/examples/embedding/graphics_mesh_project/', 'flashVM/examples/actionscript/swf10_graphics_stroke/', 'flashVM/examples/actionscript/swf10_graphics_gradient_fill/', 'flashVM/examples/actionscript/swf10_graphics_bitmap_fill/', 'flashVM/examples/actionscript/swf10_draw_graphics_data/', 'flashVM/doc/SCRIPT_STROKE_STYLES', 'flashVM/examples/actionscript/swf10_graphics_data/', 'flashVM/examples/actionscript/swf10_graphics_path_object/', 'flashVM/examples/actionscript/swf10_graphics_options/', 'flashVM/examples/actionscript/swf10_graphics_triangles/', 'flashVM/examples/embedding/graphics_triangles/', 'flashVM/examples/actionscript/swf10_graphics_path/', 'flashVM/examples/embedding/graphics_path/', 'flashVM/examples/embedding/graphics_path_vector/', 'flashVM/examples/embedding/graphics_mesh/', 'flashVM/examples/embedding/graphics_mesh_draw/', 'flashVM/examples/embedding/graphics_mesh_record/', 'flashVM/examples/embedding/graphics_mesh_transform/', 'flashVM/doc/FVM_MOVIE_RASTER_MESH', 'flashVM/doc/AVM2_DISPLAYOBJECT_', 'flashVM/doc/AVM2_TRANSFORM_', 'flashVM/doc/AVM2_MATRIX3D_', 'flashVM/doc/AVM2_PERSPECTIVEPROJECTION_', 'flashVM/doc/SCENE3D_CLIP', 'flashVM/doc/FVM_SCENE3D_', 'flashVM/doc/AVM2_SWF10_GEOMETRY', 'flashVM/examples/actionscript/swf10_spatial_tree/', 'flashVM/examples/actionscript/swf10_spatial_basis/', 'flashVM/examples/embedding/scene3d_clip/', 'flashVM/examples/embedding/scene3d_projection/', 'flashVM/examples/actionscript/swf10_attached_projection/', 'flashVM/examples/embedding/scene3d_copy/', 'flashVM/examples/actionscript/swf10_spatial_copy/', 'flashVM/examples/actionscript/swf10_spatial_points/', 'flashVM/examples/embedding/scene3d_points/', 'flashVM/examples/embedding/scene3d_plane/', 'flashVM/doc/SCENE3D_MATH', 'flashVM/examples/embedding/scene3d_hit/', 'flashVM/examples/actionscript/swf10_spatial_hit/', 'flashVM/examples/actionscript/swf10_spatial_bounds/', 'flashVM/examples/embedding/scene3d_bounds/', 'flashVM/examples/embedding/scene3d_clip_rect/', 'flashVM/examples/embedding/scene3d_input/', 'flashVM/examples/embedding/scene3d_path/', 'flashVM/examples/embedding/scene3d_path_device/', 'flashVM/examples/actionscript/swf10_spatial_render/', 'flashVM/doc/AVM2_SPATIAL_RENDER', 'flashVM/examples/actionscript/swf10_spatial_input/', 'flashVM/doc/AVM2_SPATIAL_INPUT', 'flashVM/doc/FRAME_BLOCKS', 'flashVM/doc/INITIALIZER_PROGRESS', 'flashVM/doc/SCENE_CONTROLS')):
+                          continue
+                      for target in re.findall(r'\]\(([^ )]+)\)', p.read_text()):
+                          if '://' in target or target.startswith('#'):
+                              continue
+                          path, _, anchor = target.partition('#')
+                          q = p.parent / path
+                          if not q.exists():
+                              raise SystemExit(f'{p}: missing {q}')
+                          if re.fullmatch(r'L\d+', anchor):
+                              if not 1 <= int(anchor[1:]) <= len(q.read_text().splitlines()):
+                                  raise SystemExit(f'{p}: invalid line {anchor} in {q}')
+                      checked += 1
+                  print(f'Checked relative paths and line anchors in {checked} changed reference and tutorial pages')
+                  PY
+                  # EN: Check complete history and reproducible commands, not only the newest heading.
+                  # RU: Проверить всю историю и команды, а не только новый заголовок.
+                  python3 - <<'PY'
+                  import pathlib, re, subprocess
+                  base = '8cc95b6e612aa6995cad31b4bec7cccbbc964984'
+                  for name in ('flashVM/doc/SWF13_3D_PROGRESS.md','flashVM/doc/SWF13_3D_PROGRESS.ru.md'):
+                      new = pathlib.Path(name).read_text()
+                      old = subprocess.check_output(['git', 'show',f'{base}:{name}'],text=True)
+                      headings = re.findall(r'^## 0\.\d+',new,re.M)
+                      assert headings[1:] == re.findall(r'^## 0\.\d+',old,re.M)
+                      assert len(set(headings)) == len(headings) and headings[0] == '## 0.2538'
+                      assert new[new.index('## 0.2537'):] == old[old.index('## 0.2537'):]
+                      assert new.count("python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_paint_render flashVM/tests/fixtures/avm2/graphics_projective_paint/GraphicsProjectivePaintMovie.as") == 1
+                      print('Verified unique progress headings, command and historical tail:', name)
+                  PY
+                  cd flashVM
+                  python3 scripts/link_documentation_sources.py
+                  python3 scripts/link_documentation_sources.py --check
+                  mapfile -t docs < <(git diff --relative --name-only 8cc95b6e612aa6995cad31b4bec7cccbbc964984 HEAD -- doc examples | grep -E '\.md$')
+                  git diff --stat -- "${docs[@]}"
+                  git diff -- "${docs[@]}"
+                  git restore -- .
+            - name: Audit shared spatial point and version gate call sites
+              run: |
+                  git grep -n -E 'ProjectionOperation|FVM_RESOURCE_AVM2_PROJECTION|fvm_scene3d_clip_(get|set|resolve)_projection' -- flashVM/src flashVM/tests
+                  git grep -n -E 'fvm_scene3d_clip_copy_transform|write_display_transform|CopyTransaction' -- flashVM/src flashVM/tests
+                  git grep -n -E 'fvm_scene3d_clip_projection_state|display_geometry_arity|display_arity|has_display_method' -- flashVM/src flashVM/tests
+                  git grep -n -E 'fvm_scene3d_clip_hit_shape|fvm_movieclip_(world_shape_hit|masked_shape_hit|mask_outline_hit|script_mask_hit|viewport_hit|point_in_masks)' -- flashVM/src flashVM/tests
+                  git grep -n -E 'fvm_scene3d_(clip_stage_bounds|project_bounds)|fvm_movieclip_projected_stage_bounds' -- flashVM/src flashVM/tests
+                  git grep -n -E 'fvm_scene3d_clip_rect|scene3d_clip_rect|clip_halfspace' -- flashVM/src flashVM/tests flashVM/include
+                  git grep -n -E 'fvm_scene3d_clip_(hit_own_shape|stage_to_local)|target_local\(|fvm_exec_clip_pointer\(|fvm_exec_drag_begin\(' -- flashVM/src flashVM/tests flashVM/include
+                  git grep -n -E 'display\.cpp#L|scene3d_hit\.cpp#L|input_target\.cpp#L' -- flashVM/doc flashVM/examples || true
+                  git grep -n -E 'movieclip\.cpp#L|display_geometry\.cpp#L|movieclip_control_hit\.inc#L|movieclip_viewport_hit\.inc#L' -- flashVM/doc flashVM/examples || true
+                  git grep -n -E 'fvm_scene3d_project_fill_path_device|spatial_render_state|spatial_fill_path' -- flashVM/src flashVM/tests flashVM/include
+                  if git grep -n -E 'ProjectionOperation.*(read|write|method)\(\*camera' -- flashVM/src flashVM/tests; then
+                      exit 1
+                  fi
+                  git grep -n -E 'graphics_arity\(|fvm_graphics_(path_build|clip_append_path|clip_draw_path|clip_append_mesh|clip_draw_triangles)' -- flashVM/src flashVM/tests flashVM/include
+                  git grep -n -E 'fvm_graphics_mesh_(build|sample|outline|draw|copy_affine|project_device|evaluate_triangle)|fvm_movie_raster_mesh' -- flashVM/src flashVM/tests flashVM/include
+                  git grep -n -E 'fvm_(projective_paint_map_(prepare|sample)|path_draw_projective_(bitmap|gradient))' -- flashVM/src flashVM/tests flashVM/include
+                  git grep -n -E 'movie_raster\.(cpp|h)#L|movie_raster_(preview|cache_key)\.inc#L' -- flashVM/doc flashVM/examples || true
+                  git grep -n -E 'bitmap_fill\.cpp#L|construct_value\.inc#L|/calls\.cpp#L' -- flashVM/doc flashVM/examples || true
+            - name: Configure player-images
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r04 -G Ninja \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+            - name: Prepared plane numeric and C90 ABI gate
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_projective_paint flashvm_tests_avm2_graphics_projective_paint_render flashvm_tests_graphics_mesh_project flashvm_tests_avm2_graphics_projective_mesh_render flashvm_tests_avm2_graphics_stroke_data flashvm_tests_avm2_graphics_stroke_data_render flashvm_tests_avm2_graphics_gradient_data flashvm_tests_avm2_graphics_gradient_data_render flashvm_tests_avm2_graphics_mesh_record flashvm_tests_avm2_graphics_mesh_draw flashvm_tests_avm2_graphics_mesh flashvm_tests_avm2_graphics_path flashvm_tests_avm2_graphics_path_vector flashvm_tests_avm2_graphics_path_render flashvm_tests_avm2_graphics_triangles_render flashvm_tests_avm2_graphics_data_render flashvm_tests_avm2_graphics_bitmap_data_render flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_scene3d_render flashvm_tests_avm2_scene3d_input flashvm_tests_avm2_scene3d_path flashvm_tests_avm2_scene3d_clip_rect flashvm_tests_avm2_scene3d_bounds flashvm_tests_avm2_scene3d_hit flashvm_tests_avm2_scene3d_plane flashvm_tests_avm2_scene3d_math flashvm_tests_scene3d_api
+                  printf '#include "flashvm/graphics_data.h"\n#include "flashvm/projective_paint.h"\n' | cc -std=c90 -pedantic-errors -I flashVM/include -x c -fsyntax-only -
+                  ctest --test-dir build-r04 -R '^(flashvm_tests_avm2_scene3d_(path|clip_rect|bounds|hit|plane|math)|flashvm_tests_scene3d_api|flashvm_tests_avm2_graphics_path|flashvm_tests_avm2_graphics_path_vector|flashvm_tests_avm2_graphics_mesh|flashvm_tests_avm2_graphics_mesh_draw|flashvm_tests_avm2_graphics_mesh_record|flashvm_tests_avm2_graphics_gradient_data|flashvm_tests_avm2_graphics_stroke_data|flashvm_tests_graphics_mesh_project|flashvm_tests_projective_paint)$' -V
+            - name: Build and verify Vector, TypeName and domain memory
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_vector flashvm_tests_avm2_vector_collections flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_amf flashvm_tests_avm2_generic_names flashvm_tests_avm2_domain_memory flashvm_tests_avm2_vector_splice flashvm_tests_avm2_vector_callbacks flashvm_tests_avm2_vector_sort flashvm_tests_avm2_array_members flashvm_tests_avm2_enumeration flashvm_tests_avm2_vector3d flashvm_tests_avm2_primitives flashvm_tests_avm2_dynamic flashvm_tests_avm2_statics flashvm_tests_avm2_scalar flashvm_tests_avm2_exceptions flashvm_tests_avm2_swf10_scalar_hints flashvm_tests_avm2_script_traits flashvm_tests_avm2_inheritance flashvm_tests_avm2_dictionary_gc flashvm_tests_avm2_background_gc flashvm_tests_avm2_timeline flashvm_tests_avm2_matrix3d flashvm_tests_avm2_utils3d flashvm_tests_avm2_projection flashvm_tests_avm2_dictionary_amf flashvm_tests_avm2_matrix3d_components flashvm_tests_avm2_matrix3d_interpolate flashvm_tests_avm2_amf flashvm_tests_avm2_vector_nested flashvm_tests_avm2_scene3d_math flashvm_tests_avm2_scene3d_clip flashvm_tests_avm2_scene3d_attachment flashvm_tests_avm2_scene3d_translation flashvm_tests_avm2_scene3d_projection flashvm_tests_avm2_scene3d_copy flashvm_tests_avm2_scene3d_points flashvm_tests_avm2_scene3d_plane flashvm_tests_avm2_scene3d_hit flashvm_tests_avm2_scene3d_bounds flashvm_tests_avm2_scene3d_clip_rect flashvm_tests_avm2_scene3d_path -- -k 0
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(vector|vector_collections|vector_methods|vector_amf|generic_names|domain_memory|vector_splice|vector_callbacks|vector_sort|array_members|enumeration|vector3d|primitives|dynamic|statics|scalar|exceptions|swf10_scalar_hints|script_traits|inheritance|dictionary_gc|background_gc|timeline|matrix3d|utils3d|projection|dictionary_amf|matrix3d_components|matrix3d_interpolate|amf|vector_nested|scene3d_math|scene3d_clip|scene3d_attachment|scene3d_translation|scene3d_projection|scene3d_copy|scene3d_points|scene3d_plane|scene3d_hit|scene3d_bounds|scene3d_clip_rect|scene3d_path)$' -V
+            - name: Verify legacy Transform and C API
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_standard_transform flashvm_tests_standard_color_transform flashvm_tests_color_transform_allocation flashvm_tests_clip_copy_transform flashvm_tests_clip_copy_transform_allocation flashvm_tests_clip_copy_transform_c
+                  ctest --test-dir build-r04 -R '^flashvm_tests_(standard_transform|standard_color_transform|color_transform_allocation|clip_copy_transform|clip_copy_transform_allocation|clip_copy_transform_c)$' -V
+            - name: Fetch pinned ASC and reference fixtures
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+                      tests/tests/swfs/avm2/vector_enumeration
+                      tests/tests/swfs/avm2/vector_int_access
+                      tests/tests/swfs/avm2/vector_int_delete
+                      tests/tests/swfs/avm2/array_vector_null_callback
+                      tests/tests/swfs/avm2/displayobject_z
+                      tests/tests/swfs/avm2/geom_transform
+                      tests/tests/swfs/avm2/perspective_projection
+                      tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
+            - name: Real native input SWF10 and SWF9, including tutorial
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_scene3d_input "$cases/spatial_input/SpatialInputMovie.as" flashVM/examples/actionscript/swf10_spatial_input/SpatialInputTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_scene3d_input --swf-version 9 "$cases/spatial_input/FlatInputMovie.as"
+            - name: Actual SWF10 pixels, incl. tutorial, near clipping and opaque background
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_scene3d_render "$cases/spatial_render/SpatialRenderMovie.as" flashVM/examples/actionscript/swf10_spatial_render/SpatialRenderTutorial.as
+            - name: Actual Graphics paths, triangles and version admission
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_paint_render "$cases/graphics_projective_paint/GraphicsProjectivePaintMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_mesh_render "$cases/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_stroke_data_render "$cases/graphics_stroke_data/GraphicsStrokeDataMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_stroke_data_gate/GraphicsStrokeDataGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_options_admission --swf-version 9 --expect-unsupported "$cases/graphics_stroke_data/GraphicsStrokeDataMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_graphics_stroke/GraphicsStrokeTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_gradient_data_render "$cases/graphics_gradient_data/GraphicsGradientDataMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_gradient_data_gate/GraphicsGradientDataGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_options_admission --swf-version 9 --expect-unsupported "$cases/graphics_gradient_data/GraphicsGradientDataMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_graphics_gradient_fill/GraphicsGradientFillTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_bitmap_data_render "$cases/graphics_bitmap_data/GraphicsBitmapDataMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_bitmap_data_gate/GraphicsBitmapDataGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_options_admission --swf-version 9 --expect-unsupported "$cases/graphics_bitmap_data/GraphicsBitmapDataMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_graphics_bitmap_fill/GraphicsBitmapFillTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_data_render "$cases/graphics_data_draw/GraphicsDataDrawMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_data_draw_gate/GraphicsDataDrawGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_draw_graphics_data/DrawGraphicsDataTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline "$cases/graphics_data_objects/GraphicsDataObjectsMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_data_gate/GraphicsDataGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_options_admission --swf-version 9 --expect-unsupported "$cases/graphics_data_objects/GraphicsDataObjectsMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --ticks 3 "$cases/graphics_data_gc/GraphicsDataGCMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_graphics_data/GraphicsDataTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline "$cases/graphics_path_object/GraphicsPathObjectMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_path_object_gate/GraphicsPathObjectGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_options_admission --swf-version 9 --expect-unsupported "$cases/graphics_path_object/GraphicsPathObjectMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --ticks 3 "$cases/graphics_path_object_gc/GraphicsPathObjectGCMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_graphics_path_object/GraphicsPathObjectTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_path_render "$cases/graphics_path/GraphicsPathMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_triangles_render "$cases/graphics_triangles/GraphicsTrianglesMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_triangles_gate/GraphicsTrianglesGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_graphics_triangles/GraphicsTrianglesTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline "$cases/graphics_options/GraphicsOptionsMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_options_gate/GraphicsOptionsGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_options_admission --expect-unsupported --swf-version 9 "$cases/graphics_options_static_gate/GraphicsOptionsStaticGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_graphics_options/GraphicsOptionsTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_path_gate/GraphicsPathGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_path_render --expect-unsupported --swf-version 13 "$cases/graphics_path_cubic/GraphicsPathCubicMovie.as"
+            - name: Compile independent SWF 10 examples and compare external traces
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2/swf10
+                  examples=()
+                  for source in flashVM/examples/actionscript/swf10_*/*.as; do
+                      case "$source" in */swf10_spatial_input/*|*/swf10_spatial_render/*) continue ;; esac
+                      examples+=("$source")
+                  done
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as "${examples[@]}"
+
+                  external=ruffle-asc/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
+                  cp "$external/output.txt" "$external/TransformBasics.trace.txt"
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline "$external/TransformBasics.as"
+
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/FlatTransformCopyMovie.as
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline --swf-version 10 flashVM/tests/fixtures/avm2/swf9_spatial_gate/FlatTransformCopyMovie.as
+            - name: Verify original Copy2D and Copy3D reference methods
+              shell: bash
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_transform_copy_trace.py --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline
+            - name: Verify the independent numeric displayobject_z trace
+              shell: bash
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline --movieclip-wrapper
+            - name: Verify original Sprite document wrapper in the numeric oracle
+              shell: bash
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline
+            - name: Verify the full independent perspective_projection trace
+              shell: bash
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_perspective_projection_trace.py --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline
+            - name: Build SWF, AVM2 and worker regressions
+              shell: bash
+              run: |
+                  mapfile -t targets < <(ninja -C build-r04 -t targets all | grep -E '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*).*: C' | cut -d: -f1 | sort -u)
+                  printf '%s test executables\n' "${#targets[@]}"
+                  test "${#targets[@]}" -ge 440
+                  cmake --build build-r04 --parallel 4 --target "${targets[@]}" -- -k 0
+                  ctest --test-dir build-r04 -R '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*)' -j4 --output-on-failure
+            - name: Legacy bitmap fill, current stroke and duplicate regressions
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_movieclip_script_bitmap_stroke flashvm_tests_movieclip_bitmap_fill flashvm_tests_movieclip_duplicate flashvm_tests_execution_duplicate_clip flashvm_tests_execution_duplicate_clip_allocation flashvm_tests_movieclip_script_stroke_duplicate flashvm_tests_movieclip_script_stroke_allocation flashvm_tests_jit_script_stroke_styles flashvm_tests_jit_gradient_strokes
+                  ctest --test-dir build-r04 -R '^(flashvm_tests_(movieclip_script_bitmap_stroke|movieclip_bitmap_fill|movieclip_duplicate|execution_duplicate_clip|execution_duplicate_clip_allocation|movieclip_script_stroke_duplicate|movieclip_script_stroke_allocation|jit_script_stroke_styles|jit_gradient_strokes))$' -V
+            - name: Native path and shape/mask/viewport regressions
+              shell: bash
+              run: |
+                  pattern='^flashvm_tests_(.*hit.*|.*mask.*|.*viewport.*|.*stroke.*|.*path.*|.*raster.*|.*scale_grid.*|.*scale9.*)'
+                  mapfile -t geometry < <(ninja -C build-r04 -t targets all | grep -E "$pattern.*: C" | cut -d: -f1 | sort -u)
+                  printf '%s shape/path/mask/viewport test executables\n' "${#geometry[@]}"
+                  test "${#geometry[@]}" -ge 10
+                  cmake --build build-r04 --parallel 4 --target "${geometry[@]}" -- -k 0
+                  ctest --test-dir build-r04 -R "$pattern" -j4 --output-on-failure
+            - name: Build and verify C spatial ABI and tutorial
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r04 -DFVM_BUILD_EXAMPLES=ON
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_pick_main flashvm_examples_embedding_scene3d_clip_main flashvm_examples_embedding_scene3d_projection_main flashvm_examples_embedding_scene3d_copy_main flashvm_examples_embedding_scene3d_points_main flashvm_examples_embedding_scene3d_plane_main flashvm_examples_embedding_scene3d_hit_main flashvm_examples_embedding_scene3d_bounds_main flashvm_examples_embedding_scene3d_clip_rect_main flashvm_examples_embedding_scene3d_input_main flashvm_examples_embedding_scene3d_path_main flashvm_examples_embedding_scene3d_path_device_main flashvm_examples_embedding_graphics_path_main flashvm_examples_embedding_graphics_mesh_main flashvm_examples_embedding_graphics_mesh_draw_main flashvm_examples_embedding_graphics_mesh_record_main flashvm_examples_embedding_graphics_mesh_transform_main flashvm_examples_embedding_graphics_mesh_project_main flashvm_examples_embedding_projective_paint_main flashvm_examples_embedding_graphics_triangles_main flashvm_examples_embedding_graphics_path_vector_main
+                  ctest --test-dir build-r04 -R '^(flashvm_tests_scene3d_api|flashvm_examples_embedding_scene3d_pick_main|flashvm_examples_embedding_scene3d_clip_main|flashvm_examples_embedding_scene3d_projection_main|flashvm_examples_embedding_scene3d_copy_main|flashvm_examples_embedding_scene3d_points_main|flashvm_examples_embedding_scene3d_plane_main|flashvm_examples_embedding_scene3d_hit_main|flashvm_examples_embedding_scene3d_bounds_main|flashvm_examples_embedding_scene3d_clip_rect_main|flashvm_examples_embedding_scene3d_input_main|flashvm_examples_embedding_scene3d_path_main|flashvm_examples_embedding_scene3d_path_device_main|flashvm_examples_embedding_graphics_path_main|flashvm_examples_embedding_graphics_mesh_main|flashvm_examples_embedding_graphics_mesh_draw_main|flashvm_examples_embedding_graphics_mesh_record_main|flashvm_examples_embedding_graphics_mesh_transform_main|flashvm_examples_embedding_graphics_mesh_project_main|flashvm_examples_embedding_projective_paint_main|flashvm_examples_embedding_graphics_triangles_main|flashvm_examples_embedding_graphics_path_vector_main)$' -V
+
+    minimal:
+        name: Headless native C geometry (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  submodules: false
+            - name: Native triangle retention without graphics
+              run: |
+                  cmake -S flashVM -B build-min -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/minimal.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release
+                  cmake --build build-min --parallel 4 --target flashvm_examples_embedding_graphics_triangles_main flashvm_tests_avm2_graphics_mesh_record flashvm_examples_embedding_graphics_path_vector_main flashvm_tests_avm2_graphics_path_vector flashvm_tests_avm2_graphics_gradient_data flashvm_tests_avm2_graphics_stroke_data flashvm_tests_graphics_mesh_project flashvm_examples_embedding_graphics_mesh_project_main flashvm_tests_projective_paint flashvm_examples_embedding_projective_paint_main
+                  ctest --test-dir build-min -R '^(flashvm_examples_embedding_graphics_triangles_main|flashvm_tests_avm2_graphics_mesh_record|flashvm_examples_embedding_graphics_path_vector_main|flashvm_tests_avm2_graphics_path_vector|flashvm_tests_avm2_graphics_gradient_data|flashvm_tests_avm2_graphics_stroke_data|flashvm_tests_graphics_mesh_project|flashvm_examples_embedding_graphics_mesh_project_main|flashvm_tests_projective_paint|flashvm_examples_embedding_projective_paint_main)$' -V

@@ -8,6 +8,7 @@
 #include "display_effects.hpp"
 #include "quality_internal.hpp"
 #include "flashvm/standard_text.h"
+#include "flashvm/projective_paint.h"
 
 struct FVM_DeferredRaster;
 struct FVM_RasterCache;
@@ -61,10 +62,11 @@ FVM_Result fvm_movie_raster_path(FVM_MovieRaster *, const FVM_Path *, FVM_Raster
     unsigned join = FVM_STROKE_JOIN_ROUND, double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 FVM_Result fvm_movie_raster_bitmap(FVM_MovieRaster *, const FVM_Path *, const FVM_BitmapPaint *,
     double width, int even_odd, bool antialias, FVM_StrokeCaps cap, unsigned join, FVM_DeferredRaster *deferred = 0,
-    double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
+    double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT, const FVM_ProjectivePaintMap *projection = 0);
 FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *, const FVM_Path *, const FVM_Gradient *,
     double width, int even_odd, unsigned spread, unsigned interpolation, double focal,
-    bool antialias, FVM_StrokeCaps cap, unsigned join, double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
+    bool antialias, FVM_StrokeCaps cap, unsigned join, double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT,
+    const FVM_ProjectivePaintMap *projection = 0);
 FVM_Result fvm_movie_raster_text(FVM_MovieRaster *, const FVM_Path *, const FVM_Affine &,
     const FVM_TextFieldScrollInfo &, FVM_RasterColor, bool antialias, unsigned long memory_limit);
 FVM_Result fvm_paint_text_tile(bool antialias, unsigned long memory_limit, const FVM_Path *,

@@ -22,6 +22,6 @@ Malformed selectors and geometry map to ArgumentError #2004; null vertices to Ty
 
 ### Remaining compatibility
 
-[TriangleCulling](AVM2_SWF10_GRAPHICS_OPTIONS.md) is available from SWF 10. [GraphicsTrianglePath and IGraphicsData](AVM2_SWF10_GRAPHICS_DATA.md) are supported by [drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.md). No explicit gradient UV, world-perspective sampling of ordinary bitmap/gradient contours or strokes, Stage3D, or triangle anti-aliasing guarantee. Solid projected/vector-sink paths use the outline; ordinary bitmap/gradient without UV uses normal path fill. Stroke/coverage follow the existing path implementation. Test real movies separately from admission gates.
+[TriangleCulling](AVM2_SWF10_GRAPHICS_OPTIONS.md) is available from SWF 10. [GraphicsTrianglePath and IGraphicsData](AVM2_SWF10_GRAPHICS_DATA.md) are supported by [drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.md). No explicit gradient UV, world-perspective sampling of strokes, Stage3D, or triangle anti-aliasing guarantee. Solid projected/vector-sink paths use the outline; ordinary bitmap/gradient without UV uses [projective path fill](FVM_PROJECTIVE_PAINT.md) under Matrix3D. Stroke/coverage follow the existing path implementation. Test real movies separately from admission gates.
 
 [SWF 10 fixture](../tests/fixtures/avm2/graphics_triangles/GraphicsTrianglesMovie.as) · [SWF 9 gate](../tests/fixtures/avm2/graphics_triangles_gate/GraphicsTrianglesGateMovie.as) · [Pixel regression](../tests/avm2_graphics_triangles_render.cpp)

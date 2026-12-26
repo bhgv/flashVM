@@ -30,8 +30,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_mesh_draw` | function | [include/flashvm/graphics_mesh.h:98](../include/flashvm/graphics_mesh.h#L98) |
 | `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh_storage.hpp:11](../src/capi/graphics_mesh_storage.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movie_raster_mesh` | function | [src/render/movie_raster.cpp:287](../src/render/movie_raster.cpp#L287) |
-| `FVM_MovieRaster` | struct | [src/render/movie_raster.cpp:107](../src/render/movie_raster.cpp#L107) |
+| `fvm_movie_raster_mesh` | function | [src/render/movie_raster.cpp:299](../src/render/movie_raster.cpp#L299) |
+| `FVM_MovieRaster` | struct | [src/render/movie_raster.cpp:110](../src/render/movie_raster.cpp#L110) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_RasterColor` | struct | [include/flashvm/raster.h:33](../include/flashvm/raster.h#L33) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

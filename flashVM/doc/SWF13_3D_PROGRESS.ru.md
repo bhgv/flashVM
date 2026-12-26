@@ -2,6 +2,20 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2538 — R07 · Обратная перспективная выборка bitmap- и градиентных контуров
+
+[C ABI перспективной заливки](FVM_PROJECTIVE_PAINT.ru.md) подготавливает копируемую обратную гомографию устройства из общей плоскости world/camera/host с положительной нормированной глубиной. Матрицы обычных bitmap и градиентов сохраняют локальный смысл. Покрытие проецированного контура и обратная выборка используют одну плоскость; прямой/независимый растр переиспользуют прежние bitmap/gradient sampler и альфа-композицию. Запись копирует карту, учитывает начало обрезанной плитки и отклоняет affine-ключ кэша. Проверка лимита памяти bitmap теперь учитывает размеры записи вместо предположения о destination.
+
+[Численная и пиксельная регрессия](../tests/projective_paint.cpp), [реальный SWF](../tests/fixtures/avm2/graphics_projective_paint/GraphicsProjectivePaintMovie.as), [нативный пиксельный runner](../tests/avm2_graphics_projective_paint_render.cpp), [урок C89](../examples/embedding/projective_paint/README.ru.md), [урок AS3](../examples/actionscript/swf10_projective_paint/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_paint_render flashVM/tests/fixtures/avm2/graphics_projective_paint/GraphicsProjectivePaintMovie.as
+```
+
+Приёмка: ожидается полный прогон рабочей ветки.
+
+Граница near/horizon и предел локальных координат — численные решения FlashVM. Перспективные обводки, явный UV/UVT градиента, точное историческое AA и полная пространственная семантика BitmapData.draw остаются открыты; без Stage3D и допуска SWF 13.
+
 ## 0.2537 — R07 · Проекция явных bitmap mesh, общее покрытие и UVT
 
 [Нативная проекция устройства](FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md) отсекает сохранённые локальные треугольники по положительной однородной глубине и четырём плоскостям viewport. Веер хранит ID исходных треугольников, объединяет локальные UV/UVT с обратной мировой глубиной и сохраняет локальный culling/порядок рисования. Штатный вывод и независимая запись используют общий C ABI. Одно каноническое вычисление ребра обслуживает top-left покрытие и интерполяцию; ранее падающий на x86-64 near-plane растр проверяется численной регрессией каждого внутреннего пикселя с половинной альфой.

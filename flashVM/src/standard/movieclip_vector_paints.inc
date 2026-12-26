@@ -21,17 +21,13 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
         }
         FVM_Object *part = i->second.object;
         FVM_Path *p = 0;
-        /* EN: Keep the solid/silhouette fill in local coordinates until clipping.
-         * RU: Сохранить заливку/силуэт локальными до перспективного отсечения. */
-        /* EN: A textured triangle snapshot now projects in the same Stage
-         * basis as the projected silhouette; non-mesh bitmap paths remain affine.
-         * RU: Снимок текстурированных треугольников проецируется в том же базисе
-         * Stage, что силуэт; bitmap-контуры без mesh пока остаются affine. */
+        /* EN: Clip every fill in local coordinates; strokes retain the
+         * affine fallback and do not follow artificial clip edges.
+         * RU: Отсекать все заливки в локальных координатах; обводки сохраняют
+         * affine и не следуют искусственным рёбрам отсечения. */
         const bool textured_mesh = part->properties.find("bitmap") != part->properties.end() &&
             part->properties.find("mesh") != part->properties.end();
-        const bool spatial_fill = projection && (silhouette || textured_mesh ||
-            (part->properties.find("bitmap") == part->properties.end() &&
-             part->properties.find("gradient") == part->properties.end()));
+        const bool spatial_fill = projection != 0;
         r = path(c, part, spatial_fill ? identity() : world, &p);
         if (r != FVM_OK)
         {
@@ -89,7 +85,36 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
                     field(part, "even_odd", rule) == FVM_OK && rule.type == FVM_VALUE_NUMBER && rule.number != 0;
                 const bool textured = part->properties.find("bitmap") != part->properties.end();
                 const bool mesh_paint = part->properties.find("mesh") != part->properties.end();
-                if (mesh_paint && (!projection || textured_mesh) && !sink)
+                const bool gradient_fill = part->properties.find("gradient") != part->properties.end();
+                FVM_ProjectivePaintMap map;
+                const FVM_ProjectivePaintMap *paint_map = 0;
+                bool visible_paint = true;
+                if (projection && !textured_mesh && (textured || gradient_fill))
+                {
+                    /* EN: Prepare one inverse map, copied into detached commands.
+                     * RU: Подготовить одну обратную карту, копируемую в независимые команды. */
+                    r = fvm_projective_paint_map_prepare(&projection->world,
+                        &projection->camera, &projection->device, 1e-6, &map);
+                    if (r == FVM_NOT_FOUND)
+                    {
+                        visible_paint = false;
+                        r = FVM_OK;
+                    }
+                    else if (r != FVM_OK)
+                    {
+                        return r;
+                    }
+                    else
+                    {
+                        paint_map = &map;
+                    }
+                }
+                if (!visible_paint)
+                {
+                    /* EN: A collapsed plane has no fill, but may have an affine stroke.
+                     * RU: Вырожденная плоскость без заливки может иметь affine-обводку. */
+                }
+                else if (mesh_paint && (!projection || textured_mesh) && !sink)
                 {
                     FVM_GraphicsMesh *mesh = 0;
                     r = projection ? fvm_movieclip_mesh_project_device(c, part, projection->world,
@@ -109,14 +134,16 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
                 else if (textured)
                 {
                     r = fvm_movieclip_bitmap_draw(
-                        c, part, world, p, surface, transform.multiply, transform.add, even_odd,
-                            0, FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND, recording);
+                        c, part, paint_map ? identity() : world, fill_path, surface,
+                        transform.multiply, transform.add, even_odd, 0, FVM_STROKE_CAP_ROUND,
+                        FVM_STROKE_JOIN_ROUND, recording, FVM_STROKE_MITER_DEFAULT_LIMIT, paint_map);
                 }
                 else if (part->properties.find("gradient") != part->properties.end())
                 {
                     r = fvm_movieclip_gradient_draw(
-                        c, part, world, p, surface, transform.multiply, transform.add, even_odd,
-                            0, FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND, recording);
+                        c, part, paint_map ? identity() : world, fill_path, surface,
+                        transform.multiply, transform.add, even_odd, 0, FVM_STROKE_CAP_ROUND,
+                        FVM_STROKE_JOIN_ROUND, recording, FVM_STROKE_MITER_DEFAULT_LIMIT, paint_map);
                 }
                 else
                 {
@@ -130,7 +157,7 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
                                                      even_odd,
                                                      c->stage_quality != FVM_STAGE_QUALITY_LOW);
                 }
-                if (r == FVM_OK && coverage)
+                if (r == FVM_OK && coverage && visible_paint)
                 {
                     FVM_RasterColor opaque = {255, 255, 255, 255};
                     r = fvm_path_draw_quality(

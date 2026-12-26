@@ -2,6 +2,20 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2538 — R07 · Inverse projective bitmap and gradient contour paints
+
+[Projective paint C ABI](FVM_PROJECTIVE_PAINT.md) prepares a copied inverse device homography from the shared world/camera/host plane, with positive normalized depth. Ordinary bitmap and gradient fill matrices keep their local meaning. Projected path coverage and inverse sample share the same plane; direct and detached raster reuse existing bitmap/gradient samplers and alpha composition. Recording copies the map, accounts for cropped tile origins and declines the affine-only cache key. The retained bitmap memory-limit path now checks recording extent instead of assuming a destination pointer.
+
+[Numeric and pixel regression](../tests/projective_paint.cpp), [real SWF](../tests/fixtures/avm2/graphics_projective_paint/GraphicsProjectivePaintMovie.as), [native pixel runner](../tests/avm2_graphics_projective_paint_render.cpp), [C89 tutorial](../examples/embedding/projective_paint/README.md), [AS3 tutorial](../examples/actionscript/swf10_projective_paint/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_paint_render flashVM/tests/fixtures/avm2/graphics_projective_paint/GraphicsProjectivePaintMovie.as
+```
+
+Acceptance: pending full branch verification.
+
+Near/horizon visibility and the local coordinate bound are FlashVM numerical policies. Perspective strokes, explicit gradient UV/UVT, precise historical AA and full BitmapData.draw spatial semantics remain open; no Stage3D or SWF 13 admission.
+
 ## 0.2537 — R07 · Projected explicit bitmap meshes, shared coverage and UVT
 
 [Native device projection](FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) clips retained local triangles against positive homogeneous depth and the four viewport planes. The fan retains source triangle IDs, combines local UV/UVT with reciprocal world depth and preserves culling and painter order. Normal Stage and detached recording use the same common C ABI. A single canonical edge calculation now handles top-left coverage and interpolation; the previously failing x86-64 near-plane raster is covered by a numerical regression of every interior pixel with half alpha.

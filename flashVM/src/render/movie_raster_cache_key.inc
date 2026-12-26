@@ -161,9 +161,11 @@ void key_gradient(PaintKey &key, const Paint &paint, int x, int y)
  * RU: Записать все параметры нативной команды без идентификаторов контекста и выделений. */
 bool key_paint(PaintKey &key, const Paint &paint, int x, int y)
 {
-    /* EN: Mesh UVT is not represented by the outline cache key yet.
-     * RU: UVT mesh пока не представлен ключом кэша контура. */
-    if (paint.kind == Mesh)
+    /* EN: Mesh UVT and inverse paint homographies are not represented in
+     * the affine outline cache key. Keep direct replay, not stale pixels.
+     * RU: UVT mesh и обратные гомографии заливки не представлены в affine
+     * ключе контура. Использовать replay без устаревших пикселей. */
+    if (paint.kind == Mesh || paint.projective)
     {
         return false;
     }
