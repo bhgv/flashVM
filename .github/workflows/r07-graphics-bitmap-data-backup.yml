@@ -1,0 +1,267 @@
+# Copyright (c) 2026 bhgv
+# EN: Verify the tested tree, scoped bilingual documentation changes and backup patch.
+# RU: Проверить протестированное дерево, двуязычные документы и резервный патч.
+name: FlashVM 0.2534 backup verification
+on:
+    push:
+        branches: [r07-graphics-bitmap-data-backup]
+permissions:
+    contents: write
+jobs:
+    backup:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 3
+                  persist-credentials: true
+            - name: Verify tested tree and create exact bhgv commit
+              shell: bash
+              run: |
+                  set -eu
+                  base=9d9e020b4d2a5015b502ed40be63d29c1b9e82d9
+                  tested=4c87446438fc42c8c768d5adb8b9844512e2357d
+                  final=7277ab9feb119dee2c40f3f055fb56240b4787ca
+                  tree=bf2daafece5d5b47842b87f8b24719732a7572a3
+                  test "$(git rev-parse HEAD^)" = "$final"
+                  test "$(git rev-parse HEAD^^)" = "$base"
+                  test "$(git rev-parse "$final^{tree}")" = "$tree"
+                  git fetch --depth=8 https://github.com/bhgv/flashVM.git refs/heads/r07-graphics-bitmap-data-full
+                  git cat-file -e "$tested^{commit}"
+                  git diff --name-only "$tested" "$final" | sort -u > "$RUNNER_TEMP/actual-diffs"
+                  printf '%s\n' .github/workflows/r07-graphics-bitmap-data-full.yml flashVM/doc/SWF13_3D_PROGRESS.md flashVM/doc/SWF13_3D_PROGRESS.ru.md flashVM/doc/AVM2_SWF10_GRAPHICS_DATA.ru.md flashVM/doc/BITMAP_STROKES.md flashVM/doc/BITMAP_STROKES.ru.md | sort -u > "$RUNNER_TEMP/expected-diffs"
+                  diff -u "$RUNNER_TEMP/expected-diffs" "$RUNNER_TEMP/actual-diffs"
+                  git diff --check "$base" "$final"
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = "$base"
+                  git worktree add --detach "$RUNNER_TEMP/flashvm-auth" "$final"
+                  # EN: Refresh only changed markdown indices; do not touch unrelated pages.
+                  # RU: Обновить индексы только изменённых Markdown, не трогать остальные.
+                  git diff --name-only "$base" "$final" -- flashVM/doc flashVM/examples | grep -E '\.md$' | sort -u > "$RUNNER_TEMP/allow-docs"
+                  auth="$RUNNER_TEMP/flashvm-auth"
+                  # EN: Check history insertion and all new progress links before generating indices.
+                  # RU: Проверить вставку истории и новые ссылки до генерации индексов.
+                  python3 - "$auth" "$base" <<'PY'
+                  import pathlib, re, subprocess, sys
+                  root, base = pathlib.Path(sys.argv[1]), sys.argv[2]
+                  for name in ('flashVM/doc/SWF13_3D_PROGRESS.md', 'flashVM/doc/SWF13_3D_PROGRESS.ru.md'):
+                      p = root / name
+                      old = subprocess.check_output(['git','show',f'{base}:{name}'], cwd=root, text=True)
+                      new = p.read_text()
+                      old_start = old.index('## 0.2533')
+                      new_start = new.index('## 0.2533')
+                      assert new[new_start:] == old[old_start:], f'{name}: historical text changed'
+                      assert len(re.findall(r'^## 0\.2534\b', new, re.M)) == 1, name
+                      assert len(re.findall(r'^## 0\.2533\b', new, re.M)) == 1, name
+                      headings = re.findall(r'^## 0\.\d+', new, re.M)
+                      assert headings[1:] == re.findall(r'^## 0\.\d+', old, re.M), name
+                      assert len(set(headings)) == len(headings), name
+                      assert new.count("python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_bitmap_data_render flashVM/tests/fixtures/avm2/graphics_bitmap_data/GraphicsBitmapDataMovie.as") == 1, name
+                      section = new[:new_start]
+                      assert "PENDING" not in section and "ACCEPTANCE_2534" not in section and "ПРИЁМКА_2534" not in section
+                      for link in re.findall(r'\]\(([^ )]+)\)', section):
+                          if '://' not in link and not link.startswith('#'):
+                              assert (p.parent / link.split('#')[0]).exists(), (name, link)
+                      print(f'Verified new progress section and intact historical tail: {name}')
+                  PY
+                  # EN: Check relocated links against exact named definitions.
+                  # RU: Проверить перенесённые ссылки по точным определениям.
+                  python3 - "$auth" <<'PY'
+                  import pathlib, sys
+                  root = pathlib.Path(sys.argv[1])
+                  source = (root / 'flashVM/src/standard/movieclip.cpp').read_text().splitlines()
+                  expected = {
+                      'FRAME_BLOCKS': {5648:'fvm_movieclip_call_frame',3814:'snapshot_frame_blocks',5761:'struct FrameScope'},
+                      'INITIALIZER_PROGRESS': {3993:'run_initializers'},
+                      'SCENE_CONTROLS': {4866:'fvm_movieclip_scene_children'},
+                      'SCRIPT_STROKE_STYLES': {2040:'line_style',1933:'line_number',1946:'line_options',1924:'line_option'},
+                  }
+                  for stem, links in expected.items():
+                      for ext in ('.md','.ru.md'):
+                          doc = (root / ('flashVM/doc/' + stem + ext)).read_text()
+                          for line, symbol in links.items():
+                              assert symbol in source[line-1], (line,symbol)
+                              assert 'movieclip.cpp#L' + str(line) in doc, (stem,ext,line)
+                          print('Verified named source anchors:', stem+ext)
+                  PY
+                  # EN: Check both pointer operations against their exact definitions.
+                  # RU: Сверить ссылки двух операций указателя с определениями.
+                  python3 - "$auth" <<'PY'
+                  import pathlib, sys
+                  root = pathlib.Path(sys.argv[1]) / 'flashVM'
+                  expected = {
+                      'FVM_SCENE3D_CLIP_HIT_OWN_SHAPE': ('src/capi/scene3d_hit.cpp',57,'fvm_scene3d_clip_hit_own_shape'),
+                      'FVM_SCENE3D_CLIP_STAGE_TO_LOCAL': ('src/capi/scene3d_input.cpp',27,'fvm_scene3d_clip_stage_to_local'),
+                      'AVM2_SPATIAL_INPUT': ('src/avm2/input_target.cpp',534,'target_local'),
+                      'FVM_SCENE3D_PROJECT_FILL_PATH': ('src/avm2/scene3d_path.cpp',419,'scene3d_project_fill_path'),
+                      'FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE': ('src/capi/scene3d.cpp',254,'fvm_scene3d_project_fill_path_device'),
+                      'AVM2_SPATIAL_RENDER': ('src/standard/movieclip_spatial_render.inc',65,'spatial_fill_path'),
+                  }
+                  for stem,(path,line,symbol) in expected.items():
+                      assert symbol in (root/path).read_text().splitlines()[line-1]
+                      for ext in ('.md','.ru.md'):
+                          assert path+'#L'+str(line) in (root/'doc'/(stem+ext)).read_text()
+                  PY
+                  # EN: Check line anchors against real definitions of the shared Graphics APIs.
+                  # RU: Сверить ссылки с реальными определениями общих Graphics API.
+                  python3 - "$auth" <<'PY'
+                  import pathlib, sys
+                  root = pathlib.Path(sys.argv[1]) / 'flashVM'
+                  expected = {
+                      'FVM_GRAPHICS_PATH_BUILD': [('src/capi/graphics_path.cpp',65,'fvm_graphics_path_build'),('include/flashvm/graphics_path.h',37,'fvm_graphics_path_build')],
+                      'FVM_GRAPHICS_CLIP_DRAW_PATH': [('src/capi/graphics_path_clip.cpp',298,'fvm_graphics_clip_append_path'),('src/capi/graphics_path_clip.cpp',332,'fvm_graphics_clip_draw_path'),('include/flashvm/graphics_path.h',46,'fvm_graphics_clip_append_path'),('include/flashvm/graphics_path.h',51,'fvm_graphics_clip_draw_path')],
+                      'AVM2_GRAPHICS_DRAWPATH': [('src/avm2/graphics.cpp',37,'PenMethod Methods'),('src/avm2/graphics.cpp',230,'GraphicsOperation::draw_path')],
+                  }
+                  for stem,links in expected.items():
+                      for ext in ('.md','.ru.md'):
+                          doc = (root/'doc'/(stem+ext)).read_text()
+                          for path,line,symbol in links:
+                              assert symbol in (root/path).read_text().splitlines()[line-1], (path,line,symbol)
+                              assert path+'#L'+str(line) in doc, (stem,ext,path,line)
+                          print('Verified Graphics source anchors:',stem+ext)
+                  PY
+                  # EN: Check numeric mesh links in both languages.
+                  # RU: Проверить ссылки численного mesh в двух языках.
+                  python3 - "$auth" <<'PY'
+                  import pathlib, sys
+                  root = pathlib.Path(sys.argv[1]) / 'flashVM'
+                  expected = {
+                      'FVM_GRAPHICS_MESH_BUILD': (64,78,'fvm_graphics_mesh_build'),
+                      'FVM_GRAPHICS_MESH_SAMPLE': (79,206,'fvm_graphics_mesh_sample'),
+                      'FVM_GRAPHICS_MESH_OUTLINE': (86,261,'fvm_graphics_mesh_outline'),
+                  }
+                  for stem,(decl,impl,symbol) in expected.items():
+                      for ext in ('.md','.ru.md'):
+                          doc = (root/'doc'/(stem+ext)).read_text()
+                          for path,line in (('include/flashvm/graphics_mesh.h',decl),('src/capi/graphics_mesh.cpp',impl)):
+                              assert symbol in (root/path).read_text().splitlines()[line-1], (path,line,symbol)
+                              assert path+'#L'+str(line) in doc, (stem,ext,path,line)
+                          print('Verified mesh source anchors:',stem+ext)
+                  PY
+                  # EN: Check draw API anchors separately from numeric geometry.
+                  # RU: Проверить ссылки draw отдельно от численной геометрии.
+                  python3 - "$auth" <<'PY'
+                  import pathlib, sys
+                  root = pathlib.Path(sys.argv[1]) / 'flashVM'
+                  for ext in ('.md','.ru.md'):
+                      doc = (root/'doc'/('FVM_GRAPHICS_MESH_DRAW'+ext)).read_text()
+                      for path,line in (('include/flashvm/graphics_mesh.h',96),('src/capi/graphics_mesh_draw.cpp',130)):
+                          assert 'fvm_graphics_mesh_draw' in (root/path).read_text().splitlines()[line-1]
+                          assert path+'#L'+str(line) in doc, (path,line)
+                  print('Verified raster source anchors')
+                  for stem, links in {
+                      'FVM_GRAPHICS_MESH_COPY_AFFINE': [('include/flashvm/graphics_mesh.h',106,'fvm_graphics_mesh_copy_affine'),('src/capi/graphics_mesh.cpp',308,'fvm_graphics_mesh_copy_affine')],
+                      'FVM_MOVIE_RASTER_MESH': [('src/render/movie_raster.h',24,'fvm_movie_raster_mesh'),('src/render/movie_raster.cpp',287,'fvm_movie_raster_mesh')],
+                  }.items():
+                      for ext in ('.md','.ru.md'):
+                          doc = (root/'doc'/(stem+ext)).read_text()
+                          for path,line,symbol in links:
+                              assert symbol in (root/path).read_text().splitlines()[line-1], (path,line,symbol)
+                              assert path+'#L'+str(line) in doc, (stem,ext,path,line)
+                          print('Verified mesh recording anchors:',stem+ext)
+                  for stem, links in {
+                      'FVM_GRAPHICS_CLIP_DRAW_TRIANGLES': [('include/flashvm/graphics_mesh.h',113,'fvm_graphics_clip_append_mesh'),('include/flashvm/graphics_mesh.h',118,'fvm_graphics_clip_draw_triangles'),('src/capi/graphics_path_clip.cpp',306,'fvm_graphics_clip_append_mesh'),('src/capi/graphics_path_clip.cpp',320,'fvm_graphics_clip_draw_triangles'),('src/standard/movieclip_mesh.cpp',27,'fvm_movieclip_mesh_device')],
+                      'AVM2_GRAPHICS_DRAWTRIANGLES': [('src/avm2/graphics.cpp',37,'PenMethod Methods'),('src/avm2/graphics.cpp',312,'GraphicsOperation::draw_triangles')],
+                  }.items():
+                      for ext in ('.md','.ru.md'):
+                          doc = (root/'doc'/(stem+ext)).read_text()
+                          for path,line,symbol in links:
+                              assert symbol in (root/path).read_text().splitlines()[line-1], (path,line,symbol)
+                              assert path+'#L'+str(line) in doc, (stem,ext,path,line)
+                          print('Verified triangle anchors:',stem+ext)
+                  for ext in ('.md','.ru.md'):
+                      doc = (root/'doc'/('AVM2_SWF10_GRAPHICS_OPTIONS'+ext)).read_text()
+                      for path,line,symbol in [
+                          ('src/avm2/display_options.cpp',69,'OptionConstant Constants'),
+                          ('src/avm2/display_options.cpp',195,'option_class_id'),
+                          ('src/avm2/display_options.cpp',233,'option_class_name'),
+                          ('src/avm2/display_options.cpp',312,'read_option_constant'),
+                          ('src/avm2/builtin_version.hpp',26,'native_version_allowed'),
+                          ('src/avm2/prepare.cpp',185,'native_version_allowed'),
+                          ('src/avm2/reflection_definitions.inc',83,'native_version_allowed'),
+                      ]:
+                          assert symbol in (root/path).read_text().splitlines()[line-1], (path,line,symbol)
+                          assert path+'#L'+str(line) in doc, (path,line)
+                      tutorial = (root/'examples'/'actionscript'/'swf10_geometry'/('README'+ext)).read_text()
+                      assert 'NativeOrientation3D' in (root/'src/avm2/display_options.cpp').read_text().splitlines()[176-1]
+                      assert 'display_options.cpp#L176' in tutorial
+                  for ext in ('.md','.ru.md'):
+                      doc = (root/'doc'/('FVM_GRAPHICS_PATH_VECTOR_APPEND'+ext)).read_text()
+                      for path,line,symbol in [
+                          ('include/flashvm/graphics_path.h',59,'fvm_graphics_path_validate_command'),
+                          ('include/flashvm/graphics_path.h',70,'fvm_graphics_path_vector_append'),
+                          ('src/capi/graphics_path.cpp',153,'fvm_graphics_path_validate_command'),
+                          ('src/capi/graphics_path_vector.cpp',68,'fvm_graphics_path_vector_append'),
+                      ]:
+                          assert symbol in (root/path).read_text().splitlines()[line-1], (path,line,symbol)
+                          assert path+'#L'+str(line) in doc, (path,line)
+                  print('Verified versioned option class and live path vector anchors')
+                  PY
+                  # EN: Check the new batch and relocated render entry links.
+                  # RU: Сверить ссылки нового пакета и перенесённого входа render.
+                  python3 - "$auth" <<'PY'
+                  import pathlib, sys
+                  root = pathlib.Path(sys.argv[1]) / 'flashVM'
+                  expected = {
+                      'FVM_GRAPHICS_CLIP_DRAW_DATA': [
+                          ('include/flashvm/graphics_data.h',29,'fvm_graphics_clip_draw_data'),
+                          ('src/capi/graphics_path_clip.cpp',600,'fvm_graphics_clip_draw_data'),
+                          ('src/capi/graphics_path_clip.cpp',433,'batch_path'),
+                          ('src/capi/graphics_path_clip.cpp',472,'batch_mesh'),
+                          ('src/avm2/graphics.cpp',126,'drawGraphicsData'),
+                      ],
+                      'BITMAP_STROKES': [('src/standard/bitmap_fill.cpp',217,'fvm_movieclip_bitmap_draw')],
+                      'AVM2_SWF10_GRAPHICS_BITMAP_FILL': [('src/standard/bitmap_fill.cpp',142,'fvm_movieclip_bitmap_style'),('src/avm2/graphics_data_value.cpp',35,'Field BitmapFill'),('src/capi/graphics_path_clip.cpp',600,'fvm_graphics_clip_draw_data')],
+                      'AVM2_SPATIAL_RENDER': [('src/standard/movieclip.cpp',3545,'render_clip')],
+                  }
+                  for stem, links in expected.items():
+                      for ext in ('.md','.ru.md'):
+                          doc = (root/'doc'/(stem+ext)).read_text()
+                          for path,line,symbol in links:
+                              assert symbol in (root/path).read_text().splitlines()[line-1], (path,line,symbol)
+                              assert path+'#L'+str(line) in doc, (stem,ext,path,line)
+                  print('Verified batch and relocated render anchors')
+                  PY
+                  git -C "$auth" grep -n -E '(graphics|object_properties|dynamic|core_members)\.cpp#L' -- flashVM/doc flashVM/examples || true
+                  (cd "$auth/flashVM" && python3 scripts/link_documentation_sources.py && python3 scripts/link_documentation_sources.py --check)
+                  while IFS= read -r path; do
+                      git -C "$auth" add -- "$path"
+                  done < "$RUNNER_TEMP/allow-docs"
+                  git -C "$auth" restore --worktree -- .
+                  git -C "$auth" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit --amend --no-edit --reset-author --no-gpg-sign
+                  ready="$(git -C "$auth" rev-parse HEAD)"
+                  git diff --name-only "$final" "$ready" | sort -u > "$RUNNER_TEMP/generated-docs"
+                  test -z "$(comm -23 "$RUNNER_TEMP/generated-docs" "$RUNNER_TEMP/allow-docs")"
+                  git diff --check "$base" "$ready"
+                  tree="$(git rev-parse "$ready^{tree}")"
+                  printf '%s\n' "$tree" > "$RUNNER_TEMP/verified-ready-tree"
+                  echo "Verified scoped generated docs: $(wc -l < "$RUNNER_TEMP/generated-docs")"
+                  echo "Verified final tree $tree"
+                  test "$(git rev-parse "$ready^")" = "$base"
+                  test "$(git log -1 --format='%an <%ae>%n%cn <%ce>' "$ready")" = "$(printf '%s\n%s' 'bhgv <bhgv@bhgv.bhgv>' 'bhgv <bhgv@bhgv.bhgv>')"
+                  printf '%s\n' "$ready" > "$RUNNER_TEMP/verified-ready-sha"
+                  git log -1 --format='Verified %H %an <%ae> %cn <%ce>' "$ready"
+                  git format-patch -1 "$ready" --stdout > "$RUNNER_TEMP/flashvm-v0.2534.patch"
+                  git worktree add --detach "$RUNNER_TEMP/flashvm-patch-check" "$base"
+                  git -C "$RUNNER_TEMP/flashvm-patch-check" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv am --3way "$RUNNER_TEMP/flashvm-v0.2534.patch"
+                  test "$(git -C "$RUNNER_TEMP/flashvm-patch-check" rev-parse HEAD^{tree})" = "$tree"
+                  echo "Verified patch tree $tree"
+            - name: Preserve verified patch and tree
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              with:
+                  name: flashvm-v0.2534-patch
+                  path: |
+                      ${{ runner.temp }}/flashvm-v0.2534.patch
+                      ${{ runner.temp }}/verified-ready-tree
+                      ${{ runner.temp }}/verified-ready-sha
+                  if-no-files-found: error
+                  retention-days: 30
+            - name: Publish verified commit to review branch
+              shell: bash
+              run: |
+                  set -eu
+                  ready="$(cat "$RUNNER_TEMP/verified-ready-sha")"
+                  test -z "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r07-graphics-bitmap-data-ready)"
+                  git push https://github.com/bhgv/flashVM.git "$ready:refs/heads/r07-graphics-bitmap-data-ready"
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r07-graphics-bitmap-data-ready | cut -f1)" = "$ready"
+                  echo "Verified ready ref $ready"
