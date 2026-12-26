@@ -11,7 +11,7 @@
 | local3DToGlobal(point3d:Vector3D):Point | Local xyz → stage pixel; w ignored | SWF 10 |
 | globalToLocal3D(point:Point):Vector3D | Stage pixel → local xyz, z=0 and w=0 | SWF 10 |
 
-Each returns a new managed value. The method does not modify the input, promote a clip to 3D, or create a live Matrix3D. Null arguments use TypeError #2007; typed arguments and arity use the existing coercion and ArgumentError paths. SWF 9 does not expose the new method names. Method reads, dynamic calls and bound methods pass through the same version gate.
+Each returns a new managed value. The method does not modify the input, promote a clip to 3D, or create a live Matrix3D. Null arguments use TypeError #2007; incompatible arguments to new spatial methods raise TypeError #1034 and wrong arity raises ArgumentError #1063. Legacy Point methods keep the previous coercion path. SWF 9 does not expose the new method names. Method reads, dynamic calls and bound methods pass through the same version gate.
 
 ## Geometry
 

@@ -351,7 +351,13 @@ FVM_Result DisplayGeometry::call(FVM_Object &clip, const FVM_Value &name, size_t
     FVM_Result result = frame_.coerce_operand(value, type, FVM_AVM2_NO_CLASS);
     if (result != FVM_OK)
     {
-        return result;
+        /* EN: New typed spatial methods must expose a catchable TypeError,
+         * not a raw native coercion failure. Preserve the legacy query path.
+         * RU: Новые типизированные методы должны выдавать перехватываемый
+         * TypeError, а не сырой отказ приведения. Прежний путь не меняем. */
+        return result == FVM_ERROR && (query == ToGlobal3D || query == ToLocal3D) ?
+            raise_error(clip.owner, NativeTypeError, "Incompatible spatial point", FVM_AVM2_COERCION_ERROR) :
+            result;
     }
     const bool own_space = (query == Bounds || query == Rect) && value.type == FVM_VALUE_NULL;
     if (query != HitPoint && value.type != FVM_VALUE_OBJECT && !own_space)
