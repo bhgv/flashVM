@@ -36,6 +36,8 @@
 #define PBJF_OP_CEIL 0x1b      /* EN: Round up; RU: округление вверх. */
 #define PBJF_OP_FRACT 0x1c     /* EN: Fraction from floor; RU: дробная часть от floor. */
 #define PBJF_OP_MOV 0x1d       /* EN: Copy; RU: копирование. */
+#define PBJF_OP_FLOAT_INT 0x1e /* EN: Convert float to signed int; RU: float в знаковый int. */
+#define PBJF_OP_INT_FLOAT 0x1f /* EN: Convert signed int to float; RU: знаковый int в float. */
 #define PBJF_OP_MATMAT 0x20    /* EN: Matrix times matrix; RU: произведение матриц. */
 #define PBJF_OP_VECMAT 0x21    /* EN: Row vector times matrix; RU: вектор-строка на матрицу. */
 #define PBJF_OP_MATVEC 0x22    /* EN: Matrix times column vector; RU: матрица на вектор-столбец. */
@@ -45,6 +47,14 @@
 #define PBJF_OP_DISTANCE 0x25  /* EN: Euclidean distance; RU: евклидово расстояние. */
 #define PBJF_OP_DOT 0x26       /* EN: Dot product; RU: скалярное произведение. */
 #define PBJF_OP_CROSS 0x27     /* EN: Cross product; RU: векторное произведение. */
+#define PBJF_OP_EQUAL 0x28     /* EN: Equal; RU: равно. */
+#define PBJF_OP_NOT_EQUAL 0x29 /* EN: Not equal; RU: не равно. */
+#define PBJF_OP_LESS 0x2a      /* EN: Less than; RU: меньше. */
+#define PBJF_OP_LESS_EQUAL 0x2b /* EN: Less or equal; RU: меньше или равно. */
+#define PBJF_OP_FLOAT_BOOL 0x37 /* EN: Finite nonzero test; RU: проверка конечного ненуля. */
+#define PBJF_DST_INT 1          /* EN: Destination register in int bank; RU: назначение в int-банке. */
+#define PBJF_SRC_INT 2          /* EN: Source register in int bank; RU: источник в int-банке. */
+#define PBJF_TYPED_OP 4         /* EN: Typed executor required; RU: нужен типизированный исполнитель. */
 #define PBJF_LANES 4           /* EN: Channels per register; RU: каналов на регистр. */
 #define PBJF_MASK_R 8          /* EN: First channel bit; RU: бит первого канала. */
 #define PBJF_MASK_ALL 15       /* EN: All channel bits; RU: все биты каналов. */
@@ -72,12 +82,14 @@ typedef struct PbjfOp {
     unsigned char opcode;       /* EN: Admitted opcode; RU: допустимый код. */
     unsigned char count;        /* EN: Written lane count; RU: число записанных каналов. */
     unsigned char src_count;    /* EN: Explicit normal-op read lanes; RU: каналы чтения обычной команды. */
+    unsigned char bank_mode;    /* EN: Typed bank flags; RU: признаки типизированных банков. */
     unsigned char matrix_side;  /* EN: 0 or matrix side 2..4; RU: 0 или сторона матрицы 2..4. */
     unsigned short dst;         /* EN: Destination register; RU: регистр назначения. */
     unsigned short src;         /* EN: Source register; RU: регистр источника. */
     unsigned char dst_lane[PBJF_LANES]; /* EN: Ordered write lanes; RU: каналы записи по порядку. */
     unsigned char src_lane[PBJF_LANES]; /* EN: Source swizzle; RU: перестановка источника. */
     unsigned char texture;      /* EN: Wire texture index; RU: индекс текстуры. */
+    long integer_immediate;      /* EN: Decoded signed32 LOAD; RU: декодированная знаковая LOAD32. */
     float immediate;            /* EN: LOAD value; RU: значение LOAD. */
 } PbjfOp;
 
@@ -126,7 +138,7 @@ int pbjf_binary(unsigned int opcode);
  * только при успехе. Неизвестная семантика отвергается до исполнения.
  */
 FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
-                       PbjfOp *op);
+                       unsigned char *int_initialized, PbjfOp *op);
 
 /* EN: Decode a supported two-coordinate sample against the texture table.
  * RU: Декодировать допущенную выборку двух координат по таблице текстур. */

@@ -41,6 +41,7 @@
     - [swf10_shader_math](#example-actionscript-swf10_shader_math) — <small><em>Математика PBJ / PBJ math</em></small>
     - [swf10_shader_matrix](#example-actionscript-swf10_shader_matrix) — <small><em>Матричная математика PBJ / PBJ matrix math</em></small>
     - [swf10_shader_texture](#example-actionscript-swf10_shader_texture) — <small><em>Текстуры ShaderJob / ShaderJob textures</em></small>
+    - [swf10_shader_typed](#example-actionscript-swf10_shader_typed) — <small><em>Типизированные регистры PBJ / Typed PBJ registers</em></small>
     - [swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math) — <small><em>Векторная математика PBJ / PBJ vector math</em></small>
     - [swf10_space_justifier](#example-actionscript-swf10_space_justifier) — <small><em>Межсловное выравнивание / Interword justification</em></small>
     - [swf10_text_block](#example-actionscript-swf10_text_block) — <small><em>Владение абзацем и независимые настройки / Paragraph ownership and isolated settings</em></small>
@@ -135,6 +136,7 @@
     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
     - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
     - [pbj_sample_plan](#example-embedding-pbj_sample_plan) — <small><em>C90: текстурный план PBJ / Sampled PBJ plan</em></small>
+    - [pbj_typed](#example-embedding-pbj_typed) — <small><em>C90: типизированные регистры PBJ / Typed PBJ registers</em></small>
     - [pbj_vector](#example-embedding-pbj_vector) — <small><em>C90: векторная математика PBJ / PBJ vector math</em></small>
     - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
     - [scene3d_bounds](#example-embedding-scene3d_bounds) — <small><em>C89: пространственные границы сцены / Projected Stage bounds</em></small>
@@ -705,6 +707,18 @@ link demonstrated API functions to public headers and feature guides.
 Выбирает текстуры из BitmapData, ByteArray и Vector, в том числе на месте. Samples BitmapData, ByteArray and Vector textures, including in-place output.
 
 [ShaderTextureMovie.as](actionscript/swf10_shader_texture/ShaderTextureMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_typed"></a>
+#### swf10_shader_typed
+
+**Тип / Type:** SWF/AS3 из исходников / source-built SWF/AS3.
+**README:** [EN](actionscript/swf10_shader_typed/README.md) / [RU](actionscript/swf10_shader_typed/README.ru.md).
+
+Преобразования и сравнения PBJ через ShaderJob. PBJ conversions and comparisons through ShaderJob.
+
+[ShaderTypedMovie.as](actionscript/swf10_shader_typed/ShaderTypedMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1683,6 +1697,18 @@ C89 host останавливает однокадровый MovieClip, реги
 Формирует PBJ с текстурой, выполняет сетку через функцию выборки. Builds a textured PBJ and runs a grid using a sampling callback.
 
 [main.c](embedding/pbj_sample_plan/main.c) · [API EN](../doc/PBJ_SAMPLE_PLAN.md) / [RU](../doc/PBJ_SAMPLE_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_typed"></a>
+#### pbj_typed
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_typed/README.md) / [RU](embedding/pbj_typed/README.ru.md).
+
+Преобразование float в int и сравнение PBJ. PBJ float-to-int conversion and comparison.
+
+[main.c](embedding/pbj_typed/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3319,6 +3345,7 @@ Source line links describe the current checkout, including in historical notes.
 - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
 - [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
 - [pbj_sample_plan — embedding/pbj_sample_plan](#example-embedding-pbj_sample_plan)
+- [pbj_typed — embedding/pbj_typed](#example-embedding-pbj_typed)
 - [pbj_vector — embedding/pbj_vector](#example-embedding-pbj_vector)
 - [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)
 - [scene3d_bounds — embedding/scene3d_bounds](#example-embedding-scene3d_bounds)
@@ -3384,6 +3411,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_shader_math — actionscript/swf10_shader_math](#example-actionscript-swf10_shader_math)
 - [swf10_shader_matrix — actionscript/swf10_shader_matrix](#example-actionscript-swf10_shader_matrix)
 - [swf10_shader_texture — actionscript/swf10_shader_texture](#example-actionscript-swf10_shader_texture)
+- [swf10_shader_typed — actionscript/swf10_shader_typed](#example-actionscript-swf10_shader_typed)
 - [swf10_shader_vector_math — actionscript/swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math)
 - [swf10_space_justifier — actionscript/swf10_space_justifier](#example-actionscript-swf10_space_justifier)
 - [swf10_text_block — actionscript/swf10_text_block](#example-actionscript-swf10_text_block)

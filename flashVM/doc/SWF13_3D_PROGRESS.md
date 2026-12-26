@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2600 — R08 · Typed PBJ temporary registers
+
+The common [C90 plan](PBJ_FLOAT_PLAN.md) adds an independent signed32 bank, LOAD/MOV, FLOAT_INT, INT_FLOAT, FLOAT_BOOL and scalar EQ/NE/LT/LE writing i0.r. Public cells remain float; definite assignment, register bounds and transactional output are shared by ShaderJob in interpreter and JIT. [C regression](../tests/pbj_typed.c) · [C tutorial](../examples/embedding/pbj_typed/README.md) · [AS3](../examples/actionscript/swf10_shader_typed/README.md). Locally all 12 PBJ suites, including 16 new cases, passed strict C90 and ASan/UBSan (local LSan disabled). Historical GPU precision, public int/bool uniforms, general integer arithmetic and control flow remain open.
+
 ## 0.2599 — Bundled FFmpeg and CMake 3.10
 
 Default MEDIA builds pinned FFmpeg 6.1.6 from source alongside bundled zlib and Flash decoders. NO_MEDIA profiles remain available. No implicit system encoder is used. [Build and test](../external/ffmpeg/README.md). Local menu and installation checks: 45 and 16; reproducible SWF generation passed. FFmpeg build verification runs in CI: the local TLS proxy restricts submodule retrieval.

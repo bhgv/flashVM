@@ -278,13 +278,88 @@ static FVM_Result pbjf_execute_matrix(const PbjfOp *op,
 }
 
 
+/* EN: Execute a typed register operation. Comparisons consume scalar inputs
+ * and write i0.r. Conversions use nearest integer with half away from zero
+ * and explicit signed32 range; no implementation-defined casts.
+ * RU: Исполнить типизированную команду. Сравнения читают скаляры и пишут i0.r.
+ * Преобразования округляют к ближайшему целому с половинами от нуля,
+ * с явным диапазоном signed32; без зависимых от реализации преобразований.
+ */
+static FVM_Result pbjf_typed(const PbjfOp *op, float registers[][PBJF_LANES],
+    long integers[][PBJF_LANES])
+{
+    long values[PBJF_LANES];
+    double left;
+    double right;
+    double rounded;
+    unsigned int i;
+
+    if (op->opcode >= PBJF_OP_EQUAL && op->opcode <= PBJF_OP_LESS_EQUAL) {
+        if (op->bank_mode & PBJF_DST_INT) {
+            left = (double)integers[op->dst][op->dst_lane[0]];
+            right = (double)integers[op->src][op->src_lane[0]];
+        } else {
+            left = registers[op->dst][op->dst_lane[0]];
+            right = registers[op->src][op->src_lane[0]];
+        }
+        switch (op->opcode) {
+        case PBJF_OP_EQUAL:
+            integers[0][0] = left == right;
+            break;
+        case PBJF_OP_NOT_EQUAL:
+            integers[0][0] = left != right;
+            break;
+        case PBJF_OP_LESS:
+            integers[0][0] = left < right;
+            break;
+        default:
+            integers[0][0] = left <= right;
+            break;
+        }
+        return FVM_OK;
+    }
+    for (i = 0; i < op->count; ++i) {
+        switch (op->opcode) {
+        case FVM_PBJ_OP_LOAD:
+            values[i] = op->integer_immediate;
+            break;
+        case PBJF_OP_MOV:
+        case PBJF_OP_INT_FLOAT:
+            values[i] = integers[op->src][op->src_lane[i]];
+            break;
+        case PBJF_OP_FLOAT_BOOL:
+            values[i] = registers[op->src][op->src_lane[i]] != 0.0f;
+            break;
+        case PBJF_OP_FLOAT_INT:
+            right = registers[op->src][op->src_lane[i]];
+            rounded = right < 0.0 ? ceil(right - 0.5) : floor(right + 0.5);
+            if (!(rounded >= -2147483648.0 && rounded <= 2147483647.0)) {
+                return FVM_ERROR;
+            }
+            values[i] = (long)rounded;
+            break;
+        default:
+            return FVM_UNSUPPORTED;
+        }
+    }
+    for (i = 0; i < op->count; ++i) {
+        if (op->bank_mode & PBJF_DST_INT) {
+            integers[op->dst][op->dst_lane[i]] = values[i];
+        } else {
+            registers[op->dst][op->dst_lane[i]] = (float)values[i];
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* EN: Execute a validated op on registers. Compute every lane before writing
  * any destination, preserving self-swizzles and overlapping read/write lanes.
  * RU: Выполнить проверенную op над registers. Вычислить все каналы до записи
  * назначения, сохранив самоперестановки и пересекающиеся чтения/записи.
  */
 static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES],
-    FVM_PbjSampleFunction sample, void *opaque)
+    long integers[][PBJF_LANES], FVM_PbjSampleFunction sample, void *opaque)
 {
     float values[PBJF_LANES];
     float left;
@@ -292,6 +367,9 @@ static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES],
     FVM_Result result;
     unsigned int i;
 
+    if (op->bank_mode & PBJF_TYPED_OP) {
+        return pbjf_typed(op, registers, integers);
+    }
     if (op->matrix_side != 0) {
         return pbjf_execute_matrix(op, registers);
     }
@@ -353,6 +431,7 @@ FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
     void *sample_opaque, float *output, size_t output_count)
 {
     float registers[FVM_PBJ_FLOAT_REGISTERS][PBJF_LANES];
+    long integers[FVM_PBJ_FLOAT_REGISTERS][PBJF_LANES];
     FVM_Result result;
     PbjfCell cell;
     size_t i;
@@ -373,7 +452,7 @@ FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
         registers[cell.reg][cell.lane] = input[i];
     }
     for (i = 0; i < plan->info.operation_count; ++i) {
-        result = pbjf_execute(&plan->ops[i], registers, sample, sample_opaque);
+        result = pbjf_execute(&plan->ops[i], registers, integers, sample, sample_opaque);
         if (result != FVM_OK) {
             return result;
         }

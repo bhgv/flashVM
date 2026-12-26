@@ -43,6 +43,17 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   [C tutorial](../examples/embedding/pbj_matrix/README.md) · [AS3](../examples/actionscript/swf10_shader_matrix/README.md).
   Matrix outputs, exact historical Player matrix rounding and additional matrix
   opcodes remain open.
+- Independent temporary int registers 0–255 (bank bit 0x8000), each with
+  four signed32 lanes. Integer LOAD uses a little-endian 32-bit immediate;
+  int MOV preserves source swizzles and reads all lanes before writes.
+  FLOAT_INT rounds to nearest with halves away from zero and rejects results
+  outside signed32; INT_FLOAT converts to binary32; FLOAT_BOOL returns 0 for
+  finite zero, 1 otherwise. Scalar EQ/NE/LT/LE require both operands from the
+  same bank and write only i0.r. Each bank has independent definite assignment.
+  Public input and output cells remain float; this is not support for
+  int/bool uniforms, integer arithmetic, vector comparisons or branch opcodes.
+  [C regression](../tests/pbj_typed.c) · [C tutorial](../examples/embedding/pbj_typed/README.md) ·
+  [AS3](../examples/actionscript/swf10_shader_typed/README.md).
 - Every register read must be initialized by explicit input or earlier write.
   Source lanes are selected using high two swizzle bits first; calculate all
   lane results before storing them, even for self-swizzles.
@@ -55,8 +66,8 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   exp2 is pow(2,x). Underflow to finite zero is admitted. Bit-for-bit GPU math
   equivalence is not claimed. [Math test](../tests/pbj_math.c) · [C tutorial](../examples/embedding/pbj_math/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_math/README.md).
   Signed zero, NaN, infinity, subnormal handling and exact rounding relative
-  to historical GPU/Player have not been compared. No texture, integer,
-  bool, control-flow or GPU execution in this profile.
+  to historical GPU/Player have not been compared. No texture in the unsampled plan, general integer arithmetic,
+  control-flow or GPU execution in this profile.
 
 The plan owns a bounded decoded instruction array and input/output maps,
 independent of the source directory. Compile once, reuse per sample.

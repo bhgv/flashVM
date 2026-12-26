@@ -237,10 +237,10 @@ static int reject(const unsigned char *data, size_t size, FVM_Result expected)
 }
 
 
-/* EN: Test incomplete output, uninitialized source/destination, unsupported
- * integer bank and nonfinite constant independently of framing.
+/* EN: Test incomplete output, uninitialized source/destination, independent
+ * integer-bank initialization and nonfinite constant independently of framing.
  * RU: Проверить незаписанный выход, неинициализированные операнды,
- * неподдерживаемый целый банк и неконечную константу отдельно от структуры.
+ * независимую инициализацию int-банка и неконечную константу отдельно от структуры.
  */
 static int semantic_rejection(void)
 {
@@ -259,7 +259,7 @@ static int semantic_rejection(void)
     size = load_value(data, start, 1, 0x40000000UL);
     ok = reject(data, size, FVM_INVALID_ARGUMENT) && ok;
     size = load_value(data, start, 0x8000U, 0x40000000UL);
-    ok = reject(data, size, FVM_UNSUPPORTED) && ok;
+    ok = reject(data, size, FVM_INVALID_ARGUMENT) && ok;
     size = load_value(data, start, 0, 0x7f800000UL);
     ok = reject(data, size, FVM_UNSUPPORTED) && ok;
     size = load_value(data, start, FVM_PBJ_FLOAT_REGISTERS, 0x40000000UL);

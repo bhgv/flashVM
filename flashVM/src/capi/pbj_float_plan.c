@@ -129,6 +129,7 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, in
     FVM_PbjRecord record;
     unsigned char declared[FVM_PBJ_FLOAT_REGISTERS];
     unsigned char initialized[FVM_PBJ_FLOAT_REGISTERS];
+    unsigned char int_initialized[FVM_PBJ_FLOAT_REGISTERS];
     FVM_Result result;
     size_t i;
     size_t count;
@@ -138,6 +139,7 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, in
 
     memset(declared, 0, sizeof(declared));
     memset(initialized, 0, sizeof(initialized));
+    memset(int_initialized, 0, sizeof(int_initialized));
     seen_version = 0;
     count = fvm_pbj_record_count(source);
 
@@ -175,7 +177,8 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, in
                 result = pbjf_decode_sample(&record, initialized, plan->textures,
                     &plan->ops[plan->info.operation_count]);
             } else {
-                result = pbjf_decode(&record, initialized, &plan->ops[plan->info.operation_count]);
+                result = pbjf_decode(&record, initialized, int_initialized,
+                    &plan->ops[plan->info.operation_count]);
             }
             if (result != FVM_OK) {
                 return result;
