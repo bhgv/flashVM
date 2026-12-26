@@ -1,66 +1,549 @@
-+ * words/graphemes получают классы по байтам. Векторы принадлежат вызывающему,
-+ * использовать их только при успехе. Без гостевых вызовов. */
-+FVM_Result fvm_fte_classify_boundaries(const FVM_Value &text, const char *language,
-+    FVM_ExecutionWorkScope &work, fvm_detail::vector<size_t> &units,
-+    fvm_detail::vector<char> &words, fvm_detail::vector<char> &graphemes);
++            // RU: Другой заблокированный формат нельзя молча рисовать стилем первого листа.
++            try
++            {
++                trace(block.createTextLine());
++            }
++            catch (mixed:Error)
++            {
++                trace("group mixed rejected", block.firstLine === line, line.validity);
++            }
++            // EN: Restore the shared style and replace the old snapshot, keeping the tree intact.
++            // RU: Восстановить общий стиль, заменить снимок, не меняя дерево.
++            last.elementFormat = format;
++            var next:TextLine = block.createTextLine();
++            trace("group restored", next !== line, next.atomCount, next.validity,
++                line.textBlock === null, base.groupElement === inner);
++        }
++
++
+         // EN: Freeze a real outline, not only a label; scene ownership survives GC.
+         // RU: Зафиксировать реальный контур, не только метку; владение сцены переживает GC.
+         private function checkStatic():void
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
+index 8f3b15018..11e0725de 100644
+--- a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
++++ b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
+@@ -40,4 +40,8 @@ static static true true true true invalid true
+ static count rejected
+ static atom rejected
+ static immutable static
++group layout 3 3 2 2 2 3 true true
++group invalid invalid true
++group mixed rejected true invalid
++group restored true 2 valid true true
+ style absent 0
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashVM/examples/actionscript/swf10_font_metrics/README.md
+index 2308a915d..4457a7f44 100644
+--- a/flashVM/examples/actionscript/swf10_font_metrics/README.md
++++ b/flashVM/examples/actionscript/swf10_font_metrics/README.md
+@@ -47,3 +47,5 @@ The FontMetrics examples measure the em box, not text width. DeviceMetricsMovie
+ Continue with the tutorial SWF: call getAtomBounds(1) for the second atom's logical baseline-relative rectangle. Both UTF-16 indices of the supplementary scalar identify one atom, while CRLF outside the shaped span yields −1. The second line's tab starts at x=12 and occupies 24 pixels. Force AAAA to wrap; the first atom of the next line is not a new word boundary. Check the combined A with a combining mark. checkAtoms and checkSceneAtoms compare logical geometry, scale and spatial projection; a Sprite can also be added and removed as a highlight. checkValidity assigns a temporary label and restores valid. Content edits create irreversible runtime invalidation. checkStatic freezes the line: block links and the atom table disappear, but its contours remain on Stage. After GC the C host verifies these properties, frozen-line pixels, table ownership and retention of a custom label from C memory. [Atoms and validity reference](../../../doc/AVM2_FTE_ATOMS.md).
+ 
+ The checkBoundaries procedure then walks stored atom edges and Unicode word boundaries. Compose all four narrow AAAA lines before searching to the end of the word; incomplete or invalid coverage raises Error. The trace verifies strict UTF-16 navigation, preservation of surrogate/CRLF and combining clusters, RangeError, temporary invalidation and restoration. See [TextBlock navigation](../../../doc/AVM2_FTE_BOUNDARY.md).
++
++The checkGroupedSource procedure creates nested groups with the same locked format and a combining sequence spanning two leaves. Verify the two atoms, full-text word boundary and the original ownership. A descendant edit invalidates the line; mixed formats reject atomically, and restoring the original format permits a new line. See [homogeneous group layout](../../../doc/AVM2_FTE_GROUP_LAYOUT.md).
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
+index 84a31c1d4..b5206cb71 100644
+--- a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
+@@ -47,3 +47,5 @@ python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
+ Продолжите учебный SWF: вызовите getAtomBounds(1) и получите логический прямоугольник второго атома относительно базовой линии. Два UTF-16-индекса дополнительного скаляра указывают на один атом, а CRLF за сформированным диапазоном — на −1. Во второй строке табуляция начинается с x=12 и занимает 24 пикселя. Слово AAAA принудительно переносится; первый атом следующей строки не начинает новое слово. Проверьте объединённую графему A с комбинируемым знаком. Функции checkAtoms и checkSceneAtoms сверяют геометрию, масштаб и пространственное преобразование; к строке также можно добавить и снять Sprite для выделения. checkValidity помечает строку временной меткой и восстанавливает valid. Правка содержимого создаёт необратимую нативную инвалидизацию. checkStatic фиксирует строку: связи с блоком и таблица атомов исчезают, но она продолжает рисоваться на сцене. C-хост после GC проверяет эти свойства, точные пиксели статической строки, владение таблицей и сохранение пользовательской метки из памяти C. [Справочник атомов и validity](../../../doc/AVM2_FTE_ATOMS.ru.md).
+ 
+ Процедура checkBoundaries проходит по сохранённым краям атомов и границам слов Unicode. Скомпонуйте четыре узкие строки AAAA до поиска конца слова; неполное или недействительное покрытие вызывает Error. Трасса проверяет строгий поиск в UTF-16, сохранение суррогатов/CRLF и составных кластеров, RangeError, временную инвалидизацию и восстановление. См. [Навигацию TextBlock](../../../doc/AVM2_FTE_BOUNDARY.ru.md).
++
++Процедура checkGroupedSource создаёт вложенные группы с общим заблокированным форматом и составной последовательностью в двух листьях. Проверьте два атома, границу слова всего текста и исходное владение. Правка потомка инвалидирует строку; смешанные форматы отклоняются атомарно, восстановление исходного формата разрешает новую строку. См. [Компоновку однородных групп](../../../doc/AVM2_FTE_GROUP_LAYOUT.ru.md).
+diff --git a/flashVM/src/avm2/fte_boundary.cpp b/flashVM/src/avm2/fte_boundary.cpp
+index dbff52a1a..eece27c17 100644
+--- a/flashVM/src/avm2/fte_boundary.cpp
++++ b/flashVM/src/avm2/fte_boundary.cpp
+@@ -3,6 +3,8 @@
+  * RU: Навигация по реальным интервалам атомов и границам Unicode целого листа.
+  */
+ #include "fte_boundary.hpp"
++#include "fte_layout_source.h"
++#include "../core/value_vector_root_scope.hpp"
+ #include "fte_line_display.hpp"
+ #include "fte_line_style.hpp"
+ #include "fte_config.hpp"
+@@ -194,15 +196,19 @@ try
+         return FVM_INVALID_ARGUMENT;
+     }
+     const FVM_Value content = load_slot(block, LibraryFirst + BlockContent);
+-    FVM_Value raw = object(0);
++    fvm_detail::vector<FVM_Value> values(1);
++    FVM_ValueVectorRootScope roots(context, values);
++    values[0] = object(0);
++    FVM_Object *leaf = 0;
+     if (content.type != FVM_VALUE_NULL)
+     {
+-        if (library_value_id(context, content) != NativeTextElement)
++        const FVM_Result prepared = fvm_fte_layout_source(context, content.object, &values[0], &leaf);
++        if (prepared != FVM_OK)
+         {
+-            return FVM_UNSUPPORTED;
++            return prepared;
+         }
+-        raw = content_slot(*content.object, Raw);
+     }
++    const FVM_Value &raw = values[0];
+     size_t units = 0;
+     FVM_ExecutionWorkScope work(context);
+     if (raw.type != FVM_VALUE_NULL)
+@@ -263,7 +269,11 @@ try
+     }
+     if (!atoms)
+     {
+-        status = word_boundary(context, content.object, raw, index, forward, work, nearest);
++        if (!leaf)
++        {
++            return FVM_INVALID_ARGUMENT;
++        }
++        status = word_boundary(context, leaf, raw, index, forward, work, nearest);
+         if (status != FVM_OK)
+         {
+             return status;
+diff --git a/flashVM/src/avm2/fte_boundary.h b/flashVM/src/avm2/fte_boundary.h
+index c83e5749e..898862738 100644
+--- a/flashVM/src/avm2/fte_boundary.h
++++ b/flashVM/src/avm2/fte_boundary.h
+@@ -24,14 +24,14 @@ typedef enum FVM_FTEBoundaryKind
+ /* [GC:] EN: Borrow local rooted TextBlock in its owner thread. index is a UTF-16
+  * position from 0 through content length. Strictly search a contiguous valid
+  * composed prefix, including line edges for hard separators. Word searches
+- * classify the entire source, not individual wrapped lines. FVM_OK writes the
++ * classify the entire leaf or homogeneous group, not individual wrapped lines. FVM_OK writes the
+  * nearest boundary or -1 at the exhausted endpoint. INVALID_ARGUMENT rejects
+  * range/receiver/kind; NOT_FOUND means missing/invalid layout coverage.
+  * UNSUPPORTED rejects other profiles; failures leave out unchanged.
+  * RU: Заимствовать локальный удерживаемый TextBlock в потоке владельца.
+  * index — позиция UTF-16 от нуля до длины текста. Искать строго в непрерывном
+  * действительном префиксе, включая края строк для разделителей. Границы слов
+- * классифицируются по всему тексту, а не по перенесённым строкам.
++ * классифицируются по всему листу/однородной группе, а не по перенесённым строкам.
+  * FVM_OK записывает ближайшую границу или -1 на исчерпанном конце.
+  * INVALID_ARGUMENT — неверный диапазон/объект/вид; NOT_FOUND — нет действительной
+  * раскладки. UNSUPPORTED — иной профиль; out неизменен при ошибке. */
+diff --git a/flashVM/src/avm2/fte_layout_source.cpp b/flashVM/src/avm2/fte_layout_source.cpp
+new file mode 100644
+index 000000000..6d5e9a3d4
+--- /dev/null
++++ b/flashVM/src/avm2/fte_layout_source.cpp
+@@ -0,0 +1,180 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Validate a homogeneous group before flattening its logical text.
++ * RU: Проверить однородную группу перед получением её логического текста.
++ */
++#include "fte_layout_source.h"
++#include "fte_unicode_boundaries.hpp"
++#include "fte_line_style.hpp"
++#include "content_group.hpp"
++#include "core_members.hpp"
++#include "../core/execution_work_scope.hpp"
++#include <new>
++
++namespace
++{
++using namespace fvm_avm2;
++using namespace fvm_movieclip_storage;
++#define FVM_FTE_MAX_CONTENT_NODES 4096U /* Bound traversal / Лимит обхода. */
++
++
++/* EN: Cursor for an iterative DFS; content remains rooted by the caller.
++ * RU: Курсор итеративного DFS; содержимое удерживает вызывающий. */
++struct Cursor
++{
++    FVM_Object *node;   /* Borrowed group or leaf / Заимствованная группа или лист. */
++    size_t index;       /* Next child / Следующий ребёнок. */
++    bool entered;       /* Node already validated / Узел уже проверен. */
++};
++
++
++/* EN: No inline mirror or nonhorizontal rotation is supported by this profile.
++ * RU: В этом профиле не допускаются зеркало и негоризонтальный поворот. */
++bool flat(const FVM_Object &node)
++{
++    const FVM_Value rotation = content_slot(node, Rotation);
++    return (core_name(rotation, "auto") || core_name(rotation, "rotate0")) &&
++        content_slot(node, Mirror).type == FVM_VALUE_NULL;
++}
++
++
++/* [GC:] EN: Check nodes and aggregate byte bound before any string allocation.
++ * Only nonempty leaves contribute style and text; require the same format
++ * identity, so shaping across leaf boundaries is meaningful.
++ * RU: Проверить узлы и суммарный предел байтов до выделения строки.
++ * Только непустые листья вносят стиль и текст; нужен один и тот же объект
++ * формата, чтобы шейпинг через границы листьев был корректным. */
++FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&representative)
++{
++    FVM_ExecutionWorkScope work(context);
++    fvm_detail::vector<Cursor> stack;
++    const Cursor first = {root, 0, false};
++    stack.push_back(first);
++    size_t nodes = 0;
++    size_t bytes = 0;
++    FVM_Object *format = 0;
++    while (!stack.empty())
++    {
++        Cursor &cursor = stack.back();
++        FVM_Object *node = cursor.node;
++        FVM_Result status = work.step();
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++        if (!cursor.entered)
++        {
++            cursor.entered = true;
++            if (++nodes > FVM_FTE_MAX_CONTENT_NODES)
++            {
++                return FVM_UNSUPPORTED;
++            }
++            if (!node || node->owner != context || !flat(*node))
++            {
++                return FVM_UNSUPPORTED;
++            }
++            const GlobalNative id = library_value_id(context, object(node));
++            if (id == NativeTextElement)
++            {
++                const FVM_Value text = content_slot(*node, Raw);
++                if (text.type != FVM_VALUE_NULL && text.type != FVM_VALUE_STRING)
++                {
++                    return FVM_INVALID_ARGUMENT;
++                }
++                const size_t count = fvm_value_string_size(&text);
++                if (count > FVM_FTE_BOUNDARY_MAX_BYTES - bytes)
++                {
++                    return FVM_UNSUPPORTED;
++                }
++                bytes += count;
++                if (count)
++                {
++                    const FVM_Value style = content_slot(*node, Format);
++                    if (style.type != FVM_VALUE_OBJECT || (format && style.object != format))
++                    {
++                        return FVM_UNSUPPORTED;
++                    }
++                    if (!representative)
++                    {
++                        FTELineStyle admitted;
++                        status = fte_line_style(context, *node, admitted);
++                        if (status != FVM_OK)
++                        {
++                            return status;
++                        }
++                        representative = node;
++                        format = style.object;
++                    }
++                }
++                stack.pop_back();
++                continue;
++            }
++            if (id != NativeGroupElement || content_slot(*node, Format).type != FVM_VALUE_NULL)
++            {
++                return FVM_UNSUPPORTED;
++            }
++        }
++        const VectorValue *children = group_children(*node);
++        if (!children || cursor.index == children->elements.size())
++        {
++            stack.pop_back();
++        }
++        else
++        {
++            FVM_Object *child = children->elements[cursor.index++].object;
++            if (!child || content_parent(*child) != node || stack.size() >= FVM_FTE_MAX_CONTENT_NODES)
++            {
++                return FVM_INVALID_ARGUMENT;
++            }
++            const Cursor next = {child, 0, false};
++            stack.push_back(next);
++        }
++    }
++    return FVM_OK;
++}
++}
++
++
++/* [GC:] EN/RU: Contract in fte_layout_source.h. / Контракт в fte_layout_source.h. */
++extern "C" FVM_Result fvm_fte_layout_source(FVM_Context *context, FVM_Object *content,
++    FVM_Value *raw, FVM_Object **leaf)
++try
++{
++    if (!context || !content || content->owner != context || !raw || !leaf)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    const GlobalNative id = library_value_id(context, object(content));
++    if (id == NativeTextElement)
++    {
++        const FVM_Value text = content_slot(*content, Raw);
++        *raw = text;
++        *leaf = text.type == FVM_VALUE_STRING && fvm_value_string_size(&text) ? content : 0;
++        return FVM_OK;
++    }
++    if (id != NativeGroupElement)
++    {
++        return FVM_UNSUPPORTED;
++    }
++    FVM_Object *representative = 0;
++    FVM_Result status = validate(context, content, representative);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    FVM_Value text;
++    status = fvm_fte_group_text(context, content, 0, &text);
++    if (status == FVM_OK)
++    {
++        *raw = text;
++        *leaf = representative;
++    }
++    return status;
++}
++catch (const std::bad_alloc &)
++{
++    return FVM_OUT_OF_MEMORY;
++}
++catch (...)
++{
++    return FVM_ERROR;
++}
+diff --git a/flashVM/src/avm2/fte_layout_source.h b/flashVM/src/avm2/fte_layout_source.h
+new file mode 100644
+index 000000000..6535d5efb
+--- /dev/null
++++ b/flashVM/src/avm2/fte_layout_source.h
+@@ -0,0 +1,37 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Prepare one homogeneous text source from a rooted FTE content tree.
++ * RU: Подготовить единый текстовый источник из удерживаемого дерева FTE.
++ */
++#ifndef FVM_AVM2_FTE_LAYOUT_SOURCE_H
++#define FVM_AVM2_FTE_LAYOUT_SOURCE_H
++#include "flashvm/value.h"
++
++#ifdef __cplusplus
++extern "C" {
 +#endif
++
++
++/* [GC:] EN: Borrow local rooted content on its owner thread; return counted
++ * raw text and a representative TextElement for the shared layout style.
++ * A group may contain nested unrotated, unmirrored text leaves sharing one
++ * explicit locked ElementFormat object; empty text leaves need no format.
++ * A group itself must have no independent style or mirror. Reject graphic
++ * elements, mixed formats, invalid ownership or excessive size. No graph
++ * changes or guest calls. Outputs assigned together only on success.
++ * The caller roots the returned raw Value immediately, and keeps content
++ * rooted to retain the representative leaf. Empty content returns null leaf.
++ * RU: Заимствовать локальное удерживаемое содержимое в потоке владельца;
++ * вернуть строку с длиной и представительный TextElement для общего стиля.
++ * Группа может содержать вложенные неповёрнутые текстовые листья без зеркал,
++ * с общим явным заблокированным ElementFormat; пустым листьям формат не нужен.
++ * Сама группа без отдельного стиля/зеркала. Отклонить графику, разные стили,
++ * неверное владение или чрезмерный размер. Без правок графа/гостевых вызовов.
++ * Записать выходы совместно только при успехе. Вызывающий сразу удерживает
++ * raw Value и сохраняет корень content для листа. Пустое содержимое — null leaf. */
++FVM_Result fvm_fte_layout_source(FVM_Context *context, FVM_Object *content,
++    FVM_Value *raw, FVM_Object **leaf);
++
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff --git a/flashVM/src/avm2/fte_line_chain.cpp b/flashVM/src/avm2/fte_line_chain.cpp
+index 3727a82f0..384c4f7eb 100644
+--- a/flashVM/src/avm2/fte_line_chain.cpp
++++ b/flashVM/src/avm2/fte_line_chain.cpp
+@@ -3,6 +3,8 @@
+  * RU: TextBlock владеет двусвязным списком настоящих объектов строк сцены.
+  */
+ #include "fte_line_display.hpp"
++#include "fte_layout_source.h"
++#include "../core/value_vector_root_scope.hpp"
+ #include "fte_config.hpp"
+ #include "content_storage.hpp"
+ #include "initializer.hpp"
+@@ -10,7 +12,6 @@
+ #include "vector_value.hpp"
+ #include "../core/execution_work_scope.hpp"
+ #include "../core/object_root_scope.hpp"
+-#include "../core/string_internal.hpp"
+ #include <new>
+ 
+ namespace
+@@ -200,11 +201,15 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
+     layout.value.outcome = FVM_FTE_LINE_COMPLETE;
+     if (element.type != FVM_VALUE_NULL)
+     {
+-        if (library_value_id(context, element) != NativeTextElement)
++        fvm_detail::vector<FVM_Value> values(1);
++        FVM_ValueVectorRootScope roots(context, values);
++        FVM_Object *leaf = 0;
++        status = fvm_fte_layout_source(context, element.object, &values[0], &leaf);
++        if (status != FVM_OK)
+         {
+-            return FVM_UNSUPPORTED;
++            return status;
+         }
+-        const FVM_Value raw = content_slot(*element.object, Raw);
++        const FVM_Value &raw = values[0];
+         if (raw.type != FVM_VALUE_NULL && fvm_value_string_size(&raw))
+         {
+             if (offset != 0 || !simple_block(block))
+@@ -342,6 +347,7 @@ extern "C" FVM_Result fvm_fte_release_lines(FVM_Context *context, FVM_Object *bl
+ 
+ /* [GC:] EN/RU: See fte_line_chain.h. / См. fte_line_chain.h. */
+ extern "C" FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *block, long index, FVM_Value *out)
++try
+ {
+     if (!valid_block(context, block) || !out || index < 0)
+     {
+@@ -358,11 +364,15 @@ extern "C" FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *blo
+     {
+         return FVM_INVALID_ARGUMENT;
+     }
+-    if (library_value_id(context, element) != NativeTextElement)
++    fvm_detail::vector<FVM_Value> values(1);
++    FVM_ValueVectorRootScope roots(context, values);
++    FVM_Object *leaf = 0;
++    status = fvm_fte_layout_source(context, element.object, &values[0], &leaf);
++    if (status != FVM_OK)
+     {
+-        return FVM_UNSUPPORTED;
++        return status;
+     }
+-    const FVM_Value raw = content_slot(*element.object, Raw);
++    const FVM_Value &raw = values[0];
+     size_t units = 0;
+     if (raw.type != FVM_VALUE_NULL)
+     {
+@@ -402,6 +412,14 @@ extern "C" FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *blo
+     *out = object(found);
+     return FVM_OK;
+ }
++catch (const std::bad_alloc &)
++{
++    return FVM_OUT_OF_MEMORY;
++}
++catch (...)
++{
++    return FVM_ERROR;
++}
+ 
+ 
+ /* [GC:] EN/RU: Contract in fte_line_chain.h. / Контракт в fte_line_chain.h. */
+diff --git a/flashVM/src/avm2/fte_line_layout.cpp b/flashVM/src/avm2/fte_line_layout.cpp
+index cc6beb86e..d95a11526 100644
+--- a/flashVM/src/avm2/fte_line_layout.cpp
++++ b/flashVM/src/avm2/fte_line_layout.cpp
+@@ -6,6 +6,8 @@
+  */
+ #include "fte_line_layout.h"
+ #include "fte_atoms_snapshot.hpp"
++#include "fte_layout_source.h"
++#include "../core/value_vector_root_scope.hpp"
+ #include "fte_line_style.hpp"
+ #include "font_lookup.h"
+ #include "content_storage.hpp"
+@@ -220,9 +222,17 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
+     FVM_FTEAtomTable *atoms)
+ {
+     FVM_ExecutionWorkScope work(context);
+-    const FVM_Value text = content_slot(element, Raw);
++    fvm_detail::vector<FVM_Value> values(1);
++    FVM_ValueVectorRootScope roots(context, values);
++    FVM_Object *leaf = 0;
++    FVM_Result status = fvm_fte_layout_source(context, &element, &values[0], &leaf);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    const FVM_Value &text = values[0];
+     size_t byte = 0;
+-    FVM_Result status = source_offset(text, start, work, byte);
++    status = source_offset(text, start, work, byte);
+     if (status != FVM_OK)
+     {
+         return status;
+@@ -236,7 +246,11 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
+         return FVM_OK;
+     }
+     FTELineStyle style;
+-    status = fte_line_style(context, element, style);
++    if (!leaf)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    status = fte_line_style(context, *leaf, style);
+     if (status != FVM_OK)
+     {
+         return status;
+@@ -280,7 +294,8 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
+     using namespace fvm_movieclip_storage;
+     if (!context || !movie || movie->owner != context ||
+         (movie->library && movie->library->owner != context) || !element || !out ||
+-        library_value_id(context, object(element)) != NativeTextElement ||
++        (library_value_id(context, object(element)) != NativeTextElement &&
++            library_value_id(context, object(element)) != NativeGroupElement) ||
+         !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) || (fit != 0 && fit != 1))
+     {
+         return FVM_INVALID_ARGUMENT;
+diff --git a/flashVM/src/avm2/fte_line_layout.h b/flashVM/src/avm2/fte_line_layout.h
+index caa534834..6ee020d19 100644
+--- a/flashVM/src/avm2/fte_line_layout.h
++++ b/flashVM/src/avm2/fte_line_layout.h
+@@ -44,7 +44,8 @@ typedef struct FVM_FTELineLayout
+ 
+ 
+ /* [GC:] EN: Compose one line starting at a UTF-16 scalar boundary of the rooted
+- * TextElement in movie's context, on its owner thread. Explicit locked format
++ * TextElement or homogeneous GroupElement in movie's context, on its owner
++ * thread. Shared explicit locked format
+  * required. Horizontal roman baseline, LTR simple levels, common/none optional
+  * ligatures, kerning on/off, zero tracking/shifts, default 36 px tab interval.
+  * Width in [0,1000000], fit=1 permits first oversized grapheme; fit=0 rejects it.
+@@ -54,7 +55,8 @@ typedef struct FVM_FTELineLayout
+  * owned path. Nonempty unsupported style, unpaired surrogate, missing face,
+  * resource/work limits propagate as native failures, out unchanged.
+  * RU: Скомпоновать строку от границы скаляра UTF-16 удерживаемого TextElement
+- * в контексте movie и потоке владельца. Нужен явный заблокированный формат.
++ * или однородного GroupElement в контексте movie и потоке владельца. Нужен
++ * общий явный заблокированный формат.
+  * Горизонтальная латинская базовая линия, простые уровни LTR, common/none
+  * лигатуры, кернинг on/off, нулевые трекинг/смещение, шаг табуляции 36 px.
+  * Ширина [0,1000000], fit=1 допускает первый слишком широкий графемный
 diff --git a/flashVM/tests/avm2_fte_line_checks.hpp b/flashVM/tests/avm2_fte_line_checks.hpp
-index fbe8018c2..aa4dc71e0 100644
+index aa4dc71e0..e12646a15 100644
 --- a/flashVM/tests/avm2_fte_line_checks.hpp
 +++ b/flashVM/tests/avm2_fte_line_checks.hpp
-@@ -7,6 +7,7 @@
- #include "../src/avm2/fte_line_layout.h"
+@@ -8,6 +8,7 @@
  #include "../src/avm2/fte_line_display.hpp"
  #include "../src/avm2/fte_atoms.h"
-+#include "../src/avm2/fte_boundary.h"
+ #include "../src/avm2/fte_boundary.h"
++#include "../src/avm2/fte_layout_source.h"
  #include "../src/avm2/core_members.hpp"
  #include "../src/avm2/fte_config.hpp"
  #include "../src/avm2/content_storage.hpp"
-@@ -300,6 +301,19 @@ inline bool check(FVM_Context *context, FVM_Object *root)
-         std::fprintf(stderr, "FTE atom table or static GC contract failed\n");
-         return false;
-     }
-+    // EN: Shared C navigation reads valid composed lines and leaves the sentinel on error.
-+    // RU: Общая навигация C читает действительные строки, при отказе сохраняет sentinel.
-+    long adjacent = 999;
-+    if (fvm_fte_block_boundary(context, block, 2, FVM_FTE_NEXT_ATOM, &adjacent) != FVM_OK ||
-+        adjacent != 3 ||
-+        fvm_fte_block_boundary(context, block, 3, FVM_FTE_NEXT_ATOM, &adjacent) != FVM_OK ||
-+        adjacent != 5 ||
-+        fvm_fte_block_boundary(context, block, 9, FVM_FTE_PREVIOUS_WORD, &adjacent) != FVM_INVALID_ARGUMENT ||
-+        adjacent != 5)
-+    {
-+        std::fprintf(stderr, "FTE native boundary query failed\n");
-+        return false;
-+    }
-     // EN: The C setter must retain custom strings from foreign counted storage.
-     // RU: C-setter должен сохранить пользовательскую строку из чужой памяти с длиной.
-     char label[] = "native-pending";
-@@ -309,6 +323,12 @@ inline bool check(FVM_Context *context, FVM_Object *root)
+@@ -341,6 +342,20 @@ inline bool check(FVM_Context *context, FVM_Object *root)
      {
          return false;
      }
-+    if (fvm_fte_block_boundary(context, block, 2, FVM_FTE_NEXT_ATOM, &adjacent) != FVM_NOT_FOUND ||
-+        adjacent != 5)
++    // EN: Shape a nested group after GC; a cluster crosses the real leaf boundary.
++    // RU: Скомпоновать вложенную группу после GC; кластер пересекает границу листьев.
++    FVM_Value group;
++    AtomSnapshot grouped;
++    if (fvm_avm2::debug_declared_field(*root, "groupSource", sizeof("groupSource") - 1, group) != FVM_OK ||
++        group.type != FVM_VALUE_OBJECT ||
++        fvm_fte_compose_line_atoms(context, movie, group.object, 0, 100, 0,
++            &grouped.line.value, &grouped.atoms) != FVM_OK ||
++        grouped.line.value.length != 3 || fvm_fte_atom_table_count(grouped.atoms) != 2 ||
++        fvm_fte_atom_table_get(grouped.atoms, 0, &atom) != FVM_OK || atom.begin != 0 || atom.end != 2)
 +    {
-+        std::fprintf(stderr, "FTE invalid boundary query changed output\n");
++        std::fprintf(stderr, "FTE grouped source snapshot failed\n");
 +        return false;
 +    }
-     label[0] = 'x';
-     if (fvm_gc_collect(context, 0) != FVM_OK ||
-         !fvm_avm2::core_name(fvm_avm2::line_load(display, fvm_avm2::LineValidity), "native-pending"))
-diff --git a/ide/reference/as3/flashvm.tsv b/ide/reference/as3/flashvm.tsv
-index 98ba64ef8..31565ff41 100644
---- a/ide/reference/as3/flashvm.tsv
-+++ b/ide/reference/as3/flashvm.tsv
-@@ -225,6 +225,10 @@ flash.text.engine.TextJustifier.locale	property	instance	locale:String	AVM2_SWF1
- flash.text.engine.TextBlock.createTextLine	method	instance	createTextLine(previousLine:TextLine = null, width:Number = 1000000, lineOffset:Number = 0, fitSomething:Boolean = false):TextLine	AVM2_SWF10_TEXT_LINE
- flash.text.engine.TextBlock.releaseLines	method	instance	releaseLines(firstLine:TextLine, lastLine:TextLine):void	AVM2_SWF10_TEXT_LINE
- flash.text.engine.TextBlock.getTextLineAtCharIndex	method	instance	getTextLineAtCharIndex(charIndex:int):TextLine	AVM2_SWF10_TEXT_LINE
-+flash.text.engine.TextBlock.findNextAtomBoundary	method	instance	findNextAtomBoundary(afterCharIndex:int):int	AVM2_FTE_BOUNDARY
-+flash.text.engine.TextBlock.findNextWordBoundary	method	instance	findNextWordBoundary(afterCharIndex:int):int	AVM2_FTE_BOUNDARY
-+flash.text.engine.TextBlock.findPreviousAtomBoundary	method	instance	findPreviousAtomBoundary(beforeCharIndex:int):int	AVM2_FTE_BOUNDARY
-+flash.text.engine.TextBlock.findPreviousWordBoundary	method	instance	findPreviousWordBoundary(beforeCharIndex:int):int	AVM2_FTE_BOUNDARY
- flash.text.engine.TextBlock.releaseLineCreationData	method	instance	releaseLineCreationData():void	AVM2_SWF10_TEXT_LINE
- flash.text.engine.TextLine.textBlock	property	instance	textBlock:TextBlock	AVM2_SWF10_TEXT_LINE
- flash.text.engine.TextLine.previousLine	property	instance	previousLine:TextLine	AVM2_SWF10_TEXT_LINE
+     // EN: Separate detached table and outline lifetimes, plus unchanged failed output.
+     // RU: Независимые времена жизни таблицы и контура, неизменный выход при отказе.
+     AtomSnapshot snapshot;

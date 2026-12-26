@@ -1,178 +1,237 @@
 diff --git a/README.md b/README.md
-index 71093f009..5d43d316d 100644
+index 5d43d316d..dabd3e93f 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,11 +12,11 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2573**. [Русская версия](README.ru.md).
-+Development version **0.2574**. [Русская версия](README.ru.md).
+-Development version **0.2574**. [Русская версия](README.ru.md).
++Development version **0.2575**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
--[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md).
-+[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md).
+-[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md).
++[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md).
  
  [SWF 10–51 / Flash Player 32 + AIR roadmap (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.md)
  
 diff --git a/README.ru.md b/README.ru.md
-index 323d6c73e..f7333a8ff 100644
+index f7333a8ff..6e26ee2e4 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,11 +16,11 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2573**. [English](README.md).
-+Версия разработки **0.2574**. [English](README.md).
+-Версия разработки **0.2574**. [English](README.md).
++Версия разработки **0.2575**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
--[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md).
-+[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md).
+-[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md).
++[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md).
  
  [Роадмап SWF 10–51 / Flash Player 32 + AIR (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.ru.md)
  
 diff --git a/flashVM/README.md b/flashVM/README.md
-index 340b49fa7..add04b9d0 100644
+index add04b9d0..dd49e036d 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
 @@ -16,11 +16,11 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2573** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2574** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2574** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2575** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
--[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md).
-+[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md).
+-[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md).
++[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md).
  
  [SWF 10–51, 3D and AIR roadmap (R01–R55)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md) · [AS3 graphics paths](doc/AVM2_GRAPHICS_DRAWPATH.md) · [AS3 graphics triangles](doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) · [Graphics options](doc/AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Live GraphicsPath vectors](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) · [GraphicsPath object](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) · [Graphics data records](doc/AVM2_SWF10_GRAPHICS_DATA.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.md) · [Projected UV/UVT meshes](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) · [Projective path paint](doc/FVM_PROJECTIVE_PAINT.md) · [Projective strokes](doc/FVM_PATH_STROKE_OUTLINE.md) · [Screen-width strokes](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) · [Shared screen coverage and hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md)
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index 36b15e477..3f00f31db 100644
+index 3f00f31db..5b1742d4b 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
 @@ -16,11 +16,11 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2573** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2574** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2574** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2575** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
--[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md).
-+[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md).
+-[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md).
++[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md).
  
  [Роадмап SWF 10–51, 3D и AIR (R01–R55)](doc/SWF13_3D_ROADMAP.ru.md) · [Статус](doc/SWF13_3D_PROGRESS.ru.md) · [Графические пути AS3](doc/AVM2_GRAPHICS_DRAWPATH.ru.md) · [Треугольники AS3](doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) · [Константы Graphics](doc/AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) · [Живые векторы GraphicsPath](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md) · [Объект GraphicsPath](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md) · [Графические записи](doc/AVM2_SWF10_GRAPHICS_DATA.ru.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.ru.md) · [Перспективные UV/UVT mesh](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md) · [Перспективные заливки контуров](doc/FVM_PROJECTIVE_PAINT.ru.md) · [Перспективные обводки](doc/FVM_PATH_STROKE_OUTLINE.ru.md) · [Экранные обводки](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md) · [Общее покрытие и hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md)
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index 5f553bb6d..40482e863 100644
+index 40482e863..8dc302731 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
--0.2573
-+0.2574
+-0.2574
++0.2575
 diff --git a/flashVM/doc/API_INDEX.md b/flashVM/doc/API_INDEX.md
-index 540e1abca..d398a75a5 100644
+index d398a75a5..91409df9c 100644
 --- a/flashVM/doc/API_INDEX.md
 +++ b/flashVM/doc/API_INDEX.md
-@@ -14,6 +14,7 @@
- - SWF 10 GroupElement / Составное содержимое FTE: [EN](AVM2_SWF10_GROUP_ELEMENT.md) / [RU](AVM2_SWF10_GROUP_ELEMENT.ru.md).
+@@ -15,6 +15,7 @@
  - SWF 10 TextBlock, TabStop, TextJustifier / Настройки абзаца FTE: [EN](AVM2_SWF10_TEXT_BLOCK.md) / [RU](AVM2_SWF10_TEXT_BLOCK.ru.md).
  - FTE logical atoms and validity / Атомы FTE и validity: [EN](AVM2_FTE_ATOMS.md) / [RU](AVM2_FTE_ATOMS.ru.md).
-+- TextBlock navigation / Навигация TextBlock: [EN](AVM2_FTE_BOUNDARY.md) / [RU](AVM2_FTE_BOUNDARY.ru.md).
+ - TextBlock navigation / Навигация TextBlock: [EN](AVM2_FTE_BOUNDARY.md) / [RU](AVM2_FTE_BOUNDARY.ru.md).
++- Homogeneous FTE group layout / Компоновка однородных групп FTE: [EN](AVM2_FTE_GROUP_LAYOUT.md) / [RU](AVM2_FTE_GROUP_LAYOUT.ru.md).
  - Native TextLine scene and chain / Нативные строки TextLine: [EN](AVM2_SWF10_TEXT_LINE.md) / [RU](AVM2_SWF10_TEXT_LINE.ru.md).
  - Native FTE first line composition / Нативная компоновка строки: [EN](AVM2_FTE_LINE_LAYOUT.md) / [RU](AVM2_FTE_LINE_LAYOUT.ru.md).
  - SWF 10 FontDescription · CFF [EN](AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](AVM2_SWF10_FONT_DESCRIPTION.ru.md).
 diff --git a/flashVM/doc/API_INDEX.ru.md b/flashVM/doc/API_INDEX.ru.md
-index e2999701a..7c388b790 100644
+index 7c388b790..46ee1829b 100644
 --- a/flashVM/doc/API_INDEX.ru.md
 +++ b/flashVM/doc/API_INDEX.ru.md
-@@ -14,6 +14,7 @@
- - SWF 10 GroupElement / Составное содержимое FTE: [EN](AVM2_SWF10_GROUP_ELEMENT.md) / [RU](AVM2_SWF10_GROUP_ELEMENT.ru.md).
+@@ -15,6 +15,7 @@
  - SWF 10 TextBlock, TabStop, TextJustifier / Настройки абзаца FTE: [EN](AVM2_SWF10_TEXT_BLOCK.md) / [RU](AVM2_SWF10_TEXT_BLOCK.ru.md).
  - FTE logical atoms and validity / Атомы FTE и validity: [EN](AVM2_FTE_ATOMS.md) / [RU](AVM2_FTE_ATOMS.ru.md).
-+- TextBlock navigation / Навигация TextBlock: [EN](AVM2_FTE_BOUNDARY.md) / [RU](AVM2_FTE_BOUNDARY.ru.md).
+ - TextBlock navigation / Навигация TextBlock: [EN](AVM2_FTE_BOUNDARY.md) / [RU](AVM2_FTE_BOUNDARY.ru.md).
++- Homogeneous FTE group layout / Компоновка однородных групп FTE: [EN](AVM2_FTE_GROUP_LAYOUT.md) / [RU](AVM2_FTE_GROUP_LAYOUT.ru.md).
  - Native TextLine scene and chain / Нативные строки TextLine: [EN](AVM2_SWF10_TEXT_LINE.md) / [RU](AVM2_SWF10_TEXT_LINE.ru.md).
  - Native FTE first line composition / Нативная компоновка строки: [EN](AVM2_FTE_LINE_LAYOUT.md) / [RU](AVM2_FTE_LINE_LAYOUT.ru.md).
  - SWF 10 FontDescription · CFF [EN](AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](AVM2_SWF10_FONT_DESCRIPTION.ru.md).
 diff --git a/flashVM/doc/AVM2_FTE_ATOMS.md b/flashVM/doc/AVM2_FTE_ATOMS.md
-index 24017e169..9f0762b9b 100644
+index 9f0762b9b..e3f77fbd8 100644
 --- a/flashVM/doc/AVM2_FTE_ATOMS.md
 +++ b/flashVM/doc/AVM2_FTE_ATOMS.md
 @@ -46,7 +46,7 @@ Scene queries and setter run on the owner thread. [FVM_INVALID_ARGUMENT](../incl
  
  ## Limits and related sources
  
--This series admits one explicit single-font LTR leaf, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, no TextBlock-wide boundary-navigation methods yet. Font support is required for composition, but no new optional font dependency is introduced.
-+This series admits one explicit single-font LTR leaf, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
+-This series admits one explicit single-font LTR leaf, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
++This series admits an explicit LTR leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) with one font, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
  
  [Atom snapshot builder](../src/avm2/fte_atoms_snapshot.cpp) · [Scene query implementation](../src/avm2/fte_atoms_scene.cpp) · [AS3 adapter](../src/avm2/fte_atom_methods.cpp) · [Original regression](../tests/avm2_fte_line_checks.hpp) · [TextLine reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html).
  
+@@ -68,7 +68,7 @@ Source line links describe the current checkout, including in historical notes.
+ | `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
+ | `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
+ | `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:54](../src/avm2/fte_atoms.h#L54) |
+-| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:408](../src/avm2/fte_line_chain.cpp#L408) |
++| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:426](../src/avm2/fte_line_chain.cpp#L426) |
+ | `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:15](../src/avm2/fte_atoms.h#L15) |
+ | `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |
+ | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 diff --git a/flashVM/doc/AVM2_FTE_ATOMS.ru.md b/flashVM/doc/AVM2_FTE_ATOMS.ru.md
-index c0e1d8832..ab709979b 100644
+index ab709979b..2518b3d30 100644
 --- a/flashVM/doc/AVM2_FTE_ATOMS.ru.md
 +++ b/flashVM/doc/AVM2_FTE_ATOMS.ru.md
 @@ -46,7 +46,7 @@
  
  ## Ограничения и исходники
  
--Серия допускает один явный лист LTR с одним шрифтом, а не общий FTE со смешанными участками. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий и навигационных методов всего TextBlock. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
-+Серия допускает один явный лист LTR с одним шрифтом, а не общий FTE со смешанными участками. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
+-Серия допускает один явный лист LTR с одним шрифтом, а не общий FTE со смешанными участками. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
++Серия допускает явный LTR-лист или [однородную группу](AVM2_FTE_GROUP_LAYOUT.ru.md) с одним шрифтом, а не общий FTE со смешанными участками. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
  
  [Построитель таблицы](../src/avm2/fte_atoms_snapshot.cpp) · [Запросы сцены](../src/avm2/fte_atoms_scene.cpp) · [Адаптер AS3](../src/avm2/fte_atom_methods.cpp) · [Оригинальная регрессия](../tests/avm2_fte_line_checks.hpp) · [Справочник TextLine](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html).
  
+@@ -68,7 +68,7 @@ Source line links describe the current checkout, including in historical notes.
+ | `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
+ | `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
+ | `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:54](../src/avm2/fte_atoms.h#L54) |
+-| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:408](../src/avm2/fte_line_chain.cpp#L408) |
++| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:426](../src/avm2/fte_line_chain.cpp#L426) |
+ | `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:15](../src/avm2/fte_atoms.h#L15) |
+ | `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |
+ | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 diff --git a/flashVM/doc/AVM2_FTE_BOUNDARY.md b/flashVM/doc/AVM2_FTE_BOUNDARY.md
-new file mode 100644
-index 000000000..a83621e57
---- /dev/null
+index a83621e57..6961e32cf 100644
+--- a/flashVM/doc/AVM2_FTE_BOUNDARY.md
 +++ b/flashVM/doc/AVM2_FTE_BOUNDARY.md
-@@ -0,0 +1,62 @@
-+# TextBlock boundary navigation (SWF 10)
+@@ -12,12 +12,12 @@ All four methods are instance methods of `flash.text.engine.TextBlock`. The para
+ | --- | --- |
+ | `findNextAtomBoundary(afterCharIndex:int):int` | Closest stored atom or hard-separator edge strictly after the input. |
+ | `findPreviousAtomBoundary(beforeCharIndex:int):int` | Closest such edge strictly before the input. |
+-| `findNextWordBoundary(afterCharIndex:int):int` | Next Unicode word boundary in the full leaf. |
+-| `findPreviousWordBoundary(beforeCharIndex:int):int` | Previous Unicode word boundary in the full leaf. |
++| `findNextWordBoundary(afterCharIndex:int):int` | Next Unicode word boundary in the full logical text. |
++| `findPreviousWordBoundary(beforeCharIndex:int):int` | Previous Unicode word boundary in the full logical text. |
+ 
+ In FlashVM's admitted profile the input is in the inclusive interval 0..content.length. The terminal position is allowed; strict forward search at the terminal end or backward search at zero returns -1 when the corresponding line coverage is valid. Negative and over-length inputs raise RangeError. An empty, uncomposed or invalid region, including a search whose required result extends into an uncomposed suffix, raises Error. Word boundaries at the beginning and end of the source are included.
+ 
+-These operations do not create or alter lines. Runtime invalidation, application validity labels, released lines and frozen lines interrupt contiguous valid coverage. On a valid layout, a CRLF consumed outside a shaped span has an edge before and after the pair, but not between its characters. Soft wrapping does not introduce a word boundary. Current support is the horizontal single explicitly formatted LTR TextElement profile, maximum 16,384 UTF-8 bytes / 4,096 scalars, with existing font support. Historical Flash Player endpoint/error details still need an independent oracle; the stated rules are the implemented profile, not a claim of exact historical parity.
++These operations do not create or alter lines. Runtime invalidation, application validity labels, released lines and frozen lines interrupt contiguous valid coverage. On a valid layout, a CRLF consumed outside a shaped span has an edge before and after the pair, but not between its characters. Soft wrapping does not introduce a word boundary. Current support is the horizontal explicitly formatted LTR TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) profile, maximum 16,384 UTF-8 bytes / 4,096 scalars, with existing font support. Historical Flash Player endpoint/error details still need an independent oracle; the stated rules are the implemented profile, not a claim of exact historical parity.
+ 
+ ## Internal C90 entry
+ 
+@@ -49,7 +49,7 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+-| `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:185](../src/avm2/fte_boundary.cpp#L185) |
++| `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:187](../src/avm2/fte_boundary.cpp#L187) |
+ | `FVM_FTE_NEXT_ATOM` | enum constant | [src/avm2/fte_boundary.h:17](../src/avm2/fte_boundary.h#L17) |
+ | `FVM_FTE_NEXT_WORD` | enum constant | [src/avm2/fte_boundary.h:19](../src/avm2/fte_boundary.h#L19) |
+ | `FVM_FTE_PREVIOUS_ATOM` | enum constant | [src/avm2/fte_boundary.h:18](../src/avm2/fte_boundary.h#L18) |
+diff --git a/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md b/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md
+index c6703c126..86c01dbb0 100644
+--- a/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md
++++ b/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md
+@@ -17,7 +17,7 @@
+ 
+ В допущенном профиле FlashVM вход находится во включительном интервале 0..content.length. Конечная позиция допустима; строгий поиск вперёд из конца или назад из нуля возвращает -1 при действительном покрытии строки. Отрицательная или слишком большая позиция вызывает RangeError. Пустая, не скомпонованная или недействительная область, в том числе поиск результата за пределами действительного префикса, вызывает Error. Начало и конец исходного листа включены в границы слов.
+ 
+-Операции не создают и не изменяют строки. Нативная инвалидизация, пользовательские метки validity, освобождённые и статические строки прерывают непрерывное действительное покрытие. В действительной раскладке CRLF за сформированной областью имеет края до и после пары, но не внутри. Мягкий перенос сам по себе не является границей слова. Поддержан горизонтальный профиль одного явно форматированного LTR TextElement, не более 16 384 байтов UTF-8 / 4096 скаляров, с существующим шрифтовым бэкендом. Историческая точность поведения концов диапазона и ошибок ещё требует независимой проверки; здесь описан реализованный профиль, а не утверждение о полной исторической совместимости.
++Операции не создают и не изменяют строки. Нативная инвалидизация, пользовательские метки validity, освобождённые и статические строки прерывают непрерывное действительное покрытие. В действительной раскладке CRLF за сформированной областью имеет края до и после пары, но не внутри. Мягкий перенос сам по себе не является границей слова. Поддержан горизонтальный профиль явно форматированного LTR TextElement или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md), не более 16 384 байтов UTF-8 / 4096 скаляров, с существующим шрифтовым бэкендом. Историческая точность поведения концов диапазона и ошибок ещё требует независимой проверки; здесь описан реализованный профиль, а не утверждение о полной исторической совместимости.
+ 
+ ## Внутренний вход C90
+ 
+@@ -49,7 +49,7 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+-| `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:185](../src/avm2/fte_boundary.cpp#L185) |
++| `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:187](../src/avm2/fte_boundary.cpp#L187) |
+ | `FVM_FTE_NEXT_ATOM` | enum constant | [src/avm2/fte_boundary.h:17](../src/avm2/fte_boundary.h#L17) |
+ | `FVM_FTE_NEXT_WORD` | enum constant | [src/avm2/fte_boundary.h:19](../src/avm2/fte_boundary.h#L19) |
+ | `FVM_FTE_PREVIOUS_ATOM` | enum constant | [src/avm2/fte_boundary.h:18](../src/avm2/fte_boundary.h#L18) |
+diff --git a/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md b/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md
+new file mode 100644
+index 000000000..32f1a755d
+--- /dev/null
++++ b/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md
+@@ -0,0 +1,51 @@
++# Homogeneous GroupElement line composition (SWF 10)
 +
-+[Русский](AVM2_FTE_BOUNDARY.ru.md) · [TextBlock](AVM2_SWF10_TEXT_BLOCK.md) · [TextLine atoms](AVM2_FTE_ATOMS.md)
++[Русский](AVM2_FTE_GROUP_LAYOUT.ru.md) · [GroupElement](AVM2_SWF10_GROUP_ELEMENT.md) · [Line layout](AVM2_FTE_LINE_LAYOUT.md) · [Block navigation](AVM2_FTE_BOUNDARY.md)
 +
-+A caret should not move between the surrogate halves of a supplementary character or through a composed grapheme. Font shaping may also merge several otherwise separate scalars. TextBlock's navigation uses the actual saved atom intervals of its valid lines, while word navigation classifies the full source with the same Unicode implementation and locale used during composition. It does not derive positions from glyph counts or treat every wrapped line as a new word.
++Use a GroupElement to edit a paragraph as a tree rather than concatenating the application model into a string. A nested group and its text records remain real managed objects with original parents and TextBlock links. The native compositor temporarily flattens only their **logical text** after validating the profile. It shapes that single text sequence using the shared locked ElementFormat, so a combining mark in a different leaf may participate in the same shaped atom. Soft wrapping and Unicode word boundaries use the complete sequence. Changing a descendant invalidates the block through the existing ownership links.
 +
-+## ActionScript calls
++## Supported and excluded cases
 +
-+All four methods are instance methods of `flash.text.engine.TextBlock`. The parameter is a counted UTF-16 position, not an atom number, glyph number or byte offset.
++The group may be nested, includes empty text leaves, has default horizontal/automatic rotation, no independent group format, no mirror dispatcher, and no GraphicElement. Every nonempty leaf must refer to the **same ElementFormat object**, not merely two similar-looking formats. This conservative rule prevents applying the first leaf's style to later mixed runs. The shared style must satisfy the existing [horizontal line profile](AVM2_FTE_LINE_LAYOUT.md). Bound the tree to 4096 visited nodes and the total input to 16,384 UTF-8 bytes before flattening; the compositor also checks its 4096-scalar limit. Empty groups can complete without a font. Mixed styles, graphics, independent group formatting, nonhorizontal rotations, mirroring, complex bidi and full inter-element layout remain open.
 +
-+| Signature | Result |
-+| --- | --- |
-+| `findNextAtomBoundary(afterCharIndex:int):int` | Closest stored atom or hard-separator edge strictly after the input. |
-+| `findPreviousAtomBoundary(beforeCharIndex:int):int` | Closest such edge strictly before the input. |
-+| `findNextWordBoundary(afterCharIndex:int):int` | Next Unicode word boundary in the full leaf. |
-+| `findPreviousWordBoundary(beforeCharIndex:int):int` | Previous Unicode word boundary in the full leaf. |
-+
-+In FlashVM's admitted profile the input is in the inclusive interval 0..content.length. The terminal position is allowed; strict forward search at the terminal end or backward search at zero returns -1 when the corresponding line coverage is valid. Negative and over-length inputs raise RangeError. An empty, uncomposed or invalid region, including a search whose required result extends into an uncomposed suffix, raises Error. Word boundaries at the beginning and end of the source are included.
-+
-+These operations do not create or alter lines. Runtime invalidation, application validity labels, released lines and frozen lines interrupt contiguous valid coverage. On a valid layout, a CRLF consumed outside a shaped span has an edge before and after the pair, but not between its characters. Soft wrapping does not introduce a word boundary. Current support is the horizontal single explicitly formatted LTR TextElement profile, maximum 16,384 UTF-8 bytes / 4,096 scalars, with existing font support. Historical Flash Player endpoint/error details still need an independent oracle; the stated rules are the implemented profile, not a claim of exact historical parity.
++ActionScript continues to use TextBlock.createTextLine, the existing query methods and the GroupElement editing APIs. No new public Flash class or member is introduced. A failed unsupported composition leaves the existing line chain unchanged. Previously invalidated line snapshots remain invalid; restore a supported format and compose a new line.
 +
 +## Internal C90 entry
 +
-+Declare the internal API with [fte_boundary.h](../src/avm2/fte_boundary.h). It is not a stable host ABI.
++[fte_layout_source.h](../src/avm2/fte_layout_source.h):
 +
-+`fvm_fte_block_boundary(context, block, index, kind, out)`
++`fvm_fte_layout_source(context, content, raw, leaf)`
 +
-+- `context`: live owner context; call only in its owner thread.
-+- `block`: borrowed, rooted native TextBlock owned by context.
-+- `index`: signed UTF-16 position (0 through length).
-+- `kind`: [FVM_FTE_NEXT_ATOM](../src/avm2/fte_boundary.h#L17), [FVM_FTE_PREVIOUS_ATOM](../src/avm2/fte_boundary.h#L18), [FVM_FTE_NEXT_WORD](../src/avm2/fte_boundary.h#L19) or [FVM_FTE_PREVIOUS_WORD](../src/avm2/fte_boundary.h#L20).
-+- `out`: writable signed long; assigned only on success.
++- `context`: live owner context, called on its owner thread.
++- `content`: rooted native TextElement or GroupElement, belonging to context.
++- `raw`: caller-owned output slot for the full counted UTF-16 logical text encoded as a VM String, or null for a null direct TextElement.
++- `leaf`: caller-owned output pointer for a borrowed representative TextElement; null for an empty source.
 +
-+[FVM_OK](../include/flashvm/flashvm.h#L44) sets a boundary or -1; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects receiver, kind or range; [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) signals absent valid layout coverage; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects other content profiles; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) and [FVM_ERROR](../include/flashvm/flashvm.h#L45) report allocation or work-budget failure. The call borrows all input, retains no new guest references and invokes no guest callbacks. Both interpreter and JIT reach the same native adapter.
++[FVM_OK](../include/flashvm/flashvm.h#L44) sets both outputs. A direct TextElement is borrowed without generating a new string; a group has its content validated and the composed logical string is context-owned. Root the returned string before another managed operation; keep content rooted to retain the representative. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects incompatible handles or bad links, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported group profiles or limits, [FVM_ERROR](../include/flashvm/flashvm.h#L45) and [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) cover work exhaustion and allocation failures. There are no guest invocations or tree mutations. The existing [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L331), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L349) and [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) consume the same source helper, so both execution modes and C callers use the same positions and graph.
 +
-+## Example and related sources
++## Example
 +
-+Follow [DeviceMetricsMovie](../examples/actionscript/swf10_font_metrics/README.md): compose an A plus a supplementary scalar followed by CRLF; next after position 2 is 3, next after 3 is 5. Wrap AAAA at a one-glyph width; word navigation rejects the incomplete prefix, then finds 4 after the final line is composed. A plus combining acute is one atom, and a temporary invalid label prevents navigation until it is restored.
++In [DeviceMetricsMovie](../examples/actionscript/swf10_font_metrics/README.md), create nested groups with A and its combining acute in separate leaves, and a final A in a third leaf; all share one format. The three UTF-16 units form two atoms; the first ends at index 2. Edit the final leaf, verify that the old line becomes invalid, set a different color in a cloned format and verify composition rejects it. Restore the original format and recompose. The native test checks the detached atom table after GC.
 +
-+[Navigation implementation](../src/avm2/fte_boundary.cpp) · [Shared classification](../src/avm2/fte_unicode_boundaries.cpp) · [Native adapter](../src/avm2/fte_line_methods.cpp) · [C regression](../tests/avm2_fte_line_checks.hpp) · [Historical signatures](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
++[Group source helper](../src/avm2/fte_layout_source.cpp) · [Native line compositor](../src/avm2/fte_line_layout.cpp) · [Line chain](../src/avm2/fte_line_chain.cpp) · [C regression](../tests/avm2_fte_line_checks.hpp).
 +
 +<!-- source-links:start -->
 +## Исходники / Source declarations
@@ -184,63 +243,52 @@ index 000000000..a83621e57
 +| Символ / Symbol | Вид / Kind | Исходник / Source |
 +| --- | --- | --- |
 +| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+| `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:185](../src/avm2/fte_boundary.cpp#L185) |
-+| `FVM_FTE_NEXT_ATOM` | enum constant | [src/avm2/fte_boundary.h:17](../src/avm2/fte_boundary.h#L17) |
-+| `FVM_FTE_NEXT_WORD` | enum constant | [src/avm2/fte_boundary.h:19](../src/avm2/fte_boundary.h#L19) |
-+| `FVM_FTE_PREVIOUS_ATOM` | enum constant | [src/avm2/fte_boundary.h:18](../src/avm2/fte_boundary.h#L18) |
-+| `FVM_FTE_PREVIOUS_WORD` | enum constant | [src/avm2/fte_boundary.h:20](../src/avm2/fte_boundary.h#L20) |
++| `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:187](../src/avm2/fte_boundary.cpp#L187) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:331](../src/avm2/fte_line_layout.cpp#L331) |
++| `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
++| `fvm_fte_layout_source` | function | [src/avm2/fte_layout_source.cpp:138](../src/avm2/fte_layout_source.cpp#L138) |
++| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:349](../src/avm2/fte_line_chain.cpp#L349) |
 +| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 +| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 +| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 +| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 +<!-- source-links:end -->
-diff --git a/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md b/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md
+diff --git a/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md b/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md
 new file mode 100644
-index 000000000..c6703c126
+index 000000000..f0a1bb387
 --- /dev/null
-+++ b/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md
-@@ -0,0 +1,62 @@
-+# Навигация TextBlock по границам (SWF 10)
++++ b/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md
+@@ -0,0 +1,51 @@
++# Компоновка однородного GroupElement (SWF 10)
 +
-+[English](AVM2_FTE_BOUNDARY.md) · [TextBlock](AVM2_SWF10_TEXT_BLOCK.ru.md) · [Атомы TextLine](AVM2_FTE_ATOMS.ru.md)
++[English](AVM2_FTE_GROUP_LAYOUT.md) · [GroupElement](AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Компоновка](AVM2_FTE_LINE_LAYOUT.ru.md) · [Навигация](AVM2_FTE_BOUNDARY.ru.md)
 +
-+Курсор не должен попадать между суррогатными половинами дополнительного символа или внутрь составной графемы. Шейпинг также может объединять несколько отдельных скаляров. Навигация TextBlock использует сохранённые действительные интервалы атомов строк; поиск слов классифицирует весь исходный лист тем же алгоритмом Unicode и с той же локалью, что и компоновщик. Позиции не вычисляются из числа глифов, а перенос не превращается автоматически в начало нового слова.
++Используйте GroupElement для редактирования абзаца как дерева вместо преобразования модели приложения в плоскую строку. Вложенная группа и текстовые записи остаются настоящими управляемыми объектами с исходными родителями и связями TextBlock. Нативный компоновщик временно объединяет только **логический текст** после проверки профиля. Он формирует единую последовательность общим заблокированным ElementFormat, поэтому комбинируемый знак из другого листа может входить в тот же атом. Переносы и границы слов Unicode используют всю последовательность. Изменение потомка инвалидирует блок через существующие связи владения.
 +
-+## Вызовы ActionScript
++## Поддержка и исключения
 +
-+Все четыре метода принадлежат экземпляру `flash.text.engine.TextBlock`. Параметр — позиция UTF-16, а не номер атома, глифа или байта.
++Допускаются вложенные группы, пустые текстовые листья, штатный горизонтальный/автоматический поворот, без собственного формата группы, зеркального диспетчера и GraphicElement. Все непустые листья должны ссылаться на **один и тот же объект ElementFormat**, а не просто на два похожих формата. Это консервативное условие не позволяет подставить стиль первого листа для последующих разноформатных участков. Общий стиль должен удовлетворять [горизонтальному профилю](AVM2_FTE_LINE_LAYOUT.ru.md). До объединения ограничено 4096 посещаемых узлов и 16 384 байта UTF-8 суммарного ввода; компоновщик также проверяет предел 4096 скаляров. Пустая группа завершается без шрифта. Разные стили, графика, самостоятельное форматирование группы, негоризонтальный поворот, зеркала, сложный bidi и полная межэлементная компоновка остаются открытыми.
 +
-+| Сигнатура | Результат |
-+| --- | --- |
-+| `findNextAtomBoundary(afterCharIndex:int):int` | Ближайший сохранённый край атома или разделителя строго после позиции. |
-+| `findPreviousAtomBoundary(beforeCharIndex:int):int` | Ближайший такой край строго до позиции. |
-+| `findNextWordBoundary(afterCharIndex:int):int` | Следующая граница слова Unicode всего листа. |
-+| `findPreviousWordBoundary(beforeCharIndex:int):int` | Предыдущая граница слова Unicode всего листа. |
-+
-+В допущенном профиле FlashVM вход находится во включительном интервале 0..content.length. Конечная позиция допустима; строгий поиск вперёд из конца или назад из нуля возвращает -1 при действительном покрытии строки. Отрицательная или слишком большая позиция вызывает RangeError. Пустая, не скомпонованная или недействительная область, в том числе поиск результата за пределами действительного префикса, вызывает Error. Начало и конец исходного листа включены в границы слов.
-+
-+Операции не создают и не изменяют строки. Нативная инвалидизация, пользовательские метки validity, освобождённые и статические строки прерывают непрерывное действительное покрытие. В действительной раскладке CRLF за сформированной областью имеет края до и после пары, но не внутри. Мягкий перенос сам по себе не является границей слова. Поддержан горизонтальный профиль одного явно форматированного LTR TextElement, не более 16 384 байтов UTF-8 / 4096 скаляров, с существующим шрифтовым бэкендом. Историческая точность поведения концов диапазона и ошибок ещё требует независимой проверки; здесь описан реализованный профиль, а не утверждение о полной исторической совместимости.
++ActionScript продолжает использовать TextBlock.createTextLine, существующие запросы и API редактирования GroupElement. Новых публичных классов/членов Flash нет. Ошибка неподдержанной компоновки не меняет прежнюю цепочку строк. Ранее инвалидированные снимки остаются недействительными; восстановите допустимый формат и создайте новую строку.
 +
 +## Внутренний вход C90
 +
-+Подключите [fte_boundary.h](../src/avm2/fte_boundary.h). Это не стабильный ABI для стороннего хоста.
++[fte_layout_source.h](../src/avm2/fte_layout_source.h):
 +
-+`fvm_fte_block_boundary(context, block, index, kind, out)`
++`fvm_fte_layout_source(context, content, raw, leaf)`
 +
 +- `context`: живой контекст; вызов только в потоке владельца.
-+- `block`: заимствуемый удерживаемый нативный TextBlock этого контекста.
-+- `index`: знаковая позиция UTF-16 (от нуля до длины включительно).
-+- `kind`: [FVM_FTE_NEXT_ATOM](../src/avm2/fte_boundary.h#L17), [FVM_FTE_PREVIOUS_ATOM](../src/avm2/fte_boundary.h#L18), [FVM_FTE_NEXT_WORD](../src/avm2/fte_boundary.h#L19) или [FVM_FTE_PREVIOUS_WORD](../src/avm2/fte_boundary.h#L20).
-+- `out`: доступный для записи знаковый long; изменяется только при успехе.
++- `content`: удерживаемый нативный TextElement или GroupElement данного контекста.
++- `raw`: выходная ячейка вызывающего для полного логического текста UTF-16 в виде String VM с длиной либо null для TextElement с null.
++- `leaf`: выходной указатель на заимствуемый представительный TextElement; null у пустого источника.
 +
-+[FVM_OK](../include/flashvm/flashvm.h#L44) записывает границу или -1; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) означает неверный объект, вид операции или диапазон; [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) — отсутствие действительного покрытия раскладки; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — иной профиль содержимого; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) и [FVM_ERROR](../include/flashvm/flashvm.h#L45) — отказ выделения или исчерпание бюджета работы. Входы заимствуются, новых гостевых ссылок не сохраняется, гостевых callback нет. Интерпретатор и JIT вызывают единый нативный адаптер.
++[FVM_OK](../include/flashvm/flashvm.h#L44) записывает оба выхода. Для TextElement строка заимствуется без создания новой; для группы проверяется содержимое и объединённая логическая строка принадлежит контексту. Удерживайте полученную строку до следующей управляемой операции, а content — пока нужен представительный лист. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отклоняет несовместимые объекты или неверные связи, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — неподдержанный профиль/предел группы, [FVM_ERROR](../include/flashvm/flashvm.h#L45) и [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — исчерпание работы и отказ выделения. Нет гостевых вызовов и изменений дерева. Существующие [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L331), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L349) и [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) используют один помощник источника: одинаковые позиции и граф в обоих режимах выполнения и C-вызовах.
 +
-+## Пример и связанные исходники
++## Пример
 +
-+Выполните [DeviceMetricsMovie](../examples/actionscript/swf10_font_metrics/README.ru.md): скомпонуйте A, дополнительный скаляр и CRLF; следующая граница после 2 — 3, после 3 — 5. Перенесите AAAA с шириной одного глифа; поиск слова отклоняет неполный префикс, затем находит 4 после компоновки последней строки. A с комбинируемым акутом остаётся одним атомом, а временная недействительная метка запрещает навигацию до восстановления.
++В [DeviceMetricsMovie](../examples/actionscript/swf10_font_metrics/README.ru.md) создайте вложенные группы с A и комбинируемым акутом в разных листьях и заключительной A в третьем листе; один формат общий. Три единицы UTF-16 образуют два атома; первый заканчивается индексом 2. Измените последний лист и проверьте инвалидизацию прежней строки, задайте другой цвет в клоне формата и убедитесь в отказе компоновки. Восстановите формат и скомпонуйте заново. Нативный тест проверяет независимую таблицу атомов после GC.
 +
-+[Навигация](../src/avm2/fte_boundary.cpp) · [Общий классификатор](../src/avm2/fte_unicode_boundaries.cpp) · [Нативный адаптер](../src/avm2/fte_line_methods.cpp) · [C-регрессия](../tests/avm2_fte_line_checks.hpp) · [Исторические сигнатуры](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
++[Помощник источника](../src/avm2/fte_layout_source.cpp) · [Нативный компоновщик](../src/avm2/fte_line_layout.cpp) · [Цепочка строк](../src/avm2/fte_line_chain.cpp) · [C-регрессия](../tests/avm2_fte_line_checks.hpp).
 +
 +<!-- source-links:start -->
 +## Исходники / Source declarations
@@ -252,95 +300,43 @@ index 000000000..c6703c126
 +| Символ / Symbol | Вид / Kind | Исходник / Source |
 +| --- | --- | --- |
 +| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+| `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:185](../src/avm2/fte_boundary.cpp#L185) |
-+| `FVM_FTE_NEXT_ATOM` | enum constant | [src/avm2/fte_boundary.h:17](../src/avm2/fte_boundary.h#L17) |
-+| `FVM_FTE_NEXT_WORD` | enum constant | [src/avm2/fte_boundary.h:19](../src/avm2/fte_boundary.h#L19) |
-+| `FVM_FTE_PREVIOUS_ATOM` | enum constant | [src/avm2/fte_boundary.h:18](../src/avm2/fte_boundary.h#L18) |
-+| `FVM_FTE_PREVIOUS_WORD` | enum constant | [src/avm2/fte_boundary.h:20](../src/avm2/fte_boundary.h#L20) |
++| `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:187](../src/avm2/fte_boundary.cpp#L187) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:331](../src/avm2/fte_line_layout.cpp#L331) |
++| `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
++| `fvm_fte_layout_source` | function | [src/avm2/fte_layout_source.cpp:138](../src/avm2/fte_layout_source.cpp#L138) |
++| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:349](../src/avm2/fte_line_chain.cpp#L349) |
 +| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 +| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 +| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 +| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 +<!-- source-links:end -->
-diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
-index 17752c10e..53f20c912 100644
---- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
-+++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
-@@ -63,7 +63,7 @@ Incompatible typed operands give TypeError; invalid options, negative positions/
+diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
+index 04d2f9614..3faac9496 100644
+--- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
++++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
+@@ -2,7 +2,7 @@
  
- ## Remaining compatibility
+ [Русский](AVM2_FTE_LINE_LAYOUT.ru.md) · [API index](API_INDEX.md) · [TextBlock](AVM2_SWF10_TEXT_BLOCK.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) · [reproducible tutorial](../examples/actionscript/swf10_font_metrics/README.md)
  
--[Native TextLine display](AVM2_SWF10_TEXT_LINE.md) uses the [compositor](AVM2_FTE_LINE_LAYOUT.md) for the explicit horizontal single-leaf profile. Creation, release, line lookup and invalidation are implemented; [TextLine atom queries and word boundaries](AVM2_FTE_ATOMS.md) are implemented for the current single-leaf profile; TextBlock-wide boundary navigation, mixed content, advanced tabs and justification remain open. Later AIR/Flash properties and recreateTextLine are not admitted. Exact historical errors and compatibility still require an oracle.
-+[Native TextLine display](AVM2_SWF10_TEXT_LINE.md) uses the [compositor](AVM2_FTE_LINE_LAYOUT.md) for the explicit horizontal single-leaf profile. Creation, release, line lookup and invalidation are implemented; [TextLine atom queries and word boundaries](AVM2_FTE_ATOMS.md) are implemented for the current single-leaf profile; [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is implemented for valid composed single-leaf coverage; mixed content, advanced tabs and justification remain open. Later AIR/Flash properties and recreateTextLine are not admitted. Exact historical errors and compatibility still require an oracle.
+-A document's logical UTF-16 content and its painted outline are different things. A supplementary scalar consumes two UTF-16 units, a CRLF consumes two units without a glyph, an ASCII tab advances to a stop without ink, and a glyph's outline is typically narrower than its advance. The native line compositor preserves all of these distinctions. It consumes an explicitly formatted TextElement and emits one independent, baseline-local geometric snapshot. The current [TextBlock adapter](AVM2_SWF10_TEXT_LINE.md) can commit that snapshot to a scene node only after successful composition.
++A document's logical UTF-16 content and its painted outline are different things. A supplementary scalar consumes two UTF-16 units, a CRLF consumes two units without a glyph, an ASCII tab advances to a stop without ink, and a glyph's outline is typically narrower than its advance. The native line compositor preserves all of these distinctions. It consumes an explicitly formatted TextElement or [homogeneous nested group](AVM2_FTE_GROUP_LAYOUT.md) and emits one independent, baseline-local geometric snapshot. The current [TextBlock adapter](AVM2_SWF10_TEXT_LINE.md) can commit that snapshot to a scene node only after successful composition.
  
- Public reference signatures: [TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html), [TabStop](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TabStop.html), [TextJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextJustifier.html), [SpaceJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/SpaceJustifier.html), [EastAsianJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/EastAsianJustifier.html).
+ This is an **internal C90-compatible interface**, not a new export in the stable embedding SDK, and not itself the ActionScript TextLine object. The prototype shares the real native font lookup, font shaping, wrapping, tab layout and path code. The interpreter and native JIT create the same managed TextElement and ElementFormat records; the host can read both through the same C interface without a guest callback.
  
-diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
-index eff1219f0..231c3c7ac 100644
---- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
-+++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
-@@ -63,7 +63,7 @@ TextJustifier — абстрактный класс. Конкретные экз
+@@ -29,8 +29,8 @@ Header: [fte_line_layout.h](../src/avm2/fte_line_layout.h).
+ | Parameter | Meaning |
+ | --- | --- |
+ | `context`, `movie` | Owner thread and rooted movie of that context. |
+-| `element` | Rooted TextElement with counted text and explicit locked ElementFormat. |
+-| `start` | UTF-16 offset in the leaf, not in bytes; a scalar boundary, not inside CRLF. |
++| `element` | Rooted TextElement or [homogeneous GroupElement](AVM2_FTE_GROUP_LAYOUT.md) with counted text and a shared explicit locked ElementFormat. |
++| `start` | UTF-16 offset in the full leaf/group, not in bytes; a scalar boundary, not inside CRLF. |
+ | `width` | Finite logical width 0–1,000,000 pixels. |
+ | `fit` | 0 rejects an oversized first grapheme; 1 allows progress with it. |
+ | `out` | Unused result storage; a successful line transfers a new owned path. |
+@@ -68,9 +68,9 @@ if (status == FVM_OK && line.outcome == FVM_FTE_LINE_SUCCESS)
  
- ## Оставшаяся совместимость
+ ## Admitted profile and remaining work
  
--[Нативные строки TextLine](AVM2_SWF10_TEXT_LINE.ru.md) используют [компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) для явного горизонтального профиля одного листа. Создание, освобождение, поиск строки и инвалидирование реализованы; [запросы атомов TextLine и границ слов](AVM2_FTE_ATOMS.ru.md) поддержаны для профиля одного листа; навигация всего TextBlock, смешанное содержимое, расширенная табуляция и выравнивание пока нет. Более поздние поля AIR/Flash и recreateTextLine не допущены. Исторический порядок ошибок и точная совместимость требуют эталонной проверки.
-+[Нативные строки TextLine](AVM2_SWF10_TEXT_LINE.ru.md) используют [компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) для явного горизонтального профиля одного листа. Создание, освобождение, поиск строки и инвалидирование реализованы; [запросы атомов TextLine и границ слов](AVM2_FTE_ATOMS.ru.md) поддержаны для профиля одного листа; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; смешанное содержимое, расширенная табуляция и выравнивание пока нет. Более поздние поля AIR/Flash и recreateTextLine не допущены. Исторический порядок ошибок и точная совместимость требуют эталонной проверки.
- 
- Сигнатуры: [TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html), [TabStop](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TabStop.html), [TextJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextJustifier.html), [SpaceJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/SpaceJustifier.html), [EastAsianJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/EastAsianJustifier.html).
- 
-diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md b/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
-index a76268da7..75712dc72 100644
---- a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
-+++ b/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
-@@ -56,7 +56,7 @@ Include [fte_line_chain.h](../src/avm2/fte_line_chain.h). These are internal C90
- 
- ## Boundaries
- 
--One explicit TextElement, horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, default SpaceJustifier (unjustified, no letter spacing), default tab grid or empty tab vector; 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. GroupElement and inline graphics, custom tab stops, justification, rotations, complex bidi, explicit baseline/font overrides and nonzero line offsets remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. TextBlock-wide boundary navigation, mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
-+One explicit TextElement, horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, default SpaceJustifier (unjustified, no letter spacing), default tab grid or empty tab vector; 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. GroupElement and inline graphics, custom tab stops, justification, rotations, complex bidi, explicit baseline/font overrides and nonzero line offsets remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
- 
- [Adobe AIR SDK TextLine reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [TextBlock reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
- 
-diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md b/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
-index 510f3b401..fe3cf6c7c 100644
---- a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
-+++ b/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
-@@ -56,7 +56,7 @@ if (line != null)
- 
- ## Границы
- 
--Один явно форматированный TextElement, горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier по умолчанию (unjustified, без межбуквенного выравнивания), стандартная сетка табуляции либо пустой вектор; 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. GroupElement и встроенная графика, пользовательские табуляции, выравнивание, повороты, сложный bidi, явные базовые шрифты/смещения и ненулевой lineOffset пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. Методы навигации всего TextBlock, зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
-+Один явно форматированный TextElement, горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier по умолчанию (unjustified, без межбуквенного выравнивания), стандартная сетка табуляции либо пустой вектор; 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. GroupElement и встроенная графика, пользовательские табуляции, выравнивание, повороты, сложный bidi, явные базовые шрифты/смещения и ненулевой lineOffset пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
- 
- [Справочник TextLine Adobe AIR SDK](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [Справочник TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
- 
-diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index e6f80e010..ed3c3ed0d 100644
---- a/flashVM/doc/SWF13_3D_PROGRESS.md
-+++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
- 
- [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
- 
-+## 0.2574 — R08 · TextBlock atom and word boundary navigation
-+
-+[Navigation reference](AVM2_FTE_BOUNDARY.md) adds four TextBlock methods through one internal C90 entry shared by both engines. Atom queries use saved clusters and line edges, including CRLF; word queries classify the whole leaf using the same routine as composition, without inventing word breaks at soft wraps. Invalid or absent coverage rejects without modifying source state. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) adds strict boundary, combining/supplementary scalar, wrapping and range tests. R08 remains open: mixed content, complex bidi/justification, reuse, mirror regions and other Player 10 APIs.
-+
-+[CI 51974614142](https://github.com/bhgv/flashVM/actions/runs/51974614142) verified the exact source-only 0.2573 tree, all four profiles, 3/3 focused and 18/18 executed AVM2 per job with five Flex-dependent tests disabled; 216/216 text tests per text-jit job. Both ASC DeviceMetricsMovie variants: 18 native JIT entries, zero in interpreter. [Commit 0.2573](https://github.com/bhgv/flashVM/commit/3d43d4081bdfa0eb625a775f473460659a1aad83) in master. [L087–L089](SWF_HOST_LIMITS.md) record limits.
-+
- ## 0.2573 — R08 · Shaped FTE atoms, word boundaries and line validity
- 
- [Atom and validity reference](AVM2_FTE_ATOMS.md) connects actual cluster/grapheme intervals, UTF-16 positions, full-leaf word boundaries, logical boxes and Stage point queries to native TextLine. The C90 table and scene-query entry points share one implementation between interpreter and native JIT. Validity changes manage the attached prefix/suffix atomically; static preserves contours and display children while releasing paragraph links and atom metadata. Ordinary invalid lines retain the old snapshots. The [device-face tutorial](../examples/actionscript/swf10_font_metrics/README.md) tests transformed hits, tabs, invalidity, range errors, GC, and zero fallback.
-diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index fc03867e5..4cdf96591 100644
---- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-+++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,12 @@
- 
- [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
- 
-+## 0.2574 — R08 · Навигация TextBlock по границам атомов и слов
-+
-+[Справочник навигации](AVM2_FTE_BOUNDARY.ru.md) добавляет четыре метода TextBlock с единым C90-входом, используемым обоими движками. Поиск атомов опирается на сохранённые кластеры и края строк, включая CRLF; поиск слов делит весь лист тем же классификатором, что и компоновщик, не создавая границ на мягком переносе. Недействительное или отсутствующее покрытие отклоняется без изменения исходных данных. [Урок](../examples/actionscript/swf10_font_metrics/README.ru.md) добавляет проверки строгих границ, составных скаляров, переносов и ошибок диапазона. R08 ещё открыт: смешанные участки, сложный bidi/выравнивание, переиспользование, зеркальные области и остальные API Player 10.
-+
+-- One explicitly formatted TextElement, one exact face; horizontal roman baseline, LTR level-zero glyphs, common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and default 36 px tab grid. Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
++- One explicit format in a TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), one exact face; horizontal roman baseline, LTR level-zero glyphs, common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and default 36 px tab grid. Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
