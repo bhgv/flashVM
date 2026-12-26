@@ -33,7 +33,9 @@ typedef struct FVM_FileTransfer
     FVM_DesktopHTTPData http;             /* Borrowed by the selected worker fetch only. */
     FVM_DesktopTransferFetch fetch;       /* Preserves the configured native provider's validation. */
     FVM_DesktopTransfer *worker;          /* Owned native-byte job, joined by its context owner. */
-    unsigned int operation;              /* Upload, download or local load. */
+    unsigned int operation;              /* Upload, download, local load/save. / Вид передачи. */
+    unsigned char *save_bytes;           /* Owned SAVE snapshot. / Владеющий снимок SAVE. */
+    size_t save_size;                    /* Exact SAVE length. / Точная длина SAVE. */
     int fd;                               /* Owned approved input or unnamed download output descriptor. */
     int directory;                        /* Open destination directory for a download. */
     struct stat identity;                 /* Snapshot identity of the selected input. */
@@ -70,6 +72,22 @@ int fvm_file_transfer_upload(FVM_FileTransfer *, const FVM_FileGrant *);
  * Продублировать дескриптор, снимок и имя; путь и сеть не нужны.
  * При успехе (1) job владеет дескриптором; при отказе (0) не связан. */
 int fvm_file_transfer_local(FVM_FileTransfer *job, const FVM_FileGrant *grant, const char *source);
+
+
+/* EN: Copy counted SAVE bytes and bounded source into an unbound local job.
+ * No chooser or disk call; success transfers ownership of the copy to job.
+ * RU: Скопировать байты SAVE и ограниченный источник в несвязанный job.
+ * Без диалога и дискового вызова; при успехе job владеет копией. */
+FVM_Result fvm_file_transfer_save(FVM_FileTransfer *job, const char *source,
+    const unsigned char *data, size_t count);
+
+
+/* EN: Write the approved SAVE snapshot to an unnamed private file; meter
+ * reports bytes written and copies them for the bounded worker. No publication.
+ * RU: Записать разрешённый снимок SAVE во временный файл без имени; meter
+ * сообщает записанные байты. Не публикует назначение. */
+FVM_Result fvm_file_transfer_save_worker(FVM_FileTransfer *job, FVM_DesktopWrite meter,
+    void *userdata, char *location, size_t capacity, const FVM_NetControl *control);
 
 
 /* EN: Pin the approved destination directory and basename, rejecting an existing destination.

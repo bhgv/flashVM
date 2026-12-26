@@ -116,6 +116,7 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
 {
     const int upload = view->operation == FVM_AVM1_FILE_UPLOAD;
     const int load = view->operation == FVM_AVM1_FILE_LOAD;
+    const int save = view->operation == FVM_AVM1_FILE_SAVE;
     FVM_FileGrant *grant = upload || load ? selected_grant(files, view->selection) : 0;
     FVM_QueuedFile *entry;
     FVM_Result result;
@@ -127,7 +128,7 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
      * transport, and uploads retain their independent confirmation rules.
      * RU: Локальное чтение использует согласие при выборе. Сеть и отдельные
      * правила согласия для отправок относятся только к HTTP-передачам. */
-    if (!load && (!files->fetch || (!upload && (files->receiver || files->queued)) ||
+    if (!load && ((!save && !files->fetch) || (!upload && (files->receiver || files->queued)) ||
         ((!upload || grant->prompted) && !fvm_desktop_window_file_gesture(files->window))))
     {
         return FVM_UNSUPPORTED;
@@ -142,7 +143,22 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
     entry->job.fetch = files->fetch;
     entry->job.http.policy = files->policy;
     entry->job.operation = view->operation;
-    if (load ? !fvm_file_transfer_local(&entry->job, grant, view->source) :
+    if (save)
+    {
+        const unsigned char *bytes = 0;
+        size_t count = 0;
+        result = fvm_avm2_file_save_view(files->context, object, view->serial, &bytes, &count);
+        if (result == FVM_OK)
+        {
+            result = fvm_file_transfer_save(&entry->job, view->source, bytes, count);
+        }
+        if (result != FVM_OK)
+        {
+            release_queued(files, entry);
+            return result;
+        }
+    }
+    else if (load ? !fvm_file_transfer_local(&entry->job, grant, view->source) :
         (!fvm_file_transfer_route(&entry->job, view->source, view->url, grant ? grant->origin : 0) ||
         (upload && !fvm_file_transfer_upload(&entry->job, grant))))
     {
@@ -154,7 +170,7 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
         const char *name = view->name;
         size_t length = name ? strlen(name) : 0;
         strcpy(entry->job.name, length && length <= FVM_FILE_NAME_BYTES &&
-            fvm_utf8_validate(name, length, 0) == FVM_UTF8_OK ? name : "download");
+            fvm_utf8_validate(name, length, 0) == FVM_UTF8_OK ? name : (save ? "save" : "download"));
     }
     else if (upload && view->name)
     {
@@ -213,7 +229,7 @@ static FVM_Result request(FVM_Context *context, FVM_Object *object, const FVM_AV
         return cancel_request(files, object, view->serial);
     }
     if (view->operation == FVM_AVM1_FILE_UPLOAD || view->operation == FVM_AVM1_FILE_DOWNLOAD ||
-        view->operation == FVM_AVM1_FILE_LOAD)
+        view->operation == FVM_AVM1_FILE_LOAD || view->operation == FVM_AVM1_FILE_SAVE)
     {
         return queue_transfer(files, object, view);
     }

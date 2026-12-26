@@ -15,6 +15,7 @@
   - [FileReference.load()](AVM2_FILE_REFERENCE_LOAD.ru.md), [FileReference.data](AVM2_FILE_REFERENCE_DATA.ru.md).
   - [fvm_avm1_set_file_host_ex](FVM_AVM1_SET_FILE_HOST_EX.ru.md), [fvm_avm2_file_load_complete](FVM_AVM2_FILE_LOAD_COMPLETE.ru.md).
 - SWF 10 FileReference.save / Запись снимка: [AS3](AVM2_FILE_REFERENCE_SAVE.ru.md), [C API](FVM_AVM2_FILE_SAVE_VIEW.ru.md).
+  - [Linux native SAVE / Локальная запись](LINUX_FILE_REFERENCE_SAVE.ru.md).
 - SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md). [ Справочник методов](AVM2_SWF10_GEOMETRY_REFERENCE.ru.md).
 - Spatial transform C API / C API пространственных преобразований: [EN](SCENE3D_MATH.md) / [RU](SCENE3D_MATH.ru.md).
   - [fvm_scene3d_compose](FVM_SCENE3D_COMPOSE.ru.md) — Композиция родительского и локального преобразований.

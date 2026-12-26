@@ -46,6 +46,9 @@ The runtime targets autonomous applications, multimedia and games, including a b
 
 | L028 / 0.2557 | Concurrent IDE change 92d67ce0 reached master after runtime verification. | Preserve it while rebasing release; file API code is identical to tested code. |
 
+| L029 / 0.2558 | L013 prevented local X11. A generated YAML error prevented jobs in the [initial workflow](https://github.com/bhgv/flashVM/actions/runs/51933369996). In the [next check](https://github.com/bhgv/flashVM/actions/runs/51933465377) x86-64 passed and ARM64 did not see the original LOAD dialog. | Corrected YAML generation. Both harnesses wait for the blue SWF panel before clicking. [Repeat CI](https://github.com/bhgv/flashVM/actions/runs/51933897997) exercises both modes and CPUs. |
+| L030 / 0.2558 | [GTK SAVE](LINUX_FILE_REFERENCE_SAVE.md) requires opt-in, a gesture, up to 16 MiB, a new destination, O_TMPFILE and /proc/self/fd. | Separate LOAD and SAVE grants retained. Physical Wayland, Windows and Android devices unverified. No directory fsync for power loss durability. |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.

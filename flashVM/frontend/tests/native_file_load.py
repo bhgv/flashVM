@@ -63,6 +63,7 @@ def run_case(player, swf, mode, display, profile, selection, color):
     """EN: Select the real local path (or Escape), confirm rendered result and engine statistics.
     RU: Выбрать настоящий локальный файл (или Escape), проверить пиксели и статистику движка.
     """
+    print("Testing", swf, mode, profile.name, flush=True)
     profile.mkdir()
     env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
                GSETTINGS_BACKEND="memory", FLASHVM_FILE_CHOOSER="gtk3", XDG_DATA_HOME=str(profile),
@@ -71,7 +72,11 @@ def run_case(player, swf, mode, display, profile, selection, color):
                                env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         window = display.find(swf.name.encode(), process.pid)
-        time.sleep(0.75)
+        # EN: X11 can map SDL before the SWF has drawn its first interactive frame.
+        # RU: SDL может показать окно X11 до первого интерактивного кадра SWF.
+        if not wait_color(process, (36, 72, 106), 6):
+            raise RuntimeError("SWF did not display the initial blue panel")
+        time.sleep(0.15)
         display.click(window)
         chooser = display.find(b"FlashVM: Select")
         display.choose(chooser, selection)

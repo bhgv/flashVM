@@ -2,6 +2,12 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md)
 
+## 0.2558 — R08 · Linux GTK3 local file output
+
+[Native SAVE](LINUX_FILE_REFERENCE_SAVE.md) uses the common C API snapshot and a gesture-authorized dialog. A worker writes to an unnamed temporary file. The VM owner publishes only after cancellation and exact size checks. A competing destination is preserved. [AS3 tutorial](../examples/actionscript/swf10_native_file_save/README.md), [descriptor test](../frontend/tests/native_file_save.c), [window test](../frontend/tests/native_file_save.py).
+
+[Linux x86-64 and ARM64 CI](https://github.com/bhgv/flashVM/actions/runs/51933897997) exercised real GTK3 under Xvfb on each CPU with two ASC variants and both engines. 16 SAVE runs (binary and empty files, chooser dismissal and cancellation from OPEN), 12 LOAD runs, CTest 2/2 without HTTP and 6/6 with HTTP. The harness checks pixels, disk bytes and JIT counters. See [ledger](SWF_HOST_LIMITS.md) L029–L030 for restrictions, physical devices and other platforms.
+
 ## 0.2557 — R08 · Local FileReference.save snapshot service
 
 [FileReference.save](AVM2_FILE_REFERENCE_SAVE.md) adds version-gated String, ByteArray and XML snapshots. The [additive C89 API](FVM_AVM2_FILE_SAVE_VIEW.md) borrows copied, bounded bytes only during the explicit SAVE callback. No layout change to old request/update structures or automatic filesystem access. ByteArray cursor/endian do not affect bytes; UTF-8 includes NUL; XML uses existing markup formatting. The common request/serial lifecycle validates SELECT size, OPEN, monotonic PROGRESS and exact COMPLETE; cancellation fences stale replies. The destination and consent belong to the host; new SAVE opt-in is independent of LOAD.

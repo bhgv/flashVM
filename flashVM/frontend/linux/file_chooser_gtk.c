@@ -151,11 +151,11 @@ static void add_filter(FVM_GtkNativeDialog *dialog, FVM_GtkFileFilterSpec *spec)
 
 
 /* EN/RU: See file_chooser_gtk.h. / См. file_chooser_gtk.h. */
-FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, const char *save_name, FVM_GtkFileFilterSpec *filters, unsigned int count,
+FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, const char *save_name, int local_save, FVM_GtkFileFilterSpec *filters, unsigned int count,
                                        FVM_GtkFileResponse callback, void *userdata)
 {
     unsigned int i;
-    const char *title = save_name ? "FlashVM: Save a download" :
+    const char *title = save_name ? (local_save ? "FlashVM: Save a file" : "FlashVM: Save a download") :
         (multiple ? "FlashVM: Select files" : "FlashVM: Select a file");
     FVM_GtkNativeDialog *dialog = gtk.chooser_new(title, 0,
         save_name ? FVM_GTK_CHOOSER_ACTION_SAVE : FVM_GTK_CHOOSER_ACTION_OPEN, 0, 0);

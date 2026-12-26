@@ -342,7 +342,7 @@ FVM_Result fvm_desktop_files_install(FVM_Context *context, FVM_DesktopWindow *wi
     files->window = window;
     files->fetch = fetch;
     files->policy = *policy;
-    result = fvm_avm1_set_file_host_ex(context, request, files, FVM_AVM1_FILE_CAP_LOAD);
+    result = fvm_avm1_set_file_host_ex(context, request, files, FVM_AVM1_FILE_CAP_LOAD | FVM_AVM1_FILE_CAP_SAVE);
     if (result != FVM_OK)
     {
         free(files);
@@ -374,7 +374,7 @@ FVM_Result fvm_desktop_files_poll(FVM_DesktopFiles *files)
     }
     if (!files->dialog)
     {
-        files->dialog = fvm_gtk_files_open(files->operation == FVM_AVM1_FILE_BROWSE_LIST, 0,
+        files->dialog = fvm_gtk_files_open(files->operation == FVM_AVM1_FILE_BROWSE_LIST, 0, 0,
             files->filters, files->filter_count, response, files);
         if (!files->dialog)
         {
