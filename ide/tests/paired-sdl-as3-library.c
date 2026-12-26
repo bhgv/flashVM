@@ -293,10 +293,13 @@ static void advance(SDL_Renderer *renderer)
     step++;
 }
 
+#include "paired-sdl-as3-nested-brush.inc"
+
 /* EN/RU: Advance only after painting / подавать события после отрисовки. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present_real)(SDL_Renderer *);
+    static const char *nested_stage; /* EN/RU: Selected nested input pass / выбранный проход. */
     if (present_real == NULL)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
@@ -305,7 +308,15 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         reopen = getenv("FVM_LIBRARY_REOPEN") != NULL;
         static_clip = getenv("FVM_LIBRARY_STATIC") != NULL;
         mixed = getenv("FVM_LIBRARY_BITMAP") != NULL;
+        nested_stage = getenv("FVM_LIBRARY_NESTED_BRUSH");
     }
-    advance(renderer);
+    if (nested_stage != NULL)
+    {
+        nested_brush(renderer, !strcmp(nested_stage, "reopen"));
+    }
+    else
+    {
+        advance(renderer);
+    }
     present_real(renderer);
 }
