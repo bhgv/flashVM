@@ -3,9 +3,9 @@
 """Verify the numeric part of the pinned external displayobject_z trace.
 Проверить числовую часть закреплённого внешнего эталона displayobject_z.
 
-The external image setup is deliberately not run; its original program is a
+The external image and Stage scale setup is deliberately not run; the original program is a
 separate integration test. The complete reference text is not shortened.
-Внешняя настройка изображения намеренно не выполняется; исходный ролик
+Внешняя настройка изображения и масштаба Stage намеренно не выполняется; исходный ролик
 является отдельным интеграционным тестом. Эталонный текст не сокращается.
 """
 
@@ -24,13 +24,16 @@ def numeric_source(path, movieclip_wrapper):
     source = path.read_text(encoding="utf-8")
     call = "            testImageComparison();\n"
     image_method = "        private function testImageComparison() : void {"
+    stage_setup = "            stage.scaleMode = StageScaleMode.NO_SCALE;\n"
     wrapper = "public class Test extends Sprite {"
     if (source.count(call) != 1 or source.count(image_method) != 1
-            or source.count(wrapper) != 1):
+            or source.count(wrapper) != 1 or source.count(stage_setup) != 1):
         raise ValueError("Unexpected pinned displayobject_z fixture")
     # EN: The image method is last in the pinned class. Keep both blank traces.
     # RU: Графический метод последний в закреплённом классе. Сохранить оба пустых trace.
-    numeric = source[:source.index(image_method)].replace(call, "")
+    # EN: The scale policy belongs to the visual setup, not the numeric method.
+    # RU: Политика масштаба относится к настройке вывода, не к числовому методу.
+    numeric = source[:source.index(image_method)].replace(call, "").replace(stage_setup, "")
     numeric += "    }\n}\n"
     if movieclip_wrapper:
         # EN: Only the document wrapper changes; the object under test remains Sprite.
