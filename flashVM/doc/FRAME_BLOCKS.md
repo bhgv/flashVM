@@ -6,7 +6,7 @@ non-MovieClip receiver) and a valid [`FVM_Value`](../include/flashvm/value.h#L26
 wraps to Uint32; other operands undergo AVM1 string coercion. Counted `clip:frame`
 paths resolve before selecting actions. A missing target/frame is a no-op; unsupported
 slash-only selector syntax returns [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48). The private
-[`fvm_movieclip_call_frame`](../src/standard/movieclip.cpp#L5632) receives an already resolved clip and numeric/string selector.
+[`fvm_movieclip_call_frame`](../src/standard/movieclip.cpp#L5646) receives an already resolved clip and numeric/string selector.
 Neither route seeks the playhead, applies scene controls, emits onEnterFrame, polls
 timers or advances children. Caller ownership of context/arguments lasts through return.
 
@@ -45,7 +45,7 @@ budget for hex decoding, every label comparison or every target helper. Existing
 per-block bytecode bounds remain. Nonlocal slash-only syntax, full historical
 case/version label conformance and original-Player reference acceptance remain open.
 
-[GC:] [FrameScope](../src/standard/movieclip.cpp#L5745) links the copied values and receiver to the root chain, restoring
+[GC:] [FrameScope](../src/standard/movieclip.cpp#L5759) links the copied values and receiver to the root chain, restoring
 the debug cursor and nesting saved at frame entry on every return/exception. It deliberately
 permits real script GC after a callback detaches the source segment object. The
 existing tick native barrier retains its different GC restriction. No host callback
@@ -101,7 +101,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_exec_call_frame` | function | [include/flashvm/execution.h:456](../include/flashvm/execution.h#L456) |
 | `FVM_ExecutionWorkScope` | class | [src/core/execution_work_scope.hpp:11](../src/core/execution_work_scope.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_call_frame` | function | [src/standard/movieclip.cpp:5632](../src/standard/movieclip.cpp#L5632) |
+| `fvm_movieclip_call_frame` | function | [src/standard/movieclip.cpp:5646](../src/standard/movieclip.cpp#L5646) |
 | `FVM_MOVIECLIP_CALL_FRAME_MAX_DEPTH` | macro / define | [src/standard/movieclip_constants.h:30](../src/standard/movieclip_constants.h#L30) |
 | `FVM_MOVIECLIP_MAX_FRAME_BLOCKS` | macro / define | [src/standard/movieclip_constants.h:24](../src/standard/movieclip_constants.h#L24) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

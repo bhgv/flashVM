@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_hit_shape(FVM_Context *context, FVM_Object *clip,
                                      double x, double y, int *out);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L445) · [Реализация C ABI](../src/capi/scene3d_hit.cpp#L13) · [Подготовка луча](../src/standard/movieclip_spatial_hit.inc) · [Нативный обход](../src/standard/movieclip.cpp)
+[Объявление](../include/flashvm/scene3d.h#L445) · [Реализация C ABI](../src/capi/scene3d_hit.cpp#L49) · [Подготовка луча](../src/standard/movieclip_spatial_hit.inc) · [Нативный обход](../src/standard/movieclip.cpp)
 
 Библиотека FlashVM, C89 ABI, ядро C++98, с 0.2518. Графическое устройство не требуется.
 
@@ -45,6 +45,9 @@ FVM_Result fvm_scene3d_clip_hit_shape(FVM_Context *context, FVM_Object *clip,
 Заливка и обычная обводка ненулевой толщины без pixelHinting проверяются локальной геометрией. Hairline, pixelHinting и необычные режимы масштабирования обводки временно используют прежний affine-путь. Пространственная Scale9, специальные проверки текста/битмапов, границы объектов, альфа/эффекты, перспективная растеризация и маршрутизация указателя не сертифицированы этим вызовом. Проверки перекрытия буфером глубины нет: тестируется геометрия, а не видимые физические пиксели.
 
 [Урок C89](../examples/embedding/scene3d_hit/README.ru.md) проверяет те же две точки до и после проекции. [Справка AS3](AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md) описывает проверку версии и логический запрос формы.
+
+
+Для выбора интерактивной цели используйте [собственные контуры](FVM_SCENE3D_CLIP_HIT_OWN_SHAPE.ru.md) с отдельной проверкой масок; для координат указателя — [обратное преобразование](FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

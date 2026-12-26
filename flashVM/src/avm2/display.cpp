@@ -30,6 +30,10 @@
 #include "../standard/movieclip_viewport.hpp"
 #include "../standard/geometry_support.hpp"
 #include "flashvm/stage.h"
+#include "flashvm/mouse.h"
+#include "flashvm/scene3d.h"
+#include "../swf/format_constants.h"
+#include <limits>
 #include <cmath>
 #include "flashvm/property.h"
 #include "../avm1/display_property_ids.h"
@@ -297,6 +301,40 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     if (id == FVM_AVM1_PROPERTY_COUNT)
     {
         return FVM_UNSUPPORTED;
+    }
+    if (version >= FVM_SWF_VERSION_10 && (id == FVM_AVM1_PROPERTY_XMOUSE || id == FVM_AVM1_PROPERTY_YMOUSE))
+    {
+        /* EN: Share the live camera/ray with MouseEvent; a flat ancestry
+         * keeps the original versioned AVM1 property adapter below.
+         * RU: Использовать камеру/луч как у MouseEvent; для плоской цепочки
+         * оставить прежний версионный адаптер свойства AVM1 ниже. */
+        FVM_Scene3DMatrix world;
+        FVM_Scene3DCamera camera;
+        FVM_Result result = fvm_scene3d_clip_projection_state(context, clip, 1, &world, &camera);
+        if (result == FVM_OK)
+        {
+            double x, y, lx, ly;
+            result = fvm_input_get_pointer(context, &x, &y);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            result = fvm_scene3d_unproject(&world, &camera, x, y, &lx, &ly);
+            if (result == FVM_INVALID_ARGUMENT)
+            {
+                lx = ly = std::numeric_limits<double>::quiet_NaN();
+                result = FVM_OK;
+            }
+            if (result == FVM_OK)
+            {
+                fvm_value_number(&out, id == FVM_AVM1_PROPERTY_XMOUSE ? lx : ly);
+            }
+            return result;
+        }
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
     }
     const FVM_Result result = fvm_movieclip_get_action_property(context, clip, id, &out);
     if (result == FVM_OK && (id == FVM_AVM1_PROPERTY_XSCALE || id == FVM_AVM1_PROPERTY_YSCALE ||

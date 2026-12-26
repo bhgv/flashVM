@@ -2,6 +2,24 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2521 — R06 · Actual spatial AVM2 pointer input
+
+The [own shape C ABI](FVM_SCENE3D_CLIP_HIT_OWN_SHAPE.md) and [local pointer C ABI](FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.md) reuse common numeric and geometric operations. [AS3 target selection](AVM2_SPATIAL_INPUT.md) admits spatial paths, masks, ancestor viewports and hitArea in painter order. MouseEvent.localX/Y and SWF10+ mouseX/Y account for camera; getObjectsUnderPoint uses the same geometry. Flat chains, SWF9 old properties and AVM1 route are retained. For flat input, also fix ancestor viewport admission without a sibling mask.
+
+[Native regression](../tests/avm2_scene3d_hit.cpp), [actual input runner](../tests/avm2_scene3d_input.cpp), [SWF10 AS3](../tests/fixtures/avm2/spatial_input/SpatialInputMovie.as), [SWF9 AS3](../tests/fixtures/avm2/spatial_input/FlatInputMovie.as), [AS3 tutorial](../examples/actionscript/swf10_spatial_input/README.md), [C89 tutorial](../examples/embedding/scene3d_input/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_hit flashvm_tests_avm2_scene3d_input
+ctest --test-dir build-r04 -V -R '^flashvm_tests_avm2_scene3d_hit$'
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_scene3d_input flashVM/tests/fixtures/avm2/spatial_input/SpatialInputMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_input/SpatialInputTutorial.as
+```
+
+Acceptance: [GitHub Actions 51887049257](https://github.com/bhgv/flashVM/actions/runs/51887049257), Linux x86-64 and ARM64, player-images profile. Per architecture: 6 early geometry, 42 focused AVM2, 6 legacy Transform/color/C tests, 443 SWF/AVM2/worker tests (426 passed, 17 skipped with code 77, 0 failed), 271 raster/path/mask/viewport and 11 C ABI/tutorial tests. 79 interpreter/JIT timeline pairs and 6 actual SWF10/SWF9 input/tutorial pairs (both ASC variants); JIT had 25–28 native entries for each input test with no interpreter fallback. Independent displayobject_z (13 lines) and perspective_projection (1444 lines) traces matched within 1e-6. Checked 26 changed reference/tutorial pages, history and commands. Skipped external fixtures are not counted as passed.
+
+Perspective rendering, spatial drag, special button state, exact bitmap/text picking, Scale9, screen-dependent strokes and mixed Loader versions remain open. Testing uses actual native host events, not physical devices.
+
 ## 0.2520 — R06 · Homogeneous rectangle clipping
 
 The [numeric C ABI](FVM_SCENE3D_CLIP_RECT.md) clips a local z=0 rectangle before perspective division against positive depth W+Z/focal and four Stage edges. Returns up to nine vertices with local_x/y, stage_x/y and depth. Preserves local winding, accepts degenerate/empty geometry, and needs no allocation or context. Numerically unsafe results preserve out. This prepares a shared rendering API without changing original point queries or the rasterizer.
