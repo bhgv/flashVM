@@ -62,10 +62,11 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Новые записи SWF10 следуют за прежним непрерывным диапазоном. */
     // EN: Appended token preserves the already published marker Vector IDs.
     // RU: Добавленный токен сохраняет опубликованные ID векторов маркеров.
-    if (id == NativeFontDescription)
+    if (id >= NativeFontDescription && id <= NativeElementFormat)
     {
         const size_t index = NativeProductManager - NativeNamespace + 1 +
-            NativeIGraphicsFill - NativeGraphicsPath + 1 + NativeIGraphicsStroke - NativeGraphicsBitmapFill + 1;
+            NativeIGraphicsFill - NativeGraphicsPath + 1 + NativeIGraphicsStroke - NativeGraphicsBitmapFill + 1 +
+            id - NativeFontDescription;
         return LibraryClasses[index];
     }
     if (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke)
@@ -129,7 +130,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id == NativeFontDescription || (id >= NativeNamespace && id <= NativeProductManager) ||
+    return (id >= NativeFontDescription && id <= NativeElementFormat) || (id >= NativeNamespace && id <= NativeProductManager) ||
         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
 
@@ -200,7 +201,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type == FontDescriptionType || (type >= NamespaceValueType && type <= ProductManagerType) ||
+    return (type >= FontDescriptionType && type <= ElementFormatType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
         (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
 }

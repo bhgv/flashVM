@@ -7,6 +7,7 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "font_description.hpp"
+#include "element_format.hpp"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
 #include "library_services.hpp"
@@ -301,6 +302,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     if (id == NativeFontDescription && core_name(name, "clone"))
     {
         return clone_description(*receiver.object, count, out);
+    }
+    if (id == NativeElementFormat && core_name(name, "clone"))
+    {
+        return clone_element_format(*receiver.object, count, out);
     }
     if (id == NativeGraphicsPath)
     {
