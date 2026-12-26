@@ -2,7 +2,7 @@
  * [GC:] EN: TextBlock owns a doubly linked list of real line display objects.
  * RU: TextBlock владеет двусвязным списком настоящих объектов строк сцены.
  */
-#include "fte_line_display.hpp"
+#include "fte_line_prepare.hpp"
 #include "fte_layout_source.h"
 #include "../core/value_vector_root_scope.hpp"
 #include "fte_config.hpp"
@@ -138,45 +138,6 @@ void detach(FVM_Object *block, FVM_Object *first, FVM_Object *last)
     first_invalid(block);
 }
 
-/* [GC:] EN: Admit only configurations actually honored by the composer.
- * RU: Допускать только настройки, реально поддержанные компоновщиком. */
-bool simple_block(FVM_Object *block)
-{
-    const FVM_Value justifier = field(block, BlockJustifier);
-    return library_value_id(block->owner, justifier) == NativeSpaceJustifier &&
-        core_name(load_slot(justifier.object, LibraryFirst + 1), "unjustified") &&
-        !load_slot(justifier.object, LibraryFirst + 2).boolean &&
-        core_name(field(block, BlockRotation), "rotate0") &&
-        core_name(field(block, BlockBaseline), "roman") &&
-        field(block, BlockBidi).number == 0 &&
-        field(block, BlockScaling).boolean && field(block, BlockFont).type == FVM_VALUE_NULL;
-}
-
-/* EN: Own the detached outline on every return. RU: Владеть отдельным контуром при любом выходе. */
-struct Layout
-{
-    FVM_FTELineLayout value; /* Detached snapshot / Независимый снимок. */
-    FVM_FTEAtomTable *atoms; /* Detached atom table / Независимая таблица атомов. */
-
-
-    /* EN: Prepare empty output storage. RU: Подготовить свободный выход. */
-    Layout() : value(), atoms(0)
-    {
-    }
-
-
-    /* EN: Destroy the owned path on return. RU: Освободить свой контур при выходе. */
-    ~Layout()
-    {
-        fvm_fte_line_layout_dispose(&value);
-        fvm_fte_atom_table_destroy(atoms);
-    }
-
-private:
-    Layout(const Layout &);            /* Unique owner / Единственный владелец. */
-    Layout &operator=(const Layout &); /* No copying / Без копирования. */
-};
-
 /* [GC:] EN: Prepare completely before updating the rooted chain.
  * RU: Полностью подготовить строку до обновления удерживаемой цепочки. */
 FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *block,
@@ -195,7 +156,7 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
     const size_t start = previous ? static_cast<size_t>(line_load(previous, LineBegin).number +
         line_load(previous, LineLength).number) : 0;
     const FVM_Value element = field(block, BlockContent);
-    Layout layout;
+    FTEPreparedLine layout;
     layout.value.outcome = FVM_FTE_LINE_COMPLETE;
     if (element.type != FVM_VALUE_NULL)
     {
@@ -210,7 +171,8 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
         const FVM_Value &raw = values[0];
         if (raw.type != FVM_VALUE_NULL && fvm_value_string_size(&raw))
         {
-            if (!simple_block(block))
+            const int mode = fte_block_justification(block);
+            if (mode < 0)
             {
                 return FVM_UNSUPPORTED;
             }
@@ -220,8 +182,16 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
                 FVM_TEXT_LAYOUT_MAX_TAB_STOPS, count);
             if (status == FVM_OK)
             {
-                status = fvm_fte_compose_line_tab_offset(context, movie, element.object, start,
-                    width < 0 ? 0 : width, fit, stops, count, offset, &layout.value, &layout.atoms);
+                if (mode == FVM_FTE_JUSTIFY_NONE)
+                {
+                    status = fvm_fte_compose_line_tab_offset(context, movie, element.object, start,
+                        width < 0 ? 0 : width, fit, stops, count, offset, &layout.value, &layout.atoms);
+                }
+                else
+                {
+                    status = fvm_fte_compose_line_justified(context, movie, element.object, start,
+                        width < 0 ? 0 : width, fit, mode, &layout.value, &layout.atoms);
+                }
             }
             if (status != FVM_OK)
             {

@@ -1,0 +1,8 @@
+nonfinal 4 90 60 42 66 0
+last 3 60 60 36
+all 90 60 42 66
+plain 60 60 36
+no gap 48 48
+rejected true false
+rejected true false
+rejected true true

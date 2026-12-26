@@ -35,7 +35,7 @@ if (line != null)
 | textBlock, previousLine, nextLine | Управляемые ссылки только для чтения; null после освобождения или при отсутствии соседа. |
 | validity | Чтение/запись: valid, invalid, пользовательская метка, static. Runtime-правка заменяет метку на invalid. STATIC отсоединяет строку и освобождает атомы, сохраняя контур. [Переходы и запросы атомов](AVM2_FTE_ATOMS.ru.md). |
 | textBlockBeginIndex, rawTextLength | Начало и количество единиц UTF-16, включая перевод строки. |
-| specifiedWidth, textWidth, unjustifiedTextWidth | Запрошенная ширина и фактическое горизонтальное продвижение в пикселях с пробелами; выравнивания пока нет. Не габариты сцены. |
+| specifiedWidth, textWidth, unjustifiedTextWidth | Запрошенная, фактическая и естественная логические ширины в пикселях; см. [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.ru.md). Не габариты сцены. |
 | ascent, descent, textHeight | Метрики в пикселях над/под латинской базовой линией; высота ascent + descent. |
 | hasTabs, hasGraphicElement | Флаг реально потреблённой табуляции; false для встроенной графики в текстовом профиле. |
 | atomCount | Только чтение: число сформированных атомов, STATIC вызывает Error. [Методы атомов](AVM2_FTE_ATOMS.ru.md). |
@@ -56,7 +56,7 @@ if (line != null)
 
 ## Границы
 
-Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier по умолчанию (unjustified, без межбуквенного выравнивания), [стандартная или явная сетка START](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Смешанное форматирование и встроенная графика, другие выравнивания табуляции, выравнивание, повороты, сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
+Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier ([межсловной профиль](AVM2_FTE_SPACE_JUSTIFIER.ru.md), без межбуквенного растяжения), [стандартная или явная сетка START](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Смешанное форматирование и встроенная графика, другие выравнивания табуляции, остальные режимы выравнивания, повороты, сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
 
 [Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
 
@@ -73,9 +73,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:312](../src/avm2/fte_line_chain.cpp#L312) |
-| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:354](../src/avm2/fte_line_chain.cpp#L354) |
-| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:338](../src/avm2/fte_line_chain.cpp#L338) |
+| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:282](../src/avm2/fte_line_chain.cpp#L282) |
+| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:324](../src/avm2/fte_line_chain.cpp#L324) |
+| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:308](../src/avm2/fte_line_chain.cpp#L308) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

@@ -32,3 +32,25 @@ The generator reproduces all six faces; test builds use fontTools, while library
 против 48 у regular без кернинга. Широкие/наклонные AV-контуры находятся в самих
 лицах, не синтезируются во время исполнения. Остальные glyphs — простые probes;
 это не проверка качества типографики. Генератор воспроизводит все шесть лиц.
+
+## CFF / OpenType
+
+[build_face.py](avm2/font4/build_face.py) describes three original CFF glyphs.
+The test build creates `generated-fonts/fixtures/avm2/font4/face.inc`; the
+[AS3 packer](avm2/font4/run.py) calls the same source recipe. To generate only
+this C include from the repository root:
+
+```sh
+python3 flashVM/tests/fixtures/avm2/font4/build_face.py --output build/fonts/fixtures/avm2/font4/face.inc
+```
+
+The Python package fontTools is required only during generation. The original
+triangle and box outlines, map and metrics are written in Python, not loaded
+from a compiled font. Never add the generated include to Git.
+
+[build_face.py](avm2/font4/build_face.py) описывает три собственных глифа CFF.
+Сборка тестов создаёт `generated-fonts/fixtures/avm2/font4/face.inc`, а
+[упаковщик AS3](avm2/font4/run.py) вызывает тот же рецепт. Команда выше
+генерирует только заголовок C. Пакет Python fontTools нужен лишь на этапе
+генерации. Треугольник, квадрат, таблица символов и метрики заданы в Python,
+а не загружаются из готового шрифта. Не добавляйте полученный заголовок в Git.

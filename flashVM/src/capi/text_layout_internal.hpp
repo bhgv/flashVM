@@ -35,6 +35,7 @@ struct FVM_TextLayoutLineBox
     double ascent;  /* Pixels above the baseline. */
     double descent; /* Pixels below the baseline. */
     double leading; /* Spacing between lines in pixels. */
+    double unjustified_advance; /* Width before expansion / Ширина до растяжения. */
 };
 
 

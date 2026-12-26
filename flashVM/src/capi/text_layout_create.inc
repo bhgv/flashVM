@@ -18,7 +18,7 @@ static bool valid_option_enums(const FVM_TextLayoutOptions *options)
             direction = true;
         }
     }
-    for (int i = 0; i <= (int)FVM_TEXT_ALIGN_JUSTIFY; ++i)
+    for (int i = 0; i <= (int)FVM_TEXT_ALIGN_JUSTIFY_ALL; ++i)
     {
         FVM_TextAlignment candidate = (FVM_TextAlignment)i;
         if (std::memcmp(&options->alignment, &candidate, sizeof(candidate)) == 0)
@@ -72,10 +72,12 @@ static FVM_Result create_tabs(FVM_Font *font,
     if (!(options.max_width >= 0 && options.max_width <= 1000000) ||
         !(options.line_height >= 0 && options.line_height <= 1000000) || options.direction < FVM_TEXT_AUTO ||
         options.direction > FVM_TEXT_RTL || options.alignment < FVM_TEXT_ALIGN_LEFT ||
-        options.alignment > FVM_TEXT_ALIGN_JUSTIFY)
+        options.alignment > FVM_TEXT_ALIGN_JUSTIFY_ALL)
     {
         return FVM_INVALID_ARGUMENT;
     }
+    const bool justified = options.alignment == FVM_TEXT_ALIGN_JUSTIFY ||
+        options.alignment == FVM_TEXT_ALIGN_JUSTIFY_ALL;
     /* Tracking needs independently placed characters: suppress only optional
      * ligatures in both trial shaping and final lines. Required clusters still
      * pass through the existing unambiguous-cluster admission below. */
@@ -173,11 +175,11 @@ static FVM_Result create_tabs(FVM_Font *font,
                     has_tabs = true;
                 }
             }
-            if (!faces && has_tabs && options.alignment == FVM_TEXT_ALIGN_JUSTIFY)
+            if (!faces && has_tabs && justified)
             {
                 return FVM_UNSUPPORTED;
             }
-            if (!faces && (has_tabs || indent != 0 || options.alignment == FVM_TEXT_ALIGN_JUSTIFY))
+            if (!faces && (has_tabs || indent != 0 || justified))
             {
                 if (FRIBIDI_IS_RTL(p.base))
                 {
@@ -227,7 +229,7 @@ static FVM_Result create_tabs(FVM_Font *font,
                                      p,
                                      line_start,
                                      placed.max_width,
-                                     options.alignment == FVM_TEXT_ALIGN_JUSTIFY,
+                                     justified,
                                      flags,
                                      spacing,
                                      line,
@@ -244,7 +246,7 @@ static FVM_Result create_tabs(FVM_Font *font,
                 }
                 size_t next_byte = line_end == p.chars.size() ? bytes[next] : p.bytes[line_end];
                 FVM_TextLayoutLineBox box = {metrics.ascent, metrics.descent,
-                    options.line_height - metrics.ascent - metrics.descent};
+                    options.line_height - metrics.ascent - metrics.descent, 0};
                 double baseline = box.ascent + layout.value->lines.size() * options.line_height;
                 if (paragraph_face)
                 {
@@ -275,7 +277,8 @@ static FVM_Result create_tabs(FVM_Font *font,
                                      budget,
                                      stops,
                                      stop_count,
-                                     period);
+                                     period,
+                                     box.unjustified_advance);
                 if (result != FVM_OK)
                 {
                     return result;

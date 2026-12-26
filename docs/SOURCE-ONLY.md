@@ -15,6 +15,11 @@ python3 tools/check_source_only.py
 
 The check reads staged Git objects, not arbitrary working-tree files; it rejects
 forced additions, binary signatures and known generated payload headers.
+Long first-party C byte arrays with SWF, OpenType CFF or ELF signatures or
+explicit generator marks are also rejected. Small handwritten protocol
+literals and upstream source tables are retained. This heuristic does not
+prove the absence of arbitrary obfuscation; review provenance and readability.
+Run its self-test with `python3 tools/test_source_only.py`.
 `tools/source-only-legacy.tsv` is a closed inventory of unchanged original
 third-party documentation/license resources, old screenshots and a historical
 serialized format oracle, plus non-UTF8 source text. These are not generated
@@ -32,7 +37,8 @@ approval. Previous Git history is not rewritten.
 | [Synthetic video](../examples/firststeps/video/README.md) | `bash examples/firststeps/video/build.sh build/video` (FFmpeg). |
 | [Paired terminal](../ide/examples/paired-terminal/README.md) | Its existing `build.sh` compiles both terminal.as and terminal.b using the project's tools into the requested output directory. The DesktopIDE profile builds the pair automatically. |
 | [CellMovie](../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md) | `FLEX_HOME=/sdk/flex sh lib/styxrpc/tests/flashvm/fixtures/avm2/build-cell.sh build/cells`. Automatically built for configured StyxRPC interface tests with Flex; otherwise supply the source-built file or tests are disabled. |
-| [Test fonts](../flashVM/tests/fixtures/README.md) | `python3 flashVM/scripts/generate_test_font.py --output build/fonts` (Python fontTools). The VM test build invokes this and uses generated headers; production VM library builds do not need fontTools. |
+| [Test fonts](../flashVM/tests/fixtures/README.md) | `python3 flashVM/scripts/generate_test_font.py --output build/fonts` (Python fontTools). The VM test build generates the TTF faces and [CFF](../flashVM/tests/fixtures/avm2/font4/build_face.py) with their includes under generated-fonts; production VM library builds do not need fontTools. |
+| [ClipActions input probes](../flashVM/frontend/tests/build_clip_movies.py) | `cmake --build build/vm --target fvm_frontend_clip_movies` with desktop and tests enabled. Two headers in frontend/generated; the recipes assemble SWF8 from event records and AVM1 operations. Direct: `python3 flashVM/frontend/tests/build_clip_movies.py --output build/clip-fixtures`. |
 | [IDE font](../ide/assets/fonts/README.md) | `python3 ide/assets/fonts/prepare.py build/fonts/default.ttf`. The original OFL font is not a project build product or source. Its exact upstream commit and SHA-256 are pinned; download once to the user's cache or provide the verified local TTF via `FVM_NOTO_FONT`. Font is bundled only in local installation. |
 | [Linker samples](../linker/examples/README.md) | `python3 linker/examples/build-assets.py build/linker-assets` (Pillow); generates the original synthetic JPEG and 440 Hz PCM WAV. Linker tests call this recipe in a temporary directory. |
 

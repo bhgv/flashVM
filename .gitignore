@@ -56,3 +56,6 @@ generated-fonts/
 /flashVM/examples/player/unload_loading/root_movie.inc
 /flashVM/examples/player/loading/startup.h
 /flashVM/tests/fixtures/font*_data.h
+/flashVM/tests/fixtures/avm2/font4/face.inc
+/flashVM/frontend/tests/clip_input_movie.h
+/flashVM/frontend/tests/clip_keypress_movie.h

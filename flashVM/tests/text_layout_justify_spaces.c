@@ -89,7 +89,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    o.alignment = (FVM_TextAlignment)5;
+    o.alignment = (FVM_TextAlignment)6;
     if (!(fvm_text_layout_create(font, "A V", 3, &o, &layout) == FVM_INVALID_ARGUMENT && !layout))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

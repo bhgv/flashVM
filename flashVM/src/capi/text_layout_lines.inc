@@ -173,7 +173,8 @@ static FVM_Result append_line(FVM_TextLayout &layout,
                               size_t &budget,
                               const double *stops,
                               size_t stop_count,
-                              double period)
+                              double period,
+                              double &natural)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -199,9 +200,11 @@ static FVM_Result append_line(FVM_TextLayout &layout,
     {
         return result;
     }
-    if (options.alignment == FVM_TEXT_ALIGN_JUSTIFY)
+    natural = advance;
+    if (options.alignment == FVM_TEXT_ALIGN_JUSTIFY || options.alignment == FVM_TEXT_ALIGN_JUSTIFY_ALL)
     {
-        result = justify_line(p, start, end, glyphs, options.max_width, end < p.chars.size(), advance);
+        const bool expand = end < p.chars.size() || options.alignment == FVM_TEXT_ALIGN_JUSTIFY_ALL;
+        result = justify_line(p, start, end, glyphs, options.max_width, expand, advance, &natural);
         if (result != FVM_OK)
         {
             return result;

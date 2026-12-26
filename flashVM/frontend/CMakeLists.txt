@@ -229,7 +229,21 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
     target_compile_options(flashvm_frontend_pointer PRIVATE -UNDEBUG)
   endif()
   add_test(NAME flashvm_frontend_pointer COMMAND flashvm_frontend_pointer)
+  # EN: Keep the independent SWF8 wire records outside the source tree.
+  # RU: Собирать независимые эталонные записи SWF8 вне дерева исходников.
+  set(clip_fixture_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+  add_custom_command(
+    OUTPUT "${clip_fixture_dir}/clip_input_movie.h" "${clip_fixture_dir}/clip_keypress_movie.h"
+    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/build_clip_movies.py"
+      --output "${clip_fixture_dir}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/build_clip_movies.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.py"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/broadcaster.py"
+    VERBATIM)
+  add_custom_target(fvm_frontend_clip_movies
+    DEPENDS "${clip_fixture_dir}/clip_input_movie.h" "${clip_fixture_dir}/clip_keypress_movie.h")
   add_executable(flashvm_frontend_clip_input tests/clip_input.c)
+  add_dependencies(flashvm_frontend_clip_input fvm_frontend_clip_movies)
   target_link_libraries(flashvm_frontend_clip_input PRIVATE flashvm SDL2::SDL2)
   set_target_properties(flashvm_frontend_clip_input PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
   if(MSVC)
@@ -239,6 +253,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
   endif()
   add_test(NAME flashvm_frontend_clip_input COMMAND flashvm_frontend_clip_input)
   add_executable(flashvm_frontend_clip_keypress tests/clip_keypress.c)
+  add_dependencies(flashvm_frontend_clip_keypress fvm_frontend_clip_movies)
   target_link_libraries(flashvm_frontend_clip_keypress PRIVATE flashvm SDL2::SDL2)
   set_target_properties(flashvm_frontend_clip_keypress PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
   if(MSVC)

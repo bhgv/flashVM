@@ -200,7 +200,7 @@ flash.text.engine.GroupElement.ungroupElements	method	instance	ungroupElements(g
 flash.text.engine.EastAsianJustifier.clone	method	instance	clone():TextJustifier	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.EastAsianJustifier.justificationStyle	property	instance	justificationStyle:String	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.SpaceJustifier.clone	method	instance	clone():TextJustifier	AVM2_SWF10_TEXT_BLOCK
-flash.text.engine.SpaceJustifier.letterSpacing	property	instance	letterSpacing:Boolean	AVM2_SWF10_TEXT_BLOCK
+flash.text.engine.SpaceJustifier.letterSpacing	property	instance	letterSpacing:Boolean	AVM2_FTE_SPACE_JUSTIFIER
 flash.text.engine.TabStop.alignment	property	instance	alignment:String	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TabStop.decimalAlignmentToken	property	instance	decimalAlignmentToken:String	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TabStop.position	property	instance	position:Number	AVM2_SWF10_TEXT_BLOCK
@@ -220,7 +220,7 @@ flash.text.engine.TextBlock.textLineCreationResult	property	instance	textLineCre
 flash.text.engine.TextBlock.userData	property	instance	userData:*	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TextJustifier.clone	method	instance	clone():TextJustifier	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TextJustifier.getJustifierForLocale	method	static	getJustifierForLocale(locale:String):TextJustifier	AVM2_SWF10_TEXT_BLOCK
-flash.text.engine.TextJustifier.lineJustification	property	instance	lineJustification:String	AVM2_SWF10_TEXT_BLOCK
+flash.text.engine.TextJustifier.lineJustification	property	instance	lineJustification:String	AVM2_FTE_SPACE_JUSTIFIER
 flash.text.engine.TextJustifier.locale	property	instance	locale:String	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TextBlock.createTextLine	method	instance	createTextLine(previousLine:TextLine = null, width:Number = 1000000, lineOffset:Number = 0, fitSomething:Boolean = false):TextLine	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextBlock.releaseLines	method	instance	releaseLines(firstLine:TextLine, lastLine:TextLine):void	AVM2_SWF10_TEXT_LINE
@@ -238,7 +238,7 @@ flash.text.engine.TextLine.textBlockBeginIndex	property	instance	textBlockBeginI
 flash.text.engine.TextLine.rawTextLength	property	instance	rawTextLength:int	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.specifiedWidth	property	instance	specifiedWidth:Number	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.textWidth	property	instance	textWidth:Number	AVM2_SWF10_TEXT_LINE
-flash.text.engine.TextLine.unjustifiedTextWidth	property	instance	unjustifiedTextWidth:Number	AVM2_SWF10_TEXT_LINE
+flash.text.engine.TextLine.unjustifiedTextWidth	property	instance	unjustifiedTextWidth:Number	AVM2_FTE_SPACE_JUSTIFIER
 flash.text.engine.TextLine.ascent	property	instance	ascent:Number	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.descent	property	instance	descent:Number	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.textHeight	property	instance	textHeight:Number	AVM2_SWF10_TEXT_LINE

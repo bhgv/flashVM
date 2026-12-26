@@ -35,7 +35,7 @@ The block exposes firstLine, lastLine, firstInvalidLine and textLineCreationResu
 | textBlock, previousLine, nextLine | Read-only managed links; null when released, or absent neighbor. |
 | validity | Read/write: valid, invalid, user label, static. Runtime edits replace labels with invalid. STATIC detaches and releases atoms while preserving contours. [Transitions and atom queries](AVM2_FTE_ATOMS.md). |
 | textBlockBeginIndex, rawTextLength | UTF-16 start and count consumed; includes hard-break units. |
-| specifiedWidth, textWidth, unjustifiedTextWidth | Requested width and actual horizontal advance in pixels (including spaces); no justification yet. Not the display bounds. |
+| specifiedWidth, textWidth, unjustifiedTextWidth | Requested, actual and natural logical widths in pixels; see [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md). Not the display bounds. |
 | ascent, descent, textHeight | Pixel metrics above/below the roman baseline; height is ascent + descent. |
 | hasTabs, hasGraphicElement | Actual consumed tab flag; false for inline graphics in this text-only profile. |
 | atomCount | Read-only number of shaped atoms; STATIC raises Error. [Atom methods](AVM2_FTE_ATOMS.md). |
@@ -56,7 +56,7 @@ Include [fte_line_chain.h](../src/avm2/fte_line_chain.h). These are internal C90
 
 ## Boundaries
 
-An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, default SpaceJustifier (unjustified, no letter spacing), [default or explicit START tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Mixed formats and inline graphics, other tab alignments, justification, rotations, complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
+An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, SpaceJustifier ([interword profile](AVM2_FTE_SPACE_JUSTIFIER.md), no letter spacing), [default or explicit START tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Mixed formats and inline graphics, other tab alignments, remaining justification modes, rotations, complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
 
 [Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
 
@@ -73,9 +73,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:312](../src/avm2/fte_line_chain.cpp#L312) |
-| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:354](../src/avm2/fte_line_chain.cpp#L354) |
-| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:338](../src/avm2/fte_line_chain.cpp#L338) |
+| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:282](../src/avm2/fte_line_chain.cpp#L282) |
+| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:324](../src/avm2/fte_line_chain.cpp#L324) |
+| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:308](../src/avm2/fte_line_chain.cpp#L308) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

@@ -33,4 +33,5 @@ Runnable tutorials with independent ASC and both FlashVM engines.
 - [swf10_dynamic_sound EN](swf10_dynamic_sound/README.md) / [RU](swf10_dynamic_sound/README.ru.md)
 - [swf10_sound_extract EN](swf10_sound_extract/README.md) / [RU](swf10_sound_extract/README.ru.md)
 
+- [swf10_space_justifier EN](swf10_space_justifier/README.md) / [RU](swf10_space_justifier/README.ru.md)
 - [swf10_text_block EN](swf10_text_block/README.md) / [RU](swf10_text_block/README.ru.md)

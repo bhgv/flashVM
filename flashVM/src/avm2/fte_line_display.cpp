@@ -22,13 +22,13 @@ const char *const Properties[] = {
     "textHeight", "hasTabs", "hasGraphicElement", "userData"
 };
 
-/* EN: Map public names to the fixed record; unjustified width is equal in this profile.
- * RU: Сопоставить публичные имена с записью; ширина без выравнивания здесь равна. */
+/* EN: Map public names to the fixed record, with separate natural width.
+ * RU: Сопоставить публичные имена с записью; естественная ширина хранится отдельно. */
 size_t property_slot(const FVM_Value &name)
 {
     if (core_name(name, "unjustifiedTextWidth"))
     {
-        return LineAdvance;
+        return LineUnjustified;
     }
     for (size_t i = 0; i < LineAtoms; ++i)
     {
@@ -100,6 +100,7 @@ FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
     record->indexed[LineLength] = number(static_cast<double>(layout.length));
     record->indexed[LineSpecified] = number(layout.specified_width);
     record->indexed[LineAdvance] = number(layout.advance);
+    record->indexed[LineUnjustified] = number(layout.unjustified_advance);
     record->indexed[LineAscent] = number(layout.ascent);
     record->indexed[LineDescent] = number(layout.descent);
     record->indexed[LineHeight] = number(layout.ascent + layout.descent);

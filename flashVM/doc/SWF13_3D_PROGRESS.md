@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2581 — R08 · SpaceJustifier interword layout
+
+[SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md) admits allButLast and allIncludingLast for a single explicitly formatted LTR paragraph. Expand internal ordinary spaces only; retain natural width separately from actual width. New internal C90 FTE entry and public native layout query. Probes: 90/60 widths, gap 42, V at x=66, zero-width trailing atom, natural final line, tab/hard-break/letter-spacing rejection. Complex profiles remain unclaimed.
+
+[CI 51981775654](https://github.com/bhgv/flashVM/actions/runs/51981775654) checked 0.2580: all four compile/test jobs succeeded (3/3 and 18/18 each; 216/216 per text-jit; both SDL checks on both architectures). Publication was refused because the optional workflow edit requires extra GitHub permission. Remove that edit, retain the guard self-test; recheck the combined series without rewriting master or creating a new remote ref.
+
+## 0.2580 — R08 · Source-built CFF and SWF8 event probes
+
+Remove three compiled C arrays: CFF and two ClipActions movies. The [CFF recipe](../tests/fixtures/avm2/font4/build_face.py) and [input-record recipe](../frontend/tests/build_clip_movies.py) produce the data in the build tree. Compared against the former contents: 872/261/237 bytes respectively, every byte identical locally (fontTools 4.61.1). The AS3 packer calls the same CFF recipe directly. The index guard rejects those paths and long arrays with signatures or generator marks, including forced additions. [Source-only rules and self-test](../../docs/SOURCE-ONLY.md). History remains untouched.
+
+[CI 51980533879](https://github.com/bhgv/flashVM/actions/runs/51980533879) verified 0.2579: 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled) per four profiles, 216/216 in each text-jit. Both ASC variants: 30 native entries in the FTE metrics probe, zero in interpreter. [Commit 0a909a50](https://github.com/bhgv/flashVM/commit/0a909a50ecf1d32b791ccebce4a843a8f45e1a46) verified in master.
+
 ## 0.2579 — R08 · Independent tab-grid lineOffset
 
 [START grid offset](AVM2_FTE_START_TABS.md) transforms global stops to local line coordinates, drops already passed stops and continues the period when the explicit table is exhausted. Line width and the display object's origin are not shifted. A C90 entry accepts lineOffset independently; existing entries retain zero offset. Checks cover positions 14/80 at offset 6, default grid width 42 px, both signs and unchanged outputs. Normalized positions beyond the native extent reject explicitly. Historical Player comparison, CENTER/END/DECIMAL, complex bidi and other properties remain open.
@@ -18,7 +30,7 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 ## 0.2577 — R08 · FTE paint runs
 
-[Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md): new independent paint paths use the shared shaped layout, preserve logical metrics and copy into the ordinary Graphics scene. C90 ownership now uses [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L101) to release aggregate and separate paint paths; atoms remain independent. Tests check suffix paint, grapheme-edge rejection, isolated paths and post-GC RGBA8 samples. R08 remains open.
+[Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md): new independent paint paths use the shared shaped layout, preserve logical metrics and copy into the ordinary Graphics scene. C90 ownership now uses [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L102) to release aggregate and separate paint paths; atoms remain independent. Tests check suffix paint, grapheme-edge rejection, isolated paths and post-GC RGBA8 samples. R08 remains open.
 
 [CI 51977756970](https://github.com/bhgv/flashVM/actions/runs/51977756970) for candidate 0.2576: all four compile jobs passed 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled), 216/216 text on each x86-64/ARM64 text-jit; both ASC variants recorded 27 native JIT entries and zero in interpreter. Publication stopped at the expected-head check because of the independent [IDE commit b827b1f0a](https://github.com/bhgv/flashVM/commit/b827b1f0a6c1e37d04756f8fd5498cbca29d2818). Combine 0.2576 and 0.2577 on that commit and retest the exact tree.
 
@@ -1692,7 +1704,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
-| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
+| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |

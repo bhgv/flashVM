@@ -61,6 +61,32 @@ FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, const struct FV
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
     double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
 
+/* EN: First horizontal SpaceJustifier modes, with no letter spacing.
+ * RU: Первые горизонтальные режимы SpaceJustifier без межбуквенного растяжения. */
+typedef enum FVM_FTEJustification
+{
+    FVM_FTE_JUSTIFY_NONE,     /* Keep natural layout / Без выравнивания. */
+    FVM_FTE_JUSTIFY_NONFINAL, /* Wrap lines only / Только строки переноса. */
+    FVM_FTE_JUSTIFY_ALL       /* Include the final line / Включая последнюю строку. */
+} FVM_FTEJustification;
+
+
+/* [GC:] EN: Compose like compose_line_atoms, with mode NONFINAL or ALL.
+ * Admit a single LTR paragraph in one style, with ASCII interword spaces
+ * and no tabs or mandatory breaks; mode NONE uses the existing profile.
+ * mode outside the enum or null output is invalid. No script callback.
+ * Widths (including natural width before expansion) and atoms share one
+ * shaped snapshot; unsupported input leaves both outputs unchanged.
+ * RU: Как compose_line_atoms, с режимом NONFINAL или ALL. Допускается
+ * один абзац LTR в одном стиле, пробелы ASCII, без табуляции и обязательных
+ * разрывов; NONE использует прежний профиль. Неверный режим или null-выход
+ * недопустим. Без гостевых вызовов. Ширина до/после растяжения и атомы из
+ * одного снимка шейпинга; при неподдержанном вводе оба выхода неизменны. */
+FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const struct FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, int mode, FVM_FTELineLayout *out,
+    FVM_FTEAtomTable **atoms);
+
+
 /* EN: Read immutable table count/index or release the owned table (null allowed).
  * No context required, immutable readers may run concurrently.
  * RU: Прочитать размер/индекс неизменяемой таблицы или освободить её (null допустим).

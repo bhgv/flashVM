@@ -42,6 +42,7 @@ typedef struct FVM_FTELineLayout
     int has_tabs;             /* A consumed U+0009 / В строке присутствует U+0009. */
     FVM_Path *path;           /* Owned aggregate outlines, baseline y=0 / Свой общий контур, y=0. */
     FVM_FTEPaintTable *paints; /* Optional owned paint runs / Свои цветовые участки, если нужны. */
+    double unjustified_advance; /* Logical width before expansion / Логическая ширина до растяжения. */
 } FVM_FTELineLayout;
 
 

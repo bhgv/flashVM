@@ -4,7 +4,6 @@ RU: Упаковать собственный CFF с выводом ASC и ср�
 """
 import argparse
 from pathlib import Path
-import re
 import shutil
 import struct
 import subprocess
@@ -15,6 +14,7 @@ import zlib
 HERE = Path(__file__).resolve().parent  # Fixture / Фикстура.
 sys.path.insert(0, str(HERE.parent / "swf10"))
 from run_asc_trace import build_imports, check_source, movie, tag
+from build_face import face
 
 SOURCE = HERE.parents[3] / "examples/actionscript/swf10_font4/Font4Movie.as"  # AS3 / Исходник.
 
@@ -43,8 +43,7 @@ def main():
     parser.add_argument("--runner", required=True, type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    codes = re.findall(r"0x([0-9a-f]{2})", (HERE / "face.inc").read_text(encoding="utf-8"))
-    body = struct.pack("<HB", 42, 7) + b"FVM Shapes\0" + bytes(int(v, 16) for v in codes)
+    body = struct.pack("<HB", 42, 7) + b"FVM Shapes\0" + face()
     with tempfile.TemporaryDirectory() as work:
         path = Path(work)
         jar, imports = build_imports(args.ruffle.resolve(), path)

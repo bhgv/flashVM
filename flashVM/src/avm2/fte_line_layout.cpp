@@ -206,6 +206,7 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
         line.descent = box.descent;
         line.leading = box.leading;
         line.advance = first.advance;
+        line.unjustified_advance = box.unjustified_advance;
         line.has_tabs = std::memchr(source, '\t', first.byte_next) ? 1 : 0;
         line.path = resources.path;
         resources.path = 0;
@@ -214,11 +215,41 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
 }
 
 
+/* EN: Admit one paragraph for the current SpaceJustifier profile. No
+ * tabs or mandatory breaks; charge each decoded source scalar.
+ * RU: Допустить один абзац для текущего SpaceJustifier. Без табуляции и
+ * обязательных разрывов; учесть каждый декодированный символ. */
+FVM_Result justify_source(const FVM_Value &text, FVM_ExecutionWorkScope &work)
+{
+    const size_t size = fvm_value_string_size(&text);
+    size_t at = 0;
+    while (at < size)
+    {
+        FVM_Result status = work.step();
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        unsigned long cp = 0;
+        status = fvm_string_read(text.string, size, at, cp);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (cp == 9 || fvm_text_layout_separator(cp))
+        {
+            return FVM_UNSUPPORTED;
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Prepare an immutable result from rooted text/style; no state commit.
  * RU: Подготовить независимый результат удерживаемых текста/стиля, без публикации состояния. */
 FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object &element, size_t start, double width, int fit, const double *stops, size_t count,
-    FVM_FTELineLayout &line,
+    int mode, FVM_FTELineLayout &line,
     FVM_FTEAtomTable *atoms)
 {
     FVM_ExecutionWorkScope work(context);
@@ -240,6 +271,18 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     if (status != FVM_OK)
     {
         return status;
+    }
+    if (mode != FVM_FTE_JUSTIFY_NONE)
+    {
+        if (runs.size() > 1)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        status = justify_source(text, work);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
     }
     line.begin = start;
     line.specified_width = width;
@@ -271,7 +314,8 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     options.max_width = width > 0 ? width : FVM_TEXT_LAYOUT_MIN_WIDTH;
     options.line_height = 0;
     options.direction = FVM_TEXT_LTR;
-    options.alignment = FVM_TEXT_ALIGN_LEFT;
+    options.alignment = mode == FVM_FTE_JUSTIFY_NONFINAL ? FVM_TEXT_ALIGN_JUSTIFY :
+        mode == FVM_FTE_JUSTIFY_ALL ? FVM_TEXT_ALIGN_JUSTIFY_ALL : FVM_TEXT_ALIGN_LEFT;
     options.language = style.language;
     if (runs.size() > 1)
     {
@@ -306,7 +350,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
  * RU: Общая транзакция; при запросе подготовить таблицу атомов вместе с контуром. */
 FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-    double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
+    double offset, int mode, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
     using namespace fvm_avm2;
     using namespace fvm_movieclip_storage;
@@ -316,7 +360,7 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
             library_value_id(context, object(element)) != NativeGroupElement) ||
         !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
         !(offset >= -FVM_TEXT_LAYOUT_MAX_EXTENT && offset <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
-        (fit != 0 && fit != 1))
+        (fit != 0 && fit != 1) || mode < FVM_FTE_JUSTIFY_NONE || mode > FVM_FTE_JUSTIFY_ALL)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -347,7 +391,7 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
     {
         FVM_FTELineLayout prepared = FVM_FTELineLayout();
         std::auto_ptr<FVM_FTEAtomTable> table(atoms ? new FVM_FTEAtomTable : 0);
-        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count, prepared, table.get());
+        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count, mode, prepared, table.get());
         if (status == FVM_OK)
         {
             *out = prepared;
@@ -374,7 +418,7 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
 extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
 {
-    return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, out, 0);
+    return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, out, 0);
 }
 
 
@@ -382,7 +426,7 @@ extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2M
 extern "C" FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
-    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, out, atoms) : FVM_INVALID_ARGUMENT;
+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, out, atoms) : FVM_INVALID_ARGUMENT;
 }
 
 /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
@@ -390,7 +434,7 @@ extern "C" FVM_Result fvm_fte_compose_line_start_tabs(FVM_Context *context, cons
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
     FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
-    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, 0, out, atoms)
+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, 0, FVM_FTE_JUSTIFY_NONE, out, atoms)
         : FVM_INVALID_ARGUMENT;
 }
 
@@ -399,6 +443,16 @@ extern "C" FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, cons
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
     double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
-    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, offset, out, atoms)
+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, offset, FVM_FTE_JUSTIFY_NONE, out, atoms)
+        : FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
+extern "C" FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, int mode, FVM_FTELineLayout *out,
+    FVM_FTEAtomTable **atoms)
+{
+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, mode, out, atoms)
         : FVM_INVALID_ARGUMENT;
 }

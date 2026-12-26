@@ -131,6 +131,10 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L099 / 0.2577 | CI 51978680108: four profiles and publication passed; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 29 JIT entries. [Commit](https://github.com/bhgv/flashVM/commit/fa8058b92125c9c121d8d4e0b3130c4699a953a0) verified, IDE fix preserved. |
 | L100 / 0.2579 | lineOffset transforms START grid; normalized stops beyond 1,000,000 px reject. Historical equivalence and other alignments remain unverified. | Check both signs, exact/exhausted positions and AS/C geometry without moving the scene node. [Reference](AVM2_FTE_START_TABS.md). |
 | L101 / 0.2578 | CI 51979738787: all four profiles and publication succeeded; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 31 JIT entries. [Commit](https://github.com/bhgv/flashVM/commit/9c130783a110b2f760da11419ff7a8fdb341d52b) verified in master. |
+| L102 / 0.2580 | Found old compiled CFF and two SWF8 movie arrays. | Removed from current tree; recipes reproduce the former bytes and index guard strengthened. History unchanged; long-array detection is heuristic. [Rules](../../docs/SOURCE-ONLY.md). |
+| L103 / 0.2579 | CI 51980533879: all four profiles and publication succeeded; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 30 native FTE entries. [Commit](https://github.com/bhgv/flashVM/commit/0a909a50ecf1d32b791ccebce4a843a8f45e1a46) verified in master. |
+| L104 / 0.2580 | CI 51981775654 passed all four profiles including 2/2 SDL on each CPU; GitHub rejected publication for missing workflows permission. | Drop optional workflow edit, retain self-test; recheck 0.2580 and 0.2581 together. No force or new branch. |
+| L105 / 0.2581 | SpaceJustifier currently only admits one-style LTR paragraph without tabs, mandatory breaks or letter expansion. | Historical spacing limits, EastAsianJustifier, mixed styles and complex bidi open. [Contract](AVM2_FTE_SPACE_JUSTIFIER.md). |
 
 ## Add an entry
 

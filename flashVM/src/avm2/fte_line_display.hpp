@@ -27,6 +27,7 @@ enum LineSlot
     LineGraphic,    /* Graphic present / Есть графика. */
     LineUserData,   /* Managed payload / Управляемые данные. */
     LineAtoms,      /* Private packed snapshot / Закрытый плотный снимок. */
+    LineUnjustified, /* Natural logical width / Естественная логическая ширина. */
     LineSlots       /* Record length / Длина записи. */
 };
 

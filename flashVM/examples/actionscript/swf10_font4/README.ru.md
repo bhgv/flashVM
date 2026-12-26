@@ -4,7 +4,7 @@
 
 ## Сборка из корня репозитория
 
-Нужны компиляторы C/C++, CMake, Ninja, Python 3, Git и Java. Если указанная ревизия Ruffle уже есть, пропустите первые три команды. [Упаковщик](../../../tests/fixtures/avm2/font4/run.py) использует компилятор ASC и объявления из неё. Маленький [шрифт](../../../tests/fixtures/avm2/font4/face.inc) уже включён в проект. Пакет fontTools нужен только для [повторной генерации](../../../tests/fixtures/avm2/font4/build_face.py).
+Нужны компиляторы C/C++, CMake, Ninja, Python 3, Git и Java. Если указанная ревизия Ruffle уже есть, пропустите первые три команды. [Упаковщик](../../../tests/fixtures/avm2/font4/run.py) использует компилятор ASC и объявления из неё. Установите Python-пакет fontTools: [рецепт CFF](../../../tests/fixtures/avm2/font4/build_face.py) строит собственные контуры при упаковке AS3 и сборке тестов C. Готовых шрифтов и заголовков в Git нет. Заголовок C находится в build-text/generated-fonts/fixtures/avm2/font4/face.inc.
 
 ```sh
 git clone --filter=blob:none --no-checkout https://github.com/ruffle-rs/ruffle.git ruffle-asc
@@ -16,7 +16,7 @@ cmake -S flashVM -B build-text -G Ninja -DCMAKE_BUILD_TYPE=Release \
 cmake --build build-text --parallel 4 --target flashvm_tests_avm2_timeline flashvm_tests_swf_font4
 ctest --test-dir build-text --output-on-failure --no-tests=error -R '^flashvm_tests_swf_font4$'
 python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
-  --runner build-text/flashvm_tests_avm2_timeline --output Font4Movie.swf
+  --runner build-text/flashvm_tests_avm2_timeline --output build-text/Font4Movie.swf
 ```
 
 ## Как прочитать результат

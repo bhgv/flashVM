@@ -14,7 +14,12 @@ python3 tools/check_source_only.py
 ```
 
 Проверяются именно добавленные в индекс Git объекты, в том числе после
-`git add -f`. Закрытый список `tools/source-only-legacy.tsv` содержит точные
+`git add -f`. Проверка отклоняет известные пути генерации и длинные C-массивы
+с сигнатурами SWF, OpenType CFF, ELF или явной меткой генератора. Короткие
+ручные протокольные литералы и исходники внешних библиотек остаются допустимы.
+Это эвристика, а не доказательство отсутствия произвольной обфускации;
+проверять читаемость и происхождение нужно отдельно. Самотест:
+`python3 tools/test_source_only.py`. Закрытый список `tools/source-only-legacy.tsv` содержит точные
 хеши неизменённых оригинальных сторонних документов/лицензий, старых снимков
 экрана, исторического эталона сериализации и исходных текстов не в UTF-8.
 Это не скомпилированные SWF или Dis. Новые исключения без согласования
@@ -31,7 +36,8 @@ python3 tools/check_source_only.py
 | [Синтетическое видео](../examples/firststeps/video/README.md) | `bash examples/firststeps/video/build.sh build/video` (FFmpeg). |
 | [Парный терминал](../ide/examples/paired-terminal/README.ru.md) | Имеющийся `build.sh` компилирует terminal.as и terminal.b инструментами проекта в заданный каталог. Профиль DesktopIDE собирает пару автоматически. |
 | [CellMovie](../lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md) | `FLEX_HOME=/sdk/flex sh lib/styxrpc/tests/flashvm/fixtures/avm2/build-cell.sh build/cells`. Генерируется для интерфейсных тестов StyxRPC с Flex; иначе нужен собранный из исходника фильм или тесты выключены. |
-| [Тестовые шрифты](../flashVM/tests/fixtures/README.md) | `python3 flashVM/scripts/generate_test_font.py --output build/fonts` (Python fontTools). Сборка тестов VM генерирует шрифты и заголовки; обычная библиотека VM не требует fontTools. |
+| [Тестовые шрифты](../flashVM/tests/fixtures/README.md) | `python3 flashVM/scripts/generate_test_font.py --output build/fonts` (Python fontTools). Сборка тестов VM генерирует TTF и [CFF](../flashVM/tests/fixtures/avm2/font4/build_face.py) с заголовками в generated-fonts; обычная библиотека VM не требует fontTools. |
+| [Проверки событий ClipActions](../flashVM/frontend/tests/build_clip_movies.py) | `cmake --build build/vm --target fvm_frontend_clip_movies` при включённых тестах и desktop. Два заголовка в frontend/generated; рецепты формируют SWF8 из записей событий и операций AVM1. Прямой запуск: `python3 flashVM/frontend/tests/build_clip_movies.py --output build/clip-fixtures`. |
 | [Шрифт IDE](../ide/assets/fonts/README.md) | `python3 ide/assets/fonts/prepare.py build/fonts/default.ttf`. Оригинальный шрифт OFL — сторонний ресурс, не исходник проекта. Закреплены точная версия и SHA-256; файл скачивается в кэш один раз или предоставляется локально через `FVM_NOTO_FONT`. Только локальный установочный пакет содержит TTF. |
 | [Примеры линкера](../linker/examples/README.ru.md) | `python3 linker/examples/build-assets.py build/linker-assets` (Pillow). Генерирует исходное синтетическое изображение JPEG и PCM WAV 440 Гц; тесты линкера вызывают рецепт во временном каталоге. |
 

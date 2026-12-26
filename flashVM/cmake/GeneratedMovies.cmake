@@ -47,6 +47,9 @@ if(FVM_BUILD_TESTS)
     add_custom_target(fvm_test_fonts ALL
         COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/generate_test_font.py"
             --output "${FVM_TEST_FONT_DIR}"
-        DEPENDS "${PROJECT_SOURCE_DIR}/scripts/generate_test_font.py" VERBATIM)
+        COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/font4/build_face.py"
+            --output "${FVM_TEST_FONT_DIR}/avm2/font4/face.inc"
+        DEPENDS "${PROJECT_SOURCE_DIR}/scripts/generate_test_font.py"
+            "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/font4/build_face.py" VERBATIM)
     include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated-fonts")
 endif()

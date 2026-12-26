@@ -120,6 +120,19 @@ extern "C" FVM_Result fvm_text_layout_line(const FVM_TextLayout *layout, size_t 
 }
 
 
+/* EN/RU: Contract in flashvm/text_layout.h. / Контракт в flashvm/text_layout.h. */
+extern "C" FVM_Result fvm_text_layout_line_unjustified_advance(const FVM_TextLayout *layout,
+    size_t index, double *out)
+{
+    if (!layout || !out || index >= layout->line_boxes.size())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = layout->line_boxes[index].unjustified_advance;
+    return FVM_OK;
+}
+
+
 /* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
 FVM_Result fvm_text_layout_line_box(const FVM_TextLayout *layout, size_t index, FVM_TextLayoutLineBox &out)
 {
