@@ -20,7 +20,9 @@ ReferenceError #1069/#1056.
 value is a finite column-major binary32 spatial matrix, XYZ translation in
 pixels, or null. Since 0.2511 the getter returns the same live Matrix3D, not a
 copy. The setter attaches it to one clip and atomically synchronizes XY.
-Mutators, position and rawData writes update that clip. Reading rawData or
+Mutators, position and rawData writes update that clip. Since 0.2512,
+[translation x/y/z](AVM2_DISPLAYOBJECT_Z.md) is synchronized in both directions
+without replacing the live object. Writing z=0 also promotes an affine clip. Reading rawData or
 position, clone() and getRelativeMatrix3D() produce independent values.
 While a pose exists, the AS3 matrix getter returns null. Setting an ordinary
 matrix detaches the pose; matrix3D=null resets the local affine to identity.
@@ -38,7 +40,7 @@ edges are collected, including unreachable cycles. Owner thread only; do not
 transfer live references across contexts. A mutation requests a redraw without
 waiting on a device.
 
-Reverse scalar-to-matrix synchronization, perspectiveProjection, whole-Transform
+Reverse scale/rotation synchronization, perspectiveProjection, whole-Transform
 copying, projection, bounds and input remain open. The entire external
 [geom_transform trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/geom_transform/output.txt)
 is not accepted yet.

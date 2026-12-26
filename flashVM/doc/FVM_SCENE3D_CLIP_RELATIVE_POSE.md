@@ -19,7 +19,7 @@ FVM_Result fvm_scene3d_clip_relative_pose(FVM_Context *context, FVM_Object *sour
                                         int *source_has_pose);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L192) · [Implementation](../src/capi/scene3d_clip.cpp#L203)
+[Declaration](../include/flashvm/scene3d.h#L229) · [Implementation](../src/capi/scene3d_clip.cpp#L227)
 
 FlashVM library, C89 ABI since 0.2509.
 

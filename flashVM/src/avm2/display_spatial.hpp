@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_DISPLAY_SPATIAL_HPP
 #define FVM_AVM2_DISPLAY_SPATIAL_HPP
 #include "flashvm/scene3d.h"
+#include "flashvm/value.h"
 
 namespace fvm_avm2
 {

@@ -1,0 +1,45 @@
+# fvm_scene3d_clip_set_translation
+
+[Русский](FVM_SCENE3D_CLIP_SET_TRANSLATION.ru.md) · [Guide](SCENE3D_CLIP.md)
+
+## Syntax
+
+```c
+#include <flashvm/scene3d.h>
+
+FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM_Object *clip,
+                                         unsigned int axis, double value);
+```
+
+[Declaration](../include/flashvm/scene3d.h#L215) · [Implementation](../src/capi/scene3d_clip_binding.cpp#L389)
+
+C89 ABI since 0.2512. Shared by interpreter, JIT and C host.
+
+## Purpose
+
+Change a single translation component in an existing spatial pose, preserving the other 15 coefficients, Matrix3D identity and attachment. Writing Z (even zero) promotes the current local affine to 3D when no pose exists. Writing X/Y without a pose returns FVM_NOT_FOUND for the existing 2D path.
+
+## Parameters and result
+
+| Parameter | Contract |
+|---|---|
+| context | Live context on the owner thread. |
+| clip | Retained native clip in this context. |
+| axis | FVM_SCENE3D_AXIS_X, FVM_SCENE3D_AXIS_Y or FVM_SCENE3D_AXIS_Z. |
+| value | Finite pixels representable as binary32 when spatial or writing Z. |
+
+- FVM_OK: pose updated; redraw requested without waiting for a device.
+- FVM_NOT_FOUND: X/Y and no local spatial pose; use the existing affine path.
+- FVM_INVALID_ARGUMENT: invalid pointer, axis, type, context or lifecycle phase; spatial writes also reject nonfinite or unrepresentable numbers.
+- FVM_OUT_OF_MEMORY: internal allocation failure. A failed publication preserves the preceding pose and affine.
+
+On first promotion the affine read may invoke script property coercion. Recheck the current pose after such callbacks. A numeric-only private pose remains private; writing does not activate a reverse attachment edge.
+
+## Example
+
+```c
+FVM_Result status = fvm_scene3d_clip_set_translation(context, clip, FVM_SCENE3D_AXIS_Z, 125);
+/* EN: Check status before continuing. / RU: Проверить status перед продолжением. */
+```
+
+[AS3 properties](AVM2_DISPLAYOBJECT_Z.md) · [C89 tutorial](../examples/embedding/scene3d_clip/README.md)

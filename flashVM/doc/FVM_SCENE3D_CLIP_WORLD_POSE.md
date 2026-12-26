@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
                                              FVM_Scene3DMatrix *out, int *has_pose);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L121) · [Implementation](../src/capi/scene3d_clip.cpp#L143)
+[Declaration](../include/flashvm/scene3d.h#L121) · [Implementation](../src/capi/scene3d_clip.cpp#L167)
 
 FlashVM library, since 0.2508, C89 ABI; no graphics backend required.
 

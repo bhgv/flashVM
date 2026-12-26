@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
                                              FVM_Scene3DMatrix *out, int *has_pose);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L121) · [Реализация](../src/capi/scene3d_clip.cpp#L143)
+[Объявление](../include/flashvm/scene3d.h#L121) · [Реализация](../src/capi/scene3d_clip.cpp#L167)
 
 Библиотека FlashVM, начиная с 0.2508, ABI C89; специальный графический бэкенд не нужен.
 

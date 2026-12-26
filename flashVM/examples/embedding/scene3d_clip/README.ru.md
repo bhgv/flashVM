@@ -40,6 +40,7 @@ pose 0 stage 40.000 37.000
 relative 5.000 7.000 0.000
 fallback 50.000 20.000
 live 80.000 20.000
+scalar 125.000
 reset 10.000 20.000
 ```
 
@@ -49,6 +50,8 @@ reset 10.000 20.000
 6. Заимствуйте живую Matrix3D дважды и сравните указатели. Запишите X=80 через
    общий C API и проверьте affine. Верните (10,20), удалив позу одной
    операцией. После возврата к 2D прежние заимствованные ссылки не используются.
+   Запишите Z=125 через скалярный C API, прочитайте его и проверьте прежний
+   указатель на Matrix3D. После снятия привязки чтение Z даёт 0.
 7. Программа проверяет числовые результаты. Общая метка очистки снимает
    закрепление хоста, уничтожает контекст со всеми клипами и копиями,
    затем runtime. Любой отказ или неверный результат даёт ненулевой код.
@@ -80,6 +83,8 @@ reset 10.000 20.000
 | [fvm_scene3d_clip_set_transform](../../../doc/FVM_SCENE3D_CLIP_SET_TRANSFORM.ru.md) | Атомарно синхронизирует XY и позу либо возвращается в 2D. |
 | [fvm_scene3d_clip_get_matrix3d](../../../doc/FVM_SCENE3D_CLIP_GET_MATRIX3D.ru.md) | Заимствует живую матрицу; не выделяет копию. |
 | [fvm_scene3d_matrix3d_set](../../../doc/FVM_SCENE3D_MATRIX3D_SET.ru.md) | Публикует коэффициенты и XY атомарно. |
+| [fvm_scene3d_clip_set_translation](../../../doc/FVM_SCENE3D_CLIP_SET_TRANSLATION.ru.md) | Изменить Z живой матрицы, сохранив ссылку. |
+| [fvm_scene3d_clip_get_translation](../../../doc/FVM_SCENE3D_CLIP_GET_TRANSLATION.ru.md) | Прочитать локальную координату в double, Z=0 без позы. |
 | [fvm_movieclip_get_matrix](../../../include/flashvm/movieclip.h#L141) | Копирует текущую affine в память вызывающего. |
 | [fvm_scene3d_project](../../../doc/FVM_SCENE3D_PROJECT.ru.md) | Проецирует точку в разные выходные double. |
 | [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Снимает успешное закрепление хоста. |
