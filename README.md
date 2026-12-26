@@ -10,7 +10,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2542**. [Русская версия](README.ru.md).
+Development version **0.2543**. [Русская версия](README.ru.md).
+
+[SWF 10–43 / Flash Player 32 roadmap (R01–R48)](flashVM/doc/SWF13_3D_ROADMAP.md)
 
 [Completion plan for SWF 9, AVM2 and the AS3 toolchain](flashVM/doc/SWF9_COMPLETION.md#remaining-work-in-order)
 

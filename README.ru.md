@@ -14,7 +14,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2542**. [English](README.md).
+Версия разработки **0.2543**. [English](README.md).
+
+[Роадмап SWF 10–43 / Flash Player 32 (R01–R48)](flashVM/doc/SWF13_3D_ROADMAP.ru.md)
 
 [План завершения SWF 9, AVM2 и тулчейна AS3](flashVM/doc/SWF9_COMPLETION.ru.md#порядок-оставшихся-работ)
 

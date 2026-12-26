@@ -1,6 +1,6 @@
 # IDE API reference
 
-**Global reference:** open the general Help menu → Global reference → SWF 1–43 and Flash Player 1–32. The article is also searchable; the offline bundle is generated from the [shared Markdown reference](../../flashVM/doc/SWF_HISTORY.md).
+**Global reference:** open the general Help menu → Global reference → SWF 1–43 and Flash Player 1–32. The article is also searchable; the offline bundle is generated from the [shared Markdown reference](../../flashVM/doc/SWF_HISTORY.md). The same section includes the [R01–R48 roadmap to Flash Player 32](../../flashVM/doc/SWF13_3D_ROADMAP.md).
 
 [Русский](README.ru.md) · [Source editor](../CODE-EDITOR.md)
 
