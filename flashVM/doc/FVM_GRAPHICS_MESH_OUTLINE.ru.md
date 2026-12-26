@@ -7,7 +7,7 @@ FVM_Result fvm_graphics_mesh_outline(
     const FVM_GraphicsMesh *mesh, FVM_Path **out);
 ```
 
-[Объявление](../include/flashvm/graphics_mesh.h#L84) · [Реализация](../src/capi/graphics_mesh.cpp#L261)
+[Объявление](../include/flashvm/graphics_mesh.h#L86) · [Реализация](../src/capi/graphics_mesh.cpp#L261)
 
 По заимствованному корректному mesh вернуть новый собственный путь по четыре команды на оставшийся треугольник: MOVE, LINE, LINE, CLOSE. Нормировать отрицательный обход на положительный в экранных координатах, сохранив порядок треугольников. Заливка nonzero представляет одноцветное объединение, в том числе перекрытия с противоположным исходным обходом. UVT в путь не переносится.
 

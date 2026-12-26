@@ -61,10 +61,22 @@ Box box(const FVM_GraphicsMeshTriangle &triangle, const FVM_RasterSurface &dst)
     double left = v[0].x, right = left, top = v[0].y, bottom = top;
     for (unsigned int i = 1; i < 3; ++i)
     {
-        if (v[i].x < left) left = v[i].x;
-        if (v[i].x > right) right = v[i].x;
-        if (v[i].y < top) top = v[i].y;
-        if (v[i].y > bottom) bottom = v[i].y;
+        if (v[i].x < left)
+        {
+            left = v[i].x;
+        }
+        if (v[i].x > right)
+        {
+            right = v[i].x;
+        }
+        if (v[i].y < top)
+        {
+            top = v[i].y;
+        }
+        if (v[i].y > bottom)
+        {
+            bottom = v[i].y;
+        }
     }
     Box result = {clip(std::floor(left), dst.width), clip(std::floor(top), dst.height),
         clip(std::ceil(right), dst.width), clip(std::ceil(bottom), dst.height)};

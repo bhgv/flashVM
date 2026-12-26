@@ -24,6 +24,7 @@ bool check(bool good, const char *description)
     return good;
 }
 
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
 bool rgba(const FVM_RasterSurface &s, unsigned int x, unsigned int y,
           unsigned char r, unsigned char g, unsigned char b, unsigned char a)
 {
@@ -96,7 +97,10 @@ bool texture()
     unsigned char texels[] = {255,0,0,255, 0,255,0,255, 0,0,255,255, 255,255,0,255};
     FVM_RasterSurface source = {texels, 2, 2, 8};
     FVM_BitmapPaint paint;
-    if (fvm_bitmap_paint_init(&paint) != FVM_OK) return false;
+    if (fvm_bitmap_paint_init(&paint) != FVM_OK)
+    {
+        return false;
+    }
     paint.source = &source;
     paint.repeat = 0;
     const FVM_RasterColor unused = {0,0,0,0};
@@ -140,9 +144,94 @@ bool texture()
         fvm_graphics_mesh_draw(alias.mesh, &source, unused, &paint, 8) == FVM_OK &&
         !std::memcmp(texels, swapped, sizeof(swapped)), "aliased texture snapshot");
 }
+
+
+/* EN: Clip negative coordinates and check repeat, premultiplied filtering
+ * and color transform against independent two-texel arithmetic.
+ * RU: Отсечь отрицательные координаты и проверить repeat, фильтрацию
+ * с премультипликацией и преобразование цвета по двум текселям. */
+bool clipped_filter()
+{
+    unsigned char pixels[4 * 3 * 4];
+    unsigned char texels[] = {200, 0, 0, 255, 0, 200, 0, 0};
+    FVM_RasterSurface dst = {pixels, 4, 3, 16};
+    FVM_RasterSurface source = {texels, 2, 1, 8};
+    FVM_BitmapPaint paint;
+    if (fvm_bitmap_paint_init(&paint) != FVM_OK)
+    {
+        return false;
+    }
+    paint.source = &source;
+    paint.smoothing = 1;
+    paint.repeat = 1;
+    paint.multiply[0] = 0.5;
+    paint.add[1] = 20;
+    /* EN: Constant u=-0.5 means x=-1; linear repeat selects both texels.
+     * RU: Постоянный u=-0.5 означает x=-1; repeat смешивает оба текселя. */
+    const double xy[] = {-2, -2, 3, -2, -2, 3, 3, 3};
+    const long indices[] = {0, 1, 2, 1, 2, 3};
+    const double uv[] = {-0.5, 0.5, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5};
+    const FVM_RasterColor color = {0, 0, 0, 0};
+    Owned mesh, no_uv;
+    std::memset(pixels, 0, sizeof(pixels));
+    if (!check(fvm_graphics_mesh_build(xy, 8, indices, 6, uv, 8,
+        FVM_GRAPHICS_MESH_CULL_NONE, 10, &mesh.mesh) == FVM_OK &&
+        fvm_graphics_mesh_draw(mesh.mesh, &dst, color, &paint, 18) == FVM_OK,
+        "negative clipping, repeat and smoothing"))
+    {
+        return false;
+    }
+    for (unsigned int y = 0; y < 3; ++y)
+    {
+        for (unsigned int x = 0; x < 4; ++x)
+        {
+            if (!(x < 3 ? rgba(dst, x, y, 100, 20, 0, 128) :
+                          rgba(dst, x, y, 0, 0, 0, 0)))
+            {
+                return check(false, "independent alpha-aware filter");
+            }
+        }
+    }
+    unsigned char before[sizeof(pixels)];
+    std::memcpy(before, pixels, sizeof(pixels));
+    if (!check(fvm_graphics_mesh_build(xy, 8, indices, 6, 0, 0,
+        FVM_GRAPHICS_MESH_CULL_NONE, 10, &no_uv.mesh) == FVM_OK &&
+        fvm_graphics_mesh_draw(no_uv.mesh, &dst, color, &paint, 18) == FVM_INVALID_ARGUMENT &&
+        !std::memcmp(before, pixels, sizeof(pixels)), "missing UV preserves surface"))
+    {
+        return false;
+    }
+    paint.repeat = 2;
+    return check(fvm_graphics_mesh_draw(mesh.mesh, &dst, color, &paint, 18) ==
+        FVM_INVALID_ARGUMENT && !std::memcmp(before, pixels, sizeof(pixels)), "invalid style preserves surface");
+}
+#else
+/* EN: No graphics: validate before the capability gate, preserve pixels.
+ * RU: Без графики: проверка до отказа возможностей, сохранение пикселей. */
+bool no_graphics()
+{
+    const double xy[] = {0, 0, 2, 0, 0, 2};
+    unsigned char pixels[4 * 4], before[sizeof(pixels)];
+    FVM_RasterSurface dst = {pixels, 2, 2, 8};
+    FVM_RasterColor color = {255, 0, 0, 255};
+    Owned mesh;
+    std::memset(pixels, 0x7b, sizeof(pixels));
+    std::memcpy(before, pixels, sizeof(pixels));
+    return check(fvm_graphics_mesh_build(xy, 6, 0, 0, 0, 0,
+        FVM_GRAPHICS_MESH_CULL_NONE, 10, &mesh.mesh) == FVM_OK &&
+        fvm_graphics_mesh_draw(mesh.mesh, &dst, color, 0, 4) == FVM_UNSUPPORTED &&
+        fvm_graphics_mesh_draw(mesh.mesh, &dst, color, 0, 3) == FVM_ERROR &&
+        fvm_graphics_mesh_draw(mesh.mesh, &dst, color, 0, 0) == FVM_INVALID_ARGUMENT &&
+        !std::memcmp(before, pixels, sizeof(pixels)), "no-graphics validation and failure atomicity");
+}
+#endif
 }
 
 int main()
 {
-    return solid() && texture() ? 0 : 1;
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    return solid() && texture() && clipped_filter() ? 0 : 1;
+#else
+    return no_graphics() ? 0 : 1;
+#endif
 }

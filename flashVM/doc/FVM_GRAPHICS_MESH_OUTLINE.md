@@ -7,7 +7,7 @@ FVM_Result fvm_graphics_mesh_outline(
     const FVM_GraphicsMesh *mesh, FVM_Path **out);
 ```
 
-[Declaration](../include/flashvm/graphics_mesh.h#L84) · [Implementation](../src/capi/graphics_mesh.cpp#L261)
+[Declaration](../include/flashvm/graphics_mesh.h#L86) · [Implementation](../src/capi/graphics_mesh.cpp#L261)
 
 Given a borrowed valid mesh, return a new owned path with four commands per surviving triangle: MOVE, LINE, LINE, CLOSE. Normalize negative orientation to positive screen-space winding while preserving triangle order. Nonzero fill then represents the solid union, including overlaps with reversed original winding. UVT is not carried into the path.
 

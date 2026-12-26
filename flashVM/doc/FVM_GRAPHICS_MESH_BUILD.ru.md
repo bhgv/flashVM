@@ -22,7 +22,7 @@ FVM_Result fvm_graphics_mesh_get(
     FVM_GraphicsMeshTriangle *out);
 ```
 
-[Объявление](../include/flashvm/graphics_mesh.h#L62) · [Реализация](../src/capi/graphics_mesh.cpp#L78) · [Регрессия](../tests/avm2_graphics_mesh.cpp)
+[Объявление](../include/flashvm/graphics_mesh.h#L64) · [Реализация](../src/capi/graphics_mesh.cpp#L78) · [Регрессия](../tests/avm2_graphics_mesh.cpp)
 
 ## Параметры
 

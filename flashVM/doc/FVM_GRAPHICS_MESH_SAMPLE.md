@@ -10,7 +10,7 @@ FVM_Result fvm_graphics_mesh_sample(
     double x, double y, FVM_GraphicsMeshSample *out);
 ```
 
-[Declaration](../include/flashvm/graphics_mesh.h#L77) · [Implementation](../src/capi/graphics_mesh.cpp#L206)
+[Declaration](../include/flashvm/graphics_mesh.h#L79) · [Implementation](../src/capi/graphics_mesh.cpp#L206)
 
 mesh is a borrowed valid mesh, triangle is a surviving index, x and y are bounded finite local pixel coordinates, out is a non-null sample slot. Return FVM_OK with inside=0 and all other fields zero for a point outside. For a covered point, return inside=1, weights in original vertex order, u,v,t. Edges count as inside; this is a geometric query, not a top-left rasterization rule.
 
