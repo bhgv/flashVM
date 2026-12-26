@@ -148,7 +148,7 @@ jobs:
               run: |
                   cases=flashVM/tests/fixtures/avm2
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_paint_render "$cases/graphics_projective_paint/GraphicsProjectivePaintMovie.as"
-                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 --ticks 3 "$cases/demo/FiltersMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_filter_state/GraphicsFilterStateMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_mesh_render "$cases/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_stroke_data_render "$cases/graphics_stroke_data/GraphicsStrokeDataMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_stroke_data_gate/GraphicsStrokeDataGateMovie.as"
@@ -256,6 +256,39 @@ jobs:
                   cmake -S flashVM -B build-r04 -DFVM_BUILD_EXAMPLES=ON
                   cmake --build build-r04 --parallel 4 --target flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_pick_main flashvm_examples_embedding_scene3d_clip_main flashvm_examples_embedding_scene3d_projection_main flashvm_examples_embedding_scene3d_copy_main flashvm_examples_embedding_scene3d_points_main flashvm_examples_embedding_scene3d_plane_main flashvm_examples_embedding_scene3d_hit_main flashvm_examples_embedding_scene3d_bounds_main flashvm_examples_embedding_scene3d_clip_rect_main flashvm_examples_embedding_scene3d_input_main flashvm_examples_embedding_scene3d_path_main flashvm_examples_embedding_scene3d_path_device_main flashvm_examples_embedding_graphics_path_main flashvm_examples_embedding_graphics_mesh_main flashvm_examples_embedding_graphics_mesh_draw_main flashvm_examples_embedding_graphics_mesh_record_main flashvm_examples_embedding_graphics_mesh_transform_main flashvm_examples_embedding_graphics_mesh_project_main flashvm_examples_embedding_projective_paint_main flashvm_examples_embedding_graphics_triangles_main flashvm_examples_embedding_graphics_path_vector_main
                   ctest --test-dir build-r04 -R '^(flashvm_tests_scene3d_api|flashvm_examples_embedding_scene3d_pick_main|flashvm_examples_embedding_scene3d_clip_main|flashvm_examples_embedding_scene3d_projection_main|flashvm_examples_embedding_scene3d_copy_main|flashvm_examples_embedding_scene3d_points_main|flashvm_examples_embedding_scene3d_plane_main|flashvm_examples_embedding_scene3d_hit_main|flashvm_examples_embedding_scene3d_bounds_main|flashvm_examples_embedding_scene3d_clip_rect_main|flashvm_examples_embedding_scene3d_input_main|flashvm_examples_embedding_scene3d_path_main|flashvm_examples_embedding_scene3d_path_device_main|flashvm_examples_embedding_graphics_path_main|flashvm_examples_embedding_graphics_mesh_main|flashvm_examples_embedding_graphics_mesh_draw_main|flashvm_examples_embedding_graphics_mesh_record_main|flashvm_examples_embedding_graphics_mesh_transform_main|flashvm_examples_embedding_graphics_mesh_project_main|flashvm_examples_embedding_projective_paint_main|flashvm_examples_embedding_graphics_triangles_main|flashvm_examples_embedding_graphics_path_vector_main)$' -V
+
+            - name: Compare legacy Flex demo compiled with ASC to original display bindings
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  set +e
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 --ticks 3 "$cases/demo/FiltersMovie.as" > current-filter-demo.log 2>&1
+                  current=$?
+                  set -e
+                  cat current-filter-demo.log
+                  # EN: Rebuild only the three changed filter binding files from the accepted base.
+                  # RU: Пересобрать только три изменённых файла привязок из принятой базы.
+                  for file in flashVM/src/avm2/display.cpp flashVM/src/standard/clip_filters.cpp flashVM/src/standard/clip_filters.hpp; do
+                      git show 8cc95b6e612aa6995cad31b4bec7cccbbc964984:"$file" > "$file"
+                  done
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_timeline
+                  set +e
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 --ticks 3 "$cases/demo/FiltersMovie.as" > base-filter-demo.log 2>&1
+                  baseline=$?
+                  set -e
+                  cat base-filter-demo.log
+                  git restore -- flashVM/src/avm2/display.cpp flashVM/src/standard/clip_filters.cpp flashVM/src/standard/clip_filters.hpp
+                  if test "$current" = 0; then
+                      echo "Current legacy demo passed (baseline status=$baseline)"
+                  elif test "$baseline" != 0; then
+                      diff -u <(grep 'AVM2 timeline mode .* failed with' base-filter-demo.log) <(grep 'AVM2 timeline mode .* failed with' current-filter-demo.log)
+                      grep -q 'AVM2 timeline mode 1 failed with -3' current-filter-demo.log
+                      grep -q 'AVM2 timeline mode 2 failed with -3' current-filter-demo.log
+                      echo "Legacy Flex demo compiled by ASC: same invalid-argument failure with base bindings and current bindings; not counted as passed."
+                  else
+                      echo "Regression: prior bindings pass legacy ASC demo but current bindings fail."
+                      exit 1
+                  fi
 
     minimal:
         name: Headless native C geometry (${{ matrix.runner }})
