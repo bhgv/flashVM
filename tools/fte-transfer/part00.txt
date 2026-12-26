@@ -1,13 +1,3 @@
-diff --git a/.github/workflows/source-only.yml b/.github/workflows/source-only.yml
-index 324ba9227..33ee7e536 100644
---- a/.github/workflows/source-only.yml
-+++ b/.github/workflows/source-only.yml
-@@ -11,4 +11,5 @@ jobs:
-             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-               with:
-                   persist-credentials: false
-+            - run: python3 tools/test_source_only.py
-             - run: python3 tools/check_source_only.py
 diff --git a/.gitignore b/.gitignore
 index 4375f177d..dcb329e1a 100644
 --- a/.gitignore
@@ -20,30 +10,40 @@ index 4375f177d..dcb329e1a 100644
 +/flashVM/frontend/tests/clip_input_movie.h
 +/flashVM/frontend/tests/clip_keypress_movie.h
 diff --git a/README.md b/README.md
-index 39b9b4cdd..5360e462f 100644
+index 39b9b4cdd..781c9c78a 100644
 --- a/README.md
 +++ b/README.md
-@@ -12,7 +12,7 @@
+@@ -12,11 +12,11 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
 -Development version **0.2579**. [Русская версия](README.ru.md).
-+Development version **0.2580**. [Русская версия](README.ru.md).
++Development version **0.2581**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
+-[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](flashVM/doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](flashVM/doc/AVM2_FTE_MIXED_PAINT.md) · [FTE START tab stops](flashVM/doc/AVM2_FTE_START_TABS.md)
++[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](flashVM/doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](flashVM/doc/AVM2_FTE_MIXED_PAINT.md) · [FTE START tab stops](flashVM/doc/AVM2_FTE_START_TABS.md) · [FTE interword justification](flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.md)
+ 
+ [SWF 10–51 / Flash Player 32 + AIR roadmap (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.md)
+ 
 diff --git a/README.ru.md b/README.ru.md
-index 2847e6fff..1a77e5a2a 100644
+index 2847e6fff..908a53d7c 100644
 --- a/README.ru.md
 +++ b/README.ru.md
-@@ -16,7 +16,7 @@
+@@ -16,11 +16,11 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
 -Версия разработки **0.2579**. [English](README.md).
-+Версия разработки **0.2580**. [English](README.md).
++Версия разработки **0.2581**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
+ 
+-[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Позиции START FTE](flashVM/doc/AVM2_FTE_START_TABS.ru.md)
++[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Позиции START FTE](flashVM/doc/AVM2_FTE_START_TABS.ru.md) · [Межсловное выравнивание FTE](flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
+ 
+ [Роадмап SWF 10–51 / Flash Player 32 + AIR (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.ru.md)
  
 diff --git a/docs/SOURCE-ONLY.md b/docs/SOURCE-ONLY.md
 index 737edc96e..cf332f249 100644
@@ -100,38 +100,48 @@ index 904003ccb..88270dad7 100644
  | [Примеры линкера](../linker/examples/README.ru.md) | `python3 linker/examples/build-assets.py build/linker-assets` (Pillow). Генерирует исходное синтетическое изображение JPEG и PCM WAV 440 Гц; тесты линкера вызывают рецепт во временном каталоге. |
  
 diff --git a/flashVM/README.md b/flashVM/README.md
-index 4ab4f2023..304f5950c 100644
+index 4ab4f2023..a9930d28b 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
-@@ -16,7 +16,7 @@
+@@ -16,11 +16,11 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
 -Development version **0.2579** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2580** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2581** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
+-[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](doc/AVM2_FTE_MIXED_PAINT.md) · [FTE START tab stops](doc/AVM2_FTE_START_TABS.md)
++[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](doc/AVM2_FTE_MIXED_PAINT.md) · [FTE START tab stops](doc/AVM2_FTE_START_TABS.md) · [FTE interword justification](doc/AVM2_FTE_SPACE_JUSTIFIER.md)
+ 
+ [SWF 10–51, 3D and AIR roadmap (R01–R55)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md) · [AS3 graphics paths](doc/AVM2_GRAPHICS_DRAWPATH.md) · [AS3 graphics triangles](doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) · [Graphics options](doc/AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Live GraphicsPath vectors](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) · [GraphicsPath object](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) · [Graphics data records](doc/AVM2_SWF10_GRAPHICS_DATA.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.md) · [Projected UV/UVT meshes](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) · [Projective path paint](doc/FVM_PROJECTIVE_PAINT.md) · [Projective strokes](doc/FVM_PATH_STROKE_OUTLINE.md) · [Screen-width strokes](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) · [Shared screen coverage and hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md)
+ 
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index 30f33828a..737408940 100644
+index 30f33828a..85d2ef196 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
-@@ -16,7 +16,7 @@
+@@ -16,11 +16,11 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
 -Версия разработки **0.2579** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2580** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2581** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
+-[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Позиции START FTE](doc/AVM2_FTE_START_TABS.ru.md)
++[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Позиции START FTE](doc/AVM2_FTE_START_TABS.ru.md) · [Межсловное выравнивание FTE](doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
+ 
+ [Роадмап SWF 10–51, 3D и AIR (R01–R55)](doc/SWF13_3D_ROADMAP.ru.md) · [Статус](doc/SWF13_3D_PROGRESS.ru.md) · [Графические пути AS3](doc/AVM2_GRAPHICS_DRAWPATH.ru.md) · [Треугольники AS3](doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) · [Константы Graphics](doc/AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) · [Живые векторы GraphicsPath](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md) · [Объект GraphicsPath](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md) · [Графические записи](doc/AVM2_SWF10_GRAPHICS_DATA.ru.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.ru.md) · [Перспективные UV/UVT mesh](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md) · [Перспективные заливки контуров](doc/FVM_PROJECTIVE_PAINT.ru.md) · [Перспективные обводки](doc/FVM_PATH_STROKE_OUTLINE.ru.md) · [Экранные обводки](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md) · [Общее покрытие и hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md)
+ 
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index 24f12a928..e91394aa1 100644
+index 24f12a928..89128ad7a 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
 -0.2579
-+0.2580
++0.2581
 diff --git a/flashVM/cmake/GeneratedMovies.cmake b/flashVM/cmake/GeneratedMovies.cmake
 index 50b4f6911..916857879 100644
 --- a/flashVM/cmake/GeneratedMovies.cmake
@@ -147,411 +157,232 @@ index 50b4f6911..916857879 100644
 +            "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/font4/build_face.py" VERBATIM)
      include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated-fonts")
  endif()
-diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index da97923fc..cea9d44cd 100644
---- a/flashVM/doc/SWF13_3D_PROGRESS.md
-+++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
+diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
+index 86c30d6f0..a72626b20 100644
+--- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
++++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
+@@ -73,6 +73,7 @@ if (status == FVM_OK && line.outcome == FVM_FTE_LINE_SUCCESS)
+ - One explicit format in a TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), one exact face; horizontal roman baseline, LTR level-zero glyphs, common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and [default 36 px or explicit START tab grid](AVM2_FTE_START_TABS.md). Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
+ - The complete leaf is bounded to 16,384 UTF-8 bytes / 4,096 Unicode scalars. Lone surrogates, split boundaries, unsupported layout and formatting reject instead of inserting fake glyphs. Composition uses a bounded layout of the remaining suffix before copying line zero; it is not an incremental paragraph cache.
+ - [TextLine and block chain](AVM2_SWF10_TEXT_LINE.md) use the compositor; [atom and word snapshots](AVM2_FTE_ATOMS.md) now derive from the same shaped layout. Block-wide navigation and homogeneous group composition are available; next: mixed formats, inline graphics, other tab alignments, complex profiles and mirrors.
++- [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md) uses the same composer for allButLast/allIncludingLast in a single-style paragraph without tabs or hard breaks.
+ - R08 is not accepted yet: the native seam now serves real line objects, but does not close FTE compatibility.
  
- [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
+ <!-- source-links:start -->
+@@ -88,11 +89,11 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+ | `FVM_Font` | struct | [src/capi/font_face.hpp:17](../src/capi/font_face.hpp#L17) |
+ | `fvm_font_destroy` | function | [include/flashvm/font.h:69](../include/flashvm/font.h#L69) |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:374](../src/avm2/fte_line_layout.cpp#L374) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:418](../src/avm2/fte_line_layout.cpp#L418) |
+ | `fvm_fte_font_request` | function | [src/avm2/fte_font_request.cpp:14](../src/avm2/fte_font_request.cpp#L14) |
+ | `FVM_FTE_LINE_COMPLETE` | enum constant | [src/avm2/fte_line_layout.h:23](../src/avm2/fte_line_layout.h#L23) |
+ | `FVM_FTE_LINE_INSUFFICIENT_WIDTH` | enum constant | [src/avm2/fte_line_layout.h:24](../src/avm2/fte_line_layout.h#L24) |
+-| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
++| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
+ | `FVM_FTE_LINE_SUCCESS` | enum constant | [src/avm2/fte_line_layout.h:22](../src/avm2/fte_line_layout.h#L22) |
+ | `FVM_FTELineLayout` | struct | [src/avm2/fte_line_layout.h:30](../src/avm2/fte_line_layout.h#L30) |
+ | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
+index d4c252654..08fd8536d 100644
+--- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
++++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
+@@ -73,6 +73,7 @@ if (status == FVM_OK && line.outcome == FVM_FTE_LINE_SUCCESS)
+ - Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), один точный шрифт; горизонтальная латинская базовая линия, уровень глифов LTR 0, необязательные лигатуры common/none, кернинг on/off, трекинг и смещение базовой линии по умолчанию, шейпинг с локалью и [табуляция START](AVM2_FTE_START_TABS.ru.md) с шагом 36 px или явными позициями. Контуры используют существующий векторный конвейер без хинтинга; попиксельное совпадение с Adobe CFF grid fitting не заявляется.
+ - Лист ограничен 16 384 байтами UTF-8 / 4 096 скалярами Unicode. Одиночные суррогаты, разорванные границы и неподдержанные раскладка/форматирование отклоняются вместо поддельных глифов. Ограниченная раскладка остатка копирует строку 0; инкрементального кэша абзаца пока нет.
+ - [TextLine и цепочка блока](AVM2_SWF10_TEXT_LINE.ru.md) используют компоновщик; [атомы и границы слов](AVM2_FTE_ATOMS.ru.md) теперь выделяются из той же сформированной раскладки. Навигация всего блока и однородные группы поддержаны; далее: смешанные форматы, графика, другие выравнивания табуляции, сложные профили и зеркала.
++- [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.ru.md) использует тот же компоновщик; режимы allButLast/allIncludingLast допустимы для одноформатного абзаца без табуляции и разрывов.
+ - R08 ещё не принят: этот независимый C-интерфейс используется нативными строками, но не закрывает FTE полностью.
  
-+## 0.2580 — R08 · Source-built CFF and SWF8 event probes
-+
-+Remove three compiled C arrays: CFF and two ClipActions movies. The [CFF recipe](../tests/fixtures/avm2/font4/build_face.py) and [input-record recipe](../frontend/tests/build_clip_movies.py) produce the data in the build tree. Compared against the former contents: 872/261/237 bytes respectively, every byte identical locally (fontTools 4.61.1). The AS3 packer calls the same CFF recipe directly. The index guard rejects those paths and long arrays with signatures or generator marks, including forced additions. [Source-only rules and self-test](../../docs/SOURCE-ONLY.md). History remains untouched.
-+
-+[CI 51980533879](https://github.com/bhgv/flashVM/actions/runs/51980533879) verified 0.2579: 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled) per four profiles, 216/216 in each text-jit. Both ASC variants: 30 native entries in the FTE metrics probe, zero in interpreter. [Commit 0a909a50](https://github.com/bhgv/flashVM/commit/0a909a50ecf1d32b791ccebce4a843a8f45e1a46) verified in master.
-+
- ## 0.2579 — R08 · Independent tab-grid lineOffset
- 
- [START grid offset](AVM2_FTE_START_TABS.md) transforms global stops to local line coordinates, drops already passed stops and continues the period when the explicit table is exhausted. Line width and the display object's origin are not shifted. A C90 entry accepts lineOffset independently; existing entries retain zero offset. Checks cover positions 14/80 at offset 6, default grid width 42 px, both signs and unchanged outputs. Normalized positions beyond the native extent reject explicitly. Historical Player comparison, CENTER/END/DECIMAL, complex bidi and other properties remain open.
-diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index 03fc40648..6a320945b 100644
---- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-+++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,12 @@
- 
- [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
- 
-+## 0.2580 — R08 · Исходники CFF и событий SWF8
-+
-+Из дерева удалены три готовых C-массива: CFF и два фильма ClipActions. [Рецепт CFF](../tests/fixtures/avm2/font4/build_face.py) и [рецепт событий](../frontend/tests/build_clip_movies.py) строят данные в каталоге сборки. Сравнение с прежними данными: 872/261/237 байт соответственно, точное совпадение всех байтов в локальной среде (fontTools 4.61.1). Упаковщик AS3 вызывает рецепт напрямую. Проверка индекса теперь отклоняет эти пути и длинные массивы с сигнатурами или метками генерации, даже после принудительного добавления. [Правила сборки и проверка](../../docs/SOURCE-ONLY.ru.md). История не переписывалась.
-+
-+[CI 51980533879](https://github.com/bhgv/flashVM/actions/runs/51980533879) проверил 0.2579: 3/3 и 18/18 запущенных AVM2 (пять Flex-зависимых не запускались) в четырёх профилях, 216/216 в каждом text-jit. Обе сборки ASC: 30 нативных входов в тесте метрик FTE, ноль в интерпретаторе. [Коммит 0a909a50](https://github.com/bhgv/flashVM/commit/0a909a50ecf1d32b791ccebce4a843a8f45e1a46) подтверждён в master.
-+
- ## 0.2579 — R08 · Независимое начало табуляции lineOffset
- 
- [Смещение сетки START](AVM2_FTE_START_TABS.ru.md) переводит глобальные позиции в локальные координаты строки, отбрасывает уже пройденные позиции и продолжает период при исчерпании явной таблицы. Ширина строки и положение самого объекта сцены не сдвигаются. Новый C90-вход принимает lineOffset отдельно; прежние входы сохраняют нулевое смещение. Проверяются позиции 14/80 при offset 6, ширина 42 px для штатной сетки, оба знака и неизменность выходов. Нормализованные позиции за нативным пределом явно отклоняются. Исторический Player, CENTER/END/DECIMAL, сложный bidi и прочие параметры остаются открытыми.
-diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index 437ef20d7..8ba1adc9a 100644
---- a/flashVM/doc/SWF_HOST_LIMITS.md
-+++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -131,6 +131,8 @@ The runtime targets autonomous applications, multimedia and games, including a b
- | L099 / 0.2577 | CI 51978680108: four profiles and publication passed; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 29 JIT entries. [Commit](https://github.com/bhgv/flashVM/commit/fa8058b92125c9c121d8d4e0b3130c4699a953a0) verified, IDE fix preserved. |
- | L100 / 0.2579 | lineOffset transforms START grid; normalized stops beyond 1,000,000 px reject. Historical equivalence and other alignments remain unverified. | Check both signs, exact/exhausted positions and AS/C geometry without moving the scene node. [Reference](AVM2_FTE_START_TABS.md). |
- | L101 / 0.2578 | CI 51979738787: all four profiles and publication succeeded; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 31 JIT entries. [Commit](https://github.com/bhgv/flashVM/commit/9c130783a110b2f760da11419ff7a8fdb341d52b) verified in master. |
-+| L102 / 0.2580 | Found old compiled CFF and two SWF8 movie arrays. | Removed from current tree; recipes reproduce the former bytes and index guard strengthened. History unchanged; long-array detection is heuristic. [Rules](../../docs/SOURCE-ONLY.md). |
-+| L103 / 0.2579 | CI 51980533879: all four profiles and publication succeeded; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 30 native FTE entries. [Commit](https://github.com/bhgv/flashVM/commit/0a909a50ecf1d32b791ccebce4a843a8f45e1a46) verified in master. |
- 
- ## Add an entry
- 
-diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index 269bb4bd0..8f65d6ad6 100644
---- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
-+++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -131,6 +131,8 @@
- | L099 / 0.2577 | CI 51978680108: четыре конфигурации и публикация прошли. Flex-зависимые 5 тестов отключены. | 3/3, 18/18, по 216/216; 29 входов JIT. [Коммит](https://github.com/bhgv/flashVM/commit/fa8058b92125c9c121d8d4e0b3130c4699a953a0) проверен, правка IDE сохранена. |
- | L100 / 0.2579 | lineOffset преобразует сетку START; нормализованные позиции за пределом 1 000 000 px отклоняются. Историческая точность и другие выравнивания не проверены. | Проверить оба знака, точные/исчерпанные позиции, геометрию AS/C, не смещать объект сцены. [Справка](AVM2_FTE_START_TABS.ru.md). |
- | L101 / 0.2578 | CI 51979738787: все четыре конфигурации и публикация прошли. Пять Flex-зависимых отключены. | 3/3, 18/18, по 216/216; 31 вход JIT. [Коммит](https://github.com/bhgv/flashVM/commit/9c130783a110b2f760da11419ff7a8fdb341d52b) подтверждён в master. |
-+| L102 / 0.2580 | Обнаружены старые готовые массивы CFF и двух фильмов SWF8. | Удалены из текущего дерева; сборочные рецепты воспроизвели исходные байты, контроль индекса усилен. История не переписана; проверка длинных массивов эвристическая. [Правила](../../docs/SOURCE-ONLY.ru.md). |
-+| L103 / 0.2579 | CI 51980533879: все четыре конфигурации и публикация прошли. Пять Flex-зависимых не запускались. | 3/3, 18/18, по 216/216; 30 нативных входов FTE. [Коммит](https://github.com/bhgv/flashVM/commit/0a909a50ecf1d32b791ccebce4a843a8f45e1a46) подтверждён в master. |
- 
- ## Добавление записи
- 
-diff --git a/flashVM/examples/actionscript/swf10_font4/README.md b/flashVM/examples/actionscript/swf10_font4/README.md
-index 7eee24db6..c34c39fff 100644
---- a/flashVM/examples/actionscript/swf10_font4/README.md
-+++ b/flashVM/examples/actionscript/swf10_font4/README.md
-@@ -4,7 +4,7 @@
- 
- ## Build from the repository root
- 
--Use a C/C++ toolchain, CMake, Ninja, Python 3, Git and Java. If the pinned Ruffle checkout already exists, skip the first three commands. The [packer](../../../tests/fixtures/avm2/font4/run.py) uses its ASC compiler and declarations. The tiny [face](../../../tests/fixtures/avm2/font4/face.inc) is included. Only [regenerating it](../../../tests/fixtures/avm2/font4/build_face.py) needs fontTools.
-+Use a C/C++ toolchain, CMake, Ninja, Python 3, Git and Java. If the pinned Ruffle checkout already exists, skip the first three commands. The [packer](../../../tests/fixtures/avm2/font4/run.py) uses its ASC compiler and declarations. Install Python fontTools: the [CFF recipe](../../../tests/fixtures/avm2/font4/build_face.py) constructs original outlines during AS3 packaging and C test builds. No compiled font or header is tracked. The generated C include lives at build-text/generated-fonts/fixtures/avm2/font4/face.inc.
- 
- ```sh
- git clone --filter=blob:none --no-checkout https://github.com/ruffle-rs/ruffle.git ruffle-asc
-@@ -16,7 +16,7 @@ cmake -S flashVM -B build-text -G Ninja -DCMAKE_BUILD_TYPE=Release \
- cmake --build build-text --parallel 4 --target flashvm_tests_avm2_timeline flashvm_tests_swf_font4
- ctest --test-dir build-text --output-on-failure --no-tests=error -R '^flashvm_tests_swf_font4$'
- python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
--  --runner build-text/flashvm_tests_avm2_timeline --output Font4Movie.swf
-+  --runner build-text/flashvm_tests_avm2_timeline --output build-text/Font4Movie.swf
- ```
- 
- ## Read the result
-diff --git a/flashVM/examples/actionscript/swf10_font4/README.ru.md b/flashVM/examples/actionscript/swf10_font4/README.ru.md
-index dd7411a92..f6536be03 100644
---- a/flashVM/examples/actionscript/swf10_font4/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_font4/README.ru.md
-@@ -4,7 +4,7 @@
- 
- ## Сборка из корня репозитория
- 
--Нужны компиляторы C/C++, CMake, Ninja, Python 3, Git и Java. Если указанная ревизия Ruffle уже есть, пропустите первые три команды. [Упаковщик](../../../tests/fixtures/avm2/font4/run.py) использует компилятор ASC и объявления из неё. Маленький [шрифт](../../../tests/fixtures/avm2/font4/face.inc) уже включён в проект. Пакет fontTools нужен только для [повторной генерации](../../../tests/fixtures/avm2/font4/build_face.py).
-+Нужны компиляторы C/C++, CMake, Ninja, Python 3, Git и Java. Если указанная ревизия Ruffle уже есть, пропустите первые три команды. [Упаковщик](../../../tests/fixtures/avm2/font4/run.py) использует компилятор ASC и объявления из неё. Установите Python-пакет fontTools: [рецепт CFF](../../../tests/fixtures/avm2/font4/build_face.py) строит собственные контуры при упаковке AS3 и сборке тестов C. Готовых шрифтов и заголовков в Git нет. Заголовок C находится в build-text/generated-fonts/fixtures/avm2/font4/face.inc.
- 
- ```sh
- git clone --filter=blob:none --no-checkout https://github.com/ruffle-rs/ruffle.git ruffle-asc
-@@ -16,7 +16,7 @@ cmake -S flashVM -B build-text -G Ninja -DCMAKE_BUILD_TYPE=Release \
- cmake --build build-text --parallel 4 --target flashvm_tests_avm2_timeline flashvm_tests_swf_font4
- ctest --test-dir build-text --output-on-failure --no-tests=error -R '^flashvm_tests_swf_font4$'
- python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
--  --runner build-text/flashvm_tests_avm2_timeline --output Font4Movie.swf
-+  --runner build-text/flashvm_tests_avm2_timeline --output build-text/Font4Movie.swf
- ```
- 
- ## Как прочитать результат
-diff --git a/flashVM/frontend/CMakeLists.txt b/flashVM/frontend/CMakeLists.txt
-index c8d0dcb40..ead7ee8c6 100644
---- a/flashVM/frontend/CMakeLists.txt
-+++ b/flashVM/frontend/CMakeLists.txt
-@@ -229,7 +229,21 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
-     target_compile_options(flashvm_frontend_pointer PRIVATE -UNDEBUG)
-   endif()
-   add_test(NAME flashvm_frontend_pointer COMMAND flashvm_frontend_pointer)
-+  # EN: Keep the independent SWF8 wire records outside the source tree.
-+  # RU: Собирать независимые эталонные записи SWF8 вне дерева исходников.
-+  set(clip_fixture_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
-+  add_custom_command(
-+    OUTPUT "${clip_fixture_dir}/clip_input_movie.h" "${clip_fixture_dir}/clip_keypress_movie.h"
-+    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/build_clip_movies.py"
-+      --output "${clip_fixture_dir}"
-+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/build_clip_movies.py"
-+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.py"
-+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/broadcaster.py"
-+    VERBATIM)
-+  add_custom_target(fvm_frontend_clip_movies
-+    DEPENDS "${clip_fixture_dir}/clip_input_movie.h" "${clip_fixture_dir}/clip_keypress_movie.h")
-   add_executable(flashvm_frontend_clip_input tests/clip_input.c)
-+  add_dependencies(flashvm_frontend_clip_input fvm_frontend_clip_movies)
-   target_link_libraries(flashvm_frontend_clip_input PRIVATE flashvm SDL2::SDL2)
-   set_target_properties(flashvm_frontend_clip_input PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
-   if(MSVC)
-@@ -239,6 +253,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
-   endif()
-   add_test(NAME flashvm_frontend_clip_input COMMAND flashvm_frontend_clip_input)
-   add_executable(flashvm_frontend_clip_keypress tests/clip_keypress.c)
-+  add_dependencies(flashvm_frontend_clip_keypress fvm_frontend_clip_movies)
-   target_link_libraries(flashvm_frontend_clip_keypress PRIVATE flashvm SDL2::SDL2)
-   set_target_properties(flashvm_frontend_clip_keypress PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
-   if(MSVC)
-diff --git a/flashVM/frontend/tests/build_clip_movies.py b/flashVM/frontend/tests/build_clip_movies.py
+ <!-- source-links:start -->
+@@ -88,11 +89,11 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+ | `FVM_Font` | struct | [src/capi/font_face.hpp:17](../src/capi/font_face.hpp#L17) |
+ | `fvm_font_destroy` | function | [include/flashvm/font.h:69](../include/flashvm/font.h#L69) |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:374](../src/avm2/fte_line_layout.cpp#L374) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:418](../src/avm2/fte_line_layout.cpp#L418) |
+ | `fvm_fte_font_request` | function | [src/avm2/fte_font_request.cpp:14](../src/avm2/fte_font_request.cpp#L14) |
+ | `FVM_FTE_LINE_COMPLETE` | enum constant | [src/avm2/fte_line_layout.h:23](../src/avm2/fte_line_layout.h#L23) |
+ | `FVM_FTE_LINE_INSUFFICIENT_WIDTH` | enum constant | [src/avm2/fte_line_layout.h:24](../src/avm2/fte_line_layout.h#L24) |
+-| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
++| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
+ | `FVM_FTE_LINE_SUCCESS` | enum constant | [src/avm2/fte_line_layout.h:22](../src/avm2/fte_line_layout.h#L22) |
+ | `FVM_FTELineLayout` | struct | [src/avm2/fte_line_layout.h:30](../src/avm2/fte_line_layout.h#L30) |
+ | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+diff --git a/flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.md b/flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.md
 new file mode 100644
-index 000000000..c9292ff05
+index 000000000..8ce2d5e21
 --- /dev/null
-+++ b/flashVM/frontend/tests/build_clip_movies.py
-@@ -0,0 +1,96 @@
-+#!/usr/bin/env python3
-+# Copyright (c) 2026 bhgv
-+"""EN: Build the independent SWF8 input test movies as local C includes.
-+RU: Собрать независимые тестовые фильмы ввода SWF8 в локальные заголовки C.
-+"""
-+import argparse
-+from pathlib import Path
-+import struct
++++ b/flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.md
+@@ -0,0 +1,59 @@
++# SpaceJustifier: interword layout
 +
-+from broadcaster import push
-+from smoke import Bits, matrix, rect, tag
++[Русский](AVM2_FTE_SPACE_JUSTIFIER.ru.md) · [TextBlock](AVM2_SWF10_TEXT_BLOCK.md) · [TextLine](AVM2_SWF10_TEXT_LINE.md) · [Tutorial](../examples/actionscript/swf10_space_justifier/README.md)
 +
++A TextBlock can compose a single left-to-right paragraph by distributing extra horizontal
++space between independent ordinary U+0020 glyphs. This is native FlashVM layout:
++interpreter and JIT both call the same C entry and the same shaping/placement engine,
++not an ActionScript approximation or a second renderer.
 +
-+def call_host(name, arguments):
-+    """Encode an AVM1 CallFunction(name, arguments), discard result, end action list.
-+    Кодировать CallFunction(name, arguments) AVM1, удалить результат, завершить список.
-+    arguments contains values in source order / arguments содержит значения по порядку.
-+    """
-+    return (b"".join(push(value) for value in reversed(arguments))
-+            + push(len(arguments)) + push(name) + b"\x3d\x17\0")
++## Admission
 +
++Set `block.textJustifier = new SpaceJustifier("en", "allButLast", false)`.
++The existing copy-on-assignment and validity rules remain in effect. The admitted
++`lineJustification` values are:
 +
-+def movie(stage, transform, records):
-+    """Return one SWF8 frame, with an empty actor and its independent ClipActions.
-+    Вернуть один кадр SWF8 с пустым actor и его независимыми ClipActions.
-+    stage is the RECT, transform the MATRIX; records are (flag, selector, AVM1 body).
-+    stage — RECT, transform — MATRIX; records — флаг, селектор либо None, тело AVM1.
-+    """
-+    flags = 0
-+    for flag, _, _ in records:
-+        flags |= flag
-+    events = struct.pack("<HI", 0, flags)
-+    for flag, selector, body in records:
-+        if selector is not None:
-+            body = bytes([selector]) + body
-+        events += struct.pack("<II", flag, len(body)) + body
-+    events += struct.pack("<I", 0)
-+    # EN/RU: Sprite 7; depth 1; identity matrix; name actor; clip actions.
-+    # Спрайт 7; глубина 1; единичная матрица; имя actor; действия клипа.
-+    sprite = struct.pack("<HH", 7, 1) + tag(1) + tag(0)
-+    place = b"\xa6" + struct.pack("<HH", 1, 7) + transform + b"actor\0" + events
-+    content = stage + struct.pack("<HH", 12 * 256, 1)
-+    content += tag(39, sprite) + tag(26, place) + tag(1) + tag(0)
-+    return b"FWS\x08" + struct.pack("<I", len(content) + 8) + content
++| Mode | Effect |
++|---|---|
++| unjustified | Keep ordinary layout and positions. |
++| allButLast | Expand interword spaces of wrapped nonfinal lines; the last line stays natural. |
++| allIncludingLast | Also expand the final line, if it has an eligible interword gap. |
 +
++The supported profile requires one explicit font/style, horizontal roman baseline,
++LTR level zero, no letter spacing, tabs or mandatory separators. A word with no
++eligible gap stays natural; overwide indivisible clusters do not shrink. Leading
++spaces are retained and trailing ordinary spaces are zero-width atoms when justification
++is selected. The natural metric is measured after this trailing-space policy and before
++expansion. This is an interword policy, not Adobe's complete algorithm. Mixed runs,
++letter expansion, custom spacing limits, EastAsianJustifier, mandatory-break policy and
++historical Player comparison remain open.
 +
-+def input_movie():
-+    """Generate the five raw global input events on a zero-sized stage.
-+    Создать пять глобальных событий ввода с исходными флагами на нулевой сцене.
-+    """
-+    stage = Bits()
-+    stage.put(1, 5)
-+    for _ in range(4):
-+        stage.put(0, 1)
-+    records = [(flag, None, call_host("clipInput", [flag]))
-+               for flag in (8, 16, 32, 64, 128)]
-+    return movie(stage.bytes(), b"\0", records)
++`TextLine.textWidth` reports the placed logical width in pixels;
++`unjustifiedTextWidth` is the natural logical width from the same shaped line, not
++the ink bounds. Both the atom table and outline use the placed positions, so hit
++queries and drawing agree. No scaling of glyph outlines is used.
 +
++## Native calls
 +
-+def keypress_movie():
-+    """Generate KeyDown and raw KeyPress selectors Left, A and a on a 32px stage.
-+    Создать KeyDown и селекторы KeyPress Left, A и a на сцене 32px.
-+    """
-+    records = [(64, None, call_host("keyDownHost", []))]
-+    for key in (1, 65, 97):
-+        records.append((0x20000, key, call_host("keyPressHost", [key])))
-+    return movie(rect(0, 640, 0, 640), matrix(0, 0), records)
++- [fvm_fte_compose_line_justified](FVM_FTE_COMPOSE_LINE_JUSTIFIED.md):
++  internal C90 entry for the same TextElement and owned snapshots.
++- [fvm_text_layout_line_unjustified_advance](FVM_TEXT_LAYOUT_LINE_UNJUSTIFIED_ADVANCE.md):
++  public immutable native layout query.
++- [Text layout justification](TEXT_JUSTIFY.md): shared native interword algorithm,
++  also used outside FTE.
 +
++Reference behavior and names: [AIR SDK TextLine](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html)
++and [AIR SDK text control](https://airsdk.dev/docs/development/text/using-the-flash-text-engine/controlling-text).
 +
-+def write_include(path, name, data):
-+    """Write a generated C array named name into path, with no checked-in bytes.
-+    Записать сгенерированный массив C name в path; не добавлять байты в Git.
-+    """
-+    lines = ["/* Generated by build_clip_movies.py; not a source file. */",
-+             "static const unsigned char %s[] = {" % name]
-+    for start in range(0, len(data), 16):
-+        lines.append("    " + ", ".join("0x%02x" % byte
-+                                         for byte in data[start:start + 16]) + ",")
-+    lines.append("};")
-+    path.parent.mkdir(parents=True, exist_ok=True)
-+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
++<!-- source-links:start -->
++## Исходники / Source declarations
 +
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
 +
-+def main():
-+    """Generate both headers in the required --output directory.
-+    Собрать оба заголовка в обязательном каталоге --output.
-+    """
-+    parser = argparse.ArgumentParser(description=__doc__)
-+    parser.add_argument("--output", required=True, type=Path)
-+    args = parser.parse_args()
-+    write_include(args.output / "clip_input_movie.h", "input_movie", input_movie())
-+    write_include(args.output / "clip_keypress_movie.h", "keypress_movie", keypress_movie())
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `fvm_fte_compose_line_justified` | function | [src/avm2/fte_atoms.h:85](../src/avm2/fte_atoms.h#L85) |
++| `fvm_text_layout_line_unjustified_advance` | function | [include/flashvm/text_layout.h:200](../include/flashvm/text_layout.h#L200) |
++<!-- source-links:end -->
+diff --git a/flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md b/flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md
+new file mode 100644
+index 000000000..3c8288cfa
+--- /dev/null
++++ b/flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md
+@@ -0,0 +1,62 @@
++# SpaceJustifier: межсловное выравнивание
 +
++[English](AVM2_FTE_SPACE_JUSTIFIER.md) · [TextBlock](AVM2_SWF10_TEXT_BLOCK.ru.md) · [TextLine](AVM2_SWF10_TEXT_LINE.ru.md) · [Туториал](../examples/actionscript/swf10_space_justifier/README.ru.md)
 +
-+if __name__ == "__main__":
-+    main()
-diff --git a/flashVM/frontend/tests/clip_input_movie.h b/flashVM/frontend/tests/clip_input_movie.h
-deleted file mode 100644
-index 0e44a28a1..000000000
---- a/flashVM/frontend/tests/clip_input_movie.h
-+++ /dev/null
-@@ -1,17 +0,0 @@
--/* Independent SWF8 wire fixture: all five global input records call clipInput(raw_event). */
--static const unsigned char input_movie[] = {
--    0x46, 0x57, 0x53, 0x08, 0x05, 0x01, 0x00, 0x00, 0x08, 0x00, 0x00, 0x0c, 0x01, 0x00, 0xc8, 0x09, 0x07, 0x00, 0x01,
--    0x00, 0x40, 0x00, 0x00, 0x00, 0xbf, 0x06, 0xe3, 0x00, 0x00, 0x00, 0xa6, 0x01, 0x00, 0x07, 0x00, 0x00, 0x61, 0x63,
--    0x74, 0x6f, 0x72, 0x00, 0x00, 0x00, 0xf8, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x21, 0x00, 0x00, 0x00, 0x96,
--    0x05, 0x00, 0x07, 0x08, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x0b, 0x00, 0x00,
--    0x63, 0x6c, 0x69, 0x70, 0x49, 0x6e, 0x70, 0x75, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x10, 0x00, 0x00, 0x00, 0x21, 0x00,
--    0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x10, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, 0x96,
--    0x0b, 0x00, 0x00, 0x63, 0x6c, 0x69, 0x70, 0x49, 0x6e, 0x70, 0x75, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x20, 0x00, 0x00,
--    0x00, 0x21, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x20, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00,
--    0x00, 0x00, 0x96, 0x0b, 0x00, 0x00, 0x63, 0x6c, 0x69, 0x70, 0x49, 0x6e, 0x70, 0x75, 0x74, 0x00, 0x3d, 0x17, 0x00,
--    0x40, 0x00, 0x00, 0x00, 0x21, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x40, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00,
--    0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x0b, 0x00, 0x00, 0x63, 0x6c, 0x69, 0x70, 0x49, 0x6e, 0x70, 0x75, 0x74, 0x00,
--    0x3d, 0x17, 0x00, 0x80, 0x00, 0x00, 0x00, 0x21, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x80, 0x00, 0x00, 0x00,
--    0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x0b, 0x00, 0x00, 0x63, 0x6c, 0x69, 0x70, 0x49, 0x6e, 0x70,
--    0x75, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00,
--};
-diff --git a/flashVM/frontend/tests/clip_keypress_movie.h b/flashVM/frontend/tests/clip_keypress_movie.h
-deleted file mode 100644
-index f30127f25..000000000
---- a/flashVM/frontend/tests/clip_keypress_movie.h
-+++ /dev/null
-@@ -1,16 +0,0 @@
--/* Independent SWF8 wire fixture: KeyDown and KeyPress selectors Left/A/a call native test sinks. */
--static const unsigned char keypress_movie[] = {
--    0x46, 0x57, 0x53, 0x08, 0xed, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x14, 0x00, 0x00, 0x00, 0x14, 0x00, 0x00, 0x0c,
--    0x01, 0x00, 0xc8, 0x09, 0x07, 0x00, 0x01, 0x00, 0x40, 0x00, 0x00, 0x00, 0xbf, 0x06, 0xc4, 0x00, 0x00, 0x00, 0xa6,
--    0x01, 0x00, 0x07, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x61, 0x63, 0x74, 0x6f, 0x72, 0x00, 0x00, 0x00, 0x40, 0x00,
--    0x02, 0x00, 0x40, 0x00, 0x00, 0x00, 0x1b, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x96,
--    0x0d, 0x00, 0x00, 0x6b, 0x65, 0x79, 0x44, 0x6f, 0x77, 0x6e, 0x48, 0x6f, 0x73, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x00,
--    0x00, 0x02, 0x00, 0x25, 0x00, 0x00, 0x00, 0x01, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00,
--    0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x0e, 0x00, 0x00, 0x6b, 0x65, 0x79, 0x50, 0x72, 0x65, 0x73, 0x73, 0x48, 0x6f,
--    0x73, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x00, 0x00, 0x02, 0x00, 0x25, 0x00, 0x00, 0x00, 0x41, 0x96, 0x05, 0x00, 0x07,
--    0x41, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x0e, 0x00, 0x00, 0x6b, 0x65, 0x79,
--    0x50, 0x72, 0x65, 0x73, 0x73, 0x48, 0x6f, 0x73, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x00, 0x00, 0x02, 0x00, 0x25, 0x00,
--    0x00, 0x00, 0x61, 0x96, 0x05, 0x00, 0x07, 0x61, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00,
--    0x96, 0x0e, 0x00, 0x00, 0x6b, 0x65, 0x79, 0x50, 0x72, 0x65, 0x73, 0x73, 0x48, 0x6f, 0x73, 0x74, 0x00, 0x3d, 0x17,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00,
--};
-diff --git a/flashVM/tests/fixtures/README.md b/flashVM/tests/fixtures/README.md
-index 159e477a5..1dc3a9f6e 100644
---- a/flashVM/tests/fixtures/README.md
-+++ b/flashVM/tests/fixtures/README.md
-@@ -32,3 +32,25 @@ The generator reproduces all six faces; test builds use fontTools, while library
- против 48 у regular без кернинга. Широкие/наклонные AV-контуры находятся в самих
- лицах, не синтезируются во время исполнения. Остальные glyphs — простые probes;
- это не проверка качества типографики. Генератор воспроизводит все шесть лиц.
++TextBlock умеет компоновать один абзац слева направо, распределяя свободное
++горизонтальное пространство между независимыми обычными глифами U+0020.
++Это нативная раскладка FlashVM: интерпретатор и JIT вызывают один C-вход и
++общий движок шейпинга и размещения, без приближения на ActionScript или второго
++рендерера.
 +
-+## CFF / OpenType
++## Допустимый профиль
 +
-+[build_face.py](avm2/font4/build_face.py) describes three original CFF glyphs.
-+The test build creates `generated-fonts/fixtures/avm2/font4/face.inc`; the
-+[AS3 packer](avm2/font4/run.py) calls the same source recipe. To generate only
-+this C include from the repository root:
++Установите `block.textJustifier = new SpaceJustifier("en", "allButLast", false)`.
++Прежние правила копирования при присваивании и validity сохраняются.
++Допустимые значения `lineJustification`:
 +
-+```sh
-+python3 flashVM/tests/fixtures/avm2/font4/build_face.py --output build/fonts/fixtures/avm2/font4/face.inc
-+```
++| Режим | Действие |
++|---|---|
++| unjustified | Обычная раскладка и позиции без растяжения. |
++| allButLast | Растянуть межсловные пробелы в непоследних строках переноса; последняя остаётся естественной ширины. |
++| allIncludingLast | Растянуть и последнюю строку при наличии подходящих промежутков. |
 +
-+The Python package fontTools is required only during generation. The original
-+triangle and box outlines, map and metrics are written in Python, not loaded
-+from a compiled font. Never add the generated include to Git.
++Поддержан один явный шрифт/стиль, горизонтальная латинская базовая линия,
++LTR уровня ноль, без межбуквенного растяжения, табуляций и обязательных
++разделителей. Слово без подходящих промежутков сохраняет естественную ширину;
++слишком широкий неделимый кластер не сжимается. Начальные пробелы сохраняются,
++концевые обычные пробелы при выравнивании остаются атомами нулевой ширины.
++Естественная метрика измерена после учёта этого правила и до растяжения.
++Это межсловная политика, не полный алгоритм Adobe. Разные диапазоны стиля,
++межбуквенное растяжение, настраиваемые пределы, EastAsianJustifier, правила
++обязательных разрывов и сравнение с историческим Player ещё не реализованы.
 +
-+[build_face.py](avm2/font4/build_face.py) описывает три собственных глифа CFF.
-+Сборка тестов создаёт `generated-fonts/fixtures/avm2/font4/face.inc`, а
-+[упаковщик AS3](avm2/font4/run.py) вызывает тот же рецепт. Команда выше
-+генерирует только заголовок C. Пакет Python fontTools нужен лишь на этапе
-+генерации. Треугольник, квадрат, таблица символов и метрики заданы в Python,
-+а не загружаются из готового шрифта. Не добавляйте полученный заголовок в Git.
-diff --git a/flashVM/tests/fixtures/avm2/font4/build_face.py b/flashVM/tests/fixtures/avm2/font4/build_face.py
-index c7fd47454..a2bc70330 100644
---- a/flashVM/tests/fixtures/avm2/font4/build_face.py
-+++ b/flashVM/tests/fixtures/avm2/font4/build_face.py
-@@ -2,6 +2,7 @@
- """EN: Regenerate the original three-glyph CFF fixture with fontTools.
- RU: Пересобрать собственный CFF с тремя глифами при помощи fontTools.
- """
-+import argparse
- from io import BytesIO
- from pathlib import Path
- from fontTools.fontBuilder import FontBuilder
-@@ -45,11 +46,22 @@ def face():
-     return output.getvalue()
++`TextLine.textWidth` выдаёт фактическую логическую ширину в пикселях,
++`unjustifiedTextWidth` — естественную ширину той же сформированной строки,
++не границы закрашенных пикселей. Таблица атомов и контуры используют
++фактические позиции, поэтому поиск и рисование согласованы. Контуры глифов
++не масштабируются.
++
++## Нативные вызовы
++
++- [fvm_fte_compose_line_justified](FVM_FTE_COMPOSE_LINE_JUSTIFIED.ru.md):
++  внутренний C90-вход для того же TextElement и собственных снимков.
++- [fvm_text_layout_line_unjustified_advance](FVM_TEXT_LAYOUT_LINE_UNJUSTIFIED_ADVANCE.ru.md):
++  публичный запрос к неизменяемой раскладке.
++- [Выравнивание раскладки](TEXT_JUSTIFY.ru.md): общий нативный алгоритм,
++  применяемый и вне FTE.
++
++Название и поведение API: [AIR SDK TextLine](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html)
++и [AIR SDK управление текстом](https://airsdk.dev/docs/development/text/using-the-flash-text-engine/controlling-text).
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `fvm_fte_compose_line_justified` | function | [src/avm2/fte_atoms.h:85](../src/avm2/fte_atoms.h#L85) |
++| `fvm_text_layout_line_unjustified_advance` | function | [include/flashvm/text_layout.h:200](../include/flashvm/text_layout.h#L200) |
++<!-- source-links:end -->
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
+index 53519384f..839342768 100644
+--- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
+@@ -63,7 +63,7 @@ Incompatible typed operands give TypeError; invalid options, negative positions/
  
+ ## Remaining compatibility
  
--if __name__ == "__main__":
-+def main():
-+    """Write the C include to the explicitly selected build directory.
-+    Записать заголовок C в явно указанный каталог сборки.
-+    """
-+    parser = argparse.ArgumentParser(description=__doc__)
-+    parser.add_argument("--output", required=True, type=Path)
-+    args = parser.parse_args()
-     data = face()
-     lines = ["/* Copyright (c) 2026 bhgv",
-              " * EN: Generated by build_face.py. RU: Результат build_face.py.",
-              " */"]
-     for start in range(0, len(data), 16):
-         lines.append("    " + ", ".join("0x%02x" % value for value in data[start:start + 16]) + ",")
--    Path(__file__).with_name("face.inc").write_text("\n".join(lines) + "\n", encoding="utf-8")
-+    args.output.parent.mkdir(parents=True, exist_ok=True)
-+    args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
-+
-+
-+if __name__ == "__main__":
-+    main()
-diff --git a/flashVM/tests/fixtures/avm2/font4/face.inc b/flashVM/tests/fixtures/avm2/font4/face.inc
-deleted file mode 100644
-index d587732da..000000000
---- a/flashVM/tests/fixtures/avm2/font4/face.inc
-+++ /dev/null
-@@ -1,58 +0,0 @@
--/* Copyright (c) 2026 bhgv
-- * EN: Generated by build_face.py. RU: Результат build_face.py.
-- */
--    0x4f, 0x54, 0x54, 0x4f, 0x00, 0x09, 0x00, 0x80, 0x00, 0x03, 0x00, 0x10, 0x43, 0x46, 0x46, 0x20,
--    0x43, 0xa4, 0x66, 0x6b, 0x00, 0x00, 0x02, 0xfc, 0x00, 0x00, 0x00, 0x64, 0x4f, 0x53, 0x2f, 0x32,
--    0x47, 0x22, 0x45, 0xf3, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x60, 0x63, 0x6d, 0x61, 0x70,
--    0x08, 0x05, 0xf5, 0xd7, 0x00, 0x00, 0x02, 0x64, 0x00, 0x00, 0x00, 0x78, 0x68, 0x65, 0x61, 0x64,
--    0x26, 0x09, 0x0f, 0x9c, 0x00, 0x00, 0x00, 0x9c, 0x00, 0x00, 0x00, 0x36, 0x68, 0x68, 0x65, 0x61,
--    0x05, 0x16, 0x01, 0xf6, 0x00, 0x00, 0x00, 0xd4, 0x00, 0x00, 0x00, 0x24, 0x68, 0x6d, 0x74, 0x78,
--    0x02, 0x58, 0x00, 0x00, 0x00, 0x00, 0x03, 0x60, 0x00, 0x00, 0x00, 0x08, 0x6d, 0x61, 0x78, 0x70,
--    0x00, 0x03, 0x50, 0x00, 0x00, 0x00, 0x00, 0xf8, 0x00, 0x00, 0x00, 0x06, 0x6e, 0x61, 0x6d, 0x65,
--    0x04, 0x1d, 0x9d, 0x2f, 0x00, 0x00, 0x01, 0x60, 0x00, 0x00, 0x01, 0x02, 0x70, 0x6f, 0x73, 0x74,
--    0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x02, 0xdc, 0x00, 0x00, 0x00, 0x20, 0x00, 0x01, 0x00, 0x00,
--    0x00, 0x01, 0x00, 0x00, 0x5e, 0x0c, 0x9a, 0x7d, 0x5f, 0x0f, 0x3c, 0xf5, 0x00, 0x03, 0x03, 0xe8,
--    0x00, 0x00, 0x00, 0x00, 0xe2, 0x7f, 0x66, 0x00, 0x00, 0x00, 0x00, 0x00, 0xe2, 0x7f, 0x66, 0x00,
--    0x00, 0x00, 0x00, 0x00, 0x01, 0xf4, 0x02, 0xbc, 0x00, 0x00, 0x00, 0x03, 0x00, 0x02, 0x00, 0x00,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x03, 0x20, 0xff, 0x38, 0x00, 0x00, 0x02, 0x58,
--    0x00, 0x00, 0x00, 0x64, 0x01, 0xf4, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x50, 0x00, 0x00, 0x03, 0x00, 0x00,
--    0x00, 0x03, 0x02, 0x58, 0x01, 0x90, 0x00, 0x05, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x01, 0x02, 0x00,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3f, 0x3f, 0x3f, 0x3f, 0x00, 0x00,
--    0x00, 0x41, 0xff, 0xff, 0x03, 0x20, 0xff, 0x38, 0x00, 0x00, 0x03, 0x20, 0x00, 0xc8, 0x00, 0x00,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00,
--    0x00, 0x00, 0x00, 0x08, 0x00, 0x66, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x0a,
--    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x07, 0x00, 0x0a, 0x00, 0x01,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x12, 0x00, 0x11, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
--    0x00, 0x06, 0x00, 0x11, 0x00, 0x23, 0x00, 0x03, 0x00, 0x01, 0x04, 0x09, 0x00, 0x01, 0x00, 0x14,
--    0x00, 0x34, 0x00, 0x03, 0x00, 0x01, 0x04, 0x09, 0x00, 0x02, 0x00, 0x0e, 0x00, 0x48, 0x00, 0x03,
--    0x00, 0x01, 0x04, 0x09, 0x00, 0x04, 0x00, 0x24, 0x00, 0x56, 0x00, 0x03, 0x00, 0x01, 0x04, 0x09,
--    0x00, 0x06, 0x00, 0x22, 0x00, 0x7a, 0x46, 0x56, 0x4d, 0x20, 0x53, 0x68, 0x61, 0x70, 0x65, 0x73,
--    0x52, 0x65, 0x67, 0x75, 0x6c, 0x61, 0x72, 0x46, 0x56, 0x4d, 0x20, 0x53, 0x68, 0x61, 0x70, 0x65,
--    0x73, 0x20, 0x52, 0x65, 0x67, 0x75, 0x6c, 0x61, 0x72, 0x46, 0x56, 0x4d, 0x53, 0x68, 0x61, 0x70,
--    0x65, 0x73, 0x2d, 0x52, 0x65, 0x67, 0x75, 0x6c, 0x61, 0x72, 0x00, 0x46, 0x00, 0x56, 0x00, 0x4d,
--    0x00, 0x20, 0x00, 0x53, 0x00, 0x68, 0x00, 0x61, 0x00, 0x70, 0x00, 0x65, 0x00, 0x73, 0x00, 0x52,
--    0x00, 0x65, 0x00, 0x67, 0x00, 0x75, 0x00, 0x6c, 0x00, 0x61, 0x00, 0x72, 0x00, 0x46, 0x00, 0x56,
--    0x00, 0x4d, 0x00, 0x20, 0x00, 0x53, 0x00, 0x68, 0x00, 0x61, 0x00, 0x70, 0x00, 0x65, 0x00, 0x73,
--    0x00, 0x20, 0x00, 0x52, 0x00, 0x65, 0x00, 0x67, 0x00, 0x75, 0x00, 0x6c, 0x00, 0x61, 0x00, 0x72,
--    0x00, 0x46, 0x00, 0x56, 0x00, 0x4d, 0x00, 0x53, 0x00, 0x68, 0x00, 0x61, 0x00, 0x70, 0x00, 0x65,
--    0x00, 0x73, 0x00, 0x2d, 0x00, 0x52, 0x00, 0x65, 0x00, 0x67, 0x00, 0x75, 0x00, 0x6c, 0x00, 0x61,
--    0x00, 0x72, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x1c,
--    0x00, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x1c, 0x00, 0x03, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x44,
--    0x00, 0x04, 0x00, 0x28, 0x00, 0x00, 0x00, 0x06, 0x00, 0x04, 0x00, 0x01, 0x00, 0x02, 0x00, 0x41,
--    0x04, 0x11, 0xff, 0xff, 0x00, 0x00, 0x00, 0x41, 0x04, 0x11, 0xff, 0xff, 0xff, 0xc0, 0xfb, 0xf1,
--    0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x34,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x41, 0x00, 0x00, 0x00, 0x41,
--    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x04, 0x11, 0x00, 0x00, 0x04, 0x11, 0x00, 0x00, 0x00, 0x02,
--    0x00, 0x01, 0xf7, 0xe5, 0x00, 0x01, 0xf7, 0xe5, 0x00, 0x00, 0x00, 0x02, 0x00, 0x03, 0x00, 0x00,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+-[Native TextLine display](AVM2_SWF10_TEXT_LINE.md) uses the [compositor](AVM2_FTE_LINE_LAYOUT.md) for the explicit horizontal leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) profile. Creation, release, line lookup and invalidation are implemented; [TextLine atom queries and word boundaries](AVM2_FTE_ATOMS.md) are implemented for the current single-leaf profile; [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is implemented for valid composed single-leaf coverage; mixed content, advanced tabs and justification remain open. Later AIR/Flash properties and recreateTextLine are not admitted. Exact historical errors and compatibility still require an oracle.
++[Native TextLine display](AVM2_SWF10_TEXT_LINE.md) uses the [compositor](AVM2_FTE_LINE_LAYOUT.md) for the explicit horizontal leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) profile. Creation, release, line lookup and invalidation are implemented; [TextLine atom queries and word boundaries](AVM2_FTE_ATOMS.md) are implemented for the current single-leaf profile; [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is implemented for valid composed single-leaf coverage; advanced tabs and complex justification remain open; [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md) handles allButLast/allIncludingLast for one-style LTR paragraphs. Later AIR/Flash properties and recreateTextLine are not admitted. Exact historical errors and compatibility still require an oracle.
+ 
+ [Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
+ 
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
+index 89c02eb93..eac5021a1 100644
+--- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
+@@ -63,7 +63,7 @@ TextJustifier — абстрактный класс. Конкретные экз
+ 
+ ## Оставшаяся совместимость
+ 
+-[Нативные строки TextLine](AVM2_SWF10_TEXT_LINE.ru.md) используют [компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) для явного горизонтального профиля листа или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md). Создание, освобождение, поиск строки и инвалидирование реализованы; [запросы атомов TextLine и границ слов](AVM2_FTE_ATOMS.ru.md) поддержаны для профиля листа или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md); [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; смешанное содержимое, расширенная табуляция и выравнивание пока нет. Более поздние поля AIR/Flash и recreateTextLine не допущены. Исторический порядок ошибок и точная совместимость требуют эталонной проверки.
++[Нативные строки TextLine](AVM2_SWF10_TEXT_LINE.ru.md) используют [компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) для явного горизонтального профиля листа или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md). Создание, освобождение, поиск строки и инвалидирование реализованы; [запросы атомов TextLine и границ слов](AVM2_FTE_ATOMS.ru.md) поддержаны для профиля листа или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md); [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; расширенная табуляция и сложные режимы выравнивания пока нет. [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.ru.md) поддерживает межсловные режимы allButLast/allIncludingLast в одноформатном абзаце LTR. Более поздние поля AIR/Flash и recreateTextLine не допущены. Исторический порядок ошибок и точная совместимость требуют эталонной проверки.
+ 
+ [Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
+ 
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md b/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
+index f45c68a2c..8637ec78f 100644
+--- a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
+@@ -35,7 +35,7 @@ The block exposes firstLine, lastLine, firstInvalidLine and textLineCreationResu
+ | textBlock, previousLine, nextLine | Read-only managed links; null when released, or absent neighbor. |
+ | validity | Read/write: valid, invalid, user label, static. Runtime edits replace labels with invalid. STATIC detaches and releases atoms while preserving contours. [Transitions and atom queries](AVM2_FTE_ATOMS.md). |
+ | textBlockBeginIndex, rawTextLength | UTF-16 start and count consumed; includes hard-break units. |
+-| specifiedWidth, textWidth, unjustifiedTextWidth | Requested width and actual horizontal advance in pixels (including spaces); no justification yet. Not the display bounds. |
++| specifiedWidth, textWidth, unjustifiedTextWidth | Requested, actual and natural logical widths in pixels; see [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md). Not the display bounds. |
+ | ascent, descent, textHeight | Pixel metrics above/below the roman baseline; height is ascent + descent. |
+ | hasTabs, hasGraphicElement | Actual consumed tab flag; false for inline graphics in this text-only profile. |
+ | atomCount | Read-only number of shaped atoms; STATIC raises Error. [Atom methods](AVM2_FTE_ATOMS.md). |
+@@ -56,7 +56,7 @@ Include [fte_line_chain.h](../src/avm2/fte_line_chain.h). These are internal C90
+ 
+ ## Boundaries
+ 
+-An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, default SpaceJustifier (unjustified, no letter spacing), [default or explicit START tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Mixed formats and inline graphics, other tab alignments, justification, rotations, complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
