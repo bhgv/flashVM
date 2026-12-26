@@ -66,6 +66,28 @@ updates one candidate span and its handle. The pane damage includes the old
 and new footprints, so the part of the drawing uncovered by a moved handle
 can be repainted. Only the completed path is passed to the document owner.
 
+## Nested MovieClip brush
+
+On native Linux with SDL2 development tools, run
+`python3 ide/tests/check_as3_nested_brush.py out --measure` against the
+installed AS3 package. Each iteration draws a stroke in **Holder → Pulse**,
+attaches an AS2 frame script, saves as a new SVG, reopens it and runs Test
+Movie. The test checks the exact script and SVG contents and requires
+acknowledged shutdown for both launches.
+
+| Field | Interval in milliseconds |
+| --- | --- |
+| `brush_contour_ms` | From queuing the drag to the first visible blue contour in the child artwork |
+| `save_svg_ms` | From submitting the Save As dialog to its dismissal with the new SVG present |
+| `test_movie_frame_ms` | From scheduling the Test Movie menu click to the first visible guest raster. Includes the SDL probe's 100 ms delay before sending the click |
+
+The report gives the median and nearest-rank p95 for each VM mode. Use
+`--repeats N` to change the number of separate save/reopen pairs per mode
+(default 3 with measurement, 1 for the functional replay). With three
+samples, p95 is the slowest sample. SDL dummy measures software response
+without a physical display. The test requires every timing marker without
+applying latency thresholds.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

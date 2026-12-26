@@ -71,6 +71,15 @@ static int nested_script_saved(void)
 }
 
 
+/* EN: Report the elapsed monotonic time from queued input to a visible response.
+ * RU: Вывести время по монотонным часам от постановки ввода в очередь до видимого ответа. */
+static void nested_timing(const char *metric, Uint32 started)
+{
+    printf("NESTED_BRUSH_TIMING %s %u\n", metric, SDL_GetTicks() - started);
+    fflush(stdout);
+}
+
+
 /* EN: Advance the separate save/reopen replay after the requested UI transition.
  * RU: Выполнить следующий шаг сохранения или открытия после нужного изменения интерфейса. */
 static void nested_brush(SDL_Renderer *renderer, const char *stage)
@@ -81,6 +90,9 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
     static int phase; /* EN/RU: Replayed action / следующий шаг. */
     static Uint32 copied_at; /* EN/RU: Last Output copy request / последний запрос копирования вывода. */
     static int edit_y; /* EN/RU: Second stroke row / строка второго мазка. */
+    static Uint32 input_at;   /* EN/RU: Timed input submission / момент отправки ввода. */
+    static int guest_seen;    /* EN/RU: First guest raster reported / первый растр гостя учтён. */
+    const int measure = getenv("FVM_MEASURE_NESTED_BRUSH") != NULL;
     const int reopen_saved = !strcmp(stage, "reopen");
     const int save_close = !strcmp(stage, "save-close");
     const int discard = !strcmp(stage, "discard");
@@ -130,6 +142,7 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
         if (!reopen_saved)
         {
             if (pixel(renderer, ink_x, ink_y) != 0xffffff) { return; }
+            input_at = SDL_GetTicks();
             drag(600, 670, ink_y);
             break;
         }
@@ -141,6 +154,10 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
         break;
     case 5:
         if (!nested_ink(renderer, ink_x, ink_y)) { return; }
+        if (measure)
+        {
+            nested_timing("brush_contour_ms", input_at);
+        }
         shelf_click(962, 60);
         menu_at = SDL_GetTicks();
         break;
@@ -210,10 +227,15 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
         break;
     case 18:
         if (!prompt) { return; }
+        input_at = SDL_GetTicks();
         submit_path("/Saved.svg", 1);
         break;
     case 19:
         if (prompt || access("Saved.svg", F_OK) != 0) { return; }
+        if (measure)
+        {
+            nested_timing("save_svg_ms", input_at);
+        }
         puts("PASS nested brush and frame script saved");
         SDL_RemoveTimer(wake_timer);
         close_native_window(renderer);
@@ -295,10 +317,18 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
     case 29:
         if (!nested_menu(renderer, 94, &menu_at)) { return; }
         SDL_SetClipboardText("");
+        input_at = SDL_GetTicks();
         shelf_click(795, 94);
         break;
     case 30:
     {
+        /* EN/RU: The blue root shape is present on every guest frame / синяя фигура есть во всех кадрах. */
+        if (measure && !guest_seen && pixel(renderer, 275, 340) == 0x245ac4 &&
+            pixel(renderer, 755, 420) == 0x26374a)
+        {
+            guest_seen = 1;
+            nested_timing("test_movie_frame_ms", input_at);
+        }
         const Uint32 now = SDL_GetTicks();
         char *output = SDL_GetClipboardText();
         const int matched = output && strstr(output, "NESTED_BRUSH\n");
