@@ -1,5 +1,7 @@
 # Desktop SWF frontend
 
+SWF 10 local file import through the opt-in GTK chooser works independently of HTTP. [Native contract](../doc/LINUX_FILE_REFERENCE_LOAD.md).
+
 Mixed --stats now separates accepted/dequeued BASE from event-only TAIL, with a bounded preflighted origin journal. [Contract and A/V limits](../doc/MIX_ORIGIN_CLOCK.md).
 
 `--finite-audio-tails` extends finite completion to event-only PCM with complete-frame publication and full FIFO drain. [Contract](../doc/EVENT_TAILS.md).

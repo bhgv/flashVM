@@ -33,12 +33,12 @@ typedef struct FVM_FileTransfer
     FVM_DesktopHTTPData http;             /* Borrowed by the selected worker fetch only. */
     FVM_DesktopTransferFetch fetch;       /* Preserves the configured native provider's validation. */
     FVM_DesktopTransfer *worker;          /* Owned native-byte job, joined by its context owner. */
-    unsigned int operation;              /* Upload or download. */
-    int fd;                               /* Owned upload input or unnamed download output descriptor. */
+    unsigned int operation;              /* Upload, download or local load. */
+    int fd;                               /* Owned approved input or unnamed download output descriptor. */
     int directory;                        /* Open destination directory for a download. */
-    struct stat identity;                 /* Snapshot identity of the selected upload. */
+    struct stat identity;                 /* Snapshot identity of the selected input. */
     char source[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Copied authenticated movie URL. */
-    char target[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Copied canonical transfer URL without fragment. */
+    char target[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Canonical HTTP URL or opaque local read marker. */
     char authority[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Host shown in the confirmation. */
     char field[FVM_FILE_NAME_BYTES + 1U]; /* Optional multipart upload field. */
     char name[FVM_FILE_NAME_BYTES + 1U];  /* Uploaded display name or selected destination basename. */
@@ -61,6 +61,15 @@ void fvm_file_grant_close(FVM_FileGrant *);
 
 /* EN: Duplicate a granted descriptor for the accepted upload. RU: Продублировать дескриптор для отправки. */
 int fvm_file_transfer_upload(FVM_FileTransfer *, const FVM_FileGrant *);
+
+
+/* EN: Bind job to the live grant for the exact nonempty source. Duplicate its
+ * descriptor, snapshot and basename; no path or network provider is required.
+ * job owns the descriptor on success (1); 0 leaves it unbound.
+ * RU: Связать job с разрешением grant для того же непустого source.
+ * Продублировать дескриптор, снимок и имя; путь и сеть не нужны.
+ * При успехе (1) job владеет дескриптором; при отказе (0) не связан. */
+int fvm_file_transfer_local(FVM_FileTransfer *job, const FVM_FileGrant *grant, const char *source);
 
 
 /* EN: Pin the approved destination directory and basename, rejecting an existing destination.

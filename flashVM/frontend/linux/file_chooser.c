@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Connect user-approved GTK file selection to the owner-thread AVM1 file services.
- * RU: Связать подтверждённый пользователем выбор файлов GTK со службой AVM1.
+ * EN: Connect user-approved GTK file selection to owner-thread AVM1/AVM2 file services.
+ * RU: Связать подтверждённый пользователем выбор файлов GTK со службами AVM1/AVM2.
  */
 #ifndef _POSIX_C_SOURCE
 #define _POSIX_C_SOURCE 200809L /* Declare lstat and subsecond file timestamps. */
@@ -56,7 +56,7 @@ struct FVM_DesktopFiles
     FVM_DesktopTransferFetch fetch;       /* The installed asset provider's corresponding HTTP worker. */
     FVM_DesktopHTTPPolicy policy;         /* Copied native limits; CA path is borrowed through playback. */
     FVM_QueuedFile *active;               /* Owned active file transfer, or null for a browse. */
-    FVM_QueuedFile *first, *last;         /* FIFO transfers each awaiting their own consent prompt. */
+    FVM_QueuedFile *first, *last;         /* FIFO of native approved reads and transfers. */
     unsigned int queued;                  /* Pending transfer count, excluding active. */
     int ready;                            /* Consent received and native worker can be launched. */
     int cancelled;                        /* Active native work may still be unwinding cancellation. */
@@ -233,13 +233,13 @@ static void reap_grants(FVM_DesktopFiles *files)
 }
 
 
-/* EN: Retain a selected regular file for later upload while its opaque selection is live.
- * RU: Удержать выбранный обычный файл для отправки, пока действует его непрозрачная метка. */
+/* EN: Capture a regular file for later upload or local load while its token is live.
+ * RU: Удержать выбранный обычный файл для отправки или чтения, пока действует его метка. */
 static void capture_grant(FVM_DesktopFiles *files, const char *path, const FVM_AVM1FileSelection *entry,
                           const struct stat *observed)
 {
     unsigned int i;
-    if (!files->fetch || !files->browse_source[0] || entry->size > FVM_FILE_TRANSFER_LIMIT)
+    if (!files->browse_source[0] || entry->size > FVM_FILE_TRANSFER_LIMIT)
     {
         return;
     }
@@ -342,7 +342,7 @@ FVM_Result fvm_desktop_files_install(FVM_Context *context, FVM_DesktopWindow *wi
     files->window = window;
     files->fetch = fetch;
     files->policy = *policy;
-    result = fvm_avm1_set_file_host(context, request, files);
+    result = fvm_avm1_set_file_host_ex(context, request, files, FVM_AVM1_FILE_CAP_LOAD);
     if (result != FVM_OK)
     {
         free(files);

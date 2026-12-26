@@ -27,6 +27,7 @@
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_file_load](#example-actionscript-swf10_file_load) — <small><em>Локальная загрузка FileReference / Approved local file loading</em></small>
+    - [swf10_native_file_load](#example-actionscript-swf10_native_file_load) — <small><em>Локальный выбор GTK без HTTP / Real native local load without HTTP</em></small>
     - [swf10_sample_data_event](#example-actionscript-swf10_sample_data_event) — <small><em>Аудиособытие и общий ByteArray / Audio event and shared ByteArray</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
     - [swf10_spatial_bitmap_draw](#example-actionscript-swf10_spatial_bitmap_draw) — <small><em>Пространственное рисование в BitmapData / Spatial drawing into BitmapData</em></small>
@@ -517,6 +518,18 @@ link demonstrated API functions to public headers and feature guides.
 Чтение выбранных байтов, асинхронное завершение, отмена и GC. Approved byte loading, asynchronous completion, cancellation and GC.
 
 [FileReferenceLoadTutorial.as](actionscript/swf10_file_load/FileReferenceLoadTutorial.as), [API](../doc/AVM2_SWF10_FILE_LOAD.md) / [RU](../doc/AVM2_SWF10_FILE_LOAD.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_native_file_load"></a>
+#### swf10_native_file_load
+
+**Тип / Type:** AS3, SWF 10, нативный Linux GTK / native Linux GTK.
+**README:** [EN](actionscript/swf10_native_file_load/README.md) / [RU](actionscript/swf10_native_file_load/README.ru.md).
+
+Настоящий выбор, чтение бинарных и пустых файлов, отмена повторного запроса без HTTP. Real chooser, binary and empty file reads, cancelling a retry without HTTP.
+
+[NativeFileLoadTutorial.as](actionscript/swf10_native_file_load/NativeFileLoadTutorial.as), [API](../doc/LINUX_FILE_REFERENCE_LOAD.md) / [RU](../doc/LINUX_FILE_REFERENCE_LOAD.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -2926,6 +2939,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_path_object — actionscript/swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object)
 - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
 - [swf10_file_load — actionscript/swf10_file_load](#example-actionscript-swf10_file_load)
+- [swf10_native_file_load — actionscript/swf10_native_file_load](#example-actionscript-swf10_native_file_load)
 - [swf10_sample_data_event — actionscript/swf10_sample_data_event](#example-actionscript-swf10_sample_data_event)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)
 - [swf10_spatial_bitmap_draw — actionscript/swf10_spatial_bitmap_draw](#example-actionscript-swf10_spatial_bitmap_draw)
