@@ -63,7 +63,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const bool static_option = swf10_option_class(id) && native_version_allowed(id, script.movie.swf_version);
     const GlobalNative library = library_value_id(script.context, receiver);
     if (!target.storage && !array && id != NativeFontType && !static_option && !graphics_data_object(library) &&
-        library != NativeFontDescription && library != NativeElementFormat && library != NativeFontMetrics && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && !native_data_object(script.context, receiver.object) &&
+        !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && !native_data_object(script.context, receiver.object) &&
         !transform_target(script.context, receiver) && !graphics_owner(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
     {
         return FVM_NOT_FOUND;

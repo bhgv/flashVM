@@ -38,9 +38,9 @@ A successful constructor or assignment of `elementFormat` locks the supplied sty
 | userData:* | read/write | null; arbitrary retained managed value |
 | rawText:String | read | counted source, including graphic markers; null for an uninitialized text leaf |
 | text:String | read | visible source with U+FDEF removed; setter on TextElement only |
-| groupElement:GroupElement | read | direct parent group or null for an unattached leaf |
-| textBlock:TextBlock | read | null for an unattached leaf |
-| textBlockBeginIndex:int | read | -1 for an unattached leaf |
+| groupElement:GroupElement | read | direct parent group or null |
+| textBlock:TextBlock | read | [owning block](AVM2_SWF10_TEXT_BLOCK.md) or null for a detached leaf |
+| textBlockBeginIndex:int | read | live UTF-16 index or -1 for a detached leaf |
 
 The fixed constant `ContentElement.GRAPHIC_ELEMENT:uint = 0xFDEF` marks the graphic's logical location. Fixed properties and `replaceText` are non-enumerable. Writes to read-only fields reject with ReferenceError 1074. Unknown fields reject with ReferenceError 1056. The native marker is a single UTF-16 unit, even if the graphic is null. A null TextElement string remains null until edited.
 
@@ -60,7 +60,7 @@ The [managed native records](../src/avm2/content_element.cpp) retain styles, eve
 
 ## Limitations and references
 
-GroupElement and FontMetrics are implemented in the linked chapters. TextBlock, TextLine, event mirroring and real FTE glyph shaping remain open. Historical Adobe behavior for literal marker/null strings, exact error numbers and exceptional argument order has not been compared against an installed Player. The published tests verify the described FlashVM contract. API signatures were checked against the public [ContentElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/ContentElement.html), [TextElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextElement.html) and [GraphicElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GraphicElement.html).
+GroupElement and FontMetrics are implemented in the linked chapters. Visual TextBlock/TextLine composition, event mirroring and real FTE glyph shaping remain open. Historical Adobe behavior for literal marker/null strings, exact error numbers and exceptional argument order has not been compared against an installed Player. The published tests verify the described FlashVM contract. API signatures were checked against the public [ContentElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/ContentElement.html), [TextElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextElement.html) and [GraphicElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GraphicElement.html).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
