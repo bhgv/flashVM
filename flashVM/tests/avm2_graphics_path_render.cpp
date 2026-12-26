@@ -123,6 +123,25 @@ bool exercise(FVM_Runtime *runtime, FVM_ExecutionMode mode, const avm2_test::Byt
     fvm_context_destroy(context);
     return result;
 }
+
+/* EN: Check the real container admission boundary without treating rejection
+ * as a successfully played SWF13. RU: Проверить реальный допуск контейнера,
+ * не считая отказ успешным воспроизведением SWF13. */
+bool rejected(FVM_Runtime *runtime, FVM_ExecutionMode mode, const avm2_test::Bytes &image)
+{
+    FVM_Context *context = 0;
+    if (image.size() < 8 || image[3] != 13 || fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    avm2_test::Trace output;
+    const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK;
+    const FVM_Result result = ready ? avm2_test::first_frame(image, output, context) : FVM_ERROR;
+    const bool ok = result == FVM_UNSUPPORTED && output.lines.empty();
+    std::printf("SWF13 admission mode %d: %d (expected UNSUPPORTED)\n", mode, result);
+    fvm_context_destroy(context);
+    return ok;
+}
 }
 
 
@@ -134,7 +153,8 @@ int main(int argc, char **argv)
     {
         return 77;
     }
-    if (argc != 5 || std::strcmp(argv[1], "--reference") || std::strcmp(argv[4], "1"))
+    const bool reject = argc == 5 && !std::strcmp(argv[1], "--unsupported-reference");
+    if (argc != 5 || (!reject && std::strcmp(argv[1], "--reference")) || std::strcmp(argv[4], "1"))
     {
         return EXIT_FAILURE;
     }
@@ -154,8 +174,10 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const bool interpreted = exercise(runtime, FVM_EXECUTION_INTERPRETER, image, expected);
-    const bool compiled = exercise(runtime, FVM_EXECUTION_JIT, image, expected);
+    const bool interpreted = reject ? rejected(runtime, FVM_EXECUTION_INTERPRETER, image) :
+        exercise(runtime, FVM_EXECUTION_INTERPRETER, image, expected);
+    const bool compiled = reject ? rejected(runtime, FVM_EXECUTION_JIT, image) :
+        exercise(runtime, FVM_EXECUTION_JIT, image, expected);
     fvm_runtime_destroy(runtime);
     return interpreted && compiled ? EXIT_SUCCESS : EXIT_FAILURE;
 }

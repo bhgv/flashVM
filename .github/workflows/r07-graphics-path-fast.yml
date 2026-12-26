@@ -41,4 +41,4 @@ jobs:
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_path_render "$cases/graphics_path/GraphicsPathMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_graphics_path/GraphicsPathTutorial.as
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_path_gate/GraphicsPathGateMovie.as"
-                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 13 "$cases/graphics_path_cubic/GraphicsPathCubicMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_path_render --expect-unsupported --swf-version 13 "$cases/graphics_path_cubic/GraphicsPathCubicMovie.as"

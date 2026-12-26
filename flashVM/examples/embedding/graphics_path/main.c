@@ -36,6 +36,10 @@ int main(void)
         25, 25, 75, 25, 75, 75, 25, 75, 25, 25};
     const long invalid[] = {1, 2, 99};
     const double tail[] = {200, 200, 250, 250};
+    const long cubic_commands[] = {1, 6, 2};
+    const double cubic_coordinates[] = {0, 0, 0, 80, 80, 80, 80, 0, 0, 0};
+    FVM_Value args[6], out;
+    size_t i;
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     FVM_Context *context = 0, *foreign = 0;
@@ -97,6 +101,41 @@ int main(void)
         goto done;
     }
     puts("preserved 1");
+
+    /* EN: Exercise both native cubic entry points without admitting SWF 13.
+     * RU: Проверить обе нативные точки входа кубики без допуска SWF 13. */
+    if (fvm_object_call(context, even, "clear", 0, 0, &out) != FVM_OK ||
+        fvm_object_call(context, nonzero, "clear", 0, 0, &out) != FVM_OK ||
+        !fill(context, even) || !fill(context, nonzero) ||
+        fvm_graphics_clip_draw_path(context, even, cubic_commands, 3, cubic_coordinates, 10,
+            FVM_GRAPHICS_PATH_EVEN_ODD, 13) != FVM_OK)
+    {
+        goto done;
+    }
+    fvm_value_number(args, 0);
+    fvm_value_number(args + 1, 0);
+    if (fvm_object_call(context, nonzero, "moveTo", 2, args, &out) != FVM_OK)
+    {
+        goto done;
+    }
+    for (i = 0; i < 6; ++i)
+    {
+        fvm_value_number(args + i, cubic_coordinates[i + 2]);
+    }
+    if (fvm_object_call(context, nonzero, "cubicCurveTo", 6, args, &out) != FVM_OK)
+    {
+        goto done;
+    }
+    fvm_value_number(args, 0);
+    fvm_value_number(args + 1, 0);
+    if (fvm_object_call(context, nonzero, "lineTo", 2, args, &out) != FVM_OK ||
+        fvm_gc_collect(context, 0) != FVM_OK ||
+        !hit(context, even, 40, 40, 1) || !hit(context, even, 40, 70, 0) ||
+        !hit(context, nonzero, 40, 40, 1) || !hit(context, nonzero, 40, 70, 0))
+    {
+        goto done;
+    }
+    puts("cubic 1 0 1 0");
     status = 0;
 
 done:

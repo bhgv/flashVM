@@ -76,7 +76,7 @@ def build_imports(ruffle, directory):
 
 
 def check_source(source, runner, version, compiler, optimized, oracle=False, eager=False,
-                 width=320, height=240, numeric=False):
+                 width=320, height=240, numeric=False, expect_unsupported=False):
     """Compile source in isolation. Compare local or external reference lines in both engines.
     Собрать source отдельно и сравнить с локальной или внешней трассой в обоих движках.
     """
@@ -97,7 +97,7 @@ def check_source(source, runner, version, compiler, optimized, oracle=False, eag
             raise ValueError(f"Empty ABC for {source}")
         swf = local.with_suffix(".swf")
         swf.write_bytes(movie(abc, None if eager else source.stem, version, width, height))
-        mode = "--numeric-reference" if numeric else "--reference"
+        mode = "--unsupported-reference" if expect_unsupported else "--numeric-reference" if numeric else "--reference"
         subprocess.run([runner, mode, swf, trace, "1"], cwd=folder, check=True, timeout=45)
 
 
@@ -108,6 +108,7 @@ def main():
     parser.add_argument("--runner", type=Path, required=True, help="flashvm_tests_avm2_timeline executable")
     parser.add_argument("--swf-version", type=int, default=10)
     parser.add_argument("--optimized", choices=("true", "false", "both"), default="both")
+    parser.add_argument("--expect-unsupported", action="store_true", help="Assert rejection using a runner supporting --unsupported-reference")
     parser.add_argument("--vector-oracles", action="store_true", help="Include the four pinned Ruffle Vector cases")
     parser.add_argument("sources", type=Path, nargs="+", help="Standalone document classes with matching .trace.txt")
     args = parser.parse_args()
@@ -121,7 +122,8 @@ def main():
         for source, oracle, eager in cases:
             for optimized in (False, True):
                 if args.optimized == "both" or args.optimized == str(optimized).lower():
-                    check_source(source, args.runner.resolve(), args.swf_version, compiler, optimized, oracle, eager)
+                    check_source(source, args.runner.resolve(), args.swf_version, compiler, optimized, oracle, eager,
+                                 expect_unsupported=args.expect_unsupported)
 
 
 if __name__ == "__main__":
