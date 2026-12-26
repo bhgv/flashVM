@@ -48,7 +48,7 @@ def run_case(player, swf, mode, display, profile, kind):
     profile.mkdir()
     destination = profile / "snapshot.bin"
     env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
-               GSETTINGS_BACKEND="memory", FLASHVM_FILE_CHOOSER="gtk3", HOME=str(profile),
+               GSETTINGS_BACKEND="memory", FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), HOME=str(profile),
                XDG_DATA_HOME=str(profile / ".data"), XDG_CONFIG_HOME=str(profile / ".config"))
     process = subprocess.Popen([player, mode, "--mute", "--fps", "30", "--frames", "300", "--stats", swf],
                                cwd=profile, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -102,7 +102,7 @@ def main():
     os.environ["DISPLAY"] = os.environ["FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY"]
     player = args.player.resolve()
     if b"jit_backend=available" not in subprocess.check_output([player, "--version"]):
-        raise RuntimeError("Native GTK SAVE acceptance requires JIT")
+        raise RuntimeError("Native SAVE acceptance requires JIT")
     display = Display()
     try:
         with tempfile.TemporaryDirectory(prefix="flashvm-local-save-") as root:
@@ -117,7 +117,7 @@ def main():
                         run_case(player, swf, mode, display, folder / (str(int(optimized)) + mode + kind), kind)
     finally:
         display.x.XCloseDisplay(display.handle)
-    print("Native GTK SWF10 local SAVE: 16 runs with both compiler variants and engines")
+    print("Native SWF10 local SAVE: 16 runs with both compiler variants and engines")
 
 
 if __name__ == "__main__":

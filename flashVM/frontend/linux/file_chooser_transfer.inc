@@ -136,18 +136,17 @@ static FVM_Result poll_worker(FVM_DesktopFiles *files, FVM_FileTransfer *job)
  * RU: Получить разрешение на каталог выбранного пути и доставить onSelect. */
 static FVM_Result save_selected(FVM_DesktopFiles *files, FVM_FileTransfer *job)
 {
-    FVM_GtkFilePaths *paths = fvm_gtk_files_paths(files->dialog);
+    FVM_GtkFilePaths *paths = take_paths(files);
     FVM_AVM1FileSelection entry;
-    char *name = paths && !paths->next ? fvm_gtk_files_display_name(paths->file) : 0;
+    char *name = paths && !paths->next ? display_name(files, paths->file) : 0;
     int valid = name && *name && strlen(name) <= FVM_FILE_NAME_BYTES && !strpbrk(name, "/\\:") &&
         files->token < ULONG_MAX && fvm_file_transfer_download(job, paths->file);
     FVM_Result result;
-    fvm_gtk_files_free_paths(paths);
-    fvm_gtk_files_close(files->dialog);
-    files->dialog = 0;
+    free_paths(files, paths);
+    close_dialog(files);
     if (!valid)
     {
-        fvm_gtk_files_free_text(name);
+        free_name(files, name);
         return finish_transfer(files, FVM_AVM1_FILE_IO_ERROR, 0, 0);
     }
     memset(&entry, 0, sizeof(entry));
@@ -157,7 +156,7 @@ static FVM_Result save_selected(FVM_DesktopFiles *files, FVM_FileTransfer *job)
     entry.size = job->operation == FVM_AVM1_FILE_SAVE ? job->save_size : 0;
     files->ready = 1;
     result = fvm_avm1_file_select(files->context, files->receiver, files->serial, &entry);
-    fvm_gtk_files_free_text(name);
+    free_name(files, name);
     if (result == FVM_NOT_FOUND)
     {
         discard(files);
@@ -181,9 +180,15 @@ static FVM_Result poll_transfer(FVM_DesktopFiles *files)
         return fvm_file_transfer_start(job) == FVM_OK ? update_transfer(files, FVM_AVM1_FILE_OPENED, 0, 0) :
             finish_transfer(files, FVM_AVM1_FILE_IO_ERROR, 0, 0);
     }
-    if (!files->dialog && !files->prompt)
+    if (!files->dialog && !files->prompt && !files->movie)
     {
-        if (files->operation == FVM_AVM1_FILE_UPLOAD)
+        if (files->use_movie)
+        {
+            const char *authority = files->operation == FVM_AVM1_FILE_UPLOAD ? job->authority : 0;
+            files->movie = fvm_file_window_open(files->window, files->context, 0, job->name,
+                job->operation == FVM_AVM1_FILE_SAVE, authority, 0, 0);
+        }
+        else if (files->operation == FVM_AVM1_FILE_UPLOAD)
         {
             files->prompt = fvm_gtk_files_upload(job->name, job->authority, response, files);
         }
@@ -191,12 +196,12 @@ static FVM_Result poll_transfer(FVM_DesktopFiles *files)
         {
             files->dialog = fvm_gtk_files_open(0, job->name, job->operation == FVM_AVM1_FILE_SAVE, 0, 0, response, files);
         }
-        if (!files->dialog && !files->prompt)
+        if (!files->dialog && !files->prompt && !files->movie)
         {
             return finish_transfer(files, FVM_AVM1_FILE_IO_ERROR, 0, 0);
         }
     }
-    fvm_gtk_files_poll();
+    poll_dialog(files);
     if (!files->completed)
     {
         return FVM_OK;
@@ -209,6 +214,7 @@ static FVM_Result poll_transfer(FVM_DesktopFiles *files)
     {
         return save_selected(files, job);
     }
+    close_dialog(files);
     fvm_gtk_files_close_upload(files->prompt);
     files->prompt = 0;
     files->ready = 1;

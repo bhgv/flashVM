@@ -126,7 +126,7 @@ def run(player, mode, display, folder, kind):
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
-                   GSETTINGS_BACKEND="memory", FLASHVM_FILE_CHOOSER="gtk3", NO_PROXY="127.0.0.1",
+                   GSETTINGS_BACKEND="memory", FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), NO_PROXY="127.0.0.1",
                    HOME=str(folder), XDG_DATA_HOME=str(folder / ".data"), XDG_CONFIG_HOME=str(folder / ".config"))
         if kind == "list":
             settings = folder / ".config" / "glib-2.0" / "settings" / "keyfile"
