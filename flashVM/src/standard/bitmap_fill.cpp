@@ -228,9 +228,9 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
                                      double stroke_width,
                                      FVM_StrokeCaps cap,
                                      unsigned join, FVM_MovieRaster *recording,
-                                     double miter_limit, const FVM_ProjectivePaintMap *projection)
+                                     double miter_limit, const FVM_ProjectivePaintMap *projection, bool outline_stroke)
 {
-    Properties::iterator b = part->properties.find(stroke_width > 0 ? "lineBitmap" : "bitmap");
+    Properties::iterator b = part->properties.find((outline_stroke || stroke_width > 0) ? "lineBitmap" : "bitmap");
     if (b == part->properties.end() || b->second.type != FVM_VALUE_OBJECT || !b->second.object ||
         b->second.object->owner != c)
     {

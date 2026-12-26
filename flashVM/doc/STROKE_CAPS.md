@@ -1,5 +1,7 @@
 # LINESTYLE2 caps and joins
 
+Projective normal-width AS3 strokes: [coverage before projection C ABI](FVM_PATH_STROKE_OUTLINE.md).
+
 Supported script lineStyle cap/join options are now connected in [SCRIPT_STROKE_STYLES.md](SCRIPT_STROKE_STYLES.md). Earlier file/native checkpoints below do not imply complete extended AS2 semantics.
 
 Selected straight-stroke bounds are now described in [STROKE_BOUNDS.md](STROKE_BOUNDS.md). Exact curves and nonuniform/shear metrics remain open; this earlier checkpoint does not certify them.

@@ -1,5 +1,7 @@
 # SWF 8 bitmap LINESTYLE2 strokes
 
+A perspective AS3 normal stroke uses the [coverage C ABI](FVM_PATH_STROKE_OUTLINE.md) and explicitly selects lineBitmap even when the raster width is zero.
+
 Current extension v0.1253+: [symmetric butt/square caps and bevel joins](STROKE_CAPS.md). Earlier round-only exclusions below are historical; miter and asymmetric caps remain unsupported.
 
 DefineShape4 LINESTYLE2 FillType records now accept bitmap modes 0x40–0x43.
