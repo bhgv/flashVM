@@ -1,0 +1,16 @@
+name: Locate public member probe
+on:
+    push:
+        branches: [r08-fte-metrics-diagnostic3]
+permissions:
+    contents: read
+jobs:
+    find:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - run: |
+                  grep -n -A 120 'FVM_Result Activation::has_public_member' flashVM/src/avm2/* | head -150 || true
+                  grep -n 'has_public_member' flashVM/src/avm2/* || true
