@@ -2,6 +2,57 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2513 — R06 · Двусторонние пространственные масштабы и повороты
+
+[Скаляры DisplayObject](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.ru.md)
+используют C89 ABI [чтения масштаба](FVM_SCENE3D_CLIP_GET_SCALE.ru.md),
+[записи масштаба](FVM_SCENE3D_CLIP_SET_SCALE.ru.md),
+[чтения угла](FVM_SCENE3D_CLIP_GET_ROTATION.ru.md) и
+[записи угла](FVM_SCENE3D_CLIP_SET_ROTATION.ru.md) в обоих движках.
+В SWF 10 доступны фиксированные неперечисляемые scaleZ/rotationX/Y/Z;
+вызывающий SWF 9 их не видит. RotationZ — псевдоним rotation в прежнем
+2D-пути; scaleZ и rotationX/Y переводят локальную affine в 3D при записи.
+Ресурс живой матрицы хранит заданные скаляры, знаки масштабов, сдвиг осей
+и направления вырожденных столбцов. Поворот Rz*Ry*Rx в градусах.
+Внешняя правка линейных коэффициентов сбрасывает состояние, правка
+только переноса сохраняет. Контракт числового Matrix3D.decompose не изменён.
+Общие проверка конечности, атомарная публикация affine/позы и GC.
+
+[Нативная регрессия](../tests/avm2_scene3d_translation.cpp) проверяет
+значения масштабов/углов по умолчанию, перевод, отрицательные и нулевые
+масштабы, нормирование углов, совпадение осей, сдвиг, однородную строку,
+отказы выделения и GC. [SWF-тест](../tests/fixtures/avm2/swf10/SpatialBasisMovie.as),
+[урок AS3](../examples/actionscript/swf10_spatial_basis/README.ru.md)
+и [урок C89](../examples/embedding/scene3d_clip/README.ru.md) показывают
+тот же контракт. Повторить в профиле player-images:
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_translation flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_translation$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialBasisMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_basis/SpatialBasisTutorial.as
+```
+
+Приёмка: [GitHub Actions 51873680510](https://github.com/bhgv/flashVM/actions/runs/51873680510)
+на Linux x86-64 и ARM64, профиль player-images. На каждой архитектуре:
+35 целевых тестов прошли (входят в широкий пакет); 419 прошли, 16 штатно
+пропущены, 0 ошибок из 435 регрессий. 50 обозначенных компиляций ASC и
+51 пара исполнений интерпретатор/JIT (включая обе оболочки независимого
+числового эталона displayobject_z). SWF-тест базиса имел 18 нативных входов,
+урок — три, с обеими настройками ASC на обеих архитектурах. Три проверки
+C89 геометрии/API/уроков прошли, включая восстановление масштаба со знаком
+после поворота. Проверены относительные пути и номера строк в 38 изменённых
+страницах справочников и уроков. Нативный запуск Windows и Android в этой
+серии не проверялся.
+
+Остаётся проверить точное внешнее поведение Flash при произвольных знаках,
+переводе при значениях по умолчанию, сдвиге, вырожденных матрицах и совпадении
+осей. Назначение всего Transform, камера, перспективная растеризация,
+границы, маски, ввод и семантика Stage/Loader открыты.
+Исходный графический сценарий displayobject_z всё ещё не принят.
+R06 открыт: реализованы числовые скаляры, а не полная поддержка Player 10/13.
+
 ## 0.2512 — R06 · Двусторонний перенос DisplayObject
 
 [DisplayObject.x/y/z](AVM2_DISPLAYOBJECT_Z.ru.md) использует общие операции C89

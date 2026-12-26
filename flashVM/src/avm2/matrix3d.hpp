@@ -5,7 +5,7 @@
 #ifndef FVM_AVM2_MATRIX3D_HPP
 #define FVM_AVM2_MATRIX3D_HPP
 #include "names.hpp"
-#include "matrix3d_math.hpp"
+#include "matrix3d_components.hpp"
 
 namespace fvm_avm2
 {
@@ -20,6 +20,11 @@ Matrix3DData *matrix3d_value(FVM_Context *context, const FVM_Value &value);
 /* EN: Borrow the payload of a Matrix3D receiver already validated in its VM.
  * RU: Заимствовать данные получателя Matrix3D, уже проверенного в своей VM. */
 const Matrix3DData &matrix3d_payload(const FVM_Object &receiver);
+
+
+/* EN: Borrow scalar-authoring state after validating the matrix receiver.
+ * RU: Заимствовать состояние скалярных свойств проверенной матрицы. */
+SpatialBasisState &matrix3d_spatial_basis(FVM_Object &receiver);
 
 
 /* [GC:] EN: Commit staged coefficients into an already validated receiver.

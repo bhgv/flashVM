@@ -41,6 +41,7 @@ relative 5.000 7.000 0.000
 fallback 50.000 20.000
 live 80.000 20.000
 scalar 125.000
+basis -2.000 90.000 2.000
 reset 10.000 20.000
 ```
 
@@ -97,6 +98,15 @@ reset 10.000 20.000
 справочных страницах указаны пространственные объявления и реализации.
 Независимый set_pose меняет только числовой запрос; set_transform также
 синхронизирует XY прежнего вывода. Перспективная растеризация и ввод ещё не изменены.
+
+## Скалярные масштабы и повороты (0.2513)
+
+Сверните scaleX до нуля, поверните локальную позу на 90 градусов вокруг Y и восстановите scaleX=-2. Убедитесь, что возвращаются отдельно заданные масштаб и угол, первый столбец имеет Z=2, сохранён тот же live. Следующие четыре функции используют одну транзакцию, как и свойства AS3:
+
+- [fvm_scene3d_clip_get_scale](../../../doc/FVM_SCENE3D_CLIP_GET_SCALE.ru.md)
+- [fvm_scene3d_clip_set_scale](../../../doc/FVM_SCENE3D_CLIP_SET_SCALE.ru.md)
+- [fvm_scene3d_clip_get_rotation](../../../doc/FVM_SCENE3D_CLIP_GET_ROTATION.ru.md)
+- [fvm_scene3d_clip_set_rotation](../../../doc/FVM_SCENE3D_CLIP_SET_ROTATION.ru.md)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -216,6 +216,43 @@ FVM_API FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM_Ob
                                                    unsigned int axis, double value);
 
 
+/* [GC:] EN: Read signed local scale (1 = 100%). An affine-only clip returns
+ * NOT_FOUND for X/Y, 1 for Z; out is unchanged on error. No promotion.
+ * RU: Прочитать локальный масштаб со знаком (1 = 100%). Для 2D-клипа
+ * X/Y дают NOT_FOUND, Z — 1; при ошибке out прежний. Без перевода в 3D. */
+FVM_API FVM_Result fvm_scene3d_clip_get_scale(FVM_Context *context, FVM_Object *clip,
+                                             unsigned int axis, double *out);
+
+
+/* [GC:] EN: Set finite binary32 scale, preserving live matrix, other columns
+ * and shear directions. Z promotes affine even at 1; X/Y return NOT_FOUND
+ * for affine-only clips. Atomic XY and pose update, owner thread.
+ * RU: Задать конечный масштаб binary32, сохранив живую матрицу, другие
+ * столбцы и направления сдвига осей. Z переводит affine даже при 1;
+ * X/Y дают NOT_FOUND для 2D. Атомарное обновление XY и позы; поток-владелец. */
+FVM_API FVM_Result fvm_scene3d_clip_set_scale(FVM_Context *context, FVM_Object *clip,
+                                             unsigned int axis, double value);
+
+
+/* [GC:] EN: Read local Euler XYZ degrees in [-180,180]. For affine-only
+ * clips X/Y return 0, Z returns NOT_FOUND (legacy 2D rotation).
+ * RU: Прочитать локальные углы Эйлера XYZ в градусах [-180,180].
+ * Для 2D-клипов X/Y дают 0, Z — NOT_FOUND (прежний поворот 2D). */
+FVM_API FVM_Result fvm_scene3d_clip_get_rotation(FVM_Context *context, FVM_Object *clip,
+                                                unsigned int axis, double *out);
+
+
+/* [GC:] EN: Set one finite angle, normalized in degrees; use Rz*Ry*Rx
+ * with the retained signed scales and shear. X/Y promote affine even at 0,
+ * Z returns NOT_FOUND for affine-only clips. Atomic, owner thread.
+ * RU: Задать один конечный угол с нормированием градусов; использовать
+ * Rz*Ry*Rx с сохранёнными масштабами со знаком и сдвигом осей. X/Y
+ * переводят affine даже при 0, Z даёт NOT_FOUND для 2D. Атомарно,
+ * поток-владелец. */
+FVM_API FVM_Result fvm_scene3d_clip_set_rotation(FVM_Context *context, FVM_Object *clip,
+                                                unsigned int axis, double value);
+
+
 /* [GC:] EN: Compute the visual source-to-target transform using both live world
  * poses, including scrollRect origins. Write out and source_has_pose (0 or 1)
  * only on success. A singular target, invalid graph or foreign clip fails.

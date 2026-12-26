@@ -19,7 +19,7 @@ FVM_Result fvm_scene3d_clip_set_transform(FVM_Context *context, FVM_Object *clip
                                         const FVM_Scene3DMatrix *matrix);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L139) · [Implementation](../src/capi/scene3d_clip_binding.cpp#L247)
+[Declaration](../include/flashvm/scene3d.h#L139) · [Implementation](../src/capi/scene3d_clip_binding.cpp#L264)
 
 FlashVM library, C89 ABI since 0.2509; no graphics backend required.
 

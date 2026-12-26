@@ -39,6 +39,7 @@ relative 5.000 7.000 0.000
 fallback 50.000 20.000
 live 80.000 20.000
 scalar 125.000
+basis -2.000 90.000 2.000
 reset 10.000 20.000
 ```
 
@@ -93,6 +94,15 @@ See [embedding lifecycle](../../../doc/EMBEDDING_API.md#lifecycle),
 contracts. The new per-function pages link every spatial declaration and
 implementation. Independent set_pose only affects numeric queries; set_transform also synchronizes
 legacy XY. Perspective rasterization and input routing remain unchanged.
+
+## Scalar scales and angles (0.2513)
+
+Collapse scaleX to zero, turn the local pose 90 degrees about Y and restore scaleX=-2. Check the separately authored scale and angle, first column Z=2 and the same live object. The following four functions share the AS3 transaction:
+
+- [fvm_scene3d_clip_get_scale](../../../doc/FVM_SCENE3D_CLIP_GET_SCALE.md)
+- [fvm_scene3d_clip_set_scale](../../../doc/FVM_SCENE3D_CLIP_SET_SCALE.md)
+- [fvm_scene3d_clip_get_rotation](../../../doc/FVM_SCENE3D_CLIP_GET_ROTATION.md)
+- [fvm_scene3d_clip_set_rotation](../../../doc/FVM_SCENE3D_CLIP_SET_ROTATION.md)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

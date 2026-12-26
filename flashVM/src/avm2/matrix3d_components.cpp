@@ -5,6 +5,8 @@
 #include "matrix3d_components.hpp"
 #include "../core/scene_numeric.hpp"
 #include <cmath>
+#include <cstring>
+#include <limits>
 
 namespace fvm_avm2
 {
@@ -267,6 +269,163 @@ bool matrix3d_recompose(Matrix3DData &matrix, OrientationStyle style, const Matr
     result.scale(parts.scale, true);
     result.set_position(parts.position);
     matrix = result;
+    return true;
+}
+
+namespace
+{
+const double DegreesPerRadian = 180.0 / 3.1415926535897932384626433832795;
+
+
+/* EN: Normalize an angle without narrowing the input to binary32.
+ * RU: Нормировать угол без предварительного сужения до binary32. */
+double normalized_degrees(double value)
+{
+    const double turn = std::fmod(value, 360.0);
+    return turn > 180.0 ? turn - 360.0 : turn < -180.0 ? turn + 360.0 : turn;
+}
+
+
+/* EN: Construct the double-precision rotation frame Rz * Ry * Rx.
+ * RU: Построить базис поворота Rz * Ry * Rx с двойной точностью. */
+Basis rotation_frame(const SpatialBasisState &state)
+{
+    const double x = state.rotation[0] / DegreesPerRadian;
+    const double y = state.rotation[1] / DegreesPerRadian;
+    const double z = state.rotation[2] / DegreesPerRadian;
+    const double cx = std::cos(x), sx = std::sin(x);
+    const double cy = std::cos(y), sy = std::sin(y);
+    const double cz = std::cos(z), sz = std::sin(z);
+    const Basis frame = {
+        {cy * cz, cy * sz, -sy, 0},
+        {cz * sy * sx - sz * cx, sz * sy * sx + cz * cx, cy * sx, 0},
+        {cz * sy * cx + sz * sx, sz * sy * cx - cz * sx, cy * cx, 0}
+    };
+    return frame;
+}
+
+
+/* EN: Rotate one local direction and stage its scaled binary32 coefficients.
+ * Never overwrite the homogeneous component of the column.
+ * RU: Повернуть локальное направление и подготовить масштабированные
+ * коэффициенты binary32. Не перезаписывать однородную компоненту столбца. */
+bool write_column(Matrix3DData &matrix, const SpatialBasisState &state,
+                  const Basis &frame, unsigned int axis)
+{
+    const Vector3DData &d = state.direction[axis];
+    const double k = state.scale[axis];
+    const double values[] = {
+        k * (frame.x.x * d.x + frame.y.x * d.y + frame.z.x * d.z),
+        k * (frame.x.y * d.x + frame.y.y * d.y + frame.z.y * d.z),
+        k * (frame.x.z * d.x + frame.y.z * d.y + frame.z.z * d.z)
+    };
+    for (unsigned int row = 0; row < 3; ++row)
+    {
+        if (!(std::fabs(values[row]) <= std::numeric_limits<float>::max()))
+        {
+            return false;
+        }
+        matrix.values[axis * FVM_MATRIX3D_ORDER + row] = static_cast<float>(values[row]);
+    }
+    return true;
+}
+}
+
+
+/* EN/RU: See matrix3d_components.hpp. / См. matrix3d_components.hpp. */
+void spatial_basis_extract(const Matrix3DData &matrix, SpatialBasisState &out)
+{
+    Vector3DData signed_projection;
+    const Basis frame = extract_basis(matrix, signed_projection);
+    const Vector3DData angles = euler(frame);
+    out.rotation[0] = angles.x * DegreesPerRadian;
+    out.rotation[1] = angles.y * DegreesPerRadian;
+    out.rotation[2] = angles.z * DegreesPerRadian;
+    for (unsigned int axis = 0; axis < 3; ++axis)
+    {
+        const Vector3DData original = column(matrix, axis);
+        const double magnitude = original.length();
+        const double signed_length = axis == 2 && signed_projection.z < 0 ?
+            -magnitude : magnitude;
+        out.scale[axis] = signed_length;
+        if (magnitude > 0)
+        {
+            const Vector3DData direction = {
+                original.dot(frame.x) / signed_length,
+                original.dot(frame.y) / signed_length,
+                original.dot(frame.z) / signed_length, 0
+            };
+            out.direction[axis] = direction;
+        }
+        else
+        {
+            const Vector3DData direction = {axis == 0 ? 1.0 : 0.0,
+                axis == 1 ? 1.0 : 0.0, axis == 2 ? 1.0 : 0.0, 0};
+            out.direction[axis] = direction;
+        }
+    }
+    out.valid = true;
+}
+
+
+/* EN/RU: See matrix3d_components.hpp. / См. matrix3d_components.hpp. */
+bool spatial_basis_edit(Matrix3DData &matrix, SpatialBasisState &basis,
+                        bool rotation, unsigned int axis, double value)
+{
+    if (axis >= 3 || !(std::fabs(value) <= std::numeric_limits<double>::max()) ||
+        (!rotation && !(std::fabs(value) <= std::numeric_limits<float>::max())))
+    {
+        return false;
+    }
+    if (!basis.valid)
+    {
+        spatial_basis_extract(matrix, basis);
+    }
+    if (rotation)
+    {
+        const double angle = normalized_degrees(value);
+        if (basis.rotation[axis] == angle)
+        {
+            return true;
+        }
+        basis.rotation[axis] = angle;
+        const Basis frame = rotation_frame(basis);
+        for (unsigned int i = 0; i < 3; ++i)
+        {
+            if (!write_column(matrix, basis, frame, i))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    const double scale = static_cast<float>(value);
+    const double previous = basis.scale[axis];
+    basis.scale[axis] = scale;
+    if (previous == scale)
+    {
+        return true;
+    }
+    /* EN: Reuse the retained direction, even if a small previous scale rounded
+     * some coefficients to zero. The other columns remain bit-identical.
+     * RU: Использовать сохранённое направление, даже если малый прежний
+     * масштаб округлил часть коэффициентов в ноль. Другие столбцы неизменны. */
+    return write_column(matrix, basis, rotation_frame(basis), axis);
+}
+
+
+/* EN/RU: See matrix3d_components.hpp. / См. matrix3d_components.hpp. */
+bool spatial_basis_same_linear(const Matrix3DData &matrix, const float *values)
+{
+    for (unsigned int axis = 0; axis < 3; ++axis)
+    {
+        const unsigned int offset = axis * FVM_MATRIX3D_ORDER;
+        if (std::memcmp(matrix.values + offset, values + offset, 3 * sizeof(float)) != 0)
+        {
+            return false;
+        }
+    }
     return true;
 }
 }
