@@ -207,3 +207,24 @@ extern "C" FVM_Result fvm_scene3d_project_bounds(const FVM_Scene3DMatrix *world,
     }
     return scene3d_plane_bounds(plane, *local, *out);
 }
+
+/* EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_rect(const FVM_Scene3DMatrix *world,
+                                             const FVM_Scene3DCamera *camera,
+                                             const FVM_PathBounds *local,
+                                             const FVM_PathBounds *viewport, double near_depth,
+                                             FVM_Scene3DClippedRect *out)
+{
+    Matrix3DData matrix;
+    if (!camera || !local || !viewport || !out || !import_matrix(world, matrix))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const Scene3DCamera view = {camera->x, camera->y, camera->focal};
+    FVM_Scene3DPlane plane;
+    if (!scene3d_prepare_plane(matrix, view, plane, false))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return scene3d_clip_rect(plane, *local, *viewport, near_depth, *out);
+}
