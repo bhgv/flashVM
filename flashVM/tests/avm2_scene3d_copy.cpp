@@ -7,8 +7,11 @@
 #include "flashvm/gc.h"
 #include "flashvm/standard.h"
 #include "flashvm/stage.h"
+#include "flashvm/exception.h"
+#include "flashvm/property.h"
 #include "../src/core/runtime.hpp"
 #include "../src/standard/transform_scene.hpp"
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -195,6 +198,81 @@ bool sweep(FVM_Context *context, FVM_Object *source, FVM_Object *destination,
 }
 
 
+/* EN: Compare the old affine decomposition with a tight numeric tolerance.
+ * RU: Сравнить прежнюю декомпозицию affine с малым числовым допуском. */
+bool affine_near(const FVM_Affine &a, const FVM_Affine &b)
+{
+    return std::fabs(a.xx - b.xx) < 1e-10 && std::fabs(a.xy - b.xy) < 1e-10 &&
+        std::fabs(a.yx - b.yx) < 1e-10 && std::fabs(a.yy - b.yy) < 1e-10 &&
+        std::fabs(a.x0 - b.x0) < 1e-10 && std::fabs(a.y0 - b.y0) < 1e-10;
+}
+
+
+/* [GC:] EN: Verify failure-atomic removal of a live pose for a flat source.
+ * RU: Проверить атомарное удаление живой позы при копировании 2D-источника. */
+bool sweep_flat(FVM_Context *context, FVM_Object *source, FVM_Object *destination,
+                const Snapshot &before, const FVM_Affine &expected)
+{
+    for (long attempt = 0; attempt < 1024; ++attempt)
+    {
+        int redraw = -1;
+        if (fvm_stage_take_update(context, &redraw) != FVM_OK)
+        {
+            return false;
+        }
+        allocation_allowance = attempt;
+        const FVM_Result status = fvm_scene3d_clip_copy_transform(context, destination, source);
+        allocation_allowance = -1;
+        if (status == FVM_OK)
+        {
+            FVM_Affine affine;
+            FVM_Scene3DProjection camera;
+            FVM_Object *matrix = 0;
+            double width = 0;
+            return verify(attempt > 0 &&
+                fvm_movieclip_get_matrix(context, destination, &affine) == FVM_OK &&
+                affine_near(affine, expected) &&
+                fvm_scene3d_clip_get_matrix3d(context, destination, &matrix) == FVM_NOT_FOUND &&
+                !before.matrix->resource_result_valid &&
+                fvm_scene3d_clip_get_projection(context, destination, &camera, &width) == FVM_OK &&
+                camera.field_of_view == before.camera.field_of_view &&
+                camera.center_x == before.camera.center_x && camera.center_y == before.camera.center_y &&
+                width == before.width && fvm_stage_get_update(context, &redraw) == FVM_OK && redraw,
+                "flat copy detaches pose, preserves camera and requests redraw");
+        }
+        Snapshot actual;
+        if (!verify(status == FVM_OUT_OF_MEMORY && actual.read(context, destination) &&
+            actual.same_transform(before) && actual.same_camera(before) && actual.matrix == before.matrix &&
+            before.matrix->resource_result_valid && before.matrix->resource_result.object == destination &&
+            fvm_stage_get_update(context, &redraw) == FVM_OK && !redraw && fvm_gc_collect(context, 0) == FVM_OK,
+            "flat copy allocation rollback"))
+        {
+            return false;
+        }
+    }
+    return verify(false, "flat allocation sweep must reach success");
+}
+
+
+/* [GC:] EN: A failing source getter explicitly changes destination Y. That
+ * guest side effect must remain, while copy publication must not begin.
+ * RU: Геттер источника перед отказом явно меняет Y цели. Этот побочный
+ * эффект должен сохраниться, а публикация копии не должна начаться. */
+FVM_Result fail_source_get(FVM_Context *context, FVM_Object *, unsigned int,
+                           const FVM_Value *, FVM_Value *out, void *raw)
+{
+    FVM_Value value;
+    fvm_value_number(&value, 31);
+    const FVM_Result status = fvm_object_set(context, static_cast<FVM_Object *>(raw), "_y", &value);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    fvm_value_number(out, 77);
+    return fvm_exception_raise(context, out);
+}
+
+
 /* [GC:] EN: Check both 3D-to-3D and 2D-to-3D assignments with retained live
  * identities. RU: Проверить присваивания 3D->3D и 2D->3D с удерживаемыми
  * живыми объектами. */
@@ -248,21 +326,29 @@ bool exercise(FVM_Context *context, FVM_Context *foreign)
         fvm_scene3d_clip_set_translation(context, source, FVM_SCENE3D_AXIS_Z, 150) == FVM_OK &&
         fvm_scene3d_clip_get_translation(context, destination, FVM_SCENE3D_AXIS_Z, &depth) == FVM_OK &&
         depth == 75 &&
-        fvm_scene3d_clip_set_transform(context, source, &flat, 0) == FVM_OK &&
-        fvm_scene3d_clip_copy_transform(context, destination, source) == FVM_OK &&
-        fvm_scene3d_clip_get_matrix3d(context, destination, &again) == FVM_NOT_FOUND &&
-        !after.matrix->resource_result_valid, "independent mutation and return to 2D"))
+        fvm_scene3d_clip_set_transform(context, source, &flat, 0) == FVM_OK, "independent mutation") ||
+        !sweep_flat(context, source, destination, after, flat))
     {
         return false;
     }
     FVM_Affine actual;
     FVM_Scene3DProjection camera;
     double width = 0;
-    if (!verify(fvm_movieclip_get_matrix(context, destination, &actual) == FVM_OK &&
-        actual.xx == flat.xx && actual.yx == flat.yx && actual.xy == flat.xy &&
-        actual.yy == flat.yy && actual.x0 == flat.x0 && actual.y0 == flat.y0 &&
+    int deleted = 0;
+    FVM_GCRootFrame *roots = context->gc_frames;
+    FVM_Affine changed = flat;
+    changed.y0 = 31;
+    if (!verify(fvm_object_delete(context, source, "_x", &deleted) == FVM_OK && deleted &&
+        fvm_object_define_accessor_rooted(context, source, "_x", fail_source_get, 0,
+                                         destination, destination) == FVM_OK &&
+        fvm_scene3d_clip_copy_transform(context, destination, source) == FVM_EXCEPTION &&
+        fvm_exception_clear(context) == FVM_OK &&
+        fvm_movieclip_get_matrix(context, destination, &actual) == FVM_OK &&
+        affine_near(actual, changed) &&
         fvm_scene3d_clip_get_projection(context, destination, &camera, &width) == FVM_OK &&
-        camera.center_x == dest_camera.center_x, "2D copy keeps camera"))
+        camera.center_x == dest_camera.center_x &&
+        context->gc_frames == roots && !context->gc_native_depth,
+        "getter exception preserves explicit side effect and restores root frames"))
     {
         return false;
     }
