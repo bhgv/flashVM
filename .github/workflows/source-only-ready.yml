@@ -1,40 +1,286 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish tested source only; CI workflow changes use the authorized connector.
-# RU: Публиковать проверенные исходники; CI файлы отдельно через коннектор.
-name: Publish FFmpeg runtime source after workflow permission rejection
+# EN: Reuse the current CI branch; publish the verified exact source-only tree.
+# RU: Использовать существующую ветку CI; публиковать проверенное дерево исходников.
+name: SWF 10 PBJ typed registers
 on:
     push:
         branches: [source-only-v02572-prep]
 permissions:
     contents: write
 jobs:
+    prepare:
+        runs-on: ubuntu-24.04
+        outputs:
+            candidate: ${{ steps.candidate.outputs.tree }}
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 2
+            - name: Prepare and validate the source-only candidate
+              id: candidate
+              run: |
+                  set -eu
+                  cp tools/pbj-typed-transfer/candidate.patch "$RUNNER_TEMP/pbj-typed.patch"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git f7c8df2c6465038e09e1e42a44c64772a5f47511
+                  git checkout --detach FETCH_HEAD
+                  test "$(git rev-parse HEAD)" = f7c8df2c6465038e09e1e42a44c64772a5f47511
+                  git apply --index "$RUNNER_TEMP/pbj-typed.patch"
+                  test "$(git write-tree)" = 11f7bc3edade2919b295d7c0ba2037d86b323cff
+                  python3 flashVM/scripts/link_documentation_sources.py
+                  python3 flashVM/scripts/link_documentation_sources.py --check
+                  git add -A
+                  git diff --cached --check
+                  git config core.hooksPath tools/git-hooks
+                  python3 tools/test_source_only.py
+                  python3 tools/check_source_only.py
+                  test "$(git write-tree)" = 11f7bc3edade2919b295d7c0ba2037d86b323cff
+                  echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+                  git diff --cached --stat
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/tests/pbj_records.c -o "$RUNNER_TEMP/pbj-test"
+                  "$RUNNER_TEMP/pbj-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/examples/embedding/pbj_records/main.c -o "$RUNNER_TEMP/pbj-example"
+                  "$RUNNER_TEMP/pbj-example"
+                  printf '#include "flashvm/pbj.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/tests/pbj_float.c -lm -o "$RUNNER_TEMP/pbj-float-test"
+                  "$RUNNER_TEMP/pbj-float-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/examples/embedding/pbj_float/main.c -lm -o "$RUNNER_TEMP/pbj-float-example"
+                  "$RUNNER_TEMP/pbj-float-example"
+                  printf '#include "flashvm/pbj_float.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/src/capi/pbj_grid.c flashVM/tests/pbj_grid.c -lm -o "$RUNNER_TEMP/pbj-grid-test"
+                  "$RUNNER_TEMP/pbj-grid-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/src/capi/pbj_grid.c flashVM/examples/embedding/pbj_grid/main.c -lm -o "$RUNNER_TEMP/pbj-grid-example"
+                  "$RUNNER_TEMP/pbj-grid-example"
+                  printf '#include "flashvm/pbj_grid.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj_rgba.c flashVM/tests/pbj_rgba.c -o "$RUNNER_TEMP/pbj-rgba-test"
+                  "$RUNNER_TEMP/pbj-rgba-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj_rgba.c flashVM/examples/embedding/pbj_rgba/main.c -o "$RUNNER_TEMP/pbj-rgba-example"
+                  "$RUNNER_TEMP/pbj-rgba-example"
+                  printf '#include "flashvm/pbj_rgba.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj_texture.c flashVM/tests/pbj_texture.c -lm -o "$RUNNER_TEMP/pbj-texture-test"
+                  "$RUNNER_TEMP/pbj-texture-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/src/capi/pbj_grid.c flashVM/src/capi/pbj_texture.c flashVM/tests/pbj_sample_plan.c -lm -o "$RUNNER_TEMP/pbj-sample-test"
+                  "$RUNNER_TEMP/pbj-sample-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/src/capi/pbj_grid.c flashVM/src/capi/pbj_texture.c flashVM/examples/embedding/pbj_sample_plan/main.c -lm -o "$RUNNER_TEMP/pbj-sample-example"
+                  "$RUNNER_TEMP/pbj-sample-example"
+                  printf '#include "flashvm/pbj_sample_plan.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_info.c flashVM/src/capi/pbj_binary32.c flashVM/tests/pbj_info.c -lm -o "$RUNNER_TEMP/pbj-info-test"
+                  "$RUNNER_TEMP/pbj-info-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_info.c flashVM/src/capi/pbj_binary32.c flashVM/examples/embedding/pbj_info/main.c -lm -o "$RUNNER_TEMP/pbj-info-example"
+                  "$RUNNER_TEMP/pbj-info-example"
+                  printf '#include "flashvm/pbj_info.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
+            - name: Build and verify global help
+              run: |
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj_filter.c flashVM/tests/pbj_filter.c -o "$RUNNER_TEMP/pbj-filter-test"
+                  "$RUNNER_TEMP/pbj-filter-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj_filter.c flashVM/examples/embedding/pbj_filter/main.c -o "$RUNNER_TEMP/pbj-filter-example"
+                  "$RUNNER_TEMP/pbj-filter-example"
+                  printf '#include "flashvm/pbj_filter.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/tests/pbj_math.c -lm -o "$RUNNER_TEMP/pbj-math-test"
+                  "$RUNNER_TEMP/pbj-math-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/examples/embedding/pbj_math/main.c -lm -o "$RUNNER_TEMP/pbj-math-example"
+                  "$RUNNER_TEMP/pbj-math-example"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/tests/pbj_vector.c -lm -o "$RUNNER_TEMP/pbj-vector-test"
+                  "$RUNNER_TEMP/pbj-vector-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/examples/embedding/pbj_vector/main.c -lm -o "$RUNNER_TEMP/pbj-vector-example"
+                  "$RUNNER_TEMP/pbj-vector-example"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/tests/pbj_matrix.c -lm -o "$RUNNER_TEMP/pbj-matrix-test"
+                  "$RUNNER_TEMP/pbj-matrix-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/examples/embedding/pbj_matrix/main.c -lm -o "$RUNNER_TEMP/pbj-matrix-example"
+                  "$RUNNER_TEMP/pbj-matrix-example"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj*.c flashVM/tests/pbj_typed.c -lm -o "$RUNNER_TEMP/pbj-typed-test"
+                  "$RUNNER_TEMP/pbj-typed-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_typed/main.c -lm -o "$RUNNER_TEMP/pbj-typed-example"
+                  "$RUNNER_TEMP/pbj-typed-example"
+                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/pbj-help"
+                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/pbj-help"
+
+    compile:
+        needs: prepare
+        runs-on: ${{ matrix.os }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-24.04, ubuntu-24.04-arm]
+                profile: [text-jit, minimal-jit]
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 2
+            - name: Reproduce candidate tree
+              run: |
+                  set -eu
+                  cp tools/pbj-typed-transfer/candidate.patch "$RUNNER_TEMP/pbj-typed.patch"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git f7c8df2c6465038e09e1e42a44c64772a5f47511
+                  git checkout --detach FETCH_HEAD
+                  test "$(git rev-parse HEAD)" = f7c8df2c6465038e09e1e42a44c64772a5f47511
+                  git apply --index "$RUNNER_TEMP/pbj-typed.patch"
+                  test "$(git write-tree)" = 11f7bc3edade2919b295d7c0ba2037d86b323cff
+                  python3 flashVM/scripts/link_documentation_sources.py
+                  python3 flashVM/scripts/link_documentation_sources.py --check
+                  git add -A
+                  git diff --cached --check
+                  git config core.hooksPath tools/git-hooks
+                  python3 tools/test_source_only.py
+                  python3 tools/check_source_only.py
+                  test "$(git write-tree)" = "${{ needs.prepare.outputs.candidate }}"
+                  sudo apt-get update
+                  sudo apt-get install -y python3-fonttools
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+                      tests/tests/swfs/avm2/pixelbender_outputs
+                      tests/tests/swfs/avm2/pixelbender_shaderdata
+            - name: Build and verify
+              run: |
+                  set -eu
+                  cmake -S flashVM -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/${{ matrix.profile }}.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON
+                  cmake --build build --parallel 4 --target fvm_test_fonts fvm_player_movies
+                  cmake --build build --parallel 4 --target flashvm_tests_pbj_typed flashvm_examples_embedding_pbj_typed_main flashvm_tests_pbj_matrix flashvm_examples_embedding_pbj_matrix_main flashvm_tests_pbj_vector flashvm_examples_embedding_pbj_vector_main flashvm_tests_pbj_math flashvm_examples_embedding_pbj_math_main flashvm_tests_pbj_filter flashvm_examples_embedding_pbj_filter_main flashvm_tests_pbj_texture flashvm_tests_pbj_sample_plan flashvm_examples_embedding_pbj_sample_plan_main flashvm_tests_pbj_rgba flashvm_examples_embedding_pbj_rgba_main flashvm_tests_pbj_grid flashvm_examples_embedding_pbj_grid_main flashvm_tests_pbj_info flashvm_examples_embedding_pbj_info_main flashvm_tests_pbj_records flashvm_examples_embedding_pbj_records_main flashvm_tests_pbj_float flashvm_examples_embedding_pbj_float_main flashvm_tests_avm2_fte_justify flashvm_tests_text_layout_justify_all flashvm_tests_avm2_group_tree flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device flashvm_tests_avm2_content_text flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_abc flashvm_tests_avm2_arguments flashvm_tests_avm2_array_members flashvm_tests_avm2_closures flashvm_tests_avm2_container_versions flashvm_tests_avm2_document_class flashvm_tests_avm2_dynamic flashvm_tests_avm2_enumeration flashvm_tests_avm2_exceptions flashvm_tests_avm2_generic_names flashvm_tests_avm2_inheritance flashvm_tests_avm2_interfaces flashvm_tests_avm2_movie_domains flashvm_tests_avm2_primitives flashvm_tests_avm2_protected_names flashvm_tests_avm2_script_traits flashvm_tests_avm2_statics flashvm_tests_avm2_timeline flashvm_tests_avm2_vector flashvm_tests_avm2_vector3d flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_nested
+                  ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_(tests_pbj_typed|examples_embedding_pbj_typed_main|tests_pbj_matrix|examples_embedding_pbj_matrix_main|tests_pbj_vector|examples_embedding_pbj_vector_main|tests_pbj_math|examples_embedding_pbj_math_main|tests_pbj_filter|examples_embedding_pbj_filter_main|tests_pbj_texture|tests_pbj_sample_plan|examples_embedding_pbj_sample_plan_main|tests_pbj_rgba|examples_embedding_pbj_rgba_main|tests_pbj_grid|examples_embedding_pbj_grid_main|tests_pbj_info|examples_embedding_pbj_info_main|tests_pbj_records|examples_embedding_pbj_records_main|tests_pbj_float|examples_embedding_pbj_float_main)$'
+                  build/flashvm_tests_pbj_info ruffle-asc/tests/tests/swfs/avm2/pixelbender_shaderdata/shader.pbj
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_shader_gc/ShaderGCMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_bitmap/ShaderBitmapMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_bitmap/ShaderBitmapMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_filter/ShaderFilterMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_filter/ShaderFilterMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_math/ShaderMathMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_math/ShaderMathMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_vector_math/ShaderVectorMathMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_vector_math/ShaderVectorMathMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_typed/ShaderTypedMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_typed/ShaderTypedMovie.as
+                  build/flashvm_tests_pbj_float ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float.pbj ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float2.pbj ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float3.pbj ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float4.pbj
+                  printf '#include "avm2/fte_atoms.h"\n#include "avm2/fte_boundary.h"\n#include "avm2/fte_layout_source.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
+                  ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_(avm2_fte_justify|text_layout_justify_all|avm2_group_tree|font_fte_metrics|avm2_font_metrics_device)$'
+                  printf '#include "avm2/content_group.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_group_element/GroupElementMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_group_gc/GroupGCMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_group_element/GroupElementMovie.as
+                  printf '#include "avm2/fte_block.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
+                  printf '#include "avm2/fte_line_layout.h"\n#include "avm2/fte_font_request.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_text_block/TextBlockMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_block_gc/BlockGCMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_text_block/TextBlockMovie.as
+                  gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -Ibuild/generated-fonts flashVM/tests/font_fte_metrics.c
+                  gcc -std=c90 -pedantic-errors -DFVM_HAS_FONTS -fsyntax-only -IflashVM/include -Ibuild/generated-fonts flashVM/tests/font_fte_metrics.c
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
+                  ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_avm2_(abc|arguments|array_members|closures|container_versions|content_text|document_class|dynamic|enumeration|exceptions|generic_names|inheritance|interfaces|movie_domains|primitives|protected_names|script_traits|statics|timeline|vector|vector3d|vector_methods|vector_nested)$'
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_content_element/ContentElementMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_content_element_gc/ContentElementGCMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_content_element/ContentElementMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_element_format/ElementFormatMovie.as
+                  gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include flashVM/tests/avm2_content_text.c
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_font_description/FontRequestMovie.as
+            - name: Additional text fixtures
+              if: matrix.profile == 'text-jit'
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_font_metrics_device --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_fte_justify --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_space_justifier/SpaceJustifierMovie.as
+                  python3 flashVM/tests/fixtures/avm2/font4/run.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc
+                  python3 - <<'PY'
+                  import pathlib, re, subprocess
+                  targets = re.findall(r'^add_test\((flashvm_tests_(?:text_|textfield_|font_|swf_text|swf_font|avm2_timeline|jit_textfield|swf_shape4)[a-zA-Z0-9_]*) ', pathlib.Path('build/CTestTestfile.cmake').read_text(), re.M)
+                  if len(targets) < 217:
+                      raise SystemExit("too few text tests: %s" % len(targets))
+                  subprocess.run(['cmake','--build','build','--parallel','4','--target'] + targets, check=True)
+                  subprocess.run(['ctest','--test-dir','build','--output-on-failure','--parallel','4','-R','^('+('|'.join(targets))+')$'], check=True)
+                  PY
+
+            - name: Build source-generated SDL input probes
+              if: matrix.profile == 'minimal-jit'
+              run: |
+                  set -eu
+                  sudo apt-get install -y libsdl2-dev
+                  SDL_CONFIG=$(dpkg -L libsdl2-dev | grep '/sdl2-config.cmake$' | head -1)
+                  test -f "$SDL_CONFIG"
+                  cmake -S flashVM -B build-player -G Ninja -DCMAKE_BUILD_TYPE=Release -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_SDL_AUDIO=OFF -DSDL2_DIR="$(dirname "$SDL_CONFIG")" -DFVM_RUFFLE_ASC_ROOT="$PWD/ruffle-asc"
+                  cmake --build build-player --parallel 4 --target flashvm_frontend_clip_input flashvm_frontend_clip_keypress
+                  ctest --test-dir build-player --output-on-failure --no-tests=error -R '^flashvm_frontend_clip_(input|keypress)$'
+
     publish:
+        needs: [prepare, compile]
         runs-on: ubuntu-24.04
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-            - run: |
+              with:
+                  fetch-depth: 2
+            - name: Publish the tested source tree
+              run: |
                   set -eu
-                  cp tools/ffmpeg-transfer.patch "$RUNNER_TEMP/tested.patch"
-                  cp tools/ffmpeg-rebased.patch "$RUNNER_TEMP/rebased.patch"
-                  git fetch --no-tags origin 4dac202cfcba582c13a6a05cc6db4900c811c40d master
-                  git checkout --detach 4dac202cfcba582c13a6a05cc6db4900c811c40d
-                  git apply --index "$RUNNER_TEMP/tested.patch"
-                  test "$(git write-tree)" = 5bb8c22f3f03d6ef8178d630ad61ec1b66cc98e1
-                  git reset --hard
-                  git checkout --detach origin/master
-                  test "$(git rev-parse HEAD)" = 7c8138606a09430c1cdf53d8d4cce938508dbac8
-                  git apply --index "$RUNNER_TEMP/rebased.patch"
-                  test "$(git write-tree)" = ffff1efd83f8eaf4c1e3325d49991d8edd934067
-                  git diff --exit-code 5bb8c22f3f03d6ef8178d630ad61ec1b66cc98e1 ffff1efd83f8eaf4c1e3325d49991d8edd934067 -- flashVM/src flashVM/include flashVM/tests flashVM/CMakeLists.txt flashVM/cmake external/ffmpeg flashVM/external/ffmpeg/CMakeLists.txt flashVM/DEFS.txt .github/workflows/ffmpeg-source.yml
-                  git restore --source=HEAD --staged --worktree .github/workflows/bundled-dependencies.yml .github/workflows/ffmpeg-source.yml
-                  test "$(git write-tree)" = 0a4d234748301c5846d56d1e82f7f4a602b9cc04
-                  git diff --cached --exit-code -- ide examples/firststeps/build-demo.py .github/workflows
-                  git diff --cached --check
-                  python3 tools/test_build_menu.py
-                  python3 tools/test_frontend_packages.py
-                  python3 flashVM/tests/test_player_movie_generation.py
-                  python3 tools/check_source_only.py
+                  cp tools/pbj-typed-transfer/candidate.patch "$RUNNER_TEMP/pbj-typed.patch"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git f7c8df2c6465038e09e1e42a44c64772a5f47511
+                  git checkout --detach FETCH_HEAD
+                  test "$(git rev-parse HEAD)" = f7c8df2c6465038e09e1e42a44c64772a5f47511
+                  git apply --index "$RUNNER_TEMP/pbj-typed.patch"
+                  test "$(git write-tree)" = 11f7bc3edade2919b295d7c0ba2037d86b323cff
+                  python3 flashVM/scripts/link_documentation_sources.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
+                  git add -A
+                  git diff --cached --check
                   git config core.hooksPath tools/git-hooks
-                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2599 Build pinned FFmpeg with CMake 3.10 and default MEDIA'
-                  git push origin HEAD:refs/heads/master
+                  python3 tools/test_source_only.py
+                  python3 tools/check_source_only.py
+                  test "$(git write-tree)" = "${{ needs.prepare.outputs.candidate }}"
+                  tested_tree="$(git write-tree)"
+                  tested_paths="$RUNNER_TEMP/pbj-tested-paths"
+                  git diff --cached --name-only -z > "$tested_paths"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git refs/heads/master
+                  current="$(git rev-parse FETCH_HEAD)"
+                  if test "$current" != f7c8df2c6465038e09e1e42a44c64772a5f47511; then
+                      git merge-base --is-ancestor f7c8df2c6465038e09e1e42a44c64772a5f47511 "$current"
+                      git diff --name-only -z f7c8df2c6465038e09e1e42a44c64772a5f47511 "$current" > "$RUNNER_TEMP/pbj-other-paths"
+                      python3 - "$tested_paths" "$RUNNER_TEMP/pbj-other-paths" <<'PY_CHECK'
+                  from pathlib import Path
+                  import sys
+                  tested, other = (set(Path(p).read_bytes().split(b'\0')) - {b''} for p in sys.argv[1:])
+                  if tested & other:
+                      raise SystemExit("Overlapping independent master changes: " + repr(tested & other))
+                  PY_CHECK
+                      git reset --hard HEAD
+                      git checkout --detach "$current"
+                      git apply --index "$RUNNER_TEMP/pbj-typed.patch"
+                      python3 - "$tested_paths" "$tested_tree" <<'PY_CHECK'
+                  import subprocess, sys
+                  from pathlib import Path
+                  for raw in Path(sys.argv[1]).read_bytes().split(b'\0'):
+                      if raw:
+                          p = raw.decode()
+                          expected = subprocess.check_output(['git', 'ls-tree', sys.argv[2], '--', p]).split(b'\t')[0]
+                          actual = subprocess.check_output(['git', 'ls-files', '-s', '--', p]).split(b'\t')[0].split()
+                          if expected.split()[0:1] + expected.split()[2:3] != actual[:2]:
+                              raise SystemExit("Candidate mismatch: " + p)
+                  PY_CHECK
+                      python3 flashVM/scripts/link_documentation_sources.py --check
+                      git diff --cached --check
+                      python3 tools/check_source_only.py
+                  fi
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2600 Add finite typed PBJ temporary registers and comparisons' -m 'Share typed LOAD/MOV, signed conversions and scalar comparisons with ShaderJob through the C90 plan. Preserve separate definite assignment and transactional output; add C and AS3 source-only tests and bilingual tutorials.'
+                  test "$(git show -s --format=%P HEAD)" = "$current"
+                  test "$(git show -s --format=%an HEAD)" = bhgv
+                  test "$(git show -s --format=%ae HEAD)" = bhgv@bhgv.bhgv
+                  test "$(git show -s --format=%cn HEAD)" = bhgv
+                  test "$(git show -s --format=%ce HEAD)" = bhgv@bhgv.bhgv
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = "$current"
+                  git push https://github.com/bhgv/flashVM.git HEAD:refs/heads/master
+                  echo "Published master $(git rev-parse HEAD), tree $(git show -s --format=%T HEAD)"
