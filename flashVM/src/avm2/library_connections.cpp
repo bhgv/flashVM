@@ -303,6 +303,10 @@ FVM_Result ServiceOperation::invoke_legacy(FVM_Object &target, const FVM_Value &
         }
         return result;
     }
+    if (id == NativeFileReference && core_name(name, "load"))
+    {
+        return file_load(target, out);
+    }
     if (id == NativeFileReference && (core_name(name, "download") || core_name(name, "upload")))
     {
         return file_transfer(target, core_name(name, "upload"), count, args, out);

@@ -4,11 +4,20 @@
  */
 #include "library_files.hpp"
 #include "abc_ids.h"
+#include "activation.hpp"
+#include "amf3_ids.h"
+#include "byte_array.hpp"
+#include "domain_resource.hpp"
+#include "library_services.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
 #include "service_events.hpp"
 #include "../core/value_vector_root_scope.hpp"
+#include "../core/native_call_guard.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../swf/format_constants.h"
+#include <new>
 #include "../standard/file_reference_state.hpp"
 #include "flashvm/avm1_file_reference.h"
 #include <cstring>
@@ -16,6 +25,89 @@
 namespace fvm_avm2
 {
 using namespace fvm_movieclip_storage;
+namespace
+{
+const unsigned int FileSequenceError = 2037; /* EN/RU: Wrong operation order / Неверный порядок вызовов. */
+const unsigned int FileBusyError = 2174; /* EN/RU: Concurrent operation / Параллельная операция. */
+const unsigned int FileIOError = 2038; /* EN/RU: Read unavailable / Чтение недоступно. */
+}
+
+
+/* EN/RU: See library_files.hpp. / См. library_files.hpp. */
+bool file_load_member(const FVM_Value &name)
+{
+    return core_name(name, "load") || core_name(name, "data");
+}
+
+
+/* EN/RU: See library_files.hpp. / См. library_files.hpp. */
+bool file_load_supported(FVM_Context *context)
+{
+    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(context->avm2_calling_movie);
+    return movie && movie->swf_version >= FVM_SWF_VERSION_10;
+}
+
+
+/* EN/RU: See library_files.hpp. / См. library_files.hpp. */
+FVM_Result file_metadata(FVM_Object &target, const char *key, FVM_Value &out)
+{
+    return fvm_file::metadata(target.owner, &target, key, out);
+}
+
+
+/* [GC:] EN/RU: See library_files.hpp. / См. library_files.hpp. */
+FVM_Result file_data(FVM_Object &target, FVM_Value &out)
+{
+    FVM_Context *context = target.owner;
+    if (!fvm_file::state(context, &target))
+    {
+        return FVM_NOT_FOUND;
+    }
+    const FVM_Value &data = target.resource_result.object->properties.find(fvm_file::LoadedDataKey)->second;
+    if (!byte_array(context, data))
+    {
+        return raise_error(context, NativeError, "FileReference has no loaded data", FileSequenceError);
+    }
+    out = data;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See library_files.hpp. / См. library_files.hpp. */
+FVM_Result file_load(FVM_Object &target, FVM_Value &out)
+{
+    FVM_Context *context = target.owner;
+    fvm_file::State *file = fvm_file::state(context, &target);
+    FVM_AVM1FileBinding &host = context->avm1_file;
+    fvm_value_undefined(&out);
+    if (file && file->generation == host.generation && file->serial)
+    {
+        return raise_error(context, NativeError, "FileReference is busy", FileBusyError);
+    }
+    if (!file || file->generation != host.generation || !file->selection)
+    {
+        return raise_error(context, NativeError, "FileReference requires an approved selection", FileSequenceError);
+    }
+    if (!host.callback || host.dispatching || !(host.capabilities & FVM_AVM1_FILE_CAP_LOAD))
+    {
+        return raise_error(context, NativeIOError, "File load host is unavailable", FileIOError);
+    }
+
+    /* EN: Bound the selected file before asking the host; no path is exposed.
+     * RU: Ограничить выбранный файл до обращения к хосту; путь не передаётся. */
+    const FVM_Value &size = target.resource_result.object->properties.find("size")->second;
+    if (size.type != FVM_VALUE_NUMBER || !(size.number >= 0) || size.number > byte_array_limit(context))
+    {
+        return raise_error(context, NativeIOError, "Selected file exceeds the ByteArray limit", FileIOError);
+    }
+    const fvm_connections::Origin origin = fvm_connections::origin(context);
+    FVM_AVM1FileRequest info = {FVM_AVM1_FILE_LOAD, 0, file->selection, origin.source.c_str(), "", "", 0};
+    FVM_Value accepted;
+    fvm_value_boolean(&accepted, false);
+    const FVM_Result result = fvm_file::queue(context, &target, *file, info, &accepted);
+    return result == FVM_OK && !accepted.boolean ?
+        raise_error(context, NativeIOError, "File load host declined the request", FileIOError) : result;
+}
 
 
 /* [GC:] EN/RU: See library_files.hpp. / См. library_files.hpp. */
@@ -138,4 +230,69 @@ FVM_Result file_event(FVM_Object &target, const char *event, double a, double b)
     }
     return FVM_OK;
 }
+}
+
+
+/* [GC:] EN/RU: See avm1_file_reference.h. / См. avm1_file_reference.h. */
+extern "C" FVM_Result fvm_avm2_file_load_complete(FVM_Context *context, FVM_Object *target,
+    unsigned long serial, const unsigned char *data, size_t count)
+{
+    using namespace fvm_avm2;
+    fvm_file::State *file = context ? fvm_file::state(context, target) : 0;
+    if (!file || !serial || (count && !data) || context->destroying || context->gc_collecting ||
+        context->gc_releasing || context->avm1_file.dispatching)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (file->serial != serial || file->generation != context->avm1_file.generation)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (file->operation != FVM_AVM1_FILE_LOAD || service_value_id(context, target) != NativeFileReference ||
+        !(context->avm1_file.capabilities & FVM_AVM1_FILE_CAP_LOAD))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_Value &size = target->resource_result.object->properties.find("size")->second;
+    if (file->received > count || size.type != FVM_VALUE_NUMBER || size.number != static_cast<double>(count))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (count > byte_array_limit(context))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+
+    try
+    {
+        FVM_NativeCallGuard guard(context);
+        FVM_ObjectRootScope retained(context, target);
+        FVM_ExecutionWorkScope work(context);
+        FVM_Value value;
+        FVM_Result result = new_byte_array(context, FVM_AMF_ENCODING_3, value);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_ObjectRootScope buffer(context, value.object);
+        ByteArray *bytes = byte_array(context, value);
+        result = resize_amf_bytes(work, bytes->data, count, byte_array_limit(context));
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (count)
+        {
+            std::memcpy(bytes->data.begin(), data, count);
+        }
+        /* [GC:] EN: Publish bytes and retire the serial before any script callback.
+         * RU: Опубликовать байты и закрыть serial до любого вызова скрипта. */
+        target->resource_result.object->properties.find(fvm_file::LoadedDataKey)->second = value;
+        file->serial = 0;
+        return fvm_file::notify(context, target, "onComplete", 0);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
 }

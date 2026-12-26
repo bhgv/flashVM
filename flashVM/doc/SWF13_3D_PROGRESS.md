@@ -2,6 +2,17 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md)
 
+## 0.2550 — R08 · SWF 10 local FileReference loading
+
+[FileReference.load/data](AVM2_SWF10_FILE_LOAD.md) use the common file chooser service with an additive optional C ABI. The host explicitly enables LOAD, receives the approved selection token and source instead of a path, authorizes and reads it itself. The VM checks generation, serial, size and budget, copies binary data before COMPLETE, retains ByteArray through GC and fences stale replies. AS3 event callbacks now read copied file metadata directly; old C setter, AVM1 and SWF 9 transfers remain compatible. Read/write/call admission and reflection agree for the new members. [Host contract](FVM_AVM2_FILE_LOAD_COMPLETE.md), [tutorial](../examples/actionscript/swf10_file_load/README.md), [SWF 9 gate](../tests/fixtures/avm2/swf9_spatial_gate/FileReferenceLoadGateMovie.as).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_player9_host flashVM/examples/actionscript/swf10_file_load/FileReferenceLoadTutorial.as
+python3 flashVM/tests/fixtures/avm2/demo/run_player9_files_asc.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_player9_host
+```
+
+Local Linux x86-64 C++98 build and both ASC variants/modes passed, including 15 native JIT entries with enabled load and 8 with legacy-host refusal; SWF 9 gate with 7 entries, existing Player9FilesMovie, AVM1 host services. Initial CI found a tutorial method name conflict and incorrect event-time metadata access; both fixed, existing fixtures preserved. [Full CI acceptance](https://github.com/bhgv/flashVM/actions/runs/51922605651): Linux x86-64 and ARM64, 203 real SWF interpreter/JIT pairs with native-entry evidence plus two legacy Player9FilesMovie pairs and eight supplemental native pairs per architecture. CTest groups 17/43/6/1/3/462 (434 passed, 28 skipped)/9/280 (277 passed, three separately exercised)/23; both minimal builds passed. Global help reached 7795 original documents, 9434 language views, 10634 reachable pages; untranslated EN=0, RU=1086 inherited. Standalone GTK host does not yet opt into LOAD; FileReference.save remains separate. R08 stays open.
+
 ## 0.2549 — R08 · Typed audio event payload for SWF 10
 
 [SampleDataEvent](AVM2_SWF10_SAMPLE_DATA_EVENT.md) uses the common managed event descriptor, with Number position, retained ByteArray data, default values, static SAMPLE_DATA, cloning, formatting and reflection. Static and reflective native class admission share one profile predicate. EventDispatcher delivers authored events; no Sound dynamic callback or playback is claimed. [SWF fixture](../tests/fixtures/avm2/swf10/SampleDataEventMovie.as), [GC fixture](../tests/fixtures/avm2/swf10/SampleDataEventGCMovie.as), [legacy payload fixture](../tests/fixtures/avm2/swf9_spatial_gate/LegacyPayloadEventMovie.as), [tutorial](../examples/actionscript/swf10_sample_data_event/README.md).

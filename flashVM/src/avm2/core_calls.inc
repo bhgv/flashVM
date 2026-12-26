@@ -18,7 +18,12 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return call_native(script_.context, receiver, key, static_cast<unsigned int>(count), args, out);
     }
-    if (graphics_data_object(library_value_id(script_.context, receiver)) &&
+    const GlobalNative receiver_type = library_value_id(script_.context, receiver);
+    if (receiver_type == NativeFileReference && file_load_member(key) && !file_load_supported(script_.context))
+    {
+        return raise_error(script_.context, NativeReferenceError, "FileReference member requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
+    }
+    if ((graphics_data_object(receiver_type) || receiver_type == NativeFileReference) &&
         object_property_arity(key) != FVM_AVM2_NO_METHOD)
     {
         return ObjectPropertyOperation(*this).call(receiver, key, count, args, out);

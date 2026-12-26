@@ -4,6 +4,7 @@
  */
 #include "proxy.hpp"
 #include "library_values.hpp"
+#include "library_files.hpp"
 #include "loader_state.hpp"
 #include "native_library.hpp"
 #include "native_prototypes.hpp"
@@ -168,6 +169,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         return FVM_OK;
     }
     const GlobalNative native = builtin_class_id(context, receiver);
+    if (library_value_id(context, receiver) == NativeFileReference && file_load_member(name))
+    {
+        present = file_load_supported(context);
+        return FVM_OK;
+    }
     /* EN: Graphics method presence uses the same version gate as dispatch.
      * RU: Наличие методов Graphics использует тот же допуск, что и вызов. */
     if (graphics_owner(context, receiver))

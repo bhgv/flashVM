@@ -37,10 +37,17 @@ void write_byte_word(unsigned char *data, size_t width, bool little, uint64_t bi
 }
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
+size_t byte_array_limit(FVM_Context *context)
+{
+    const unsigned long configured = context->runtime->config.memory_limit_bytes;
+    return std::min(configured ? configured : static_cast<unsigned long>(FVM_SWF_DEFAULT_LIMIT), FVM_UINT32_MASK);
+}
+
+
+/* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 size_t byte_array_limit(Script &script)
 {
-    const unsigned long configured = script.context->runtime->config.memory_limit_bytes;
-    return std::min(configured ? configured : static_cast<unsigned long>(FVM_SWF_DEFAULT_LIMIT), FVM_UINT32_MASK);
+    return byte_array_limit(script.context);
 }
 
 
