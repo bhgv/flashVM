@@ -226,13 +226,45 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 14:
+        /* EN: Exercise an empty draft, then restore it without involving Dis.
+         * RU: Проверить пустой черновик и восстановить его без обращения к Dis. */
+        if (selected_word("Цель"))
+        {
+            phase++;
+            select_all();
+            chord(SDLK_x, SDL_SCANCODE_X, KMOD_CTRL);
+        }
+        break;
+    case 15:
+        if (result == panel)
+        {
+            char *draft = SDL_GetClipboardText();
+            int whole_draft = draft && strstr(draft, "rocket") && strstr(draft, "Цель");
+            SDL_free(draft);
+            if (!whole_draft)
+            {
+                fputs("Expected the full source draft on the clipboard after Cut\n", stderr);
+                exit(2);
+            }
+            phase++;
+            chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+        }
+        break;
+    case 16:
+        if (result == row)
+        {
+            phase++;
+            pick();
+        }
+        break;
+    case 17:
         if (selected_word("Цель"))
         {
             phase++;
             click(255, 46);
         }
         break;
-    case 15:
+    case 18:
         if (pixel(renderer, 103, 45) != panel)
         {
             phase++;
@@ -241,7 +273,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             click(850, 479);
         }
         break;
-    case 16:
+    case 19:
         if (selected_word("Choose_71"))
         {
             phase++;
@@ -250,7 +282,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             click(850, 511);
         }
         break;
-    case 17:
+    case 20:
         if (selected_word("Цель"))
         {
             phase++;

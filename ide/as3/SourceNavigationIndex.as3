@@ -1,0 +1,368 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep an editor's symbol queries, accepted pages and navigation history.
+ * RU: Хранить запросы индекса, принятые страницы и историю переходов редактора.
+ */
+package desktop {
+    import flashvm.Channel;
+    import flashvm.StyxTerminal;
+
+
+    // EN: Scope one lazy index worker to the editor generation.
+    // RU: Закрепить один лениво создаваемый индекс за поколением редактора.
+    public final class SourceNavigationIndex {
+        public var treeKeys:* = []; // EN/RU: Open library branches / открытые ветви библиотеки.
+        private var treeDraft:* = null; // EN/RU: Draft for retained tag offsets / черновик со смещениями тегов.
+        public var tagKeys:* = []; // EN/RU: Closed outline branches / закрытые ветви тегов.
+        private var indexed:* = null; // EN/RU: Last text sent to this worker / последняя переданная копия текста.
+        private var command:String = ""; // EN/RU: Deferred shelf command / ожидающая команда полки.
+        private var snapshot:* = null; // EN/RU: Exact draft for this request / точный черновик запроса.
+        private var start:Number = 0; // EN/RU: Selection start / начало выделения.
+        private var end:Number = 0; // EN/RU: Selection end / конец выделения.
+        public var note:String = ""; // EN/RU: Selected symbol or refusal / выбранное имя или отказ.
+        private var history:* = []; // EN/RU: Saved positions in this draft / позиции этого черновика.
+        private var active:Boolean = false; // EN/RU: One worker reply pending / ожидается ответ потока.
+
+        private var inbox:*; // EN/RU: Local requests / локальные запросы.
+        private var outbox:*; // EN/RU: Local replies / локальные ответы.
+        private var task:*; // EN/RU: Resident index worker / поток индекса.
+        public var rows:* = []; // EN/RU: Accepted visible declaration rows / принятые строки объявлений.
+        private var filterText:String = ""; // EN/RU: Most recent input / последний ввод.
+        private var listed:*; // EN/RU: Draft for the visible rows / черновик списка.
+        private var shown:String = ""; // EN/RU: Query for the visible rows / запрос показанного списка.
+        private var requested:*; // EN/RU: Draft and query under inspection / проверяемый черновик и запрос.
+        public var count:Number = 0; // EN/RU: Filtered declaration count / число строк под фильтром.
+        public var first:Number = 0; // EN/RU: First visible declaration / первое показанное объявление.
+        public var cursor:Number = -1; // EN/RU: Highlighted absolute row / выделенная строка списка.
+        public var step:Number = 1; // EN/RU: Rows fitting the pane / число вмещаемых строк.
+        public var filter:Number = 0; // EN/RU: All/functions/types/values / все, функции, типы, значения.
+        public var edition:Number = 0; // EN/RU: Packaged language catalog / каталог языка.
+        public var tab:Number = 0; // EN/RU: Tags, built-ins or extensions / теги, API или расширения.
+        private var catalog:* = null; // EN/RU: Pending copy for this language / копия для передачи.
+        public var profile:Number = 0; // EN/RU: Parser language / язык разбора.
+        public var version:Number = 0; // EN/RU: Accepted page sequence / номер принятой страницы.
+
+
+        // EN: Set the lexical language from the owner's document kind.
+        // RU: Установить язык разбора по типу исходника владельца.
+        public function language(edition:Number):void {
+            if (this.edition != edition) {
+                this.edition = edition;
+                this.treeKeys = [];
+                this.cursor = -1;
+                this.tagKeys = [];
+                this.profile = Math.min(edition, 2);
+                this.catalog = null;
+                this.first = 0;
+                this.command = "";
+                this.snapshot = null;
+                this.shown = "";
+            }
+        }
+
+
+        // EN: Start a per-document local FIFO on first use; the worker never calls Dis.
+        // RU: Запустить локальные очереди документа при первом запросе. Поток не обращается к Dis.
+        private function send(job:String):Boolean {
+            var inbox:* = null;
+            var outbox:* = null;
+            if (this.task == null) {
+                inbox = new Channel("local", 2);
+                outbox = new Channel("local", 1);
+                this.inbox = inbox;
+                this.outbox = outbox;
+                this.task = SourceSymbols.run(inbox, outbox);
+            }
+            var queue:* = this.inbox;
+            return queue.send(job, 1);
+        }
+
+
+        // EN: Retire the local worker after the at most one outstanding copied query.
+        // RU: Завершить локальный поток после единственного возможного запроса.
+        public function retire():void {
+            var queue:* = this.inbox;
+            if (queue != null) {
+                queue.send("", 1);
+            }
+        }
+
+
+        // EN: Drain a final reply and observe the isolated worker's exit.
+        // RU: Прочитать последний ответ и проверить завершение изолированного потока.
+        public function retired():Boolean {
+            var task:* = this.task;
+            var queue:* = this.outbox;
+            if (task == null) {
+                return true;
+            }
+            if (queue.pending() != 0) {
+                queue.recv(1);
+            }
+            var state:* = task.poll();
+            return state.done;
+        }
+
+
+        // EN: Keep owner polling only while a local command or reply is pending.
+        // RU: Продолжать опрос владельца, пока ожидается локальная команда или ответ.
+        public function pending():Boolean {
+            return this.command != "" || this.active || this.requested != null;
+        }
+
+
+        // EN: Record a request against the live selection. A draft edit invalidates all saved offsets.
+        // RU: Привязать запрос к текущему выделению. Изменение текста отменяет все сохранённые смещения.
+        public function request(field:*, action:String):void {
+            var history:* = this.history;
+            var saved:* = null;
+            if (this.active) {
+                return;
+            }
+            if (field.text != this.snapshot) {
+                history = [];
+                this.history = history;
+            }
+            this.snapshot = field.text;
+            this.start = field.selectionBeginIndex;
+            this.end = field.selectionEndIndex;
+            this.command = "";
+            this.note = "";
+            if (action == "symbols-history") {
+                if (history.length > 0) {
+                    saved = history.pop();
+                    this.select(field, saved[0], saved[1], saved[2]);
+                } else {
+                    this.note = "No earlier position in this draft";
+                }
+            } else if (field.length > 131072) {
+                this.note = "Symbol index limit: 131072 UTF-16 units";
+            } else {
+                this.command = action.charAt(8);
+            }
+        }
+
+
+        // EN: Submit the frozen text only when the resident worker is free.
+        // RU: Передать снимок текста только свободному потоку редактора.
+        private function offer(field:*):Boolean {
+            if (this.command == "" || this.active) {
+                return false;
+            }
+            if (this.status(field) == "" && this.command != "" &&
+                this.send("n" + this.command + this.profile + SourceExchange.word(this.start) +
+                    (this.snapshot == this.indexed ? "=" : "+" + this.snapshot))) {
+                this.indexed = this.snapshot;
+                this.active = true;
+                this.command = "";
+                return true;
+            }
+            return false;
+        }
+
+
+        // EN: Restore selection and vertical position without changing the text or its undo history.
+        // RU: Восстановить выделение и вертикальную позицию без изменения текста и истории правок.
+        private function select(field:*, first:Number, last:Number, top:Number):void {
+            var screen:* = field.stage;
+            this.start = first;
+            this.end = last;
+            field.setSelection(first, last);
+            field.scrollV = top;
+            if (screen != null && field.type == "input") {
+                screen.focus = field;
+            }
+        }
+
+
+        // EN: Reject stale replies and retain a bounded reverse trail of accepted locations.
+        // RU: Отклонить устаревшие ответы и сохранить ограниченную историю подтверждённых переходов.
+        private function receive(field:*, reply:*):String {
+            var history:* = this.history;
+            this.active = false;
+            if (this.snapshot != field.text || this.start != field.selectionBeginIndex ||
+                this.end != field.selectionEndIndex || field.type != "input") {
+                return "ignored";
+            }
+            if (reply.charAt(0) == "!") {
+                this.note = reply.substr(1);
+            } else if (reply.length >= 24) {
+                if (history.length >= 64) {
+                    history.shift();
+                }
+                history.push([this.start, this.end, field.scrollV]);
+                this.select(field, Number("0x" + reply.substr(0, 8)), Number("0x" + reply.substr(8, 8)),
+                    Math.max(1, Number("0x" + reply.substr(16, 8)) - 4));
+                this.note = reply.substr(24);
+            }
+            return "read";
+        }
+
+
+        // EN: Clear feedback after manual movement and discard offsets after editing.
+        // RU: Снять подсказку при перемещении и удалить смещения при правке текста.
+        public function status(field:*):String {
+            if (this.snapshot == null) {
+                return "";
+            }
+            if (this.snapshot != field.text) {
+                this.history = [];
+                this.snapshot = null;
+            }
+            if (this.snapshot == null || this.start != field.selectionBeginIndex || this.end != field.selectionEndIndex) {
+                this.command = "";
+                this.note = "";
+            }
+            return this.note;
+        }
+
+
+        // EN: Identify the current page; name edits reset to its first page.
+        // RU: Идентифицировать текущую страницу. Изменение запроса возвращает на первую.
+        private function pageHeader(query:String):String {
+            var keys:* = this.tab == 0 ? this.tagKeys : this.treeKeys;
+            var expanded:* = (this.tab == 0 ? "" : this.filter + "\n") + keys.join("\n");
+            return (this.tab == 0 ? "o" + this.profile + this.filter : "l" + this.edition + this.tab) +
+                SourceExchange.word(this.first) + SourceExchange.word(this.step) + SourceExchange.word(query.length) +
+                query + SourceExchange.word(expanded.length) + expanded;
+        }
+
+
+        // EN: Admit the copied source or catalog page for the current field and filter.
+        // RU: Принять страницу копии исходника либо каталога для текущего поля и фильтра.
+        public function update(field:*, query:String, editable:Boolean, width:Number, capacity:Number):Boolean {
+            var queue:* = this.outbox;
+            var text:* = field.text;
+            var reply:* = null;
+            var requested:* = this.requested;
+            var changed:Boolean = false;
+            if (this.step != capacity || this.filterText != query) {
+                this.first = 0;
+                this.cursor = -1;
+            }
+            this.step = capacity;
+            this.filterText = query;
+            if (this.treeDraft != text) {
+                this.treeDraft = text;
+                this.tagKeys = [];
+            }
+            var header:String = this.pageHeader(query);
+            if (queue != null && queue.pending() != 0) {
+                reply = queue.recv(1);
+                if (this.active) {
+                    changed = this.receive(field, reply) == "read";
+                } else if (requested != null) {
+                    this.requested = null;
+                    if (requested[0] == text && requested[1] == header && reply.length >= 16) {
+                        this.acceptPage(text, query, reply);
+                        header = this.shown;
+                        changed = true;
+                    }
+                }
+            }
+            if ((editable || this.tab == 0) && this.requested == null && !this.active &&
+                (!editable || !this.offer(field)) && width > 0 && (this.tab != 0 || field.length <= 131072) &&
+                (this.listed != text || this.shown != header)) {
+                if (this.tab == 0 && text == "") {
+                    this.adopt(text, query, 0, 0, []);
+                    changed = true;
+                } else if (this.page(header, text)) {
+                    this.requested = [text, header];
+                }
+            }
+            return changed;
+        }
+
+
+        // EN: Send the packaged tab data once per language and keep page filtering on the worker.
+        // RU: Передать каталог один раз для языка, фильтровать страницы в потоке.
+        private function page(header:String, text:*):Boolean {
+            if (this.tab == 0) {
+                if (!this.send(header + (this.indexed == text ? "=" : "+" + text))) {
+                    return false;
+                }
+                this.indexed = text;
+                return true;
+            }
+            var port:* = StyxTerminal;
+            var languages:* = ["", "limbo", "as1", "as2", "as3"];
+            if (this.catalog == null) {
+                this.catalog = port == null || port.readHelpFile == null ? "" :
+                    port.readHelpFile("catalog/" + languages[this.edition] + ".tsv");
+                if (this.catalog == null) {
+                    this.catalog = "";
+                }
+            }
+            if (!this.send(header + "+" + this.catalog)) {
+                return false;
+            }
+            this.catalog = "";
+            return true;
+        }
+
+
+        // EN: Decode the page transferred by the worker.
+        // RU: Прочитать страницу, переданную потоком индекса.
+        private function acceptPage(text:*, query:String, reply:*):void {
+            var count:Number = Number("0x" + reply.substr(0, 8));
+            var first:Number = Number("0x" + reply.substr(8, 8));
+            var rows:* = reply.length == 16 ? [] : reply.substr(17).split("\n");
+            this.adopt(text, query, count, first, rows);
+        }
+
+
+        // EN: Publish a matching page, including an empty outline computed on the display owner.
+        // RU: Опубликовать совпавшую страницу, в том числе пустые теги из потока интерфейса.
+        private function adopt(text:*, query:String, count:Number, first:Number, rows:*):void {
+            this.count = count;
+            this.cursor = Math.min(this.cursor, count - 1);
+            this.first = first;
+            this.rows = rows;
+            this.shown = this.pageHeader(query);
+            this.listed = text;
+            this.version = this.version + 1;
+        }
+
+
+        // EN: Check whether the painted page still belongs to the field text and its filter.
+        // RU: Проверить соответствие показанной страницы тексту поля и фильтру.
+        public function hasPage(text:*, query:String):Boolean {
+            return this.listed == text && this.shown == this.pageHeader(query);
+        }
+
+
+        // EN: Jump from a still-current row and preserve the original editor location.
+        // RU: Перейти по актуальной строке, сохранив исходное положение редактора.
+        public function jump(row:Number, field:*, query:String):void {
+            var rows:* = this.rows;
+            var history:* = this.history;
+            var entry:* = null;
+            if (row < 0 || row >= rows.length || !this.hasPage(field.text, query)) {
+                return;
+            }
+            if (this.tab != 0) {
+                entry = rows[row].split("\t");
+                if (entry[6] == "category") {
+                    return;
+                }
+                this.note = entry[4] == "" ? entry[0] : entry[4];
+                this.start = field.selectionBeginIndex;
+                this.end = field.selectionEndIndex;
+                this.snapshot = field.text;
+                return;
+            }
+            if (field.text != this.snapshot) {
+                history = [];
+                this.history = history;
+            }
+            this.snapshot = field.text;
+            if (history.length >= 64) {
+                history.shift();
+            }
+            history.push([field.selectionBeginIndex, field.selectionEndIndex, field.scrollV]);
+            var line:* = rows[row];
+            this.select(field, Number("0x" + line.substr(0, 8)), Number("0x" + line.substr(8, 8)),
+                Math.max(1, Number("0x" + line.substr(16, 8)) - 4));
+            this.note = "";
+        }
+    }
+}
