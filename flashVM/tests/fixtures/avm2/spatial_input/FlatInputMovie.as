@@ -98,7 +98,7 @@ package
                 addChild(area);
                 area.x = 70;
                 area.y = 70;
-                
+
                 fill(area, 30, 30);
                 area.visible = false;
                 area.mouseEnabled = false;
