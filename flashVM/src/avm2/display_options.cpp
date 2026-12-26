@@ -3,6 +3,7 @@
  * RU: Использовать общие классы параметров в ABC, рефлексии и доступе к свойствам.
  */
 #include "display_options.hpp"
+#include "flashvm/graphics_path.h"
 #include "filters.hpp"
 #include "text_field.hpp"
 #include "builtin_names.hpp"
@@ -173,13 +174,41 @@ const OptionConstant Constants[] = {
     {NativeOrientation3D, "EULER_ANGLES", "eulerAngles", 0},
     {NativeOrientation3D, "AXIS_ANGLE", "axisAngle", 0},
     {NativeOrientation3D, "QUATERNION", "quaternion", 0},
-}; /* Player 9 options and SWF 10 orientation styles. */
+    /* EN: Share numeric path selectors with the C ABI, not a second table.
+     * RU: Общие численные селекторы пути из C ABI, без второй таблицы. */
+    {NativeGraphicsPathCommand, "NO_OP", 0, FVM_GRAPHICS_PATH_NO_OP},
+    {NativeGraphicsPathCommand, "MOVE_TO", 0, FVM_GRAPHICS_PATH_MOVE_TO},
+    {NativeGraphicsPathCommand, "LINE_TO", 0, FVM_GRAPHICS_PATH_LINE_TO},
+    {NativeGraphicsPathCommand, "CURVE_TO", 0, FVM_GRAPHICS_PATH_CURVE_TO},
+    {NativeGraphicsPathCommand, "WIDE_MOVE_TO", 0, FVM_GRAPHICS_PATH_WIDE_MOVE_TO},
+    {NativeGraphicsPathCommand, "WIDE_LINE_TO", 0, FVM_GRAPHICS_PATH_WIDE_LINE_TO},
+    {NativeGraphicsPathWinding, "EVEN_ODD", "evenOdd", 0},
+    {NativeGraphicsPathWinding, "NON_ZERO", "nonZero", 0},
+    {NativeTriangleCulling, "NONE", "none", 0},
+    {NativeTriangleCulling, "POSITIVE", "positive", 0},
+    {NativeTriangleCulling, "NEGATIVE", "negative", 0},
+}; /* Player 9 options and SWF 10 geometry/graphics selectors. */
 }
 
 
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 {
+    if (packages & DisplayPackage)
+    {
+        if (core_name(name, "GraphicsPathCommand"))
+        {
+            return NativeGraphicsPathCommand;
+        }
+        if (core_name(name, "GraphicsPathWinding"))
+        {
+            return NativeGraphicsPathWinding;
+        }
+        if (core_name(name, "TriangleCulling"))
+        {
+            return NativeTriangleCulling;
+        }
+    }
     if ((packages & GeomPackage) && core_name(name, "Orientation3D"))
     {
         return NativeOrientation3D;
@@ -203,9 +232,18 @@ GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 const char *option_class_name(GlobalNative id)
 {
-    if (id == NativeOrientation3D)
+    switch (id)
     {
+    case NativeOrientation3D:
         return "flash.geom::Orientation3D";
+    case NativeGraphicsPathCommand:
+        return "flash.display::GraphicsPathCommand";
+    case NativeGraphicsPathWinding:
+        return "flash.display::GraphicsPathWinding";
+    case NativeTriangleCulling:
+        return "flash.display::TriangleCulling";
+    default:
+        break;
     }
     return id >= NativeActionScriptVersion && id <= NativePrintJobOrientation ?
         Classes[id - NativeActionScriptVersion].qualified : 0;

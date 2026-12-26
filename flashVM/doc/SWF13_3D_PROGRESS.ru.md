@@ -2,6 +2,21 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2529 — R07 · Классы селекторов Graphics и версионные определения
+
+[Нативные классы параметров](AVM2_SWF10_GRAPHICS_OPTIONS.ru.md): GraphicsPathCommand, GraphicsPathWinding, TriangleCulling с SWF 10. Общая таблица параметров использует численные селекторы C ABI пути; константы — собственные фиксированные неперечисляемые члены. Токены поддерживают прямое и рефлективное разрешение имён, неизменяемые константы и вызов существующих мостов drawPath/drawTriangles. Общий допуск по SWF теперь обслуживает и статический ABC, и рефлективное определение классов векторов, геометрии и селекторов Graphics SWF 10.
+
+[Ролик SWF 10](../tests/fixtures/avm2/graphics_options/GraphicsOptionsMovie.as), [динамические ворота SWF 9](../tests/fixtures/avm2/graphics_options_gate/GraphicsOptionsGateMovie.as), [статические ворота SWF 9](../tests/fixtures/avm2/graphics_options_static_gate/GraphicsOptionsStaticGateMovie.as), [урок AS3](../examples/actionscript/swf10_graphics_options/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_timeline
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/graphics_options/GraphicsOptionsMovie.as
+```
+
+Приёмка: [полный CI](https://github.com/bhgv/flashVM/actions/runs/51896134908), Linux x86-64 и ARM64, на каждой: 11 ранних численных/C ABI, 43 целевых AVM2, 6 старых Transform, 452 общих (431 пройден, 21 пропущен), 274 растра/геометрии (273 пройдено, один реальный SWF runner отдельно запущен), 19 C ABI/учебных и две headless minimal проверки. 111 успешных пар интерпретатор/JIT реальных роликов (97 timeline, 6 input, 4 spatial raster, 4 растровых Graphics path/triangles, включая повторные примеры); две пары статического допуска SWF 9 и две пары SWF 13 явно отклонены до trace. Динамический запрет рефлексии SWF 9 и ролик параметров SWF 10 проверены обоими движками и при двух настройках компилятора.
+
+Константа класса CUBIC_CURVE_TO и допуск воспроизведения SWF 13 пока отсутствуют. Типизированные экземпляры этих классов параметров, полная историческая семантика рефлексии/конструктора, объекты GraphicsPath/GraphicsTrianglePath и IGraphicsData, мировая текстурированная геометрия и допуск смешанного Loader остаются открытыми.
+
 ## 0.2528 — R07 · Сохраняемый Graphics.drawTriangles
 
 [AS3 drawTriangles](AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) с SWF 10 использует одну таблицу нативных методов и [общий C ABI](FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.ru.md) для обоих режимов и хоста. Типизированные вершины, индексы и UV/UVT проверяются и копируются с учётом лимита работы VM; culling выполняется в локальных координатах, пустые индексы ничего не рисуют, ошибка не публикует часть ввода. Нативная сохраняемая часть удерживает развернутый численный mesh и контур силуэта, живой bitmap, восстанавливает affine mesh устройства без повторного culling и использует общий растр для прямого вывода и записи.
