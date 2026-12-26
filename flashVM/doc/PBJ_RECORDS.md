@@ -40,6 +40,8 @@ complete header is allowed. No AS or native JIT PBJ execution is claimed.
 
 Next layer: [finite float plan execution](PBJ_FLOAT_PLAN.md). It separately validates a restricted semantic subset; this page describes the structural decoder only.
 
+[Typed parameters and metadata](PBJ_INFO.md) above this decoder.
+
 ## C ABI
 
 | Function | Contract |

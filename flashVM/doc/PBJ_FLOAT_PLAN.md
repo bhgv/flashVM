@@ -39,6 +39,8 @@ operations before copying output cells, permitting overlap of input/output.
 No renderer/color packing, dimensions, async events or shader cancellation
 are provided yet.
 
+The shared [binary32 conversion](FVM_PBJ_BINARY32_NUMBER.md) is used by the finite float plan decoder and [PBJ metadata](PBJ_INFO.md).
+
 ## API
 
 | Function | Contract |

@@ -4,20 +4,13 @@
  */
 
 #include <float.h>
-#include <math.h>
+#include "flashvm/pbj_info.h"
 #include "pbj_float_private.h"
 
 #define PBJF_WIRE_OP_BYTES 8           /* EN: Normal record length; RU: длина обычной записи. */
 #define PBJF_SRC_COUNT_MASK 3U         /* EN: Source lane count minus one; RU: число каналов минус один. */
 #define PBJF_MATRIX_MASK 12U           /* EN: Matrix mode bits; RU: биты режима матрицы. */
 #define PBJF_SWIZZLE_MASK 3U           /* EN: One swizzle lane; RU: один канал swizzle. */
-#define PBJF_BINARY32_SIGN 0x80000000UL /* EN: Sign bit; RU: знак. */
-#define PBJF_BINARY32_EXPONENT 255UL   /* EN: Exponent field mask; RU: маска экспоненты. */
-#define PBJF_BINARY32_FRACTION 0x7fffffUL /* EN: Fraction bits; RU: биты дроби. */
-#define PBJF_BINARY32_HIDDEN 0x800000UL /* EN: Normal hidden bit; RU: скрытый бит нормального числа. */
-#define PBJF_BINARY32_SHIFT 23         /* EN: Exponent offset; RU: смещение экспоненты. */
-#define PBJF_BINARY32_SUB_EXP (-149)   /* EN: Subnormal fraction scale; RU: масштаб субнормальной дроби. */
-#define PBJF_BINARY32_NORMAL_BIAS 150  /* EN: Bias plus fraction bits; RU: смещение плюс биты дроби. */
 
 
 /* EN: Convert mask into increasing R/G/B/A lane indices stored in lanes.
@@ -64,24 +57,12 @@ static unsigned int pbjf_register(const unsigned char *bytes)
 static int pbjf_immediate(const unsigned char *bytes, float *value)
 {
     unsigned long word;
-    unsigned long fraction;
-    unsigned int exponent;
     double number;
 
     word = ((unsigned long)bytes[0] << 24) | ((unsigned long)bytes[1] << 16) |
            ((unsigned long)bytes[2] << 8) | (unsigned long)bytes[3];
-    exponent = (unsigned int)((word >> PBJF_BINARY32_SHIFT) & PBJF_BINARY32_EXPONENT);
-    fraction = word & PBJF_BINARY32_FRACTION;
-    if (exponent == PBJF_BINARY32_EXPONENT) {
+    if (fvm_pbj_binary32_number(word, &number) != FVM_OK) {
         return 0;
-    }
-    if (exponent == 0) {
-        number = ldexp((double)fraction, PBJF_BINARY32_SUB_EXP);
-    } else {
-        number = ldexp((double)(fraction | PBJF_BINARY32_HIDDEN), (int)exponent - PBJF_BINARY32_NORMAL_BIAS);
-    }
-    if (word & PBJF_BINARY32_SIGN) {
-        number = -number;
     }
     *value = (float)number;
     return pbjf_finite(*value);

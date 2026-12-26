@@ -117,6 +117,7 @@
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
     - [pbj_float](#example-embedding-pbj_float) — <small><em>C90: выполнение float-плана PBJ / PBJ float execution</em></small>
+    - [pbj_info](#example-embedding-pbj_info) — <small><em>C90: типизированные метаданные PBJ / typed PBJ metadata</em></small>
     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
     - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
     - [scene3d_bounds](#example-embedding-scene3d_bounds) — <small><em>C89: пространственные границы сцены / Projected Stage bounds</em></small>
@@ -1449,6 +1450,18 @@ C89 host останавливает однокадровый MovieClip, реги
 Формирует PBJ с константой 2.0, компилирует собственный float-план и вычисляет сырой отсчёт. Builds PBJ with constant 2.0, compiles an independent float plan and evaluates a raw sample.
 
 [main.c](embedding/pbj_float/main.c), [Plan API](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_info"></a>
+#### pbj_info
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_info/README.md) / [RU](embedding/pbj_info/README.ru.md).
+
+Формирует PBJ с параметром gain и метаданными defaultValue, читает тип и значение через C API. Builds PBJ with gain and defaultValue metadata, reads type and value through C API.
+
+[main.c](embedding/pbj_info/main.c), [Metadata API](../doc/PBJ_INFO.md) / [RU](../doc/PBJ_INFO.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3077,6 +3090,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resource_snapshots — debugger/resource_snapshots](#example-debugger-resource_snapshots)
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
 - [pbj_float — embedding/pbj_float](#example-embedding-pbj_float)
+- [pbj_info — embedding/pbj_info](#example-embedding-pbj_info)
 - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
 - [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)
 - [scene3d_bounds — embedding/scene3d_bounds](#example-embedding-scene3d_bounds)

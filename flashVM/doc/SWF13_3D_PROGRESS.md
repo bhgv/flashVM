@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2586 — R08 · Typed PBJ descriptors and metadata
+
+[Metadata](PBJ_INFO.md): C90 queries for parameter/texture names, wire type, register bank and channel mask, metadata owner and typed numeric or raw text values. Preserve all sixteen wire types and exact binary32 bits (including nonfinite payloads). Share finite conversion with the CPU-plan decoder; views are borrowed from the immutable record owner. Source-generated native test and example, pinned independent shaderdata fixture. AS ShaderData and JIT access are not implemented by this layer.
+
+[CI 51991583868](https://github.com/bhgv/flashVM/actions/runs/51991583868) passed 0.2585: four profiles, 4/4 PBJ tests/tutorials and independent float1–4 fixtures, 5/5 focused FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Native 29 DeviceMetrics and 9 SpaceJustifier entries per variant, no interpreter fallback. Global help 7,955 source documents, 9,594 language views and 10,834 reachable pages. [Commit eaf9a98](https://github.com/bhgv/flashVM/commit/eaf9a98c897d7b8f2ffae69e3ffe17198be72f88) verified in master.
+
 ## 0.2585 — R08 · Bounded finite-float CPU plan for PBJ
 
 [Plan](PBJ_FLOAT_PLAN.md): compile independent typed channel maps and operations, require initialized reads and output, support finite LOAD/MOV, binary arithmetic, reciprocal, ABS, FLOOR and CEIL. Capture swizzle before destination writes, allocate only during plan creation, transactional one-sample output. Native source-built regression plus pinned independent external PBJ output arities, without adding binary fixtures. ShaderData, target handling, filter and native JIT bindings remain open.
