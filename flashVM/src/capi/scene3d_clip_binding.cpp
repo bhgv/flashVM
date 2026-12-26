@@ -19,6 +19,7 @@ namespace
 {
 using namespace fvm_scene3d_detail;
 using fvm_avm2::Matrix3DData;
+using fvm_avm2::SpatialBasisState;
 using fvm_movieclip_storage::Properties;
 
 
@@ -174,8 +175,10 @@ FVM_Result replace_pose(FVM_Context *context, FVM_Object *clip, FVM_Object &data
  * Вызывать с проверенными ссылками и барьером. После affine нет выделений;
  * объект данных не заменяется. */
 FVM_Result publish_attached(FVM_Context *context, FVM_Object *clip,
-                            Matrix3DData &destination, const FVM_Scene3DMatrix &values)
+                            FVM_Object *matrix, const FVM_Scene3DMatrix &values,
+                            const SpatialBasisState *basis = 0)
 {
+    Matrix3DData &destination = *coefficients(context, matrix);
     if (!finite_matrix(values.values))
     {
         return FVM_INVALID_ARGUMENT;
@@ -185,6 +188,15 @@ FVM_Result publish_attached(FVM_Context *context, FVM_Object *clip,
     if (status != FVM_OK)
     {
         return status;
+    }
+    SpatialBasisState &state = fvm_avm2::matrix3d_spatial_basis(*matrix);
+    if (basis)
+    {
+        state = *basis;
+    }
+    else if (!fvm_avm2::spatial_basis_same_linear(destination, values.values))
+    {
+        state.valid = false;
     }
     std::memcpy(destination.values, values.values, sizeof(values.values));
     return fvm_stage_request_update(context);
@@ -198,7 +210,8 @@ FVM_Result publish_attached(FVM_Context *context, FVM_Object *clip,
  * вызывающий проверил клип и держит нативный барьер. Необязательная affine
  * публикуется со снимком, указатель вызывающего не сохраняется. */
 FVM_Result replace_numeric(FVM_Context *context, FVM_Object *clip, FVM_Object &data,
-                           const FVM_Scene3DMatrix *matrix, const FVM_Affine *affine)
+                           const FVM_Scene3DMatrix *matrix, const FVM_Affine *affine,
+                           const SpatialBasisState *basis = 0)
 {
     FVM_Object *next = 0;
     if (matrix)
@@ -216,6 +229,10 @@ FVM_Result replace_numeric(FVM_Context *context, FVM_Object *clip, FVM_Object &d
             return status;
         }
         next = value.object;
+        if (basis)
+        {
+            fvm_avm2::matrix3d_spatial_basis(*next) = *basis;
+        }
     }
     return replace_pose(context, clip, data, next, false, affine);
 }
@@ -371,10 +388,14 @@ extern "C" FVM_Result fvm_scene3d_matrix3d_set(FVM_Context *context, FVM_Object 
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            return publish_attached(context, clip, *destination, copy);
+            return publish_attached(context, clip, matrix, copy);
         }
         /* EN: Detached matrices keep the existing IEEE coefficient contract.
          * RU: Отдельные матрицы сохраняют прежний контракт IEEE. */
+        if (!fvm_avm2::spatial_basis_same_linear(*destination, copy.values))
+        {
+            fvm_avm2::matrix3d_spatial_basis(*matrix).valid = false;
+        }
         std::memcpy(destination->values, copy.values, sizeof(copy.values));
         return FVM_OK;
     }
@@ -385,9 +406,79 @@ extern "C" FVM_Result fvm_scene3d_matrix3d_set(FVM_Context *context, FVM_Object 
 }
 
 
-/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
-extern "C" FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM_Object *clip,
-                                                       unsigned int axis, double value)
+namespace
+{
+/* EN: Distinguish scalar families within the shared transaction, not public ABI.
+ * RU: Различать группы скаляров внутри общей транзакции, а не в открытом ABI. */
+enum ScalarFamily
+{
+    Translation, Scale, Rotation
+};
+
+
+/* EN: Identify a property that must promote a local affine clip on write.
+ * RU: Определить свойство, при записи которого 2D-клип переводится в 3D. */
+bool promotes(ScalarFamily family, unsigned int axis)
+{
+    return family == Rotation ? axis != FVM_SCENE3D_AXIS_Z : axis == FVM_SCENE3D_AXIS_Z;
+}
+
+
+/* [GC:] EN: Read scale or rotation from the current pose without borrowing a
+ * live attachment or modifying its authoring state. Affine-only scalars retain
+ * their original native route except the new 3D defaults.
+ * RU: Прочитать масштаб или поворот из позы без заимствования живой матрицы
+ * и без изменения состояния скаляров. Для 2D оставить прежний нативный путь,
+ * кроме новых значений 3D по умолчанию. */
+FVM_Result read_basis(FVM_Context *context, FVM_Object *clip, ScalarFamily family,
+                      unsigned int axis, double *out)
+{
+    FVM_Object *data = 0;
+    if (!out || axis >= FVM_SCENE3D_AXIS_COUNT || clip_state(context, clip, data) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        FVM_NativeCallGuard guard(context);
+        FVM_Object *matrix = 0;
+        const FVM_Result status = pose_object(context, clip, *data, PoseKey, matrix);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (!matrix)
+        {
+            if (!promotes(family, axis))
+            {
+                return FVM_NOT_FOUND;
+            }
+            *out = family == Scale ? 1.0 : 0.0;
+            return FVM_OK;
+        }
+        SpatialBasisState basis = fvm_avm2::matrix3d_spatial_basis(*matrix);
+        if (!basis.valid)
+        {
+            fvm_avm2::spatial_basis_extract(*coefficients(context, matrix), basis);
+        }
+        *out = family == Scale ? basis.scale[axis] : basis.rotation[axis];
+        return FVM_OK;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN: Stage one scalar against the latest local pose, or promote affine.
+ * Preserve all metadata until the native XY transaction commits. Affine reads
+ * can call guest code, so re-check the current attachment before staging.
+ * RU: Подготовить скаляр для текущей локальной позы либо перевести affine.
+ * До публикации нативной XY сохранить все метаданные. Чтение affine может
+ * вызвать гостевой код, поэтому заново проверить привязку перед подготовкой. */
+FVM_Result edit_scalar(FVM_Context *context, FVM_Object *clip, ScalarFamily family,
+                       unsigned int axis, double value)
 {
     FVM_Object *data = 0;
     if (axis >= FVM_SCENE3D_AXIS_COUNT || clip_state(context, clip, data) != FVM_OK)
@@ -404,18 +495,17 @@ extern "C" FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM
         {
             return status;
         }
-        if (!matrix && axis != FVM_SCENE3D_AXIS_Z)
+        if (!matrix && !promotes(family, axis))
         {
-            /* EN: Keep the old 2D path, including its rounding and errors.
-             * RU: Сохранить путь 2D, его округление и ошибки. */
             return FVM_NOT_FOUND;
         }
-        if (!(std::fabs(value) <= std::numeric_limits<float>::max()))
+        const double limit = family == Rotation ? std::numeric_limits<double>::max() :
+            std::numeric_limits<float>::max();
+        if (!(std::fabs(value) <= limit))
         {
             return FVM_INVALID_ARGUMENT;
         }
 
-        const unsigned int index = FVM_MATRIX3D_ORDER * FVM_MATRIX3D_COMPONENTS + axis;
         FVM_Scene3DMatrix pose;
         if (!matrix)
         {
@@ -425,10 +515,6 @@ extern "C" FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM
             {
                 return status;
             }
-            /* [GC:] EN: Affine conversions may run script. Re-read the current
-             * pose rather than overwrite a new attachment from a callback.
-             * RU: Приведение affine может вызвать скрипт. Прочитать текущую
-             * позу заново вместо перезаписи новой привязки из callback. */
             status = clip_state(context, clip, data);
             if (status == FVM_OK)
             {
@@ -445,19 +531,83 @@ extern "C" FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM
                 {
                     return status;
                 }
-                pose.values[index] = static_cast<float>(value);
-                const FVM_Affine fallback = fallback_matrix(pose.values);
-                status = replace_numeric(context, clip, *data, &pose, &fallback);
-                return status == FVM_OK ? fvm_stage_request_update(context) : status;
             }
         }
-        Matrix3DData *destination = coefficients(context, matrix);
-        std::memcpy(pose.values, destination->values, sizeof(pose.values));
-        pose.values[index] = static_cast<float>(value);
-        return publish_attached(context, clip, *destination, pose);
+        SpatialBasisState basis;
+        std::memset(&basis, 0, sizeof(basis));
+        if (matrix)
+        {
+            const Matrix3DData *current = coefficients(context, matrix);
+            std::memcpy(pose.values, current->values, sizeof(pose.values));
+            basis = fvm_avm2::matrix3d_spatial_basis(*matrix);
+        }
+        if (family == Translation)
+        {
+            pose.values[FVM_MATRIX3D_ORDER * FVM_MATRIX3D_COMPONENTS + axis] =
+                static_cast<float>(value);
+        }
+        else
+        {
+            Matrix3DData candidate;
+            std::memcpy(candidate.values, pose.values, sizeof(pose.values));
+            if (!fvm_avm2::spatial_basis_edit(candidate, basis, family == Rotation, axis, value))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            std::memcpy(pose.values, candidate.values, sizeof(pose.values));
+        }
+        const SpatialBasisState *authored = family == Translation ? 0 : &basis;
+        if (matrix)
+        {
+            return publish_attached(context, clip, matrix, pose, authored);
+        }
+        const FVM_Affine fallback = fallback_matrix(pose.values);
+        status = replace_numeric(context, clip, *data, &pose, &fallback, authored);
+        return status == FVM_OK ? fvm_stage_request_update(context) : status;
     }
     catch (const std::bad_alloc &)
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM_Object *clip,
+                                                       unsigned int axis, double value)
+{
+    return edit_scalar(context, clip, Translation, axis, value);
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_get_scale(FVM_Context *context, FVM_Object *clip,
+                                                 unsigned int axis, double *out)
+{
+    return read_basis(context, clip, Scale, axis, out);
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_set_scale(FVM_Context *context, FVM_Object *clip,
+                                                 unsigned int axis, double value)
+{
+    return edit_scalar(context, clip, Scale, axis, value);
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_get_rotation(FVM_Context *context, FVM_Object *clip,
+                                                    unsigned int axis, double *out)
+{
+    return read_basis(context, clip, Rotation, axis, out);
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_set_rotation(FVM_Context *context, FVM_Object *clip,
+                                                    unsigned int axis, double value)
+{
+    return edit_scalar(context, clip, Rotation, axis, value);
 }

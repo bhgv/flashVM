@@ -40,10 +40,12 @@ edges are collected, including unreachable cycles. Owner thread only; do not
 transfer live references across contexts. A mutation requests a redraw without
 waiting on a device.
 
-Reverse scale/rotation synchronization, perspectiveProjection, whole-Transform
+PerspectiveProjection, whole-Transform
 copying, projection, bounds and input remain open. The entire external
 [geom_transform trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/geom_transform/output.txt)
 is not accepted yet.
+
+Since 0.2513 the same matrix also synchronizes [scales and angles](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md). A clone copies the coefficients, not scalar authoring metadata.
 
 ## Example
 

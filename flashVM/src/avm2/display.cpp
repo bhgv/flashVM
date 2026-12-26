@@ -145,7 +145,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_ExecutionWorkScope &work, FVM_Value &out, unsigned int version)
 {
-    const FVM_Result spatial = read_display_translation(*clip, name, version, out);
+    const FVM_Result spatial = read_display_spatial(*clip, name, version, out);
     if (spatial != FVM_NOT_FOUND)
     {
         return spatial;
@@ -290,7 +290,10 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
         }
         return result;
     }
-    const unsigned int id = display_property(name, movieclip);
+    /* EN: rotationZ is an alias of the legacy rotation for a flat SWF10 clip.
+     * RU: rotationZ является псевдонимом прежнего rotation для 2D-клипа SWF10. */
+    const unsigned int id = spatial_display_property(name, version) && load_name(name, "rotationZ") ?
+        FVM_AVM1_PROPERTY_ROTATION : display_property(name, movieclip);
     if (id == FVM_AVM1_PROPERTY_COUNT)
     {
         return FVM_UNSUPPORTED;
@@ -309,7 +312,7 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value, unsigned int version)
 {
-    const FVM_Result spatial = write_display_translation(*clip, name, version, value);
+    const FVM_Result spatial = write_display_spatial(*clip, name, version, value);
     if (spatial != FVM_NOT_FOUND)
     {
         return spatial;
@@ -428,7 +431,10 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         return write_input_property(*clip, input, value);
     }
-    const unsigned int id = display_property(name, movieclip);
+    /* EN: rotationZ is an alias of the legacy rotation for a flat SWF10 clip.
+     * RU: rotationZ является псевдонимом прежнего rotation для 2D-клипа SWF10. */
+    const unsigned int id = spatial_display_property(name, version) && load_name(name, "rotationZ") ?
+        FVM_AVM1_PROPERTY_ROTATION : display_property(name, movieclip);
     if (id == FVM_AVM1_PROPERTY_COUNT || id == FVM_AVM1_PROPERTY_CURRENT_FRAME ||
         id == FVM_AVM1_PROPERTY_TOTAL_FRAMES || id == FVM_AVM1_PROPERTY_XMOUSE || id == FVM_AVM1_PROPERTY_YMOUSE)
     {

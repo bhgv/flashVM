@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
                                            const FVM_Scene3DMatrix *matrix);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L99) · [Implementation](../src/capi/scene3d_clip_binding.cpp#L226)
+[Declaration](../include/flashvm/scene3d.h#L99) · [Implementation](../src/capi/scene3d_clip_binding.cpp#L243)
 
 FlashVM library, since 0.2508, C89 ABI; no graphics backend required.
 

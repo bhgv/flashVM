@@ -57,11 +57,27 @@ const Signature *signature(const FVM_Value &key)
 }
 
 
-/* [GC:] EN: Release the private coefficient array during native object finalization.
- * RU: Освободить закрытый массив коэффициентов при финализации объекта. */
+/* EN: Keep the scalar authoring state with the live matrix, not its clip or
+ * transient mathematical copies. Clones have new state derived from raw data.
+ * RU: Хранить состояние скалярных свойств с живой матрицей, а не с клипом
+ * или временной математической копией. Клоны получают новое состояние из rawData. */
+struct Matrix3DResource
+{
+    Matrix3DData matrix;
+    SpatialBasisState basis;
+
+    explicit Matrix3DResource(const Matrix3DData &data) : matrix(data)
+    {
+        std::memset(&basis, 0, sizeof(basis));
+    }
+};
+
+
+/* [GC:] EN: Release the private matrix resource during native finalization.
+ * RU: Освободить закрытые данные матрицы при нативной финализации. */
 void release_matrix3d(void *data)
 {
-    delete static_cast<Matrix3DData *>(data);
+    delete static_cast<Matrix3DResource *>(data);
 }
 
 
@@ -121,14 +137,21 @@ Matrix3DData *matrix3d_value(FVM_Context *context, const FVM_Value &value)
 {
     FVM_Object *object = value.type == FVM_VALUE_OBJECT ? value.object : 0;
     return object && object->owner == context && object->resource_kind == FVM_RESOURCE_AVM2_MATRIX3D ?
-        static_cast<Matrix3DData *>(object->resource) : 0;
+        &static_cast<Matrix3DResource *>(object->resource)->matrix : 0;
 }
 
 
 /* EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
 const Matrix3DData &matrix3d_payload(const FVM_Object &receiver)
 {
-    return *static_cast<const Matrix3DData *>(receiver.resource);
+    return static_cast<const Matrix3DResource *>(receiver.resource)->matrix;
+}
+
+
+/* EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
+SpatialBasisState &matrix3d_spatial_basis(FVM_Object &receiver)
+{
+    return static_cast<Matrix3DResource *>(receiver.resource)->basis;
 }
 
 
@@ -152,7 +175,7 @@ FVM_Result matrix3d_publish(FVM_Object &receiver, const Matrix3DData &candidate)
 /* [GC:] EN/RU: See matrix3d.hpp. / См. matrix3d.hpp. */
 FVM_Result new_matrix3d_value(FVM_Context *context, const Matrix3DData &data, FVM_Value &out)
 {
-    std::auto_ptr<Matrix3DData> copy(new Matrix3DData(data));
+    std::auto_ptr<Matrix3DResource> copy(new Matrix3DResource(data));
     FVM_Object *object = 0;
     const FVM_Result status = fvm_object_create(context, &object);
     if (status == FVM_OK)

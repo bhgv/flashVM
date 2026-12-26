@@ -11,7 +11,7 @@ FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM_Object *cl
                                          unsigned int axis, double value);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L215) · [Implementation](../src/capi/scene3d_clip_binding.cpp#L389)
+[Declaration](../include/flashvm/scene3d.h#L215) · [Implementation](../src/capi/scene3d_clip_binding.cpp#L577)
 
 C89 ABI since 0.2512. Shared by interpreter, JIT and C host.
 

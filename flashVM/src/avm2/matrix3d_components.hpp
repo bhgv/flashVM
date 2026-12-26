@@ -30,6 +30,39 @@ struct Matrix3DComponents
 };
 
 
+/* EN: Preserve scalar-authored orientation and signed scales separately from raw
+ * coefficients. Unit column directions in the rotation frame retain shear and
+ * the direction of a temporarily collapsed axis. No GC references.
+ * RU: Сохранять заданные скалярами ориентацию и знак масштабов отдельно от
+ * коэффициентов. Единичные направления столбцов в базисе поворота сохраняют
+ * сдвиг осей и направление временно вырожденной оси. Без ссылок GC. */
+struct SpatialBasisState
+{
+    bool valid;
+    double rotation[3]; /* EN: XYZ degrees. / RU: Углы XYZ в градусах. */
+    double scale[3]; /* EN: Signed column lengths. / RU: Длины столбцов со знаком. */
+    Vector3DData direction[3]; /* EN: Directions in rotation coordinates. / RU: Направления в базисе поворота. */
+};
+
+
+/* EN: Recover a canonical scalar state from a finite raw matrix.
+ * RU: Восстановить каноническое состояние скаляров из конечной матрицы. */
+void spatial_basis_extract(const Matrix3DData &matrix, SpatialBasisState &out);
+
+
+/* EN: Stage a new scale or angle, retaining translation, row 3 and shear.
+ * Caller passes copies, publishing both only on success.
+ * RU: Подготовить новый масштаб или угол с сохранением переноса, строки 3
+ * и сдвига осей. Вызывающий передаёт копии и публикует обе лишь при успехе. */
+bool spatial_basis_edit(Matrix3DData &matrix, SpatialBasisState &basis,
+                        bool rotation, unsigned int axis, double value);
+
+
+/* EN: Compare the nine linear coefficients without inspecting translation.
+ * RU: Сравнить девять линейных коэффициентов независимо от переноса. */
+bool spatial_basis_same_linear(const Matrix3DData &matrix, const float *values);
+
+
 /* EN: Return a unit quaternion for interpolation directly from the scaled block, preserving its sign.
  * RU: Вернуть единичный кватернион для интерполяции из блока с масштабом, сохранив знак. */
 Vector3DData matrix3d_raw_quaternion(const Matrix3DData &matrix);

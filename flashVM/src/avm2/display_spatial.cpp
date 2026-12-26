@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Share the SWF 10 translation adapter between interpreted and JIT access.
- * RU: Общий адаптер переноса SWF 10 для интерпретируемого и JIT-доступа.
+ * EN: Adapt SWF 10 spatial scalar properties to the common scene3d C ABI.
+ * RU: Связать скалярные пространственные свойства SWF 10 с общим C ABI scene3d.
  */
 #include "display_spatial.hpp"
 #include "abc_ids.h"
@@ -11,55 +11,98 @@
 
 namespace fvm_avm2
 {
+namespace
+{
+/* EN: Identify the axis and the matching C API without duplicating math.
+ * RU: Определить ось и соответствующий C API без дублирования математики. */
+struct Scalar
+{
+    const char *name;
+    unsigned int axis;
+    unsigned int minimum_version;
+    bool introduced; /* EN: New fixed SWF10 trait. / RU: Новый фиксированный trait SWF10. */
+    FVM_Result (*read)(FVM_Context *, FVM_Object *, unsigned int, double *);
+    FVM_Result (*write)(FVM_Context *, FVM_Object *, unsigned int, double);
+};
+
+const Scalar Scalars[] = {
+    {"x", FVM_SCENE3D_AXIS_X, 0, false, fvm_scene3d_clip_get_translation, fvm_scene3d_clip_set_translation},
+    {"y", FVM_SCENE3D_AXIS_Y, 0, false, fvm_scene3d_clip_get_translation, fvm_scene3d_clip_set_translation},
+    {"z", FVM_SCENE3D_AXIS_Z, FVM_SWF_VERSION_10, true,
+        fvm_scene3d_clip_get_translation, fvm_scene3d_clip_set_translation},
+    {"scaleX", FVM_SCENE3D_AXIS_X, FVM_SWF_VERSION_10, false,
+        fvm_scene3d_clip_get_scale, fvm_scene3d_clip_set_scale},
+    {"scaleY", FVM_SCENE3D_AXIS_Y, FVM_SWF_VERSION_10, false,
+        fvm_scene3d_clip_get_scale, fvm_scene3d_clip_set_scale},
+    {"scaleZ", FVM_SCENE3D_AXIS_Z, FVM_SWF_VERSION_10, true,
+        fvm_scene3d_clip_get_scale, fvm_scene3d_clip_set_scale},
+    {"rotation", FVM_SCENE3D_AXIS_Z, FVM_SWF_VERSION_10, false,
+        fvm_scene3d_clip_get_rotation, fvm_scene3d_clip_set_rotation},
+    {"rotationX", FVM_SCENE3D_AXIS_X, FVM_SWF_VERSION_10, true,
+        fvm_scene3d_clip_get_rotation, fvm_scene3d_clip_set_rotation},
+    {"rotationY", FVM_SCENE3D_AXIS_Y, FVM_SWF_VERSION_10, true,
+        fvm_scene3d_clip_get_rotation, fvm_scene3d_clip_set_rotation},
+    {"rotationZ", FVM_SCENE3D_AXIS_Z, FVM_SWF_VERSION_10, true,
+        fvm_scene3d_clip_get_rotation, fvm_scene3d_clip_set_rotation}
+};
+
+
+/* EN: Find a spatial scalar exposed in the executing SWF version.
+ * RU: Найти пространственный скаляр в версии выполняемого SWF. */
+const Scalar *scalar(const FVM_Value &name, unsigned int version)
+{
+    for (size_t i = 0; i < sizeof(Scalars) / sizeof(*Scalars); ++i)
+    {
+        if (version >= Scalars[i].minimum_version && core_name(name, Scalars[i].name))
+        {
+            return Scalars + i;
+        }
+    }
+    return 0;
+}
+}
 
 
 /* EN/RU: See display_spatial.hpp. / См. display_spatial.hpp. */
-unsigned int display_translation_axis(const FVM_Value &name, unsigned int version)
+bool display_spatial_scalar(const FVM_Value &name, unsigned int version)
 {
-    if (core_name(name, "x"))
-    {
-        return FVM_SCENE3D_AXIS_X;
-    }
-    if (core_name(name, "y"))
-    {
-        return FVM_SCENE3D_AXIS_Y;
-    }
-    return spatial_display_property(name, version) ? FVM_SCENE3D_AXIS_Z : FVM_SCENE3D_AXIS_COUNT;
+    return scalar(name, version) != 0;
 }
 
 
 /* EN/RU: See display_spatial.hpp. / См. display_spatial.hpp. */
 bool spatial_display_property(const FVM_Value &name, unsigned int version)
 {
-    return version >= FVM_SWF_VERSION_10 && core_name(name, "z");
+    const Scalar *property = scalar(name, version);
+    return property && property->introduced;
 }
 
 
 /* [GC:] EN/RU: See display_spatial.hpp. / См. display_spatial.hpp. */
-FVM_Result read_display_translation(FVM_Object &clip, const FVM_Value &name,
-                                    unsigned int version, FVM_Value &out)
+FVM_Result read_display_spatial(FVM_Object &clip, const FVM_Value &name,
+                                unsigned int version, FVM_Value &out)
 {
-    const unsigned int axis = display_translation_axis(name, version);
-    if (axis == FVM_SCENE3D_AXIS_COUNT)
+    const Scalar *property = scalar(name, version);
+    if (!property)
     {
         return FVM_NOT_FOUND;
     }
-    double position = 0;
-    const FVM_Result status = fvm_scene3d_clip_get_translation(clip.owner, &clip, axis, &position);
+    double value = 0;
+    const FVM_Result status = property->read(clip.owner, &clip, property->axis, &value);
     if (status == FVM_OK)
     {
-        fvm_value_number(&out, position);
+        fvm_value_number(&out, value);
     }
     return status;
 }
 
 
 /* [GC:] EN/RU: See display_spatial.hpp. / См. display_spatial.hpp. */
-FVM_Result write_display_translation(FVM_Object &clip, const FVM_Value &name,
-                                     unsigned int version, FVM_Value value)
+FVM_Result write_display_spatial(FVM_Object &clip, const FVM_Value &name,
+                                 unsigned int version, FVM_Value value)
 {
-    const unsigned int axis = display_translation_axis(name, version);
-    if (axis == FVM_SCENE3D_AXIS_COUNT)
+    const Scalar *property = scalar(name, version);
+    if (!property)
     {
         return FVM_NOT_FOUND;
     }
@@ -69,9 +112,9 @@ FVM_Result write_display_translation(FVM_Object &clip, const FVM_Value &name,
     {
         return converted;
     }
-    const FVM_Result status = fvm_scene3d_clip_set_translation(context, &clip, axis, value.number);
+    const FVM_Result status = property->write(context, &clip, property->axis, value.number);
     return status == FVM_INVALID_ARGUMENT ?
-        raise_error(context, NativeArgumentError, "Invalid spatial translation", FVM_AVM2_SPATIAL_MATRIX_ERROR) :
+        raise_error(context, NativeArgumentError, "Invalid spatial scalar", FVM_AVM2_SPATIAL_MATRIX_ERROR) :
         status;
 }
 }

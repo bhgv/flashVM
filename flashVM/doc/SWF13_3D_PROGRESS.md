@@ -2,6 +2,57 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2513 — R06 · Bidirectional spatial scale and rotation
+
+[DisplayObject spatial scalars](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md)
+use the C89 [scale read](FVM_SCENE3D_CLIP_GET_SCALE.md),
+[scale write](FVM_SCENE3D_CLIP_SET_SCALE.md),
+[rotation read](FVM_SCENE3D_CLIP_GET_ROTATION.md) and
+[rotation write](FVM_SCENE3D_CLIP_SET_ROTATION.md) ABI in both engines.
+SWF 10 gains fixed nonenumerable scaleZ/rotationX/Y/Z; SWF 9 callers
+do not see them. RotationZ aliases rotation in the old 2D route;
+scaleZ and rotationX/Y promote the local affine on write. The live
+matrix resource retains scalar-authoring state, signed scales, shear
+and collapsed column directions. Rotation uses Rz*Ry*Rx in degrees.
+Raw linear changes invalidate that state; translation-only changes do not.
+No change to the numeric Matrix3D.decompose contract. Finite-only
+coefficient validation, atomic affine/pose publication and GC are shared.
+
+The [native regression](../tests/avm2_scene3d_translation.cpp) now tests
+scale/angle defaults, promotion, negative and zero scales, angle normalization,
+gimbal state, shear, homogeneous row, allocation rollback and GC.
+The [new SWF trace](../tests/fixtures/avm2/swf10/SpatialBasisMovie.as),
+[AS3 tutorial](../examples/actionscript/swf10_spatial_basis/README.md)
+and [C89 tutorial](../examples/embedding/scene3d_clip/README.md) demonstrate
+the same contract. Reproduce in the player-images profile:
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_translation flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_translation$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialBasisMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_basis/SpatialBasisTutorial.as
+```
+
+Acceptance: [GitHub Actions 51873680510](https://github.com/bhgv/flashVM/actions/runs/51873680510)
+on Linux x86-64 and ARM64, profile player-images. On each architecture:
+35 focused tests passed (included in the broad suite); 419 passed, 16
+skipped, zero failures out of 435 regressions. Fifty ASC-labelled compilations
+and 51 interpreter/JIT run pairs (including both wrappers of the independent
+displayobject_z numeric oracle). The spatial basis SWF had 18 native entries
+and the tutorial three native entries, with both ASC optimization settings
+on both architectures. Three C89 geometry/API/tutorial checks passed, including
+signed-scale recovery after rotation. Relative source paths and line anchors
+in 38 changed reference/tutorial pages passed. Native Windows and Android
+executions were not exercised in this series.
+
+Remaining: exact external Flash behavior for arbitrary signed scales, promotion
+with defaults, shear, singular matrices and orientations near gimbal lock is
+not established. Whole-Transform assignment, attached camera, perspective
+rasterization, bounds, masks, input and Stage/Loader semantics remain open.
+The original displayobject_z image setup is still not accepted.
+R06 is open; this is numeric scalar support, not full Player 10/13 support.
+
 ## 0.2512 — R06 · Bidirectional DisplayObject translation
 
 [DisplayObject.x/y/z](AVM2_DISPLAYOBJECT_Z.md) uses shared C89
@@ -999,7 +1050,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:107](../include/flashvm/scene3d.h#L107) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:229](../include/flashvm/scene3d.h#L229) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:266](../include/flashvm/scene3d.h#L266) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
 | `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:139](../include/flashvm/scene3d.h#L139) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:121](../include/flashvm/scene3d.h#L121) |

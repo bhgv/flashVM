@@ -34,4 +34,4 @@ true Vector3D(10, 20, 125)
 
 [C getter](FVM_SCENE3D_CLIP_GET_TRANSLATION.md) · [C setter](FVM_SCENE3D_CLIP_SET_TRANSLATION.md) · [Common adapter](../src/avm2/display_spatial.cpp) · [Regression](../tests/fixtures/avm2/swf10/SpatialTranslationMovie.as)
 
-This lesson verifies numeric transforms, not projected rendering. Rotations, scales, camera attachment and hit tests remain separate work.
+This lesson verifies numeric transforms, not projected rendering. [Rotations and scales](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md) are implemented separately; camera attachment and hit tests remain open.

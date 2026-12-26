@@ -41,6 +41,7 @@ relative 5.000 7.000 0.000
 fallback 50.000 20.000
 live 80.000 20.000
 scalar 125.000
+basis -2.000 90.000 2.000
 reset 10.000 20.000
 ```
 
@@ -98,6 +99,15 @@ reset 10.000 20.000
 Независимый set_pose меняет только числовой запрос; set_transform также
 синхронизирует XY прежнего вывода. Перспективная растеризация и ввод ещё не изменены.
 
+## Скалярные масштабы и повороты (0.2513)
+
+Сверните scaleX до нуля, поверните локальную позу на 90 градусов вокруг Y и восстановите scaleX=-2. Убедитесь, что возвращаются отдельно заданные масштаб и угол, первый столбец имеет Z=2, сохранён тот же live. Следующие четыре функции используют одну транзакцию, как и свойства AS3:
+
+- [fvm_scene3d_clip_get_scale](../../../doc/FVM_SCENE3D_CLIP_GET_SCALE.ru.md)
+- [fvm_scene3d_clip_set_scale](../../../doc/FVM_SCENE3D_CLIP_SET_SCALE.ru.md)
+- [fvm_scene3d_clip_get_rotation](../../../doc/FVM_SCENE3D_CLIP_GET_ROTATION.ru.md)
+- [fvm_scene3d_clip_set_rotation](../../../doc/FVM_SCENE3D_CLIP_SET_ROTATION.ru.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -120,9 +130,13 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_scene3d_clip_get_matrix3d` | function | [include/flashvm/scene3d.h:165](../../../include/flashvm/scene3d.h#L165) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:107](../../../include/flashvm/scene3d.h#L107) |
+| `fvm_scene3d_clip_get_rotation` | function | [include/flashvm/scene3d.h:241](../../../include/flashvm/scene3d.h#L241) |
+| `fvm_scene3d_clip_get_scale` | function | [include/flashvm/scene3d.h:223](../../../include/flashvm/scene3d.h#L223) |
 | `fvm_scene3d_clip_get_translation` | function | [include/flashvm/scene3d.h:199](../../../include/flashvm/scene3d.h#L199) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:229](../../../include/flashvm/scene3d.h#L229) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:266](../../../include/flashvm/scene3d.h#L266) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:99](../../../include/flashvm/scene3d.h#L99) |
+| `fvm_scene3d_clip_set_rotation` | function | [include/flashvm/scene3d.h:252](../../../include/flashvm/scene3d.h#L252) |
+| `fvm_scene3d_clip_set_scale` | function | [include/flashvm/scene3d.h:233](../../../include/flashvm/scene3d.h#L233) |
 | `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:139](../../../include/flashvm/scene3d.h#L139) |
 | `fvm_scene3d_clip_set_translation` | function | [include/flashvm/scene3d.h:215](../../../include/flashvm/scene3d.h#L215) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:121](../../../include/flashvm/scene3d.h#L121) |

@@ -11,7 +11,7 @@ FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM_Object *cl
                                          unsigned int axis, double value);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L215) · [Реализация](../src/capi/scene3d_clip_binding.cpp#L389)
+[Объявление](../include/flashvm/scene3d.h#L215) · [Реализация](../src/capi/scene3d_clip_binding.cpp#L577)
 
 ABI C89, с 0.2512. Общая операция интерпретатора, JIT и C-хоста.
 
