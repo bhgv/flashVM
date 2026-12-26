@@ -1,0 +1,29 @@
+# EN: Check the legacy shared Transform implementation affected by Stage recognition.
+# RU: Проверить прежнюю общую реализацию Transform после распознавания Stage.
+name: FlashVM 0.2514 legacy Transform supplement
+on:
+    push:
+        branches: [r06-projection-legacy]
+permissions:
+    contents: read
+jobs:
+    native:
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 2
+                  persist-credentials: false
+            - name: Verify the exact tested source and legacy Transform coverage
+              run: |
+                  test "$(git rev-parse HEAD^)" = "a1c84908434ac3ff43b48693e8a12c57eee7794e"
+                  test "$(git rev-parse HEAD^^{tree}")" = "5a0f5cd829ec2ea982be70a87ca3b0519ebff5b8"
+                  test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/r06-projection-legacy.yml"
+                  cmake -S flashVM -B build-legacy -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+                  cmake --build build-legacy --parallel 4 --target flashvm_tests_standard_transform flashvm_tests_standard_color_transform flashvm_tests_color_transform_allocation flashvm_tests_clip_copy_transform flashvm_tests_clip_copy_transform_allocation flashvm_tests_clip_copy_transform_c
+                  ctest --test-dir build-legacy -R '^flashvm_tests_(standard_transform|standard_color_transform|color_transform_allocation|clip_copy_transform|clip_copy_transform_allocation|clip_copy_transform_c)$' -V
