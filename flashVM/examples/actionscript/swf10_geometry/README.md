@@ -60,7 +60,7 @@ local 1.25 2.5 3
 | [Matrix3D.invert](../../../doc/AVM2_MATRIX3D_INVERT.md) | Invert in place on success only. |
 | Vector3D.x, y, z, w | Read numeric coordinates. [Contract](../../../doc/AVM2_SWF10_GEOMETRY.md#vector3d); [source](../../../src/avm2/vector3d.cpp#L190). |
 | Matrix3D.determinant | Inspect the determinant without changing the matrix. [Contract](../../../doc/AVM2_SWF10_GEOMETRY.md#matrix3d); [source](../../../src/avm2/matrix3d.cpp#L180). |
-| Orientation3D.QUATERNION | Select the quaternion representation. [Contract](../../../doc/AVM2_SWF10_GEOMETRY.md#matrix3d); [source](../../../src/avm2/display_options.cpp#L175). |
+| Orientation3D.QUATERNION | Select the quaternion representation. [Contract](../../../doc/AVM2_SWF10_GEOMETRY.md#matrix3d); [source](../../../src/avm2/display_options.cpp#L176). |
 | PerspectiveProjection.focalLength | Set the focal distance in pixels. [Contract](../../../doc/AVM2_SWF10_GEOMETRY.md#perspective); [source](../../../src/avm2/perspective.cpp#L272). |
 | [Math.round](../../../src/avm2/math_members.cpp) | Round the displayed value. |
 | [trace](../../../src/avm2/core_calls.inc) | Send the trace to the host. |

@@ -1,0 +1,2 @@
+same class true
+inside true true

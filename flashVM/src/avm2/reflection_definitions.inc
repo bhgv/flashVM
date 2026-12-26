@@ -80,7 +80,8 @@ FVM_Result lookup_definition(Script &script, FVM_AVM2Movie *domain, const FVM_Va
     Name name = Name();
     name.public_member = fvm_value_string_size(&package) == 0;
     builtins(local, package_flags(FVM_ABC_PACKAGE_NS, package), name);
-    if (name.native == NoNative || !(name.builtin_type || builtin_class_defined(name.native) ||
+    if (name.native == NoNative || !native_version_allowed(name.native, script.movie.swf_version) ||
+        !(name.builtin_type || builtin_class_defined(name.native) ||
         global_function(name.native) || name.native == NativeInfinity || name.native == NativeNaN ||
         name.native == NativeUndefined || library_namespace(name.native)))
     {
