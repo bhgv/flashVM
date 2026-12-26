@@ -1,0 +1,20 @@
+name: R06 display property call-site audit
+on:
+    push:
+        branches: [r06-spatial-translation-callsite-audit]
+permissions:
+    contents: read
+jobs:
+    audit:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 1
+                  persist-credentials: false
+                  sparse-checkout: |
+                      flashVM/src
+                      flashVM/tests
+            - name: Find changed internal function call sites
+              run: |
+                  git grep -nE '\b(has_display_property|get_display_property|set_display_property|write_stage)\(' -- flashVM/src flashVM/tests
