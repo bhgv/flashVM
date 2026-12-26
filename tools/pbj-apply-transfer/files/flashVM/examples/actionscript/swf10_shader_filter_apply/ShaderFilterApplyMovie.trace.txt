@@ -1,5 +1,0 @@
-border ff0000ff ffff0000 0 ff0000ff
-clip ff00ff00 ff0000ff true
-alias ffff0000 ff0000ff ff00ff00 ffffffff
-rect blocked ff0000ff
-extension blocked ff0000ff
