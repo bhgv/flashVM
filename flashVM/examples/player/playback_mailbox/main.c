@@ -9,7 +9,7 @@
 #include <SDL.h>                                  /* This example uses SDL only as its replaceable OS-thread/atomic/clock adapter. */
 #include <stdio.h>                                /* Report diagnostics and copied scalars after the worker joins. */
 #include <string.h>                               /* Parse the console adapter's limited vocabulary. */
-#include "movie.inc"                              /* Immutable linked SWF bytes, never treated as a C string. */
+#include "playback_mailbox/movie.inc"                              /* Immutable linked SWF bytes, never treated as a C string. */
 #define EXAMPLE_MAILBOX_MAX_STEPS 1000UL          /* Bound the tutorial command count and numeric parser. */
 #define EXAMPLE_MAILBOX_DEFAULT_STEPS 5UL         /* Default number of individually confirmed host advances. */
 #define EXAMPLE_MAILBOX_IDLE_MS 5000U             /* Fail a stalled controller without a permanently paused runner. */

@@ -102,14 +102,20 @@ install_vm() {
     fi
     copy_tree "$ROOT/flashVM/include/flashvm" "$destination/include/flashvm"
     copy_file "$profile" "$destination/configured.defs"
+    "${PYTHON:-python3}" "$ROOT/examples/firststeps/build-demo.py" "$destination"
     for example in constant arithmetic; do
-        copy_file "$ROOT/examples/firststeps/$example.swf" "$destination/$example.swf"
         copy_file "$ROOT/examples/firststeps/$example.as" "$destination/$example.as"
     done
-    copy_tree "$ROOT/flashVM/examples/player/animation_audio" "$destination/examples/player/animation_audio"
-    copy_tree "$ROOT/flashVM/examples/player/wheel_cursor" "$destination/examples/player/wheel_cursor"
-    copy_tree "$ROOT/flashVM/examples/player/frame_capture" "$destination/examples/player/frame_capture"
+    "${PYTHON:-python3}" "$ROOT/flashVM/scripts/build_player_movies.py" --output "$base/generated-player"
+    for example in animation_audio wheel_cursor frame_capture; do
+        copy_tree "$base/generated-player/$example" "$destination/examples/player/$example"
+    done
     copy_tree "$ROOT/examples/firststeps/video" "$destination/examples/video"
+    if command -v "${FFMPEG:-ffmpeg}" >/dev/null 2>&1; then
+        bash "$ROOT/examples/firststeps/video/build.sh" "$destination/examples/video"
+    else
+        printf '%s\n' 'FFmpeg absent: video examples are supplied as source recipes.' >&2
+    fi
     cat >"$destination/README-FIRSTSTEPS.md" <<EOF
 # FlashVM: $graphics / $display
 

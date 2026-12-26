@@ -1,5 +1,8 @@
 # Compiled DisVM and FlashVM terminal
 
+**Build:** executable files are generated from source; see [source-only builds](../../../docs/SOURCE-ONLY.md).
+
+
 [Русский](README.ru.md)
 
 [Run the uploaded terminal on a selected FlashVM device](UPLOAD.md).

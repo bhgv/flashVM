@@ -1,5 +1,7 @@
 # Вызовы через интерфейс SWF 9 и StyxRPC
 
+**Важно:** готовые SWF отсутствуют в Git. Используйте сборочный рецепт и каталог вывода; см. [source-only](../../../../../../docs/SOURCE-ONLY.ru.md).
+
 [English](README.md) · [Интерфейсы AVM2](../../../../../../flashVM/doc/AVM2_INHERITANCE.ru.md#интерфейсы)
 
 [CellMovie.as](bridge/CellMovie.as) открывает `/avm2-cells` и обменивается

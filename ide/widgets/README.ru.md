@@ -17,14 +17,14 @@
 
 ## Сборка и запуск
 
-В репозитории есть [готовые SWF](movies) и [контрольные суммы SHA-256](movies/SHA256SUMS). Запустите отдельный пример непосредственно или пересоберите его по инструкции ниже. FileWindow.swf — доверенный фильм для хоста Linux, ему необходим этот адаптер.
+Все шесть SWF генерируются при сборке IDE (или командами ниже); в Git только исходники. FileWindow требует Linux-адаптер плеера.
 
 Соберите десктопный плеер с FONTS по [руководству файлового окна](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.ru.md). Используйте закреплённый ASC из тестов SWF10 (ruffle-rs/ruffle, коммит 02ba23c03a2c777d05ccc74af0cd5d733a23aebd). Из корня репозитория:
 
 ```sh
-python3 ide/widgets/build.py --ruffle ruffle-asc --output build-widgets
-build-desktop/frontend/flashvm_player --jit build-widgets/MarkdownView.swf
-build-desktop/frontend/flashvm_player --no-jit build-widgets/VectorEditor.swf
+python3 ide/widgets/build.py --ruffle ruffle-asc --output build/widgets
+build-desktop/frontend/flashvm_player --jit build/widgets/MarkdownView.swf
+build-desktop/frontend/flashvm_player --no-jit build/widgets/VectorEditor.swf
 ```
 
 [Сборщик](build.py) принимает --only для выбора класса документа, --markdown, --svg, --image-key (соответствующая ссылка на рисунок в Markdown), --listing и --code для упаковки локальных данных примера. Преобразователь SVG принимает поддерживаемые абсолютные команды M/L/Q/C/Z, простой текст и цвета с ограниченными размерами и числом строк. Общий SVG ещё не поддерживается. Markdown использует подмножество существующей справки. Переходов по внешним адресам и неявного доступа к файлам нет.
@@ -43,5 +43,5 @@ build-desktop/frontend/flashvm_player --no-jit build-widgets/VectorEditor.swf
 Запускайте оба режима плеера на выделенном дисплее X11. Тест проверяет цвета растра, действительные события мыши и клавиатуры, кадры и входы в машинный код. Это первый этап выделения виджетов. Бинарная загрузка и повторное использование внутри парной IDE, полный импорт SVG, полные службы анализа и геометрии DisVM, мобильные платформы и Wayland требуют отдельной приёмки.
 
 ```sh
-xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 ide/widgets/check.py --player build-desktop/frontend/flashvm_player --movies build-widgets'
+xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 ide/widgets/check.py --player build-desktop/frontend/flashvm_player --movies build/widgets'
 ```

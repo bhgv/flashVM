@@ -1,8 +1,11 @@
 # Real player frames as negotiated S parts
 
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
 [Русский](README.ru.md), [contract](../../../doc/PLAYER_FRAME_PARTS.md),
 [catalog](../../README.md#example-player-frame_parts).
-[main.c](main.c), [limits.h](limits.h). Shared [linked SWF bytes](../frame_capture/movie.inc)
+[main.c](main.c), [limits.h](limits.h). Shared `linked SWF bytes`
 are produced by [make_movie.py](../frame_capture/make_movie.py); this is actual
 SWF8 execution, not a replacement renderer. Odd ticks draw a blue left square,
 even ticks an orange right square. The actual offscreen player executes three frames.

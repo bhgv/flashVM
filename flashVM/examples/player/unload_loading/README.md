@@ -1,5 +1,8 @@
 # Deferred child unload, cancellation and reload
 
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
 [Русский](README.ru.md) · [Catalog](../../README.md#example-player-unload_loading) ·
 [Exact lifecycle contract](../../../doc/MOVIE_UNLOAD.md).
 
@@ -12,7 +15,7 @@ of the cancelled poison field and successful unrelated/fresh data delivery.
 
 Files: fully annotated [main.c](main.c), annotated timeline [start.as](start.as),
 standalone standard-library [bytecode generator](make_movies.py), executable
-[start.swf](start.swf), [slow](slow.txt)/[never](never.txt)/[peer](peer.txt)/
+`start.swf`, [slow](slow.txt)/[never](never.txt)/[peer](peer.txt)/
 [fresh](fresh.txt) form files and delayed loopback [server](serve.py).
 The AS file is an explanatory sketch; the executable SWF is emitted directly by
 this generator. No test imports or unfinished compiler backend are required.
@@ -93,7 +96,7 @@ The same executable can skip fetching its startup SWF:
 ./build-unload/frontend/flashvm_example_unload_loading --embedded http://127.0.0.1:8000/start.swf
 ```
 
-The generator also emits [movie.inc](movie.inc): immutable counted SWF bytes linked
+The generator also emits `movie.inc`: immutable counted SWF bytes linked
 into the C program. `source.kind` selects [FVM_DESKTOP_SOURCE_MEMORY](../../../frontend/common/source.h#L6), `source.bytes`
 borrows that array, and `source.size` uses sizeof rather than strlen. The supplied
 URL is provenance, not a fetched startup resource. Relative slow/peer/fresh URLs
@@ -105,7 +108,7 @@ that memory startup performs no `/start.swf` HTTP request.
 
 ## Root and audio variant since v0.697
 
-The same generator emits [root_start.swf](root_start.swf), [root_movie.inc](root_movie.inc)
+The same generator emits `root_start.swf`, `root_movie.inc`
 and the matching explanatory [root AS](root_start.as). A retained onEnterFrame handler
 clears `_level0`, verifies its own property and empty timeline, then receives a fresh
 relative form response. The root variant drops both child and root pending loads;
@@ -130,8 +133,8 @@ Since v0.699 the child slow-form and root fresh-form scripts pass direct MovieCl
 objects to global loadVariables. These destinations retain exact identity without
 calling target.toString; URL and receiver forms share the same bounded owner queue.
 
-The generator also emits [numbered_start.swf](numbered_start.swf) and
-[numbered_next.swf](numbered_next.swf), explained by [numbered.as](numbered.as).
+The generator also emits `numbered_start.swf` and
+`numbered_next.swf`, explained by [numbered.as](numbered.as).
 Run the same C host with `http://127.0.0.1:8000/numbered_start.swf` (URL mode).
 It cancels earlier child/root requests through unloadMovieNum(0), loads the new
 root with loadMovieNum(..., "0", "GET"), and waits for relative fresh.txt data.

@@ -17,14 +17,14 @@ Each movie has its own SWF 9 document class and includes the required ActionScri
 
 ## Building and starting
 
-The repository includes [ready SWF files](movies) and their [SHA-256 manifest](movies/SHA256SUMS). Launch a standalone example directly, or rebuild it using the steps below. FileWindow.swf is the trusted movie supplied to the Linux host and requires that adapter.
+The six SWF outputs are generated during the IDE build (or by the commands below); no SWF is tracked in Git. FileWindow requires the Linux player adapter.
 
 Build the FONTS-enabled desktop player as described in the [file window guide](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.md). Use the pinned ASC checkout from the existing SWF10 tests (ruffle-rs/ruffle at 02ba23c03a2c777d05ccc74af0cd5d733a23aebd). From the repository root:
 
 ```sh
-python3 ide/widgets/build.py --ruffle ruffle-asc --output build-widgets
-build-desktop/frontend/flashvm_player --jit build-widgets/MarkdownView.swf
-build-desktop/frontend/flashvm_player --no-jit build-widgets/VectorEditor.swf
+python3 ide/widgets/build.py --ruffle ruffle-asc --output build/widgets
+build-desktop/frontend/flashvm_player --jit build/widgets/MarkdownView.swf
+build-desktop/frontend/flashvm_player --no-jit build/widgets/VectorEditor.swf
 ```
 
 The [builder](build.py) accepts --only to select a document class, --markdown, --svg, --image-key (the matching Markdown image reference), --listing and --code to package local example data. The SVG converter accepts its documented absolute M/L/Q/C/Z paths and flat text/paint subset, with bounded dimensions and rows. It is not a general SVG parser. Markdown uses its existing article subset, no external URL navigation or implicit file access.
@@ -43,5 +43,5 @@ The [builder](build.py) accepts --only to select a document class, --markdown, -
 Run the paired player modes with a dedicated X11 display. The test script checks raster colors, actual pointer and keyboard input, frames and native execution counts. The standalone widgets are first-stage ports; binary embedding and reuse inside the running paired IDE, full SVG import, the full DisVM analysis and geometry services, mobile and Wayland remain separate acceptance tasks.
 
 ```sh
-xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 ide/widgets/check.py --player build-desktop/frontend/flashvm_player --movies build-widgets'
+xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 ide/widgets/check.py --player build-desktop/frontend/flashvm_player --movies build/widgets'
 ```

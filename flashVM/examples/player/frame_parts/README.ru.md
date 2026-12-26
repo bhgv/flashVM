@@ -1,8 +1,11 @@
 # Настоящие кадры в согласованные S-части
 
+**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
+
+
 [English](README.md), [контракт](../../../doc/PLAYER_FRAME_PARTS.ru.md),
 [каталог](../../README.md#example-player-frame_parts).
-[main.c](main.c), [limits.h](limits.h). Общие [linked SWF bytes](../frame_capture/movie.inc)
+[main.c](main.c), [limits.h](limits.h). Общие `linked SWF bytes`
 генерируются [make_movie.py](../frame_capture/make_movie.py); это реальный SWF8,
 не подмена renderer. Нечётные ticks рисуют синий квадрат слева, чётные — оранжевый
 справа. Исполняются три кадра в настоящем offscreen-плеере.

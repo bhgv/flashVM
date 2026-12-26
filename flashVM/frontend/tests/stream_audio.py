@@ -87,7 +87,7 @@ def main():
                 if not ("stream_seek" not in report):
                     raise AssertionError(report)
         # Validate the runnable tutorial as well, independently parsing its actual SWF blocks.
-        example = Path(__file__).resolve().parents[2] / "examples/player/pcm_stream"
+        example = Path(sys.argv[2])
         import importlib.util
 
         spec = importlib.util.spec_from_file_location("pcm_tutorial", example / "make_movie.py")

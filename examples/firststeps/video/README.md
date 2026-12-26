@@ -1,5 +1,8 @@
 # Embedded video SWF6 / Встроенное видео SWF6
 
+**Build:** executable files are generated from source; see [source-only builds](../../../docs/SOURCE-ONLY.md).
+
+
 `video-only.swf` contains a two-second Sorenson Spark movie at 160×120 and 12 fps.
 `video-audio.swf` adds a 440 Hz, 22,050 Hz mono MP3 stream. Both fixtures are
 uncompressed SWF6 files generated from synthetic sources.

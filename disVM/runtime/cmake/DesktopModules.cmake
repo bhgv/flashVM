@@ -40,8 +40,12 @@ add_custom_target(disvm_desktop_app ALL DEPENDS
 add_dependencies(disvm_desktop_app disvm_native_modules)
 
 if(DVM_TERMINAL_LAUNCH_SDK)
-    configure_file("${root}/ide/assets/fonts/NotoSansMono-Regular.ttf"
-        "${CMAKE_CURRENT_BINARY_DIR}/fonts/default.ttf" COPYONLY)
+    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/fonts/default.ttf"
+        COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/assets/fonts/prepare.py"
+            "${CMAKE_CURRENT_BINARY_DIR}/fonts/default.ttf"
+        DEPENDS "${root}/ide/assets/fonts/prepare.py" "${root}/ide/assets/fonts/SOURCE.json"
+        VERBATIM)
+    add_custom_target(disvm_editor_font DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/fonts/default.ttf")
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.dis"
         "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.sbl"
         COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -I "${root}/ide/dis/app"
@@ -50,15 +54,32 @@ if(DVM_TERMINAL_LAUNCH_SDK)
             "${u}/module/sys.m" "${root}/disVM/module/vfsnative.m" VERBATIM)
     add_custom_target(disvm_desktop_paired ALL DEPENDS
         "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.dis" "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.sbl")
-    add_dependencies(disvm_desktop_paired disvm_desktop_app)
+    add_dependencies(disvm_desktop_paired disvm_desktop_app disvm_editor_font)
 endif()
 
 option(DVM_DESKTOP_BYTECODE "Build the DesktopIDE SWF and its companion assets" OFF)
 if(DVM_DESKTOP_BYTECODE)
+    add_custom_target(disvm_widget_movies ALL
+        COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/widgets/build.py"
+            --output "${CMAKE_CURRENT_BINARY_DIR}/widgets" VERBATIM)
     if(NOT DVM_TERMINAL_LAUNCH_SDK OR NOT DVM_AS_VIEW_COMPILER OR NOT DVM_FIR_COMPILER OR NOT DVM_SWF_LINKER)
         message(FATAL_ERROR "DesktopIDE needs the terminal SDK and the AS2, FIR and SWL build tools")
     endif()
     get_filename_component(paired_fir_directory "${DVM_FIR_COMPILER}" DIRECTORY)
+    set(terminal_demo "${CMAKE_CURRENT_BINARY_DIR}/paired-terminal")
+    add_custom_command(OUTPUT "${terminal_demo}/terminal.swf" "${terminal_demo}/terminal.dis"
+        COMMAND sh "${root}/ide/examples/paired-terminal/build.sh"
+            "${DVM_AS_VIEW_COMPILER}" "${paired_fir_directory}" "${DVM_SWF_LINKER}"
+            - "$<TARGET_FILE:limbo_dis>" "${root}/disVM" "${terminal_demo}"
+        DEPENDS limbo_dis "${DVM_AS_VIEW_COMPILER}" "${DVM_FIR_COMPILER}"
+            "${DVM_FIR_OPTIMIZER}" "${DVM_SWF_LINKER}"
+            "${root}/ide/examples/paired-terminal/build.sh"
+            "${root}/ide/examples/paired-terminal/terminal.as"
+            "${root}/ide/examples/paired-terminal/terminal.b"
+            "${root}/ide/examples/paired-terminal/panel.svg" VERBATIM)
+    add_custom_target(disvm_paired_terminal_demo ALL
+        DEPENDS "${terminal_demo}/terminal.swf" "${terminal_demo}/terminal.dis")
+
     file(GLOB paired_as_sources "${root}/ide/as2/desktop-paired-*.as" "${root}/ide/as2/chrome/*.as")
     file(GLOB_RECURSE paired_tutorials "${root}/ide/tutorials/*.md" "${root}/ide/tutorials/*.svg"
         "${root}/ide/tutorials/catalog.json")

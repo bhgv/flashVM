@@ -151,9 +151,10 @@ def main():
         # Decode the bundled encoder-generated resource independently, one FLV audio tag per block.
         with tempfile.TemporaryDirectory(prefix="flashvm-adpcm-tutorial-oracle-") as directory:
             root = Path(directory)
-            source = (
-                Path(__file__).resolve().parents[2] / "examples/player/pcm_stream/adpcm-stream.swf"
-            )
+            generated = root / "generated-player"
+            generator = Path(__file__).resolve().parents[2] / "scripts/build_player_movies.py"
+            subprocess.run([sys.executable, generator, "--output", generated, "--ffmpeg", "ffmpeg"], check=True)
+            source = generated / "pcm_stream/adpcm-stream.swf"
             wire = source.read_bytes()
             cursor = 8 + (5 + (wire[8] >> 3) * 4 + 7) // 8 + 4
             blocks = []

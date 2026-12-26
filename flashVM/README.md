@@ -14,7 +14,9 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version **0.2571** (see [VERSION.txt](VERSION.txt)). New commit subjects
+[Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
+
+Development version **0.2572** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

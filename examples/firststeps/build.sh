@@ -24,4 +24,4 @@ do # Begin one real source/FIR/object/movie pipeline.
     "$FIR_TOOL" check "$OUTPUT/$example.fir" # Verify the generated intermediate representation.
     "$FIR_TOOL" object "$OUTPUT/$example.fir" "$OUTPUT/$example.swo" # Emit the actual relocatable object.
     "$SWL_TOOL" link "$OUTPUT/$example.swf" "$OUTPUT/$example.swo" # Link the matching executable movie.
-done # Leave both original checked-in SWFs unchanged.
+done # Keep the source tree free of compiled SWFs.

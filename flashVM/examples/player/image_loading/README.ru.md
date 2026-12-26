@@ -1,16 +1,19 @@
 # PNG, GIF и JPEG в дочернем клипе
 
+**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
+
+
 [English](README.md) · [Каталог](../../README.md#example-player-image_loading) ·
 [Контракт](../../../doc/IMAGE_LOADING.ru.md).
 
 Построчно прокомментированный [C89](main.c) запускает готовые
-[PNG](png-start.swf)/[GIF](gif-start.swf)/[JPEG](jpeg-start.swf) сценарии.
+`PNG`/`GIF`/`JPEG` сценарии.
 Проверяются размеры через ActionGetProperty, удаление старого ребёнка,
-идентичность, собственные данные, unload и реальное исполнение [SWF](after.swf).
+идентичность, собственные данные, unload и реальное исполнение `SWF`.
 Неверный/пропавший результат даёт ошибку ограниченного ожидания.
 
 [Генератор](make_movies.py) самодостаточен: stdlib, точные AVM1 bytes, PNG/GIF/JPEG,
-[linked input](movie.inc). JPEG — фиксированная цветовая fixture 8×8;
+`linked input`. JPEG — фиксированная цветовая fixture 8×8;
 Pillow при запуске не нужен. [AS](png-start.as)/[after AS](after.as) поясняют кадры,
 не выдаются за проверку незавершённого backend компилятора.
 

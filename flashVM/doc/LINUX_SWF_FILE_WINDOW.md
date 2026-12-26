@@ -8,7 +8,7 @@ By default the FONTS-enabled Linux desktop player shows its own file window usin
 
 ## Build and run
 
-Enable the desktop frontend and use the normal FONTS-enabled profile, or the test profile below with a system SDL2 SDK. The supplied movie is a C byte array, so Java and ASC are needed only to rebuild the widget itself.
+With the desktop profile, the trusted movie and C include are compiled from the AS3 source in the build directory. Java/ASC are build-time tools and are not linked to the runtime.
 
 From the repository root:
 
@@ -54,7 +54,7 @@ Use the same pinned ASC checkout as the [SWF10 fixtures](../tests/fixtures/avm2/
 
 ```sh
 python3 flashVM/frontend/linux/chooser/build.py --ruffle ruffle-asc --output generated
-cmp generated/file_window.inc flashVM/frontend/linux/chooser/file_window.inc
+sha256sum generated/FileWindow.swf
 export FLASHVM_TEST_CHOOSER=default FLASHVM_DIALOG_STATS=1
 xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 flashVM/frontend/tests/native_file_save.py --player build-desktop/frontend/flashvm_player --ruffle ruffle-asc'
 ```

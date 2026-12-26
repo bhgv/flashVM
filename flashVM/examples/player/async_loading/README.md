@@ -1,5 +1,8 @@
 # Asynchronous child movies and form variables
 
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
 [Русский](README.ru.md) · [Catalog](../../README.md#example-player-async_loading) ·
 [Contracts](../../../doc/BACKGROUND_TRANSFER.md) · [Sources](../../../doc/PLAYER_SOURCES.md).
 

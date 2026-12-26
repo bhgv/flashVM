@@ -13,7 +13,7 @@ def main():
     """Require an existing X11 display/xdotool; never replace a native window with dummy video."""
     executable, xdotool = map(str, map(Path.resolve, map(Path, sys.argv[1:3])))
     component = Path(__file__).resolve().parents[2]
-    folder = component / "examples/player/animation_audio"
+    folder = Path(sys.argv[3])
     environment = dict(
         os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", SDL_AUDIODRIVER="dummy"
     )

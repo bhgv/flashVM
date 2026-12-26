@@ -36,6 +36,9 @@ jobs:
               with:
                   persist-credentials: false
                   submodules: recursive
+            - name: Install source compiler for Linux chooser
+              if: runner.os == 'Linux'
+              run: sudo apt-get update && sudo apt-get install -y default-jre-headless git
             - name: Configure and build the player
               run: >-
                   cmake -S flashVM -B build-player -DCMAKE_BUILD_TYPE=Release

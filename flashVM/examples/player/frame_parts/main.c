@@ -5,7 +5,7 @@
 #include "flashvm/sbindings.h"                         /* Separate direction-local tag-zero type declarations. */
 #include "flashvm/sadapt.h"                            /* Allocation-free policy; host supplies trusted measurement windows. */
 #include "limits.h"                                    /* Explicit tutorial geometry, identities and profile choices. */
-#include "../frame_capture/movie.inc"                  /* Same documented deterministic linked SWF8 fixture. */
+#include "frame_capture/movie.inc"                  /* Same documented deterministic linked SWF8 fixture. */
 #include <stdio.h>                                     /* Replaceable file adapter; the library itself performs no output I/O. */
 #include <string.h>                                    /* Initialize native state and parse this executable's single path argument. */
 

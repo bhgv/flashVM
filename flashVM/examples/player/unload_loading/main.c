@@ -6,8 +6,8 @@
 #include "../../../frontend/common/http.h"        /* Requires libcurl reporting thread-safe global APIs. */
 #endif                                            /* Neither backend is silently substituted for a custom host callback. */
 #include <string.h>                               /* Compare this host example's own optional embedded-source selector. */
-#include "movie.inc"                              /* Immutable child-unload SWF linked into the C executable. */
-#include "root_movie.inc"                         /* Optional immutable root-unload SWF with looping PCM controls. */
+#include "unload_loading/movie.inc"                              /* Immutable child-unload SWF linked into the C executable. */
+#include "unload_loading/root_movie.inc"                         /* Optional immutable root-unload SWF with looping PCM controls. */
 #include <stdio.h>                                /* Report a static player error without taking ownership. */
 #define EXAMPLE_UNLOAD_LOADS 8UL                  /* Startup and all child/form requests share this budget. */
 #define EXAMPLE_UNLOAD_FPS 1000.0                 /* Fast loopback demonstration tick frequency. */

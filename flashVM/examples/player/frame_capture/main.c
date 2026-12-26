@@ -12,7 +12,7 @@
 #include <stdio.h>                                     /* The example's output adapter writes ordinary binary PPM, independently of the library. */
 #include <stdlib.h>                                    /* Own and explicitly release a native pixel allocation. */
 #include <string.h>                                    /* Parse only this executable's small argument vocabulary. */
-#include "movie.inc"                                   /* Immutable linked SWF8 bytes, kept through the synchronous run. */
+#include "frame_capture/movie.inc"                                   /* Immutable linked SWF8 bytes, kept through the synchronous run. */
 #define EXAMPLE_CAPTURE_MAX_TICK 1000UL                /* Bound decimal input and the fallback per-root frame count. */
 #define EXAMPLE_CAPTURE_LOADS 8UL                      /* Bound startup and child/form requests under the same provider policy. */
 #define EXAMPLE_CAPTURE_TIMEOUT_MS 4000UL              /* Cooperative total deadline per network resource. */

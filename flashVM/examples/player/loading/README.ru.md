@@ -1,5 +1,8 @@
 # Встроенный старт, дочерний фильм и loadVariables
 
+**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
+
+
 [English](README.md) · [Каталог](../../README.md#example-player-loading) ·
 [Контракт загрузки](../../../doc/PLAYER_SOURCES.ru.md).
 

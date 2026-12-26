@@ -1,12 +1,15 @@
 # Root PCM stream: color and tone
 
-Bundled [pcm-stream.swf](pcm-stream.swf), standalone [Python3 generator](make_movie.py), [complete contract](../../../doc/PLAYER_PCM_STREAMS.md). This two-second SWF8 is 320×200 at 10 fps, one mono S16
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
+Bundled `pcm-stream.swf`, standalone [Python3 generator](make_movie.py), [complete contract](../../../doc/PLAYER_PCM_STREAMS.md). This two-second SWF8 is 320×200 at 10 fps, one mono S16
 LE/44100 stream with twenty blocks of 4410 samples. The first second has a blue background
 and 441 Hz triangle tone, the second orange and 882 Hz. Integer-only generation is
 deterministic and requires no compiler or third-party package. The movie is runnable;
 physical output has not been verified in this environment.
 
-The additional [pcm-segments.swf](pcm-segments.swf) changes its source at one second:
+The additional `pcm-segments.swf` changes its source at one second:
 44100 Hz mono becomes 22050 Hz stereo, with an empty intermediate header in the
 same frame. After the switch the left triangle is 882 Hz, the right 441 Hz.
 The player retains one 48000 Hz stereo SDL queue and re-primes all headers on loop.
@@ -41,7 +44,7 @@ stream codecs remain open. Since v0.765 finite stream playback waits for authori
 
 ## Whole-packet ADPCM variant (v0.764)
 
-Bundled [adpcm-stream.swf](adpcm-stream.swf) is a standalone 320×200 SWF8, eight
+Bundled `adpcm-stream.swf` is a standalone 320×200 SWF8, eight
 frames at 5 fps. Each frame contains one four-bit mono ADPCM packet: 4096 source
 samples at 22050 Hz, a modest approximately 441 Hz triangle, blue then orange.
 The 1.6-second timeline and 32768-sample source duration intentionally differ;

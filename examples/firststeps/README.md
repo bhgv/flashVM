@@ -1,5 +1,8 @@
 # Первые исполняемые SWF / First executable SWF examples
 
+**Build:** executable files are generated from source; see [source-only builds](../../docs/SOURCE-ONLY.md).
+
+
 Эти два небольших примера проходят настоящий путь **AS2 → FIR → SWO → SWF** через
 собственные инструменты репозитория. Это числовое подмножество языка: пример не
 доказывает поддержку произвольного AS2, AS3/ABC, окон или полного Flash Player.

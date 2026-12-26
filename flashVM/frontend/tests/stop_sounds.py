@@ -9,7 +9,7 @@ import sys
 
 def main():
     executable = sys.argv[1]
-    swf = Path(__file__).resolve().parents[2] / "examples/player/animation_audio/03-stop-sounds.swf"
+    swf = Path(sys.argv[2])
     for mode in ("--no-jit", "--jit"):
         result = subprocess.run(
             [executable, mode, "--frames", "120", "--stats", str(swf)],

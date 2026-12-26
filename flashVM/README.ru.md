@@ -14,7 +14,9 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.2571** ([VERSION.txt](VERSION.txt)). Текущие этапы
+[Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
+
+Версия разработки **0.2572** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

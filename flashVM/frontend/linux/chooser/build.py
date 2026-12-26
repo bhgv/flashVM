@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 IDE = HERE.parents[3] / "ide/as3"
 sys.path.insert(0, str(HERE.parents[2] / "tests/fixtures/avm2/swf10"))
 from run_asc_trace import build_imports, movie
+from prepare_asc import prepare
 
 
 def source():
@@ -33,12 +34,12 @@ def source():
 def main():
     """Emit the SWF and its portable C array. / Создать SWF и переносимый массив C."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ruffle", type=Path, required=True)
+    parser.add_argument("--ruffle", type=Path, help="existing pinned ASC checkout (offline)")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as work:
         path = Path(work)
-        jar, imports = build_imports(args.ruffle.resolve(), path)
+        jar, imports = build_imports(prepare(args.ruffle), path)
         script = path / "FileWindow.as"
         script.write_text(source(), encoding="utf-8")
         subprocess.run(["java", "-cp", jar, "macromedia.asc.embedding.Main",

@@ -122,7 +122,7 @@ def main():
                         "condition check failed: flashVM/frontend/tests/stream_segments.py:117"
                     )
         # Independently decode the bundled format-changing tutorial into per-header source frames.
-        example = Path(__file__).resolve().parents[2] / "examples/player/pcm_stream"
+        example = Path(sys.argv[2])
         import importlib.util
 
         spec = importlib.util.spec_from_file_location(

@@ -1,5 +1,8 @@
 # Capture a player frame into C89 host memory
 
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
 [Русский](README.ru.md) · [Catalog](../../README.md#example-player-frame_capture) ·
 [Frame contract](../../../doc/FRAME_CAPTURE.md).
 
@@ -9,8 +12,8 @@ stops successfully and writes PPM only after VM/window/transfers and SDK cleanup
 The library does not bind captures to files or console argv; arguments and output
 policy belong to this small executable adapter.
 
-[make_movie.py](make_movie.py) encodes a real two-frame [SWF8](start.swf) and
-identical immutable [linked bytes](movie.inc) using Python stdlib only. Odd ticks
+[make_movie.py](make_movie.py) encodes a real two-frame `SWF8` and
+identical immutable `linked bytes` using Python stdlib only. Odd ticks
 draw a blue square on the left, even ticks an orange square on the right, erasing
 old geometry. [start.as](start.as) is an explanatory AS2 sketch, not AS/FIR compiler
 acceptance. Every nonempty C/AS/linked-byte line is commented.

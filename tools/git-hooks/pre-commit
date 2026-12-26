@@ -1,0 +1,6 @@
+#!/bin/sh
+# Copyright (c) 2026 bhgv
+# EN/RU: Verify index / проверить индекс.
+set -eu
+root=$(git rev-parse --show-toplevel)
+exec python3 "$root/tools/check_source_only.py"

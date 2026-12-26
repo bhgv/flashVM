@@ -1,8 +1,11 @@
 Current player policy / Текущая политика: [single root PCM playback](../../../doc/PLAYER_PCM_STREAMS.md). The standalone C89 example below remains explicitly muted.
 
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
 # Explicitly muted root streaming movie
 
-The supplied [SWF8](muted-stream.swf) contains one 320×200 blue-grey frame and
+The supplied `SWF8` contains one 320×200 blue-grey frame and
 three mono 16-bit PCM samples in SoundStreamHead2/SoundStreamBlock. It is a small
 format/import example, not an audible timing demonstration. The standalone
 [Python generator](make_movie.py) reproduces its bytes without compilers or test

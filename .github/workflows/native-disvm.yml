@@ -54,7 +54,7 @@ jobs:
                   persist-credentials: false
                   submodules: recursive
             - name: Install build tools
-              run: sudo apt-get update && sudo apt-get install -y build-essential cmake python3
+              run: sudo apt-get update && sudo apt-get install -y build-essential cmake python3 python3-fonttools python3-pil
             - name: Reserve a compatible TSan shadow address layout
               if: matrix.instrumentation == 'tsan'
               run: sudo sysctl -w vm.mmap_rnd_bits=28
@@ -69,14 +69,6 @@ jobs:
                   --expected ${{ matrix.backend }} --profile wide
             - name: Verify host ABI and native generation without reference execution
               run: ctest --test-dir build/native --label-regex host-unit --output-on-failure
-            - name: Preserve complete workload logs and report
-              if: always()
-              uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-              with:
-                  name: native-${{ matrix.backend }}-${{ matrix.instrumentation }}-wide
-                  path: build/native/native-acceptance/wide
-                  if-no-files-found: ignore
-                  retention-days: 14
 
     rv64:
         name: RV64 userspace under QEMU
@@ -93,7 +85,7 @@ jobs:
             - name: Install RV64 cross toolchain
               run: >-
                   sudo apt-get update && sudo apt-get install -y
-                  gcc-riscv64-linux-gnu libc6-dev-riscv64-cross cmake python3
+                  gcc-riscv64-linux-gnu libc6-dev-riscv64-cross cmake python3 python3-fonttools python3-pil
             - name: Cross-build actual RV64 executables
               run: >-
                   cmake -S disVM/runtime -B build/native-rv64 -DDVM_RUNTIME_TESTS=ON
@@ -113,14 +105,6 @@ jobs:
               run: >-
                   env -u QEMU_LD_PREFIX python3 disVM/runtime/native_arch_suite.py build/native-rv64
                   --expected riscv64 --emulated --jobs 1 --profile wide
-            - name: Preserve complete RV64 workload logs and report
-              if: always()
-              uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-              with:
-                  name: native-riscv64-qemu-wide
-                  path: build/native-rv64/native-acceptance/wide
-                  if-no-files-found: ignore
-                  retention-days: 14
 
     dis64-sys:
         name: DIS64 Sys producer and owner guards (${{ matrix.backend }})

@@ -1,17 +1,20 @@
 # Child PNG, GIF and JPEG loading
 
+**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
+
+
 [Русский](README.ru.md) · [Catalog](../../README.md#example-player-image_loading) ·
 [Image contract](../../../doc/IMAGE_LOADING.md).
 
-The annotated [C89 host](main.c) runs executable [PNG](png-start.swf),
-[GIF](gif-start.swf) or [JPEG](jpeg-start.swf) startup movies. They keep one clip
-identity through image arrival, unload and [SWF reload](after.swf). Assertions
+The annotated [C89 host](main.c) runs executable `PNG`,
+`GIF` or `JPEG` startup movies. They keep one clip
+identity through image arrival, unload and `SWF reload`. Assertions
 check dimensions through ActionGetProperty, removed old child, retained own data,
 identity and actual replacement frame execution. A wrong/missing result fails a
 bounded wait. The host uses one joined native-byte queue and owner-thread decode.
 
-[make_movies.py](make_movies.py) emits deterministic bytecode, [PNG](picture.png),
-[GIF](picture.gif), [JPEG](picture.jpg) and annotated [linked startup](movie.inc).
+[make_movies.py](make_movies.py) emits deterministic bytecode, `PNG`,
+`GIF`, `JPEG` and annotated `linked startup`.
 It needs only Python stdlib; the JPEG is an explicit fixed 8×8 color fixture,
 not a runtime Pillow dependency. [PNG AS](png-start.as) and [replacement AS](after.as)
 explain the timeline; they are sketches, not compiler/backend acceptance evidence.

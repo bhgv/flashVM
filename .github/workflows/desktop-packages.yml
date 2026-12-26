@@ -117,7 +117,7 @@ jobs:
                   persist-credentials: false
                   submodules: recursive
             - name: Install Linux build tools and shared SDL2
-              run: sudo apt-get update && sudo apt-get install -y build-essential cmake python3 libsdl2-dev
+              run: sudo apt-get update && sudo apt-get install -y build-essential cmake python3 python3-fonttools python3-pil default-jre-headless git ca-certificates ffmpeg libsdl2-dev
             - name: Build, install, zoom and close both views
               run: bash ide/tests/check_desktop_packages.sh "${{ matrix.arch }}"
 
@@ -150,6 +150,6 @@ jobs:
                   docker run --rm --platform linux/riscv64 -v "$PWD:/src:ro" -w /src \
                       -e DEBIAN_FRONTEND=noninteractive ubuntu:24.04 bash -eu -c '
                           apt-get update
-                          apt-get install -y --no-install-recommends build-essential cmake python3 libsdl2-dev
+                          apt-get install -y --no-install-recommends build-essential cmake python3 python3-fonttools python3-pil default-jre-headless git ca-certificates ffmpeg libsdl2-dev
                           bash ide/tests/check_desktop_packages.sh riscv64 /tmp/build /tmp/out 600
                       '

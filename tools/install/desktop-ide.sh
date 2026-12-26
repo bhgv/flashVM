@@ -14,7 +14,12 @@ install_desktop_ide() {
         copy_file "$module" "$destination/$(basename -- "$module")"
     done
     copy_tree "$base/shell" "$destination/shell"
-    copy_file "$ROOT/ide/assets/fonts/NotoSansMono-Regular.ttf" "$destination/fonts/default.ttf"
+    if [[ -d "$base/widgets" ]]; then
+        for module in "$base/widgets"/*.swf; do
+            copy_file "$module" "$destination/widgets/$(basename -- "$module")"
+        done
+    fi
+    copy_file "$base/fonts/default.ttf" "$destination/fonts/default.ttf"
     copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/fonts/OFL.txt"
     copy_file "$ROOT/ide/assets/fonts/SOURCE.json" "$destination/fonts/SOURCE.json"
     copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/LICENSES/Noto-OFL.txt"
@@ -26,6 +31,9 @@ install_desktop_ide() {
     copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/assets/desktop-v0.1719.png"
     copy_file "$ROOT/ide/assets/desktop-v0.1677.png" "$destination/DESKTOP-CLIPBOARD.png"
     copy_tree "$ROOT/ide/dis/app" "$destination/source/app"
+    if [[ -d "$base/paired-terminal" ]]; then
+        copy_tree "$base/paired-terminal" "$destination/examples/paired-terminal"
+    fi
     copy_tree "$ROOT/ide/dis/examples/graphical-editor" "$destination/examples/graphical-editor"
     copy_file "$ROOT/compiler/as2/view/README.md" "$destination/docs/as2/VIEW.md"
     copy_file "$ROOT/compiler/as2/view/README.ru.md" "$destination/docs/as2/VIEW.ru.md"

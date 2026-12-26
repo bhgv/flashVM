@@ -52,6 +52,9 @@ function(fvm_add_program source)
     endif()
     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
     target_link_libraries(${target} PRIVATE flashvm)
+    if(TARGET fvm_test_fonts)
+        add_dependencies(${target} fvm_test_fonts)
+    endif()
     if(target MATCHES "^flashvm_tests_avm2_(async|worker_values)$" AND FVM_HAS_LOCAL_STYX_CHANNELS)
         target_compile_definitions(${target} PRIVATE FVM_TEST_ASYNC_STYX)
     endif()
@@ -68,38 +71,47 @@ function(fvm_add_program source)
     if(FVM_BUILD_TESTS)
         if(target STREQUAL "flashvm_examples_player_muted_stream_main")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/examples/player/muted_stream/muted-stream.swf)
+                ${FVM_PLAYER_FIXTURES}/muted_stream/muted-stream.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_document_class")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Fails.swf)
+                ${FVM_DOCUMENT_FIXTURES}/Main.swf
+                ${FVM_DOCUMENT_FIXTURES}/Fails.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_movie_domains")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainMain.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainSeparate.swf)
+                ${FVM_DOCUMENT_FIXTURES}/DomainMain.swf
+                ${FVM_DOCUMENT_FIXTURES}/DomainSeparate.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_linked_symbols")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/SymbolMovie.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/SymbolMovieSeparate.swf)
+                ${FVM_DOCUMENT_FIXTURES}/SymbolMovie.swf
+                ${FVM_DOCUMENT_FIXTURES}/SymbolMovieSeparate.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_loader")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadMain.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadChild.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf)
+                ${FVM_DOCUMENT_FIXTURES}/LoadMain.swf
+                ${FVM_DOCUMENT_FIXTURES}/LoadChild.swf
+                ${FVM_DOCUMENT_FIXTURES}/Main.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_exceptions")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/ExceptionsMovie.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/ExceptionsSeparate.swf)
+                ${FVM_DOCUMENT_FIXTURES}/ExceptionsMovie.swf
+                ${FVM_DOCUMENT_FIXTURES}/ExceptionsSeparate.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_interfaces")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InterfaceMovie.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InterfaceSeparate.swf)
+                ${FVM_DOCUMENT_FIXTURES}/InterfaceMovie.swf
+                ${FVM_DOCUMENT_FIXTURES}/InterfaceSeparate.swf)
         elseif(target STREQUAL "flashvm_tests_avm2_inheritance")
             add_test(NAME ${target} COMMAND ${target}
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InheritedMovie.swf
-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InheritedSeparate.swf)
+                ${FVM_DOCUMENT_FIXTURES}/InheritedMovie.swf
+                ${FVM_DOCUMENT_FIXTURES}/InheritedSeparate.swf)
         else()
             add_test(NAME ${target} COMMAND ${target})
+        endif()
+        if(target MATCHES "^flashvm_tests_avm2_(document_class|movie_domains|linked_symbols|loader|exceptions|interfaces|inheritance)$")
+            if(TARGET fvm_document_movies)
+                add_dependencies(${target} fvm_document_movies)
+            else()
+                set_tests_properties(${target} PROPERTIES DISABLED TRUE)
+            endif()
+        elseif(target STREQUAL "flashvm_examples_player_muted_stream_main")
+            add_dependencies(${target} fvm_player_movies)
         endif()
         set_tests_properties(${target} PROPERTIES TIMEOUT 30)
         if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
