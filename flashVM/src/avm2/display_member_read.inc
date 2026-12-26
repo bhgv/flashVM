@@ -50,7 +50,7 @@ FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const 
         {
             return get_display_property(script.context, receiver.object, name, false, script.work, out, script.movie.swf_version);
         }
-        const size_t arity = methods ? display_arity(receiver.object, name) : FVM_AVM2_NO_METHOD;
+        const size_t arity = methods ? display_arity(receiver.object, name, script.movie.swf_version) : FVM_AVM2_NO_METHOD;
         return arity == FVM_AVM2_NO_METHOD ? FVM_NOT_FOUND : bind_core_method(script, receiver, name, arity, out);
     }
     const bool timeline = display_matches(receiver.object, MovieClipType);
@@ -60,7 +60,7 @@ FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const 
     }
     if (methods)
     {
-        const size_t arity = display_arity(receiver.object, name);
+        const size_t arity = display_arity(receiver.object, name, script.movie.swf_version);
         if (arity != FVM_AVM2_NO_METHOD)
         {
             return bind_core_method(script, receiver, name, arity, out);

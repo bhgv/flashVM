@@ -29,6 +29,10 @@ package
             {
                 trace(property, property in legacy, legacy.hasOwnProperty(property));
             }
+            // EN: The new spatial coordinate methods must also be absent in SWF 9.
+            // RU: Новые пространственные методы также отсутствуют в SWF 9.
+            trace("point gate", "local3DToGlobal" in legacy, "globalToLocal3D" in legacy,
+                legacy.hasOwnProperty("local3DToGlobal"), legacy.hasOwnProperty("globalToLocal3D"));
             shape.x = 4.5;
             shape.y = 7;
             trace("affine", shape.x, shape.y, shape.transform.matrix.tx);

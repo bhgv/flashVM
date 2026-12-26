@@ -8,6 +8,9 @@
 #include "graphics.hpp"
 #include "loader_state.hpp"
 #include "stage.hpp"
+#include "vector3d.hpp"
+#include "../swf/format_constants.h"
+#include "flashvm/scene3d.h"
 #include "../core/native_call_guard.hpp"
 #include "../standard/geometry_support.hpp"
 #include "../standard/movieclip_state.hpp"
@@ -37,23 +40,30 @@ enum Query
     HitObject,/* Compare two world-space bounding rectangles. */
     StartDrag,/* Begin dragging a Sprite with optional parent-space bounds. */
     StopDrag, /* End the active drag. */
+    ToGlobal3D, /* Project a local Vector3D into stage pixels. / Проекция Vector3D на сцену. */
+    ToLocal3D,  /* Intersect the stage ray with the local plane. / Луч и локальная плоскость. */
     NoQuery   /* Unknown public name. */
 };
 
 const char *const Methods[] = {"localToGlobal", "globalToLocal", "getBounds", "getRect", "hitTestPoint", "hitTestObject",
-    "startDrag", "stopDrag"};
+    "startDrag", "stopDrag", "local3DToGlobal", "globalToLocal3D"};
     /* Indexed by Query. */
 
 
 /* EN: Match the public method name to an entry, or return NoQuery.
  * RU: Найти публичный метод по точному имени либо вернуть NoQuery. */
-Query find(const FVM_Value &name)
+Query find(const FVM_Value &name, unsigned int version)
 {
     for (size_t i = 0; i < sizeof(Methods) / sizeof(*Methods); ++i)
     {
         if (load_name(name, Methods[i]))
         {
-            return static_cast<Query>(i);
+            const Query query = static_cast<Query>(i);
+            if ((query == ToGlobal3D || query == ToLocal3D) && version < FVM_SWF_VERSION_10)
+            {
+                return NoQuery;
+            }
+            return query;
         }
     }
     return NoQuery;
@@ -83,34 +93,90 @@ FVM_Result geometry(FVM_Context *context, bool rectangle, const FVM_Value *args,
 }
 
 
-/* [GC:] EN: Transform a rooted Point through clip's native matrix.
- * RU: Преобразовать удерживаемую точку нативной матрицей clip. */
-FVM_Result transform(FVM_Object &clip, FVM_Object &point, bool inverse, FVM_Value &out)
+/* [GC:] EN: Read Point or Vector3D once and use the shared C projection
+ * snapshot. Keep the original binary64 affine path if no spatial pose is
+ * authored; only an explicit nonzero local depth requires a camera there.
+ * RU: Единожды прочитать Point или Vector3D и использовать общий снимок C API.
+ * Сохранить исходную binary64 affine для полностью 2D-сцены; камера там
+ * требуется только для явно ненулевой локальной глубины. */
+FVM_Result transform(FVM_Object &clip, FVM_Object &point, Query query,
+                     unsigned int version, FVM_Value &out)
 {
     FVM_Context *context = clip.owner;
-    FVM_Value x, y;
-    FVM_Result result = fvm_object_get(context, &point, "x", &x);
+    const bool inverse = query == ToLocal || query == ToLocal3D;
+    double x = 0, y = 0, z = 0;
+    FVM_Result result = FVM_OK;
+    if (query == ToGlobal3D)
+    {
+        const FVM_Object *vector = vector3d_value(context, object(&point));
+        if (!vector)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const Vector3DData coordinates = vector3d_snapshot(*vector);
+        x = coordinates.x;
+        y = coordinates.y;
+        z = coordinates.z;
+    }
+    else
+    {
+        FVM_Value vx, vy;
+        result = fvm_object_get(context, &point, "x", &vx);
+        if (result == FVM_OK)
+        {
+            result = fvm_object_get(context, &point, "y", &vy);
+        }
+        if (result != FVM_OK || vx.type != FVM_VALUE_NUMBER || vy.type != FVM_VALUE_NUMBER)
+        {
+            return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
+        }
+        x = vx.number;
+        y = vy.number;
+    }
+
+    double px = 0, py = 0;
+    FVM_Scene3DMatrix world3d;
+    FVM_Scene3DCamera camera;
+    result = version < FVM_SWF_VERSION_10 ? FVM_NOT_FOUND :
+        fvm_scene3d_clip_projection_state(context, &clip, z == 0 ? 1 : 0, &world3d, &camera);
     if (result == FVM_OK)
     {
-        result = fvm_object_get(context, &point, "y", &y);
+        result = inverse ? fvm_scene3d_unproject(&world3d, &camera, x, y, &px, &py) :
+            fvm_scene3d_project(&world3d, &camera, x, y, z, &px, &py);
+        /* EN: Undefined projection/ray intersection returns NaN coordinates.
+         * RU: Неопределённая проекция или пересечение дают координаты NaN. */
+        if (result == FVM_INVALID_ARGUMENT)
+        {
+            px = py = std::numeric_limits<double>::quiet_NaN();
+            result = FVM_OK;
+        }
     }
-    FVM_Affine world = Identity;
-    if (result == FVM_OK && !is_stage(context, object(&clip)))
+    else if (result == FVM_NOT_FOUND)
     {
-        result = fvm_movieclip_world_matrix(context, &clip, world);
+        FVM_Affine world = Identity;
+        result = is_stage(context, object(&clip)) ? FVM_OK :
+            fvm_movieclip_world_matrix(context, &clip, world);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (inverse && fvm_affine_inverse_point(&world, FVM_AFFINE_POINT, x, y, &px, &py) != FVM_OK)
+        {
+            px = py = std::numeric_limits<double>::quiet_NaN();
+        }
+        else if (!inverse)
+        {
+            fvm_affine_transform_point(&world, x, y, &px, &py);
+        }
     }
-    if (result != FVM_OK || x.type != FVM_VALUE_NUMBER || y.type != FVM_VALUE_NUMBER)
+    if (result != FVM_OK)
     {
-        return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
+        return result;
     }
-    double px = 0, py = 0;
-    if (inverse && fvm_affine_inverse_point(&world, FVM_AFFINE_POINT, x.number, y.number, &px, &py) != FVM_OK)
+    if (query == ToLocal3D)
     {
-        px = py = std::numeric_limits<double>::quiet_NaN();
-    }
-    else if (!inverse)
-    {
-        fvm_affine_transform_point(&world, x.number, y.number, &px, &py);
+        const Vector3DData local = {px, py, 0, 0};
+        return new_vector3d_value(context, local, out);
     }
     const FVM_Value coords[] = {number(px), number(py)};
     return geometry(context, false, coords, out);
@@ -247,9 +313,9 @@ FVM_Result DisplayGeometry::drag(FVM_Object &clip, bool start, size_t count, con
 
 
 /* EN/RU: See display_geometry.hpp. / См. display_geometry.hpp. */
-size_t display_geometry_arity(const FVM_Value &name, FVM_Object *clip)
+size_t display_geometry_arity(const FVM_Value &name, FVM_Object *clip, unsigned int version)
 {
-    const Query query = find(name);
+    const Query query = find(name, version);
     if (query == StartDrag || query == StopDrag)
     {
         if (clip && !display_matches(clip, SpriteType))
@@ -265,7 +331,8 @@ size_t display_geometry_arity(const FVM_Value &name, FVM_Object *clip)
 /* [GC:] EN/RU: See display_geometry.hpp. / См. display_geometry.hpp. */
 FVM_Result DisplayGeometry::call(FVM_Object &clip, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out)
 {
-    const Query query = find(name);
+    const unsigned int version = frame_.script_.movie.swf_version;
+    const Query query = find(name, version);
     if (query == NoQuery)
     {
         return FVM_NOT_FOUND;
@@ -279,7 +346,8 @@ FVM_Result DisplayGeometry::call(FVM_Object &clip, const FVM_Value &name, size_t
         return raise_error(clip.owner, NativeArgumentError, "Wrong number of geometry arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
     FVM_Value value = args[0];
-    const Type type = query == HitPoint ? NumberType : query <= ToLocal ? PointType : DisplayObjectType;
+    const Type type = query == HitPoint ? NumberType : query == ToGlobal3D ? Vector3DType :
+        (query <= ToLocal || query == ToLocal3D) ? PointType : DisplayObjectType;
     FVM_Result result = frame_.coerce_operand(value, type, FVM_AVM2_NO_CLASS);
     if (result != FVM_OK)
     {
@@ -304,9 +372,9 @@ FVM_Result DisplayGeometry::call(FVM_Object &clip, const FVM_Value &name, size_t
         return result == FVM_OK ? hit(clip, 0, value.number, y.number, shape.boolean != 0, out) : result;
     }
     FVM_NativeCallGuard native(clip.owner);
-    if (query <= ToLocal)
+    if (query <= ToLocal || query == ToGlobal3D || query == ToLocal3D)
     {
-        return transform(clip, *value.object, query == ToLocal, out);
+        return transform(clip, *value.object, query, version, out);
     }
     if (query == HitObject)
     {

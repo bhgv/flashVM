@@ -153,7 +153,7 @@ FVM_Result Activation::lexical_receiver(const Property &binding, const Instructi
                 (target.storage && event_native_member(event_native_receiver(script_.context, scope), binding.member)) ||
                 (display && (has_display_property(scope.object, binding.member,
                 display_matches(scope.object, MovieClipType), script_.movie.swf_version) ||
-                has_display_method(scope.object, binding.member))))
+                has_display_method(scope.object, binding.member, script_.movie.swf_version))))
             {
                 out = scope;
                 return FVM_OK;

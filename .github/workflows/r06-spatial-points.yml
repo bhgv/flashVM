@@ -1,0 +1,66 @@
+# Copyright (c) 2026 bhgv
+# EN: Temporary branch-only acceptance for the spatial point projection and inverse mapping.
+# RU: Временная приёмка пространственной проекции точки и обратного преобразования на рабочей ветке.
+name: FlashVM 0.2516 verification
+
+on:
+    push:
+        branches: [r06-spatial-points-fast]
+
+permissions:
+    contents: read
+
+jobs:
+    native:
+        name: Vector and regression (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+                  fetch-depth: 16
+                  submodules: false # player-images does not use external media/SDL/TLS submodules
+            - name: Configure player-images
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r04 -G Ninja \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+            - name: Build and verify spatial coordinate snapshots and prior regressions
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_scene3d_points flashvm_tests_avm2_scene3d_clip flashvm_tests_avm2_scene3d_math flashvm_tests_avm2_scene3d_projection flashvm_tests_avm2_scene3d_copy flashvm_tests_avm2_timeline flashvm_tests_avm2_display_order
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(scene3d_points|scene3d_clip|scene3d_math|scene3d_projection|scene3d_copy|timeline|display_order)$' -V
+            - name: Fetch pinned ASC and reference fixtures
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+                      tests/tests/swfs/avm2/vector_enumeration
+                      tests/tests/swfs/avm2/vector_int_access
+                      tests/tests/swfs/avm2/vector_int_delete
+                      tests/tests/swfs/avm2/array_vector_null_callback
+                      tests/tests/swfs/avm2/displayobject_z
+                      tests/tests/swfs/avm2/perspective_projection
+                      tests/tests/swfs/avm2/geom_transform
+                      tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
+            - name: Verify projected points, SWF 9 version gate and prior regressions
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2/swf10
+                  set +e
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline "$cases/SpatialPointMovie.as" "$cases/SpatialTransformCopyMovie.as" "$cases/AttachedProjectionMovie.as"
+                  a=$?
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as flashVM/tests/fixtures/avm2/swf9_spatial_gate/FlatTransformCopyMovie.as
+                  b=$?
+                  test "$a" = 0 && test "$b" = 0

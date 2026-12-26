@@ -3,6 +3,7 @@ scaleZ false false
 rotationX false false
 rotationY false false
 rotationZ false false
+point gate false false false false
 affine 4.5 7 4.5
 members false false true
 camera gate false false
