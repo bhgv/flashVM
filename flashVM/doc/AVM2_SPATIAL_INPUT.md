@@ -17,4 +17,3 @@ Traversal picks interactive targets front to back. Preserves mouseEnabled, mouse
 This supports AVM2 geometric input targeting, not perspective rasterization. Spatial Scale9, screen-dependent strokes, dedicated button HitTest state, exact raster hits, 3D-space drag and mixed Loader versions require further work. AVM1 retains its old route.
 
 Since 0.2523 [projective solid-fill rendering](AVM2_SPATIAL_RENDER.md) is integrated into direct raster and detached frame recording using the [device projection C ABI](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.md). Spatial silhouettes and viewport outlines use the same path; strokes, bitmap/gradient, text and BitmapData.draw remain affine.
-

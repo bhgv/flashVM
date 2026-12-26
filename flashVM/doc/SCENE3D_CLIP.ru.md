@@ -105,4 +105,3 @@ R06 открыт.
 С 0.2521 [геометрический ввод AS3](AVM2_SPATIAL_INPUT.ru.md) использует [проверку собственных контуров](FVM_SCENE3D_CLIP_HIT_OWN_SHAPE.ru.md) и [общий обратный луч указателя](FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.ru.md). Пространственные маски, viewport, hitArea, MouseEvent.localX/Y, getObjectsUnderPoint и mouseX/Y используют пространственную геометрию. Старые свойства и плоские цепочки сохраняют прежний путь; 3D drag и вывод остаются открытыми.
 
 С 0.2523 [пространственный вывод одноцветных заливок](AVM2_SPATIAL_RENDER.ru.md) подключён к прямому растру и записи кадра через [C ABI проекции в устройство](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.ru.md). Пространственные контуры масок и viewport используют тот же путь; обводки, bitmap/gradient, текст и BitmapData.draw пока остаются affine.
-
