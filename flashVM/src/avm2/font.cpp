@@ -12,6 +12,8 @@
 #include "../standard/string_order.hpp"
 #include "../standard/text_constants.h"
 #include "flashvm/utf8.h"
+#include "flashvm/swf_font4.h"
+#include "../swf/retained_bytes.hpp"
 #include <algorithm>
 #include <climits>
 
@@ -43,12 +45,87 @@ size_t property_index(const FVM_Value &name)
 }
 
 
+/* [GC:] EN: Borrow the FTE catalog of this movie without exposing CFF to TextField.
+ * RU: Получить каталог FTE фильма, не передавая CFF в TextField. */
+FVM_Object *cff_catalog(const FVM_AVM2Movie &movie)
+{
+    FVM_Object *catalog = 0;
+    return movie.library && private_object(movie.library, FVM_TEXT_LIBRARY_CFF_KEY, catalog) == FVM_OK ?
+        catalog : 0;
+}
+
+
+/* [GC:] EN: Test the private marker on a live managed face on the owner thread.
+ * RU: Проверить внутреннюю метку живого шрифта в потоке владельца. */
+bool cff_face(FVM_Object *face)
+{
+    return face && face->properties.find(FVM_TEXT_FACE_CFF_KEY) != face->properties.end();
+}
+
+
+/* [GC:] EN: Decode the retained SWF body and query its selected Unicode cmap.
+ * Charge the copy to work in 64-byte steps. Set out true only for full coverage.
+ * Release the native font before returning, including cancellation or invalid UTF-8.
+ * RU: Прочитать сохранённое тело тега и проверить символы по Unicode cmap.
+ * Учесть копирование в work шагами по 64 байта. Установить out только при полном
+ * покрытии. Закрыть шрифт и при отмене или неверном UTF-8. */
+FVM_Result cff_covers(FVM_Object *face, const FVM_Value &text, FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    const Slots::const_iterator data = face->indexed.find(0);
+    if (data == face->indexed.end() || data->second.type != FVM_VALUE_STRING)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t encoded = fvm_value_string_size(&data->second);
+    for (size_t i = 0; i < encoded; i += 128)
+    {
+        const FVM_Result step = work.step();
+        if (step != FVM_OK)
+        {
+            return step;
+        }
+    }
+    fvm_detail::vector<unsigned char> bytes;
+    FVM_Result result = fvm_swf::load_block(data->second, FVM_TEXT_FONT_MAX_BYTES, bytes);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_SWFFont4 info;
+    result = fvm_swf_font4_open(bytes.begin(), bytes.size(), 12, &info);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const size_t length = fvm_value_string_size(&text);
+    bool covered = true;
+    for (size_t at = 0; at < length;)
+    {
+        unsigned long code;
+        result = work.step();
+        if (result != FVM_OK || fvm_utf8_read(text.string, length, &at, &code) != FVM_UTF8_OK ||
+            !fvm_font_char(info.font, static_cast<unsigned int>(code)))
+        {
+            covered = false;
+            break;
+        }
+    }
+    fvm_font_destroy(info.font);
+    fvm_value_boolean(&out, covered);
+    return result;
+}
+
+
 /* EN: Test the exact native coverage without opening or rasterizing font graphics.
  * RU: Проверить точное покрытие шрифта без открытия и растеризации контуров. */
 FVM_Result covers(FVM_Object *face, const FVM_Value &text, FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
     FVM_Value coverage;
     fvm_value_boolean(&out, false);
+    if (text.type == FVM_VALUE_STRING && cff_face(face))
+    {
+        return cff_covers(face, text, work, out);
+    }
     if (!face || text.type != FVM_VALUE_STRING || field(face, FVM_TEXT_OUTLINE_COVERAGE_KEY, coverage) != FVM_OK)
     {
         return FVM_OK;
@@ -109,7 +186,7 @@ FVM_Result register_face(FVM_Context *context, const FVM_Value &value, FVM_Execu
             return status;
         }
         FVM_Object *missing = 0;
-        if (private_object(font_catalog(*domain), FVM_TEXT_CATALOG_MISSING_KEY, missing) == FVM_OK)
+        if (font_catalog(*domain) && private_object(font_catalog(*domain), FVM_TEXT_CATALOG_MISSING_KEY, missing) == FVM_OK)
         {
             registry->properties[FVM_TEXT_CATALOG_MISSING_KEY] = object(missing);
         }
@@ -215,7 +292,13 @@ FVM_Object *font_catalog(const FVM_AVM2Movie &movie)
 FVM_Object *font_symbol(const FVM_AVM2Movie &movie, unsigned long id)
 {
     FVM_Object *catalog = id ? font_catalog(movie) : 0;
-    return catalog ? load_object(catalog, id) : 0;
+    FVM_Object *face = catalog ? load_object(catalog, id) : 0;
+    if (!face && id)
+    {
+        catalog = cff_catalog(movie);
+        face = catalog ? load_object(catalog, id) : 0;
+    }
+    return face;
 }
 
 
@@ -244,7 +327,7 @@ FVM_Result read_font(FVM_Object &font, const FVM_Value &name, FVM_Value &out)
         const FVM_Result status = field(face, "variant", variant);
         return status == FVM_OK ? fvm_value_string(&out, styles[static_cast<unsigned int>(variant.number)]) : status;
     }
-    return fvm_value_string(&out, "embedded");
+    return fvm_value_string(&out, cff_face(face) ? "embeddedCFF" : "embedded");
 }
 
 
@@ -301,6 +384,10 @@ FVM_Result FontOperation::enumerate(FVM_Value &out)
     if (status == FVM_OK)
     {
         status = append_faces(font_catalog(script.movie), false, script.work, seen, faces);
+    }
+    if (status == FVM_OK)
+    {
+        status = append_faces(cff_catalog(script.movie), true, script.work, seen, faces);
     }
     if (status != FVM_OK)
     {

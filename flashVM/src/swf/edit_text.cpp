@@ -34,7 +34,8 @@ FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsig
     {
         out.font_id = (unsigned int)reader.integer(2);
         const fvm_detail::map<unsigned long, FVM_SWFFont>::const_iterator font = resources.fonts.find(out.font_id);
-        if (!out.font_id || (font != resources.fonts.end() && font->second.tag == FVM_SWF_TAG_DEFINE_FONT))
+        if (!out.font_id || (font != resources.fonts.end() && (font->second.tag == FVM_SWF_TAG_DEFINE_FONT ||
+            font->second.tag == FVM_SWF_TAG_DEFINE_FONT4)))
         {
             return FVM_INVALID_ARGUMENT;
         }

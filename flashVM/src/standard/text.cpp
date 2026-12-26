@@ -209,6 +209,8 @@ struct Field
     unsigned long anchor;          /* Left, center or right automatic horizontal anchor. */
     unsigned long scroll, hscroll; /* Stored one-based line and zero-based pixel requests. */
     FVM_TextLayout *layout;        /* Owned cache, replaced only after a successful measured edit. */
+    bool layout_markup;           /* EN: This cache may depend on HTML images awaiting dimensions.
+                                    * RU: Размеры HTML-изображений в этом кэше могут уточняться. */
     bool preview;                  /* Whether the application published a selection for display. */
     size_t preview_anchor;         /* Application selection anchor, in Unicode scalars. */
     size_t preview_caret;          /* Application caret, in Unicode scalars. */
@@ -219,7 +221,8 @@ struct Field
     /* Initialize Field and its owned state. */
     Field()
         : owner(0), text(""), text_size(0), width(100), height(100), multiline(false), wrap(false), auto_size_left(false),
-          password(false), avm2_markup(false), x(0), y(0), anchor(FVM_TEXT_ANCHOR_LEFT), scroll(1), hscroll(0), layout(0), preview(false),
+          password(false), avm2_markup(false), x(0), y(0), anchor(FVM_TEXT_ANCHOR_LEFT), scroll(1), hscroll(0), layout(0),
+          layout_markup(false), preview(false),
           preview_anchor(0), preview_caret(0), preview_fill(0), preview_ink(0)
     {
     }
@@ -237,6 +240,7 @@ struct Field
     {
         fvm_text_layout_destroy(layout);
         layout = 0;
+        layout_markup = false;
     }
 };
 
@@ -936,6 +940,7 @@ struct PreparedGeometry
         if (owned.layout)
         {
             field.layout = owned.layout;
+            field.layout_markup = html != 0;
             owned.layout = 0;
         }
     }
@@ -1004,7 +1009,11 @@ static FVM_Result ensure_layout(FVM_Context *c, Field *field, FVM_Object *candid
     {
         return policy;
     }
-    if (field->layout && !html_image_sizes_changed(*field))
+    /* EN: Keep plain-text queries allocation-free inside onScroller. A pending
+     * image may have no measured box yet, so track markup even with zero boxes.
+     * RU: Для обычного текста не выделять память внутри onScroller. У картинки
+     * в процессе загрузки ещё нет размеров, поэтому учитываем и пустой список. */
+    if (field->layout && (!field->layout_markup || !html_image_sizes_changed(*field)))
     {
         return FVM_OK;
     }
@@ -1015,9 +1024,11 @@ static FVM_Result ensure_layout(FVM_Context *c, Field *field, FVM_Object *candid
         width = FVM_TEXT_FIELD_MIN_INNER_WIDTH;
     }
     FVM_Object *object = field->owner ? field->owner : candidate;
+    FVM_Object *html = field->owner ? field_markup(*field) : candidate;
+    field->layout_markup = html != 0;
     return build_field_layout(c, object, embedded_mode(c, object, field->current), field->current,
         field->text, field->text_size, width, field->multiline, field->password,
-        field->owner ? field_markup(*field) : candidate, &field->layout);
+        html, &field->layout);
 }
 
 

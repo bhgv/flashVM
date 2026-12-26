@@ -14,6 +14,8 @@
 #define FVM_TEXT_EMBEDDED_FACE_INDEX (-1L) /* Portable native state marks the first face as embedded. */
 #define FVM_TEXT_FIELD_EMBEDDED_KEY "_text_outline_face" /* Managed template retained for switching font modes. */
 #define FVM_TEXT_FIELD_CATALOG_KEY "_text_font_catalog" /* Private source movie catalog held by a TextField. */
+#define FVM_TEXT_LIBRARY_CFF_KEY "cff_faces" /* Separate FTE catalog / Отдельный каталог FTE. */
+#define FVM_TEXT_FACE_CFF_KEY "is_cff" /* CFF marker / Признак CFF. */
 #define FVM_TEXT_LIBRARY_CATALOG_KEY "outline_faces" /* Catalog in a source SWF's managed library. */
 #define FVM_TEXT_LIBRARY_FONT_EXPORTS_KEY "font_exports" /* Linkage names for shared embedded faces. */
 #define FVM_TEXT_CATALOG_MISSING_KEY "missing_face" /* Empty outline source used for missing characters/families. */
