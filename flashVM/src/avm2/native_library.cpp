@@ -8,6 +8,7 @@
 #include "builtin_names.hpp"
 #include "display_options.hpp"
 #include "core_members.hpp"
+#include "graphics_data_value.hpp"
 #include "library_values.hpp"
 #include "library_services.hpp"
 #include "loader_state.hpp"
@@ -59,6 +60,12 @@ const LibraryClass &class_entry(GlobalNative id)
 {
     /* EN: New SWF10 entries follow the original contiguous library classes.
      * RU: Новые записи SWF10 следуют за прежним непрерывным диапазоном. */
+    // EN: Appended token preserves the already published marker Vector IDs.
+    // RU: Добавленный токен сохраняет опубликованные ID векторов маркеров.
+    if (id == NativeGraphicsBitmapFill)
+    {
+        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1];
+    }
     const size_t index = id >= NativeGraphicsPath ?
         static_cast<size_t>(NativeProductManager - NativeNamespace + 1 + id - NativeGraphicsPath) :
         static_cast<size_t>(id - NativeNamespace);
@@ -116,7 +123,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 bool library_class(GlobalNative id)
 {
     return (id >= NativeNamespace && id <= NativeProductManager) ||
-        (id >= NativeGraphicsPath && id <= NativeIGraphicsFill);
+        (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || id == NativeGraphicsBitmapFill;
 }
 
 
@@ -187,7 +194,7 @@ bool library_reference(Type type)
 {
     return (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
-        (type >= GraphicsPathType && type <= IGraphicsFillType);
+        (type >= GraphicsPathType && type <= IGraphicsFillType) || type == GraphicsBitmapFillType;
 }
 
 
@@ -203,7 +210,7 @@ bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type
      * RU: Эти пустые интерфейсы охватывают только допущенные нативные записи. */
     if (type == IGraphicsDataType)
     {
-        return id >= NativeGraphicsPath && id <= NativeGraphicsEndFill;
+        return graphics_data_object(id);
     }
     if (type == IGraphicsPathType)
     {
@@ -211,7 +218,7 @@ bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type
     }
     if (type == IGraphicsFillType)
     {
-        return id == NativeGraphicsSolidFill || id == NativeGraphicsEndFill;
+        return id == NativeGraphicsSolidFill || id == NativeGraphicsEndFill || id == NativeGraphicsBitmapFill;
     }
     if (type == IDynamicPropertyOutputType || type == IDynamicPropertyWriterType || type == IExternalizableType)
     {

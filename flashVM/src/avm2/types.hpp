@@ -223,7 +223,8 @@ enum Type
     IGraphicsFillType, /* Native graphics-fill marker interface or null. */
     VectorGraphicsDataType, /* Vector.<IGraphicsData> or null. */
     VectorGraphicsPathType, /* Vector.<IGraphicsPath> or null. */
-    VectorGraphicsFillType /* Vector.<IGraphicsFill> or null. */
+    VectorGraphicsFillType, /* Vector.<IGraphicsFill> or null. */
+    GraphicsBitmapFillType /* Native GraphicsBitmapFill reference or null. */
 };
 
 

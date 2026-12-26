@@ -32,6 +32,10 @@ const Field Triangle[] = {
     {"uvtData", VectorNumberType}, {"culling", StringType}
 };
 const Field SolidFill[] = {{"color", UIntType}, {"alpha", NumberType}};
+const Field BitmapFill[] = {
+    {"bitmapData", BitmapDataType}, {"matrix", MatrixType},
+    {"repeat", BooleanType}, {"smooth", BooleanType}
+};
 
 
 /* EN: Choose the field table; EndFill is a zero-field marker.
@@ -47,6 +51,11 @@ const Field *fields(GlobalNative id, size_t &count)
     {
         count = sizeof(SolidFill) / sizeof(*SolidFill);
         return SolidFill;
+    }
+    if (id == NativeGraphicsBitmapFill)
+    {
+        count = sizeof(BitmapFill) / sizeof(*BitmapFill);
+        return BitmapFill;
     }
     count = 0;
     return 0;
@@ -173,6 +182,14 @@ FVM_Result LibraryOperation::construct_graphics_data(const FVM_Value &klass, Glo
             if (i == 3)
             {
                 fvm_value_string(&values[i], "none");
+            }
+        }
+        else if (id == NativeGraphicsBitmapFill)
+        {
+            values[i] = object(0);
+            if (i >= 2)
+            {
+                fvm_value_boolean(&values[i], i == 2);
             }
         }
         else

@@ -10,12 +10,12 @@ namespace fvm_avm2
 {
 inline bool graphics_data_object(GlobalNative id)
 {
-    return id >= NativeGraphicsPath && id <= NativeGraphicsEndFill;
+    return (id >= NativeGraphicsPath && id <= NativeGraphicsEndFill) || id == NativeGraphicsBitmapFill;
 }
 
 inline bool graphics_data_record(GlobalNative id)
 {
-    return id >= NativeGraphicsTrianglePath && id <= NativeGraphicsEndFill;
+    return (id >= NativeGraphicsTrianglePath && id <= NativeGraphicsEndFill) || id == NativeGraphicsBitmapFill;
 }
 
 /* EN: Recognize declared fields; read/write managed references without copying.
