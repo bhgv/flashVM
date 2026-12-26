@@ -362,6 +362,72 @@ FVM_API FVM_Result fvm_scene3d_clip_projection_state(FVM_Context *context, FVM_O
 FVM_API FVM_Result fvm_scene3d_clip_relative_pose(FVM_Context *context, FVM_Object *source,
                                                 FVM_Object *target, FVM_Scene3DMatrix *out,
                                                 int *source_has_pose);
+
+
+/* EN: Prepared projection of the local z=0 plane. Each row is an affine
+ * polynomial in local pixels (x coefficient, y coefficient, constant).
+ * Stage coordinates are x_numerator/(w+scaled_z), y_numerator/(w+scaled_z).
+ * Initialize with fvm_scene3d_plane_prepare; do not modify coefficients.
+ * RU: Подготовленная проекция локальной плоскости z=0. Каждая строка —
+ * аффинный полином локальных пикселей (коэффициент x, y, константа).
+ * Координаты сцены: x_numerator/(w+scaled_z), y_numerator/(w+scaled_z).
+ * Инициализировать через fvm_scene3d_plane_prepare; не менять коэффициенты. */
+typedef struct FVM_Scene3DPlane
+{
+    double x_numerator[3]; /* EN: Stage X numerator. / RU: Числитель X сцены. */
+    double y_numerator[3]; /* EN: Stage Y numerator. / RU: Числитель Y сцены. */
+    double scaled_z[3];    /* EN: Homogeneous Z / focal. / RU: Однородная Z / фокус. */
+    double w[3];           /* EN: Homogeneous W. / RU: Однородная W. */
+} FVM_Scene3DPlane;
+
+
+/* EN: Prepare the plane from finite world and camera snapshots. Reject a
+ * collapsed projection (including a plane through the eye). A collapsed
+ * local Z axis is allowed. Output is unchanged on INVALID_ARGUMENT.
+ * RU: Подготовить плоскость по конечным копиям world и camera. Исключить
+ * вырожденную проекцию (в т.ч. плоскость через глаз). Сжатая локальная ось
+ * Z допустима. При INVALID_ARGUMENT выход неизменен. */
+FVM_API FVM_Result fvm_scene3d_plane_prepare(const FVM_Scene3DMatrix *world,
+                                               const FVM_Scene3DCamera *camera,
+                                               FVM_Scene3DPlane *out);
+
+
+/* EN: Project local (x,y) on a prepared plane to Stage pixels. Reject
+ * nonfinite values and points at/behind or numerically too close to the eye.
+ * Distinct outputs are unchanged on error. No context or allocation.
+ * RU: Спроецировать локальные (x,y) подготовленной плоскости в пиксели сцены.
+ * Исключить бесконечности, точки в глазу/за ним и численно слишком близкие.
+ * Разные выходы неизменны при отказе. Нет контекста и выделения. */
+FVM_API FVM_Result fvm_scene3d_plane_project(const FVM_Scene3DPlane *plane, double x, double y,
+                                               double *out_x, double *out_y);
+
+
+/* EN: Invert a Stage ray into the prepared local plane. Reject parallel,
+ * nonfinite or hidden intersections. Distinct outputs unchanged on error.
+ * Context-free; no allocation, callbacks or GC.
+ * RU: Пересечь луч сцены с подготовленной локальной плоскостью. Исключить
+ * параллельность, нечисловое или скрытое пересечение. При отказе разные
+ * выходы неизменны. Нет контекста, выделения, callback или GC. */
+FVM_API FVM_Result fvm_scene3d_plane_unproject(const FVM_Scene3DPlane *plane, double x, double y,
+                                                 double *out_x, double *out_y);
+
+
+/* EN: Bound the projection of a closed local rectangle in Stage pixels.
+ * A rectangle entirely in front of the eye has extrema at its four corners.
+ * NOT_FOUND means every corner is at/behind the eye. INVALID_ARGUMENT
+ * denotes malformed input, eye crossing, numerical uncertainty or overflow.
+ * This is not viewport clipping or a shape/stroke bound. Degenerate input
+ * rectangles are allowed; input and output may alias. Error preserves out.
+ * RU: Найти границы проекции замкнутого локального прямоугольника в пикселях
+ * сцены. Полностью видимый прямоугольник имеет экстремумы в четырёх углах.
+ * NOT_FOUND — все углы на уровне глаза или за ним. INVALID_ARGUMENT —
+ * неверный вход, пересечение глаза, численная неопределённость либо переполнение.
+ * Это не отсечение экраном и не границы фигуры/обводки. Вырожденные
+ * прямоугольники допустимы; вход и выход могут совпадать. При отказе out прежний. */
+FVM_API FVM_Result fvm_scene3d_plane_bounds(const FVM_Scene3DPlane *plane,
+                                              const FVM_PathBounds *local, FVM_PathBounds *out);
+
+
 #ifdef __cplusplus
 }
 #endif

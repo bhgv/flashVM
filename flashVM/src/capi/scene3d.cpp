@@ -137,3 +137,53 @@ extern "C" FVM_Result fvm_scene3d_unproject(const FVM_Scene3DMatrix *world, cons
     *out_y = local.y;
     return FVM_OK;
 }
+
+/* EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_plane_prepare(const FVM_Scene3DMatrix *world,
+                                                const FVM_Scene3DCamera *camera,
+                                                FVM_Scene3DPlane *out)
+{
+    Matrix3DData matrix;
+    if (!camera || !out || !import_matrix(world, matrix))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const Scene3DCamera view = {camera->x, camera->y, camera->focal};
+    return scene3d_prepare_plane(matrix, view, *out) ? FVM_OK : FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_plane_project(const FVM_Scene3DPlane *plane, double x, double y,
+                                                double *out_x, double *out_y)
+{
+    if (!plane || !out_x || !out_y || out_x == out_y)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return scene3d_plane_project(*plane, x, y, *out_x, *out_y) ? FVM_OK : FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_plane_unproject(const FVM_Scene3DPlane *plane, double x, double y,
+                                                  double *out_x, double *out_y)
+{
+    if (!plane || !out_x || !out_y || out_x == out_y)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return scene3d_plane_unproject(*plane, x, y, *out_x, *out_y) ? FVM_OK : FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_plane_bounds(const FVM_Scene3DPlane *plane,
+                                               const FVM_PathBounds *local, FVM_PathBounds *out)
+{
+    if (!plane || !local || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return scene3d_plane_bounds(*plane, *local, *out);
+}
