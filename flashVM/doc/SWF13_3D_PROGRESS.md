@@ -2,6 +2,20 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2532 — R07 · Typed graphics-data records and marker vectors
+
+[Native graphics data](AVM2_SWF10_GRAPHICS_DATA.md): GraphicsTrianglePath retains its three nullable numeric vectors and validates the culling selector before writing. GraphicsSolidFill retains a typed color and alpha; GraphicsEndFill is a zero-argument marker. GraphicsPath and GraphicsTrianglePath implement IGraphicsPath/IGraphicsData; solid and end-fill implement IGraphicsFill/IGraphicsData. Exact Vector specializations for all three markers share existing vector coercion, GC and methods. Previously published type IDs remain stable.
+
+[SWF 10 fixture](../tests/fixtures/avm2/graphics_data_objects/GraphicsDataObjectsMovie.as), [SWF 9 dynamic gate](../tests/fixtures/avm2/graphics_data_gate/GraphicsDataGateMovie.as), [later-frame GC fixture](../tests/fixtures/avm2/graphics_data_gc/GraphicsDataGCMovie.as), [AS3 tutorial](../examples/actionscript/swf10_graphics_data/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --ticks 3 flashVM/tests/fixtures/avm2/graphics_data_gc/GraphicsDataGCMovie.as
+```
+
+Acceptance: pending full branch verification.
+
+No implicit draw occurs when constructing a record; rendering uses the existing common drawPath/drawTriangles C ABIs. The marker interface acceptance is limited to the admitted native classes; drawGraphicsData/readGraphicsData, other fill/stroke records, user-authored marker implementations, typed AMF3 aliases, worker transport and SWF 13 playback remain open. Invalid culling fails atomically (FlashVM policy).
+
 ## 0.2531 — R07 · Native GraphicsPath object
 
 [AS3 GraphicsPath](AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) is a typed managed native object available from SWF 10. Its constructor retains exact vector identities; null vectors are allocated lazily and published only after successful native append. Winding is checked on construction and assignment. moveTo, lineTo, curveTo, wideMoveTo and wideLineTo delegate to the common [live vector C ABI](FVM_GRAPHICS_PATH_VECTOR_APPEND.md), avoiding duplicate interpreter and JIT numeric implementations.

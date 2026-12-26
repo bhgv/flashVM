@@ -17,6 +17,7 @@
   - [swf10](#group-actionscript-swf10)
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
+    - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
     - [swf10_graphics_options](#example-actionscript-swf10_graphics_options) — <small><em>Именованные селекторы Graphics / Named Graphics selectors</em></small>
     - [swf10_graphics_path](#example-actionscript-swf10_graphics_path) — <small><em>Вложенные контуры и правило заливки / Nested contours and winding</em></small>
     - [swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object) — <small><em>Живой объект GraphicsPath / Live GraphicsPath object</em></small>
@@ -385,6 +386,18 @@ link demonstrated API functions to public headers and feature guides.
 
 Композиция, декомпозиция, обратная матрица и проекция дробной точки автономной камерой. Compose, decompose, invert and project a fractional point with a standalone camera.
 [GeometryTutorial.as](actionscript/swf10_geometry/GeometryTutorial.as), [API guide](../doc/AVM2_SWF10_GEOMETRY.md) / [RU](../doc/AVM2_SWF10_GEOMETRY.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_graphics_data"></a>
+#### swf10_graphics_data
+
+**Тип / Type:** AS3, SWF 10, запускаемый через ASC и FlashVM / runnable with ASC and FlashVM.
+**README:** [EN](actionscript/swf10_graphics_data/README.md) / [RU](actionscript/swf10_graphics_data/README.ru.md).
+
+Типизированные записи треугольников и заливки, живые векторы, отрисовка через существующий API. Typed triangle and fill records, live vectors, drawing through the existing API.
+
+[GraphicsDataTutorial.as](actionscript/swf10_graphics_data/GraphicsDataTutorial.as), [API](../doc/AVM2_SWF10_GRAPHICS_DATA.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_DATA.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -2733,6 +2746,7 @@ Source line links describe the current checkout, including in historical notes.
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
+- [swf10_graphics_data — actionscript/swf10_graphics_data](#example-actionscript-swf10_graphics_data)
 - [swf10_graphics_path — actionscript/swf10_graphics_path](#example-actionscript-swf10_graphics_path)
 - [swf10_graphics_path_object — actionscript/swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)

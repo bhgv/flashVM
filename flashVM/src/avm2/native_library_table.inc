@@ -68,6 +68,12 @@ const LibraryClass LibraryClasses[] = {
     /* EN: New non-contiguous token; class_entry handles it explicitly.
      * RU: Новый токен вне диапазона; class_entry обрабатывает его явно. */
     {NativeGraphicsPath, GraphicsPathType, DisplayPackage, "flash.display::GraphicsPath"},
+    {NativeGraphicsTrianglePath, GraphicsTrianglePathType, DisplayPackage, "flash.display::GraphicsTrianglePath"},
+    {NativeGraphicsSolidFill, GraphicsSolidFillType, DisplayPackage, "flash.display::GraphicsSolidFill"},
+    {NativeGraphicsEndFill, GraphicsEndFillType, DisplayPackage, "flash.display::GraphicsEndFill"},
+    {NativeIGraphicsData, IGraphicsDataType, DisplayPackage, "flash.display::IGraphicsData"},
+    {NativeIGraphicsPath, IGraphicsPathType, DisplayPackage, "flash.display::IGraphicsPath"},
+    {NativeIGraphicsFill, IGraphicsFillType, DisplayPackage, "flash.display::IGraphicsFill"},
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

@@ -2,6 +2,20 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2532 — R07 · Типизированные графические записи и векторы маркеров
+
+[Нативные графические данные](AVM2_SWF10_GRAPHICS_DATA.ru.md): GraphicsTrianglePath удерживает три допускающих null численных вектора и проверяет culling до записи. GraphicsSolidFill удерживает типизированные цвет и alpha; GraphicsEndFill — маркер без аргументов. GraphicsPath и GraphicsTrianglePath реализуют IGraphicsPath/IGraphicsData; solid/end-fill реализуют IGraphicsFill/IGraphicsData. Точные специализации Vector для трёх маркеров используют общие приведение, GC и методы векторов. Прежние идентификаторы типов сохранены.
+
+[Ролик SWF 10](../tests/fixtures/avm2/graphics_data_objects/GraphicsDataObjectsMovie.as), [динамические ворота SWF 9](../tests/fixtures/avm2/graphics_data_gate/GraphicsDataGateMovie.as), [поздний кадр после GC](../tests/fixtures/avm2/graphics_data_gc/GraphicsDataGCMovie.as), [урок AS3](../examples/actionscript/swf10_graphics_data/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --ticks 3 flashVM/tests/fixtures/avm2/graphics_data_gc/GraphicsDataGCMovie.as
+```
+
+Приёмка: ожидается полный прогон рабочей ветки.
+
+Создание записи не рисует; отображение использует существующие общие C ABI drawPath/drawTriangles. Маркерные интерфейсы допускаются только для реализованных нативных классов; drawGraphicsData/readGraphicsData, другие записи заливки/обводки, пользовательские реализации маркеров, типизированные алиасы AMF3, передача worker и воспроизведение SWF 13 пока открыты. Неверный culling отклоняется атомарно (политика FlashVM).
+
 ## 0.2531 — R07 · Нативный объект GraphicsPath
 
 [AS3 GraphicsPath](AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md) — типизированный управляемый нативный объект с SWF 10. Конструктор удерживает точную идентичность векторов; null-векторы создаются лениво и публикуются только после успешного нативного добавления. Winding проверяется при создании и записи. moveTo, lineTo, curveTo, wideMoveTo и wideLineTo обращаются к [общему C ABI живых векторов](FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md), без дублирования численной логики интерпретатора и JIT.
