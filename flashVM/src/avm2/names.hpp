@@ -306,7 +306,16 @@ enum GlobalNative
     NativeGraphicsPathCommand, /* flash.display.GraphicsPathCommand. */
     NativeGraphicsPathWinding, /* flash.display.GraphicsPathWinding. */
     NativeTriangleCulling, /* flash.display.TriangleCulling. */
-    NativeGraphicsPath /* flash.display.GraphicsPath. */
+    NativeGraphicsPath, /* flash.display.GraphicsPath. */
+    NativeGraphicsTrianglePath, /* flash.display.GraphicsTrianglePath. */
+    NativeGraphicsSolidFill, /* flash.display.GraphicsSolidFill. */
+    NativeGraphicsEndFill, /* flash.display.GraphicsEndFill. */
+    NativeIGraphicsData, /* flash.display.IGraphicsData. */
+    NativeIGraphicsPath, /* flash.display.IGraphicsPath. */
+    NativeIGraphicsFill, /* flash.display.IGraphicsFill. */
+    NativeVectorGraphicsData, /* Vector.<flash.display.IGraphicsData>. */
+    NativeVectorGraphicsPath, /* Vector.<flash.display.IGraphicsPath>. */
+    NativeVectorGraphicsFill /* Vector.<flash.display.IGraphicsFill>. */
 };
 
 

@@ -45,9 +45,15 @@ inline bool nested_vector_type(Type type)
 
 /* EN: Recognize both sets of concrete Vector instances.
  * RU: Распознать обе группы конкретных экземпляров Vector. */
+inline bool graphics_vector_type(Type type)
+{
+    return type >= VectorGraphicsDataType && type <= VectorGraphicsFillType;
+}
+
 inline bool vector_instance_type(Type type)
 {
-    return (type >= VectorIntType && type <= VectorSpatialType) || nested_vector_type(type);
+    return (type >= VectorIntType && type <= VectorSpatialType) || nested_vector_type(type) ||
+        graphics_vector_type(type);
 }
 
 
@@ -55,7 +61,8 @@ inline bool vector_instance_type(Type type)
  * RU: Проверить, инициализируются ли плотные ячейки типа type значением null. */
 inline bool vector_reference_elements(Type type)
 {
-    return type == VectorAnyType || type == VectorObjectType || type == VectorSpatialType || nested_vector_type(type);
+    return type == VectorAnyType || type == VectorObjectType || type == VectorSpatialType ||
+        nested_vector_type(type) || graphics_vector_type(type);
 }
 
 

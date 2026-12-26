@@ -12,6 +12,7 @@
 #include "display_options.hpp"
 #include "library_values.hpp"
 #include "graphics_path_value.hpp"
+#include "graphics_data_value.hpp"
 #include "domain_memory.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -154,6 +155,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_graphics_path_field(*receiver.object, name, out);
     }
+    if (graphics_data_record(id))
+    {
+        return read_graphics_data_field(*receiver.object, id, name, out);
+    }
     if (klass == NativeXml)
     {
         return read_xml_setting(context->xml_settings, name, out);
@@ -193,6 +198,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeGraphicsPath)
     {
         return write_graphics_path_field(*receiver.object, name, value);
+    }
+    if (graphics_data_record(id))
+    {
+        return write_graphics_data_field(*receiver.object, id, name, value);
     }
     if (klass == NativeXml)
     {

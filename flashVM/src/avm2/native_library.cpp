@@ -57,8 +57,12 @@ const char *local_name(const char *qualified)
  * RU: Заимствовать постоянное описание класса для проверенного маркера. */
 const LibraryClass &class_entry(GlobalNative id)
 {
-    return LibraryClasses[id == NativeGraphicsPath ? sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1 :
-        static_cast<size_t>(id - NativeNamespace)];
+    /* EN: New SWF10 entries follow the original contiguous library classes.
+     * RU: Новые записи SWF10 следуют за прежним непрерывным диапазоном. */
+    const size_t index = id >= NativeGraphicsPath ?
+        static_cast<size_t>(NativeProductManager - NativeNamespace + 1 + id - NativeGraphicsPath) :
+        static_cast<size_t>(id - NativeNamespace);
+    return LibraryClasses[index];
 }
 
 
@@ -111,7 +115,8 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return (id >= NativeNamespace && id <= NativeProductManager) || id == NativeGraphicsPath;
+    return (id >= NativeNamespace && id <= NativeProductManager) ||
+        (id >= NativeGraphicsPath && id <= NativeIGraphicsFill);
 }
 
 
@@ -134,6 +139,10 @@ GlobalNative library_base(GlobalNative id)
 {
     switch (id)
     {
+    case NativeIGraphicsData:
+    case NativeIGraphicsPath:
+    case NativeIGraphicsFill:
+        return NoNative;
     case NativeVideo:
     case NativeStaticText:
     case NativeMorphShape:
@@ -178,7 +187,7 @@ bool library_reference(Type type)
 {
     return (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
-        type == GraphicsPathType;
+        (type >= GraphicsPathType && type <= IGraphicsFillType);
 }
 
 
@@ -190,6 +199,20 @@ bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type
         return proxy_instance(context, receiver);
     }
     const GlobalNative id = library_value_id(context, receiver);
+    /* EN: These empty interfaces cover admitted native records only.
+     * RU: Эти пустые интерфейсы охватывают только допущенные нативные записи. */
+    if (type == IGraphicsDataType)
+    {
+        return id >= NativeGraphicsPath && id <= NativeGraphicsEndFill;
+    }
+    if (type == IGraphicsPathType)
+    {
+        return id == NativeGraphicsPath || id == NativeGraphicsTrianglePath;
+    }
+    if (type == IGraphicsFillType)
+    {
+        return id == NativeGraphicsSolidFill || id == NativeGraphicsEndFill;
+    }
     if (type == IDynamicPropertyOutputType || type == IDynamicPropertyWriterType || type == IExternalizableType)
     {
         return (type == IDynamicPropertyOutputType && id == NativeDynamicPropertyOutput) ||

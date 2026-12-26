@@ -1,0 +1,205 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Common storage and coercion for the simple SWF10 graphics-data records.
+ * RU: Общее хранение и приведение для простых записей graphics-data SWF10.
+ */
+#include "activation.hpp"
+#include "abc_ids.h"
+#include "core_members.hpp"
+#include "graphics_data_value.hpp"
+#include "host_bindings.hpp"
+#include "library_values.hpp"
+#include "loader_state.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../core/value_vector_root_scope.hpp"
+
+namespace fvm_avm2
+{
+namespace
+{
+using namespace fvm_movieclip_storage;
+
+
+/* EN: Describe constructor argument order, public names and exact types.
+ * RU: Описать порядок аргументов конструктора, открытые имена и точные типы. */
+struct Field
+{
+    const char *name; /* EN: Public name. / RU: Открытое имя. */
+    Type type;       /* EN: Coercion type. / RU: Тип приведения. */
+};
+
+const Field Triangle[] = {
+    {"vertices", VectorNumberType}, {"indices", VectorIntType},
+    {"uvtData", VectorNumberType}, {"culling", StringType}
+};
+const Field SolidFill[] = {{"color", UIntType}, {"alpha", NumberType}};
+
+
+/* EN: Choose the field table; EndFill is a zero-field marker.
+ * RU: Выбрать таблицу полей; EndFill — маркер без полей. */
+const Field *fields(GlobalNative id, size_t &count)
+{
+    if (id == NativeGraphicsTrianglePath)
+    {
+        count = sizeof(Triangle) / sizeof(*Triangle);
+        return Triangle;
+    }
+    if (id == NativeGraphicsSolidFill)
+    {
+        count = sizeof(SolidFill) / sizeof(*SolidFill);
+        return SolidFill;
+    }
+    count = 0;
+    return 0;
+}
+
+
+size_t find_field(GlobalNative id, const FVM_Value &name)
+{
+    size_t count;
+    const Field *table = fields(id, count);
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (core_name(name, table[i].name))
+        {
+            return i;
+        }
+    }
+    return FVM_AVM2_NO_METHOD;
+}
+
+
+/* EN: Validate the culling selector before publishing, using Graphics names.
+ * RU: Проверить селектор culling до публикации по именам Graphics. */
+FVM_Result validate(FVM_Context *context, GlobalNative id, size_t index, const FVM_Value &value)
+{
+    if (id == NativeGraphicsTrianglePath && index == 3 &&
+        !core_name(value, "none") && !core_name(value, "positive") && !core_name(value, "negative"))
+    {
+        return raise_error(context, NativeArgumentError, "Invalid GraphicsTrianglePath culling", 2008);
+    }
+    return FVM_OK;
+}
+}
+
+
+bool graphics_data_property(GlobalNative id, const FVM_Value &name)
+{
+    return find_field(id, name) != FVM_AVM2_NO_METHOD;
+}
+
+
+FVM_Result read_graphics_data_field(FVM_Object &record, GlobalNative id,
+    const FVM_Value &name, FVM_Value &out)
+{
+    if (core_name(name, "constructor"))
+    {
+        out = load_slot(&record, LibraryFifth);
+        return FVM_OK;
+    }
+    const size_t index = find_field(id, name);
+    if (index == FVM_AVM2_NO_METHOD)
+    {
+        return FVM_NOT_FOUND;
+    }
+    out = load_slot(&record, LibraryFirst + index);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Coerce the rooted value, validate it and publish exactly one field.
+ * RU: Преобразовать удерживаемое значение, проверить и опубликовать одно поле. */
+FVM_Result write_graphics_data_field(FVM_Object &record, GlobalNative id,
+    const FVM_Value &name, const FVM_Value &value)
+{
+    FVM_Context *context = record.owner;
+    if (core_name(name, "constructor"))
+    {
+        return raise_error(context, NativeReferenceError, "Read-only graphics data constructor", FVM_AVM2_READ_ONLY_ERROR);
+    }
+    size_t count;
+    const Field *table = fields(id, count);
+    const size_t index = find_field(id, name);
+    if (index == FVM_AVM2_NO_METHOD)
+    {
+        return raise_error(context, NativeReferenceError, "Graphics data is sealed", FVM_AVM2_SEALED_WRITE_ERROR);
+    }
+    fvm_detail::vector<FVM_Value> values(1);
+    FVM_ValueVectorRootScope roots(context, values);
+    values[0] = value;
+    FVM_Result result = coerce(context, values[0], table[index].type);
+    if (result != FVM_OK)
+    {
+        return result == FVM_ERROR ? raise_error(context, NativeTypeError,
+            "Incompatible graphics data field", FVM_AVM2_COERCION_ERROR) : result;
+    }
+    result = validate(context, id, index, values[0]);
+    if (result == FVM_OK)
+    {
+        record.indexed[LibraryFirst + index] = values[0];
+    }
+    return result;
+}
+
+
+/* [GC:] EN: Coerce all input fields before allocating the published record.
+ * RU: Преобразовать все поля ввода до выделения публикуемой записи. */
+FVM_Result LibraryOperation::construct_graphics_data(const FVM_Value &klass, GlobalNative id,
+    size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Context *context = frame_.script_.context;
+    size_t field_count;
+    const Field *table = fields(id, field_count);
+    if (!graphics_data_record(id) || count > field_count)
+    {
+        return raise_error(context, NativeArgumentError, "Wrong number of graphics data arguments",
+            FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    fvm_detail::vector<FVM_Value> values(field_count);
+    FVM_ValueVectorRootScope roots(context, values);
+    for (size_t i = 0; i < field_count; ++i)
+    {
+        if (i < count)
+        {
+            values[i] = args[i];
+            const FVM_Result status = frame_.coerce_operand(values[i], table[i].type, FVM_AVM2_NO_CLASS);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
+        else if (id == NativeGraphicsTrianglePath)
+        {
+            values[i] = object(0);
+            if (i == 3)
+            {
+                fvm_value_string(&values[i], "none");
+            }
+        }
+        else
+        {
+            fvm_value_number(&values[i], i == 0 ? 0 : 1);
+        }
+        const FVM_Result status = validate(context, id, i, values[i]);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+
+    /* EN: Original vectors remain live GC-visible slots, never copied here.
+     * RU: Исходные векторы остаются живыми полями GC, здесь не копируются. */
+    FVM_Value created;
+    const FVM_Result result = new_library_value(context, id, created);
+    if (result == FVM_OK)
+    {
+        FVM_ObjectRootScope root(context, created.object);
+        for (size_t i = 0; i < field_count; ++i)
+        {
+            created.object->indexed[LibraryFirst + i] = values[i];
+        }
+        created.object->indexed[LibraryFifth] = klass;
+        out = created;
+    }
+    return result;
+}
+}

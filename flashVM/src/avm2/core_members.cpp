@@ -9,6 +9,7 @@
 #include "slot_records.hpp"
 #include "payload_events.hpp"
 #include "display_options.hpp"
+#include "graphics_data_value.hpp"
 #include "builtin_version.hpp"
 #include "activation.hpp"
 #include "activation_slots.hpp"
@@ -405,7 +406,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         return read;
     }
     if (graphics_option_class(builtin_class_id(script_.context, receiver)) ||
-        library_value_id(script_.context, receiver) == NativeGraphicsPath)
+        graphics_data_object(library_value_id(script_.context, receiver)))
     {
         read = read_object_property(script_, receiver, key, out);
         if (read != FVM_NOT_FOUND)

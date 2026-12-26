@@ -10,6 +10,7 @@
 #include "display_transform.hpp"
 #include "graphics.hpp"
 #include "graphics_path_value.hpp"
+#include "graphics_data_value.hpp"
 #include "display_spatial.hpp"
 #include "transform_spatial.hpp"
 #include "host_bindings.hpp"
@@ -52,7 +53,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
     const GlobalNative id = builtin_class_id(script.context, receiver);
     const bool graphic_option = graphics_option_class(id) && native_version_allowed(id, script.movie.swf_version);
-    if (!target.storage && !array && !graphic_option && library_value_id(script.context, receiver) != NativeGraphicsPath && !native_data_object(script.context, receiver.object) &&
+    if (!target.storage && !array && !graphic_option && !graphics_data_object(library_value_id(script.context, receiver)) && !native_data_object(script.context, receiver.object) &&
         !transform_target(script.context, receiver) && !graphics_owner(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
     {
         return FVM_NOT_FOUND;
@@ -106,14 +107,17 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
         fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
         return FVM_OK;
     }
-    if (library_value_id(context, receiver) == NativeGraphicsPath)
+    const GlobalNative graphic_data = library_value_id(context, receiver);
+    if (graphics_data_object(graphic_data))
     {
-        const bool fixed = graphics_path_property(key) || graphics_path_arity(key) != FVM_AVM2_NO_METHOD;
+        const bool fixed = graphic_data == NativeGraphicsPath ?
+            graphics_path_property(key) || graphics_path_arity(key) != FVM_AVM2_NO_METHOD :
+            graphics_data_property(graphic_data, key);
         if (write)
         {
             fvm_value_undefined(&out);
             return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
-                "Cannot enumerate a missing GraphicsPath member", FVM_AVM2_SEALED_WRITE_ERROR);
+                "Cannot enumerate a missing graphics data member", FVM_AVM2_SEALED_WRITE_ERROR);
         }
         fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
         return FVM_OK;
