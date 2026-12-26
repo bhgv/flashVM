@@ -51,9 +51,23 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   finite zero, 1 otherwise. Scalar EQ/NE/LT/LE require both operands from the
   same bank and write only i0.r. Each bank has independent definite assignment.
   Public input and output cells remain float; this is not support for
-  int/bool uniforms, general integer arithmetic or vector comparisons.
+  int/bool uniforms or vector comparisons.
   [C regression](../tests/pbj_typed.c) · [C tutorial](../examples/embedding/pbj_typed/README.md) ·
   [AS3](../examples/actionscript/swf10_shader_typed/README.md).
+- Checked signed32 ADD/SUB/MUL/DIV/MOD/MIN/MAX, reading the previous
+  destination as the left operand, and preserving all source/old destination
+  lanes until the result is validated. Division truncates toward zero,
+  remainder has the dividend's sign; zero divisor and signed32 range errors
+  fail transactionally (including MIN / -1). This checked finite profile
+  does not assert historical GPU overflow behavior. Integer AND/OR test
+  nonzero and produce 0 or 1. Historical NOT is a 32-bit bitwise complement
+  (not C logical negation); I2B preserves the integer and B2F yields zero
+  following the [pinned Ruffle renderer](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs).
+  NOT also has an [independent historical trace](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_logicalnot).
+  Public int/bool uniform admission, XOR, vector comparisons and unlisted
+  conversions remain open. [C regression](../tests/pbj_integer.c) ·
+  [C tutorial](../examples/embedding/pbj_integer/README.md) ·
+  [AS3](../examples/actionscript/swf10_shader_integer/README.md).
 - Structured IF/ELSE/ENDIF and scalar SELECT. IF uses an initialized int-bank
   scalar condition with any nonzero value true; SELECT uses equality to 1,
   both source scalars in the destination bank, and broadcasts over the
@@ -81,8 +95,8 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   exp2 is pow(2,x). Underflow to finite zero is admitted. Bit-for-bit GPU math
   equivalence is not claimed. [Math test](../tests/pbj_math.c) · [C tutorial](../examples/embedding/pbj_math/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_math/README.md).
   Signed zero, NaN, infinity, subnormal handling and exact rounding relative
-  to historical GPU/Player have not been compared. No texture in the unsampled plan, general integer arithmetic,
-  loops, general logical operations or GPU execution in this profile.
+  to historical GPU/Player have not been compared. No texture in the unsampled plan, unlisted integer/logical opcodes,
+  loops or GPU execution in this profile.
 
 The plan owns a bounded decoded instruction array and input/output maps,
 independent of the source directory. Compile once, reuse per sample.

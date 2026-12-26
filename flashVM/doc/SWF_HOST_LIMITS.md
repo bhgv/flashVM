@@ -196,6 +196,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L144 / 0.2599 | Local TLS proxy prevented fetching the external FFmpeg checkout; CMake is absent locally. | Verify pinned submodule and actual CMake 3.10 build in GitHub Actions; do not weaken TLS verification. |
 
 | L145 / 0.2599 | GitHub Actions token declined workflow-file updates; master also acquired independent Python 3.7 first-step demo repair. | Preserve both changes, publish runtime source via verified non-force path and CI workflow files via the authorized connector. |
+| L146 / 0.2602 | Local executor transport disconnected after 32 successful signed32 tests; full new builds are unavailable locally. | Preserve source-only candidate through the existing verification branch; rerun C90 and native SWF/JIT in CI; do not treat local predecessor as proof of reconstructed tree. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

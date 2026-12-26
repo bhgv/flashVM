@@ -38,6 +38,7 @@
     - [swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply) — <small><em>Применение ShaderFilter / ShaderFilter application</em></small>
     - [swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot) — <small><em>Снимок ShaderFilter / ShaderFilter snapshot</em></small>
     - [swf10_shader_flow](#example-actionscript-swf10_shader_flow) — <small><em>Условные ветви PBJ / PBJ conditions</em></small>
+    - [swf10_shader_integer](#example-actionscript-swf10_shader_integer) — <small><em>Целая арифметика PBJ / PBJ integer arithmetic</em></small>
     - [swf10_shader_job](#example-actionscript-swf10_shader_job) — <small><em>Синхронная сетка PBJ / Synchronous PBJ grid</em></small>
     - [swf10_shader_math](#example-actionscript-swf10_shader_math) — <small><em>Математика PBJ / PBJ math</em></small>
     - [swf10_shader_matrix](#example-actionscript-swf10_shader_matrix) — <small><em>Матричная математика PBJ / PBJ matrix math</em></small>
@@ -133,6 +134,7 @@
     - [pbj_flow](#example-embedding-pbj_flow) — <small><em>C90: условные ветви PBJ / PBJ conditions</em></small>
     - [pbj_grid](#example-embedding-pbj_grid) — <small><em>C90: исполнение сетки PBJ / PBJ grid execution</em></small>
     - [pbj_info](#example-embedding-pbj_info) — <small><em>C90: типизированные метаданные PBJ / typed PBJ metadata</em></small>
+    - [pbj_integer](#example-embedding-pbj_integer) — <small><em>C90: целая арифметика PBJ / PBJ integer arithmetic</em></small>
     - [pbj_math](#example-embedding-pbj_math) — <small><em>C90: конечная математика PBJ / PBJ finite math</em></small>
     - [pbj_matrix](#example-embedding-pbj_matrix) — <small><em>C90: матричная математика PBJ / PBJ matrix math</em></small>
     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
@@ -673,6 +675,18 @@ link demonstrated API functions to public headers and feature guides.
 Структурные переходы и SELECT PBJ через ShaderJob. Structured PBJ branches and SELECT through ShaderJob.
 
 [ShaderFlowMovie.as](actionscript/swf10_shader_flow/ShaderFlowMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_integer"></a>
+#### swf10_shader_integer
+
+**Тип / Type:** SWF/AS3 из исходников / source-built SWF/AS3.
+**README:** [EN](actionscript/swf10_shader_integer/README.md) / [RU](actionscript/swf10_shader_integer/README.ru.md).
+
+Проверенная целая арифметика и историческая логика PBJ через ShaderJob. Checked integer arithmetic and historical PBJ logic through ShaderJob.
+
+[ShaderIntegerMovie.as](actionscript/swf10_shader_integer/ShaderIntegerMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1663,6 +1677,18 @@ IF/ELSE и проверка инициализации PBJ. PBJ IF/ELSE and defi
 Формирует PBJ с параметром gain и метаданными defaultValue, читает тип и значение через C API. Builds PBJ with gain and defaultValue metadata, reads type and value through C API.
 
 [main.c](embedding/pbj_info/main.c), [Metadata API](../doc/PBJ_INFO.md) / [RU](../doc/PBJ_INFO.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_integer"></a>
+#### pbj_integer
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_integer/README.md) / [RU](embedding/pbj_integer/README.ru.md).
+
+Проверенная арифметика signed32 и историческое NOT. Checked signed32 arithmetic and historical NOT.
+
+[main.c](embedding/pbj_integer/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3367,6 +3393,7 @@ Source line links describe the current checkout, including in historical notes.
 - [pbj_flow — embedding/pbj_flow](#example-embedding-pbj_flow)
 - [pbj_grid — embedding/pbj_grid](#example-embedding-pbj_grid)
 - [pbj_info — embedding/pbj_info](#example-embedding-pbj_info)
+- [pbj_integer — embedding/pbj_integer](#example-embedding-pbj_integer)
 - [pbj_math — embedding/pbj_math](#example-embedding-pbj_math)
 - [pbj_matrix — embedding/pbj_matrix](#example-embedding-pbj_matrix)
 - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
@@ -3435,6 +3462,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_shader_filter_apply — actionscript/swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply)
 - [swf10_shader_filter_snapshot — actionscript/swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot)
 - [swf10_shader_flow — actionscript/swf10_shader_flow](#example-actionscript-swf10_shader_flow)
+- [swf10_shader_integer — actionscript/swf10_shader_integer](#example-actionscript-swf10_shader_integer)
 - [swf10_shader_job — actionscript/swf10_shader_job](#example-actionscript-swf10_shader_job)
 - [swf10_shader_math — actionscript/swf10_shader_math](#example-actionscript-swf10_shader_math)
 - [swf10_shader_matrix — actionscript/swf10_shader_matrix](#example-actionscript-swf10_shader_matrix)

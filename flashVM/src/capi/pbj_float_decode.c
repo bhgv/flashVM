@@ -8,9 +8,7 @@
 #include "pbj_float_private.h"
 
 #define PBJF_WIRE_OP_BYTES 8           /* EN: Normal record length; RU: длина обычной записи. */
-#define PBJF_SRC_COUNT_MASK 3U         /* EN: Source lane count minus one; RU: число каналов минус один. */
-#define PBJF_MATRIX_MASK 12U           /* EN: Matrix mode bits; RU: биты режима матрицы. */
-#define PBJF_SWIZZLE_MASK 3U           /* EN: One swizzle lane; RU: один канал swizzle. */
+
 
 
 /* EN: Convert mask into increasing R/G/B/A lane indices stored in lanes.
@@ -65,7 +63,7 @@ int pbjf_finite(float value)
 /* EN: Decode an LE16 wire register word at bytes (two accessible bytes).
  * RU: Декодировать слово регистра LE16 из bytes (два доступных байта).
  */
-static unsigned int pbjf_register(const unsigned char *bytes)
+unsigned int pbjf_register(const unsigned char *bytes)
 {
     return (unsigned int)bytes[0] | ((unsigned int)bytes[1] << 8);
 }
@@ -188,126 +186,6 @@ static FVM_Result pbjf_decode_matrix(const FVM_PbjRecord *record,
 }
 
 
-/* EN: Scalar comparison stores a boolean result in i0.r, not the compared
- * left operand. Restrict to explicit scalar forms; vector comparisons differ.
- * RU: Скалярное сравнение пишет булев результат в i0.r, не в левый операнд.
- * Допустить только явные скалярные формы; векторные сравнения отличаются.
- */
-static int pbjf_comparison(unsigned int opcode)
-{
-    return opcode >= PBJF_OP_EQUAL && opcode <= PBJF_OP_LESS_EQUAL;
-}
-
-
-/* EN: Decode a signed 32-bit little-endian wire immediate without relying on
- * out-of-range unsigned-to-signed casts or host long width.
- * RU: Декодировать знаковую 32-битную LE-константу без непереносимого
- * преобразования из unsigned или зависимости от ширины long хоста.
- */
-static long pbjf_integer(const unsigned char *bytes)
-{
-    unsigned long word;
-
-    word = (unsigned long)bytes[0] | ((unsigned long)bytes[1] << 8) |
-        ((unsigned long)bytes[2] << 16) | ((unsigned long)bytes[3] << 24);
-    return word <= 0x7fffffffUL ? (long)word : -1L - (long)(0xffffffffUL - word);
-}
-
-
-/* EN: Decode explicit int-bank LOAD/MOV, signed conversions and scalar
- * comparisons. Float and int definite-assignment masks are independent.
- * RU: Декодировать LOAD/MOV int-банка, знаковые преобразования и скалярные
- * сравнения. Маски определённой инициализации float и int независимы.
- */
-static FVM_Result pbjf_decode_typed(const FVM_PbjRecord *record,
-    unsigned char *initialized, unsigned char *int_initialized, PbjfOp *op)
-{
-    const unsigned char *bytes;
-    unsigned char *dst_init;
-    const unsigned char *src_init;
-    unsigned int dst_word;
-    unsigned int src_word;
-    unsigned int dst;
-    unsigned int src;
-    unsigned int mask;
-    unsigned int src_mask;
-    unsigned int count;
-    unsigned int i;
-    int dst_int;
-    int src_int;
-
-    bytes = record->bytes;
-    dst_word = pbjf_register(bytes + 1);
-    dst_int = (dst_word & PBJF_INTEGER_BANK) != 0;
-    dst = dst_word & ~PBJF_INTEGER_BANK;
-    mask = bytes[3] >> 4;
-    if (dst >= FVM_PBJ_FLOAT_REGISTERS || !mask) {
-        return FVM_UNSUPPORTED;
-    }
-    dst_init = dst_int ? int_initialized : initialized;
-    op->opcode = (unsigned char)record->opcode;
-    op->dst = (unsigned short)dst;
-    op->count = (unsigned char)pbjf_lanes(mask, op->dst_lane);
-    op->bank_mode = PBJF_TYPED_OP | (dst_int ? PBJF_DST_INT : 0);
-    if (record->opcode == FVM_PBJ_OP_LOAD) {
-        if (!dst_int || (bytes[3] & PBJF_MASK_ALL) != 0) {
-            return FVM_UNSUPPORTED;
-        }
-        op->integer_immediate = pbjf_integer(bytes + 4);
-        dst_init[dst] |= (unsigned char)mask;
-        return FVM_OK;
-    }
-    src_word = pbjf_register(bytes + 4);
-    src_int = (src_word & PBJF_INTEGER_BANK) != 0;
-    src = src_word & ~PBJF_INTEGER_BANK;
-    count = (bytes[3] & PBJF_SRC_COUNT_MASK) + 1;
-    if (src >= FVM_PBJ_FLOAT_REGISTERS || count != op->count ||
-        (bytes[3] & PBJF_MATRIX_MASK) != 0 || bytes[7] != 0) {
-        return FVM_UNSUPPORTED;
-    }
-    if (pbjf_comparison(record->opcode)) {
-        if (count != 1 || dst_int != src_int) {
-            return FVM_UNSUPPORTED;
-        }
-    } else if (record->opcode == PBJF_OP_MOV) {
-        if (!dst_int || !src_int) {
-            return FVM_UNSUPPORTED;
-        }
-    } else if (record->opcode == PBJF_OP_FLOAT_INT || record->opcode == PBJF_OP_FLOAT_BOOL) {
-        if (!dst_int || src_int) {
-            return FVM_UNSUPPORTED;
-        }
-    } else if (record->opcode == PBJF_OP_INT_FLOAT) {
-        if (dst_int || !src_int) {
-            return FVM_UNSUPPORTED;
-        }
-    } else {
-        return FVM_UNSUPPORTED;
-    }
-    src_init = src_int ? int_initialized : initialized;
-    op->src = (unsigned short)src;
-    op->src_count = (unsigned char)count;
-    op->bank_mode |= (unsigned char)(src_int ? PBJF_SRC_INT : 0);
-    src_mask = 0;
-    for (i = 0; i < count; ++i) {
-        op->src_lane[i] = (unsigned char)((bytes[6] >> (6 - 2 * i)) & PBJF_SWIZZLE_MASK);
-        src_mask |= PBJF_MASK_R >> op->src_lane[i];
-    }
-    if ((src_init[src] & src_mask) != src_mask) {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (pbjf_comparison(record->opcode)) {
-        if ((dst_init[dst] & mask) != mask) {
-            return FVM_INVALID_ARGUMENT;
-        }
-        int_initialized[0] |= PBJF_MASK_R;
-    } else {
-        dst_init[dst] |= (unsigned char)mask;
-    }
-    return FVM_OK;
-}
-
-
 /* EN: Decode record bytes. Validate source mask/swizzle, initialized channels
  * and register bounds; preserve snapshot ordering for aliased operands.
  * RU: Декодировать байты record. Проверить маску/swizzle источника,
@@ -335,8 +213,7 @@ FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
     if ((pbjf_register(bytes + 1) & PBJF_INTEGER_BANK) != 0 ||
         (record->opcode != FVM_PBJ_OP_LOAD &&
          (pbjf_register(bytes + 4) & PBJF_INTEGER_BANK) != 0) ||
-        pbjf_comparison(record->opcode) || record->opcode == PBJF_OP_FLOAT_INT ||
-        record->opcode == PBJF_OP_INT_FLOAT || record->opcode == PBJF_OP_FLOAT_BOOL) {
+        pbjf_typed_opcode(record->opcode)) {
         return pbjf_decode_typed(record, initialized, int_initialized, op);
     }
     /* EN: LOAD has a different immediate layout; never dispatch it as matrix.

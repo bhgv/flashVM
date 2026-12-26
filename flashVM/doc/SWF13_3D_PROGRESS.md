@@ -4,9 +4,15 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2602 — R08 · Checked PBJ integer arithmetic and historical logic
+
+The common [C90 plan](PBJ_FLOAT_PLAN.md) adds signed32 ADD/SUB/MUL/DIV/MOD/MIN/MAX and logical AND/OR, bitwise historical NOT, I2B preservation and B2F zero following the pinned reference. Division/remainder use unsigned magnitudes for portable signed truncation; signed32 overflow rejects without publication. All typed decoding/evaluation lives in [one module](../src/capi/pbj_float_typed.c). [C regression](../tests/pbj_integer.c) · [C tutorial](../examples/embedding/pbj_integer/README.md) · [AS3](../examples/actionscript/swf10_shader_integer/README.md). Local predecessor passed 32 cases in strict C90 ASan/UBSan before executor disconnection; reconstructed source candidate and both language tutorials are checked on CI before publication. Public int/bool uniforms, XOR, vector comparison, other conversions and historical GPU overflow remain open.
+
 ## 0.2601 — R08 · Structured PBJ control flow
 
 The [C90 plan](PBJ_FLOAT_PLAN.md) executes forward IF/ELSE/ENDIF and SELECT with a scalar integer condition: IF tests nonzero, SELECT equality to one. Compilation validates both register banks on every path, intersects definite assignments at joins, and bounds nesting and instruction count. Skipped branches do not execute; failure in the chosen arm does not publish output. [C regression](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md) · [AS3](../examples/actionscript/swf10_shader_flow/README.md). Locally 25 new cases and all 13 PBJ suites passed strict C90 and ASan/UBSan (local LSan disabled). Loops, general integer arithmetic, remaining logical operations and historical GPU precision remain open.
+
+[CI 52021156051](https://github.com/bhgv/flashVM/actions/runs/52021156051) passed all four profiles and publication: 25/25 PBJ tests/tutorials, SWF 9 rejected, SWF 10 with 35 native JIT and zero interpreter entries on x86-64/ARM64 for both ASC modes; 5/5 FTE, 18/18 AVM2, 217/217 text tests in text-jit and 2/2 SDL in minimal-jit. Help 8,038 documents, 9,676 language views, 10,960 reachable pages, zero stale source links; 27 unchanged historical source-only exceptions. [Commit 960dba84](https://github.com/bhgv/flashVM/commit/960dba845bbeea1f024691178bae6e6650e26e9d) verified in master.
 
 ## 0.2600 — R08 · Typed PBJ temporary registers
 

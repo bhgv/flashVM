@@ -51,10 +51,18 @@
 #define PBJF_OP_NOT_EQUAL 0x29 /* EN: Not equal; RU: не равно. */
 #define PBJF_OP_LESS 0x2a      /* EN: Less than; RU: меньше. */
 #define PBJF_OP_LESS_EQUAL 0x2b /* EN: Less or equal; RU: меньше или равно. */
+#define PBJF_OP_LOGICAL_NOT 0x2c /* EN: Historical bitwise complement; RU: историческое побитовое НЕ. */
+#define PBJF_OP_LOGICAL_AND 0x2d /* EN: Integer logical AND; RU: целочисленное логическое И. */
+#define PBJF_OP_LOGICAL_OR 0x2e /* EN: Integer logical OR; RU: целочисленное логическое ИЛИ. */
+#define PBJF_OP_BOOL_FLOAT 0x38 /* EN: Historical zero result; RU: исторический нулевой результат. */
+#define PBJF_OP_INT_BOOL 0x39 /* EN: Historical int-preserving conversion; RU: историческое сохранение int. */
 #define PBJF_OP_FLOAT_BOOL 0x37 /* EN: Finite nonzero test; RU: проверка конечного ненуля. */
 #define PBJF_DST_INT 1          /* EN: Destination register in int bank; RU: назначение в int-банке. */
 #define PBJF_SRC_INT 2          /* EN: Source register in int bank; RU: источник в int-банке. */
 #define PBJF_TYPED_OP 4         /* EN: Typed executor required; RU: нужен типизированный исполнитель. */
+#define PBJF_SRC_COUNT_MASK 3U         /* EN: Source lane count minus one; RU: число каналов минус один. */
+#define PBJF_MATRIX_MASK 12U           /* EN: Matrix mode bits; RU: биты режима матрицы. */
+#define PBJF_SWIZZLE_MASK 3U           /* EN: One swizzle lane; RU: один канал swizzle. */
 #define PBJF_LANES 4           /* EN: Channels per register; RU: каналов на регистр. */
 #define PBJF_MASK_R 8          /* EN: First channel bit; RU: бит первого канала. */
 #define PBJF_MASK_ALL 15       /* EN: All channel bits; RU: все биты каналов. */
@@ -133,6 +141,28 @@ int pbjf_finite(float value);
  * RU: Ненулевое значение, если код читает назначение как первый операнд.
  */
 int pbjf_binary(unsigned int opcode);
+
+
+/* EN: Decode a little-endian wire register word.
+ * RU: Декодировать слово регистра little-endian. */
+unsigned int pbjf_register(const unsigned char *bytes);
+
+
+/* EN: Return nonzero for opcodes always decoded by the typed bank handler.
+ * RU: Неноль для кодов, всегда разбираемых обработчиком типизированных банков. */
+int pbjf_typed_opcode(unsigned int opcode);
+
+
+/* EN: Check both bank masks and validate typed instruction operands.
+ * RU: Проверить маски обоих банков и операнды типизированной команды. */
+FVM_Result pbjf_decode_typed(const FVM_PbjRecord *record,
+    unsigned char *initialized, unsigned char *int_initialized, PbjfOp *op);
+
+
+/* EN: Execute one validated typed operation without partially writing lanes.
+ * RU: Выполнить проверенную типизированную команду без частичной записи каналов. */
+FVM_Result pbjf_execute_typed(const PbjfOp *op, float registers[][PBJF_LANES],
+    long integers[][PBJF_LANES]);
 
 
 /* EN: Decode record into op against initialized channel masks, updating

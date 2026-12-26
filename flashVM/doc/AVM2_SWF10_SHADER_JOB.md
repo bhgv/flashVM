@@ -42,7 +42,7 @@ called from interpreted and JIT-compiled ABC.
 A ShaderInput may bind BitmapData, little-endian ByteArray or Vector.<Number>. Each declared input is snapshotted as finite packed float cells before execution. BitmapData supplies its own size and first 1–4 normalized straight RGBA channels. Raw inputs use the ShaderInput width/height and require at least the declared number of cells; ByteArray words start at offset zero independently of its cursor. Invalid raw dimensions or insufficient data raise #2165; nonfinite cells are rejected. A source may be its own target. All snapshots and target staging share the native bound. ShaderJob uses the common nearest/linear sampler with edge-clamp policy.
 
 [Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. No implicit resizing of fixed Vector, no public int/bool uniforms,
-matrix output, loops, general logical opcodes, nonfinite results, GPU submission, general historical texture-edge/color/alpha/rounding parity,
+matrix output, loops, unlisted integer/logical opcodes, nonfinite results, GPU submission, general historical texture-edge/color/alpha/rounding parity,
 asynchronous progress/events or full historical compatibility
 claim. Unsupported execution is explicit.
 
