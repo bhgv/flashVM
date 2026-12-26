@@ -5,6 +5,7 @@
 #include "avm2_fixture.hpp"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
+#include "flashvm/jit.h"
 #include "flashvm/mouse.h"
 #include <cstdio>
 #include <cstdlib>
