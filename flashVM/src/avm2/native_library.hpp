@@ -86,10 +86,19 @@ class LibraryOperation
     FVM_Result construct_description(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
-    /* [GC:] EN: Validate all inputs and create a rooted FTE style; default font
-     * descriptions are made in the current script's class scope.
-     * RU: Проверить входные данные и создать стиль FTE; описание шрифта
-     * по умолчанию относится к области классов текущего скрипта. */
+    /* [GC:] EN: Validate the nine public SWF10 fields and retain the rectangle.
+     * RU: Проверить девять открытых полей SWF10 и удержать прямоугольник. */
+    FVM_Result construct_font_metrics(const FVM_Value &klass, size_t count,
+        const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Read real face metrics for the rooted format in the calling movie.
+     * RU: Прочитать метрики шрифта для удерживаемого формата вызывающего фильма. */
+    FVM_Result get_font_metrics(FVM_Object &record, size_t count, FVM_Value &out);
+
+
+    /* [GC:] EN: Create a rooted element style after validating its fields.
+     * RU: Создать удерживаемый стиль после проверки полей. */
     FVM_Result construct_element_format(const FVM_Value &klass, size_t count,
                                         const FVM_Value *args, FVM_Value &out);
     FVM_Result compatible_description(size_t count, const FVM_Value *args, FVM_Value &out);

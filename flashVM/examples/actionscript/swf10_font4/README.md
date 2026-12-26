@@ -36,6 +36,8 @@ coverage true false true true
 
 Try replacing Б with Z. The first coverage result becomes false and the reference comparison should fail. Restore the string before running the suite. If opening the face returns [`FVM_UNSUPPORTED`](../../../include/flashvm/flashvm.h#L48), check the font profile. For drawing, follow the [C test](../../../tests/swf_font4.c) from font to [layout and path](../../../doc/TEXT_LAYOUT.md).
 
+The movie now also checks the design metric snapshot, scaled size and independent Rectangles; see the [FontMetrics tutorial](../swf10_font_metrics/README.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

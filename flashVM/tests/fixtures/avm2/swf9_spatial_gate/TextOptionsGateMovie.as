@@ -24,7 +24,8 @@ package
                 domain.hasDefinition("flash.text.engine.ElementFormat"),
                 domain.hasDefinition("flash.text.engine.ContentElement"),
                 domain.hasDefinition("flash.text.engine.TextElement"),
-                domain.hasDefinition("flash.text.engine.GraphicElement"));
+                domain.hasDefinition("flash.text.engine.GraphicElement"),
+                domain.hasDefinition("flash.text.engine.FontMetrics"));
             try
             {
                 getDefinitionByName("flash.text.engine::FontLookup");

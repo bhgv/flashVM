@@ -1,0 +1,43 @@
+# Measure a font without laying out a line
+
+[Русский](README.ru.md) · [API](../../../doc/AVM2_SWF10_FONT_METRICS.md) · [getFontMetrics](../../../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) · [C host runner](../../../tests/avm2_font_metrics_device.cpp)
+
+This example has two standalone SWF 10 document classes and a companion linked CFF movie. Use FontMetricsMovie for the typed object contract in any build, DeviceMetricsMovie for measuring a face installed by C, and the [Font4Movie](../swf10_font4/README.md) for a movie-owned CFF. None need a system font or a window.
+
+## Build and run
+
+From the repository root, use Git, C/C++ toolchain, CMake, Ninja, Python 3 and Java. Skip the first three commands if the pinned ASC checkout is already present. The CFF test face is already checked in; no dependency on platform fonts.
+
+```sh
+git clone --filter=blob:none --no-checkout https://github.com/ruffle-rs/ruffle.git ruffle-asc
+git -C ruffle-asc sparse-checkout set tools/asc core/src/avm2/globals
+git -C ruffle-asc checkout 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+cmake -S flashVM -B build-text -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/text-jit.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+cmake --build build-text --parallel 4 --target flashvm_tests_avm2_timeline \
+  flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device
+ctest --test-dir build-text --output-on-failure --no-tests=error \
+  -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$'
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
+  --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
+  flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
+  --runner build-text/flashvm_tests_avm2_font_metrics_device --ruffle ruffle-asc --swf-version 10 \
+  flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
+python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
+  --runner build-text/flashvm_tests_avm2_timeline
+```
+
+All ASC runs use optimized and unoptimized ABC, interpreted and real native JIT. The CFF packer also checks FWS and CWS and keeps a snapshot through GC on the second tick. For the no-font profile replace text-jit.defs by minimal-jit.defs and build in a separate directory; run the two CTest cases and FontMetricsMovie but omit DeviceMetricsMovie's SWF playback and Font4Movie. The direct host registration check then expects UNSUPPORTED.
+
+## Read the source and verify the result
+
+- [FontMetricsMovie.as](FontMetricsMovie.as): construct an explicit Rectangle and nine typed fields. Verify identity and print reference values. Replace the rectangle and one thickness, preserving the original rectangle. Use Object to test sealed members and incompatible assignments. The nonexistent face must raise Error; invoking the method with an extra argument raises ArgumentError. See [trace](FontMetricsMovie.trace.txt).
+- [DeviceMetricsMovie.as](DeviceMetricsMovie.as): use FontDescription with family FVM Device and weight bold, then ElementFormat with size 20. The C host registers regular and bold slots before VM playback, both from an original CFF fixture. A snapshot measures y=-16, width=20, missing subscript scale is NaN. Change size to 10, observe y=-8 and width=10, while old width stays 20. Request italic; the explicit style is absent. See [trace](DeviceMetricsMovie.trace.txt).
+- [Font4Movie.as](../swf10_font4/Font4Movie.as): the packer supplies DefineFont4 and SymbolClass. Request the embedded bold-italic family, compare independently allocated emBox rectangles, change size, observe earlier snapshots unchanged and check one after collection. This exercises the very same native class and C API but a different face owner.
+- [Direct C test](../../../tests/font_fte_metrics.c): use the real font; verify absent OS/2 values, then privately modify precise fixture fields and verify units, sign, ratios, scaling at 20/40/0 px and failure atomicity. The byte copy and native handle are destroyed separately.
+
+Try changing the DeviceMetricsMovie font name or its weight to an unregistered style. Catch Error instead of silently substituting another font. Restore the authored input when comparing the exact trace.
+
+The examples measure a design em box, not text width. They neither construct TextLine nor draw text.

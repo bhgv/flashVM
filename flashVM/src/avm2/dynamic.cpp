@@ -6,6 +6,8 @@
 #include "library_values.hpp"
 #include "library_files.hpp"
 #include "library_sound_extract.hpp"
+#include "fte_style_members.hpp"
+#include "content_element.hpp"
 #include "loader_state.hpp"
 #include "native_library.hpp"
 #include "native_prototypes.hpp"
@@ -170,6 +172,16 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         return FVM_OK;
     }
     const GlobalNative native = builtin_class_id(context, receiver);
+    const GlobalNative library = library_value_id(context, receiver);
+    /* EN: Recognize FTE fixed names without invoking a getter or allocating a method.
+     * RU: Распознать фиксированные имена FTE без геттера или выделения метода. */
+    if (fte_style_class(library) || content_element_class(library))
+    {
+        present = fte_style_member(library, name) || content_element_property(library, name) ||
+            content_element_arity(library, name) != FVM_AVM2_NO_METHOD ||
+            core_name(name, "constructor") || object_property_arity(name) != FVM_AVM2_NO_METHOD;
+        return FVM_OK;
+    }
     if (library_value_id(context, receiver) == NativeFileReference && file_load_member(name))
     {
         present = file_load_supported(context);

@@ -1,104 +1,26 @@
-/* FlashVM: C embedding API: font.
- * File: src/capi/font_c.cpp.
+/* Copyright (c) 2026 bhgv
+ * EN: Shaped text runs, outlines of whole runs and Unicode break opportunities.
+ * RU: Шейпинг, контуры целых текстовых фрагментов и позиции разрывов Unicode.
  */
-
 #include "flashvm/font.h"
 #include "font_internal.hpp"
+#include "font_face.hpp"
 #include "font_shape_constants.h"
+#include "font_direction.hpp"
 #include "../details/vector.hpp"
 #include <cstring>
 #include <climits>
 #include <new>
 
 
-/* Inspect a C caller's enum representation before any C++ scalar load can be undefined. */
-static bool valid_shape_direction(const FVM_TextDirection &direction)
-{
-    for (int value = 0; value <= 2; ++value)
-    {
-        FVM_TextDirection candidate = (FVM_TextDirection)value;
-        if (!std::memcmp(&direction, &candidate, sizeof(candidate)))
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-
-/* Validate borrowed UTF-32 input before allocations or any writes to caller buffers.
- * Inspect enum bytes first: arbitrary C representations must never be loaded as C++ enums. */
-static bool valid_bidi_input(const unsigned int *logical,
-                             size_t count,
-                             const FVM_TextDirection *direction,
-                             const unsigned int *visual,
-                             const size_t *map,
-                             const unsigned char *levels)
-{
-    if (!direction || !valid_shape_direction(*direction) || (!logical && count) || (!visual && count) ||
-        (!map && count) || (!levels && count) || count > FVM_FONT_BIDI_MAX_SCALARS)
-    {
-        return false;
-    }
-    for (size_t i = 0; i < count; ++i)
-    {
-        if (logical[i] > FVM_FONT_UNICODE_MAX ||
-            (logical[i] >= FVM_FONT_SURROGATE_BEGIN && logical[i] <= FVM_FONT_SURROGATE_END))
-        {
-            return false;
-        }
-    }
-    return true;
-}
-
 #ifdef FVM_HAS_FONTS
-#include <ft2build.h>
-#include FT_FREETYPE_H
-#include FT_OUTLINE_H
-#include FT_TRUETYPE_TABLES_H
-#include "hb.h"
-#include "hb-ft.h"
 #include "linebreak.h"
 #include "wordbreak.h"
 #include "graphemebreak.h"
-#include "fribidi.h"
 
 
-/* Define FVM_Font struct and its representation. */
-struct FVM_Font
-{
-    fvm_detail::vector<unsigned char> bytes;
-    FT_Library library;
-    FT_Face face;
-    hb_font_t *shaper;
-
-
-    /* Initialize Font and its owned state. */
-    FVM_Font() : library(0), face(0), shaper(0)
-    {
-    }
-
-
-    /* Release the resources owned by this FVM_Font instance. */
-    ~FVM_Font()
-    {
-        if (shaper)
-        {
-            hb_font_destroy(shaper);
-        }
-        if (face)
-        {
-            FT_Done_Face(face);
-        }
-        if (library)
-        {
-            FT_Done_FreeType(library);
-        }
-    }
-};
-
-
-/* Define FVM_TextRun struct and its representation. */
+/* EN: Own an independent vector of shaped glyph placements and byte clusters.
+ * RU: Владеет независимым вектором позиций глифов и байтовых кластеров. */
 struct FVM_TextRun
 {
     fvm_detail::vector<FVM_ShapedGlyph> glyphs;
@@ -107,7 +29,8 @@ struct FVM_TextRun
 /* Enforce a bounded Unicode input before passing it to the shaping/break APIs. */
 
 
-/* Compute and return valid utf8. */
+/* EN: Check counted input text/size for bounded valid UTF-8 before shaping.
+ * RU: Проверить text/size на допустимый ограниченный UTF-8 до шейпинга. */
 static bool valid_utf8(const char *text, size_t size)
 {
     if (size > 4 * 1024 * 1024 || (!text && size))
@@ -166,277 +89,10 @@ static bool valid_utf8(const char *text, size_t size)
 }
 
 
-/* Read font. */
-extern "C" FVM_Result fvm_font_read(const void *bytes, size_t size, long index, double pixels, FVM_Font **out)
-{
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *out = 0;
-    if (!bytes || !size || size > 32 * 1024 * 1024 || index < 0 || !(pixels > 0 && pixels <= 4096))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Font *font = new (std::nothrow) FVM_Font;
-    if (!font)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    try
-    {
-        font->bytes.resize(size);
-    }
-    catch (...)
-    {
-        delete font;
-        return FVM_OUT_OF_MEMORY;
-    }
-    std::memcpy(font->bytes.begin(), bytes, size);
-    FT_Error err = FT_Init_FreeType(&font->library);
-    if (!err)
-    {
-        err = FT_New_Memory_Face(font->library, font->bytes.begin(), (FT_Long)size, index, &font->face);
-    }
-    if (!err)
-    {
-        err = FT_Set_Char_Size(font->face, 0, (FT_F26Dot6)(pixels * 64 + 0.5), 72, 72);
-    }
-    if (!err)
-    {
-        err = FT_Select_Charmap(font->face, FT_ENCODING_UNICODE);
-    }
-    if (err)
-    {
-        delete font;
-        return err == FT_Err_Out_Of_Memory ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT;
-    }
-    font->shaper = hb_ft_font_create_referenced(font->face);
-    if (font->shaper == hb_font_get_empty())
-    {
-        delete font;
-        return FVM_OUT_OF_MEMORY;
-    }
-
-    /* Computation / Вычисление и обновление состояния. */
-    hb_ft_font_set_load_flags(font->shaper, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP);
-    *out = font;
-    return FVM_OK;
-}
-
-
-/* Destroy font. */
-extern "C" void fvm_font_destroy(FVM_Font *font)
-{
-    delete font;
-}
-
-
-/* Compute and return font metrics. */
-extern "C" FVM_Result fvm_font_metrics(const FVM_Font *font, FVM_FontMetrics *out)
-{
-    if (!font || !out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-
-    /* Computation / Вычисление и обновление состояния. */
-    out->ascent = font->face->size->metrics.ascender / 64.0;
-    out->descent = -font->face->size->metrics.descender / 64.0;
-    out->line_height = font->face->size->metrics.height / 64.0;
-    out->glyph_count = (unsigned int)font->face->num_glyphs;
-    return FVM_OK;
-}
-
-
-/* Use the face's declared average horizontal advance, never a sampled string. */
-extern "C" FVM_Result fvm_font_average_width(const FVM_Font *font, double *out)
-{
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *out = 0;
-    if (!font)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (!FT_IS_SCALABLE(font->face))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    const TT_OS2 *table = (const TT_OS2 *)FT_Get_Sfnt_Table(font->face, ft_sfnt_os2);
-    if (!table || table->version == FVM_FONT_OS2_MISSING_VERSION || table->xAvgCharWidth <= 0)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    double width = FT_MulFix(table->xAvgCharWidth, font->face->size->metrics.x_scale) / FVM_FONT_METRIC_UNITS_PER_PIXEL;
-    if (!(width > 0 && width <= FVM_FONT_AVERAGE_MAX_EXTENT))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    *out = width;
-    return FVM_OK;
-}
-
-
-/* Scale the face's underline center/thickness, keeping y-down output consistent
- * with glyph outlines. FreeType normalizes source-format post metrics for us. */
-extern "C" FVM_Result fvm_font_underline_metrics(const FVM_Font *font, FVM_FontUnderlineMetrics *out)
-{
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    std::memset(out, 0, sizeof(*out));
-    if (!font)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (!FT_IS_SCALABLE(font->face))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    double center = -FT_MulFix(font->face->underline_position, font->face->size->metrics.y_scale) / 64.0;
-    double thickness = FT_MulFix(font->face->underline_thickness, font->face->size->metrics.y_scale) / 64.0;
-    if (!(center >= -FVM_FONT_UNDERLINE_MAX_EXTENT && center <= FVM_FONT_UNDERLINE_MAX_EXTENT && thickness > 0 &&
-          thickness <= FVM_FONT_UNDERLINE_MAX_EXTENT))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    out->center_y = center;
-    out->thickness = thickness;
-    return FVM_OK;
-}
-
-
-/* Compute and return font char. */
-extern "C" unsigned int fvm_font_char(const FVM_Font *font, unsigned int unicode)
-{
-    return font && unicode <= 0x10ffff ? FT_Get_Char_Index(font->face, unicode) : 0;
-}
-
-
-/* Define OutlineCopy struct and its representation. */
-struct OutlineCopy
-{
-    FVM_Path *path;
-    FVM_Result status;
-    bool open;
-};
-
-
-/* Add outline. */
-static int
-add_outline(OutlineCopy *copy, FVM_PathVerb verb, const FT_Vector *a, const FT_Vector *b = 0, const FT_Vector *c = 0)
-{
-    FVM_PathCommand command;
-
-
-    /* Computation / Вычисление и обновление состояния. */
-    std::memset(&command, 0, sizeof(command));
-    command.verb = verb;
-    const FT_Vector *v[3] = {a, b, c};
-    for (unsigned int i = 0; i < 3; ++i)
-    {
-        if (v[i])
-        {
-            command.x[i] = v[i]->x / 64.0;
-            command.y[i] = -v[i]->y / 64.0;
-        }
-    }
-    copy->status = fvm_path_add(copy->path, &command);
-    return copy->status == FVM_OK ? 0 : 1;
-}
-
-
-/* Compute and return outline move. */
-static int outline_move(const FT_Vector *to, void *user)
-{
-    OutlineCopy *copy = (OutlineCopy *)user;
-    if (copy->open && add_outline(copy, FVM_PATH_CLOSE, 0))
-    {
-        return 1;
-    }
-    copy->open = true;
-    return add_outline(copy, FVM_PATH_MOVE, to);
-}
-
-
-/* Compute and return outline line. */
-static int outline_line(const FT_Vector *to, void *user)
-{
-    return add_outline((OutlineCopy *)user, FVM_PATH_LINE, to);
-}
-
-
-/* Compute and return outline conic. */
-static int outline_conic(const FT_Vector *control, const FT_Vector *to, void *user)
-{
-    return add_outline((OutlineCopy *)user, FVM_PATH_QUADRATIC, control, to);
-}
-
-
-/* Compute and return outline cubic. */
-static int outline_cubic(const FT_Vector *a, const FT_Vector *b, const FT_Vector *to, void *user)
-{
-    return add_outline((OutlineCopy *)user, FVM_PATH_CUBIC, a, b, to);
-}
-
-
-/* Compute and return font glyph. */
-extern "C" FVM_Result fvm_font_glyph(FVM_Font *font, unsigned int glyph, FVM_Path **out, double *ax, double *ay)
-{
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *out = 0;
-    if (!font || glyph >= (unsigned long)font->face->num_glyphs || !ax || !ay)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FT_Error err = FT_Load_Glyph(font->face, glyph, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP);
-    if (err)
-    {
-        return err == FT_Err_Out_Of_Memory ? FVM_OUT_OF_MEMORY : FVM_ERROR;
-    }
-    if (font->face->glyph->format != FT_GLYPH_FORMAT_OUTLINE)
-    {
-        return FVM_UNSUPPORTED;
-    }
-
-    /* Initialization / Инициализация локального состояния. */
-    FVM_Path *path = 0;
-    FVM_Result status = fvm_path_create(&path);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-
-    /* Initialization / Инициализация локального состояния. */
-    OutlineCopy copy = {path, FVM_OK, false};
-    FT_Outline_Funcs callbacks = {outline_move, outline_line, outline_conic, outline_cubic, 0, 0};
-    err = FT_Outline_Decompose(&font->face->glyph->outline, &callbacks, &copy);
-    if (!err && copy.open)
-    {
-        err = add_outline(&copy, FVM_PATH_CLOSE, 0);
-    }
-    if (err)
-    {
-        fvm_path_destroy(path);
-        return copy.status != FVM_OK ? copy.status : FVM_ERROR;
-    }
-
-    /* Computation / Вычисление и обновление состояния. */
-    *ax = font->face->glyph->advance.x / 64.0;
-    *ay = -font->face->glyph->advance.y / 64.0;
-    *out = path;
-    return FVM_OK;
-}
-
-
-/* Compute and return shape segment. */
+/* EN: Shape the byte interval offset/length in borrowed text using font, script,
+ * direction, language and flags; transfer an independent run in out on success.
+ * RU: Шейпинг интервала offset/length из text со шрифтом, script, direction, language
+ * и flags; при успехе передать независимый run через out. */
 static FVM_Result shape_segment(FVM_Font *font,
                                 const char *text,
                                 size_t size,
@@ -546,7 +202,8 @@ static FVM_Result shape_segment(FVM_Font *font,
 }
 
 
-/* Compute and return font shape. */
+/* EN: Shape counted whole text with native font/direction/language; publish out.
+ * RU: Выполнить шейпинг text/size с font/direction/language; выдать out. */
 extern "C" FVM_Result fvm_font_shape(
     FVM_Font *font, const char *text, size_t size, FVM_TextDirection direction, const char *language, FVM_TextRun **out)
 {
@@ -563,7 +220,8 @@ extern "C" FVM_Result fvm_font_shape(
 }
 
 
-/* Shape one owned native run with an explicit, bounded feature selection. */
+/* EN: Shape counted text with explicit flags; result is owned by caller.
+ * RU: Шейпинг текста с явными flags; результат принадлежит вызывающему. */
 extern "C" FVM_Result fvm_font_shape_configured(FVM_Font *font,
                                                 const char *text,
                                                 size_t size,
@@ -585,7 +243,8 @@ extern "C" FVM_Result fvm_font_shape_configured(FVM_Font *font,
 }
 
 
-/* Shape a layout segment using the same selected features as width measurement. */
+/* EN: Shape offset/length with selected script/direction/language and flags.
+ * RU: Шейпинг offset/length с заданными script/direction/language и flags. */
 FVM_Result fvm_font_shape_segment_configured(FVM_Font *font,
                                              const char *text,
                                              size_t size,
@@ -601,7 +260,8 @@ FVM_Result fvm_font_shape_segment_configured(FVM_Font *font,
 }
 
 
-/* Compute and return font shape segment. */
+/* EN: Shape a segment with default features and the supplied surrounding text.
+ * RU: Шейпинг сегмента с обычными features и окружающим текстом. */
 FVM_Result fvm_font_shape_segment(FVM_Font *font,
                                   const char *text,
                                   size_t size,
@@ -616,14 +276,16 @@ FVM_Result fvm_font_shape_segment(FVM_Font *font,
 }
 
 
-/* Return the number of glyph entries in the shaped run. */
+/* EN: Return glyph count of borrowed run, zero for null.
+ * RU: Вернуть число глифов заимствованного run, ноль для null. */
 extern "C" size_t fvm_text_run_count(const FVM_TextRun *run)
 {
     return run ? run->glyphs.size() : 0;
 }
 
 
-/* Read one glyph placement and its source cluster from the shaped run. */
+/* EN: Copy glyph placement at index from borrowed run to out.
+ * RU: Скопировать позицию глифа index из заимствованного run в out. */
 extern "C" FVM_Result fvm_text_run_get(const FVM_TextRun *run, size_t index, FVM_ShapedGlyph *out)
 {
     if (!run || !out || index >= run->glyphs.size())
@@ -635,14 +297,16 @@ extern "C" FVM_Result fvm_text_run_get(const FVM_TextRun *run, size_t index, FVM
 }
 
 
-/* Release a shaped run and its retained glyph data. */
+/* EN: Release caller-owned run and its glyph data, or do nothing for null.
+ * RU: Освободить run и данные глифов либо ничего не делать для null. */
 extern "C" void fvm_text_run_destroy(FVM_TextRun *run)
 {
     delete run;
 }
 
 
-/* Export the positioned glyph outlines of a shaped run as one path. */
+/* EN: Export borrowed font/run to owned path out, ending pen position ax/ay.
+ * RU: Экспортировать font/run в независимый path out и конечную позицию ax/ay. */
 extern "C" FVM_Result fvm_text_run_path(FVM_Font *font, const FVM_TextRun *run, FVM_Path **out, double *ax, double *ay)
 {
     if (!out)
@@ -692,7 +356,8 @@ extern "C" FVM_Result fvm_text_run_path(FVM_Font *font, const FVM_TextRun *run, 
 }
 
 
-/* Compute and return text breaks. */
+/* EN: Fill requested line/word/grapheme arrays for counted UTF-8 using language.
+ * RU: Заполнить запрошенные массивы line/word/grapheme для UTF-8 и language. */
 extern "C" FVM_Result
 fvm_text_breaks(const char *text, size_t size, const char *language, char *line, char *word, char *grapheme)
 {
@@ -719,146 +384,9 @@ fvm_text_breaks(const char *text, size_t size, const char *language, char *line,
 }
 
 
-/* Compute and return text bidi. */
-extern "C" FVM_Result fvm_text_bidi(const unsigned int *logical,
-                                    size_t count,
-                                    FVM_TextDirection *direction,
-                                    unsigned int *visual,
-                                    size_t *map,
-                                    unsigned char *levels)
-{
-    if (!valid_bidi_input(logical, count, direction, visual, map, levels))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (!count)
-    {
-        if (*direction == FVM_TEXT_AUTO)
-        {
-            *direction = FVM_TEXT_LTR;
-        }
-        return FVM_OK;
-    }
-    try
-    {
-        fvm_detail::vector<FriBidiChar> chars(count);
-        fvm_detail::vector<FriBidiCharType> types(count);
-        fvm_detail::vector<FriBidiBracketType> brackets(count);
-        fvm_detail::vector<FriBidiLevel> embedding(count);
-        fvm_detail::vector<FriBidiStrIndex> indices(count);
-        for (size_t i = 0; i < count; ++i)
-        {
-            chars[i] = logical[i];
-            indices[i] = (FriBidiStrIndex)i;
-        }
-        fribidi_get_bidi_types(chars.begin(), (FriBidiStrIndex)count, types.begin());
-        fribidi_get_bracket_types(chars.begin(), (FriBidiStrIndex)count, types.begin(), brackets.begin());
-        FriBidiParType base = *direction == FVM_TEXT_AUTO  ? FRIBIDI_PAR_ON
-                              : *direction == FVM_TEXT_LTR ? FRIBIDI_PAR_LTR
-                                                           : FRIBIDI_PAR_RTL;
-        if (!fribidi_get_par_embedding_levels_ex(
-                types.begin(), brackets.begin(), (FriBidiStrIndex)count, &base, embedding.begin()))
-        {
-            return FVM_OUT_OF_MEMORY;
-        }
-        /* Save logical levels before reorder_line resets trailing whitespace. */
-        fvm_detail::vector<FriBidiLevel> saved = embedding;
-        if (!fribidi_reorder_line(FRIBIDI_FLAG_REORDER_NSM,
-                                  types.begin(),
-                                  (FriBidiStrIndex)count,
-                                  0,
-                                  base,
-                                  embedding.begin(),
-                                  chars.begin(),
-                                  indices.begin()))
-        {
-            return FVM_OUT_OF_MEMORY;
-        }
-        for (size_t i = 0; i < count; ++i)
-        {
-            visual[i] = chars[i];
-            map[i] = (size_t)indices[i];
-            levels[i] = (unsigned char)saved[i];
-        }
-        *direction = FRIBIDI_IS_RTL(base) ? FVM_TEXT_RTL : FVM_TEXT_LTR;
-        return FVM_OK;
-    }
-    catch (...)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
 #else
-/* Preserve a linkable public ABI in NO_FONTS builds. */
-/* Read font. */
-extern "C" FVM_Result fvm_font_read(const void *, size_t, long, double, FVM_Font **out)
-{
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *out = 0;
-    return FVM_UNSUPPORTED;
-}
-
-
-/* Destroy font. */
-extern "C" void fvm_font_destroy(FVM_Font *)
-{
-}
-
-
-/* Compute and return font metrics. */
-extern "C" FVM_Result fvm_font_metrics(const FVM_Font *, FVM_FontMetrics *)
-{
-    return FVM_UNSUPPORTED;
-}
-
-
-/* Disabled profiles return an empty scalar rather than an invented font metric. */
-extern "C" FVM_Result fvm_font_average_width(const FVM_Font *, double *out)
-{
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *out = 0;
-    return FVM_UNSUPPORTED;
-}
-
-
-/* Preserve the underline ABI with explicit empty output in a NO_FONTS build. */
-extern "C" FVM_Result fvm_font_underline_metrics(const FVM_Font *, FVM_FontUnderlineMetrics *out)
-{
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    std::memset(out, 0, sizeof(*out));
-    return FVM_UNSUPPORTED;
-}
-
-
-/* Compute and return font char. */
-extern "C" unsigned int fvm_font_char(const FVM_Font *, unsigned int)
-{
-    return 0;
-}
-
-
-/* Compute and return font glyph. */
-extern "C" FVM_Result fvm_font_glyph(FVM_Font *, unsigned int, FVM_Path **out, double *, double *)
-{
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *out = 0;
-    return FVM_UNSUPPORTED;
-}
-
-
-/* Compute and return font shape. */
+/* EN: Shape counted whole text with native font/direction/language; publish out.
+ * RU: Выполнить шейпинг text/size с font/direction/language; выдать out. */
 extern "C" FVM_Result
 fvm_font_shape(FVM_Font *, const char *, size_t, FVM_TextDirection direction, const char *, FVM_TextRun **out)
 {
@@ -871,7 +399,8 @@ fvm_font_shape(FVM_Font *, const char *, size_t, FVM_TextDirection direction, co
 }
 
 
-/* Preserve feature validation and ownership publication when font support is absent. */
+/* EN: NO_FONTS still validates flags/direction and clears out before refusal.
+ * RU: NO_FONTS проверяет flags/direction и сбрасывает out перед отказом. */
 extern "C" FVM_Result fvm_font_shape_configured(
     FVM_Font *, const char *, size_t, FVM_TextDirection direction, const char *, unsigned int flags, FVM_TextRun **out)
 {
@@ -885,27 +414,31 @@ extern "C" FVM_Result fvm_font_shape_configured(
 }
 
 
-/* Return the number of glyph entries in the shaped run. */
+/* EN: Return glyph count of borrowed run, zero for null.
+ * RU: Вернуть число глифов заимствованного run, ноль для null. */
 extern "C" size_t fvm_text_run_count(const FVM_TextRun *)
 {
     return 0;
 }
 
 
-/* Read one glyph placement and its source cluster from the shaped run. */
+/* EN: Copy glyph placement at index from borrowed run to out.
+ * RU: Скопировать позицию глифа index из заимствованного run в out. */
 extern "C" FVM_Result fvm_text_run_get(const FVM_TextRun *, size_t, FVM_ShapedGlyph *)
 {
     return FVM_UNSUPPORTED;
 }
 
 
-/* Release a shaped run and its retained glyph data. */
+/* EN: Release caller-owned run and its glyph data, or do nothing for null.
+ * RU: Освободить run и данные глифов либо ничего не делать для null. */
 extern "C" void fvm_text_run_destroy(FVM_TextRun *)
 {
 }
 
 
-/* Export the positioned glyph outlines of a shaped run as one path. */
+/* EN: Export borrowed font/run to owned path out, ending pen position ax/ay.
+ * RU: Экспортировать font/run в независимый path out и конечную позицию ax/ay. */
 extern "C" FVM_Result fvm_text_run_path(FVM_Font *, const FVM_TextRun *, FVM_Path **out, double *, double *)
 {
     if (!out)
@@ -917,21 +450,12 @@ extern "C" FVM_Result fvm_text_run_path(FVM_Font *, const FVM_TextRun *, FVM_Pat
 }
 
 
-/* Compute and return text breaks. */
+/* EN: Fill requested line/word/grapheme arrays for counted UTF-8 using language.
+ * RU: Заполнить запрошенные массивы line/word/grapheme для UTF-8 и language. */
 extern "C" FVM_Result fvm_text_breaks(const char *, size_t, const char *, char *, char *, char *)
 {
     return FVM_UNSUPPORTED;
 }
 
 
-/* Compute and return text bidi. */
-extern "C" FVM_Result fvm_text_bidi(const unsigned int *logical,
-                                    size_t count,
-                                    FVM_TextDirection *direction,
-                                    unsigned int *visual,
-                                    size_t *map,
-                                    unsigned char *levels)
-{
-    return valid_bidi_input(logical, count, direction, visual, map, levels) ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT;
-}
 #endif

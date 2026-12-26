@@ -177,3 +177,13 @@ flash.text.engine.TextElement.replaceText	method	instance	replaceText(beginIndex
 flash.text.engine.GraphicElement.elementHeight	property	instance	elementHeight:Number	AVM2_SWF10_CONTENT_ELEMENT
 flash.text.engine.GraphicElement.elementWidth	property	instance	elementWidth:Number	AVM2_SWF10_CONTENT_ELEMENT
 flash.text.engine.GraphicElement.graphic	property	instance	graphic:DisplayObject	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.FontMetrics.emBox	property	instance	emBox:Rectangle	AVM2_SWF10_FONT_METRICS
+flash.text.engine.FontMetrics.strikethroughOffset	property	instance	strikethroughOffset:Number	AVM2_SWF10_FONT_METRICS
+flash.text.engine.FontMetrics.strikethroughThickness	property	instance	strikethroughThickness:Number	AVM2_SWF10_FONT_METRICS
+flash.text.engine.FontMetrics.underlineOffset	property	instance	underlineOffset:Number	AVM2_SWF10_FONT_METRICS
+flash.text.engine.FontMetrics.underlineThickness	property	instance	underlineThickness:Number	AVM2_SWF10_FONT_METRICS
+flash.text.engine.FontMetrics.subscriptOffset	property	instance	subscriptOffset:Number	AVM2_SWF10_FONT_METRICS
+flash.text.engine.FontMetrics.subscriptScale	property	instance	subscriptScale:Number	AVM2_SWF10_FONT_METRICS
+flash.text.engine.FontMetrics.superscriptOffset	property	instance	superscriptOffset:Number	AVM2_SWF10_FONT_METRICS
+flash.text.engine.FontMetrics.superscriptScale	property	instance	superscriptScale:Number	AVM2_SWF10_FONT_METRICS
+flash.text.engine.ElementFormat.getFontMetrics	method	instance	getFontMetrics():FontMetrics	AVM2_ELEMENT_FORMAT_GET_FONT_METRICS

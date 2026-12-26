@@ -21,6 +21,7 @@
     - [swf10_element_format](#example-actionscript-swf10_element_format) — <small><em>Управляемый формат текста / Managed text format</em></small>
     - [swf10_font4](#example-actionscript-swf10_font4) — <small><em>Встроенный CFF и покрытие Unicode / Embedded CFF and Unicode coverage</em></small>
     - [swf10_font_description](#example-actionscript-swf10_font_description) — <small><em>Независимые начертания / Independent font requests</em></small>
+    - [swf10_font_metrics](#example-actionscript-swf10_font_metrics) — <small><em>Метрики шрифтов / Font design metrics</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
     - [swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill) — <small><em>Живая bitmap-заливка / Live bitmap fill</em></small>
     - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
@@ -453,6 +454,15 @@ link demonstrated API functions to public headers and feature guides.
 Настройка и блокировка шаблона, изменение отдельной копии. Lock a template and edit a separate copy.
 
 [FontRequestMovie.as](actionscript/swf10_font_description/FontRequestMovie.as) · [FontDescription, locked, clone, isFontCompatible](../doc/AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](../doc/AVM2_SWF10_FONT_DESCRIPTION.ru.md).
+
+<a id="example-actionscript-swf10_font_metrics"></a>
+#### swf10_font_metrics
+
+**README:** [EN](actionscript/swf10_font_metrics/README.md) / [RU](actionscript/swf10_font_metrics/README.ru.md).
+
+Измерение проектных метрик встроенных и зарегистрированных шрифтов; независимые снимки. Measure embedded and host-registered font design metrics; independent snapshots.
+
+[FontMetricsMovie.as](actionscript/swf10_font_metrics/FontMetricsMovie.as) · [DeviceMetricsMovie.as](actionscript/swf10_font_metrics/DeviceMetricsMovie.as) · [FontMetrics](../doc/AVM2_SWF10_FONT_METRICS.md) / [RU](../doc/AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) / [RU](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md).
 
 <a id="example-actionscript-swf10_geometry"></a>
 #### swf10_geometry
@@ -3054,6 +3064,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_element_format — actionscript/swf10_element_format](#example-actionscript-swf10_element_format)
 - [swf10_font4 — actionscript/swf10_font4](#example-actionscript-swf10_font4)
 - [swf10_font_description — actionscript/swf10_font_description](#example-actionscript-swf10_font_description)
+- [swf10_font_metrics — actionscript/swf10_font_metrics](#example-actionscript-swf10_font_metrics)
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
 - [swf10_graphics_bitmap_fill — actionscript/swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill)
 - [swf10_graphics_data — actionscript/swf10_graphics_data](#example-actionscript-swf10_graphics_data)

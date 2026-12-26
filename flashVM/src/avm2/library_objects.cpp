@@ -305,6 +305,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     {
         return clone_description(*receiver.object, count, out);
     }
+    if (id == NativeElementFormat && core_name(name, "getFontMetrics"))
+    {
+        return get_font_metrics(*receiver.object, count, out);
+    }
     if (id == NativeElementFormat && core_name(name, "clone"))
     {
         return clone_element_format(*receiver.object, count, out);

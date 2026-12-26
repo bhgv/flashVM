@@ -1,0 +1,43 @@
+# Измерение шрифта без раскладки строки
+
+[English](README.md) · [API](../../../doc/AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](../../../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md) · [C-хост](../../../tests/avm2_font_metrics_device.cpp)
+
+Два самостоятельных класса документа SWF 10 и дополнительный ролик со встроенным CFF. FontMetricsMovie проверяет контракт объекта в любой сборке, DeviceMetricsMovie измеряет шрифт, установленный C-хостом, а [Font4Movie](../swf10_font4/README.ru.md) — CFF самого фильма. Системные шрифты или окно не нужны.
+
+## Сборка и запуск
+
+Из корня репозитория: Git, инструменты C/C++, CMake, Ninja, Python 3 и Java. Пропустите первые три команды, если закреплённый ASC уже получен. Собственный тестовый шрифт CFF уже в репозитории; платформенные шрифты не нужны.
+
+```sh
+git clone --filter=blob:none --no-checkout https://github.com/ruffle-rs/ruffle.git ruffle-asc
+git -C ruffle-asc sparse-checkout set tools/asc core/src/avm2/globals
+git -C ruffle-asc checkout 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+cmake -S flashVM -B build-text -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/text-jit.defs" \
+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+cmake --build build-text --parallel 4 --target flashvm_tests_avm2_timeline \
+  flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device
+ctest --test-dir build-text --output-on-failure --no-tests=error \
+  -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$'
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
+  --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
+  flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
+  --runner build-text/flashvm_tests_avm2_font_metrics_device --ruffle ruffle-asc --swf-version 10 \
+  flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
+python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
+  --runner build-text/flashvm_tests_avm2_timeline
+```
+
+Все прогоны ASC собирают оптимизированный и неоптимизированный ABC и исполняют интерпретатором и настоящим JIT. Упаковщик CFF проверяет FWS и CWS и удерживает снимок до второго кадра с GC. Для профиля без шрифтов замените text-jit.defs на minimal-jit.defs, собирайте в отдельном каталоге; запустите оба CTest и FontMetricsMovie, но пропустите SWF DeviceMetricsMovie и Font4Movie. Прямая проверка регистрации хоста ожидает UNSUPPORTED.
+
+## Разбор исходников и результата
+
+- [FontMetricsMovie.as](FontMetricsMovie.as): конструктор с явным прямоугольником и девятью полями. Проверка идентичности и вывод значений. Заменить прямоугольник и толщину, сохранив прежний Rectangle. Через Object проверить закрытые поля и несовместимое присвоение. Несуществующий шрифт вызывает Error; лишний аргумент метода — ArgumentError. См. [трассу](FontMetricsMovie.trace.txt).
+- [DeviceMetricsMovie.as](DeviceMetricsMovie.as): создать FontDescription семейства FVM Device, вес bold, затем ElementFormat размера 20. C-хост до запуска VM регистрирует обычное и жирное начертания из собственного тестового CFF. Снимок даёт y=-16, ширину 20, неизвестный масштаб нижнего индекса NaN. Изменить размер на 10: y=-8, ширина 10, прежняя ширина остаётся 20. Запросить отсутствующее italic. См. [трассу](DeviceMetricsMovie.trace.txt).
+- [Font4Movie.as](../swf10_font4/Font4Movie.as): упаковщик включает DefineFont4 и SymbolClass. Запросить встроенный bold-italic, сравнить независимые emBox, изменить размер, проверить прежний снимок и собрать мусор между кадрами. Тот же класс и C API, но другой владелец шрифта.
+- [Прямой тест C](../../../tests/font_fte_metrics.c): реальный шрифт с отсутствующими OS/2 метриками, затем точные поля в частной копии фикстуры. Проверяются единицы, знаки, коэффициенты, размеры 20/40/0 px и сохранение результата при отказе. Копия байтов и нативный дескриптор освобождаются независимо.
+
+Попробуйте изменить имя шрифта DeviceMetricsMovie или запросить незарегистрированное начертание. Перехватите Error вместо неявной подстановки. Перед сравнением точной трассы восстановите авторский исходник.
+
+Примеры измеряют проектный квадрат em, а не ширину текста. Они не создают TextLine и не рисуют текст.

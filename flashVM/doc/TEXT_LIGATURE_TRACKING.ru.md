@@ -9,7 +9,7 @@ v0.861 добавляет [FVM_FONT_SHAPE_NO_OPTIONAL_LIGATURES](../include/flas
 а не обещание разделить любой кластер письма или любую технологию шрифтов.
 
 API заимствует font/text/language только на время вызова, возвращает принадлежащий
-вызывающему [FVM_TextRun](../src/capi/font_c.cpp#L102); освобождение — [fvm_text_run_destroy](../include/flashvm/font.h#L133). Для экспорта через
+вызывающему [FVM_TextRun](../src/capi/font_c.cpp#L24); освобождение — [fvm_text_run_destroy](../include/flashvm/font.h#L133). Для экспорта через
 [fvm_text_run_path](../include/flashvm/font.h#L139) нужен тот же шрифт/размер. Изменяемый font handle требует
 сериализации вызывающим; независимые handles допускают разные потоки. VM, GC,
 callbacks и устройства не используются. Неизвестные флаги, неверные UTF-8,
@@ -88,5 +88,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:122](../include/flashvm/text_layout.h#L122) |
 | `fvm_text_run_destroy` | function | [include/flashvm/font.h:133](../include/flashvm/font.h#L133) |
 | `fvm_text_run_path` | function | [include/flashvm/font.h:139](../include/flashvm/font.h#L139) |
-| `FVM_TextRun` | struct | [src/capi/font_c.cpp:102](../src/capi/font_c.cpp#L102) |
+| `FVM_TextRun` | struct | [src/capi/font_c.cpp:24](../src/capi/font_c.cpp#L24) |
 <!-- source-links:end -->

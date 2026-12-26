@@ -36,6 +36,8 @@ coverage true false true true
 
 Попробуйте заменить Б на Z. Первый результат coverage станет false, и проверка эталона должна сообщить о несовпадении. Перед общим прогоном восстановите строку. При [`FVM_UNSUPPORTED`](../../../include/flashvm/flashvm.h#L48) во время открытия проверьте профиль шрифтов. Чтобы нарисовать текст, проследите в [тесте C](../../../tests/swf_font4.c) путь от шрифта до [раскладки и контуров](../../../doc/TEXT_LAYOUT.ru.md).
 
+Снимок метрик, размер и независимый Rectangle также проверяются; см. [урок FontMetrics](../swf10_font_metrics/README.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
