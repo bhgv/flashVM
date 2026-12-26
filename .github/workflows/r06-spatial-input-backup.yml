@@ -1,0 +1,143 @@
+# Copyright (c) 2026 bhgv
+# EN: Verify the tested tree, scoped bilingual documentation changes and backup patch.
+# RU: Проверить протестированное дерево, двуязычные документы и резервный патч.
+name: FlashVM 0.2521 backup verification
+on:
+    push:
+        branches: [r06-spatial-input-backup]
+permissions:
+    contents: write
+jobs:
+    backup:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 3
+                  persist-credentials: true
+            - name: Verify tested tree and create exact bhgv commit
+              shell: bash
+              run: |
+                  set -eu
+                  base=a800467ced3bf1ec684be5a7fefd55a977e435a9
+                  tested=894313573c48eadb7e68e645e259511ebb6e5215
+                  final=7e38caad6323d4af78fea4d9f55070f80a9d8180
+                  tree=935392dac3bf4ac57bde5563ab5fd6d30de9fd5c
+                  test "$(git rev-parse HEAD^)" = "$final"
+                  test "$(git rev-parse HEAD^^)" = "$base"
+                  test "$(git rev-parse "$final^{tree}")" = "$tree"
+                  git fetch --depth=8 https://github.com/bhgv/flashVM.git refs/heads/r06-spatial-input-full
+                  git cat-file -e "$tested^{commit}"
+                  git diff --name-only "$tested" "$final" | sort -u > "$RUNNER_TEMP/actual-diffs"
+                  printf '%s\n' .github/workflows/r06-spatial-input.yml flashVM/doc/SWF13_3D_PROGRESS.md flashVM/doc/SWF13_3D_PROGRESS.ru.md | sort -u > "$RUNNER_TEMP/expected-diffs"
+                  diff -u "$RUNNER_TEMP/expected-diffs" "$RUNNER_TEMP/actual-diffs"
+                  git diff --check "$base" "$final"
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = "$base"
+                  git worktree add --detach "$RUNNER_TEMP/flashvm-auth" "$final"
+                  # EN: Refresh only changed markdown indices; do not touch unrelated pages.
+                  # RU: Обновить индексы только изменённых Markdown, не трогать остальные.
+                  git diff --name-only "$base" "$final" -- flashVM/doc flashVM/examples | grep -E '\.md$' | sort -u > "$RUNNER_TEMP/allow-docs"
+                  auth="$RUNNER_TEMP/flashvm-auth"
+                  # EN: Check history insertion and all new progress links before generating indices.
+                  # RU: Проверить вставку истории и новые ссылки до генерации индексов.
+                  python3 - "$auth" "$base" <<'PY'
+                  import pathlib, re, subprocess, sys
+                  root, base = pathlib.Path(sys.argv[1]), sys.argv[2]
+                  for name in ('flashVM/doc/SWF13_3D_PROGRESS.md', 'flashVM/doc/SWF13_3D_PROGRESS.ru.md'):
+                      p = root / name
+                      old = subprocess.check_output(['git','show',f'{base}:{name}'], cwd=root, text=True)
+                      new = p.read_text()
+                      old_start = old.index('## 0.2520')
+                      new_start = new.index('## 0.2520')
+                      assert new[new_start:] == old[old_start:], f'{name}: historical text changed'
+                      assert len(re.findall(r'^## 0\.2521\b', new, re.M)) == 1, name
+                      assert len(re.findall(r'^## 0\.2520\b', new, re.M)) == 1, name
+                      headings = re.findall(r'^## 0\.\d+', new, re.M)
+                      assert headings[1:] == re.findall(r'^## 0\.\d+', old, re.M), name
+                      assert len(set(headings)) == len(headings), name
+                      assert new.count("ctest --test-dir build-r04 -V -R '^flashvm_tests_avm2_scene3d_hit$'") == 1, name
+                      section = new[:new_start]
+                      assert "PENDING" not in section and "ACCEPTANCE_2521" not in section and "ПРИЁМКА_2521" not in section
+                      for link in re.findall(r'\]\(([^ )]+)\)', section):
+                          if '://' not in link and not link.startswith('#'):
+                              assert (p.parent / link.split('#')[0]).exists(), (name, link)
+                      print(f'Verified new progress section and intact historical tail: {name}')
+                  PY
+                  # EN: Check relocated links against exact named definitions.
+                  # RU: Проверить перенесённые ссылки по точным определениям.
+                  python3 - "$auth" <<'PY'
+                  import pathlib, sys
+                  root = pathlib.Path(sys.argv[1])
+                  source = (root / 'flashVM/src/standard/movieclip.cpp').read_text().splitlines()
+                  expected = {
+                      'FRAME_BLOCKS': {5646:'fvm_movieclip_call_frame',3812:'snapshot_frame_blocks',5759:'struct FrameScope'},
+                      'INITIALIZER_PROGRESS': {3991:'run_initializers'},
+                      'SCENE_CONTROLS': {4864:'fvm_movieclip_scene_children'},
+                      'SCRIPT_STROKE_STYLES': {2052:'line_style',1945:'line_number',1958:'line_options',1936:'line_option'},
+                  }
+                  for stem, links in expected.items():
+                      for ext in ('.md','.ru.md'):
+                          doc = (root / ('flashVM/doc/' + stem + ext)).read_text()
+                          for line, symbol in links.items():
+                              assert symbol in source[line-1], (line,symbol)
+                              assert 'movieclip.cpp#L' + str(line) in doc, (stem,ext,line)
+                          print('Verified named source anchors:', stem+ext)
+                  PY
+                  # EN: Check both pointer operations against their exact definitions.
+                  # RU: Сверить ссылки двух операций указателя с определениями.
+                  python3 - "$auth" <<'PY'
+                  import pathlib, sys
+                  root = pathlib.Path(sys.argv[1]) / 'flashVM'
+                  expected = {
+                      'FVM_SCENE3D_CLIP_HIT_OWN_SHAPE': ('src/capi/scene3d_hit.cpp',57,'fvm_scene3d_clip_hit_own_shape'),
+                      'FVM_SCENE3D_CLIP_STAGE_TO_LOCAL': ('src/capi/scene3d_input.cpp',27,'fvm_scene3d_clip_stage_to_local'),
+                      'AVM2_SPATIAL_INPUT': ('src/avm2/input_target.cpp',534,'target_local'),
+                  }
+                  for stem,(path,line,symbol) in expected.items():
+                      assert symbol in (root/path).read_text().splitlines()[line-1]
+                      for ext in ('.md','.ru.md'):
+                          assert path+'#L'+str(line) in (root/'doc'/(stem+ext)).read_text()
+                  PY
+                  (cd "$auth/flashVM" && python3 scripts/link_documentation_sources.py && python3 scripts/link_documentation_sources.py --check)
+                  while IFS= read -r path; do
+                      git -C "$auth" add -- "$path"
+                  done < "$RUNNER_TEMP/allow-docs"
+                  git -C "$auth" restore --worktree -- .
+                  git -C "$auth" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit --amend --no-edit --reset-author --no-gpg-sign
+                  ready="$(git -C "$auth" rev-parse HEAD)"
+                  git diff --name-only "$final" "$ready" | sort -u > "$RUNNER_TEMP/generated-docs"
+                  test -z "$(comm -23 "$RUNNER_TEMP/generated-docs" "$RUNNER_TEMP/allow-docs")"
+                  git diff --check "$base" "$ready"
+                  tree="$(git rev-parse "$ready^{tree}")"
+                  printf '%s\n' "$tree" > "$RUNNER_TEMP/verified-ready-tree"
+                  echo "Verified scoped generated docs: $(wc -l < "$RUNNER_TEMP/generated-docs")"
+                  echo "Verified final tree $tree"
+                  test "$(git rev-parse "$ready^")" = "$base"
+                  test "$(git log -1 --format='%an <%ae>%n%cn <%ce>' "$ready")" = "$(printf '%s\n%s' 'bhgv <bhgv@bhgv.bhgv>' 'bhgv <bhgv@bhgv.bhgv>')"
+                  printf '%s\n' "$ready" > "$RUNNER_TEMP/verified-ready-sha"
+                  git log -1 --format='Verified %H %an <%ae> %cn <%ce>' "$ready"
+                  git format-patch -1 "$ready" --stdout > "$RUNNER_TEMP/flashvm-v0.2521.patch"
+                  git worktree add --detach "$RUNNER_TEMP/flashvm-patch-check" "$base"
+                  git -C "$RUNNER_TEMP/flashvm-patch-check" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv am --3way "$RUNNER_TEMP/flashvm-v0.2521.patch"
+                  test "$(git -C "$RUNNER_TEMP/flashvm-patch-check" rev-parse HEAD^{tree})" = "$tree"
+                  echo "Verified patch tree $tree"
+            - name: Preserve verified patch and tree
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              with:
+                  name: flashvm-v0.2521-patch
+                  path: |
+                      ${{ runner.temp }}/flashvm-v0.2521.patch
+                      ${{ runner.temp }}/verified-ready-tree
+                      ${{ runner.temp }}/verified-ready-sha
+                  if-no-files-found: error
+                  retention-days: 30
+            - name: Publish verified commit to review branch
+              shell: bash
+              run: |
+                  set -eu
+                  ready="$(cat "$RUNNER_TEMP/verified-ready-sha")"
+                  test -z "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r06-spatial-input-ready)"
+                  git push https://github.com/bhgv/flashVM.git "$ready:refs/heads/r06-spatial-input-ready"
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r06-spatial-input-ready | cut -f1)" = "$ready"
+                  echo "Verified ready ref $ready"
