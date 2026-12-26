@@ -2,6 +2,20 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2536 — R07 · Нативный GraphicsStroke и общие стили bitmap-обводки
+
+[GraphicsStroke](AVM2_SWF10_GRAPHICS_STROKE.ru.md) удерживает семь типизированных полей и точную живую идентичность IGraphicsFill. IGraphicsStroke и точная специализация Vector используют добавленные нативные токены; ID существующих трёх векторов маркеров сохранены. Общий модуль исходного состояния линии публикует толщину, торцы/стыки, масштаб и привязку к пикселям для прежнего lineStyle, AS3 lineStyle и транзакционного drawGraphicsData. Сплошная, градиентная и bitmap-обводки используют существующие сохраняемые дескрипторы; [Graphics.lineBitmapStyle](AVM2_GRAPHICS_LINEBITMAPSTYLE.ru.md) также использует общий издатель bitmap. Готовые пути сохраняют независимый стиль, дубликат удерживает живой bitmap без общей редактируемой таблицы путей.
+
+[Headless-регрессия C++98](../tests/avm2_graphics_stroke_data.cpp), [реальный SWF](../tests/fixtures/avm2/graphics_stroke_data/GraphicsStrokeDataMovie.as), [динамический допуск SWF 9](../tests/fixtures/avm2/graphics_stroke_data_gate/GraphicsStrokeDataGateMovie.as), [пиксельная регрессия](../tests/avm2_graphics_stroke_data_render.cpp), [дубликат bitmap/GC](../tests/movieclip_script_bitmap_stroke.cpp), [урок AS3](../examples/actionscript/swf10_graphics_stroke/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_stroke_data_render flashVM/tests/fixtures/avm2/graphics_stroke_data/GraphicsStrokeDataMovie.as
+```
+
+Приёмка: ожидается полный прогон рабочей ветки.
+
+Отключение по null/NaN, ограниченный пакет без callback и проверки селекторов — политика FlashVM. readGraphicsData, графические shader-записи, явная выборка в мировой перспективе и полная совместимость масок/фильтров остаются открыты; допуск SWF 13 выключен.
+
 ## 0.2535 — R07 · Нативный GraphicsGradientFill и общие копии градиента
 
 [GraphicsGradientFill](AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) удерживает восемь типизированных полей, включая точные идентичности Array/Matrix, без перекрытия прежнего поля конструктора и перенумерации нативных токенов. [Транзакционный пакет](FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) копирует собственные численные элементы трёх массивов и проверенные параметры матрицы/селекторов. Обычное перо и пакет используют общий численный кодер точек, проверку конфигурации и публикацию сохраняемого градиента; callback остаются только на обычном пути обработки скриптовых аргументов. Публикация пути и пакета разделена по модулям с общим helper сохраняемой геометрии.

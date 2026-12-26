@@ -17,7 +17,7 @@ cubicCurveTo(controlX1:Number, controlY1:Number,
 | drawPath | 10 | Two non-null typed vectors and optional winding, evenOdd or nonZero. |
 | cubicCurveTo | 13 | Two control pairs and an anchor pair, finite local coordinates. |
 
-One [version-gated method table](../src/avm2/graphics.cpp#L37) governs binding, calls, and reflection. `drawPath` snapshots the typed vectors, charges VM work per element and delegates to [shared C ABI](FVM_GRAPHICS_CLIP_DRAW_PATH.md). The numeric [command table](FVM_GRAPHICS_PATH_BUILD.md) includes wide commands and the SWF 13 cubic selector. `cubicCurveTo` uses the ordinary shared native pen. Both interpreter and JIT reach these native implementations. [AS3 bridge](../src/avm2/graphics.cpp#L230).
+One [version-gated method table](../src/avm2/graphics.cpp#L40) governs binding, calls, and reflection. `drawPath` snapshots the typed vectors, charges VM work per element and delegates to [shared C ABI](FVM_GRAPHICS_CLIP_DRAW_PATH.md). The numeric [command table](FVM_GRAPHICS_PATH_BUILD.md) includes wide commands and the SWF 13 cubic selector. `cubicCurveTo` uses the ordinary shared native pen. Both interpreter and JIT reach these native implementations. [AS3 bridge](../src/avm2/graphics.cpp#L272).
 
 Equal winding nested rectangles produce a hole for evenOdd and a filled center for nonZero. The original arrays can be changed after drawing without affecting the copied geometry. Invalid selectors or lengths do not publish earlier effective commands.
 

@@ -4,7 +4,7 @@
 
 Текущая поправка round/hairline: [контракт](ROUND_STROKE_BOUNDS.ru.md). Прежняя отдельная round-only политика ниже является исторической.
 
-[MovieClip.lineStyle](../src/standard/movieclip.cpp#L2040) связывает поддержанные строки параметров Flash Player 8 с
+[MovieClip.lineStyle](../src/standard/movieclip.cpp#L1989) связывает поддержанные строки параметров Flash Player 8 с
 той же геометрией штриха, которая используется восстановленными LINESTYLE2.
 Поддержаны round, none (butt), square и соединения round, bevel, miter для сплошных, линейных,
 радиальных и внутренних focal-градиентных линий. Исходная сигнатура описана в
@@ -36,15 +36,15 @@ NUL не считается частью корректного ключевог
 
 ## Состояние, снимки и память
 
-[line_options](../src/standard/movieclip.cpp#L1946) обрабатывает Boolean hinting и строки scale/cap/join после
-числовых аргументов, в порядке параметров. Числа читает [line_number](../src/standard/movieclip.cpp#L1933), полные
-строки сравнивает [line_option](../src/standard/movieclip.cpp#L1924). После преобразования строки соединения miterLimit читается только для miter.
+[line_options](../src/standard/movieclip.cpp#L1938) обрабатывает Boolean hinting и строки scale/cap/join после
+числовых аргументов, в порядке параметров. Числа читает [line_number](../src/standard/movieclip.cpp#L1925), полные
+строки сравнивает [fvm_line_selector](../src/standard/line_style_state.cpp#L26). После преобразования строки соединения miterLimit читается только для miter.
 Пользовательские callbacks могут исполнить код и изменить состояние; эти явные
 побочные эффекты не откатываются. Копия текущего состояния создаётся после
 преобразований, сохраняя их изменения заливки и drawing state.
 
-[line_style](../src/standard/movieclip.cpp#L2040) готовит временную карту свойств, возвращает отсутствующие cap/join
-к round, удаляет только текущий lineGradient и сбрасывает active. Одна swap
+[line_style](../src/standard/movieclip.cpp#L1989) готовит временную карту свойств, возвращает отсутствующие cap/join
+к round, удаляет текущие lineGradient и lineBitmap и сбрасывает active. Одна swap
 публикует стиль после успешных выделений. Нативный отказ памяти, неподдержанная
 опция или ошибка преобразования не заменяют стиль частично, кроме явных
 побочных эффектов пользовательского кода. Завершённые paint и их градиентные

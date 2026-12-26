@@ -11,6 +11,9 @@
 #include "loader_state.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
+#include "../standard/line_style_state.hpp"
+#include "../standard/line_style_constants.h"
+#include <limits>
 
 namespace fvm_avm2
 {
@@ -43,6 +46,13 @@ const Field GradientFill[] = {
 };
 
 
+const Field Stroke[] = {
+    {"thickness", NumberType}, {"pixelHinting", BooleanType},
+    {"scaleMode", StringType}, {"caps", StringType}, {"joints", StringType},
+    {"miterLimit", NumberType}, {"fill", IGraphicsFillType}
+};
+
+
 /* EN: Choose the field table; EndFill is a zero-field marker.
  * RU: Выбрать таблицу полей; EndFill — маркер без полей. */
 const Field *fields(GlobalNative id, size_t &count)
@@ -66,6 +76,11 @@ const Field *fields(GlobalNative id, size_t &count)
     {
         count = GradientFieldCount;
         return GradientFill;
+    }
+    if (id == NativeGraphicsStroke)
+    {
+        count = StrokeFieldCount;
+        return Stroke;
     }
     count = 0;
     return 0;
@@ -103,6 +118,15 @@ FVM_Result validate(FVM_Context *context, GlobalNative id, size_t index, const F
          (index == GradientInterpolation && !core_name(value, "rgb") && !core_name(value, "linearRGB"))))
     {
         return raise_error(context, NativeArgumentError, "Invalid GraphicsGradientFill selector", 2008);
+    }
+    if (id == NativeGraphicsStroke && index >= StrokeScale && index <= StrokeJoin)
+    {
+        FVM_LineStyle style;
+        const unsigned int selector = FVM_LINE_STYLE_SCALE + static_cast<unsigned int>(index - StrokeScale);
+        if (fvm_line_selector(selector, value, style) != FVM_OK)
+        {
+            return raise_error(context, NativeArgumentError, "Invalid GraphicsStroke selector", 2008);
+        }
     }
     return FVM_OK;
 }
@@ -221,6 +245,27 @@ FVM_Result LibraryOperation::construct_graphics_data(const FVM_Value &klass, Glo
             else if (i == GradientFocal)
             {
                 fvm_value_number(&values[i], 0);
+            }
+        }
+        else if (id == NativeGraphicsStroke)
+        {
+            values[i] = object(0);
+            if (i == StrokeThickness)
+            {
+                fvm_value_number(&values[i], std::numeric_limits<double>::quiet_NaN());
+            }
+            else if (i == StrokeHinting)
+            {
+                fvm_value_boolean(&values[i], false);
+            }
+            else if (i >= StrokeScale && i <= StrokeJoin)
+            {
+                fvm_value_string(&values[i], i == StrokeScale ? "normal" :
+                    i == StrokeCap ? "none" : "round");
+            }
+            else if (i == StrokeMiter)
+            {
+                fvm_value_number(&values[i], 3);
             }
         }
         else

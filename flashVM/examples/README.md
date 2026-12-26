@@ -24,6 +24,7 @@
     - [swf10_graphics_options](#example-actionscript-swf10_graphics_options) — <small><em>Именованные селекторы Graphics / Named Graphics selectors</em></small>
     - [swf10_graphics_path](#example-actionscript-swf10_graphics_path) — <small><em>Вложенные контуры и правило заливки / Nested contours and winding</em></small>
     - [swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object) — <small><em>Живой объект GraphicsPath / Live GraphicsPath object</em></small>
+    - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
@@ -470,6 +471,18 @@ link demonstrated API functions to public headers and feature guides.
 Живые векторы двух объектов GraphicsPath, редактирование и отображение. Live vectors shared by two GraphicsPath objects, editing and drawing.
 
 [GraphicsPathObjectTutorial.as](actionscript/swf10_graphics_path_object/GraphicsPathObjectTutorial.as), [API](../doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_graphics_stroke"></a>
+#### swf10_graphics_stroke
+
+**Тип / Type:** AS3, SWF 10, запускаемый через ASC и FlashVM / runnable with ASC and FlashVM.
+**README:** [EN](actionscript/swf10_graphics_stroke/README.md) / [RU](actionscript/swf10_graphics_stroke/README.ru.md).
+
+Повторно используемая запись линии, изменение толщины и цвета без изменения прежних путей. Reuse an editable stroke record; change width and color without changing earlier paths.
+
+[GraphicsStrokeTutorial.as](actionscript/swf10_graphics_stroke/GraphicsStrokeTutorial.as), [API](../doc/AVM2_SWF10_GRAPHICS_STROKE.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_STROKE.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -2788,6 +2801,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_gradient_fill — actionscript/swf10_graphics_gradient_fill](#example-actionscript-swf10_graphics_gradient_fill)
 - [swf10_graphics_path — actionscript/swf10_graphics_path](#example-actionscript-swf10_graphics_path)
 - [swf10_graphics_path_object — actionscript/swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object)
+- [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)
 - [swf10_spatial_bounds — actionscript/swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds)
 - [swf10_spatial_copy — actionscript/swf10_spatial_copy](#example-actionscript-swf10_spatial_copy)

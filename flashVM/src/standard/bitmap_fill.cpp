@@ -140,7 +140,7 @@ fvm_movieclip_bitmap_begin(FVM_Context *c, FVM_Object *clip, unsigned n, const F
 
 /* [GC:] EN/RU: See bitmap_fill.hpp. / См. bitmap_fill.hpp. */
 FVM_Result fvm_movieclip_bitmap_style(FVM_Context *c, FVM_Object *data,
-    FVM_Object *image, const FVM_Affine &matrix, bool repeat, bool smoothing)
+    FVM_Object *image, const FVM_Affine &matrix, bool repeat, bool smoothing, bool stroke)
 try
 {
     if (!c || !data || data->owner != c || (image && image->owner != c))
@@ -151,11 +151,11 @@ try
     if (!image)
     { /* [GC:] Stage edge removals so allocation failure preserves the previous drawing style. */
         Properties next = data->properties;
-        next["fill"] = scalar(0);
+        next[stroke ? "stroke" : "fill"] = scalar(0);
         next["active"] = link(0);
         /* [GC:] Existing path records retain their own bitmap/gradient descriptors. */
-        next.erase("bitmap");
-        next.erase("gradient");
+        next.erase(stroke ? "lineBitmap" : "bitmap");
+        next.erase(stroke ? "lineGradient" : "gradient");
         /* [GC:] Publish the staged drawing state atomically. */
         data->properties.swap(next);
         return FVM_OK;
@@ -195,14 +195,17 @@ try
     /* [GC:] Stage ownership links before publishing the completed style. */
     Properties next = data->properties;
     /* [GC:] The drawing state owns the new descriptor until each path retains it. */
-    next["bitmap"] = link(record);
+    next[stroke ? "lineBitmap" : "bitmap"] = link(record);
     /* [GC:] Start a new independently owned vector path on the following command. */
     next["active"] = link(0);
-    next["fill"] = scalar(1);
-    next["rgb"] = scalar(0);
-    next["alpha"] = scalar(100);
+    if (!stroke)
+    {
+        next["fill"] = scalar(1);
+        next["rgb"] = scalar(0);
+        next["alpha"] = scalar(100);
+    }
     /* [GC:] Replaced gradient ownership stays only in previously completed paths. */
-    next.erase("gradient");
+    next.erase(stroke ? "lineGradient" : "gradient");
     /* [GC:] Publish all links atomically; discarded old style edges can then be collected. */
     data->properties.swap(next);
     return FVM_OK;

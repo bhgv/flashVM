@@ -11,13 +11,13 @@ namespace fvm_avm2
 inline bool graphics_data_object(GlobalNative id)
 {
     return (id >= NativeGraphicsPath && id <= NativeGraphicsEndFill) ||
-        (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
+        (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsStroke);
 }
 
 inline bool graphics_data_record(GlobalNative id)
 {
     return (id >= NativeGraphicsTrianglePath && id <= NativeGraphicsEndFill) ||
-        (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
+        (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsStroke);
 }
 
 /* EN: Indices in the public GraphicsGradientFill constructor order.
@@ -33,6 +33,21 @@ enum GradientField
     GradientInterpolation, /* EN: Color policy. / RU: Интерполяция цвета. */
     GradientFocal,         /* EN: Radial focus. / RU: Радиальный фокус. */
     GradientFieldCount     /* EN: Field count. / RU: Количество полей. */
+};
+
+
+/* EN: Indices in the public GraphicsStroke constructor order.
+ * RU: Индексы в открытом порядке аргументов GraphicsStroke. */
+enum StrokeField
+{
+    StrokeThickness, /* EN: Width. / RU: Толщина. */
+    StrokeHinting,   /* EN: Pixel hint. / RU: Привязка к пикселям. */
+    StrokeScale,     /* EN: Scale mode. / RU: Масштабирование. */
+    StrokeCap,       /* EN: Cap. / RU: Торец. */
+    StrokeJoin,      /* EN: Joint. / RU: Соединение. */
+    StrokeMiter,     /* EN: Miter limit. / RU: Предел скоса. */
+    StrokeFill,      /* EN: Live IGraphicsFill. / RU: Живая IGraphicsFill. */
+    StrokeFieldCount
 };
 
 
