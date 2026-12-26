@@ -555,25 +555,29 @@ index 9181d9adf..bf93fac00 100644
  
  Пустой Enter при выборе компонентов означает `all`, остальные вопросы сохранены.
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index 91b6d5760..b1b7408eb 100644
+index 91b6d5760..158f44a1f 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -205,3 +205,5 @@ Source line links describe the current checkout, including in historical notes.
- | --- | --- | --- |
- | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
- <!-- source-links:end -->
-+
+@@ -193,6 +193,7 @@ The runtime targets autonomous applications, multimedia and games, including a b
+ ## Add an entry
+ 
+ Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.
 +| L144 / 0.2599 | Local TLS proxy prevented fetching the external FFmpeg checkout; CMake is absent locally. | Verify pinned submodule and actual CMake 3.10 build in GitHub Actions; do not weaken TLS verification. |
+ 
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index bee975078..77522486b 100644
+index bee975078..800163635 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -205,3 +205,5 @@ Source line links describe the current checkout, including in historical notes.
- | --- | --- | --- |
- | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
- <!-- source-links:end -->
-+
+@@ -193,6 +193,7 @@
+ ## Добавление записи
+ 
+ Указывайте устойчивый ID, серию/коммит или CI, дату, точную предпринятую операцию, наблюдаемую ошибку или отсутствующую возможность, категорию (инфраструктура, разрешение хоста, версия профиля, реализация, физическое устройство, тест, предлагаемое исключение), статус (открыто/восстановлено/проверено/согласовано пользователем), способ продолжить и воспроизводимый следующий шаг. Не указывайте пароли, учётные данные или чувствительные пути. Пропущенный тест отмечайте пропущенным с причиной. При наличии давайте ссылки на реальные CI-доказательства или исходники. Сохраняйте историю и синхронно обновляйте русский и английский тексты.
 +| L144 / 0.2599 | TLS-прокси локальной среды не разрешил загрузку исходников внешнего FFmpeg; CMake отсутствует локально. | Проверить закреплённый подмодуль и реальную сборку CMake 3.10 в GitHub Actions. Не ослаблять проверку TLS. |
+ 
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
 diff --git a/flashVM/external/ffmpeg/CMakeLists.txt b/flashVM/external/ffmpeg/CMakeLists.txt
 index 19abc67c2..70601b15a 100644
 --- a/flashVM/external/ffmpeg/CMakeLists.txt

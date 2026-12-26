@@ -36,7 +36,7 @@ jobs:
                   git fetch --no-tags origin 4dac202cfcba582c13a6a05cc6db4900c811c40d
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/ffmpeg.patch"
-                  test "$(git write-tree)" = 3ab5898c0c7d0a4811203be7e4eef4b300fd8e8e
+                  test "$(git write-tree)" = 3ac7d1e45f1e5c03370c3b8b238f43b26fadbeec
                   git diff --cached --check
                   python3 tools/test_build_menu.py
                   python3 tools/test_source_only.py
@@ -73,7 +73,7 @@ jobs:
                   git checkout --detach FETCH_HEAD
                   test "$(git rev-parse HEAD)" = 4dac202cfcba582c13a6a05cc6db4900c811c40d
                   git apply --index "$RUNNER_TEMP/ffmpeg.patch"
-                  test "$(git write-tree)" = 3ab5898c0c7d0a4811203be7e4eef4b300fd8e8e
+                  test "$(git write-tree)" = 3ac7d1e45f1e5c03370c3b8b238f43b26fadbeec
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
                   python3 tools/check_source_only.py
