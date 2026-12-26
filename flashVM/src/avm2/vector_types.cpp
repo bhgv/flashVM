@@ -48,7 +48,13 @@ const Specialization specializations[] = {
     {NativeVectorNestedObject, VectorNestedObjectType, NativeVectorObject, VectorObjectType,
         "__AS3__.vec::Vector.<__AS3__.vec::Vector.<Object>>"},
     {NativeVectorNestedSpatial, VectorNestedSpatialType, NativeVectorSpatial, VectorSpatialType,
-        "__AS3__.vec::Vector.<__AS3__.vec::Vector.<flash.geom::Vector3D>>"}
+        "__AS3__.vec::Vector.<__AS3__.vec::Vector.<flash.geom::Vector3D>>"},
+    {NativeVectorGraphicsData, VectorGraphicsDataType, NativeIGraphicsData, IGraphicsDataType,
+        "__AS3__.vec::Vector.<flash.display::IGraphicsData>"},
+    {NativeVectorGraphicsPath, VectorGraphicsPathType, NativeIGraphicsPath, IGraphicsPathType,
+        "__AS3__.vec::Vector.<flash.display::IGraphicsPath>"},
+    {NativeVectorGraphicsFill, VectorGraphicsFillType, NativeIGraphicsFill, IGraphicsFillType,
+        "__AS3__.vec::Vector.<flash.display::IGraphicsFill>"}
 };
 const size_t count = sizeof(specializations) / sizeof(*specializations); /* Number of concrete types. */
 
@@ -58,7 +64,8 @@ const size_t count = sizeof(specializations) / sizeof(*specializations); /* Numb
 const Specialization *specialization(GlobalNative id)
 {
     if ((id < NativeVectorInt || id > NativeVectorSpatial) &&
-        (id < NativeVectorNestedInt || id > NativeVectorNestedSpatial))
+        (id < NativeVectorNestedInt || id > NativeVectorNestedSpatial) &&
+        (id < NativeVectorGraphicsData || id > NativeVectorGraphicsFill))
     {
         return 0;
     }

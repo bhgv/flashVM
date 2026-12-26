@@ -74,6 +74,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return LibraryOperation(*this).construct_graphics_path(value, count, args, out);
         }
+        if (builtin >= NativeGraphicsTrianglePath && builtin <= NativeGraphicsEndFill)
+        {
+            return LibraryOperation(*this).construct_graphics_data(value, builtin, count, args, out);
+        }
         if (option_constructor_class(builtin))
         {
             return construct_option(script_, value, builtin, count, out);

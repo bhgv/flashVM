@@ -18,7 +18,7 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return call_native(script_.context, receiver, key, static_cast<unsigned int>(count), args, out);
     }
-    if (library_value_id(script_.context, receiver) == NativeGraphicsPath &&
+    if (graphics_data_object(library_value_id(script_.context, receiver)) &&
         object_property_arity(key) != FVM_AVM2_NO_METHOD)
     {
         return ObjectPropertyOperation(*this).call(receiver, key, count, args, out);

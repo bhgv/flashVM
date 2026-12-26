@@ -214,7 +214,16 @@ enum Type
     VectorNestedAnyType, /* Vector.<Vector.<*>> or null. */
     VectorNestedObjectType, /* Vector.<Vector.<Object>> or null. */
     VectorNestedSpatialType, /* Vector.<Vector.<flash.geom.Vector3D>> or null. */
-    GraphicsPathType /* Native GraphicsPath reference or null. */
+    GraphicsPathType, /* Native GraphicsPath reference or null. */
+    GraphicsTrianglePathType, /* Native GraphicsTrianglePath reference or null. */
+    GraphicsSolidFillType, /* Native GraphicsSolidFill reference or null. */
+    GraphicsEndFillType, /* Native GraphicsEndFill reference or null. */
+    IGraphicsDataType, /* Native graphics-data marker interface or null. */
+    IGraphicsPathType, /* Native graphics-path marker interface or null. */
+    IGraphicsFillType, /* Native graphics-fill marker interface or null. */
+    VectorGraphicsDataType, /* Vector.<IGraphicsData> or null. */
+    VectorGraphicsPathType, /* Vector.<IGraphicsPath> or null. */
+    VectorGraphicsFillType /* Vector.<IGraphicsFill> or null. */
 };
 
 
