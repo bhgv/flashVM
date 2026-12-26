@@ -1,0 +1,104 @@
+# Copyright (c) 2026 bhgv
+# EN: Verify the tested tree, scoped bilingual documentation changes and backup patch.
+# RU: Проверить протестированное дерево, двуязычные документы и резервный патч.
+name: FlashVM 0.2515 backup verification
+on:
+    push:
+        branches: [r06-transform-copy-backup]
+permissions:
+    contents: write
+jobs:
+    backup:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 3
+                  persist-credentials: true
+            - name: Verify tested tree and create exact bhgv commit
+              shell: bash
+              run: |
+                  set -eu
+                  base=cd1a25e9ea7888466d8ab3bb72a5daa39540d42c
+                  tested=b392a8ec04541c58414238cfbca1f196a21aa893
+                  final=4aad8b79feb55edfbc92b39f80df69914e3cb40d
+                  tree=f6445b829dcda5a9b7487f4f1332558f61f79e49
+                  test "$(git rev-parse HEAD^)" = "$final"
+                  test "$(git rev-parse HEAD^^)" = "$base"
+                  test "$(git rev-parse "$final^{tree}")" = "$tree"
+                  git fetch --depth=8 https://github.com/bhgv/flashVM.git refs/heads/r06-transform-copy-fast
+                  git cat-file -e "$tested^{commit}"
+                  git diff --name-only "$tested" "$final" | sort -u > "$RUNNER_TEMP/actual-diffs"
+                  printf '%s\n' '.github/workflows/r06-transform-copy.yml' 'flashVM/doc/SWF13_3D_PROGRESS.md' 'flashVM/doc/SWF13_3D_PROGRESS.ru.md' | sort -u > "$RUNNER_TEMP/expected-diffs"
+                  diff -u "$RUNNER_TEMP/expected-diffs" "$RUNNER_TEMP/actual-diffs"
+                  git diff --check "$base" "$final"
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = "$base"
+                  git worktree add --detach "$RUNNER_TEMP/flashvm-auth" "$final"
+                  # EN: Refresh only changed markdown indices; do not touch unrelated pages.
+                  # RU: Обновить индексы только изменённых Markdown, не трогать остальные.
+                  git diff --name-only "$base" "$final" -- flashVM/doc flashVM/examples | grep -E '\.md$' | sort -u > "$RUNNER_TEMP/allow-docs"
+                  auth="$RUNNER_TEMP/flashvm-auth"
+                  # EN: Check history insertion and all new progress links before generating indices.
+                  # RU: Проверить вставку истории и новые ссылки до генерации индексов.
+                  python3 - "$auth" "$base" <<'PY'
+                  import pathlib, re, subprocess, sys
+                  root, base = pathlib.Path(sys.argv[1]), sys.argv[2]
+                  for name in ('flashVM/doc/SWF13_3D_PROGRESS.md', 'flashVM/doc/SWF13_3D_PROGRESS.ru.md'):
+                      p = root / name
+                      old = subprocess.check_output(['git','show',f'{base}:{name}'], cwd=root, text=True)
+                      new = p.read_text()
+                      old_start = old.index('## 0.2514')
+                      new_start = new.index('## 0.2514')
+                      assert new[new_start:] == old[old_start:], f'{name}: historical text changed'
+                      assert len(re.findall(r'^## 0\.2515\b', new, re.M)) == 1, name
+                      assert len(re.findall(r'^## 0\.2514\b', new, re.M)) == 1, name
+                      section = new[:new_start]
+                      assert "PENDING" not in section and "ACCEPTANCE_2515" not in section and "ПРИЁМКА_2515" not in section
+                      for link in re.findall(r'\]\(([^ )]+)\)', section):
+                          if '://' not in link and not link.startswith('#'):
+                              assert (p.parent / link.split('#')[0]).exists(), (name, link)
+                      print(f'Verified new progress section and intact historical tail: {name}')
+                  PY
+                  (cd "$auth/flashVM" && python3 scripts/link_documentation_sources.py && python3 scripts/link_documentation_sources.py --check)
+                  while IFS= read -r path; do
+                      git -C "$auth" add -- "$path"
+                  done < "$RUNNER_TEMP/allow-docs"
+                  git -C "$auth" restore --worktree -- .
+                  git -C "$auth" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit --amend --no-edit --reset-author --no-gpg-sign
+                  ready="$(git -C "$auth" rev-parse HEAD)"
+                  git diff --name-only "$final" "$ready" | sort -u > "$RUNNER_TEMP/generated-docs"
+                  test -z "$(comm -23 "$RUNNER_TEMP/generated-docs" "$RUNNER_TEMP/allow-docs")"
+                  git diff --check "$base" "$ready"
+                  tree="$(git rev-parse "$ready^{tree}")"
+                  printf '%s\n' "$tree" > "$RUNNER_TEMP/verified-ready-tree"
+                  echo "Verified scoped generated docs: $(wc -l < "$RUNNER_TEMP/generated-docs")"
+                  echo "Verified final tree $tree"
+                  test "$(git rev-parse "$ready^")" = "$base"
+                  test "$(git log -1 --format='%an <%ae>%n%cn <%ce>' "$ready")" = "$(printf '%s\n%s' 'bhgv <bhgv@bhgv.bhgv>' 'bhgv <bhgv@bhgv.bhgv>')"
+                  printf '%s\n' "$ready" > "$RUNNER_TEMP/verified-ready-sha"
+                  git log -1 --format='Verified %H %an <%ae> %cn <%ce>' "$ready"
+                  git format-patch -1 "$ready" --stdout > "$RUNNER_TEMP/flashvm-v0.2515.patch"
+                  git worktree add --detach "$RUNNER_TEMP/flashvm-patch-check" "$base"
+                  git -C "$RUNNER_TEMP/flashvm-patch-check" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv am --3way "$RUNNER_TEMP/flashvm-v0.2515.patch"
+                  test "$(git -C "$RUNNER_TEMP/flashvm-patch-check" rev-parse HEAD^{tree})" = "$tree"
+                  echo "Verified patch tree $tree"
+            - name: Preserve verified patch and tree
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              with:
+                  name: flashvm-v0.2515-patch
+                  path: |
+                      ${{ runner.temp }}/flashvm-v0.2515.patch
+                      ${{ runner.temp }}/verified-ready-tree
+                      ${{ runner.temp }}/verified-ready-sha
+                  if-no-files-found: error
+                  retention-days: 30
+            - name: Publish verified commit to review branch
+              shell: bash
+              run: |
+                  set -eu
+                  ready="$(cat "$RUNNER_TEMP/verified-ready-sha")"
+                  test -z "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r06-transform-copy-ready)"
+                  git push https://github.com/bhgv/flashVM.git "$ready:refs/heads/r06-transform-copy-ready"
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r06-transform-copy-ready | cut -f1)" = "$ready"
+                  echo "Verified ready ref $ready"
