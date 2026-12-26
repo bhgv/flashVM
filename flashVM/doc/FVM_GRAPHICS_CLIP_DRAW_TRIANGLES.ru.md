@@ -36,7 +36,7 @@ FVM_Result fvm_graphics_clip_draw_triangles(
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) — сохранено либо пустой набор. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) — некорректный контекст, клип или геометрия; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — недоступная численная возможность или стиль; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — выделение памяти или лимит сохраняемого состояния. До 21 845 допущенных треугольников при развернутом хранении; действуют и прежние лимиты путей/команд. Неопубликованные управляемые объекты позднее собирает GC.
 
-Аффинный вид рисуется через [восстановление для устройства](../src/standard/movieclip_mesh.cpp#L27), [общий растр](FVM_GRAPHICS_MESH_DRAW.ru.md) и [независимую запись](FVM_MOVIE_RASTER_MESH.ru.md). Зеркальное отражение не меняет локальный отбор. Одноцветная или явная UV/UVT bitmap-заливка использует композицию по треугольникам; обычная bitmap/gradient без явных UV — удерживаемый контур. Градиент с явными UV не поддержан. Мировая перспектива явно текстурированных мешей не поддержана; для одноцветной проекции и векторного sink используется контур вместо смешивания по треугольникам. Нет гарантии AA и идентичности исторических ошибок.
+Аффинный вид рисуется через [восстановление для устройства](../src/standard/movieclip_mesh.cpp#L73), [общий растр](FVM_GRAPHICS_MESH_DRAW.ru.md) и [независимую запись](FVM_MOVIE_RASTER_MESH.ru.md). Зеркальное отражение не меняет локальный отбор. Одноцветная или явная UV/UVT bitmap-заливка использует композицию по треугольникам; обычная bitmap/gradient без явных UV — удерживаемый контур. Градиент с явными UV не поддержан. Мировая перспектива явных bitmap mesh использует [проекцию устройства](FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md); для одноцветной проекции и векторного sink используется контур вместо смешивания по треугольникам. Перспективная заливка без mesh остаётся открытой. Нет гарантии AA и идентичности исторических ошибок.
 
 [Урок сохранения C89](../examples/embedding/graphics_triangles/README.ru.md) · [Урок AS3](../examples/actionscript/swf10_graphics_triangles/README.ru.md) · [Пиксельный тест прямого растра и записи](../tests/avm2_graphics_triangles_render.cpp)
 
@@ -50,9 +50,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:373](../src/core/runtime.hpp#L373) |
-| `fvm_graphics_clip_append_mesh` | function | [include/flashvm/graphics_mesh.h:113](../include/flashvm/graphics_mesh.h#L113) |
-| `fvm_graphics_clip_draw_triangles` | function | [include/flashvm/graphics_mesh.h:118](../include/flashvm/graphics_mesh.h#L118) |
-| `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh.cpp:11](../src/capi/graphics_mesh.cpp#L11) |
+| `fvm_graphics_clip_append_mesh` | function | [include/flashvm/graphics_mesh.h:131](../include/flashvm/graphics_mesh.h#L131) |
+| `fvm_graphics_clip_draw_triangles` | function | [include/flashvm/graphics_mesh.h:136](../include/flashvm/graphics_mesh.h#L136) |
+| `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh_storage.hpp:11](../src/capi/graphics_mesh_storage.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

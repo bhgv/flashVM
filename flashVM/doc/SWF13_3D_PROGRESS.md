@@ -2,6 +2,20 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2537 — R07 · Projected explicit bitmap meshes, shared coverage and UVT
+
+[Native device projection](FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) clips retained local triangles against positive homogeneous depth and the four viewport planes. The fan retains source triangle IDs, combines local UV/UVT with reciprocal world depth and preserves culling and painter order. Normal Stage and detached recording use the same common C ABI. A single canonical edge calculation now handles top-left coverage and interpolation; the previously failing x86-64 near-plane raster is covered by a numerical regression of every interior pixel with half alpha.
+
+[Numeric and raster regression](../tests/graphics_mesh_project.cpp), [real SWF](../tests/fixtures/avm2/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as), [pixel runner](../tests/avm2_graphics_projective_mesh_render.cpp), [AS3 tutorial](../examples/actionscript/swf10_projective_mesh/README.md), [C89 tutorial](../examples/embedding/graphics_mesh_project/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_mesh_render flashVM/tests/fixtures/avm2/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as
+```
+
+Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51906477356) passed on Linux x86-64 and ARM64. Per architecture: 15 early numeric/C ABI, 43 focused AVM2, 6 legacy Transform, 460 broad (434 passed, 26 skipped), nine legacy stroke/duplicate, 278 raster/geometry (276 passed, two separately exercised runners), 21 C ABI/tutorial and eight minimal checks. 167 real SWF interpreter/JIT pairs (143 timeline, 6 input, 4 spatial raster, 14 Graphics raster); twelve SWF 9 static and two SWF 13 admission pairs explicitly rejected. The new fixture compares 14 independent RGB/alpha probes in two host views, direct and detached output after GC; both compiler variants used nine native JIT entries with no fallback. Earlier x86-64 disagreement between coverage and sampling and ARM64 FMA clipping discrepancy were reproduced locally and corrected, not skipped. Skips are not counted as passes.
+
+Output caps, positive normalized near depth and numeric intersection policy are FlashVM choices. No ordinary non-mesh world-perspective bitmap/gradient/stroke paint, explicit gradient UV/UVT, Stage3D or SWF 13 admission.
+
 ## 0.2536 — R07 · Native GraphicsStroke and shared bitmap line styles
 
 [GraphicsStroke](AVM2_SWF10_GRAPHICS_STROKE.md) retains seven typed fields and exact live IGraphicsFill identity. IGraphicsStroke and its exact Vector specialization use appended native tokens; the three existing marker vectors retain their IDs. The shared raw line-state helper publishes the width, caps/joins, scale and hint settings for legacy lineStyle, AS3 lineStyle and transactional drawGraphicsData. Solid, gradient and bitmap stroke paint reuse the existing retained descriptors; [Graphics.lineBitmapStyle](AVM2_GRAPHICS_LINEBITMAPSTYLE.md) also uses that bitmap publisher. Completed paths retain independent paint, and a duplicate retains live bitmap identity without sharing the editable path table.

@@ -30,6 +30,7 @@
     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
+    - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
     - [swf10_spatial_input](#example-actionscript-swf10_spatial_input) — <small><em>Реальный пространственный ввод / Actual spatial pointer input</em></small>
     - [swf10_spatial_points](#example-actionscript-swf10_spatial_points) — <small><em>Прямая и обратная проекция координат / Forward and inverse point projection</em></small>
     - [swf10_spatial_render](#example-actionscript-swf10_spatial_render) — <small><em>Пространственная заливка, viewport и маска / Projective solid fill, viewport and mask</em></small>
@@ -84,6 +85,7 @@
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
     - [graphics_mesh](#example-embedding-graphics_mesh) — <small><em>C89: индексы, отсечение и UVT треугольников / Triangle indices, culling and UVT</em></small>
     - [graphics_mesh_draw](#example-embedding-graphics_mesh_draw) — <small><em>C89: текстурный растр треугольников / Textured triangle raster</em></small>
+    - [graphics_mesh_project](#example-embedding-graphics_mesh_project) — <small><em>C89: перспектива UVT / UVT projection</em></small>
     - [graphics_mesh_record](#example-embedding-graphics_mesh_record) — <small><em>C++98: независимая запись текстуры и mesh / Detached mesh and texture recording</em></small>
     - [graphics_mesh_transform](#example-embedding-graphics_mesh_transform) — <small><em>C89: affine-снимок mesh / Affine mesh snapshot</em></small>
     - [graphics_path](#example-embedding-graphics_path) — <small><em>C89: декодирование, хранение и winding графического пути / Decode, retain and apply winding</em></small>
@@ -534,6 +536,17 @@ link demonstrated API functions to public headers and feature guides.
 **README:** [EN](actionscript/swf10_spatial_hit/README.md) / [RU](actionscript/swf10_spatial_hit/README.ru.md).
 
 [SpatialHitTutorial.as](actionscript/swf10_spatial_hit/SpatialHitTutorial.as), [hitTestPoint](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md).
+
+<a id="example-actionscript-swf10_projective_mesh"></a>
+#### swf10_projective_mesh
+
+**README:** [EN](actionscript/swf10_projective_mesh/README.md) / [RU](actionscript/swf10_projective_mesh/README.ru.md).
+
+Наклонённый текстурированный квадрат, Matrix3D, UV и проверка реального SWF. / Tilted textured square, Matrix3D, UV and real SWF verification.
+
+[GraphicsProjectiveMeshTutorial.as](actionscript/swf10_projective_mesh/GraphicsProjectiveMeshTutorial.as), [API](../doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) / [RU](../doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md).
+
+---
 
 <a id="example-actionscript-swf10_spatial_input"></a>
 
@@ -1076,6 +1089,17 @@ RGBA-текстура на двух треугольниках, общая ди�
 [main.c](embedding/graphics_mesh_draw/main.c), [Mesh API](../doc/FVM_GRAPHICS_MESH_BUILD.md) / [RU](../doc/FVM_GRAPHICS_MESH_BUILD.ru.md), [Draw API](../doc/FVM_GRAPHICS_MESH_DRAW.md) / [RU](../doc/FVM_GRAPHICS_MESH_DRAW.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_mesh_project"></a>
+#### graphics_mesh_project
+
+**README:** [EN](embedding/graphics_mesh_project/README.md) / [RU](embedding/graphics_mesh_project/README.ru.md).
+
+Проекция и отсечение mesh без VM; численная выборка UVT. / Projection and clipping without a VM; numeric UVT sampling.
+
+[main.c](embedding/graphics_mesh_project/main.c), [API](../doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) / [RU](../doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md).
+
+---
 
 <a id="example-embedding-graphics_mesh_record"></a>
 #### graphics_mesh_record
@@ -2698,6 +2722,7 @@ Source line links describe the current checkout, including in historical notes.
 - [gtk3 — frontends/gtk3](#example-frontends-gtk3)
 - [graphics_mesh — embedding/graphics_mesh](#example-embedding-graphics_mesh)
 - [graphics_mesh_draw — embedding/graphics_mesh_draw](#example-embedding-graphics_mesh_draw)
+- [graphics_mesh_project — embedding/graphics_mesh_project](#example-embedding-graphics_mesh_project)
 - [graphics_mesh_record — embedding/graphics_mesh_record](#example-embedding-graphics_mesh_record)
 - [graphics_mesh_transform — embedding/graphics_mesh_transform](#example-embedding-graphics_mesh_transform)
 - [graphics_path — embedding/graphics_path](#example-embedding-graphics_path)
@@ -2806,6 +2831,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_spatial_bounds — actionscript/swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds)
 - [swf10_spatial_copy — actionscript/swf10_spatial_copy](#example-actionscript-swf10_spatial_copy)
 - [swf10_spatial_hit — actionscript/swf10_spatial_hit](#example-actionscript-swf10_spatial_hit)
+- [swf10_projective_mesh — actionscript/swf10_projective_mesh](#example-actionscript-swf10_projective_mesh)
 - [swf10_spatial_input — actionscript/swf10_spatial_input](#example-actionscript-swf10_spatial_input)
 - [swf10_spatial_points — actionscript/swf10_spatial_points](#example-actionscript-swf10_spatial_points)
 - [swf10_spatial_render — actionscript/swf10_spatial_render](#example-actionscript-swf10_spatial_render)

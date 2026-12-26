@@ -10,7 +10,7 @@ FVM_Result fvm_graphics_mesh_sample(
     double x, double y, FVM_GraphicsMeshSample *out);
 ```
 
-[Объявление](../include/flashvm/graphics_mesh.h#L79) · [Реализация](../src/capi/graphics_mesh.cpp#L206)
+[Объявление](../include/flashvm/graphics_mesh.h#L79) · [Реализация](../src/capi/graphics_mesh.cpp#L187)
 
 mesh — заимствованный корректный mesh, triangle — индекс оставшегося треугольника, x и y — ограниченные конечные локальные пиксели, out — ненулевой выходной указатель. Для внешней точки [FVM_OK](../include/flashvm/flashvm.h#L44) с inside=0 и нулями остальных полей. Для покрытой точки inside=1, веса в исходном порядке вершин и u,v,t. Граница включена; это геометрический запрос, а не правило растеризации top-left.
 
@@ -29,9 +29,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_mesh_sample` | function | [include/flashvm/graphics_mesh.h:79](../include/flashvm/graphics_mesh.h#L79) |
-| `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh.cpp:11](../src/capi/graphics_mesh.cpp#L11) |
-| `FVM_GraphicsMeshSample` | struct | [include/flashvm/graphics_mesh.h:45](../include/flashvm/graphics_mesh.h#L45) |
+| `fvm_graphics_mesh_sample` | function | [include/flashvm/graphics_mesh.h:81](../include/flashvm/graphics_mesh.h#L81) |
+| `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh_storage.hpp:11](../src/capi/graphics_mesh_storage.hpp#L11) |
+| `FVM_GraphicsMeshSample` | struct | [include/flashvm/graphics_mesh.h:47](../include/flashvm/graphics_mesh.h#L47) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

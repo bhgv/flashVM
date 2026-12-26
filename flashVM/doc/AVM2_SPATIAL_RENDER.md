@@ -1,4 +1,4 @@
-# SWF10: projective solid-fill rendering
+# SWF10: projective solid-fill and bitmap mesh rendering
 
 [Русский](AVM2_SPATIAL_RENDER.ru.md) · [AS3 tutorial](../examples/actionscript/swf10_spatial_render/README.md) · [C89 tutorial](../examples/embedding/scene3d_path_device/README.md)
 
@@ -10,10 +10,12 @@ When a node or ancestor has a Matrix3D, snapshot world/camera through [fvm_scene
 
 Solid filled paths, geometric masks, scrollRect and an opaque rectangular node background use this projection with the original painter order. Direct surfaces and detached recordings use the same path; JIT does not require separate rendering logic. Device tolerance is 0.125 and depth threshold 1e-6, an implementation policy rather than verified Flash Player near-plane equivalence.
 
+Explicit bitmap UV and UVT triangles use the common [projected mesh C ABI](FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) with positive-depth/viewport clipping and reciprocal-depth texture interpolation. The normal Stage and detached recording share this projected geometry. [Pixel fixture](../tests/fixtures/avm2/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as).
+
 ## Limitations
 
 - Not Stage3D: no z buffer, AGAL or programmable shaders.
-- Strokes, bitmap/gradient, text and BitmapData.draw still use the former affine path; full mixed-scene visual compatibility is not asserted.
+- Strokes, ordinary bitmap/gradient contours, text and BitmapData.draw still use the former affine path; full mixed-scene visual compatibility is not asserted.
 - Spatial Scale9 deformation is not applied; dimensionless path sink capture returns UNSUPPORTED for a spatial node.
 - Edge effects, spatial drag, special button states, mixed Loader versions and full clipping equivalence need separate tests.
 - Curves are approximated by straight segments before clipping; very small features may disappear.

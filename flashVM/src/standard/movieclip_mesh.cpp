@@ -20,12 +20,13 @@ private:
     OwnedMesh(const OwnedMesh &);
     OwnedMesh &operator=(const OwnedMesh &);
 };
-}
 
 
-/* [GC:] EN/RU: See movieclip_mesh.hpp. / См. movieclip_mesh.hpp. */
-FVM_Result fvm_movieclip_mesh_device(FVM_Context *context, FVM_Object *part,
-    const FVM_Affine &world, FVM_GraphicsMesh **out)
+/* [GC:] EN: Copy raw flattened local triangles; publication and culling
+ * have already occurred. No script runs while copying private slots.
+ * RU: Скопировать локальные развёрнутые треугольники; публикация и
+ * culling уже выполнены. При чтении закрытых слотов скрипт не выполняется. */
+FVM_Result local_mesh(FVM_Context *context, FVM_Object *part, FVM_GraphicsMesh **out)
 try
 {
     FVM_Object *storage = 0;
@@ -58,12 +59,33 @@ try
             uv[i * components + j] = fields[j + 2];
         }
     }
-    OwnedMesh local;
-    const FVM_Result result = fvm_graphics_mesh_build(xy.begin(), xy.size(), 0, 0,
-        components ? uv.begin() : 0, uv.size(), FVM_GRAPHICS_MESH_CULL_NONE, 10, &local.value);
-    return result == FVM_OK ? fvm_graphics_mesh_copy_affine(local.value, &world, out) : result;
+    return fvm_graphics_mesh_build(xy.begin(), xy.size(), 0, 0,
+        components ? uv.begin() : 0, uv.size(), FVM_GRAPHICS_MESH_CULL_NONE, 10, out);
 }
 catch (const std::bad_alloc &)
 {
     return FVM_OUT_OF_MEMORY;
+}
+}
+
+
+/* [GC:] EN/RU: See movieclip_mesh.hpp. / См. movieclip_mesh.hpp. */
+FVM_Result fvm_movieclip_mesh_device(FVM_Context *context, FVM_Object *part,
+    const FVM_Affine &world, FVM_GraphicsMesh **out)
+{
+    OwnedMesh local;
+    const FVM_Result result = local_mesh(context, part, &local.value);
+    return result == FVM_OK ? fvm_graphics_mesh_copy_affine(local.value, &world, out) : result;
+}
+
+
+/* [GC:] EN/RU: See movieclip_mesh.hpp. / См. movieclip_mesh.hpp. */
+FVM_Result fvm_movieclip_mesh_project_device(FVM_Context *context, FVM_Object *part,
+    const FVM_Scene3DMatrix &world, const FVM_Scene3DCamera &camera,
+    const FVM_Affine &device, const FVM_PathBounds &viewport, FVM_GraphicsMesh **out)
+{
+    OwnedMesh local;
+    const FVM_Result result = local_mesh(context, part, &local.value);
+    return result == FVM_OK ? fvm_graphics_mesh_project_device(local.value,
+        &world, &camera, &device, &viewport, 1e-6, FVM_GRAPHICS_MESH_MAX_PROJECT_WORK, out) : result;
 }
