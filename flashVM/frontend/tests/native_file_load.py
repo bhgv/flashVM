@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from native_file_chooser import Display
+from native_file_chooser import Display, chooser_env, is_swf_chooser, check_no_gtk
 
 COMPONENT = Path(__file__).resolve().parents[2]  # FlashVM component root / Корень компонента.
 sys.path.insert(0, str(COMPONENT / "tests/fixtures/avm2/swf10"))
@@ -61,7 +61,7 @@ def wait_color(process, color, timeout):
 
 def check_dialog(report, mode):
     """Check the isolated VM independently. / Проверить отдельную VM независимо."""
-    if os.environ.get("FLASHVM_TEST_CHOOSER") != "swf":
+    if not is_swf_chooser():
         return
     matches = re.findall(r"FileWindow native=(\d+) interpreter=(\d+) fallback=(\d+)", report)
     if len(matches) != 1:
@@ -80,8 +80,9 @@ def run_case(player, swf, mode, display, profile, selection, color):
     profile.mkdir()
     env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
                GSETTINGS_BACKEND="memory", FLASHVM_DIALOG_STATS="1",
-               FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), XDG_DATA_HOME=str(profile),
+               XDG_DATA_HOME=str(profile),
                XDG_CONFIG_HOME=str(profile))
+    chooser_env(env)
     process = subprocess.Popen([player, mode, "--mute", "--fps", "30", "--frames", "300", "--stats", swf],
                                env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
@@ -93,8 +94,9 @@ def run_case(player, swf, mode, display, profile, selection, color):
         time.sleep(0.15)
         display.click(window)
         chooser = display.find(b"FlashVM: Select")
+        check_no_gtk(process)
         display.choose(chooser, selection)
-        if env["FLASHVM_FILE_CHOOSER"] == "gtk3" and not wait_color(process, color, 1.5) and display.visible(chooser, False):
+        if env.get("FLASHVM_FILE_CHOOSER") == "gtk3" and not wait_color(process, color, 1.5) and display.visible(chooser, False):
             display.finish(selection is None)
         if not wait_color(process, color, 5):
             raise RuntimeError("Expected color not rendered after native chooser")

@@ -110,8 +110,8 @@ static void begin_queued(FVM_DesktopFiles *files)
 }
 
 
-/* [GC:] EN: Validate origin, retain the approved descriptor and queue later native confirmation.
- * RU: Проверить источник, удержать разрешённый дескриптор и поставить запрос согласия в очередь. */
+/* [GC:] EN: Retain the selected descriptor and queue work for the native owner.
+ * RU: Удержать выбранный дескриптор и поставить операцию в очередь владельца. */
 static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, const FVM_AVM1FileRequest *view)
 {
     const int upload = view->operation == FVM_AVM1_FILE_UPLOAD;
@@ -124,12 +124,11 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
     {
         return FVM_UNSUPPORTED;
     }
-    /* EN: A local read reuses browse consent. Only HTTP transfers require network
-     * transport, and uploads retain their independent confirmation rules.
-     * RU: Локальное чтение использует согласие при выборе. Сеть и отдельные
-     * правила согласия для отправок относятся только к HTTP-передачам. */
-    if (!load && ((!save && !files->fetch) || (!upload && (files->receiver || files->queued)) ||
-        ((!upload || grant->prompted) && !fvm_desktop_window_file_gesture(files->window))))
+    /* EN: Only HTTP operations require a provider. Dialogs share one UI slot.
+     * No Flash/browser-specific input gesture is required by this local adapter.
+     * RU: Провайдер нужен только HTTP-операциям. Диалоги занимают один UI-слот.
+     * Специальный жест Flash/браузера локальному адаптеру не нужен. */
+    if (!load && ((!save && !files->fetch) || (!upload && (files->receiver || files->queued))))
     {
         return FVM_UNSUPPORTED;
     }
@@ -159,7 +158,7 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
         }
     }
     else if (load ? !fvm_file_transfer_local(&entry->job, grant, view->source) :
-        (!fvm_file_transfer_route(&entry->job, view->source, view->url, grant ? grant->origin : 0) ||
+        (!fvm_file_transfer_route(&entry->job, view->source, view->url) ||
         (upload && !fvm_file_transfer_upload(&entry->job, grant))))
     {
         release_queued(files, entry);
@@ -200,10 +199,6 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
     }
     entry->object = object;
     entry->serial = view->serial;
-    if (upload)
-    {
-        grant->prompted = 1;
-    }
     if (files->last)
     {
         files->last->next = entry;
@@ -218,8 +213,8 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
 }
 
 
-/* [GC:] EN: Stage a gesture-authorized operation, or cancel the exact pending serial.
- * RU: Поставить в очередь разрешённый действием пользователя запрос или отменить его по serial. */
+/* [GC:] EN: Stage a dialog operation, or cancel the exact pending serial.
+ * RU: Поставить в очередь запрос диалога или отменить его по serial. */
 static FVM_Result request(FVM_Context *context, FVM_Object *object, const FVM_AVM1FileRequest *view, void *userdata)
 {
     FVM_DesktopFiles *files = (FVM_DesktopFiles *)userdata;
@@ -234,7 +229,7 @@ static FVM_Result request(FVM_Context *context, FVM_Object *object, const FVM_AV
         return queue_transfer(files, object, view);
     }
     if ((view->operation != FVM_AVM1_FILE_BROWSE && view->operation != FVM_AVM1_FILE_BROWSE_LIST) ||
-        files->receiver || files->queued || !fvm_desktop_window_file_gesture(files->window))
+        files->receiver || files->queued)
     {
         return FVM_UNSUPPORTED;
     }

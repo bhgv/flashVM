@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Open a real GTK-selected file after a click and validate the native byte lifecycle.
-// RU: Открыть выбранный через GTK файл после щелчка и проверить жизненный цикл байтов.
+// EN: Open a file in the real chooser and validate the native byte lifecycle.
+// RU: Открыть файл через настоящий диалог и проверить жизненный цикл байтов.
 package
 {
     import flash.display.MovieClip;
@@ -27,8 +27,8 @@ package
         private var failed:Boolean = false; // EN/RU: Sticky failure / Необратимый отказ.
 
 
-        // EN: Install listeners before admitting the first real mouse gesture.
-        // RU: Установить слушателей до первого настоящего щелчка.
+        // EN: Install listeners before the tutorial opens its chooser.
+        // RU: Установить слушатели до вызова диалога в уроке.
         public function NativeFileLoadTutorial()
         {
             super();

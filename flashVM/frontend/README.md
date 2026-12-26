@@ -1,10 +1,10 @@
 # Desktop SWF frontend
 
-The opt-in [SWF file window](../doc/LINUX_SWF_FILE_WINDOW.md) uses existing SDL2 and FONTS support on Linux. Set FLASHVM_FILE_CHOOSER=swf; GTK3 is optional.
+The [SWF file window](../doc/LINUX_SWF_FILE_WINDOW.md) is the default on Linux/X11 or Wayland with FONTS. It uses existing SDL2 and font support. No environment setting or GTK3 runtime is required. Select `FLASHVM_FILE_CHOOSER=gtk3` explicitly for GTK, or `FLASHVM_FILE_CHOOSER=off` to disable the local adapter.
 
-On Linux with `FLASHVM_FILE_CHOOSER=gtk3`, [FileReference.save](../doc/LINUX_FILE_REFERENCE_SAVE.md) opens a chooser after user input. The destination must be a new file.
+On Linux with the default SWF window or explicit GTK adapter, [FileReference.save](../doc/LINUX_FILE_REFERENCE_SAVE.md) opens a chooser when requested by the application. The destination must be a new file.
 
-SWF 10 local file import through the opt-in GTK chooser works independently of HTTP. [Native contract](../doc/LINUX_FILE_REFERENCE_LOAD.md).
+SWF 10 local file import through either chooser works independently of HTTP. [Native contract](../doc/LINUX_FILE_REFERENCE_LOAD.md).
 
 Mixed --stats now separates accepted/dequeued BASE from event-only TAIL, with a bounded preflighted origin journal. [Contract and A/V limits](../doc/MIX_ORIGIN_CLOCK.md).
 

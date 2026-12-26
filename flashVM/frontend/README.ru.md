@@ -1,10 +1,10 @@
 # Десктопный проигрыватель SWF
 
-[Файловое окно SWF](../doc/LINUX_SWF_FILE_WINDOW.ru.md) использует SDL2 и поддержку FONTS в Linux. Укажите FLASHVM_FILE_CHOOSER=swf; GTK3 необязателен.
+[Файловое окно SWF](../doc/LINUX_SWF_FILE_WINDOW.ru.md) используется по умолчанию в Linux/X11 или Wayland с FONTS. Оно использует существующие SDL2 и поддержку шрифтов. Переменная окружения и GTK3 не требуются. Явно задайте `FLASHVM_FILE_CHOOSER=gtk3` для GTK или `FLASHVM_FILE_CHOOSER=off` для отключения локального адаптера.
 
-При `FLASHVM_FILE_CHOOSER=gtk3` в Linux вызов [FileReference.save](../doc/LINUX_FILE_REFERENCE_SAVE.ru.md) после жеста открывает диалог записи нового файла. Существующее имя не заменяется.
+При использовании окна SWF или явно выбранного GTK в Linux вызов [FileReference.save](../doc/LINUX_FILE_REFERENCE_SAVE.ru.md) по запросу приложения открывает диалог записи нового файла. Существующее имя не заменяется.
 
-Локальный импорт файлов SWF 10 через включаемый явно GTK не зависит от HTTP. [Нативный контракт](../doc/LINUX_FILE_REFERENCE_LOAD.ru.md).
+Локальный импорт файлов SWF 10 через оба диалога не зависит от HTTP. [Нативный контракт](../doc/LINUX_FILE_REFERENCE_LOAD.ru.md).
 
 Mixed --stats раздельно считает accepted/dequeued BASE и event-only TAIL с bounded origin-журналом. [Контракт и границы A/V](../doc/MIX_ORIGIN_CLOCK.ru.md).
 

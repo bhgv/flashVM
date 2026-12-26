@@ -52,57 +52,60 @@ chooser results keep the previously published list.
 
 [Bind the chooser and transport](FVM_AVM1_SET_FILE_HOST.md) and
 [deliver the events](FVM_AVM1_FILE_UPDATE.md) on the context owner. The container
-resolves transfer URLs and applies consent and source policy. A filename
+resolves transfer URLs and owns any authorization decisions. A filename
 suggestion supplies a basename. The native host owns the actual file path and
 I/O. The host supplies metadata available from its platform and reports the file
 events after returning from the request.
 
-AS3 SWF 10 adds [local file loading](AVM2_SWF10_FILE_LOAD.md) through an explicit extended setter. The legacy binding retains its original behavior. The opt-in GTK host also implements [local SWF 10 reads](LINUX_FILE_REFERENCE_LOAD.md) independently of HTTP.
+AS3 SWF 10 adds [local file loading](AVM2_SWF10_FILE_LOAD.md) through an explicit extended setter. The legacy binding retains its original behavior. The Linux file service also implements [local SWF 10 reads](LINUX_FILE_REFERENCE_LOAD.md) independently of HTTP.
 
 ## Use the Linux desktop chooser
 
-GTK 3.20 or newer can provide single-file `FileReference.browse()` and
-multiple-file `FileReferenceList.browse()` in the Linux standalone player.
-Enable it explicitly for a windowed run with X11 or Wayland.
+The [built-in SWF dialog](LINUX_SWF_FILE_WINDOW.md) provides single-file
+`FileReference.browse()` and multiple-file `FileReferenceList.browse()` by
+default for a FONTS-enabled windowed run on X11 or Wayland. GTK 3.20 or newer
+can be selected explicitly as an alternative.
 
 ```sh
 FLASHVM_FILE_CHOOSER=gtk3 ./flashvm_player movie.swf
 ```
 
-Call `browse()` directly from a primary click or a non-repeated physical key
-handler. The player accepts one chooser at a time and publishes its result on
+Call `browse()` from the application, including initialization or an ordinary
+button handler. No prior gesture is required. The player accepts one chooser at a time and publishes its result on
 the VM owner thread after the native response. It accepts `description` and
 semicolon-separated `extension` patterns as optional filters. Selecting a
 regular file exposes its basename, extension, size and modification date.
 The player discards the selection paths after publishing metadata. A dismissed
 chooser delivers `onCancel`. Browser scripting requires an embedding application.
-Missing GTK, a noninteractive player or an unset environment option leaves
-the native service disabled.
+A noninteractive player or an unsupported video backend has no file window.
+Set FLASHVM_FILE_CHOOSER=off to disable the local adapter. Unset selects SWF;
+NO_FONTS disables the default chooser without falling back to GTK.
 
 The [native Linux regression](../frontend/tests/native_file_chooser.py) uses
-GTK and XTest on a dedicated X11 display. Set
+XTest and the selected SWF or GTK window on a dedicated X11 display. Set
 `FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY` to the isolated display when running
 the `flashvm_native_file_chooser_*` tests with `FVM_DESKTOP_WINDOW_TESTS` enabled.
 [Linux chooser implementation](../frontend/linux/file_chooser.c)
 
 ## Transfer files in the Linux desktop player
 
-With a built-in HTTP provider, a SWF loaded from HTTP or HTTPS can transfer
-up to 16 MiB per file at the same scheme, host and port. Relative transfer
-URLs resolve from the calling movie. Redirects are disabled for file transfers.
+With a built-in HTTP provider, the standalone FileReference adapter can
+transfer up to 16 MiB per file to an absolute HTTP(S) URL. Relative URLs
+require an HTTP(S) movie base. There is no browser same-origin or cross-domain
+gate in this adapter. Redirects are disabled for file transfers. Other HTTP
+APIs retain their existing policy. Use trusted standalone applications.
 
 Call `upload(url)` on a selected FileReference. For FileReferenceList, call
 `upload(url)` on each entry. The player processes queued entries in order and
-asks for separate confirmation showing the file name and destination origin.
-The first request may come from `onSelect`. Another request for the same
-selection needs a new gesture. The native grant retains the chosen regular
+starts the transfer directly. Requests may come from `onSelect` or later
+without a gesture or upload confirmation. The native selection retains the chosen regular
 file's descriptor and identity. The player checks for changes before and
 after reading it, then sends a multipart POST with a `Filedata` part. It
 releases stale grants on subsequent selections and closes all retained grants
 when the context closes. The path is never exposed to the SWF or the server.
 
-Call `download(url, defaultName)` directly from a primary click or physical key
-handler. The Save dialog confirms the destination before a network request.
+Call `download(url, defaultName)` at any time the adapter is idle.
+The Save dialog determines the destination before the network request.
 The chosen directory is held open through a background download. Linux
 `O_TMPFILE` stores the bytes in an unnamed file in that directory. The owner
 publishes it only after the complete successful response. Publication fails

@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-"""EN: Drive the real opt-in GTK chooser with X11 input on an isolated test display.
-RU: Проверить настоящий диалог GTK через события X11 на отдельном тестовом дисплее.
+"""EN: Drive the real SWF or GTK chooser with X11 input on an isolated test display.
+RU: Проверить настоящий диалог SWF или GTK через события X11 на отдельном тестовом дисплее.
 """
 import ctypes as c
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,15 +18,42 @@ from data_object_loading import make
 from movie_loader_class import fail, handler, invoke, store
 
 
-def movie(multiple, cancel):
-    """EN: Build a SWF which requires real input and checks its chooser callback.
-    RU: Собрать SWF с проверками действия пользователя и ответа диалога.
+def chooser_env(env):
+    """Select the adapter; default really removes the variable.
+    Выбрать адаптер; default действительно удаляет переменную.
+    """
+    mode = os.environ.get("FLASHVM_TEST_CHOOSER", "default")
+    if mode == "default":
+        env.pop("FLASHVM_FILE_CHOOSER", None)
+    else:
+        env["FLASHVM_FILE_CHOOSER"] = mode
+    return env
+
+
+def is_swf_chooser():
+    """Identify both default and explicit SWF tests. / Распознать оба режима SWF."""
+    return os.environ.get("FLASHVM_TEST_CHOOSER", "default") in ("default", "swf")
+
+
+def check_no_gtk(process):
+    """Inspect loaded libraries in the running process, not merely its link command.
+    Проверить загруженные библиотеки работающего процесса, а не только линковку.
+    """
+    if is_swf_chooser():
+        maps = Path("/proc") / str(process.pid) / "maps"
+        loaded = maps.read_text()
+        if "libgtk-3.so" in loaded or "libgdk-3.so" in loaded:
+            raise RuntimeError("SWF dialog loaded GTK/GDK")
+
+
+def movie(multiple, cancel, disabled=False):
+    """EN: Build a SWF which opens the chooser before any native input.
+    RU: Собрать SWF, открывающий диалог до нативного ввода.
     """
     klass = "FileReferenceList" if multiple else "FileReference"
     first = store("_root.ref", push(0) + get("flash") + push("net") + b"\x4e" + push(klass) + b"\x53")
     first += when(get("_root.ref") + b"\x44" + push("object") + b"\x66\x12", fail("missing FileReference instance"))
     first += make("_root.listener", "Object")
-    first += when(invoke("_root.ref", "browse"), fail("browse without a gesture was accepted"))
     result = make("_root.report", "LoadVars") + store("_root.report.result", push("passed"))
     result += invoke("_root.report", "sendAndLoad", push("/result"), get("_root.report"), push("POST")) + b"\x17"
     result += b"\x07"
@@ -42,13 +69,14 @@ def movie(multiple, cancel):
     first += handler("_root.listener", "onCancel", (), (result if cancel else error))
     first += handler("_root.listener", "onIOError", (), error)
     first += invoke("_root.ref", "addListener", get("_root.listener")) + b"\x17"
-    first += make("_root.mouseEvents", "Object")
     first += make("_root.filter", "Object")
     first += store("_root.filter.description", push("Text files")) + store("_root.filter.extension", push("*.txt"))
     first += store("_root.browsePlan", get("_root.filter") + push(1) + b"\x42")
-    start = when(invoke("_root.ref", "browse", get("_root.browsePlan")) + b"\x12", fail("gesture rejected"))
-    first += handler("_root.mouseEvents", "onMouseDown", (), start)
-    first += invoke("Mouse", "addListener", get("_root.mouseEvents")) + b"\x17\x07"
+    start = invoke("_root.ref", "browse", get("_root.browsePlan"))
+    if disabled:
+        first += when(start, fail("disabled file service accepted browse")) + result
+    else:
+        first += when(start + b"\x12", fail("automatic browse rejected")) + b"\x07"
     return swf([first])
 
 
@@ -227,12 +255,12 @@ class Display:
         self.finish(False)
 
 
-def run(player, mode, display, path, multiple, cancel):
+def run(player, mode, display, path, multiple, cancel, disabled=False):
     """EN: Verify one actual chooser interaction and exact SWF result.
     RU: Проверить одно взаимодействие с диалогом и точный результат SWF.
     """
     received = threading.Event()
-    media = movie(multiple, cancel)
+    media = movie(multiple, cancel, disabled)
 
     class Handler(BaseHTTPRequestHandler):
         """EN: Serve the local fixture and receive its script completion. RU: Выдать SWF и принять результат сценария."""
@@ -260,22 +288,22 @@ def run(player, mode, display, path, multiple, cancel):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
                    GSETTINGS_BACKEND="memory", FLASHVM_DIALOG_STATS="1",
-                   FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), NO_PROXY="127.0.0.1")
+                   NO_PROXY="127.0.0.1")
         profile = path.parent / (mode.strip("-") + str(int(multiple)) + str(int(cancel)))
         profile.mkdir()
         env.update(XDG_DATA_HOME=str(profile), XDG_CONFIG_HOME=str(profile))
         url = "http://127.0.0.1:%d/movie.swf" % server.server_port
+        chooser_env(env)
         player = subprocess.Popen([player, mode, "--loads", "2", "--mute", url], env=env,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
-            window = display.find(b"/movie.swf", player.pid)
-            time.sleep(0.75)
-            display.click(window)
-            chooser = display.find(b"FlashVM: Select")
-            display.choose(chooser, None if cancel else path)
-            if not received.wait(1.5) and display.visible(chooser, False):
-                # The native chooser may validate a typed filename before enabling its Open response.
-                display.finish(cancel)
+            if not disabled:
+                chooser = display.find(b"FlashVM: Select")
+                check_no_gtk(player)
+                display.choose(chooser, None if cancel else path)
+                if not received.wait(1.5) and display.visible(chooser, False):
+                    # EN/RU: GTK may validate a path first. / GTK может проверять путь.
+                    display.finish(cancel)
             if not received.wait(5):
                 raise AssertionError(("script did not confirm the native selection", multiple, cancel))
         finally:
@@ -301,8 +329,11 @@ def main():
         with tempfile.TemporaryDirectory(prefix="filechooser") as folder:
             path = Path(folder) / "sample.txt"
             path.write_bytes(b"ninebytes")
-            for multiple, cancel in ((False, False), (True, False), (False, True), (True, True)):
-                run(player, mode, display, path, multiple, cancel)
+            if os.environ.get("FLASHVM_TEST_CHOOSER") == "off" or os.environ.get("FLASHVM_TEST_NO_FONTS"):
+                run(player, mode, display, path, False, False, disabled=True)
+            else:
+                for multiple, cancel in ((False, False), (True, False), (False, True), (True, True)):
+                    run(player, mode, display, path, multiple, cancel)
     finally:
         display.x.XCloseDisplay(display.handle)
 

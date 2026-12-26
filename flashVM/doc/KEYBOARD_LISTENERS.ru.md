@@ -86,7 +86,7 @@ GC interpreter/JIT. Обычные native callbacks сохраняют native-б
 
 ## Скриптовый интерфейс
 
-Как прежде, вызовите [`fvm_standard_install`](../include/flashvm/standard.h#L22), затем [`fvm_standard_keyboard_install`](../include/flashvm/keyboard.h#L127).
+Как прежде, вызовите [`fvm_standard_install`](../include/flashvm/standard.h#L23), затем [`fvm_standard_keyboard_install`](../include/flashvm/keyboard.h#L127).
 Установка теперь атомарно готовит также методы регистрации и getter списка;
 повторная установка проверяет исходные незатенённые callbacks. Регистрации не
 очищаются и не дублируются. Это явная установка подмножества; полная политика
@@ -114,11 +114,11 @@ Key их не удаляют: устаревшие подписки нужно �
 ## Очередь SDL
 
 Оконный переходник копирует поддерживаемые переходы в native FIFO из
-[`FVM_DESKTOP_PENDING_EVENTS`](../frontend/common/window.h#L9) (128) полных снимков. Нажатия, отпускания и повторы
+[`FVM_DESKTOP_PENDING_EVENTS`](../frontend/common/window.h#L10) (128) полных снимков. Нажатия, отпускания и повторы
 сохраняются даже между movie ticks. Неподдерживаемые SDL-символы события не
 добавляют. Сбор SDL-событий не исполняет VM-код.
 
-[`fvm_desktop_window_pump_input`](../frontend/common/window.h#L171) работает на потоке владельца до следующего
+[`fvm_desktop_window_pump_input`](../frontend/common/window.h#L232) работает на потоке владельца до следующего
 кадра; затем плеер публикует окончательный HostInput/снимок опроса и продвигает
 ролик. Pump обрабатывает только входную порцию; повторный вход запрещён.
 Потеря фокуса/фон отменяют накопленные переходы и сбрасывают удержания/коды/
@@ -164,8 +164,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_DESKTOP_PENDING_EVENTS` | macro / define | [frontend/common/window.h:9](../frontend/common/window.h#L9) |
-| `fvm_desktop_window_pump_input` | function | [frontend/common/window.h:171](../frontend/common/window.h#L171) |
+| `FVM_DESKTOP_PENDING_EVENTS` | macro / define | [frontend/common/window.h:10](../frontend/common/window.h#L10) |
+| `fvm_desktop_window_pump_input` | function | [frontend/common/window.h:232](../frontend/common/window.h#L232) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_dispatch_keyboard` | function | [include/flashvm/keyboard.h:108](../include/flashvm/keyboard.h#L108) |
@@ -177,7 +177,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_KEYBOARD_MAX_LISTENERS` | macro / define | [include/flashvm/keyboard.h:6](../include/flashvm/keyboard.h#L6) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

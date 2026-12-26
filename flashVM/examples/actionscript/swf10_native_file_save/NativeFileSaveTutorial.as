@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Save a binary snapshot through an actual GTK consent dialog after a click.
-// RU: Сохранить бинарный снимок через настоящий диалог согласия GTK после щелчка.
+// EN: Save a binary snapshot using the real file window.
+// RU: Сохранить бинарный снимок через настоящее файловое окно.
 package
 {
     import flash.display.MovieClip;
@@ -29,8 +29,8 @@ package
         private var failed:Boolean = false; // Sticky failure / Необратимая ошибка.
 
 
-        // EN: Install event listeners before allowing a native input gesture.
-        // RU: Установить слушатели до допуска нативного жеста.
+        // EN: Install event listeners before initiating a save.
+        // RU: Установить слушатели до запуска записи.
         public function NativeFileSaveTutorial()
         {
             super();
@@ -66,8 +66,16 @@ package
         private function clicked(event:MouseEvent):void
         {
             panel.removeEventListener(MouseEvent.MOUSE_DOWN, clicked);
-            cancelOnOpen = event.localX >= 16;
-            size = event.localY >= 16 ? 0 : 4;
+            beginSave(event.localX >= 16, event.localY >= 16 ? 0 : 4);
+        }
+
+
+        // EN: Saving is an ordinary application method, not gated by physical input.
+        // RU: Запись — обычный метод приложения, не зависящий от физического ввода.
+        private function beginSave(cancel:Boolean, count:int):void
+        {
+            cancelOnOpen = cancel;
+            size = count;
             var bytes:ByteArray = new ByteArray();
             if (size != 0)
             {
