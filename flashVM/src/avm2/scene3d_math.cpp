@@ -286,9 +286,9 @@ bool scene3d_unproject(const Matrix3DData &world, const Scene3DCamera &camera,
 
 /* EN/RU: See scene3d_math.hpp. / См. scene3d_math.hpp. */
 bool scene3d_prepare_plane(const Matrix3DData &world, const Scene3DCamera &camera,
-                           FVM_Scene3DPlane &out)
+                           FVM_Scene3DPlane &out, bool require_area)
 {
-    if (!valid(world) || !valid(camera) || !projects_area(world, camera))
+    if (!valid(world) || !valid(camera) || (require_area && !projects_area(world, camera)))
     {
         return false;
     }

@@ -1,0 +1,5 @@
+flat 220 270 100 100
+stage 160 210 50 50
+local 0 0 100 100
+bounds-hit true false
+reset 220 270 100 100

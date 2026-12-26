@@ -1,5 +1,5 @@
 fill true false false true
-bounds-deferred true false
+bounds false true
 closure true
 viewport true false false
 mask true false false

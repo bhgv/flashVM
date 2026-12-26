@@ -2,6 +2,24 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2519 — R06 · Projected Stage bounds
+
+The [shared C ABI](FVM_SCENE3D_CLIP_STAGE_BOUNDS.md) projects local envelopes of the clip and each spatial descendant separately. The [forward numeric rectangle bound](FVM_SCENE3D_PROJECT_BOUNDS.md) accepts visible edge-on planes. SWF10+ [getBounds(stage), getRect(stage), hitTestPoint(false) and hitTestObject](AVM2_DISPLAYOBJECT_SPATIAL_BOUNDS.md) use the common host/interpreter/JIT implementation. Flat chains, SWF9 and AVM1 retain their former path. Empty/hidden geometry publishes zeros, eye crossing is an error, and failed C ABI calls preserve outputs.
+
+[Native regression](../tests/avm2_scene3d_bounds.cpp), [AS3 test](../tests/fixtures/avm2/swf10/SpatialBoundsMovie.as), [C89 tutorial](../examples/embedding/scene3d_bounds/README.md), [AS3 tutorial](../examples/actionscript/swf10_spatial_bounds/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_bounds flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_bounds$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialBoundsMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_bounds/SpatialBoundsTutorial.as
+```
+
+**Acceptance:** [GitHub Actions 51884270588](https://github.com/bhgv/flashVM/actions/runs/51884270588) passed on Linux x86-64 and ARM64, profile `player-images`. On **each** architecture: 5 early numeric/C ABI checks, 41 focused AVM2/spatial tests, 6 legacy Transform/C regressions, 441 broad AVM2/SWF/worker/channel/mutex tests (425 passed, 16 skipped by profile, 0 failed), 271 shape/path/mask/viewport/stroke/raster tests (all passed) and 9 C ABI and embedding tutorial checks. 79 interpreter/JIT pairs, every JIT run had nonzero native entries. Original Copy2D/Copy3D 13 lines and full perspective_projection 1444 lines, both ASC settings and engines, finite tolerance 1e-6. New C89 tutorial prints projected (160.000, 210.000, 210.000, 260.000) and flat (220.000, 270.000, 320.000, 370.000) edges. Relative links and line anchors checked in 28 changed reference/tutorial pages. Hardware rendering and other profiles are not certified.
+
+Curve and stroke local rectangles give conservative envelopes, not exact raster bounds. Arbitrary target spaces, eye/viewport clipping, Scale9, screen-dependent strokes, masks for exact visible bounds, rasterization and input remain open.
+
 ## 0.2518 — R06 · Spatial shape point admission
 
 [hitTestPoint(x,y,true)](AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) in SWF 10+ calls a [shared C ABI](FVM_SCENE3D_CLIP_HIT_SHAPE.md). Each spatial node is tested in its own local plane; keep the former 2D path, SWF9 and AVM1. Fills, ordinary positive-width strokes, mask admission and scrollRect share the projection. A hidden local plane does not preclude independently transformed descendants. The C ABI preserves output on errors. Complex functions are shared by interpreter, JIT and host.

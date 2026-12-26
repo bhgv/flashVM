@@ -39,6 +39,7 @@ For repeated point projection or picking on one local z=0 plane, prepare four do
 | [fvm_scene3d_plane_project](FVM_SCENE3D_PLANE_PROJECT.md) | Forward local x/y mapping. |
 | [fvm_scene3d_plane_unproject](FVM_SCENE3D_PLANE_UNPROJECT.md) | Inverse ray from Stage pixels. |
 | [fvm_scene3d_plane_bounds](FVM_SCENE3D_PLANE_BOUNDS.md) | Bound a wholly visible rectangle. [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) when all corners are on/behind the eye; crossing or numerical uncertainty is [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). |
+| [fvm_scene3d_project_bounds](FVM_SCENE3D_PROJECT_BOUNDS.md) | Forward-only bound of a visible rectangle, including degenerate/non-invertible planes. |
 
 [C89 tutorial](../examples/embedding/scene3d_plane/README.md) · [Numeric regression](../tests/avm2_scene3d_plane.cpp). The arbitrary xyz point API and its computation order remain unchanged. Reprepare the plane after a matrix or camera change.
 

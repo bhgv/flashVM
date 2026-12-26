@@ -2553,6 +2553,27 @@ FVM_PathBounds project_box(const FVM_PathBounds &box, const FVM_Affine &matrix)
 }
 
 
+/* EN: Add a local rectangle's projection, excluding wholly hidden geometry.
+ * A crossed eye plane is an error; do not silently underestimate its extent.
+ * RU: Добавить проекцию локального прямоугольника без полностью скрытой
+ * геометрии. Пересечение глаза — ошибка, не занижать его границы молча. */
+FVM_Result include_spatial_box(const FVM_Scene3DMatrix &world, const FVM_Scene3DCamera &camera,
+                               const FVM_PathBounds &box, FVM_PathBounds &out, bool &any)
+{
+    FVM_PathBounds stage;
+    const FVM_Result result = fvm_scene3d_project_bounds(&world, &camera, &box, &stage);
+    if (result == FVM_NOT_FOUND)
+    {
+        return FVM_OK;
+    }
+    if (result == FVM_OK)
+    {
+        include_bounds(out, any, stage);
+    }
+    return result;
+}
+
+
 /* Collect stable geometry snapshots in world space or an accumulated parent-space transform.
  * SWF 8 script queries can keep one local envelope per clip before projecting it. */
 FVM_Result bounds(FVM_Context *c,
@@ -2564,9 +2585,10 @@ FVM_Result bounds(FVM_Context *c,
                   unsigned int depth,
                   bool parent_space = false,
                   bool transform_self = true,
-                  bool authored_box = false)
+                  bool authored_box = false,
+                  bool spatial_stage = false)
 {
-    if (depth > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH)
+    if (depth > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH || (spatial_stage && (!o || o->owner != c)))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -2590,11 +2612,28 @@ FVM_Result bounds(FVM_Context *c,
     {
         return r;
     }
+    if (spatial_stage && (data->owner != c || paths->owner != c || children->owner != c))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     /* Capture traversal order before replaceable transform getters can mutate the display list. */
     Slots path_snapshot = paths->indexed;
     Slots child_snapshot = children->indexed;
+    FVM_Scene3DMatrix spatial_world;
+    FVM_Scene3DCamera camera;
+    bool projected = false;
+    if (spatial_stage)
+    {
+        r = fvm_scene3d_clip_projection_state(c, o, 1, &spatial_world, &camera);
+        projected = r == FVM_OK;
+        if (r != FVM_OK && r != FVM_NOT_FOUND)
+        {
+            return r;
+        }
+        r = FVM_OK;
+    }
     FVM_Affine world;
-    if (transform_self)
+    if (transform_self && !projected)
     {
         r = parent_space ? visual_matrix(c, o, world) : matrix(c, o, world);
     }
@@ -2613,6 +2652,10 @@ FVM_Result bounds(FVM_Context *c,
         if (scroll[2] > 0 && scroll[3] > 0)
         {
             const FVM_PathBounds box = {scroll[0], scroll[1], scroll[0] + scroll[2], scroll[1] + scroll[3]};
+            if (projected)
+            {
+                return include_spatial_box(spatial_world, camera, box, out, any);
+            }
             include_bounds(out, any, project_box(box, world));
         }
         return FVM_OK;
@@ -2635,7 +2678,18 @@ FVM_Result bounds(FVM_Context *c,
             integer_field(symbol, "video_height", FVM_VIDEO_MAX_EXTENT, height) == FVM_OK)
         {
             const FVM_PathBounds video = {0, 0, static_cast<double>(width), static_cast<double>(height)};
-            include_bounds(destination, present, authored_box ? video : project_box(video, world));
+            if (projected)
+            {
+                r = include_spatial_box(spatial_world, camera, video, destination, present);
+                if (r != FVM_OK)
+                {
+                    return r;
+                }
+            }
+            else
+            {
+                include_bounds(destination, present, authored_box ? video : project_box(video, world));
+            }
         }
     }
     for (Slots::iterator i = path_snapshot.begin(); i != path_snapshot.end(); ++i)
@@ -2780,7 +2834,22 @@ FVM_Result bounds(FVM_Context *c,
         {
             b = project_box(b, world);
         }
-        include_bounds(destination, present, b);
+        if (projected)
+        {
+            /* EN: Bound each plane's local envelope before visiting another Z.
+             * This is conservative for an arbitrary curved contour.
+             * RU: Ограничить локальный прямоугольник каждой плоскости до обхода
+             * другой глубины. Для произвольного кривого контура это оценка сверху. */
+            r = include_spatial_box(spatial_world, camera, b, destination, present);
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+        }
+        else
+        {
+            include_bounds(destination, present, b);
+        }
     }
     for (Slots::iterator i = child_snapshot.begin(); i != child_snapshot.end(); ++i)
     {
@@ -2790,7 +2859,7 @@ FVM_Result bounds(FVM_Context *c,
         }
         const FVM_Affine child_space = parent_space ? world : target;
         r = bounds(c, i->second.object, authored_box ? identity() : child_space,
-            stroke, destination, present, depth + 1, parent_space || authored_box, true, authored_box);
+            stroke, destination, present, depth + 1, parent_space || authored_box, true, authored_box, spatial_stage);
         if (r != FVM_OK)
         {
             return r;
@@ -4700,6 +4769,14 @@ FVM_Result fvm_movieclip_grid_point(FVM_Context *c, FVM_Object *clip, double &x,
 FVM_Result fvm_movieclip_world_bounds(FVM_Context *c, FVM_Object *clip, FVM_PathBounds &out, bool &any)
 {
     return bounds(c, clip, identity(), true, out, any, 0);
+}
+
+
+/* [GC:] EN/RU: See movieclip_state.hpp. / См. movieclip_state.hpp. */
+FVM_Result fvm_movieclip_projected_stage_bounds(FVM_Context *context, FVM_Object *clip, bool stroke,
+                                                 FVM_PathBounds &out, bool &any)
+{
+    return bounds(context, clip, identity(), stroke, out, any, 0, false, true, false, true);
 }
 
 
