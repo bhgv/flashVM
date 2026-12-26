@@ -22,14 +22,21 @@ int main(void)
         0, 0, 255, 255, 255, 255, 0, 255
     };
     unsigned char pixels[4 * 4 * 4], before[sizeof(pixels)];
-    FVM_RasterSurface src = {texels, 2, 2, 8};
-    FVM_RasterSurface dst = {pixels, 4, 4, 16};
+    FVM_RasterSurface src, dst;
     FVM_RasterColor unused = {0, 0, 0, 0};
     FVM_BitmapPaint paint;
     FVM_GraphicsMesh *mesh = 0;
     unsigned int x, y;
     int status = 1;
 
+    src.pixels = texels;
+    src.width = 2;
+    src.height = 2;
+    src.stride = 8;
+    dst.pixels = pixels;
+    dst.width = 4;
+    dst.height = 4;
+    dst.stride = 16;
     memset(pixels, 0, sizeof(pixels));
     if (fvm_bitmap_paint_init(&paint) != FVM_OK)
     {
