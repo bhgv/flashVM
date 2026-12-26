@@ -259,7 +259,8 @@ def run(player, mode, display, path, multiple, cancel):
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
-                   GSETTINGS_BACKEND="memory", FLASHVM_FILE_CHOOSER="gtk3", NO_PROXY="127.0.0.1")
+                   GSETTINGS_BACKEND="memory", FLASHVM_DIALOG_STATS="1",
+                   FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), NO_PROXY="127.0.0.1")
         profile = path.parent / (mode.strip("-") + str(int(multiple)) + str(int(cancel)))
         profile.mkdir()
         env.update(XDG_DATA_HOME=str(profile), XDG_CONFIG_HOME=str(profile))
