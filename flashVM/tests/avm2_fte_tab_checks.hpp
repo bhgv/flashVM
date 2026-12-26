@@ -6,6 +6,7 @@
 #define FVM_TEST_AVM2_FTE_TAB_CHECKS_HPP
 #include "../src/avm2/fte_atoms.h"
 #include "../src/capi/text_layout_tab_grid.hpp"
+#include "../src/avm2/fte_tab_origin.hpp"
 #include <cstdio>
 
 namespace avm2_fte_line_test
@@ -25,6 +26,29 @@ inline bool tab_grid_arithmetic()
         fvm_text_next_tab(-10, 0, 0, 36, x) && x == 36 &&
         !fvm_text_next_tab(100, stops, 2, 0, x) && x == 36 &&
         !fvm_text_next_tab(1000000, stops, 2, 36, x) && x == 36;
+}
+
+
+/* EN: Check both offset directions, exhausted explicit grid and exact origin.
+ * RU: Проверить оба знака смещения, исчерпание явной сетки и точное начало. */
+inline bool tab_origin_arithmetic()
+{
+    const double stops[] = {20, 50};
+    double local[64];
+    size_t count = 0;
+    using fvm_avm2::fte_local_tab_grid;
+    return fte_local_tab_grid(stops, 2, 6, 36, local, count) == FVM_OK &&
+        count == 2 && local[0] == 14 && local[1] == 44 &&
+        fte_local_tab_grid(stops, 2, -6, 36, local, count) == FVM_OK &&
+        count == 2 && local[0] == 26 && local[1] == 56 &&
+        fte_local_tab_grid(stops, 2, 50, 36, local, count) == FVM_OK &&
+        count == 1 && local[0] == 36 &&
+        fte_local_tab_grid(stops, 2, 62, 36, local, count) == FVM_OK &&
+        count == 1 && local[0] == 24 &&
+        fte_local_tab_grid(0, 0, 6, 36, local, count) == FVM_OK &&
+        count == 1 && local[0] == 30 &&
+        fte_local_tab_grid(0, 0, -6, 36, local, count) == FVM_OK &&
+        count == 1 && local[0] == 42;
 }
 
 
@@ -54,11 +78,18 @@ inline bool custom_tabs(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *
             FVM_INVALID_ARGUMENT && line.path == path && table == prior;
     fvm_fte_line_layout_dispose(&line);
     fvm_fte_atom_table_destroy(table);
-    if (!success || !rejected)
+    table = 0;
+    const bool offset = tab_origin_arithmetic() &&
+        fvm_fte_compose_line_tab_offset(context, movie, source, 5, 100, 0, stops, 2, 6,
+            &line, &table) == FVM_OK && line.advance == 26 &&
+        fvm_fte_atom_table_get(table, 1, &atom) == FVM_OK && atom.x == 12 && atom.width == 2;
+    fvm_fte_line_layout_dispose(&line);
+    fvm_fte_atom_table_destroy(table);
+    if (!success || !rejected || !offset)
     {
         std::fprintf(stderr, "FTE START tab C API failed\n");
     }
-    return success && rejected;
+    return success && rejected && offset;
 }
 }
 #endif

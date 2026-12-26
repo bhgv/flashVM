@@ -27,7 +27,7 @@ advance и пустым контуром. Экспорт не рисует .notd
 смещают целую строку. Размер исключает выравнивающее заполнение, включает исходный
 отступ и сохраняет диапазоны. Подчёркивание включает реальные advances tab.
 
-Шрифт/текст/параметры/таблица заимствуются только на вызов. [FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) владеет
+Шрифт/текст/параметры/таблица заимствуются только на вызов. [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) владеет
 метаданными, глифами и контурами; освобождение [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). Экспорт
 [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path возвращает отдельные [FVM_Path](../src/capi/path_c.cpp#L33),
 освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные пережить раскладку/шрифт. Шрифт должен

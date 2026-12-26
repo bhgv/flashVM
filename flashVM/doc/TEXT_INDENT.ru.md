@@ -25,7 +25,7 @@ max(0, advance + отступ первой строки) без выравнив
 Высота, исходные кластеры и диапазоны байтов сохраняются. Границы координат и
 бюджета shaping проверяются.
 
-[FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) владеет копиями глифов, метаданными и контурами; освобождение —
+[FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) владеет копиями глифов, метаданными и контурами; освобождение —
 [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path
 возвращают независимые [FVM_Path](../src/capi/path_c.cpp#L33), освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные
 пережить шрифт/раскладку. Шрифт, текст и параметры заимствуются только на вызов.

@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2579 — R08 · Independent tab-grid lineOffset
+
+[START grid offset](AVM2_FTE_START_TABS.md) transforms global stops to local line coordinates, drops already passed stops and continues the period when the explicit table is exhausted. Line width and the display object's origin are not shifted. A C90 entry accepts lineOffset independently; existing entries retain zero offset. Checks cover positions 14/80 at offset 6, default grid width 42 px, both signs and unchanged outputs. Normalized positions beyond the native extent reject explicitly. Historical Player comparison, CENTER/END/DECIMAL, complex bidi and other properties remain open.
+
+[CI 51979738787](https://github.com/bhgv/flashVM/actions/runs/51979738787) verified the 0.2578 tree: 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled) per four profiles, 216/216 text on both text-jit jobs. Both ASC variants: 31 native JIT entries, zero in interpreter, no fallback. [Commit 9c130783a](https://github.com/bhgv/flashVM/commit/9c130783a110b2f760da11419ff7a8fdb341d52b) verified in master.
+
 ## 0.2578 — R08 · START tabs
 
 [Explicit START positions](AVM2_FTE_START_TABS.md) use the shared native layout with 36 px repetition past the last stop. A C90 entry accepts an array; the AS adapter consumes the copied Vector.<TabStop>. Existing finite and periodic native APIs retain their behavior. Tests check positions 20, 50, 86 px, width 98 px, copy isolation and CENTER refusal; also check a tab atom and unchanged C outputs. Split the oversized text_layout_c.cpp into responsibility-based modules under 500 lines without rearranging implementation order. Nonzero lineOffset, other alignments and the exact continuation origin against historical Player remain open.

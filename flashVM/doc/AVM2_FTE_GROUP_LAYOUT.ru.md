@@ -23,7 +23,7 @@ ActionScript продолжает использовать TextBlock.createTextL
 - `raw`: выходная ячейка вызывающего для полного логического текста UTF-16 в виде String VM с длиной либо null для TextElement с null.
 - `leaf`: выходной указатель на заимствуемый представительный TextElement; null у пустого источника.
 
-[FVM_OK](../include/flashvm/flashvm.h#L44) записывает оба выхода. Для TextElement строка заимствуется без создания новой; для группы проверяется содержимое и объединённая логическая строка принадлежит контексту. Удерживайте полученную строку до следующей управляемой операции, а content — пока нужен представительный лист. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отклоняет несовместимые объекты или неверные связи, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — неподдержанный профиль/предел группы, [FVM_ERROR](../include/flashvm/flashvm.h#L45) и [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — исчерпание работы и отказ выделения. Нет гостевых вызовов и изменений дерева. Существующие [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L359), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L354) и [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) используют один помощник источника: одинаковые позиции и граф в обоих режимах выполнения и C-вызовах.
+[FVM_OK](../include/flashvm/flashvm.h#L44) записывает оба выхода. Для TextElement строка заимствуется без создания новой; для группы проверяется содержимое и объединённая логическая строка принадлежит контексту. Удерживайте полученную строку до следующей управляемой операции, а content — пока нужен представительный лист. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отклоняет несовместимые объекты или неверные связи, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — неподдержанный профиль/предел группы, [FVM_ERROR](../include/flashvm/flashvm.h#L45) и [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — исчерпание работы и отказ выделения. Нет гостевых вызовов и изменений дерева. Существующие [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L374), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L354) и [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) используют один помощник источника: одинаковые позиции и граф в обоих режимах выполнения и C-вызовах.
 
 ## Пример
 
@@ -42,7 +42,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:187](../src/avm2/fte_boundary.cpp#L187) |
-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:359](../src/avm2/fte_line_layout.cpp#L359) |
+| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:374](../src/avm2/fte_line_layout.cpp#L374) |
 | `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
 | `fvm_fte_layout_source` | function | [src/avm2/fte_layout_source.cpp:206](../src/avm2/fte_layout_source.cpp#L206) |
 | `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:354](../src/avm2/fte_line_chain.cpp#L354) |

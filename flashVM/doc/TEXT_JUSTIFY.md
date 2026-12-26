@@ -4,7 +4,7 @@ v0.877 adds [FVM_TEXT_ALIGN_JUSTIFY](../include/flashvm/text_layout.h#L28) to [F
 [fvm_text_layout_create](../include/flashvm/text_layout.h#L94), [fvm_text_layout_create_configured](../include/flashvm/text_layout.h#L106) and
 [fvm_text_layout_create_spaced](../include/flashvm/text_layout.h#L122) calls. Public structure layout and previous enum
 values are unchanged. These calls borrow the font, counted UTF-8 and options;
-they return independently owned [FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) data, destroyed with
+they return independently owned [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) data, destroyed with
 [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). Exported paths remain separately owned after layout/font
 teardown. Mutable font handles require caller serialization; immutable layouts
 may be read by independent threads. No VM, GC or device is involved.

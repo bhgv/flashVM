@@ -210,7 +210,7 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
         const FVM_Value &raw = values[0];
         if (raw.type != FVM_VALUE_NULL && fvm_value_string_size(&raw))
         {
-            if (offset != 0 || !simple_block(block))
+            if (!simple_block(block))
             {
                 return FVM_UNSUPPORTED;
             }
@@ -220,8 +220,8 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
                 FVM_TEXT_LAYOUT_MAX_TAB_STOPS, count);
             if (status == FVM_OK)
             {
-                status = fvm_fte_compose_line_start_tabs(context, movie, element.object, start,
-                    width < 0 ? 0 : width, fit, stops, count, &layout.value, &layout.atoms);
+                status = fvm_fte_compose_line_tab_offset(context, movie, element.object, start,
+                    width < 0 ? 0 : width, fit, stops, count, offset, &layout.value, &layout.atoms);
             }
             if (status != FVM_OK)
             {

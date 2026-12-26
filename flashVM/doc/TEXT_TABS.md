@@ -29,7 +29,7 @@ Metrics exclude alignment padding, include intrinsic indentation, and retain
 source ranges. Underline spans the real tab advances.
 
 Creation borrows font/input/options/table only for the call. The returned
-[FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) independently owns metadata, glyphs and outlines and is released
+[FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) independently owns metadata, glyphs and outlines and is released
 with [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path
 return separate [FVM_Path](../src/capi/path_c.cpp#L33) objects released with [fvm_path_destroy](../include/flashvm/path.h#L64), allowed to outlive
 layout/font. The font must be live; text may be NULL only for zero byte length.

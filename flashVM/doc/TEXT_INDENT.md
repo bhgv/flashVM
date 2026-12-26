@@ -24,7 +24,7 @@ excluding alignment padding. Negative indent may put native outlines at negative
 x; callers select their viewport. Height, source clusters and byte ranges retain
 the existing contract. Coordinate and shaping-work limits remain enforced.
 
-The returned [FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) owns copied glyphs, metadata and outlines and is
+The returned [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) owns copied glyphs, metadata and outlines and is
 released with [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199) and
 [fvm_text_layout_glyph_path](../include/flashvm/text_layout.h#L218) return independent [FVM_Path](../src/capi/path_c.cpp#L33) objects, destroyed with
 [fvm_path_destroy](../include/flashvm/path.h#L64); either may outlive font/layout. Font, input and options are

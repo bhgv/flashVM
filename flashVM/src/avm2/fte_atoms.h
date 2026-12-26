@@ -49,6 +49,18 @@ FVM_Result fvm_fte_compose_line_start_tabs(FVM_Context *context, const struct FV
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
     FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
 
+/* [GC:] EN: Configured START grid with independent lineOffset in px:
+ * local pen + offset is the position in the tab grid. Range +/-1000000.
+ * A translated stop beyond the supported extent returns UNSUPPORTED.
+ * Other arguments and output ownership match compose_line_start_tabs.
+ * RU: Настроенная START-сетка с независимым lineOffset в px: локальное
+ * перо + offset — позиция в сетке табуляции. Диапазон +/-1000000.
+ * Преобразованная позиция за пределом — UNSUPPORTED. Прочие аргументы
+ * и владение выходами как у compose_line_start_tabs. */
+FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, const struct FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
+    double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
+
 /* EN: Read immutable table count/index or release the owned table (null allowed).
  * No context required, immutable readers may run concurrently.
  * RU: Прочитать размер/индекс неизменяемой таблицы или освободить её (null допустим).

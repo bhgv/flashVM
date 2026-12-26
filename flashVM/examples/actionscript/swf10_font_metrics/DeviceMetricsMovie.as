@@ -81,8 +81,8 @@ package
             checkValidity(block, first, second);
             trace("narrow", block.createTextLine(null, 5) === null, block.textLineCreationResult,
                 block.firstLine === first, first.validity);
-            try { block.createTextLine(null, 100, 1); }
-            catch (e:Error) { trace("offset", block.firstLine === first); }
+            second = block.createTextLine(first, 100, 6);
+            trace("offset", second.textWidth, second.getAtomBounds(2).x, block.firstLine === first);
             try { block.releaseLines(second, first); }
             catch (bad:ArgumentError) { trace("range", first.nextLine === second); }
             block.releaseLines(second, second);
@@ -430,7 +430,6 @@ package
             }
         }
 
-
         // EN: Verify explicit START stops, repeat past the last, and reject CENTER.
         // RU: Проверить позиции START, период после последней и отказ CENTER.
         private function checkStartTabs():void
@@ -443,6 +442,8 @@ package
             var line:TextLine = block.createTextLine();
             trace("start tabs", line.atomCount, line.textWidth, line.hasTabs,
                 line.getAtomBounds(2).x, line.getAtomBounds(4).x, line.getAtomBounds(6).x);
+            line = block.createTextLine(null, 100, 6);
+            trace("offset tabs", line.getAtomBounds(2).x, line.getAtomBounds(6).x);
             tabs[0].alignment = "center";
             block.tabStops = tabs;
             try
@@ -454,7 +455,6 @@ package
                 trace("center rejected", block.firstLine === line, line.validity);
             }
         }
-
 
         // EN: Freeze a real outline, not only a label; scene ownership survives GC.
         // RU: Зафиксировать реальный контур, не только метку; владение сцены переживает GC.

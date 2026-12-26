@@ -9,6 +9,7 @@
 #include "fte_layout_source.h"
 #include "fte_layout_runs.hpp"
 #include "fte_line_paints.hpp"
+#include "fte_tab_origin.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "fte_line_style.hpp"
 #include "font_lookup.h"
@@ -305,7 +306,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
  * RU: Общая транзакция; при запросе подготовить таблицу атомов вместе с контуром. */
 FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
+    double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
     using namespace fvm_avm2;
     using namespace fvm_movieclip_storage;
@@ -313,7 +314,9 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
         (movie->library && movie->library->owner != context) || !element || !out ||
         (library_value_id(context, object(element)) != NativeTextElement &&
             library_value_id(context, object(element)) != NativeGroupElement) ||
-        !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) || (fit != 0 && fit != 1))
+        !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
+        !(offset >= -FVM_TEXT_LAYOUT_MAX_EXTENT && offset <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
+        (fit != 0 && fit != 1))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -327,6 +330,18 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
         {
             return FVM_INVALID_ARGUMENT;
         }
+    }
+    double local[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
+    if (offset != 0)
+    {
+        size_t local_count = 0;
+        const FVM_Result grid = fte_local_tab_grid(stops, count, offset, DefaultTabPeriod, local, local_count);
+        if (grid != FVM_OK)
+        {
+            return grid;
+        }
+        stops = local;
+        count = local_count;
     }
     try
     {
@@ -359,7 +374,7 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
 extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
 {
-    return compose_entry(context, movie, element, start, width, fit, 0, 0, out, 0);
+    return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, out, 0);
 }
 
 
@@ -367,7 +382,7 @@ extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2M
 extern "C" FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
-    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, out, atoms) : FVM_INVALID_ARGUMENT;
+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, out, atoms) : FVM_INVALID_ARGUMENT;
 }
 
 /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
@@ -375,6 +390,15 @@ extern "C" FVM_Result fvm_fte_compose_line_start_tabs(FVM_Context *context, cons
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
     FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
-    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, out, atoms)
+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, 0, out, atoms)
+        : FVM_INVALID_ARGUMENT;
+}
+
+/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
+extern "C" FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, const FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
+    double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
+{
+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, offset, out, atoms)
         : FVM_INVALID_ARGUMENT;
 }

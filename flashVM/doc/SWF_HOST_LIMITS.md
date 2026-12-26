@@ -129,6 +129,8 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L097 / 0.2577 | Different RGB/alpha with common shaping policy; run changes inside graphemes reject. | Verify independent paint paths and post-GC RGBA8; no cross-style ligature compatibility claim. [Reference](AVM2_FTE_MIXED_PAINT.md). |
 | L098 / 0.2578 | Explicit START up to 64 stops, then 36 px increments from the last; historical continuation origin unverified. CENTER/END/DECIMAL and nonzero lineOffset remain open. | Check real atoms, positions, wrapping, unsupported alignment and transactional C outputs. [Reference](AVM2_FTE_START_TABS.md). |
 | L099 / 0.2577 | CI 51978680108: four profiles and publication passed; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 29 JIT entries. [Commit](https://github.com/bhgv/flashVM/commit/fa8058b92125c9c121d8d4e0b3130c4699a953a0) verified, IDE fix preserved. |
+| L100 / 0.2579 | lineOffset transforms START grid; normalized stops beyond 1,000,000 px reject. Historical equivalence and other alignments remain unverified. | Check both signs, exact/exhausted positions and AS/C geometry without moving the scene node. [Reference](AVM2_FTE_START_TABS.md). |
+| L101 / 0.2578 | CI 51979738787: all four profiles and publication succeeded; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 31 JIT entries. [Commit](https://github.com/bhgv/flashVM/commit/9c130783a110b2f760da11419ff7a8fdb341d52b) verified in master. |
 
 ## Add an entry
 

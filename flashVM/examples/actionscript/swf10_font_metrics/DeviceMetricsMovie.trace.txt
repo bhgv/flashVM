@@ -24,7 +24,7 @@ prefix true
 restored true
 cannot set possible valid
 narrow true insufficientWidth true valid
-offset true
+offset 42 30 true
 range true
 release true true true true invalid
 detached static static true
@@ -52,5 +52,6 @@ paint atoms 2 24 12 2
 paint wrap 1 1 12 true
 paint grapheme rejected true
 start tabs 7 98 true 20 50 86
+offset tabs 14 80
 center rejected true invalid
 style absent 0
