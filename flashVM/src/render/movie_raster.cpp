@@ -8,6 +8,7 @@
 #include "movie_raster_cache.hpp"
 #include "display_filter_pixels.hpp"
 #include "raster_blit.h"
+#include "../capi/graphics_mesh_internal.hpp"
 #include "../details/vector.hpp"
 #include <climits>
 #include <cstring>
@@ -18,7 +19,7 @@
 namespace
 {
 const size_t max_recording_bytes = 96U * 1024U * 1024U; /* Bounds copied paints per frame. */
-enum PaintKind { Solid, Bitmap, Gradient, Text, Group };
+enum PaintKind { Solid, Bitmap, Gradient, Text, Group, Mesh };
 
 /* EN: Retain a clipped run while borrowing silhouettes from the parent recording.
  * RU: Владеть группой рисования, заимствуя маски из родительской записи. */
@@ -52,6 +53,9 @@ struct Paint
 {
     PaintKind kind;
     FVM_Path *path;
+    FVM_GraphicsMesh *mesh; /* Owned device-space triangles for Mesh only. */
+    unsigned long mesh_work; /* Per-replay candidate-pixel limit. */
+    bool mesh_textured; /* Mesh uses the copied bitmap style when true. */
     PaintGroup *group; /* Own a clipped run for Group commands only. */
     FVM_DeferredRaster *deferred;
     FVM_RasterColor color;
@@ -71,9 +75,9 @@ struct Paint
     unsigned long memory_limit;
 
     /* EN: Initialize ownership before copying data. / RU: Подготовить владение перед копированием. */
-    Paint() : path(0), group(0), deferred(0) {}
+    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0) {}
     /* EN: Retire the copied path. / RU: Освободить скопированный контур. */
-    ~Paint() { fvm_deferred_raster_release(deferred); fvm_path_destroy(path); delete group; }
+    ~Paint() { fvm_deferred_raster_release(deferred); fvm_path_destroy(path); fvm_graphics_mesh_destroy(mesh); delete group; }
 };
 }
 
@@ -167,14 +171,14 @@ extern "C" void fvm_movie_raster_destroy(FVM_MovieRaster *job) { delete job; }
 /* EN: Admit and own a copied command, with room for its optional pixel source.
  * RU: Принять копию команды и учесть место для возможных исходных пикселей. */
 static FVM_Result append(FVM_MovieRaster *job, const FVM_Path *path, size_t extra,
-    PaintKind kind, double width, int even_odd, bool antialias, FVM_StrokeCaps cap, unsigned join, double miter_limit, Paint **out)
+    PaintKind kind, double width, int even_odd, bool antialias, FVM_StrokeCaps cap, unsigned join, double miter_limit, Paint **out, size_t payload_charge = 0)
 {
     const size_t points = fvm_path_count(path);
-    if (points > max_recording_bytes / sizeof(FVM_PathCommand) || extra > max_recording_bytes)
+    if (points > max_recording_bytes / sizeof(FVM_PathCommand) || extra > max_recording_bytes || payload_charge > max_recording_bytes)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    const size_t bytes = sizeof(Paint) + points * sizeof(FVM_PathCommand) + extra;
+    const size_t bytes = sizeof(Paint) + points * sizeof(FVM_PathCommand) + extra + payload_charge;
     if (bytes > max_recording_bytes - *job->budget_used)
     {
         return FVM_OUT_OF_MEMORY;
@@ -276,6 +280,79 @@ FVM_Result fvm_movie_raster_bitmap(FVM_MovieRaster *job, const FVM_Path *path,
     }
     return result;
 }
+
+
+/* EN: Keep native mesh and texture snapshots independent of the VM heap.
+ * RU: Хранить снимки mesh и текстуры независимо от кучи VM. */
+extern "C" FVM_Result fvm_movie_raster_mesh(FVM_MovieRaster *job, const FVM_GraphicsMesh *mesh,
+    FVM_RasterColor solid, const FVM_BitmapPaint *bitmap, unsigned long max_work)
+{
+    if (!job || !max_work || max_work > FVM_GRAPHICS_MESH_MAX_RASTER_WORK ||
+        fvm_graphics_mesh_validate_style(mesh, bitmap) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (job->silhouette)
+    {
+        const FVM_RasterColor opaque = {255, 255, 255, 255};
+        solid = opaque;
+        bitmap = 0;
+    }
+    const size_t count = fvm_graphics_mesh_count(mesh);
+    if (!count)
+    {
+        return FVM_OK;
+    }
+    /* EN: Bound both copied mesh and its outline before allocating.
+     * RU: Ограничить копии mesh и контура до выделения. */
+    const size_t mesh_bytes = count * sizeof(FVM_GraphicsMeshTriangle) + 128U;
+    const size_t stride = bitmap ? static_cast<size_t>(bitmap->source->width) * 4U : 0;
+    const size_t texture_bytes = bitmap ? stride * bitmap->source->height : 0;
+    const size_t bytes = sizeof(Paint) + mesh_bytes + texture_bytes + count * 4U * sizeof(FVM_PathCommand);
+    if (bytes > max_recording_bytes - *job->budget_used)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    FVM_GraphicsMesh *snapshot = 0;
+    FVM_Path *outline = 0;
+    const FVM_Affine identity = {1, 0, 0, 1, 0, 0};
+    FVM_Result result = fvm_graphics_mesh_copy_affine(mesh, &identity, &snapshot);
+    if (result == FVM_OK)
+    {
+        result = fvm_graphics_mesh_outline(snapshot, &outline);
+    }
+    Paint *paint = 0;
+    if (result == FVM_OK)
+    {
+        result = append(job, outline, texture_bytes, Mesh, 0, 0, false,
+            FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND, FVM_STROKE_MITER_DEFAULT_LIMIT,
+            &paint, mesh_bytes);
+    }
+    fvm_path_destroy(outline);
+    if (result != FVM_OK)
+    {
+        fvm_graphics_mesh_destroy(snapshot);
+        return result;
+    }
+    paint->mesh = snapshot;
+    paint->mesh_work = max_work;
+    paint->color = solid;
+    paint->mesh_textured = bitmap != 0;
+    if (bitmap)
+    {
+        paint->bitmap = *bitmap;
+        paint->image = *bitmap->source;
+        paint->image.pixels = &paint->pixels[0];
+        paint->image.stride = stride;
+        paint->bitmap.source = &paint->image;
+        for (unsigned int y = 0; y < paint->image.height; ++y)
+        {
+            std::memcpy(paint->image.pixels + y * stride, bitmap->source->pixels + y * bitmap->source->stride, stride);
+        }
+    }
+    return FVM_OK;
+}
+
 
 /* EN: Copy the style and stops while they are borrowed. / RU: Скопировать заимствованные параметры и цвета. */
 FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *job, const FVM_Path *path,
@@ -388,7 +465,7 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
     }
     const FVM_Path *path = p.path;
     PaintPath shifted;
-    if ((x || y) && p.kind != Text)
+    if ((x || y) && p.kind != Text && p.kind != Mesh)
     {
         const FVM_Affine offset = {1, 0, 0, 1, (double)x, (double)y};
         FVM_Result result = fvm_path_create(&shifted.owned);
@@ -406,6 +483,23 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
     {
     case Group:
         return FVM_ERROR; /* Groups dispatch before path shifting. */
+    case Mesh:
+    {
+        const FVM_BitmapPaint *bitmap = p.mesh_textured ? &p.bitmap : 0;
+        if (!x && !y)
+        {
+            return fvm_graphics_mesh_draw(p.mesh, s, p.color, bitmap, p.mesh_work);
+        }
+        const FVM_Affine offset = {1, 0, 0, 1, static_cast<double>(x), static_cast<double>(y)};
+        FVM_GraphicsMesh *shifted_mesh = 0;
+        FVM_Result result = fvm_graphics_mesh_copy_affine(p.mesh, &offset, &shifted_mesh);
+        if (result == FVM_OK)
+        {
+            result = fvm_graphics_mesh_draw(shifted_mesh, s, p.color, bitmap, p.mesh_work);
+        }
+        fvm_graphics_mesh_destroy(shifted_mesh);
+        return result;
+    }
     case Solid:
         return fvm_path_draw_quality(path, s, p.color, p.width, p.even_odd, p.antialias, p.cap, p.join, p.miter_limit);
     case Bitmap:
