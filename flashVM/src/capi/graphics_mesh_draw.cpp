@@ -83,24 +83,7 @@ Box box(const FVM_GraphicsMeshTriangle &triangle, const FVM_RasterSurface &dst)
     return result;
 }
 
-#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
-/* EN: Positive clockwise edge test; include top and left edges only.
- * RU: Положительный обход; включать только верхнее и левое ребро. */
-bool admit(const FVM_GraphicsMeshVertex &a, const FVM_GraphicsMeshVertex &b, double x, double y)
-{
-    const double dx = b.x - a.x, dy = b.y - a.y;
-    const double cross = dx * (y - a.y) - dy * (x - a.x);
-    return cross > 0 || (cross == 0 && (dy < 0 || (dy == 0 && dx > 0)));
-}
 
-bool inside(const FVM_GraphicsMeshTriangle &triangle, double x, double y)
-{
-    const FVM_GraphicsMeshVertex *v = triangle.vertices;
-    const unsigned int a = triangle.area2 > 0 ? 1 : 2;
-    const unsigned int b = triangle.area2 > 0 ? 2 : 1;
-    return admit(v[0], v[a], x, y) && admit(v[a], v[b], x, y) && admit(v[b], v[0], x, y);
-}
-#endif
 }
 
 
@@ -184,19 +167,20 @@ try
         {
             for (unsigned int x = bounds.left; x < bounds.right; ++x)
             {
-                if (!inside(triangle, x + 0.5, y + 0.5))
+                FVM_GraphicsMeshSample sample;
+                result = fvm_graphics_mesh_evaluate_triangle(triangle, x + 0.5, y + 0.5,
+                    true, bitmap != 0, sample);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+                if (!sample.inside)
                 {
                     continue;
                 }
                 unsigned char pixel[4] = {solid.r, solid.g, solid.b, solid.a};
                 if (bitmap)
                 {
-                    FVM_GraphicsMeshSample sample;
-                    result = fvm_graphics_mesh_sample(mesh, i, x + 0.5, y + 0.5, &sample);
-                    if (result != FVM_OK || !sample.inside)
-                    {
-                        return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
-                    }
                     result = fvm_bitmap_sample_rgba(*bitmap, sample.u * bitmap->source->width,
                         sample.v * bitmap->source->height, pixel);
                     if (result != FVM_OK)

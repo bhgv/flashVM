@@ -22,7 +22,7 @@ FVM_Result fvm_graphics_mesh_get(
     FVM_GraphicsMeshTriangle *out);
 ```
 
-[Declaration](../include/flashvm/graphics_mesh.h#L64) · [Implementation](../src/capi/graphics_mesh.cpp#L78) · [Regression](../tests/avm2_graphics_mesh.cpp)
+[Declaration](../include/flashvm/graphics_mesh.h#L64) · [Implementation](../src/capi/graphics_mesh.cpp#L59) · [Regression](../tests/avm2_graphics_mesh.cpp)
 
 ## Parameters
 
@@ -39,7 +39,7 @@ All source coordinates and indices are checked even if a triangle would be culle
 
 ## Result and ownership
 
-[FVM_OK](../include/flashvm/flashvm.h#L44) returns a new owned mesh. Call [fvm_graphics_mesh_destroy](../include/flashvm/graphics_mesh.h#L70) even when empty. [fvm_graphics_mesh_count](../include/flashvm/graphics_mesh.h#L71) returns the surviving count (zero for null); [fvm_graphics_mesh_get](../include/flashvm/graphics_mesh.h#L72) copies a triangle by surviving index into the supplied structure. Each triangle retains its source ordinal, three original indices, signed twice-area and uv_components (0, 2 or 3). Absent UV uses u=v=0 and t=1; two-component UV uses t=1.
+[FVM_OK](../include/flashvm/flashvm.h#L44) returns a new owned mesh. Call [fvm_graphics_mesh_destroy](../include/flashvm/graphics_mesh.h#L72) even when empty. [fvm_graphics_mesh_count](../include/flashvm/graphics_mesh.h#L73) returns the surviving count (zero for null); [fvm_graphics_mesh_get](../include/flashvm/graphics_mesh.h#L74) copies a triangle by surviving index into the supplied structure. Each triangle retains its source ordinal, three original indices, signed twice-area and uv_components (0, 2 or 3). Absent UV uses u=v=0 and t=1; two-component UV uses t=1.
 
 Errors: [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for invalid inputs/index/count/limit, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) for SWF below 10, [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) for allocation. Failed build/get preserve output. Borrowed inputs only need to live during build.
 
@@ -56,12 +56,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_mesh_build` | function | [include/flashvm/graphics_mesh.h:64](../include/flashvm/graphics_mesh.h#L64) |
-| `fvm_graphics_mesh_count` | function | [include/flashvm/graphics_mesh.h:71](../include/flashvm/graphics_mesh.h#L71) |
-| `fvm_graphics_mesh_destroy` | function | [include/flashvm/graphics_mesh.h:70](../include/flashvm/graphics_mesh.h#L70) |
-| `fvm_graphics_mesh_get` | function | [include/flashvm/graphics_mesh.h:72](../include/flashvm/graphics_mesh.h#L72) |
-| `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh.cpp:11](../src/capi/graphics_mesh.cpp#L11) |
-| `FVM_GraphicsMeshTriangle` | struct | [include/flashvm/graphics_mesh.h:35](../include/flashvm/graphics_mesh.h#L35) |
+| `fvm_graphics_mesh_build` | function | [include/flashvm/graphics_mesh.h:66](../include/flashvm/graphics_mesh.h#L66) |
+| `fvm_graphics_mesh_count` | function | [include/flashvm/graphics_mesh.h:73](../include/flashvm/graphics_mesh.h#L73) |
+| `fvm_graphics_mesh_destroy` | function | [include/flashvm/graphics_mesh.h:72](../include/flashvm/graphics_mesh.h#L72) |
+| `fvm_graphics_mesh_get` | function | [include/flashvm/graphics_mesh.h:74](../include/flashvm/graphics_mesh.h#L74) |
+| `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh_storage.hpp:11](../src/capi/graphics_mesh_storage.hpp#L11) |
+| `FVM_GraphicsMeshTriangle` | struct | [include/flashvm/graphics_mesh.h:37](../include/flashvm/graphics_mesh.h#L37) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
