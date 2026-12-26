@@ -15,16 +15,20 @@ struct SpatialRender
 };
 
 
-/* [GC:] EN: Normal Stage drawing only. BitmapData.draw supplies its own
- * local basis and still uses the original affine rendering path.
- * RU: Только штатный вывод сцены. BitmapData.draw передаёт локальный
- * базис и пока использует прежний affine-вывод. */
+/* [GC:] EN: Snapshot normal Stage drawing or a retained BitmapData.draw
+ * subtree. Basis ignores the root pose and supplies the post-projection
+ * device matrix; absent spatial descendants retain the affine path.
+ * RU: Снять состояние штатного вывода сцены или поддерева BitmapData.draw.
+ * Basis исключает позу корня и задаёт матрицу после проекции; при отсутствии
+ * пространственных потомков сохранить affine-путь. */
 FVM_Result spatial_render_state(FVM_Context *context, FVM_Object *clip,
     FVM_RasterSurface *surface, const FVM_Affine *viewport, FVM_MovieRaster *recording,
-    SpatialRender &out, bool &active)
+    SpatialRender &out, bool &active, const SpatialDrawingBasis *basis)
 {
     active = false;
-    FVM_Result result = fvm_scene3d_clip_projection_state(context, clip, 1, &out.world, &out.camera);
+    FVM_Result result = basis ? fvm_scene3d_clip_subtree_projection_state(context, clip,
+        basis->root, 1, &out.world, &out.camera) :
+        fvm_scene3d_clip_projection_state(context, clip, 1, &out.world, &out.camera);
     if (result == FVM_NOT_FOUND)
     {
         return FVM_OK;
@@ -50,7 +54,7 @@ FVM_Result spatial_render_state(FVM_Context *context, FVM_Object *clip,
     out.viewport.x_min = out.viewport.y_min = 0;
     out.viewport.x_max = width;
     out.viewport.y_max = height;
-    out.device = viewport ? *viewport : identity();
+    out.device = basis ? basis->device : viewport ? *viewport : identity();
     active = true;
     return FVM_OK;
 }

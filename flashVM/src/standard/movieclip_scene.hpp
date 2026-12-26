@@ -40,6 +40,20 @@ FVM_Result fvm_movieclip_scene_replace(FVM_Context *, FVM_Object *, FVM_Object *
 /* Read effective native detachment through the parent chain; errors preserve output. */
 FVM_Result fvm_movieclip_scene_removed(FVM_Context *, FVM_Object *, bool *out);
 
+/* EN: Read effective detachment of clip through native parent edges, excluding
+ * root (walk to the top when root is null). A nonnull
+ * root belongs to c and must be an ancestor or clip itself. Return a copied
+ * flag only on success. A detached node below root is removed even if root
+ * has itself been detached. No guest callbacks or ownership transfer;
+ * owner thread; caller retains clip and root.
+ * RU: Прочитать отсоединение clip по нативным предкам без проверки root
+ * (при null — до вершины дерева). Ненулевой root принадлежит c и является
+ * предком или самим clip. Записать флаг только при успехе. Отсоединённый
+ * узел ниже root считается снятым независимо от самого root. Без гостевых
+ * callback и передачи владения; поток-владелец; clip и root удерживает вызывающий. */
+FVM_Result fvm_movieclip_scene_removed_until(FVM_Context *c, FVM_Object *clip, FVM_Object *root, bool *out);
+
+
 
 /* Force removal by the timeline, including authored depths, and stop the detached instance. */
 FVM_Result fvm_movieclip_scene_remove(FVM_Context *, FVM_Object *);

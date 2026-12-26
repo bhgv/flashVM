@@ -2,6 +2,12 @@
 
 Current file-image extension: [bitmap LINESTYLE2 strokes](BITMAP_STROKES.md) / [bitmap-обводки LINESTYLE2](BITMAP_STROKES.ru.md). This does not introduce a new script drawing method.
 
+## Пространственное поддерево AVM2 / AVM2 spatial subtree
+
+С 0.2546 проекция пространственных потомков использует [C API базиса источника](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.ru.md) без позы корня и внешних предков. Matrix вызова действует после перспективы. Плоские цепочки, AVM1 и прежние внутренние клиенты остаются на affine-пути. [Урок](../examples/actionscript/swf10_spatial_bitmap_draw/README.ru.md); специальные группы масок, текст, Scale9 и точная Flash-сверка камеры открыты.
+
+Since 0.2546, AVM2 spatial descendants use the [source-root projection C API](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md), excluding the root pose and external ancestors. The draw Matrix follows perspective. Flat chains, AVM1 and existing internal clients keep their affine path. [Tutorial](../examples/actionscript/swf10_spatial_bitmap_draw/README.md); special mask groups, text, Scale9 and exact Flash camera equivalence remain open.
+
 ## Русский
 
 v0.50 добавляет draw(source, matrix, colorTransform, blendMode, clipRect,

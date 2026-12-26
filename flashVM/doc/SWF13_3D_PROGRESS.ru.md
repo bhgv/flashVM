@@ -2,6 +2,18 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R48](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2546 — R07 · Пространственный BitmapData.draw в базисе источника
+
+[Общий C ABI](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.ru.md) композирует позы потомков без обращения матрицы корня рисования. Позы корня и внешних предков исключены, его scroll origin сохранён; камера выбирается в поддереве. AVM2 BitmapData.draw применяет матрицу вызова после перспективы. Штатный Stage, AVM1 и внутренний draw сохраняют свои пути. Потомки снятого со сцены источника рисуются: проверка отсоединения ограничена источником, а удалённый потомок больше не рисуется. [Нативный тест](../tests/avm2_scene3d_projection.cpp), [урок C89](../examples/embedding/scene3d_clip/README.ru.md), [урок AS3](../examples/actionscript/swf10_spatial_bitmap_draw/README.ru.md), [тест SWF](../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as
+```
+
+[Первый целевой CI](https://github.com/bhgv/flashVM/actions/runs/51914980257) прошёл пять нативных тестов геометрии и bitmap на обеих архитектурах, но выявил регрессию допуска потомка снятого источника в реальном SWF. Запрос отсоединения с ограничением корнем исправил этот путь. [Полный CI](https://github.com/bhgv/flashVM/actions/runs/51915658421) пройден на Linux x86-64 и ARM64. На архитектуру — 183 пары реальных SWF интерпретатор/JIT (155 timeline, шесть input, четыре spatial raster, 18 Graphics raster), восемь дополнительных нативных пар AMF/Array/enumeration/primitive и матрица допуска SWF9/SWF13. Группы CTest: 17 начальных численных, 43 AVM2, шесть прежних Transform, три bitmap draw, 462 широких (434 пройдено, 28 пропущено), девять прежних stroke/duplicate, 280 геометрия/растр (277 пройдено, три проверены отдельно), 23 C ABI/урока и 13 минимальных. Новая фикстура проверяет 11 пикселей/отношений, урок — два; оба варианта ASC используют соответственно восемь и три реальных нативных входа JIT без входов интерпретатора или fallback. Урок C89 выдаёт subtree 5.000 7.000 0.000. Локальная генерация глобальной справки проверила 7521 исходный документ, 8918 языковых представлений и 9976 доступных страниц.
+
+Открыты пространственные группы script masks при draw, текст, Scale9, одноосевые/hinted-обводки и точная эталонная семантика камеры/near plane. Нет допуска SWF13 и Stage3D.
+
 ## 0.2545 — R07 · Общая экранная обводка и hit test
 
 [Общий C ABI](FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md) строит покрытие в пикселях устройства из спроецированной оси и пера положительной ширины. Пространственный hit test использует тот же построитель с единичным host affine в логических пикселях сцены. Маски и локальные normal-обводки сохраняют существующие правила; невидимая локальная точка не исключает видимый вылет экранного пера. Проверяются none, hairline, скрытая плоскость, границы ширины. [Урок C89](../examples/embedding/stroke_outline/README.ru.md), [урок AS3](../examples/actionscript/swf10_projective_stroke/README.ru.md), [тест](../tests/avm2_scene3d_path.cpp).
