@@ -60,7 +60,7 @@ GraphicElement(graphic:DisplayObject = null, elementWidth:Number = 15,
 
 ## Оставшиеся возможности и источники
 
-GroupElement и FontMetrics реализованы в связанных главах. Визуальная компоновка TextBlock/TextLine, доставка зеркальных событий и настоящая раскладка глифов FTE ещё не реализованы. Историческое поведение Adobe для буквального маркера/null, точных номеров ошибок и порядка проверок аргументов не сверено с установленным Player. Тесты подтверждают описанный контракт FlashVM. Сигнатуры проверены по открытым справочникам [ContentElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/ContentElement.html), [TextElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextElement.html) и [GraphicElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GraphicElement.html).
+GroupElement и FontMetrics реализованы в связанных главах. [Нативная строка TextLine](AVM2_SWF10_TEXT_LINE.ru.md) поддерживает один форматированный TextElement с настоящими контурами; смешанное содержимое, доставка зеркальных событий и расширенная раскладка глифов FTE ещё не реализованы. Историческое поведение Adobe для буквального маркера/null, точных номеров ошибок и порядка проверок аргументов не сверено с установленным Player. Тесты подтверждают описанный контракт FlashVM. Сигнатуры проверены по открытым справочникам [ContentElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/ContentElement.html), [TextElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextElement.html) и [GraphicElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GraphicElement.html).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

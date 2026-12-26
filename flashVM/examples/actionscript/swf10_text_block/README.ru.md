@@ -39,4 +39,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
 
 ## API
 
-[TextBlock / TabStop / TextJustifier / SpaceJustifier / EastAsianJustifier](../../../doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [GroupElement](../../../doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [ContentElement](../../../doc/AVM2_SWF10_CONTENT_ELEMENT.ru.md). Визуальная компоновка, TextLine и применение настроек в строке — следующий этап.
+[TextBlock / TabStop / TextJustifier / SpaceJustifier / EastAsianJustifier](../../../doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [GroupElement](../../../doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [ContentElement](../../../doc/AVM2_SWF10_CONTENT_ELEMENT.ru.md). [TextLine](../../../doc/AVM2_SWF10_TEXT_LINE.ru.md) и [пример со шрифтом](../swf10_font_metrics/README.ru.md) демонстрируют первый профиль визуальной компоновки. Этот SWF проверяет также пустой блок и отсутствие шрифта.

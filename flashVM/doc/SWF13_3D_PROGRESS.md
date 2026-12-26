@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2571 — R08 · Real native TextLine display and line chains
+
+[TextLine](AVM2_SWF10_TEXT_LINE.md) connects the detached composer to TextBlock with an actual native DisplayObjectContainer role, managed line/paragraph/sibling links and baseline-local glyph contours in the existing scene path renderer. The same C90 entry points serve interpreter and native JIT adapters; create/release/index lookup, documented creation outcomes, UTF-16 indices, scalar metrics, userData, conservative invalidation, atomic range errors and empty/unsupported cases are tested. [Host tutorial](../examples/actionscript/swf10_font_metrics/README.md) checks composed lines from real SWF, post-GC scene pixels and direct C-chain queries; [no-font tutorial](../examples/actionscript/swf10_text_block/README.md) covers empty and unavailable layouts.
+
+[Acceptance CI 51967347163](https://github.com/bhgv/flashVM/actions/runs/51967347163): 3/3 focused, 23/23 AVM2 per profile on Linux x86-64/ARM64, plus 216/216 text tests per text-jit profile. The native line SWF uses genuine JIT entries with zero fallback, and no native entries in interpreter mode; SWF 9 absence is checked. [L079–L082](SWF_HOST_LIMITS.md) record the local tool/physical-platform limits, exact admitted subset, follow-up checks and documentation audit. Next: validity transitions, atom/word navigation, mixed runs, complex layout, mirroring and the remaining R08 subsystems. R08 remains open.
+
 ## 0.2570 — R08 · Native FTE first-line geometry
 
 [Native FTE line layout](AVM2_FTE_LINE_LAYOUT.md) reads one rooted explicitly formatted TextElement, shares the face request and exact device/CFF opener with FontMetrics, maps UTF-16 boundaries to counted UTF-8, uses the existing bounded shaping/wrapping/tab engine and transfers actual baseline-local glyph outlines, ascender/descender/leading, advance, color, alpha and consumed length. Oversized first glyph, EOF and error outcomes are separate. The independent C90 result retains neither the font nor the layout, and no display/guest state is changed. The host [tutorial](../examples/actionscript/swf10_font_metrics/README.md) creates a managed leaf in both engines, collects, then composes and paints it; the new compositor is not yet a guest TextLine method.

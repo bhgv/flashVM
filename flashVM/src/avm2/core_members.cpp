@@ -6,6 +6,7 @@
 #include "native_library.hpp"
 #include "content_element.hpp"
 #include "fte_config.hpp"
+#include "fte_line_display.hpp"
 #include "url_variables.hpp"
 #include "global_functions.hpp"
 #include "slot_records.hpp"
@@ -157,7 +158,7 @@ static FVM_Result read_event_phase(const FVM_Value &key, FVM_Value &out)
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
+    return id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
         library_value_id(context, receiver) != NoNative ||
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
@@ -215,7 +216,8 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 {
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value constant;
-    if ((url_variables(context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD) ||
+    if ((id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||
+        (url_variables(context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD) ||
         (id == NativeMatrix3D && matrix3d_arity(key, true) != FVM_AVM2_NO_METHOD) ||
         (id == NativeUtils3D && utils3d_arity(key) != FVM_AVM2_NO_METHOD) ||
         (id == NativeVector3D && vector3d_member(key, true)) ||
@@ -313,6 +315,11 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
         return status;
     }
     const GlobalNative id = builtin_class_id(context, receiver);
+    if (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH") && native_version_allowed(id, version))
+    {
+        fvm_value_number(&out, FVM_FTE_MAX_LINE_WIDTH);
+        return FVM_OK;
+    }
     const unsigned int length = constructor_length(id, key);
     if (length || (id == NativeProjection && core_name(key, "length")))
     {

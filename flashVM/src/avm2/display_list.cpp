@@ -2,6 +2,7 @@
  * EN: Resolve AS3 child indices, names and transfer requests over the live scene.
  * RU: Разрешать индексы, имена и переносы потомков AS3 в текущей сцене.
  */
+#include "fte_line_display.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -355,6 +356,10 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     if (count != (method->second == VoidType ? 1U : 2U))
     {
         return raise_error(context, NativeArgumentError, "Wrong number of display-list arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    if (method->mutation && display_role(&clip) == NativeTextLine)
+    {
+        return raise_error(context, NativeIllegalOperationError, "TextLine owns its display list", 2181);
     }
     if (method->mutation && loader_info(&clip))
     {

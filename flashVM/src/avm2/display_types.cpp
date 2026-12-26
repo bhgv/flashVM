@@ -108,6 +108,8 @@ bool display_matches(FVM_Object *clip, Type type)
     {
     case ShapeType:
         return id == NativeShape;
+    case TextLineType:
+        return id == NativeTextLine;
     case BitmapType:
         return id == NativeBitmap;
     case TextFieldType:
@@ -119,10 +121,11 @@ bool display_matches(FVM_Object *clip, Type type)
     case SimpleButtonType:
         return id == NativeSimpleButton;
     case DisplayContainerType:
-        return id == NativeSprite || id == NativeMovieClip || id == NativeLoader || id == NativeStage;
+        return id == NativeSprite || id == NativeMovieClip || id == NativeLoader || id == NativeStage ||
+            id == NativeTextLine;
     case InteractiveObjectType:
         return id == NativeSprite || id == NativeMovieClip || id == NativeLoader ||
-            id == NativeStage || id == NativeTextField || fvm_movieclip_is_button(clip);
+            id == NativeStage || id == NativeTextField || id == NativeTextLine || fvm_movieclip_is_button(clip);
     default:
         return false;
     }
@@ -164,13 +167,20 @@ FVM_Result construct_display(Script &script, GlobalNative id, size_t count, FVM_
         return raise_error(script.context, NativeArgumentError, "Display constructor takes no arguments",
             FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
+    return create_native_display(script.context, script.movie.library, id, out);
+}
+
+
+/* [GC:] EN/RU: See graphics.hpp. / См. graphics.hpp. */
+FVM_Result create_native_display(FVM_Context *context, FVM_Object *library, GlobalNative id, FVM_Value &out)
+{
     FVM_Object *clip = 0;
-    const FVM_Result status = fvm_movieclip_create_symbol(script.context, script.movie.library, 0, &clip);
+    const FVM_Result status = fvm_movieclip_create_symbol(context, library, 0, &clip);
     if (status != FVM_OK)
     {
         return status;
     }
-    FVM_ObjectRootScope retained(script.context, clip);
+    FVM_ObjectRootScope retained(context, clip);
     const FVM_Result named = name_script_display(*clip);
     if (named == FVM_OK)
     {

@@ -38,7 +38,7 @@ GroupElement(elements:Vector.<ContentElement> = null,
 
 ## Границы
 
-Визуальная компоновка TextBlock/TextLine, раскладка глифов, межэлементное форматирование и зеркальные события пока не реализованы. Границы split, пустая группа, перенос поворота/формата, userData, точные коды ArgumentError и исторический порядок проверок описывают контракт FlashVM, а не результат сверки с историческим Player. Сигнатуры сопоставлены с [открытым справочником GroupElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GroupElement.html).
+[Нативная строка TextLine](AVM2_SWF10_TEXT_LINE.ru.md) поддерживает один лист; визуальная компоновка группы, межэлементное форматирование и зеркальные события пока не реализованы. Границы split, пустая группа, перенос поворота/формата, userData, точные коды ArgumentError и исторический порядок проверок описывают контракт FlashVM, а не результат сверки с историческим Player. Сигнатуры сопоставлены с [открытым справочником GroupElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GroupElement.html).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

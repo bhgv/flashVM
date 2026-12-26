@@ -4,6 +4,7 @@
  * RU: Управляемые текстовые и графические листья. Ссылки хранятся в индексных
  * полях, видимых GC; конструкторы проверяют аргументы до блокировки стиля.
  */
+#include "fte_line_display.hpp"
 #include "content_element.hpp"
 #include "content_text.h"
 #include "content_group.hpp"
@@ -111,6 +112,10 @@ void publish_field(FVM_Object &record, ContentSlot slot, const FVM_Value &value)
     if (slot == Format && value.type == FVM_VALUE_OBJECT)
     {
         lock_element_format(*value.object);
+    }
+    if (slot != UserData)
+    {
+        invalidate_fte_element(&record);
     }
 }
 }
@@ -386,6 +391,7 @@ FVM_Result LibraryOperation::replace_content_text(FVM_Object &record, size_t cou
     if (result == FVM_OK)
     {
         record.indexed[LibraryFirst + Raw] = edited;
+        invalidate_fte_element(&record);
         fvm_value_undefined(&out);
     }
     return result;

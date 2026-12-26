@@ -1,4 +1,15 @@
 host -16 20 true
 size -8 10 20
 line source 8 true
+type flash.text.engine::TextLine flash.display::DisplayObjectContainer true 1000000
+first 0 5 100 24 16 4 20 false
+second 5 3 48 true false true complete
+chain true true true true true true true true
+narrow true insufficientWidth true valid
+offset true
+range true
+release true true true true invalid
+invalid invalid invalid true true
+forced 1 12 emergency true true
+recreated valid valid 73 true
 style absent 0

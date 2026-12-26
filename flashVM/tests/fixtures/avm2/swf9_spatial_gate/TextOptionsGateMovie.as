@@ -31,7 +31,8 @@ package
                 domain.hasDefinition("flash.text.engine.TabStop"),
                 domain.hasDefinition("flash.text.engine.TextJustifier"),
                 domain.hasDefinition("flash.text.engine.SpaceJustifier"),
-                domain.hasDefinition("flash.text.engine.EastAsianJustifier"));
+                domain.hasDefinition("flash.text.engine.EastAsianJustifier"),
+                domain.hasDefinition("flash.text.engine.TextLine"));
             try
             {
                 getDefinitionByName("flash.text.engine::FontLookup");

@@ -1,0 +1,175 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Native drawable FTE line with a managed immutable geometry snapshot.
+ * RU: Нативная отображаемая строка FTE с управляемым неизменяемым снимком геометрии.
+ */
+#include "fte_line_display.hpp"
+#include "loader_state.hpp"
+#include "core_members.hpp"
+#include "host_bindings.hpp"
+#include "../standard/movieclip_storage.hpp"
+#include "../core/object_root_scope.hpp"
+#include "flashvm/graphics_path.h"
+
+namespace fvm_avm2
+{
+using namespace fvm_movieclip_storage;
+namespace
+{
+const char LineRecord[] = "__avm2_text_line";
+const char *const Properties[] = {
+    "textBlock", "previousLine", "nextLine", "validity", "textBlockBeginIndex",
+    "rawTextLength", "specifiedWidth", "textWidth", "ascent", "descent",
+    "textHeight", "hasTabs", "hasGraphicElement", "userData"
+};
+
+/* EN: Map public names to the fixed record; unjustified width is equal in this profile.
+ * RU: Сопоставить публичные имена с записью; ширина без выравнивания здесь равна. */
+size_t property_slot(const FVM_Value &name)
+{
+    if (core_name(name, "unjustifiedTextWidth"))
+    {
+        return LineAdvance;
+    }
+    for (size_t i = 0; i < LineSlots; ++i)
+    {
+        if (core_name(name, Properties[i]))
+        {
+            return i;
+        }
+    }
+    return LineSlots;
+}
+}
+
+/* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
+FVM_Object *line_record(FVM_Object *clip)
+{
+    FVM_Object *data = 0;
+    FVM_Object *record = 0;
+    if (!clip || display_role(clip) != NativeTextLine || state(clip, data) != FVM_OK ||
+        private_object(data, LineRecord, record) != FVM_OK || !record || record->owner != clip->owner)
+    {
+        return 0;
+    }
+    return record;
+}
+
+/* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
+FVM_Value line_load(FVM_Object *clip, LineSlot slot)
+{
+    FVM_Object *record = line_record(clip);
+    return record ? load_slot(record, static_cast<unsigned long>(slot)) : object(0);
+}
+
+/* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
+void line_store(FVM_Object *clip, LineSlot slot, const FVM_Value &value)
+{
+    FVM_Object *record = line_record(clip);
+    if (record)
+    {
+        record->indexed[slot] = value;
+    }
+}
+
+/* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
+FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
+    const FVM_FTELineLayout &layout, FVM_Value &out)
+{
+    FVM_Value created;
+    FVM_Result status = create_native_display(context, library, NativeTextLine, created);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_ObjectRootScope root(context, created.object);
+    FVM_Object *record = 0;
+    status = fvm_object_create(context, &record);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_ObjectRootScope record_root(context, record);
+    for (size_t i = 0; i < LineSlots; ++i)
+    {
+        record->indexed[i] = object(0);
+    }
+    FVM_Value validity;
+    fvm_value_string(&validity, "valid");
+    record->indexed[LineValidity] = validity;
+    record->indexed[LineBegin] = number(static_cast<double>(layout.begin));
+    record->indexed[LineLength] = number(static_cast<double>(layout.length));
+    record->indexed[LineSpecified] = number(layout.specified_width);
+    record->indexed[LineAdvance] = number(layout.advance);
+    record->indexed[LineAscent] = number(layout.ascent);
+    record->indexed[LineDescent] = number(layout.descent);
+    record->indexed[LineHeight] = number(layout.ascent + layout.descent);
+    fvm_value_boolean(&record->indexed[LineTabs], layout.has_tabs);
+    fvm_value_boolean(&record->indexed[LineGraphic], 0);
+    FVM_Object *data = 0;
+    status = state(created.object, data);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    data->properties[LineRecord] = object(record);
+    if (fvm_path_count(layout.path))
+    {
+        FVM_Value args[] = {number(layout.color), number(layout.alpha * 100.0)};
+        FVM_Value ignored;
+        status = call_native_pen(*created.object, "beginFill", 2, args, ignored);
+        if (status == FVM_OK)
+        {
+            status = fvm_graphics_clip_append_path(context, created.object, layout.path,
+                FVM_GRAPHICS_PATH_NONZERO);
+        }
+        if (status == FVM_OK)
+        {
+            status = call_native_pen(*created.object, "endFill", 0, 0, ignored);
+        }
+    }
+    if (status == FVM_OK)
+    {
+        out = created;
+    }
+    return status;
+}
+
+/* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
+bool fte_line_property(FVM_Object *clip, const FVM_Value &name)
+{
+    return clip && display_role(clip) == NativeTextLine && property_slot(name) != LineSlots;
+}
+
+/* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
+FVM_Result read_fte_line(FVM_Object *clip, const FVM_Value &name, FVM_Value &out)
+{
+    const size_t slot = property_slot(name);
+    if (slot == LineSlots || !line_record(clip))
+    {
+        return FVM_NOT_FOUND;
+    }
+    out = line_load(clip, static_cast<LineSlot>(slot));
+    return FVM_OK;
+}
+
+/* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
+FVM_Result write_fte_line(FVM_Object *clip, const FVM_Value &name, const FVM_Value &value)
+{
+    if (!line_record(clip))
+    {
+        return FVM_NOT_FOUND;
+    }
+    const size_t slot = property_slot(name);
+    if (slot == LineUserData)
+    {
+        line_store(clip, LineUserData, value);
+        return FVM_OK;
+    }
+    if (slot != LineSlots || core_name(name, "contextMenu") || core_name(name, "focusRect") ||
+        core_name(name, "tabChildren") || core_name(name, "tabEnabled") || core_name(name, "tabIndex"))
+    {
+        return raise_error(clip->owner, NativeIllegalOperationError, "Read-only TextLine snapshot", 2181);
+    }
+    return FVM_NOT_FOUND;
+}
+}
