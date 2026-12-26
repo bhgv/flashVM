@@ -159,8 +159,8 @@ FVM_Result LibraryOperation::construct_graphics_path(const FVM_Value &klass,
     }
     fvm_detail::vector<FVM_Value> values(3);
     FVM_ValueVectorRootScope roots(context, values);
-    fvm_value_null(&values[0]);
-    fvm_value_null(&values[1]);
+    values[0] = object(0);
+    values[1] = object(0);
     fvm_value_string(&values[2], "evenOdd");
     for (size_t i = 0; i < count; ++i)
     {
