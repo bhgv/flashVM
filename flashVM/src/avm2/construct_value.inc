@@ -70,6 +70,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
             return count ? raise_error(script_.context, NativeArgumentError, "Proxy takes no arguments",
                 FVM_AVM2_ARGUMENT_COUNT_ERROR) : new_library_value(script_.context, NativeProxy, out);
         }
+        if (builtin == NativeFontDescription)
+        {
+            return LibraryOperation(*this).construct_description(value, count, args, out);
+        }
         if (builtin == NativeGraphicsPath)
         {
             return LibraryOperation(*this).construct_graphics_path(value, count, args, out);

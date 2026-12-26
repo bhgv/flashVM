@@ -5,6 +5,7 @@
 #include "player9_services.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
+#include "font_description.hpp"
 #include "xml_settings.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
@@ -151,6 +152,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeFontDescription)
+    {
+        return read_description(*receiver.object, name, out);
+    }
     if (id == NativeGraphicsPath)
     {
         return read_graphics_path_field(*receiver.object, name, out);
@@ -195,6 +200,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeFontDescription)
+    {
+        return write_description(*receiver.object, name, value);
+    }
     if (id == NativeGraphicsPath)
     {
         return write_graphics_path_field(*receiver.object, name, value);
@@ -278,6 +287,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    if (id == NativeFontDescription)
+    {
+        return core_name(name, "clone") ? 0 : FVM_AVM2_NO_METHOD;
+    }
     if (id == NativeGraphicsPath)
     {
         return graphics_path_arity(name);
@@ -299,6 +312,10 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
         return core_name(name, "getDefinition") || core_name(name, "hasDefinition") ? 1 : FVM_AVM2_NO_METHOD;
     }
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeFontDescription)
+    {
+        return core_name(name, "isFontCompatible") ? DescriptionStyleCount : FVM_AVM2_NO_METHOD;
+    }
     if (klass == NativeXml)
     {
         return xml_settings_arity(name);

@@ -229,7 +229,8 @@ enum Type
     GraphicsStrokeType, /* Native GraphicsStroke reference or null. */
     IGraphicsStrokeType, /* Native graphics-stroke marker interface or null. */
     VectorGraphicsStrokeType, /* Vector.<IGraphicsStroke> or null. */
-    SampleDataEventType /* Native SampleDataEvent reference or null. */
+    SampleDataEventType, /* Native SampleDataEvent reference or null. */
+    FontDescriptionType /* EN: Managed FTE font request. RU: Управляемый запрос шрифта FTE. */
 };
 
 
