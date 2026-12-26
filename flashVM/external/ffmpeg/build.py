@@ -1,63 +1,49 @@
 #!/usr/bin/env python3
-"""Explicit, pinned Linux static SDK build; never invoked by CMake configuration."""
+# Copyright (c) 2026 bhgv
+"""Build a native SDK from the same pinned CMake recipe as FlashVM.
+Собрать нативный SDK по тому же закреплённому рецепту CMake, что и FlashVM.
+"""
 import argparse
-import hashlib
-import os
 from pathlib import Path
 import shutil
 import subprocess
-import tarfile
-import urllib.request
-
-VERSION = "6.1.2"
-SHA256 = "3b624649725ecdc565c903ca6643d41f33bd49239922e45c9b1442c63dca4e38"
-URL = "https://ffmpeg.org/releases/ffmpeg-" + VERSION + ".tar.xz"
 
 
+# EN: Parse local build/prefix/jobs, compile the pinned target and copy the SDK.
+# No source download or implicit system SDK selection; propagate command failures.
+# RU: Прочитать пути сборки/установки и число задач, собрать SDK и скопировать.
+# Без загрузки и автоматического выбора системного SDK; ошибки передаются вызывающему.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prefix", required=True, type=Path)
-    parser.add_argument("--work", type=Path, default=Path(__file__).resolve().parent / "work")
-    parser.add_argument("--archive", type=Path, help="Use an already downloaded official source archive")
+    parser.add_argument("--work", type=Path,
+                        default=Path(__file__).resolve().parents[3] / "build" / "ffmpeg-sdk")
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--cmake", default="cmake")
     args = parser.parse_args()
-    if not os.sys.platform.startswith("linux"):
-        parser.error("This recipe is Linux-native; supply a target SDK for other operating systems")
     if args.jobs < 1:
         parser.error("--jobs must be positive")
+    vm = Path(__file__).resolve().parents[2]
     work = args.work.resolve()
+    prefix = args.prefix.resolve()
     work.mkdir(parents=True, exist_ok=True)
-    archive = args.archive.resolve() if args.archive else work / ("ffmpeg-" + VERSION + ".tar.xz")
-    if not archive.exists():
-        if args.archive:
-            parser.error("The supplied source archive does not exist")
-        with urllib.request.urlopen(URL) as source, archive.open("wb") as dest:
-            shutil.copyfileobj(source, dest)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != SHA256:
-        raise SystemExit("FFmpeg source SHA256 does not match the pinned release")
-    source = work / ("ffmpeg-" + VERSION)
-    if source.exists():
-        shutil.rmtree(source)
-    with tarfile.open(archive) as package:
-        # The data filter rejects path traversal, special files and unsafe links/ownership.
-        package.extractall(work, filter="data")
-    build = work / "build"
-    if build.exists():
-        shutil.rmtree(build)
-    build.mkdir()
-    configure = [str(source / "configure"), "--prefix=" + str(args.prefix.resolve()),
-                 "--disable-programs", "--disable-doc", "--disable-network",
-                 "--disable-autodetect", "--disable-everything", "--disable-x86asm",
-                 "--disable-avfilter", "--disable-postproc", "--enable-static", "--disable-shared",
-                 "--enable-avdevice", "--enable-avformat", "--enable-avcodec",
-                 "--enable-swresample", "--enable-swscale", "--enable-protocol=file",
-                 "--enable-demuxer=wav,mp3,flv,mov,matroska,ogg,rawvideo,s16le,image2,nut",
-                 "--enable-decoder=pcm_s16le,pcm_u8,mp3float,aac,flv,h263,vp6,vp6f,vp6a,flashsv,flashsv2,h264,rawvideo,bmp,ppm,png,vorbis",
-                 "--enable-indev=v4l2"]
-    subprocess.run(configure, cwd=build, check=True)
-    subprocess.run(["make", "-j" + str(args.jobs)], cwd=build, check=True)
-    subprocess.run(["make", "install"], cwd=build, check=True)
-    print("Static FFmpeg SDK:", args.prefix.resolve())
+    subprocess.run([args.cmake, str(vm),
+                    "-DFVM_DEFS_FILE=" + str(vm / "cmake/profiles/media.defs"),
+                    "-DFVM_FFMPEG_ROOT=", "-DFVM_BUILD_TESTS=OFF",
+                    "-DFVM_BUILD_EXAMPLES=OFF", "-DFVM_BUILD_DESKTOP_FRONTEND=OFF",
+                    "-DFVM_FFMPEG_JOBS=" + str(args.jobs)], cwd=str(work), check=True)
+    subprocess.run([args.cmake, "--build", ".", "--target", "fvm_ffmpeg_sdk"],
+                   cwd=str(work), check=True)
+    sdk = work / "external" / "ffmpeg" / "sdk"
+    # Python 3.7 has no copytree(dirs_exist_ok=True). Copy files individually.
+    for source in sdk.rglob("*"):
+        path = prefix / source.relative_to(sdk)
+        if source.is_dir():
+            path.mkdir(parents=True, exist_ok=True)
+        elif source.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(str(source), str(path))
+    print("Static FFmpeg SDK:", prefix)
 
 
 if __name__ == "__main__":

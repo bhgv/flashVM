@@ -4,14 +4,15 @@
 include(ExternalProject)
 set(ffmpeg_source "${FVM_EXTERNAL_ROOT}/ffmpeg/upstream")
 if(NOT EXISTS "${ffmpeg_source}/configure")
-    message(FATAL_ERROR "Missing FFmpeg sources. Run git submodule update --init --recursive.")
+    message(FATAL_ERROR "Missing FFmpeg sources. Run git submodule update --init external/ffmpeg/upstream from the repository root.")
 endif()
-if(CMAKE_VERSION VERSION_LESS 3.26)
-    message(FATAL_ERROR "The source-built MEDIA profile requires CMake 3.26 or an explicit FVM_FFMPEG_ROOT")
+# EN: find_program(REQUIRED) is newer than our CMake 3.10 baseline.
+# RU: У find_program(REQUIRED) минимальная версия новее CMake 3.10.
+find_program(FVM_FFMPEG_SHELL NAMES sh bash)
+find_program(FVM_FFMPEG_MAKE NAMES gmake make)
+if(NOT FVM_FFMPEG_SHELL OR NOT FVM_FFMPEG_MAKE)
+    message(FATAL_ERROR "Source-built FFmpeg needs a POSIX shell and GNU Make")
 endif()
-
-find_program(FVM_FFMPEG_SHELL NAMES sh bash REQUIRED)
-find_program(FVM_FFMPEG_MAKE NAMES gmake make REQUIRED)
 set(FVM_FFMPEG_JOBS 4 CACHE STRING "Parallel jobs for FFmpeg's GNU Make build")
 set(FVM_FFMPEG_CONFIGURE_FLAGS "" CACHE STRING "Extra target-specific FFmpeg configure arguments")
 
@@ -59,6 +60,17 @@ elseif(APPLE AND IS_DIRECTORY "${CMAKE_OSX_SYSROOT}")
     string(APPEND ffmpeg_flags " -isysroot ${CMAKE_OSX_SYSROOT}")
 endif()
 
+# EN: Use the same bundled zlib as the VM. Configure checks for the conventional
+# -lz name, so stage a build-local alias before configure, never in the checkout.
+# RU: Использовать ту же встроенную zlib, что и VM. Configure проверяет обычное
+# имя -lz; подготовить копию архива в каталоге сборки, не в исходниках.
+set(ffmpeg_zlib_dir "${CMAKE_CURRENT_BINARY_DIR}/zlib")
+set(ffmpeg_zlib_headers "${FVM_EXTERNAL_ROOT}/../flashVM/external/zlib/upstream")
+file(MAKE_DIRECTORY "${ffmpeg_zlib_dir}")
+set(ffmpeg_zlib_archive "${ffmpeg_zlib_dir}/${CMAKE_STATIC_LIBRARY_PREFIX}z${CMAKE_STATIC_LIBRARY_SUFFIX}")
+set(ffmpeg_cflags "${ffmpeg_flags} -I${ffmpeg_zlib_headers}")
+set(ffmpeg_ldflags "${ffmpeg_flags} -L${ffmpeg_zlib_dir}")
+
 set(ffmpeg_target_options "")
 if(CMAKE_CROSSCOMPILING)
     list(APPEND ffmpeg_target_options --enable-cross-compile)
@@ -76,17 +88,33 @@ ExternalProject_Add(fvm_ffmpeg_sdk
     BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/build"
     INSTALL_DIR "${ffmpeg_sdk}"
     UPDATE_COMMAND ""
+    DEPENDS fvm_zlib
     CONFIGURE_COMMAND "${FVM_FFMPEG_SHELL}" "${ffmpeg_source}/configure"
         "--prefix=<INSTALL_DIR>" "--target-os=${ffmpeg_os}" "--arch=${ffmpeg_cpu}"
-        ${ffmpeg_tools} ${ffmpeg_target_options}
-        "--extra-cflags=${ffmpeg_flags}" "--extra-ldflags=${ffmpeg_flags}"
-        --disable-programs --disable-doc --disable-network --disable-autodetect
+        ${ffmpeg_tools}
+        "--extra-cflags=${ffmpeg_cflags}" "--extra-ldflags=${ffmpeg_ldflags}"
+        --disable-programs --disable-doc --disable-network --disable-autodetect --pkg-config=false
+        --enable-zlib
         --disable-everything --disable-x86asm --disable-stripping --disable-avfilter --disable-postproc
+        ${ffmpeg_target_options}
         --enable-static --disable-shared --enable-pic
         --enable-avdevice --enable-avformat --enable-avcodec --enable-swresample --enable-swscale
-        --enable-protocol=file --enable-demuxer=wav,mp3,flv,mov,matroska,ogg,rawvideo,s16le,image2,nut
-        --enable-decoder=pcm_s16le,pcm_u8,mp3float,aac,flv,h263,vp6,vp6f,vp6a,flashsv,flashsv2,h264,rawvideo,bmp,ppm,png,vorbis
+        --enable-protocol=file --enable-demuxer=wav,mp3,aac,flv,swf,mov,matroska,ogg,rawvideo,s16le,image2,nut
+        --enable-parser=aac,h264,mpegaudio,vorbis
+        --enable-decoder=pcm_s16le,pcm_u8,adpcm_swf,mp3,mp3float,aac,nellymoser
+        --enable-decoder=flv,h263,vp6,vp6f,vp6a,flashsv,flashsv2,h264,rawvideo,bmp,ppm,png,vorbis
         ${FVM_FFMPEG_CONFIGURE_FLAGS}
     BUILD_COMMAND "${FVM_FFMPEG_MAKE}" "-j${FVM_FFMPEG_JOBS}"
-    INSTALL_COMMAND "${FVM_FFMPEG_MAKE}" install
-    INSTALL_BYPRODUCTS ${ffmpeg_products})
+    # EN: Declare the installed archives as build products on CMake 3.10,
+    # including for Ninja. The build step includes installation; no second install.
+    # RU: Архивы SDK — результаты шага сборки, в том числе для Ninja и CMake 3.10.
+    # Установка входит в этот шаг, отдельной повторной установки нет.
+    COMMAND "${FVM_FFMPEG_MAKE}" install
+    INSTALL_COMMAND ""
+    BUILD_BYPRODUCTS ${ffmpeg_products})
+ExternalProject_Add_Step(fvm_ffmpeg_sdk stage_zlib
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:fvm_zlib>" "${ffmpeg_zlib_archive}"
+    DEPENDEES mkdir
+    DEPENDERS configure
+    DEPENDS fvm_zlib "$<TARGET_FILE:fvm_zlib>"
+    BYPRODUCTS "${ffmpeg_zlib_archive}")

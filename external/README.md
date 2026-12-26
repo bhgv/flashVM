@@ -14,7 +14,7 @@ cmake --build build-player --config Release --target flashvm_player --parallel
 Add the CMake toolchain arguments for the target to either build below. The
 bundled player HTTP(S)/RTMP profiles use CMake 3.18+ and the native or cross SDK.
 The DisVM runtime and standalone volume libraries build with CMake 3.10+.
-Source-built `MEDIA` uses CMake 3.26+, a POSIX shell and GNU Make. The GitHub workflow builds the
+Source-built `MEDIA` uses CMake 3.10+, a POSIX shell and GNU Make. The GitHub workflow builds the
 player and volume libraries for Linux, Windows, macOS and Android arm64.
 
 | Sources | Profile |
@@ -26,7 +26,7 @@ player and volume libraries for Linux, Windows, macOS and Android arm64.
 | [librtmp](librtmp/upstream) | Linux persistent RTMP sessions. The host supplies verified RTMPS |
 | [libarchive 3.8.11](libarchive/upstream) | DisVM ZIP, TAR, gzip and ISO9660 drivers |
 | [libgit2 1.9.7](libgit2/upstream) | DisVM local Git object database, including packed objects |
-| [FFmpeg 6.1.6](ffmpeg/upstream) | Optional `MEDIA` profile, [configure and cross-build instructions](../flashVM/external/ffmpeg/README.md) |
+| [FFmpeg 6.1.6](ffmpeg/upstream) | Default `MEDIA` profile, [configure and cross-build instructions](../flashVM/external/ffmpeg/README.md) |
 
 Build the volume libraries independently from the repository root:
 

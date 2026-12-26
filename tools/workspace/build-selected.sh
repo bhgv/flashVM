@@ -91,6 +91,15 @@ build_project() {
 build_vm_profile() {
     local output=$1 definitions=$2 frontend=$3
     local sdl=OFF sdl3_gpu=OFF clutter=OFF framebuffer=OFF
+    local media_options=()
+    # EN: Initialize only the required pinned checkout, never a system SDK.
+    # RU: Инициализировать только нужные закреплённые исходники, не системный SDK.
+    if grep -Eq '^[[:space:]]*MEDIA[[:space:]]*(#.*)?$' "$definitions"; then
+        media_options=("-DFVM_FFMPEG_JOBS=$jobs")
+        if [[ ! -f "$ROOT/external/ffmpeg/upstream/configure" ]]; then
+            git -C "$ROOT" submodule update --init external/ffmpeg/upstream
+        fi
+    fi
     local styx_options=(-UFVM_ENABLE_STYXRPC)
     if [[ "$output" == vm && -n "$styx_sdk" ]]; then
         styx_options=(-DFVM_ENABLE_STYXRPC=ON "-DCMAKE_PREFIX_PATH=$styx_sdk")
@@ -115,7 +124,7 @@ build_vm_profile() {
         "-DFVM_BUILD_DESKTOP_FRONTEND=$sdl" "-DFVM_ENABLE_SDL_AUDIO=$sdl" "-DSDL2_DIR=$SDL2_SDK_DIR" \
         "-DFVM_EXAMPLE_SDL3_GPU=$sdl3_gpu" "-DSDL3_DIR=${SDL3_DIR:-}" \
         "-DFVM_EXAMPLE_CLUTTER3D=$clutter" "-DFVM_CLUTTER3D_SDK=$clutter_sdk" \
-        "-DFVM_EXAMPLE_LINUX_FB=$framebuffer" "${styx_options[@]}"
+        "-DFVM_EXAMPLE_LINUX_FB=$framebuffer" "${styx_options[@]}" "${media_options[@]}"
 }
 
 # Native host tools bootstrap without requiring CMake, Make or an installed mk.

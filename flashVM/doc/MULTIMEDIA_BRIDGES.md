@@ -17,7 +17,7 @@ StopSounds управляет явно зарегистрированными к
 [Остановка звука](AUDIO_CHANNELS.md)
 
 The C ABI separates decoding/capture, host playback/presentation and native
-input. Default NO_MEDIA retains custom bridges; MEDIA enables the real static
+input. NO_MEDIA profiles retain custom bridges; default MEDIA enables the real static
 FFmpeg decoder. No process invocation, hidden device open, background thread,
 implicit network connection or automatic input ActionScript dispatch is performed.
 Context output registration and AVM1/global stopping are documented in

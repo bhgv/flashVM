@@ -16,7 +16,7 @@ rejects unknown keys, duplicates, empty groups and competing selections.
 | Native input/TCP | OS_PORTS | NO_OS_PORTS |
 | Worker render jobs | RENDER_JOBS | NO_RENDER_JOBS |
 | Execution | INTERPRETER | JIT — automatic compilation with interpreter fallback; runtime modes: EXECUTION_MODES.md |
-| Media | NO_MEDIA | MEDIA — not implemented |
+| Media | MEDIA | NO_MEDIA — omit the bundled FFmpeg SDK |
 
 [`AUTO_PLATFORM`](../cmake/BuildDefinitions.cmake#L8) resolves to the target OS reported by the CMake toolchain.
 An explicit OS key must match that target: changing LINUX to WINDOWS does not
@@ -75,6 +75,7 @@ AGG/Cairo FreeType adapters and exposes native font/vector APIs. See
 linkage of any selected external target.
 
 See / см. [JIT build-default contract](JIT_BUILD_DEFAULT.md).
+[FFmpeg SDK / SDK FFmpeg](../external/ffmpeg/README.md)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

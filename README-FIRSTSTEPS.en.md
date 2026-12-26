@@ -309,3 +309,10 @@ window. Bundled OFL Noto Sans Mono starts at size 11; no font-location prompt. [
 integration does not yet execute AS workers or connect the debugger.
 
 [IDE application entry on our own DisVM](ide/dis/app/README.md) · [Запуск IDE и границы готовности](ide/dis/app/README.ru.md).
+
+## Source-built FFmpeg
+
+The regular MEDIA profile builds FFmpeg 6.1.6 from `external/ffmpeg/upstream` using CMake 3.10.
+`git submodule update --init external/ffmpeg/upstream` prepares sources once.
+`--vm-profiles agg` or `minimal` omits FFmpeg; `player-media` selects graphics, JIT and FFmpeg.
+[Commands, codecs and diagnostics](flashVM/external/ffmpeg/README.md).

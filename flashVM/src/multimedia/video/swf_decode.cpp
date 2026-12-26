@@ -3,6 +3,7 @@
  * RU: Декодирование встроенных видеопакетов в порядке кадров шкалы SWF.
  */
 #include "swf_backends.hpp" /* Use the common private codec interface. */
+#include "swf_screen2.h" /* EN: Packet key classification. RU: Классификация ключевого кадра. */
 #include "../common/ffmpeg.hpp" /* Import the optional FFmpeg SDK types and helpers. */
 #include <cstring> /* Copy compressed packets and converted pixels. */
 #include <new> /* Use nonthrowing allocation for native handles. */
@@ -258,6 +259,16 @@ FVM_Result fvm_ffmpeg_video_push(FVM_FFmpegVideo *decoder, const unsigned char *
         return FVM_OUT_OF_MEMORY; /* Return an allocation failure to the owner. */
     } /* End the conditional operation. */
     std::memcpy(decoder->packet->data, packet, size); /* Copy retained SWF data into writable codec storage. */
+    /* EN: SWF VideoFrame lacks FLV's frame-type byte; mark independently coded
+     * ScreenVideo2 tiles so the SDK retains their priming dictionary.
+     * RU: В SWF VideoFrame нет байта типа кадра FLV; отметить независимые блоки
+     * ScreenVideo2, чтобы SDK сохранил словарь для следующих зависимых кадров.
+     */
+    if (decoder->codec->codec_id == AV_CODEC_ID_FLASHSV2 &&
+        fvm_screen2_packet_is_key(packet, size))
+    {
+        decoder->packet->flags |= AV_PKT_FLAG_KEY;
+    }
     const bool valid = decoder->codec->codec_id != AV_CODEC_ID_VP6A || alpha_offset(decoder->packet->data, size); /* Normalize the alpha offset only for VP6 with alpha. */
     const int sent = valid ? avcodec_send_packet(decoder->codec, decoder->packet) : AVERROR_INVALIDDATA; /* Submit valid bytes to the codec in timeline order. */
     av_packet_unref(decoder->packet); /* Release this packet after FFmpeg accepts or rejects it. */

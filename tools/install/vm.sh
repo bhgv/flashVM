@@ -102,6 +102,12 @@ install_vm() {
     fi
     copy_tree "$ROOT/flashVM/include/flashvm" "$destination/include/flashvm"
     copy_file "$profile" "$destination/configured.defs"
+    # EN: Keep the upstream license beside locally installed MEDIA builds.
+    # RU: Сохранять лицензию upstream рядом с локально установленным MEDIA.
+    if grep -Eq '^[[:space:]]*MEDIA[[:space:]]*(#.*)?$' "$profile" &&
+        [[ -f "$ROOT/external/ffmpeg/upstream/COPYING.LGPLv2.1" ]]; then
+        copy_file "$ROOT/external/ffmpeg/upstream/COPYING.LGPLv2.1" "$destination/LICENSES/FFmpeg-LGPL-2.1.txt"
+    fi
     "${PYTHON:-python3}" "$ROOT/examples/firststeps/build-demo.py" "$destination"
     for example in constant arithmetic; do
         copy_file "$ROOT/examples/firststeps/$example.as" "$destination/$example.as"
@@ -111,10 +117,10 @@ install_vm() {
         copy_tree "$base/generated-player/$example" "$destination/examples/player/$example"
     done
     copy_tree "$ROOT/examples/firststeps/video" "$destination/examples/video"
-    if command -v "${FFMPEG:-ffmpeg}" >/dev/null 2>&1; then
+    if [[ -n "${FFMPEG:-}" ]] && command -v "$FFMPEG" >/dev/null 2>&1; then
         bash "$ROOT/examples/firststeps/video/build.sh" "$destination/examples/video"
     else
-        printf '%s\n' 'FFmpeg absent: video examples are supplied as source recipes.' >&2
+        printf '%s\n' 'No explicit FFMPEG encoder: video examples are supplied as source recipes.' >&2
     fi
     cat >"$destination/README-FIRSTSTEPS.md" <<EOF
 # FlashVM: $graphics / $display

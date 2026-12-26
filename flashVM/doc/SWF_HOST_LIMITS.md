@@ -193,6 +193,9 @@ The runtime targets autonomous applications, multimedia and games, including a b
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.
+| L144 / 0.2599 | Local TLS proxy prevented fetching the external FFmpeg checkout; CMake is absent locally. | Verify pinned submodule and actual CMake 3.10 build in GitHub Actions; do not weaken TLS verification. |
+
+| L145 / 0.2599 | GitHub Actions token declined workflow-file updates; master also acquired independent Python 3.7 first-step demo repair. | Preserve both changes, publish runtime source via verified non-force path and CI workflow files via the authorized connector. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

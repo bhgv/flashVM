@@ -318,14 +318,14 @@ def main(argv=None):
         "--no-install", action="store_true", help="Explicitly skip local product installation"
     )
     parser.add_argument(
-        "--vm-profiles", help="Comma-separated VM profiles: default,minimal,agg,cairo,player"
+        "--vm-profiles", help="Comma-separated VM profiles: default,minimal,agg,cairo,player,media,player-media"
     )
     parser.add_argument("--frontend", choices=("sdl", "sdl3-gpu", "clutter3d", "fb", "none"), help="FlashVM host")
     parser.add_argument("--clutter-sdk", help="Prepared Clutter/Cogl SDK directory")
     parser.add_argument("--clutter-renderer", choices=("glx", "gles2"), help="Managed Clutter SDK renderer")
     presentation = parser.add_mutually_exclusive_group()
     presentation.add_argument(
-        "--no-player", action="store_true", help="Explicit console-only/offline VM build"
+        "--no-player", action="store_true", help="Explicit console-only VM build"
     )
     presentation.add_argument(
         "--player",

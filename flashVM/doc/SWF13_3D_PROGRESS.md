@@ -4,6 +4,14 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2599 — Bundled FFmpeg and CMake 3.10
+
+Default MEDIA builds pinned FFmpeg 6.1.6 from source alongside bundled zlib and Flash decoders. NO_MEDIA profiles remain available. No implicit system encoder is used. [Build and test](../external/ffmpeg/README.md). Local menu and installation checks: 45 and 16; reproducible SWF generation passed. FFmpeg build verification runs in CI: the local TLS proxy restricts submodule retrieval.
+
+The first real run [52016685645](https://github.com/bhgv/flashVM/actions/runs/52016685645) linked the SDK on x86-64/CMake 3.10.3 and ARM64/Ninja, but revealed missing ScreenVideo2 keyframe metadata and Git-format SDK version. Added independent [C90 packet classification](../src/capi/video_screen2_key.c) and a separate [test](../tests/screen2_key.c). V4L2 is enabled after disabling all components.
+
+[CI 52017579061](https://github.com/bhgv/flashVM/actions/runs/52017579061) built FFmpeg and passed 6/6 tests per architecture; x86-64 additionally built the SDL2 player with CMake 3.10.3 and ran `--help`. Publication stopped because master received an independent IDE change [b546a5f](https://github.com/bhgv/flashVM/commit/b546a5f0c0800ff48c2552064a32dbaa7a869ef2); the changes have no overlapping paths. Workspace builds forward the menu job count to FFmpeg.
+
 ## 0.2598 — Build menu and ADPCM tutorial repair
 
 Empty Enter at the component prompt selects `all`; subsequent questions remain.
