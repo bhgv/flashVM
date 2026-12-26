@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+- История SWF 1–43 и Flash Player 1–32: [EN](SWF_HISTORY.md) / [RU](SWF_HISTORY.ru.md).
+
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).
 - SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md). [ Справочник методов](AVM2_SWF10_GEOMETRY_REFERENCE.ru.md).
 - Spatial transform C API / C API пространственных преобразований: [EN](SCENE3D_MATH.md) / [RU](SCENE3D_MATH.ru.md).

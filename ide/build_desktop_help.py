@@ -24,6 +24,8 @@ PROFILES = {"avm1": "as2", "limbo": "limbo", "as3": "as3"}  # AS1/AS2 share non-
 # EN: Keep API topics and implementation guides in the same volume.
 # RU: Хранить темы API и руководства по реализации в одном томе.
 def api_topic(profile, name, guide=False):
+    if guide and name == "SWF_HISTORY":
+        return "global-reference"
     if profile != "avm1":
         return profile
     if guide:
@@ -118,10 +120,13 @@ def write_tree(root, movies):
             aliases.append((symbol, path, name))
     write("examples/as3.tsv", table(aliases))
     guides = {"en": [], "ru": []}
+    global_articles = {}
     for locale, name, title, article in guide_articles():
         title_key = name.split(".", 1)[0]
         write_article(f"guides/{name}", article, api_topic("avm1", title_key, guide=True))
         guides[locale].append((title, name, 3, article.lower()))
+        if title_key == "SWF_HISTORY":
+            global_articles[locale] = article
 
     # EN: Build search keys once for each profile and locale, retaining original Markdown.
     # RU: Подготовить поисковые ключи каждого профиля и языка, сохранив Markdown.
@@ -148,6 +153,8 @@ def write_tree(root, movies):
                 index.append((name, name + ".md", edition, body.lower()))
             if profile == "avm1":
                 index.extend(guides[locale])
+            else:
+                index.extend(row for row in guides[locale] if row[1].startswith("SWF_HISTORY."))
             write(f"index/{profile}/{locale}.tsv", table(index))
 
     for svg in sorted((REFERENCE / "images").glob("*.svg")):
@@ -170,6 +177,18 @@ def write_tree(root, movies):
                 write(path, lesson, topic)
                 searchable[locale].append((title, path, "", lesson))
             write_figure(write, TUTORIALS / "images" / f"{key}.svg", "tutorials/images", topic)
+    # EN: The main Help menu and editor search share the same bilingual source.
+    # RU: Общее меню справки и поиск редактора используют один двуязычный источник.
+    if set(global_articles) != {"en", "ru"}:
+        raise ValueError("missing bilingual SWF history reference")
+    sections.append(("Global reference", "Глобальная справка", len(lessons), 1))
+    lessons.append(("swf-history", "SWF 1–43 and Flash Player 1–32",
+                    "История SWF 1–43 и Flash Player 1–32"))
+    for locale, suffix in (("en", ".md"), ("ru", ".ru.md")):
+        article = global_articles[locale]
+        # The tutorial alias lives one directory away from the guide.
+        article = re.sub(r"\]\((SWF_HISTORY(?:\.ru)?\.md)\)", r"](../guides/\1)", article)
+        write_article("tutorials/swf-history" + suffix, article, "global-reference")
     for locale, entries in searchable.items():
         write(f"search/as3-{locale}.tsv", table(sorted(entries)))
     write("tutorials/sections.tsv", table(sections))

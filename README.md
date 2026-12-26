@@ -10,7 +10,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2442**. [Русская версия](README.ru.md).
+Development version **0.2541**. [Русская версия](README.ru.md).
 
 [Completion plan for SWF 9, AVM2 and the AS3 toolchain](flashVM/doc/SWF9_COMPLETION.md#remaining-work-in-order)
 
@@ -32,6 +32,8 @@ Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 [Illustrated vector and timeline tutorials](ide/tutorials/README.md)
 
 [Author and script MovieClip definitions](ide/MOVIECLIP-AUTHORING.md)
+
+[SWF 1–43 and Flash Player 1–32 history](flashVM/doc/SWF_HISTORY.md)
 
 [SWF 1–8 compatibility](flashVM/doc/SWF8_ROADMAP.md) · [Buttons and Scale9](flashVM/doc/SWF_BUTTON_GRID.md) · [Authored text and input](flashVM/doc/SWF_AUTHORED_TEXT.md) · [SWF 9 and AVM2 roadmap](flashVM/doc/AVM2_ROADMAP.md) · [Load SWF from AS3](flashVM/doc/AVM2_SWF_LOADER.md) · [AS3 inheritance](flashVM/doc/AVM2_INHERITANCE.md)
 

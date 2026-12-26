@@ -1,5 +1,7 @@
 # IDE API reference
 
+**Global reference:** open the general Help menu → Global reference → SWF 1–43 and Flash Player 1–32. The article is also searchable; the offline bundle is generated from the [shared Markdown reference](../../flashVM/doc/SWF_HISTORY.md).
+
 [Русский](README.ru.md) · [Source editor](../CODE-EDITOR.md)
 
 In a code window, open **Built-ins** for the selected language or **Extensions** for FlashVM and DisVM additions. Open **Help** from an item's context menu. Local links stay in that window. **Back** and **Forward** preserve article position, and the section arrows move through longer articles. **Copy code** preserves indentation and line breaks and also fills the editor clipboard.

@@ -14,7 +14,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2442**. [English](README.md).
+Версия разработки **0.2541**. [English](README.md).
 
 [План завершения SWF 9, AVM2 и тулчейна AS3](flashVM/doc/SWF9_COMPLETION.ru.md#порядок-оставшихся-работ)
 
@@ -32,6 +32,8 @@
 [Поля таймлайна AS3](ide/as3/README.ru.md) · [Метка кадра](ide/as3/FRAME-LABEL.ru.md) · [Частота кадров](ide/as3/FRAME-RATE.ru.md) · [Минимум кадров](ide/as3/FRAME-MINIMUM.ru.md) · [Скрипты кадров](ide/as3/FRAME-EDIT.ru.md)
 
 [Локальная кисть и объединение одноцветных заливок](ide/DESKTOP-PAIRED.ru.md#локальный-предпросмотр-кисти-и-пера)
+
+[История SWF 1–43 и Flash Player 1–32](flashVM/doc/SWF_HISTORY.ru.md)
 
 [Совместимость SWF 1–8](flashVM/doc/SWF8_ROADMAP.ru.md) · [Кнопки и Scale9](flashVM/doc/SWF_BUTTON_GRID.ru.md) · [Текст и ввод](flashVM/doc/SWF_AUTHORED_TEXT.ru.md) · [Роадмап SWF 9 и AVM2](flashVM/doc/AVM2_ROADMAP.ru.md) · [Загрузка SWF из AS3](flashVM/doc/AVM2_SWF_LOADER.ru.md) · [Наследование AS3](flashVM/doc/AVM2_INHERITANCE.ru.md)
 

@@ -1,5 +1,7 @@
 # DesktopIDE source editor
 
+Global help is available from the IDE: see the [shared reference and search](reference/README.md).
+
 [Русский](CODE-EDITOR.ru.md) · [Paired desktop](DESKTOP-PAIRED.md)
 
 DesktopIDE selects the language from the source path. `.b` and `.bs` use Limbo, `.as` uses AS2, and `.as1`, `.as2` and `.as3` select their named dialect. The same source tools are available in the AS2 drafts attached to SVG frames and MovieClips.
