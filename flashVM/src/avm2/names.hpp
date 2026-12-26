@@ -362,7 +362,8 @@ enum GlobalNative
     NativeShaderParameter, /* Register descriptor / Описание регистра. */
     NativeShaderInput, /* Texture descriptor / Описание текстуры. */
     NativeShaderParameterType, /* Type constants / Константы типов. */
-    NativeShaderPrecision /* Precision constants / Константы точности. */
+    NativeShaderPrecision, /* Precision constants / Константы точности. */
+    NativeShaderJob /* Synchronous shader job / Синхронное задание Shader. */
 };
 
 

@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2588 — R08 · Common PBJ grid and synchronous raw ShaderJob
+
+[Grid](PBJ_GRID.md) traverses finite float plans in row-major order, with optional coordinate lanes, exact dimensions, snapshot uniforms and a cancellation/work poll. Each sample is transactional, the caller stages the whole target. [ShaderJob](AVM2_SWF10_SHADER_JOB.md) synchronously gathers AS input arrays, uses the shared C executor and publishes packed LE float ByteArray or numeric Vector only on success. No textures, BitmapData target, async events, filters or graphics fills.
+
+[CI 51996753459](https://github.com/bhgv/flashVM/actions/runs/51996753459) passed 0.2587: four profiles, 39 native JIT entries per ShaderData variant and 5 for the GC movie, SWF 9 correctly rejected in both modes. Six native PBJ tests/tutorials, pinned float1–4/shaderdata fixtures, 5/5 FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Help 7,971 documents, 9,610 language views, 10,854 reachable pages, zero stale source links; 27 unchanged legacy exceptions. [Commit 49249dc](https://github.com/bhgv/flashVM/commit/49249dcae4f4a3e37ca922d7011d9b3b3e0179d3) verified in master.
+
 ## 0.2587 — R08 · AVM2 Shader data and parameter objects
 
 [Shader descriptors](AVM2_SWF10_SHADER_DATA.md): native SWF 10 Shader, ShaderData, ShaderParameter, ShaderInput and parameter type/precision constants. Common C decoder, managed metadata and values, private byte snapshot, separate public parameter/texture ordinals and transactional byteCode replacement. Real source-built SWF, dynamic names, readonly access, GC and version admission. No ShaderJob/filter/fill execution yet.

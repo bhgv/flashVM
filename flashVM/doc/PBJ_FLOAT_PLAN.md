@@ -5,8 +5,7 @@
 The CPU layer compiles the immutable record directory into a straight-line
 float plan and executes one sample using private registers. It is independent
 of display, GPU, AVM2 object lifetime and ABC dispatch. It is a reusable C90
-backend for a future ShaderJob, not a second ABC interpreter and not yet
-exposed to ActionScript or JIT.
+backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.md), not a second ABC interpreter.
 
 ## Admission
 

@@ -62,9 +62,9 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
     if (shader_class(id))
     {
-        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1 - (NativeShaderPrecision - id)];
+        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1 - (NativeShaderJob - id)];
     }
-    const size_t shader_count = NativeShaderPrecision - NativeShader + 1U;
+    const size_t shader_count = NativeShaderJob - NativeShader + 1U;
     if (id >= NativeFontMetrics && id <= NativeTextBlock)
     {
         return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - shader_count - 1 - (NativeTextBlock - id)];
@@ -202,6 +202,7 @@ GlobalNative library_base(GlobalNative id)
     case NativeCamera:
     case NativeMicrophone:
     case NativeContextMenu:
+    case NativeShaderJob:
         return NativeEventDispatcher;
     case NativeNewObjectSample:
     case NativeDeleteObjectSample:
@@ -215,7 +216,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return (type >= ShaderType && type <= ShaderPrecisionType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
+    return (type >= ShaderType && type <= ShaderJobType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
         (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
 }

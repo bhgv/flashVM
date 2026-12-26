@@ -9,6 +9,7 @@
 #include "core_members.hpp"
 #include "font_description.hpp"
 #include "shader_value.hpp"
+#include "shader_job.hpp"
 #include "element_format.hpp"
 #include "content_element.hpp"
 #include "fte_config.hpp"
@@ -304,6 +305,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     FVM_Context *context = frame_.script_.context;
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeShaderJob)
+    {
+        return call_shader_job(*receiver.object, name, count, args, out);
+    }
     if (klass == NativeTextJustifier && core_name(name, "getJustifierForLocale"))
     {
         return fte_justifier_for_locale(count, args, out);

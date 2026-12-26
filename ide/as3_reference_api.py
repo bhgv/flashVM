@@ -322,9 +322,10 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
               f"public function set {member}(value:{value_type}):void")
     intro = (f"Свойство экземпляра `{short}` для чтения и записи." if ru else
              f"Readable and writable instance property of `{short}`.")
-    if owner in {"flash.display.Shader", "flash.display.ShaderParameter", "flash.display.ShaderInput"}:
+    if owner in {"flash.display.Shader", "flash.display.ShaderParameter", "flash.display.ShaderInput", "flash.display.ShaderJob"}:
         readonly = (short == "ShaderParameter" and member in {"index", "type"} or
-                    short == "ShaderInput" and member in {"index", "channels"})
+                    short == "ShaderInput" and member in {"index", "channels"} or
+                    short == "ShaderJob" and member == "progress")
         writeonly = short == "Shader" and member == "byteCode"
         if readonly:
             syntax = syntax.split("\n", 1)[0]
@@ -332,8 +333,8 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
         if writeonly:
             syntax = syntax.split("\n", 1)[1]
             intro = ("Свойство только для записи." if ru else "Write-only property.")
-        note = ("Описания PBJ; обработка пикселей пока не реализована." if ru else
-                "PBJ descriptors; pixel processing is not implemented yet.")
+        note = (("Синхронный конечный CPU-профиль." if ru else "Synchronous finite CPU profile.") if short == "ShaderJob" else
+                ("Управляемые описания PBJ." if ru else "Managed PBJ descriptors."))
         example = (f"import {owner};\n" +
                    ("import flash.utils.ByteArray;\nfunction install(s:Shader, pbj:ByteArray):void {\n    s.byteCode = pbj;\n}"
                     if writeonly else f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"))

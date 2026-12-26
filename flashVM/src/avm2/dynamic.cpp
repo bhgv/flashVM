@@ -189,7 +189,8 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         bool own = false;
         const FVM_Result status = shader_dynamic(library) ? has_dynamic(receiver.object, name, own) : FVM_OK;
-        present = own || shader_fixed(library, name) || object_property_arity(name) != FVM_AVM2_NO_METHOD;
+        present = own || shader_fixed(library, name) || library_method_arity(context, receiver, name) != FVM_AVM2_NO_METHOD ||
+            object_property_arity(name) != FVM_AVM2_NO_METHOD;
         return status;
     }
     /* EN: Recognize FTE fixed names without invoking a getter or allocating a method.

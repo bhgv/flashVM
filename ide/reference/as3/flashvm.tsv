@@ -285,3 +285,10 @@ flash.display.ShaderParameterType.BOOL3	constant	static	BOOL3:String = "bool3"	A
 flash.display.ShaderParameterType.BOOL4	constant	static	BOOL4:String = "bool4"	AVM2_SWF10_SHADER_DATA
 flash.display.ShaderPrecision.FULL	constant	static	FULL:String = "full"	AVM2_SWF10_SHADER_DATA
 flash.display.ShaderPrecision.FAST	constant	static	FAST:String = "fast"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderJob.shader	property	instance	shader:Shader	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.target	property	instance	target:Object	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.width	property	instance	width:int	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.height	property	instance	height:int	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.progress	property	instance	progress:Number	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.start	method	instance	start(waitForCompletion:Boolean = false):void	AVM2_SWF10_SHADER_JOB
+flash.display.ShaderJob.cancel	method	instance	cancel():void	AVM2_SWF10_SHADER_JOB

@@ -3,6 +3,7 @@
  * RU: Управляемые поля Shader и описаний; без GPU/CPU-рендеринга.
  */
 #include "shader_value.hpp"
+#include "shader_job.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -92,7 +93,7 @@ FVM_Result set_slot(FVM_Object &owner, unsigned long slot, Type type, const FVM_
 /* EN/RU: See shader_value.hpp. / См. shader_value.hpp. */
 bool shader_fixed(GlobalNative id, const FVM_Value &name)
 {
-    return shader_slot(id, name) >= 0 || (id == NativeShader && core_name(name, "byteCode"));
+    return (id == NativeShaderJob && shader_job_property(name)) || shader_slot(id, name) >= 0 || (id == NativeShader && core_name(name, "byteCode"));
 }
 
 
@@ -131,6 +132,10 @@ FVM_Result read_shader_constant(GlobalNative id, const FVM_Value &name, FVM_Valu
 FVM_Result read_shader_value(FVM_Context *context, const FVM_Value &receiver,
                             GlobalNative id, const FVM_Value &name, FVM_Value &out)
 {
+    if (id == NativeShaderJob)
+    {
+        return read_shader_job(*receiver.object, name, out);
+    }
     const int slot = shader_slot(id, name);
     if (slot >= 0)
     {
@@ -149,6 +154,10 @@ FVM_Result read_shader_value(FVM_Context *context, const FVM_Value &receiver,
 FVM_Result construct_shader_value(FVM_Context *context, GlobalNative id, size_t count,
                                  const FVM_Value *args, FVM_Value &out)
 {
+    if (id == NativeShaderJob)
+    {
+        return construct_shader_job(context, count, args, out);
+    }
     if (id == NativeShaderData)
     {
         return count == 1 ? shader_data_create(context, args[0], out) :
@@ -208,6 +217,10 @@ FVM_Result write_shader_value(FVM_Context *context, const FVM_Value &receiver,
                              GlobalNative id, const FVM_Value &name, const FVM_Value &value)
 {
     FVM_Object &owner = *receiver.object;
+    if (id == NativeShaderJob)
+    {
+        return write_shader_job(owner, name, value);
+    }
     const int slot = shader_slot(id, name);
     if (id == NativeShader && core_name(name, "byteCode"))
     {

@@ -27,7 +27,7 @@ GlobalNative library_value_id(FVM_Context *context, const FVM_Value &receiver);
  * RU: Классы Shader и их динамические экземпляры (SWF 10). */
 inline bool shader_class(GlobalNative id)
 {
-    return id >= NativeShader && id <= NativeShaderPrecision;
+    return id >= NativeShader && id <= NativeShaderJob;
 }
 inline bool shader_dynamic(GlobalNative id)
 {

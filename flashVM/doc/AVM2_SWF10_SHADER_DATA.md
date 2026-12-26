@@ -49,7 +49,7 @@ fallback in the native run. Class admission is separately checked at SWF 9.
 
 ## Scope
 
-This is descriptor access, not execution through ShaderJob,
+This layer provides descriptor access. See the [synchronous ShaderJob adapter](AVM2_SWF10_SHADER_JOB.md); it does not itself execute
 ShaderFilter, BitmapData, graphics fills or any rendering backend.
 No renderer precision behavior, shader input validation for sampling,
 nonfinite AS metadata, texture-owned metadata or complete historical

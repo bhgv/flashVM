@@ -33,6 +33,7 @@
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
     - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
+    - [swf10_shader_job](#example-actionscript-swf10_shader_job) — <small><em>Синхронная сетка PBJ / Synchronous PBJ grid</em></small>
     - [swf10_space_justifier](#example-actionscript-swf10_space_justifier) — <small><em>Межсловное выравнивание / Interword justification</em></small>
     - [swf10_text_block](#example-actionscript-swf10_text_block) — <small><em>Владение абзацем и независимые настройки / Paragraph ownership and isolated settings</em></small>
     - [swf10_file_load](#example-actionscript-swf10_file_load) — <small><em>Локальная загрузка FileReference / Approved local file loading</em></small>
@@ -118,6 +119,7 @@
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
     - [pbj_float](#example-embedding-pbj_float) — <small><em>C90: выполнение float-плана PBJ / PBJ float execution</em></small>
+    - [pbj_grid](#example-embedding-pbj_grid) — <small><em>C90: исполнение сетки PBJ / PBJ grid execution</em></small>
     - [pbj_info](#example-embedding-pbj_info) — <small><em>C90: типизированные метаданные PBJ / typed PBJ metadata</em></small>
     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
     - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
@@ -593,6 +595,18 @@ link demonstrated API functions to public headers and feature guides.
 Формирует PBJ в ByteArray и читает управляемые параметры и текстуры. Builds PBJ in ByteArray and reads managed register and texture descriptors.
 
 [ShaderDataMovie.as](actionscript/swf10_shader_data/ShaderDataMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_DATA.md) / [RU](../doc/AVM2_SWF10_SHADER_DATA.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_job"></a>
+#### swf10_shader_job
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_job/README.md) / [RU](actionscript/swf10_shader_job/README.ru.md).
+
+Формирует PBJ и выполняет ShaderJob в ByteArray и Vector чисел. Builds PBJ and runs ShaderJob into ByteArray and numeric Vector.
+
+[ShaderJobMovie.as](actionscript/swf10_shader_job/ShaderJobMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1463,6 +1477,18 @@ C89 host останавливает однокадровый MovieClip, реги
 Формирует PBJ с константой 2.0, компилирует собственный float-план и вычисляет сырой отсчёт. Builds PBJ with constant 2.0, compiles an independent float plan and evaluates a raw sample.
 
 [main.c](embedding/pbj_float/main.c), [Plan API](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_grid"></a>
+#### pbj_grid
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_grid/README.md) / [RU](embedding/pbj_grid/README.ru.md).
+
+Собирает константный PBJ и вычисляет сетку 2 × 2. Builds constant PBJ and evaluates a 2 × 2 grid.
+
+[main.c](embedding/pbj_grid/main.c) · [C API EN](../doc/FVM_PBJ_FLOAT_GRID_RUN.md) / [RU](../doc/FVM_PBJ_FLOAT_GRID_RUN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3103,6 +3129,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resource_snapshots — debugger/resource_snapshots](#example-debugger-resource_snapshots)
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
 - [pbj_float — embedding/pbj_float](#example-embedding-pbj_float)
+- [pbj_grid — embedding/pbj_grid](#example-embedding-pbj_grid)
 - [pbj_info — embedding/pbj_info](#example-embedding-pbj_info)
 - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
 - [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)
@@ -3161,6 +3188,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_triangles — actionscript/swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles)
 - [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)
 - [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
+- [swf10_shader_job — actionscript/swf10_shader_job](#example-actionscript-swf10_shader_job)
 - [swf10_space_justifier — actionscript/swf10_space_justifier](#example-actionscript-swf10_space_justifier)
 - [swf10_text_block — actionscript/swf10_text_block](#example-actionscript-swf10_text_block)
 - [swf10_file_load — actionscript/swf10_file_load](#example-actionscript-swf10_file_load)
