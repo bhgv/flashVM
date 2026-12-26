@@ -2,6 +2,16 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md)
 
+## 0.2549 — R08 · Typed audio event payload for SWF 10
+
+[SampleDataEvent](AVM2_SWF10_SAMPLE_DATA_EVENT.md) uses the common managed event descriptor, with Number position, retained ByteArray data, default values, static SAMPLE_DATA, cloning, formatting and reflection. Static and reflective native class admission share one profile predicate. EventDispatcher delivers authored events; no Sound dynamic callback or playback is claimed. [SWF fixture](../tests/fixtures/avm2/swf10/SampleDataEventMovie.as), [GC fixture](../tests/fixtures/avm2/swf10/SampleDataEventGCMovie.as), [legacy payload fixture](../tests/fixtures/avm2/swf9_spatial_gate/LegacyPayloadEventMovie.as), [tutorial](../examples/actionscript/swf10_sample_data_event/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SampleDataEventMovie.as
+```
+
+[Targeted CI](https://github.com/bhgv/flashVM/actions/runs/51917993537): five native tests, both ASC variants of the new event and tutorial, SWF9 reflection gates and static rejection succeeded on Linux x86-64 and ARM64. Each event and tutorial SWF used four JIT native entries and no fallback. The last job step failed while compiling the unrelated Player9LibraryMovie due to ASC ambiguity of String.fromCharCode. The original legacy fixture is preserved. In the first full run the two-tick GC fixture succeeded, but the general one-tick loop mistakenly ran it again. [Corrected full CI](https://github.com/bhgv/flashVM/actions/runs/51918878745) passed on Linux x86-64 and ARM64, including dedicated GC and legacy event checks. Per architecture: 197 real SWF interpreter/JIT pairs (169 timeline, six input, four spatial raster, 18 Graphics raster), eight supplemental native pairs; CTest groups 17, 43, 6, 3, 462 (28 skipped), 9, 280 (3 skipped), 23 passed with no failures. Headless C geometry passed on both architectures. The IDE catalogue and bilingual class/field articles are registered; local global help verification passed (7,777 originals, 9,416 language views, 10,614 reachable pages). Translation gaps remain. This is a typed event contract, not dynamic Sound generation; R08 remains open.
+
 ## 0.2548 — R07 · Source-root geometric script masks in BitmapData.draw
 
 The same retained drawing basis now reaches both sides of a geometric script mask group. The mask parent's affine chain is composed to the source root without inverting it, preserving the root scroll origin. A reciprocal link inside the subtree stays active after the source is removed from Stage. External peers keep legacy attachment and mapping. No changes to public C ABI or Stage/AVM1 admission; the interpreter and JIT native methods reach the same renderer. [Implementation](../src/standard/movieclip_script_mask_render.inc), [fixture](../tests/fixtures/avm2/swf10/SpatialBitmapMaskMovie.as), [AS3 tutorial](../examples/actionscript/swf10_spatial_bitmap_mask/README.md).

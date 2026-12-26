@@ -153,6 +153,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     case NetFilterEventType:
     case NetStatusEventType:
     case SyncEventType:
+    case SampleDataEventType:
         return payload_event_matches(*object, type);
     default:
         return false;

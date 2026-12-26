@@ -26,6 +26,7 @@
     - [swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object) — <small><em>Живой объект GraphicsPath / Live GraphicsPath object</em></small>
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
+    - [swf10_sample_data_event](#example-actionscript-swf10_sample_data_event) — <small><em>Аудиособытие и общий ByteArray / Audio event and shared ByteArray</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
     - [swf10_spatial_bitmap_draw](#example-actionscript-swf10_spatial_bitmap_draw) — <small><em>Пространственное рисование в BitmapData / Spatial drawing into BitmapData</em></small>
     - [swf10_spatial_bitmap_mask](#example-actionscript-swf10_spatial_bitmap_mask) — <small><em>Пространственная маска в BitmapData / Spatial bitmap mask</em></small>
@@ -503,6 +504,18 @@ link demonstrated API functions to public headers and feature guides.
 Индексированные треугольники, локальный отбор по обходу и независимость от массивов. Indexed triangles, local orientation culling, independent numeric geometry.
 
 [GraphicsTrianglesTutorial.as](actionscript/swf10_graphics_triangles/GraphicsTrianglesTutorial.as), [API](../doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) / [RU](../doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_sample_data_event"></a>
+#### swf10_sample_data_event
+
+**Тип / Type:** AS3, SWF 10, запускаемый через ASC и FlashVM / runnable with ASC and FlashVM.
+**README:** [EN](actionscript/swf10_sample_data_event/README.md) / [RU](actionscript/swf10_sample_data_event/README.ru.md).
+
+Управляемый буфер аудиособытия и его общий курсор после клонирования. Managed audio event buffer and shared cursor after cloning.
+
+[SampleDataEventTutorial.as](actionscript/swf10_sample_data_event/SampleDataEventTutorial.as), [API](../doc/AVM2_SWF10_SAMPLE_DATA_EVENT.md) / [RU](../doc/AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -2899,6 +2912,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_path — actionscript/swf10_graphics_path](#example-actionscript-swf10_graphics_path)
 - [swf10_graphics_path_object — actionscript/swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object)
 - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
+- [swf10_sample_data_event — actionscript/swf10_sample_data_event](#example-actionscript-swf10_sample_data_event)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)
 - [swf10_spatial_bitmap_draw — actionscript/swf10_spatial_bitmap_draw](#example-actionscript-swf10_spatial_bitmap_draw)
 - [swf10_spatial_bitmap_mask — actionscript/swf10_spatial_bitmap_mask](#example-actionscript-swf10_spatial_bitmap_mask)
