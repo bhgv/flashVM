@@ -237,7 +237,7 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return EventOperation(*this).call(*receiver.object, key, count, args, out);
     }
-    if (loader_instance(script_.context, DisplayObjectType, receiver) && has_display_method(receiver.object, key))
+    if (loader_instance(script_.context, DisplayObjectType, receiver) && has_display_method(receiver.object, key, script_.movie.swf_version))
     {
         return DisplayOperation(*this).call(*receiver.object, key, count, args, out);
     }

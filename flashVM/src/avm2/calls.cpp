@@ -119,7 +119,7 @@ FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_V
     }
     if (name.type == FVM_VALUE_STRING && (result == FVM_NOT_FOUND || result == FVM_UNSUPPORTED))
     {
-        if (loader_instance(script_.context, DisplayObjectType, receiver) && has_display_method(receiver.object, name))
+        if (loader_instance(script_.context, DisplayObjectType, receiver) && has_display_method(receiver.object, name, script_.movie.swf_version))
         {
             return DisplayOperation(*this).call(*receiver.object, name, count, args, out);
         }
@@ -372,7 +372,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
             {
                 if (target.storage && !super && binding.member.type == FVM_VALUE_STRING &&
                     (!loader_instance(script_.context, DisplayObjectType, receiver) ||
-                     !has_display_method(receiver.object, binding.member)))
+                     !has_display_method(receiver.object, binding.member, script_.movie.swf_version)))
                 {
                     FVM_Value function;
                     result = read_property(receiver, binding, function);

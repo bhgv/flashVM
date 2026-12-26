@@ -95,3 +95,5 @@ R06 открыт.
 С 0.2514 [привязанная камера](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md) хранит локальные параметры и доступна через [поиск ближайшей камеры](FVM_SCENE3D_CLIP_RESOLVE_PROJECTION.ru.md). Это ещё не меняет мировой расчёт позы или вывод.
 
 С 0.2515 [присваивание Transform](AVM2_DISPLAYOBJECT_TRANSFORM.ru.md) атомарно копирует локальную позу и цвет через [C API](FVM_SCENE3D_CLIP_COPY_TRANSFORM.ru.md), независимо от источника и сохраняя камеру назначения.
+
+С 0.2516 пространственные [запросы координат DisplayObject](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.ru.md) используют [общий снимок мировой матрицы и камеры](FVM_SCENE3D_CLIP_PROJECTION_STATE.ru.md) и числовые C API проекции/обратного луча. Обычная 2D-цепочка сохраняет прежний double-путь. См. [урок AS3](../examples/actionscript/swf10_spatial_points/README.ru.md) и [урок C89](../examples/embedding/scene3d_points/README.ru.md). Перспективная растеризация, границы и hit testing пока не включены.

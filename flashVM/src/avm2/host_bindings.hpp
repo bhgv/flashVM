@@ -173,7 +173,7 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
 
 /* EN: Match an allowed native display method by its counted public name.
  * RU: Сопоставить допустимый нативный метод сцены по публичному имени с длиной. */
-bool has_display_method(FVM_Object *clip, const FVM_Value &name);
+bool has_display_method(FVM_Object *clip, const FVM_Value &name, unsigned int version);
 
 
 /* [GC:] EN: Read a native display property or bind a display method when allowed.

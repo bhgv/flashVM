@@ -14,7 +14,7 @@ Compute angle = atan2(width/2,focal) × 360/π in degrees. No camera or clip is 
 FVM_Result fvm_scene3d_projection_from_focal(double width, double focal, double *out);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L61) · [Implementation](../src/capi/scene3d_projection.cpp#L162)
+[Declaration](../include/flashvm/scene3d.h#L61) · [Implementation](../src/capi/scene3d_projection.cpp#L174)
 
 FlashVM library, since 0.2514, C89 ABI; no graphics backend.
 

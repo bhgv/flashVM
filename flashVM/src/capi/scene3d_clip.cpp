@@ -10,6 +10,7 @@
 #include "../avm2/matrix3d.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_viewport.hpp"
 #include <cmath>
 #include <limits>
@@ -163,9 +164,15 @@ extern "C" FVM_Result fvm_scene3d_clip_get_translation(FVM_Context *context, FVM
 }
 
 
-/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
-extern "C" FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
-                                                 FVM_Scene3DMatrix *out, int *has_pose)
+namespace
+{
+/* [GC:] EN: Share the visual parent traversal with the camera query. Capture
+ * the nearest camera from the same visited chain, not a second traversal
+ * after callback-capable affine reads.
+ * RU: Общий обход визуальных родителей с запросом камеры. Найти ближайшую
+ * камеру в той же цепочке, а не повторным обходом после чтения affine. */
+FVM_Result world_pose(FVM_Context *context, FVM_Object *clip,
+                      FVM_Scene3DMatrix *out, int *has_pose, FVM_Scene3DCamera *camera)
 {
     if (!out || !has_pose || !clip || !context)
     {
@@ -177,7 +184,8 @@ extern "C" FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Obje
         const FVM_Affine identity = {1, 0, 0, 1, 0, 0};
         FVM_Scene3DMatrix world;
         FVM_Result status = fvm_scene3d_from_affine(&identity, &world);
-        bool spatial = false;
+        bool spatial = false, camera_found = false;
+        FVM_Scene3DCamera view;
         unsigned int levels = 0;
         while (clip && status == FVM_OK && levels < FVM_MOVIECLIP_MATRIX_MAX_ANCESTORS)
         {
@@ -200,6 +208,25 @@ extern "C" FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Obje
                 return status;
             }
             spatial = spatial || authored;
+            if (camera && !camera_found)
+            {
+                FVM_Scene3DProjection projection;
+                double width = 0;
+                status = fvm_scene3d_clip_get_projection(context, clip, &projection, &width);
+                if (status == FVM_OK)
+                {
+                    status = fvm_scene3d_projection_to_camera(&projection, width, &view);
+                    camera_found = status == FVM_OK;
+                }
+                else if (status == FVM_NOT_FOUND)
+                {
+                    status = FVM_OK;
+                }
+                if (status != FVM_OK)
+                {
+                    return status;
+                }
+            }
             FVM_Value parent;
             if (fvm_movieclip_storage::field(data, "parent", parent) != FVM_OK ||
                 (parent.type != FVM_VALUE_NULL && (parent.type != FVM_VALUE_OBJECT || !parent.object)))
@@ -212,9 +239,99 @@ extern "C" FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Obje
         {
             return status != FVM_OK ? status : FVM_INVALID_ARGUMENT;
         }
+        if (camera && !camera_found)
+        {
+            status = default_camera(context, view);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
         *out = world;
         *has_pose = spatial ? 1 : 0;
+        if (camera)
+        {
+            *camera = view;
+        }
         return FVM_OK;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN: Determine whether a camera calculation is needed without reading
+ * callback-capable affine properties. This keeps the original double path
+ * for an entirely flat chain and prevents double invocation of guest getters.
+ * RU: Определить необходимость камеры без чтения affine с возможными callback.
+ * Это сохраняет прежний double-путь для плоской цепочки и исключает повторные
+ * вызовы гостевых геттеров. */
+FVM_Result has_spatial_pose(FVM_Context *context, FVM_Object *clip, bool &spatial)
+{
+    spatial = false;
+    for (unsigned int level = 0; clip && level < FVM_MOVIECLIP_MATRIX_MAX_ANCESTORS; ++level)
+    {
+        FVM_Object *data = 0;
+        FVM_Result status = clip_state(context, clip, data);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        FVM_Scene3DMatrix pose;
+        status = read_pose(context, data, pose);
+        if (status != FVM_OK && status != FVM_NOT_FOUND)
+        {
+            return status;
+        }
+        spatial = spatial || status == FVM_OK;
+        FVM_Value parent;
+        if (fvm_movieclip_storage::field(data, "parent", parent) != FVM_OK ||
+            (parent.type != FVM_VALUE_NULL && (parent.type != FVM_VALUE_OBJECT || !parent.object)))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        clip = parent.type == FVM_VALUE_OBJECT ? parent.object : 0;
+    }
+    return clip ? FVM_INVALID_ARGUMENT : FVM_OK;
+}
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
+                                                 FVM_Scene3DMatrix *out, int *has_pose)
+{
+    return world_pose(context, clip, out, has_pose, 0);
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_projection_state(FVM_Context *context, FVM_Object *clip,
+                                                        int require_pose, FVM_Scene3DMatrix *world,
+                                                        FVM_Scene3DCamera *camera)
+{
+    FVM_Object *data = 0;
+    if (!world || !camera || (require_pose != 0 && require_pose != 1) ||
+        clip_state(context, clip, data) != FVM_OK || fvm_movieclip_is_class_prototype(clip))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        FVM_NativeCallGuard guard(context);
+        if (require_pose)
+        {
+            bool spatial = false;
+            const FVM_Result status = has_spatial_pose(context, clip, spatial);
+            if (status != FVM_OK || !spatial)
+            {
+                return status == FVM_OK ? FVM_NOT_FOUND : status;
+            }
+        }
+        int spatial = 0;
+        return world_pose(context, clip, world, &spatial, camera);
     }
     catch (const std::bad_alloc &)
     {

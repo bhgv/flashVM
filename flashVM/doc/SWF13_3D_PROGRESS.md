@@ -2,6 +2,24 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2516 — R06 · Projected display coordinate queries
+
+The [projection-state C ABI](FVM_SCENE3D_CLIP_PROJECTION_STATE.md) samples world transform and nearest camera in the same live traversal, retaining scrollRect offsets. A no-callback pose probe preserves the exact original double affine path for an entirely flat chain. [DisplayObject.localToGlobal/globalToLocal](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.md) use the shared numeric projection and inverse in SWF 10; the new local3DToGlobal/globalToLocal3D methods are version gated at direct, dynamic and bound method dispatch. No pose promotion or camera mutation during the query. A failed numeric point projection or inverse uses NaN x/y.
+
+[Native regression](../tests/avm2_scene3d_points.cpp), [AS3 fixture](../tests/fixtures/avm2/swf10/SpatialPointMovie.as), [SWF9 gate](../tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as), [AS3 tutorial](../examples/actionscript/swf10_spatial_points/README.md), [C89 tutorial](../examples/embedding/scene3d_points/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_points flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_points$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialPointMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_points/SpatialPointTutorial.as
+```
+
+**Acceptance:** [GitHub Actions 51880479794](https://github.com/bhgv/flashVM/actions/runs/51880479794) passed on Linux x86-64 and ARM64, profile `player-images`. On **each** architecture: 38 focused AVM2/spatial tests, 6 legacy Transform/C regressions, 438 broad AVM2/SWF/worker/channel/mutex tests (422 passed, 16 skipped by profile, 0 failed), 6 C ABI and embedding tutorial checks. 70 independent ASC compilations (optimized/unoptimized), 71 interpreter/JIT pairs with nonzero native entries in every JIT run. Original Copy2D and Copy3D: 13 trace lines; full `perspective_projection`: 1444 lines, both ASC settings and both engines, finite numerical tolerance 1e-6. Relative links and line anchors checked in 38 changed reference/tutorial pages. Hardware rendering and other build profiles are not certified by this run.
+
+Projection is verified against analytic values and round trips, not the original Flash numerical trace for arbitrary 3D queries. Detached camera defaults and invalid intersections remain provisional. Raster, projected bounds, hit testing, masks and mouse/drag input integration remain open.
+
 ## 0.2515 — R06 · Atomic whole spatial Transform copy
 
 [DisplayObject.transform](AVM2_DISPLAYOBJECT_TRANSFORM.md) from SWF 10 uses the new [copy C ABI](FVM_SCENE3D_CLIP_COPY_TRANSFORM.md) shared by interpreter and JIT. Retain the old SWF 9/AVM1 route. Matrix (including signed scale and authored angle state), affine and local color are copied into an independent destination; a 2D source clears the previous spatial pose. Destination children, parent and local camera are unchanged. Self-assignment retains the live Matrix3D. The shared transaction restores both maps on allocation failure and detaches the old reverse edge only after the final pose publication succeeds. Source getters may run script before the transaction; explicit side effects are retained.

@@ -132,6 +132,18 @@ FVM_Result read_projection(FVM_Context *context, FVM_Object &clip, FVM_Object &d
 }
 
 
+/* EN/RU: See scene3d_clip_state.hpp. / См. scene3d_clip_state.hpp. */
+FVM_Result fvm_scene3d_detail::default_camera(FVM_Context *context, FVM_Scene3DCamera &out)
+{
+    double width, height;
+    authored_extent(context, width, height);
+    const FVM_Scene3DProjection defaults = {DefaultField, width / 2, height / 2};
+    const double surface = context->stage_scale_mode == FVM_STAGE_NO_SCALE && context->stage_view_width ?
+        static_cast<double>(context->stage_view_width) : width;
+    return fvm_scene3d_projection_to_camera(&defaults, surface, &out);
+}
+
+
 /* EN/RU: See scene3d.h. / См. scene3d.h. */
 extern "C" FVM_Result fvm_scene3d_projection_to_camera(const FVM_Scene3DProjection *projection,
                                                        double width, FVM_Scene3DCamera *out)

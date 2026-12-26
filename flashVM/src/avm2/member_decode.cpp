@@ -284,7 +284,7 @@ FVM_Result decode_property(FVM_ABCReader &reader, const FVM_ABCBody &body, Linke
                 (owner.base == NativeArray && array_native_member(core_member_key(movie, binding))) ||
                 event_native_member(owner.base, binding.member));
             if (!member && !inherited && (method.static_member || (!dynamic && (ordinary_base(owner.base) ||
-                (!has_display_property(0, binding.member, owner.base == NativeMovieClip, movie.swf_version) && !has_display_method(0, binding.member))))))
+                (!has_display_property(0, binding.member, owner.base == NativeMovieClip, movie.swf_version) && !has_display_method(0, binding.member, movie.swf_version))))))
             {
                 if (binding.xml_name.local.type != FVM_VALUE_STRING)
                 {

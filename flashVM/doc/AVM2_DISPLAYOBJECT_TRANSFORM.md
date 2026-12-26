@@ -45,3 +45,5 @@ Expected `80 true`, then `80`. The complete runnable [tutorial](../examples/acti
 ## Limits
 
 Pixel rendering uses the legacy affine path. Exact camera-copy behavior, all Flash edge cases, projected bounds and hit testing need further evidence. Verification of Copy2D/Copy3D is not acceptance of the entire external geom_transform test.
+
+Since 0.2516 [DisplayObject coordinate queries](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.md) use the [shared world/camera snapshot](FVM_SCENE3D_CLIP_PROJECTION_STATE.md) with the numeric projection/inverse C APIs. An ordinary affine chain retains the original double path. See the [AS3 tutorial](../examples/actionscript/swf10_spatial_points/README.md) and [C89 tutorial](../examples/embedding/scene3d_points/README.md). Perspective rasterization, bounds and hit testing are not yet enabled.
