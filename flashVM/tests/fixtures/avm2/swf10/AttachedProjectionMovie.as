@@ -13,8 +13,11 @@ package
         public function AttachedProjectionMovie()
         {
             super();
+            trace("entered");
             var rootCamera:PerspectiveProjection = transform.perspectiveProjection;
+            trace("root received", rootCamera);
             var stageCamera:PerspectiveProjection = stage.transform.perspectiveProjection;
+            trace("stage received", stageCamera);
             trace("root", rootCamera.fieldOfView, Math.round(rootCamera.focalLength),
                   rootCamera.projectionCenter.x, rootCamera.projectionCenter.y);
             trace("stage", stageCamera.fieldOfView, Math.round(stageCamera.focalLength),
