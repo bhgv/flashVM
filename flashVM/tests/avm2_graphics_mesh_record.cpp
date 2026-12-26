@@ -141,7 +141,7 @@ bool replay(OwnedMesh &mesh)
         FVM_GRAPHICS_MESH_CULL_NONE, 10, &mask.value) == FVM_OK &&
         fvm_movie_raster_mask(masked_job.value, &silhouette, true) == FVM_OK &&
         fvm_movie_raster_mesh(silhouette, mask.value, transparent, 0, 8) == FVM_OK &&
-        fvm_movie_raster_masked_region(masked_job.value, silhouette, &crop, &content) == FVM_OK &&
+        fvm_movie_raster_masked_region(masked_job.value, silhouette, crop, &content) == FVM_OK &&
         fvm_movie_raster_mesh(content, mesh.value, transparent, &paint, 32) == FVM_OK,
         "cropped mesh group"))
     {

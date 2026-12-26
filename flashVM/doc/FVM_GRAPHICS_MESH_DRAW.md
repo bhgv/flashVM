@@ -1,6 +1,6 @@
 # fvm_graphics_mesh_draw
 
-[Русский](FVM_GRAPHICS_MESH_DRAW.ru.md) · [Mesh ownership](FVM_GRAPHICS_MESH_BUILD.md) · [UVT sample](FVM_GRAPHICS_MESH_SAMPLE.md) · [C89 pixel tutorial](../examples/embedding/graphics_mesh_draw/README.md)
+[Русский](FVM_GRAPHICS_MESH_DRAW.ru.md) · [Mesh ownership](FVM_GRAPHICS_MESH_BUILD.md) · [UVT sample](FVM_GRAPHICS_MESH_SAMPLE.md) · [Detached recording](FVM_MOVIE_RASTER_MESH.md) · [C89 pixel tutorial](../examples/embedding/graphics_mesh_draw/README.md)
 
 ## API
 
@@ -11,7 +11,7 @@ FVM_Result fvm_graphics_mesh_draw(
     unsigned long max_work);
 ```
 
-[Declaration](../include/flashvm/graphics_mesh.h#L96) · [Implementation](../src/capi/graphics_mesh_draw.cpp#L108) · [Pixel regression](../tests/avm2_graphics_mesh_draw.cpp)
+[Declaration](../include/flashvm/graphics_mesh.h#L96) · [Implementation](../src/capi/graphics_mesh_draw.cpp#L130) · [Pixel regression](../tests/avm2_graphics_mesh_draw.cpp)
 
 | Parameter | Meaning |
 |---|---|

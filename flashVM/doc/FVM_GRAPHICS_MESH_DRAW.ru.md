@@ -1,6 +1,6 @@
 # fvm_graphics_mesh_draw
 
-[English](FVM_GRAPHICS_MESH_DRAW.md) · [Владение mesh](FVM_GRAPHICS_MESH_BUILD.ru.md) · [Выборка UVT](FVM_GRAPHICS_MESH_SAMPLE.ru.md) · [Пиксельный урок C89](../examples/embedding/graphics_mesh_draw/README.ru.md)
+[English](FVM_GRAPHICS_MESH_DRAW.md) · [Владение mesh](FVM_GRAPHICS_MESH_BUILD.ru.md) · [Выборка UVT](FVM_GRAPHICS_MESH_SAMPLE.ru.md) · [Независимая запись](FVM_MOVIE_RASTER_MESH.ru.md) · [Пиксельный урок C89](../examples/embedding/graphics_mesh_draw/README.ru.md)
 
 ## API
 
@@ -11,7 +11,7 @@ FVM_Result fvm_graphics_mesh_draw(
     unsigned long max_work);
 ```
 
-[Объявление](../include/flashvm/graphics_mesh.h#L96) · [Реализация](../src/capi/graphics_mesh_draw.cpp#L108) · [Пиксельный тест](../tests/avm2_graphics_mesh_draw.cpp)
+[Объявление](../include/flashvm/graphics_mesh.h#L96) · [Реализация](../src/capi/graphics_mesh_draw.cpp#L130) · [Пиксельный тест](../tests/avm2_graphics_mesh_draw.cpp)
 
 | Параметр | Назначение |
 |---|---|
