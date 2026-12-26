@@ -43,7 +43,7 @@ bool text_option_class(GlobalNative id);
 
 /* EN: Read class id's constant by counted name, or return NOT_FOUND.
  * RU: Прочитать константу класса id по имени с длиной либо вернуть NOT_FOUND. */
-FVM_Result text_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out);
+FVM_Result text_constant(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out);
 
 
 /* EN: Return the text method's arity. Null clip checks the name only.
