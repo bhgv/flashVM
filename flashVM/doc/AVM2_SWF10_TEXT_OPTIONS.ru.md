@@ -1,6 +1,6 @@
 # SWF 10 · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.ru.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.ru.md) · Параметры flash.text.engine
 
-[English](AVM2_SWF10_TEXT_OPTIONS.md) · [Урок](../examples/actionscript/swf10_text_options/README.ru.md) · [Встроенные CFF](AVM2_SWF10_FONT4.ru.md)
+[English](AVM2_SWF10_TEXT_OPTIONS.md) · [Урок](../examples/actionscript/swf10_text_options/README.ru.md) · [Встроенные CFF](AVM2_SWF10_FONT4.ru.md) · [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.ru.md)
 
 Чтобы определить тип шрифта, сравните `face.fontType` с `FontLookup.EMBEDDED_CFF`. Здесь `face` — результат `Font.enumerateFonts(false)` по выбранному индексу. Константы имеют тип String и принадлежат классам. Например, `FontWeight.BOLD` даёт строку `"bold"`. Значение нельзя заменить, попытка записи вызывает ReferenceError 1074. Константа обнаруживается через `in` и `hasOwnProperty`, но не перечисляется.
 

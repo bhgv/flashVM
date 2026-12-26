@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2566 — R08 · Managed FTE content leaves and UTF-16 editing
+
+[ContentElement, TextElement and GraphicElement](AVM2_SWF10_CONTENT_ELEMENT.md) have native class identity, typed vectors, retained format/graphic/dispatcher/user data, locked attached formats, raw and visible text, and atomic UTF-16 replacement. The common internal C90 interface preserves individual UTF-16 units and rejects invalid ranges without changing the destination. Both engines use the existing native member path. [AS3 tutorial](../examples/actionscript/swf10_content_element/README.md) · [C regression](../tests/avm2_content_text.c) · [GC fixture](../tests/fixtures/avm2/swf10_content_element_gc/ContentElementGCMovie.as).
+
+[Release CI 51952078263](https://github.com/bhgv/flashVM/actions/runs/51952078263) passed 23/23 AVM2 CTests in each minimal-jit and text-jit profile on Linux x86-64 and ARM64, and 215/215 additional text tests in each text-jit profile. The tutorial ran with both ASC variants in interpreter and JIT, each JIT run entering native code 12 times. The two-tick GC fixture entered native code five times. SWF 9 static dependencies are rejected and class names hidden dynamically; previous ElementFormat, FontDescription and Font4 movies also passed. [L058–L060](SWF_HOST_LIMITS.md) record the corrected failure, environment and scope. GroupElement, TextBlock, TextLine, real FontMetrics and glyph composition remain open; R08 continues.
+
 ## 0.2565 — R08 · Managed ElementFormat
 
 [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) represents all 17 constructor fields, one-way locking, validation, selected FontDescription and independent clones. Managed slots retain descriptors and native class identities; failed validation preserves old state. Both interpreter and JIT reach the same native handlers, with no new public C ABI. [AS3 tutorial](../examples/actionscript/swf10_element_format/README.md), [GC fixture](../tests/fixtures/avm2/swf10_element_format_gc/ElementFormatGCMovie.as), [native implementation](../src/avm2/element_format.cpp).

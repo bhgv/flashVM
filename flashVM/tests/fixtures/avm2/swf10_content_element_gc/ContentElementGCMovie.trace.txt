@@ -1,0 +1,4 @@
+created 2
+text сохранено Body true true payload true
+graphic retainedShape 4 6 true true
+edited Сохранено

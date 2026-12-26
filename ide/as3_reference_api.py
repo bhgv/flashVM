@@ -17,6 +17,9 @@ HEADINGS = {  # Per-language article sections / разделы статей по
 }
 
 FORMAL_NOTES = {  # Meaning derived from the exact receiving API / значение параметра конкретного API.
+    ("flash.text.engine.TextElement.replaceText", "beginIndex"): ("First UTF-16 unit to replace.", "Первая заменяемая единица UTF-16."),
+    ("flash.text.engine.TextElement.replaceText", "endIndex"): ("Exclusive UTF-16 end index.", "Исключающий конечный индекс UTF-16."),
+    ("flash.text.engine.TextElement.replaceText", "newText"): ("Replacement, or null to delete.", "Замена либо null для удаления."),
     ("parseInt", "s"): ("String to parse. Leading whitespace is allowed.", "Строка для разбора. Допустимы пробелы в начале."),
     ("parseInt", "radix"): ("Radix from 2 through 36, or 0 to infer the radix from the prefix.",
                             "Основание от 2 до 36 либо 0, чтобы определить основание по префиксу."),
@@ -305,6 +308,41 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
             imports += "import flash.text.engine.FontDescription;\n"
         example = (imports + f"var style:{short} = new {short}();\n"
                    f"trace(style.{member});\nstyle.{member} = {values[member]};\ntrace(style.{member});")
+    elif owner == "flash.text.engine.ContentElement":
+        readonly = {"groupElement", "rawText", "text", "textBlock", "textBlockBeginIndex"}
+        imports = "import flash.text.engine.ContentElement;\nimport flash.text.engine.TextElement;\n"
+        example = imports + 'var leaf:ContentElement = new TextElement("Hello");\n'
+        if member in readonly:
+            syntax = f"public function get {member}():{value_type}"
+            intro = "Свойство только для чтения." if ru else "Read-only property."
+            note = ("У неприсоединённого листа ссылки на группу/блок равны null, индекс равен -1."
+                    if ru else "An unattached leaf has null group/block references and index -1.")
+        else:
+            values = {"elementFormat": "new ElementFormat(null, 18)", "eventMirror": "new EventDispatcher()",
+                      "textRotation": '"rotate90"', "userData": '{name:"example"}'}
+            extra = {"elementFormat": "import flash.text.engine.ElementFormat;\n",
+                     "eventMirror": "import flash.events.EventDispatcher;\n"}
+            example = extra.get(member, "") + example + f"leaf.{member} = {values[member]};\n"
+            note = ("Присвоенный стиль блокируется; остальные значения удерживаются."
+                    if ru else "An attached style locks; the remaining values are retained.")
+        example += f"trace(leaf.{member});"
+    elif owner == "flash.text.engine.TextElement":
+        syntax = "public function set text(value:String):void"
+        intro = ("Запись текста; чтение наследуется от ContentElement."
+                 if ru else "Text setter; the getter is inherited from ContentElement.")
+        note = ("Строка UTF-16; null допустим." if ru else "Counted UTF-16; null is allowed.")
+        example = ("import flash.text.engine.TextElement;\nimport flash.text.engine.ContentElement;\n"
+                   'var leaf:TextElement = new TextElement("Hello");\nleaf.text = "Привет";\n'
+                   "trace(ContentElement(leaf).text);")
+    elif owner == "flash.text.engine.GraphicElement":
+        values = {"elementHeight": "24", "elementWidth": "36", "graphic": "new Shape()"}
+        imports = "import flash.text.engine.GraphicElement;\n"
+        if member == "graphic":
+            imports += "import flash.display.Shape;\n"
+        example = (imports + f"var leaf:GraphicElement = new GraphicElement();\nleaf.{member} = "
+                   + values[member] + f";\ntrace(leaf.{member});")
+        note = ("Резерв места не меняет масштаб или родителя объекта."
+                if ru else "Reserved dimensions do not change the object's scale or parent.")
     else:
         note = f"Тип значения — `{value_type}`." if ru else f"Value type is `{value_type}`."
         example = (f"import {owner};\nfunction update(item:{short}, value:{value_type}):void {{\n"

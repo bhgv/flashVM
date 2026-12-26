@@ -8,6 +8,8 @@
 #include "core_members.hpp"
 #include "font_description.hpp"
 #include "element_format.hpp"
+#include "content_element.hpp"
+#include "content_text.h"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
 #include "library_services.hpp"
@@ -306,6 +308,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     if (id == NativeElementFormat && core_name(name, "clone"))
     {
         return clone_element_format(*receiver.object, count, out);
+    }
+    if (id == NativeTextElement && core_name(name, "replaceText"))
+    {
+        return replace_content_text(*receiver.object, count, args, out);
     }
     if (id == NativeGraphicsPath)
     {

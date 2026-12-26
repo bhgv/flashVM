@@ -16,6 +16,7 @@
     - [sprite_resources.as](#example-actionscript-sprite_resources-as) — <small><em>Экземпляры спрайта из ресурсов SWF</em></small>
   - [swf10](#group-actionscript-swf10)
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
+    - [swf10_content_element](#example-actionscript-swf10_content_element) — <small><em>Листья FTE и UTF-16 / FTE leaves and UTF-16</em></small>
     - [swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data) — <small><em>Пакет путей и заливок / Ordered paths and fills</em></small>
     - [swf10_element_format](#example-actionscript-swf10_element_format) — <small><em>Управляемый формат текста / Managed text format</em></small>
     - [swf10_font4](#example-actionscript-swf10_font4) — <small><em>Встроенный CFF и покрытие Unicode / Embedded CFF and Unicode coverage</em></small>
@@ -402,6 +403,17 @@ link demonstrated API functions to public headers and feature guides.
 Раздельные камеры Stage/корня, копия источника и две живые обёртки. Separate Stage/root cameras, copied assignment and two live proxies.
 
 [ProjectionTutorial.as](actionscript/swf10_attached_projection/ProjectionTutorial.as), [Transform.perspectiveProjection](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) / [RU](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md).
+
+<a id="example-actionscript-swf10_content_element"></a>
+#### swf10_content_element
+
+**README:** [EN](actionscript/swf10_content_element/README.md) / [RU](actionscript/swf10_content_element/README.ru.md).
+
+Элементы текста и графики, блокировка стиля, редактирование в UTF-16 и типизированное удержание. Text and graphic leaves, style locking, UTF-16 editing and typed retention.
+
+[ContentElementMovie.as](actionscript/swf10_content_element/ContentElementMovie.as) · [ContentElement, TextElement.replaceText, GraphicElement, Vector.<ContentElement>](../doc/AVM2_SWF10_CONTENT_ELEMENT.md) / [RU](../doc/AVM2_SWF10_CONTENT_ELEMENT.ru.md).
+
+[К оглавлению](#оглавление).
 
 <a id="example-actionscript-swf10_draw_graphics_data"></a>
 #### swf10_draw_graphics_data
@@ -2878,6 +2890,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_project_fill_path` | function | [include/flashvm/scene3d.h:565](../include/flashvm/scene3d.h#L565) |
 | `fvm_scene3d_project_fill_path_device` | function | [include/flashvm/scene3d.h:580](../include/flashvm/scene3d.h#L580) |
 | `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
+| `fvm_swf_font4_open` | function | [include/flashvm/swf_font4.h:34](../include/flashvm/swf_font4.h#L34) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `fvm_video_present` | function | [include/flashvm/multimedia.h:189](../include/flashvm/multimedia.h#L189) |
 <!-- source-links:end -->
@@ -3036,6 +3049,7 @@ Source line links describe the current checkout, including in historical notes.
 - [stroke_outline — embedding/stroke_outline](#example-embedding-stroke_outline)
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
+- [swf10_content_element — actionscript/swf10_content_element](#example-actionscript-swf10_content_element)
 - [swf10_draw_graphics_data — actionscript/swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data)
 - [swf10_element_format — actionscript/swf10_element_format](#example-actionscript-swf10_element_format)
 - [swf10_font4 — actionscript/swf10_font4](#example-actionscript-swf10_font4)

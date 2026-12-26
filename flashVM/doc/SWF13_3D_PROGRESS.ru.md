@@ -4,6 +4,12 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2566 — R08 · Управляемые листья содержимого FTE и редактирование UTF-16
+
+[ContentElement, TextElement и GraphicElement](AVM2_SWF10_CONTENT_ELEMENT.ru.md) поддерживают нативную идентичность классов, типизированный вектор, удержание формата, графики, диспетчера и пользовательских данных, блокировку присоединённого формата, исходный и видимый текст, атомарную замену UTF-16. Общий внутренний интерфейс C90 сохраняет отдельные единицы UTF-16 и отклоняет неверный диапазон без изменения результата. Оба движка используют существующий путь нативных методов. [Урок AS3](../examples/actionscript/swf10_content_element/README.ru.md) · [Тест C](../tests/avm2_content_text.c) · [Проверка GC](../tests/fixtures/avm2/swf10_content_element_gc/ContentElementGCMovie.as).
+
+[Release CI 51952078263](https://github.com/bhgv/flashVM/actions/runs/51952078263): 23/23 AVM2 CTest в каждом профиле minimal-jit и text-jit на Linux x86-64 и ARM64, 215/215 дополнительных текстовых тестов в каждом text-jit. Урок выполнен с обоими вариантами ASC в интерпретаторе и JIT, по 12 входов в нативный код в каждом JIT-прогоне. Двухкадровая проверка GC — пять входов. В SWF 9 статические зависимости отклоняются, имена классов динамически скрыты; прежние ElementFormat, FontDescription и Font4 тоже прошли. [L058–L060](SWF_HOST_LIMITS.ru.md) фиксируют исправленный сбой, среду и границы. GroupElement, TextBlock, TextLine, реальные FontMetrics и раскладка глифов остаются открытыми; R08 продолжается.
+
 ## 0.2565 — R08 · Управляемый ElementFormat
 
 [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.ru.md) хранит все 17 полей конструктора, одностороннюю блокировку, проверку значений, выбранный FontDescription и независимые копии. Управляемые поля удерживают описания и идентичность нативных классов; при отказе прежнее состояние сохраняется. Интерпретатор и JIT вызывают общие нативные обработчики без нового публичного C ABI. [Урок AS3](../examples/actionscript/swf10_element_format/README.ru.md), [тест GC](../tests/fixtures/avm2/swf10_element_format_gc/ElementFormatGCMovie.as), [реализация](../src/avm2/element_format.cpp).
