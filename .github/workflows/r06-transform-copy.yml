@@ -79,7 +79,8 @@ jobs:
               shell: bash
               run: |
                   cmake --build build-r04 --parallel 4 --target flashvm_tests_standard_transform flashvm_tests_standard_color_transform flashvm_tests_color_transform_allocation flashvm_tests_clip_copy_transform flashvm_tests_clip_copy_transform_allocation flashvm_tests_clip_copy_transform_c
-                  ctest --test-dir build-r04 -R '^flashvm_tests_(standard_transform|standard_color_transform|color_transform_allocation|clip_copy_transform|clip_copy_transform_allocation|clip_copy_transform_c) and reference fixtures
+                  ctest --test-dir build-r04 -R '^flashvm_tests_(standard_transform|standard_color_transform|color_transform_allocation|clip_copy_transform|clip_copy_transform_allocation|clip_copy_transform_c)$' -V
+            - name: Fetch pinned ASC and reference fixtures
               uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
                   repository: ruffle-rs/ruffle
@@ -149,64 +150,3 @@ jobs:
                   cmake -S flashVM -B build-r04 -DFVM_BUILD_EXAMPLES=ON
                   cmake --build build-r04 --parallel 4 --target flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_pick_main flashvm_examples_embedding_scene3d_clip_main flashvm_examples_embedding_scene3d_projection_main flashvm_examples_embedding_scene3d_copy_main
                   ctest --test-dir build-r04 -R '^(flashvm_tests_scene3d_api|flashvm_examples_embedding_scene3d_pick_main|flashvm_examples_embedding_scene3d_clip_main|flashvm_examples_embedding_scene3d_projection_main|flashvm_examples_embedding_scene3d_copy_main)$' -V
- -V
-            - name: Fetch pinned ASC and reference fixtures
-              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-              with:
-                  repository: ruffle-rs/ruffle
-                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
-                  path: ruffle-asc
-                  persist-credentials: false
-                  sparse-checkout: |
-                      tools/asc
-                      core/src/avm2/globals
-                      tests/tests/swfs/avm2/vector_enumeration
-                      tests/tests/swfs/avm2/vector_int_access
-                      tests/tests/swfs/avm2/vector_int_delete
-                      tests/tests/swfs/avm2/array_vector_null_callback
-                      tests/tests/swfs/avm2/displayobject_z
-                      tests/tests/swfs/avm2/perspective_projection
-                      tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
-            - name: Compile independent SWF 10 examples and compare external traces
-              shell: bash
-              run: |
-                  cases=flashVM/tests/fixtures/avm2/swf10
-                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as flashVM/examples/actionscript/swf10_*/*.as
-
-                  external=ruffle-asc/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
-                  cp "$external/output.txt" "$external/TransformBasics.trace.txt"
-                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline "$external/TransformBasics.as"
-
-                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as
-            - name: Verify the independent numeric displayobject_z trace
-              shell: bash
-              run: |
-                  python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline --movieclip-wrapper
-            - name: Verify original Sprite document wrapper in the numeric oracle
-              shell: bash
-              run: |
-                  python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline
-            - name: Verify the full independent perspective_projection trace
-              shell: bash
-              run: |
-                  python3 flashVM/tests/fixtures/avm2/swf10/run_perspective_projection_trace.py --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline
-            - name: Build SWF, AVM2 and worker regressions
-              shell: bash
-              run: |
-                  mapfile -t targets < <(ninja -C build-r04 -t targets all | grep -E '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*).*: C' | cut -d: -f1 | sort -u)
-                  printf '%s test executables\n' "${#targets[@]}"
-                  test "${#targets[@]}" -ge 436
-                  cmake --build build-r04 --parallel 4 --target "${targets[@]}" -- -k 0
-                  ctest --test-dir build-r04 -R '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*)' -j4 --output-on-failure
-            - name: Build and verify C spatial ABI and tutorial
-              shell: bash
-              run: |
-                  cmake -S flashVM -B build-r04 -DFVM_BUILD_EXAMPLES=ON
-                  cmake --build build-r04 --parallel 4 --target flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_pick_main flashvm_examples_embedding_scene3d_clip_main flashvm_examples_embedding_scene3d_projection_main
-                  ctest --test-dir build-r04 -R '^(flashvm_tests_scene3d_api|flashvm_examples_embedding_scene3d_pick_main|flashvm_examples_embedding_scene3d_clip_main|flashvm_examples_embedding_scene3d_projection_main)$' -V
