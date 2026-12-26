@@ -32,6 +32,7 @@
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
+    - [swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap) — <small><em>ShaderJob в BitmapData / ShaderJob into BitmapData</em></small>
     - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
     - [swf10_shader_job](#example-actionscript-swf10_shader_job) — <small><em>Синхронная сетка PBJ / Synchronous PBJ grid</em></small>
     - [swf10_space_justifier](#example-actionscript-swf10_space_justifier) — <small><em>Межсловное выравнивание / Interword justification</em></small>
@@ -122,6 +123,7 @@
     - [pbj_grid](#example-embedding-pbj_grid) — <small><em>C90: исполнение сетки PBJ / PBJ grid execution</em></small>
     - [pbj_info](#example-embedding-pbj_info) — <small><em>C90: типизированные метаданные PBJ / typed PBJ metadata</em></small>
     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
+    - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
     - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
     - [scene3d_bounds](#example-embedding-scene3d_bounds) — <small><em>C89: пространственные границы сцены / Projected Stage bounds</em></small>
     - [scene3d_clip](#example-embedding-scene3d_clip) — <small><em>C89: поза реального дерева клипов / Native clip tree pose</em></small>
@@ -585,6 +587,18 @@ link demonstrated API functions to public headers and feature guides.
 Группировка и редактирование текста и встроенной графики с сохранением идентичности и GC. Compose and edit text and inline graphics while retaining identity and GC edges.
 
 [GroupElementMovie.as](actionscript/swf10_group_element/GroupElementMovie.as) · [GroupElement](../doc/AVM2_SWF10_GROUP_ELEMENT.md) / [RU](../doc/AVM2_SWF10_GROUP_ELEMENT.ru.md).
+
+<a id="example-actionscript-swf10_shader_bitmap"></a>
+#### swf10_shader_bitmap
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_bitmap/README.md) / [RU](actionscript/swf10_shader_bitmap/README.ru.md).
+
+Формирует PBJ и выводит ShaderJob в прозрачный и непрозрачный растр. Builds PBJ and runs ShaderJob into transparent and opaque bitmaps.
+
+[ShaderBitmapMovie.as](actionscript/swf10_shader_bitmap/ShaderBitmapMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
+
+[К оглавлению](#оглавление).
 
 <a id="example-actionscript-swf10_shader_data"></a>
 #### swf10_shader_data
@@ -1513,6 +1527,18 @@ C89 host останавливает однокадровый MovieClip, реги
 Формирует две записи PBJ в памяти, читает неизменяемый каталог и освобождает владеющий объект. Builds two PBJ records in memory, reads their immutable directory and releases the owner. Без исполнения шейдера / no shader execution.
 
 [main.c](embedding/pbj_records/main.c), [PBJ API](../doc/PBJ_RECORDS.md) / [RU](../doc/PBJ_RECORDS.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_rgba"></a>
+#### pbj_rgba
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_rgba/README.md) / [RU](embedding/pbj_rgba/README.ru.md).
+
+Преобразует нормированные RGB-отсчёты в RGBA8. Converts normalized RGB samples to RGBA8.
+
+[main.c](embedding/pbj_rgba/main.c) · [C API EN](../doc/FVM_PBJ_FLOAT_RGBA8.md) / [RU](../doc/FVM_PBJ_FLOAT_RGBA8.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3132,6 +3158,7 @@ Source line links describe the current checkout, including in historical notes.
 - [pbj_grid — embedding/pbj_grid](#example-embedding-pbj_grid)
 - [pbj_info — embedding/pbj_info](#example-embedding-pbj_info)
 - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
+- [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
 - [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)
 - [scene3d_bounds — embedding/scene3d_bounds](#example-embedding-scene3d_bounds)
 - [scene3d_clip — embedding/scene3d_clip](#example-embedding-scene3d_clip)
@@ -3187,6 +3214,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
 - [swf10_graphics_triangles — actionscript/swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles)
 - [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)
+- [swf10_shader_bitmap — actionscript/swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap)
 - [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
 - [swf10_shader_job — actionscript/swf10_shader_job](#example-actionscript-swf10_shader_job)
 - [swf10_space_justifier — actionscript/swf10_space_justifier](#example-actionscript-swf10_space_justifier)

@@ -1,14 +1,14 @@
-# Синхронный ShaderJob SWF 10: конечные сырые цели
+# Синхронный ShaderJob SWF 10: конечные числовые и растровые цели
 
 [English](AVM2_SWF10_SHADER_JOB.md) · [ShaderData](AVM2_SWF10_SHADER_DATA.ru.md) · [C API сетки](PBJ_GRID.ru.md) · [Туториал](../examples/actionscript/swf10_shader_job/README.ru.md)
 
 В этом CPU-профиле создайте ShaderJob с Shader, целью ByteArray
-или Vector.<Number>, положительными width и height. Конструктор
+или Vector.<Number>, положительными width и height либо живым BitmapData (размеры определяет растр). Конструктор
 и свойства shader, target, width и height удерживают управляемые
 значения. Вызовите start(true) для синхронного исполнения. progress
 сначала ноль и становится единицей только при успешной публикации.
 При простое cancel() нечего отменять. Асинхронный start, фильтры,
-заливки Graphics, целевой BitmapData и доставка событий в этом
+заливки Graphics и доставка событий в этом
 срезе не реализованы.
 
 ## Исполнение
@@ -37,10 +37,11 @@ ABC вызывают одну нативную службу.
   порядка байтов. Сохраняются ограничения длины domain memory.
 - Vector.<Number>: замена расширенными числовыми значениями float
   в том же порядке. Фиксированный Vector должен иметь точную длину.
+- BitmapData: выход только float3/4 (иная арность выдаёт ArgumentError #2162), размеры из растра, а не полей задания. Преобразование в прямой RGBA8 через [fvm_pbj_float_rgba8](FVM_PBJ_FLOAT_RGBA8.ru.md), альфа 255 для RGB/непрозрачной цели, затем существующий помощник округления альфы и вывода BitmapData. Освобождённая цель выдаёт #2015, другая несовместимая цель — #2004. Наследуются правила lock/unlock. См. [учебник растра](../examples/actionscript/swf10_shader_bitmap/README.ru.md).
 
 Нет неявного изменения длины фиксированного Vector, отсчётов
 текстур, int/bool, матриц, управления, неконечных результатов,
-GPU-выполнения, цветового преобразования bitmap, асинхронного
+GPU-выполнения, общей исторической точности цвета/альфы/округления, асинхронного
 прогресса/событий и заявления полной исторической совместимости.
 Неподдерживаемое выполнение явно отклоняется.
 
@@ -59,4 +60,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_float_grid_run` | function | [include/flashvm/pbj_grid.h:57](../include/flashvm/pbj_grid.h#L57) |
+| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
 <!-- source-links:end -->

@@ -5,6 +5,8 @@
  * сырой результат только при успехе. Без рендерера, worker и вызова AS.
  */
 #include "shader_job.hpp"
+#include "shader_job_bitmap.hpp"
+#include "bitmap.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
@@ -365,17 +367,26 @@ FVM_Result run_shader_job(FVM_Object &job)
     const FVM_Value target = load_slot(&job, LibrarySecond);
     const FVM_Value width = load_slot(&job, LibraryThird);
     const FVM_Value height = load_slot(&job, LibraryFourth);
-    if (library_value_id(context, shader) != NativeShader ||
-        width.number <= 0 || height.number <= 0)
+    if (library_value_id(context, shader) != NativeShader)
     {
         return invalid(context, FVM_INVALID_ARGUMENT);
     }
     ByteArray *bytes = byte_array(context, target);
     VectorValue *vector = vector_value(context, target);
-    if ((!bytes || bytes->read_end != static_cast<size_t>(-1)) &&
-        (!vector || vector->type != VectorNumberType))
+    FVM_BitmapState *bitmap = bitmap_value_type(context, target) == BitmapDataType ?
+        fvm_bitmap_pixels(target.object) : 0;
+    if (bitmap && (bitmap->disposed || bitmap->deferred || !bitmap->width || !bitmap->height))
     {
-        return invalid(context, FVM_UNSUPPORTED);
+        return raise_error(context, NativeArgumentError, "Invalid BitmapData", 2015);
+    }
+    if (!bitmap && ((!bytes || bytes->read_end != static_cast<size_t>(-1)) &&
+        (!vector || vector->type != VectorNumberType)))
+    {
+        return invalid(context, FVM_INVALID_ARGUMENT);
+    }
+    if (!bitmap && (width.number <= 0 || height.number <= 0))
+    {
+        return invalid(context, FVM_INVALID_ARGUMENT);
     }
     const FVM_Value data = load_slot(shader.object, LibraryFirst);
     if (library_value_id(context, data) != NativeShaderData)
@@ -404,8 +415,12 @@ FVM_Result run_shader_job(FVM_Object &job)
         return invalid(context, status);
     }
     FVM_PbjFloatGrid grid;
-    grid.width = static_cast<size_t>(width.number);
-    grid.height = static_cast<size_t>(height.number);
+    grid.width = bitmap ? bitmap->width : static_cast<size_t>(width.number);
+    grid.height = bitmap ? bitmap->height : static_cast<size_t>(height.number);
+    if (bitmap && (plan.info.output_count < 3 || plan.info.output_count > 4))
+    {
+        return raise_error(context, NativeArgumentError, "Shader output incompatible with BitmapData", 2162);
+    }
     grid.coordinate = FVM_PBJ_GRID_NO_COORDINATE;
     grid.origin_x = 0.5;
     grid.origin_y = 0.5;
@@ -423,6 +438,11 @@ FVM_Result run_shader_job(FVM_Object &job)
         return invalid(context, FVM_INVALID_ARGUMENT);
     }
     if (bytes && std::max(count * sizeof(float), bytes->data.size()) > limit - count * sizeof(float))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    if (bitmap && (bitmap->pixels.size() != grid.width * grid.height * 4 ||
+        bitmap->pixels.size() > limit - count * sizeof(float)))
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -453,7 +473,9 @@ FVM_Result run_shader_job(FVM_Object &job)
     {
         return invalid(context, status);
     }
-    status = bytes ? publish_bytes(context, work, *bytes, output) : publish_vector(context, work, *vector, output);
+    status = bitmap ? publish_shader_bitmap(*target.object, *bitmap, work, output,
+        static_cast<unsigned int>(plan.info.output_count)) :
+        bytes ? publish_bytes(context, work, *bytes, output) : publish_vector(context, work, *vector, output);
     if (status == FVM_OK)
     {
         job.indexed[LibraryFifth] = number(1);

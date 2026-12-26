@@ -23,8 +23,8 @@ FVM_Result write_shader_job(FVM_Object &job, const FVM_Value &name, const FVM_Va
 FVM_Result call_shader_job(FVM_Object &job, const FVM_Value &name, size_t count,
                           const FVM_Value *args, FVM_Value &out);
 
-/* [GC:] EN: Render an admitted job transactionally into a raw target.
- * RU: Транзакционно исполнить допущенное задание в сырой целевой объект. */
+/* [GC:] EN: Render an admitted job transactionally into a raw or bitmap target.
+ * RU: Транзакционно исполнить допущенное задание в числовую или растровую цель. */
 FVM_Result run_shader_job(FVM_Object &job);
 }
 #endif

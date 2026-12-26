@@ -4,6 +4,12 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2589 — R08 · Общий нормированный RGBA8 и BitmapData ShaderJob
+
+[fvm_pbj_float_rgba8](FVM_PBJ_FLOAT_RGBA8.ru.md) преобразует завершённую конечную сетку float3/4 в прямой RGBA8 с ограничением и округлением половин вверх, точными размерами и транзакционной проверкой. [ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md) использует размеры живого BitmapData и существующие правила округления по альфе и вывода; сырые цели сохраняют числовые арности. Неверная растровая арность выдаёт #2162, неверная цель #2004, освобождённый растр #2015. Фильм из исходника проверяет float3/4, размеры, прозрачность и ошибки. Широкое историческое сравнение альфы/округления ещё открыто.
+
+[CI 52000305492](https://github.com/bhgv/flashVM/actions/runs/52000305492) подтвердил 0.2588: четыре профиля, 13 нативных входов JIT на вариант ShaderJob на x86-64/ARM64, SWF9 отклонён; 8/8 нативных PBJ-тестов/уроков, закреплённые float1–4/shaderdata, 5/5 FTE, 18/18 AVM2 (пять Flex отключены), 217/217 текста на text-jit и SDL 2/2 на архитектуру. Справка 7 981 документ, 9 620 языковых представлений, 10 868 доступных страниц, ноль устаревших ссылок. 27 неизменённых исторических исключений. Коммит [7af2b41](https://github.com/bhgv/flashVM/commit/7af2b410862b04aa5dc96cff25a70e426ca51faf) проверен в master.
+
 ## 0.2588 — R08 · Общая сетка PBJ и синхронный сырой ShaderJob
 
 [Сетка](PBJ_GRID.ru.md) выполняет конечный float-план по строкам с необязательными координатами, точными размерами, снимком постоянных входов и опросом отмены/бюджета. Каждый отсчёт транзакционен, вся цель подготавливается вызывающим. [ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md) синхронно собирает массивы входов AS, использует общий C-исполнитель и только при успехе публикует упакованный LE float ByteArray либо числовой Vector. Нет текстур, BitmapData-цели, async-событий, фильтров и заливок Graphics.
@@ -1764,6 +1770,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../include/flashvm/scene3d.h#L126) |

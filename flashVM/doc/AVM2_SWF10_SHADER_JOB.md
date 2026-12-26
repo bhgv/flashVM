@@ -1,14 +1,14 @@
-# SWF 10 synchronous ShaderJob: finite raw targets
+# SWF 10 synchronous ShaderJob: finite raw and bitmap targets
 
 [Русский](AVM2_SWF10_SHADER_JOB.ru.md) · [ShaderData](AVM2_SWF10_SHADER_DATA.md) · [C grid API](PBJ_GRID.md) · [Tutorial](../examples/actionscript/swf10_shader_job/README.md)
 
 In this CPU-only profile, create a ShaderJob with a Shader, a ByteArray
-or Vector.<Number> target, positive width and height. The constructor
+or Vector.<Number> target, positive width and height, or a live BitmapData target (dimensions taken from the bitmap). The constructor
 and properties shader, target, width and height retain managed values.
 Call start(true) to execute synchronously. progress is initially zero
 and becomes one only upon successful publication. cancel() when idle
 has no work to cancel. Asynchronous start, filters, graphics fills,
-BitmapData target and event delivery are not implemented in this slice.
+and event delivery are not implemented in this slice.
 
 ## Execution
 
@@ -35,10 +35,11 @@ called from interpreted and JIT-compiled ABC.
   selector. Existing domain-memory length restrictions still apply.
 - Vector.<Number>: replace with the widened float values, in the same order.
   A fixed Vector must already have exactly the required length.
+- BitmapData: output float3/4 only (other arity raises ArgumentError #2162), dimensions from the raster rather than job fields. Convert to straight RGBA8 via [fvm_pbj_float_rgba8](FVM_PBJ_FLOAT_RGBA8.md), alpha 255 for RGB/opaque targets, then use the existing BitmapData alpha-rounding and presentation helper. Disposed target fails with #2015; other incompatible targets with #2004. Lock/unlock semantics are inherited. See [bitmap tutorial](../examples/actionscript/swf10_shader_bitmap/README.md).
 
 No implicit resizing of fixed Vector, no texture sampling, no int/bool,
-matrix, control flow, nonfinite results, GPU submission, bitmap color
-conversion, asynchronous progress/events or full historical compatibility
+matrix, control flow, nonfinite results, GPU submission, general historical color/alpha/rounding parity,
+asynchronous progress/events or full historical compatibility
 claim. Unsupported execution is explicit.
 
 [Source movie](../examples/actionscript/swf10_shader_job/ShaderJobMovie.as)
@@ -56,4 +57,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_float_grid_run` | function | [include/flashvm/pbj_grid.h:57](../include/flashvm/pbj_grid.h#L57) |
+| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
 <!-- source-links:end -->

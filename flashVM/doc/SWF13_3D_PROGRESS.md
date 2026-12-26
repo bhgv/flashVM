@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2589 — R08 · Common normalized RGBA8 and ShaderJob BitmapData
+
+[fvm_pbj_float_rgba8](FVM_PBJ_FLOAT_RGBA8.md) converts a complete finite float3/4 grid into straight RGBA8 with clamp and half-up quantization, exact shapes and transactional validation. [ShaderJob](AVM2_SWF10_SHADER_JOB.md) now uses live BitmapData dimensions and existing alpha-rounding and presentation, while raw targets keep their numeric arities. Wrong bitmap arity raises #2162, invalid target #2004, disposed bitmap #2015. The source-built movie covers float3/4 target, dimensions, opacity and errors. Wider historical alpha/rounding comparisons are still pending.
+
+[CI 52000305492](https://github.com/bhgv/flashVM/actions/runs/52000305492) passed 0.2588: all four profiles, 13 native JIT entries per ShaderJob variant on x86-64/ARM64, SWF9 rejected; 8/8 native PBJ tests/tutorials, pinned float1–4/shaderdata fixtures, 5/5 FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Help 7,981 documents, 9,620 language views, 10,868 reachable pages and zero stale links. 27 unchanged legacy exceptions. Commit [7af2b41](https://github.com/bhgv/flashVM/commit/7af2b410862b04aa5dc96cff25a70e426ca51faf) verified in master.
+
 ## 0.2588 — R08 · Common PBJ grid and synchronous raw ShaderJob
 
 [Grid](PBJ_GRID.md) traverses finite float plans in row-major order, with optional coordinate lanes, exact dimensions, snapshot uniforms and a cancellation/work poll. Each sample is transactional, the caller stages the whole target. [ShaderJob](AVM2_SWF10_SHADER_JOB.md) synchronously gathers AS input arrays, uses the shared C executor and publishes packed LE float ByteArray or numeric Vector only on success. No textures, BitmapData target, async events, filters or graphics fills.
@@ -1749,6 +1755,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../include/flashvm/scene3d.h#L126) |

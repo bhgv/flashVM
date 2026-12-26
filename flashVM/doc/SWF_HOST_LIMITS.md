@@ -160,6 +160,9 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L123 / 0.2588 candidate | [First CI](https://github.com/bhgv/flashVM/actions/runs/51999164765) passed standalone C and help but native C++ compilation lacked the explicit error-channel declaration. | Added host_bindings.hpp to both ShaderJob translation units; repeat all profiles. |
 | L122 / 0.2588 | Synchronous finite raw ShaderJob, ByteArray and Vector.<Number>, coordinate centers and exact numeric arrays. | No BitmapData target, async start/events, filter/fill, textures, matrix, int/bool, nonfinite execution or complete historical target/rounding comparisons. [Contract](AVM2_SWF10_SHADER_JOB.md). |
 
+| L125 / 0.2588 | [CI 52000305492](https://github.com/bhgv/flashVM/actions/runs/52000305492), all profiles and publication succeeded. | 13 native entries per ShaderJob variant; eight PBJ tests/tutorials, 5/5 FTE, 18/18 AVM2, 217/217 text and SDL 2/2 per CPU. Master [7af2b41](https://github.com/bhgv/flashVM/commit/7af2b410862b04aa5dc96cff25a70e426ca51faf). |
+| L126 / 0.2589 | BitmapData target with finite float3/4 CPU profile, explicit shape and error checks. | No texture sampling, shader filter/fill, async event delivery, general GPU parity or historical color-rounding agreement. [Contract](AVM2_SWF10_SHADER_JOB.md). |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.

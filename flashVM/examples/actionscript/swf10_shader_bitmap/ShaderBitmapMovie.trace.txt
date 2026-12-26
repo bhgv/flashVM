@@ -1,0 +1,7 @@
+rgb ff00ff ffff00ff 1
+rgba 80ff00ff 80ff00ff
+opaque ffff00ff
+channels 1 2162 80ff00ff
+channels 2 2162 80ff00ff
+target 2004
+disposed 2015
