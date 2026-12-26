@@ -57,7 +57,7 @@ bool scene3d_unproject(const Matrix3DData &world, const Scene3DCamera &camera,
 /* EN: Prepare a reusable projection of z=0 with the same eye/area tests.
  * RU: Подготовить повторно используемую проекцию z=0 с теми же проверками глаза и площади. */
 bool scene3d_prepare_plane(const Matrix3DData &world, const Scene3DCamera &camera,
-                           FVM_Scene3DPlane &out);
+                           FVM_Scene3DPlane &out, bool require_area = true);
 
 
 /* EN: Map points and bounds using only the prepared rows.

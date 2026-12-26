@@ -39,6 +39,7 @@ stageY = (Y + cy * Z/focal) / (W + Z/focal)
 | [fvm_scene3d_plane_project](FVM_SCENE3D_PLANE_PROJECT.ru.md) | Прямое отображение локальных x,y. |
 | [fvm_scene3d_plane_unproject](FVM_SCENE3D_PLANE_UNPROJECT.ru.md) | Обратный луч из пикселей сцены. |
 | [fvm_scene3d_plane_bounds](FVM_SCENE3D_PLANE_BOUNDS.ru.md) | Границы целиком видимого прямоугольника. [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) при всех углах за глазом; пересечение глаза или численная неопределённость — [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). |
+| [fvm_scene3d_project_bounds](FVM_SCENE3D_PROJECT_BOUNDS.ru.md) | Прямые границы видимого прямоугольника, в том числе вырожденной/необратимой плоскости. |
 
 [Урок C89](../examples/embedding/scene3d_plane/README.ru.md) · [Числовая регрессия](../tests/avm2_scene3d_plane.cpp). Существующий API произвольной xyz-точки и его порядок вычислений сохранены. Повторно готовьте плоскость, если изменилась матрица или камера.
 
@@ -66,6 +67,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_plane_project` | function | [include/flashvm/scene3d.h:401](../include/flashvm/scene3d.h#L401) |
 | `fvm_scene3d_plane_unproject` | function | [include/flashvm/scene3d.h:411](../include/flashvm/scene3d.h#L411) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
+| `fvm_scene3d_project_bounds` | function | [include/flashvm/scene3d.h:457](../include/flashvm/scene3d.h#L457) |
 | `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:87](../include/flashvm/scene3d.h#L87) |
 | `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../include/flashvm/scene3d.h#L111) |
 | `FVM_Scene3DCamera` | struct | [include/flashvm/scene3d.h:29](../include/flashvm/scene3d.h#L29) |

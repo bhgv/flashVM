@@ -43,6 +43,9 @@ These are bounds of a rectangle, not necessarily tight bounds of an arbitrary pa
 
 [fvm_scene3d_plane_prepare](FVM_SCENE3D_PLANE_PREPARE.md) · [fvm_scene3d_plane_project](FVM_SCENE3D_PLANE_PROJECT.md) · [fvm_scene3d_plane_unproject](FVM_SCENE3D_PLANE_UNPROJECT.md) · [fvm_scene3d_project](FVM_SCENE3D_PROJECT.md) · [fvm_scene3d_unproject](FVM_SCENE3D_UNPROJECT.md).
 
+
+For a forward-only query that permits a degenerate visible plane, use [fvm_scene3d_project_bounds](FVM_SCENE3D_PROJECT_BOUNDS.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -62,6 +65,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_plane_project` | function | [include/flashvm/scene3d.h:401](../include/flashvm/scene3d.h#L401) |
 | `fvm_scene3d_plane_unproject` | function | [include/flashvm/scene3d.h:411](../include/flashvm/scene3d.h#L411) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
+| `fvm_scene3d_project_bounds` | function | [include/flashvm/scene3d.h:457](../include/flashvm/scene3d.h#L457) |
 | `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../include/flashvm/scene3d.h#L111) |
 | `FVM_Scene3DPlane` | struct | [include/flashvm/scene3d.h:375](../include/flashvm/scene3d.h#L375) |
 <!-- source-links:end -->

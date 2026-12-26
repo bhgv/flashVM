@@ -445,6 +445,38 @@ FVM_API FVM_Result fvm_scene3d_plane_bounds(const FVM_Scene3DPlane *plane,
 FVM_API FVM_Result fvm_scene3d_clip_hit_shape(FVM_Context *context, FVM_Object *clip,
                                                double x, double y, int *out);
 
+
+/* EN: Project the local z=0 rectangle directly through a finite world/camera,
+ * including edge-on or collapsed visible geometry. This forward-only bound
+ * does not require invertibility. Visibility and result policy match
+ * fvm_scene3d_plane_bounds (including NOT_FOUND for all corners behind).
+ * RU: Спроецировать локальный прямоугольник z=0 через конечные world/camera,
+ * включая видимую геометрию с ребра или вырожденную. Для прямого запроса
+ * обратимость не нужна. Видимость и результаты как у fvm_scene3d_plane_bounds
+ * (в т.ч. NOT_FOUND при всех углах за глазом). */
+FVM_API FVM_Result fvm_scene3d_project_bounds(const FVM_Scene3DMatrix *world,
+                                               const FVM_Scene3DCamera *camera,
+                                               const FVM_PathBounds *local, FVM_PathBounds *out);
+
+
+/* [GC:] EN: Enclose a clip and descendants in Stage pixels, projecting each
+ * authored spatial plane's local rectangle separately. stroke=0 excludes
+ * width; stroke=1 includes the local stroke envelope. A wholly affine chain
+ * retains the existing numeric path. Publish zero bounds and has_geometry=0
+ * when empty or wholly hidden. Crossing the eye has no reliable finite
+ * unclipped extent and fails. Outputs caller-owned, nonoverlapping, unchanged
+ * on error. Owner thread; ordinary scene property reads may call script.
+ * RU: Получить границы клипа и потомков в пикселях сцены, проецируя локальные
+ * прямоугольники каждой пространственной плоскости отдельно. stroke=0
+ * исключает толщину, stroke=1 включает локальный прямоугольник обводки.
+ * Полностью 2D-цепочка сохраняет прежний числовой путь. При отсутствии
+ * или полном скрытии записать нулевые границы и has_geometry=0.
+ * При пересечении глаза надёжного конечного размера без отсечения нет —
+ * отказ. Непересекающиеся выходы вызывающего неизменны при ошибке.
+ * Поток-владелец; чтения свойств могут вызвать скрипт. */
+FVM_API FVM_Result fvm_scene3d_clip_stage_bounds(FVM_Context *context, FVM_Object *clip, int stroke,
+                                                 FVM_PathBounds *out, int *has_geometry);
+
 #ifdef __cplusplus
 }
 #endif

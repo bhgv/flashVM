@@ -43,6 +43,9 @@ FVM_Result fvm_scene3d_plane_bounds(const FVM_Scene3DPlane *plane,
 
 [fvm_scene3d_plane_prepare](FVM_SCENE3D_PLANE_PREPARE.ru.md) · [fvm_scene3d_plane_project](FVM_SCENE3D_PLANE_PROJECT.ru.md) · [fvm_scene3d_plane_unproject](FVM_SCENE3D_PLANE_UNPROJECT.ru.md) · [fvm_scene3d_project](FVM_SCENE3D_PROJECT.ru.md) · [fvm_scene3d_unproject](FVM_SCENE3D_UNPROJECT.ru.md).
 
+
+Для прямого запроса, допускающего видимую вырожденную плоскость, используйте [fvm_scene3d_project_bounds](FVM_SCENE3D_PROJECT_BOUNDS.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -62,6 +65,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_plane_project` | function | [include/flashvm/scene3d.h:401](../include/flashvm/scene3d.h#L401) |
 | `fvm_scene3d_plane_unproject` | function | [include/flashvm/scene3d.h:411](../include/flashvm/scene3d.h#L411) |
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
+| `fvm_scene3d_project_bounds` | function | [include/flashvm/scene3d.h:457](../include/flashvm/scene3d.h#L457) |
 | `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../include/flashvm/scene3d.h#L111) |
 | `FVM_Scene3DPlane` | struct | [include/flashvm/scene3d.h:375](../include/flashvm/scene3d.h#L375) |
 <!-- source-links:end -->

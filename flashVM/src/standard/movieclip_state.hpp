@@ -45,6 +45,12 @@ FVM_Result fvm_movieclip_world_matrix(FVM_Context *, FVM_Object *, FVM_Affine &)
 FVM_Result fvm_movieclip_world_bounds(FVM_Context *, FVM_Object *, FVM_PathBounds &, bool &);
 
 
+/* [GC:] EN: Bound projected local envelopes separately in Stage pixels.
+ * RU: Ограничить проекции локальных прямоугольников раздельно в пикселях сцены. */
+FVM_Result fvm_movieclip_projected_stage_bounds(FVM_Context *context, FVM_Object *clip, bool stroke,
+                                                 FVM_PathBounds &out, bool &any);
+
+
 /* EN: Enclose clip's geometry in space. Include the clip pose if transform is
  * true and its strokes if stroke is true. Return a zero rectangle when empty.
  * RU: Получить границы clip в системе space. При transform учесть положение
