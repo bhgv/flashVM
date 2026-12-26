@@ -402,6 +402,10 @@ static FVM_Result perform(const char *reference, const char *base, FVM_DesktopWr
     {
         return read_local(job, sink, userdata, location, capacity, control);
     }
+    if (job->operation == FVM_AVM1_FILE_SAVE)
+    {
+        return fvm_file_transfer_save_worker(job, sink, userdata, location, capacity, control);
+    }
     job->http.request.struct_size = sizeof(job->http.request);
     job->http.request.url = job->target;
     job->http.request.url_size = strlen(job->target);
@@ -454,5 +458,8 @@ void fvm_file_transfer_close(FVM_FileTransfer *job)
         close(job->directory);
         job->directory = -1;
     }
+    free(job->save_bytes);
+    job->save_bytes = 0;
+    job->save_size = 0;
     job->http.status = 0;
 }
