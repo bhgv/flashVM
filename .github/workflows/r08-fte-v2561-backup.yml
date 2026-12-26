@@ -1,0 +1,85 @@
+# Copyright (c) 2026 bhgv
+# EN: Verify exact release tree, author and recoverable patch.
+# RU: Проверить точное дерево выпуска, автора и восстанавливаемый патч.
+name: FlashVM 0.2561 backup verification
+on:
+    push:
+        branches: [r08-fte-v2561-backup]
+permissions:
+    contents: write
+jobs:
+    backup:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 5
+                  persist-credentials: true
+            - name: Verify tested runtime, history and release author
+              shell: bash
+              run: |
+                  set -eu
+                  base=1355868b29867d74466ade8a3fa67e74d4fd7546
+                  tested=f9d4ecb4207b31800c5c2a5c027d1fa834a50702
+                  final=4b8c19f2d6764249fa990576f78e838ee3cdbc9f
+                  tree=0c74bb8f7aacc549df744fe61839a5b55f4382b9
+                  test "$(git rev-parse HEAD^)" = "$final"
+                  test "$(git rev-parse "$final^")" = "$base"
+                  test "$(git rev-parse "$final^{tree}")" = "$tree"
+                  git fetch --depth=8 https://github.com/bhgv/flashVM.git refs/heads/r08-fte-project-check
+                  git cat-file -e "$tested^{commit}"
+                  git diff --exit-code "$tested" "$final" -- flashVM/src flashVM/include flashVM/tests flashVM/cmake flashVM/scripts flashVM/examples/actionscript/swf10_text_options/TextOptionsTutorial.as flashVM/examples/actionscript/swf10_text_options/TextOptionsTutorial.trace.txt disVM/runtime/test_as3_project.py ide/dis/examples/as3-project/main.b
+                  git diff --exit-code "$base" "$final" -- disVM ide ':!ide/reference/as3' ':!disVM/runtime/test_as3_project.py' ':!ide/dis/examples/as3-project/main.b'
+                  git diff --exit-code "$base" "$final" -- flashVM/doc/SWF_HISTORY.md flashVM/doc/SWF_HISTORY.ru.md flashVM/doku_viewer/server.py
+                  git diff --exit-code "$base" "$final" -- .github
+                  git diff --check "$base" "$final"
+                  git worktree add --detach "$RUNNER_TEMP/flashvm-auth" "$final"
+                  auth="$RUNNER_TEMP/flashvm-auth"
+                  cd "$auth"
+                  python3 - <<'PY'
+                  import pathlib, re, subprocess
+                  base = '1355868b29867d74466ade8a3fa67e74d4fd7546'
+                  for path in ('flashVM/doc/SWF13_3D_PROGRESS.md', 'flashVM/doc/SWF13_3D_PROGRESS.ru.md'):
+                      new = pathlib.Path(path).read_text()
+                      old = subprocess.check_output(['git', 'show', base+':'+path], text=True)
+                      assert new[new.index('## 0.2560'):] == old[old.index('## 0.2560'):]
+                      assert new.count('## 0.2561') == 1
+                      assert '51937363728' in new.split('## 0.2560')[0]
+                      assert '22/22' in new.split('## 0.2560')[0]
+                  PY
+                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/combined-help"
+                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/combined-help"
+                  python3 ide/tests/check_help_editable_catalog.py "$RUNNER_TEMP/combined-help"
+                  python3 ide/tests/check_help_project_catalog.py "$RUNNER_TEMP/combined-help"
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit --amend --no-edit --reset-author --no-gpg-sign
+                  ready="$(git rev-parse HEAD)"
+                  test "$(git rev-parse "$ready^")" = "$base"
+                  test "$(git rev-parse "$ready^{tree}")" = "$tree"
+                  test "$(git log -1 --format='%an <%ae>%n%cn <%ce>' "$ready")" = "$(printf '%s\n%s' 'bhgv <bhgv@bhgv.bhgv>' 'bhgv <bhgv@bhgv.bhgv>')"
+                  printf '%s\n' "$ready" > "$RUNNER_TEMP/verified-ready-sha"
+                  printf '%s\n' "$tree" > "$RUNNER_TEMP/verified-ready-tree"
+                  git format-patch -1 "$ready" --stdout > "$RUNNER_TEMP/flashvm-v0.2561.patch"
+                  git worktree add --detach "$RUNNER_TEMP/flashvm-patch-check" "$base"
+                  git -C "$RUNNER_TEMP/flashvm-patch-check" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv am --3way "$RUNNER_TEMP/flashvm-v0.2561.patch"
+                  test "$(git -C "$RUNNER_TEMP/flashvm-patch-check" rev-parse HEAD^{tree})" = "$tree"
+                  echo "Verified patch tree $tree"
+            - name: Preserve verified patch and tree
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              with:
+                  name: flashvm-v0.2561-patch
+                  path: |
+                      ${{ runner.temp }}/flashvm-v0.2561.patch
+                      ${{ runner.temp }}/verified-ready-tree
+                      ${{ runner.temp }}/verified-ready-sha
+                  if-no-files-found: error
+                  retention-days: 30
+            - name: Publish verified commit to review branch
+              shell: bash
+              run: |
+                  set -eu
+                  ready="$(cat "$RUNNER_TEMP/verified-ready-sha")"
+                  test -z "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r08-fte-v2561-ready)"
+                  git push https://github.com/bhgv/flashVM.git "$ready:refs/heads/r08-fte-v2561-ready"
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r08-fte-v2561-ready | cut -f1)" = "$ready"
+                  echo "Verified ready ref $ready"
