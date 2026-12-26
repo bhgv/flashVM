@@ -1,0 +1,98 @@
+# Copyright (c) 2026 bhgv
+# EN: Verify bilingual roadmap and offline help, preserve release patch.
+# RU: Проверить двуязычный роадмап и офлайн-справку, сохранить патч выпуска.
+name: FlashVM 0.2544 roadmap verification
+on:
+    push:
+        branches: [roadmap-r48-unified-backup]
+permissions:
+    contents: write
+jobs:
+    verify:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 5
+                  persist-credentials: true
+            - name: Verify release tree and bilingual roadmap
+              shell: bash
+              run: |
+                  set -eu
+                  base=262accdd8a07054a6da6a888dae33b33fecd42be
+                  final=c1d5283ee67d1979ab97e83c97d91237231de3e4
+                  tree=53744e6ec09c7265b57d9f3d5c0d7b4a47f9aaa9
+                  test "$(git rev-parse HEAD^)" = "$final"
+                  test "$(git rev-parse "$final^")" = "$base"
+                  test "$(git rev-parse "$final^{tree}")" = "$tree"
+                  git diff --check "$base" "$final"
+                  git diff --exit-code "$base" "$final" -- flashVM/src flashVM/include flashVM/tests flashVM/cmake
+                  git worktree add --detach "$RUNNER_TEMP/roadmap-auth" "$final"
+                  cd "$RUNNER_TEMP/roadmap-auth"
+                  python3 - <<'PY'
+                  import pathlib, re, subprocess
+                  for ext in ('.md','.ru.md'):
+                      path = pathlib.Path('flashVM/doc/SWF13_3D_ROADMAP'+ext)
+                      current = path.read_text()
+                      old = subprocess.check_output(['git','show','HEAD^:'+str(path)],text=True)
+                      rows = lambda s: re.findall(r'^\| R\d{2} \|.*$',s,re.M)
+                      assert rows(current)[:25] == rows(old)
+                      assert [int(r[3:5]) for r in rows(current)] == list(range(1,49))
+                      for r in rows(current)[25:44]:
+                          number=int(r[3:5])
+                          assert f'FP{number-12} / SWF{number-1}' in r
+                      for target in re.findall(r'\]\(([^ )]+)\)',current):
+                          if '://' not in target and not target.startswith('#'):
+                              assert (path.parent / target.split('#')[0]).exists(), target
+                  PY
+                  python3 -m py_compile ide/build_desktop_help.py ide/build_editor_reference.py
+                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/roadmap-help"
+                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/roadmap-help"
+                  python3 - <<'PY'
+                  import os
+                  from pathlib import Path
+                  from zipfile import ZipFile
+                  root=Path(os.environ['RUNNER_TEMP'])/'roadmap-help'
+                  with ZipFile(root/'catalog.zip') as z:
+                      locations=dict(row.split('\t') for row in z.read('locations.tsv').decode().splitlines())
+                      shards={locale:z.read(f'search/global-{locale}.tsv').decode().splitlines() for locale in ('en','ru')}
+                  def read(path):
+                      with ZipFile(root/(locations[path]+'.zip')) as z:
+                          return z.read(path).decode()
+                  rows=[r.split('\t') for r in read('global/sources.tsv').splitlines() if 'flashVM/doc/SWF13_3D_ROADMAP' in r]
+                  assert len(rows)==2
+                  for source,key,locale,original,path in rows:
+                      body=read(path)
+                      assert 'R48' in body and 'R26' in body and locale==original
+                      assert any(path in read(shard) for shard in shards[locale])
+                  PY
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit --amend --no-edit --reset-author --no-gpg-sign
+                  ready="$(git rev-parse HEAD)"
+                  test "$(git rev-parse "$ready^")" = "$base"
+                  test "$(git rev-parse "$ready^{tree}")" = "$tree"
+                  test "$(git log -1 --format='%an <%ae>%n%cn <%ce>' "$ready")" = "$(printf '%s\n%s' 'bhgv <bhgv@bhgv.bhgv>' 'bhgv <bhgv@bhgv.bhgv>')"
+                  printf '%s\n' "$ready" > "$RUNNER_TEMP/verified-ready-sha"
+                  printf '%s\n' "$tree" > "$RUNNER_TEMP/verified-ready-tree"
+                  git format-patch -1 "$ready" --stdout > "$RUNNER_TEMP/flashvm-v0.2544.patch"
+                  git worktree add --detach "$RUNNER_TEMP/flashvm-patch-check" "$base"
+                  git -C "$RUNNER_TEMP/flashvm-patch-check" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv am --3way "$RUNNER_TEMP/flashvm-v0.2544.patch"
+                  test "$(git -C "$RUNNER_TEMP/flashvm-patch-check" rev-parse HEAD^{tree})" = "$tree"
+            - name: Preserve verified patch and tree
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              with:
+                  name: flashvm-v0.2544-roadmap-patch
+                  path: |
+                      ${{ runner.temp }}/flashvm-v0.2544.patch
+                      ${{ runner.temp }}/verified-ready-tree
+                      ${{ runner.temp }}/verified-ready-sha
+                  if-no-files-found: error
+                  retention-days: 30
+            - name: Publish verified commit to review branch
+              shell: bash
+              run: |
+                  set -eu
+                  ready="$(cat "$RUNNER_TEMP/verified-ready-sha")"
+                  test -z "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/roadmap-r48-unified-ready)"
+                  git push https://github.com/bhgv/flashVM.git "$ready:refs/heads/roadmap-r48-unified-ready"
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/roadmap-r48-unified-ready | cut -f1)" = "$ready"
