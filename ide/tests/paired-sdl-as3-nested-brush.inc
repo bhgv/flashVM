@@ -49,6 +49,28 @@ static int nested_ink(SDL_Renderer *renderer, int x, int y)
 }
 
 
+/* EN: Test the three raster rows straddling a saved stroke's center line.
+ * RU: Проверить три строки растра вокруг середины сохранённого мазка. */
+static int nested_saved_ink(SDL_Renderer *renderer, int x, int y)
+{
+    return nested_ink(renderer, x, y - 1) || nested_ink(renderer, x, y) || nested_ink(renderer, x, y + 1);
+}
+
+
+/* EN: Read the small private scene for the persisted AS2 proof before Quit.
+ * RU: Прочитать тестовую сцену и подтвердить запись изменённого AS2 перед выходом. */
+static int nested_script_saved(void)
+{
+    char svg[4096];
+    FILE *file = fopen("Scene.svg", "r");
+    if (file == NULL) { return 0; }
+    const size_t size = fread(svg, 1, sizeof(svg) - 1, file);
+    fclose(file);
+    svg[size] = '\0';
+    return strstr(svg, "S|1|74726163652822434c4f534520445241465422293b\n") != NULL;
+}
+
+
 /* EN: Advance the separate save/reopen replay after the requested UI transition.
  * RU: Выполнить следующий шаг сохранения или открытия после нужного изменения интерфейса. */
 static void nested_brush(SDL_Renderer *renderer, const char *stage)
@@ -60,7 +82,12 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
     static Uint32 copied_at; /* EN/RU: Last Output copy request / последний запрос копирования вывода. */
     static int edit_y; /* EN/RU: Second stroke row / строка второго мазка. */
     const int reopen_saved = !strcmp(stage, "reopen");
-    const int close_draft = !strcmp(stage, "cancel");
+    const int save_close = !strcmp(stage, "save-close");
+    const int discard = !strcmp(stage, "discard");
+    const int close_draft = save_close || discard || !strcmp(stage, "cancel");
+    const int verify_save = !strcmp(stage, "verify-save");
+    const int verify_discard = !strcmp(stage, "verify-discard");
+    const char *expected_source = verify_save ? "trace(\"CLOSE DRAFT\");" : "trace(\"NESTED_BRUSH\");";
     const int confirm = pixel(renderer, 870, 52) == 0x293d53;
     const int prompt = pixel(renderer, 280, 160) == 0x293d53;
     const int current = phase;
@@ -90,8 +117,11 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
         ink_x = 620;
         ink_y = 510;
         if (pixel(renderer, 685, 399) != 0x6ba3be) { return; }
-        if (close_draft)
+        if (close_draft || verify_save || verify_discard)
         {
+            if (verify_save && !nested_saved_ink(renderer, ink_x, ink_y)) { return; }
+            if (verify_discard && (pixel(renderer, ink_x, ink_y) != 0xffffff ||
+                nested_saved_ink(renderer, ink_x, ink_y))) { return; }
             shelf_click(962, 60);
             menu_at = SDL_GetTicks();
             phase = 7;
@@ -136,10 +166,10 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
         break;
     case 10:
         if (!nested_menu(renderer, 222, &menu_at)) { return; }
-        shelf_click(reopen_saved || close_draft ? 755 : 855, 253);
+        shelf_click(reopen_saved || close_draft || verify_save || verify_discard ? 755 : 855, 253);
         break;
     case 11:
-        if (reopen_saved || close_draft)
+        if (reopen_saved || close_draft || verify_save || verify_discard)
         {
             if (pixel(renderer, 300, 392) != 0x6ba3be ||
                 pixel(renderer, 274, 418) != 0xfff3cf) { return; }
@@ -187,7 +217,7 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
         puts("PASS nested brush and frame script saved");
         SDL_RemoveTimer(wake_timer);
         close_native_window(renderer);
-        phase = 40;
+        phase = 59;
         break;
     case 20:
         if (!nested_ink(renderer, ink_x, edit_y)) { return; }
@@ -211,7 +241,7 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
     case 25:
     {
         char *source = SDL_GetClipboardText();
-        const int matched = source && !strcmp(source, "trace(\"NESTED_BRUSH\");");
+        const int matched = source && !strcmp(source, expected_source);
         SDL_free(source);
         if (!matched)
         {
@@ -231,6 +261,15 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
             select_all();
             chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
             phase = 31;
+            break;
+        }
+        if (verify_save || verify_discard)
+        {
+            puts(verify_save ? "PASS reopened the saved nested brush and changed frame script" :
+                               "PASS reopened the original nested artwork and frame script");
+            SDL_RemoveTimer(wake_timer);
+            close_native_window(renderer);
+            phase = 59;
             break;
         }
         puts("PASS reopened Pulse frame contained the exact AS2 script");
@@ -275,7 +314,7 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
         puts("PASS Test Movie ran the restored nested frame script");
         SDL_RemoveTimer(wake_timer);
         close_native_window(renderer);
-        phase = 40;
+        phase = 59;
         break;
     }
     case 32:
@@ -300,6 +339,14 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
         break;
     case 35:
         if (!confirm) { return; }
+        if (discard)
+        {
+            puts("PASS closed the IDE without saving the nested drafts");
+            SDL_RemoveTimer(wake_timer);
+            click(630, 119);
+            phase = 59;
+            break;
+        }
         click(775, 119);
         break;
     case 36:
@@ -324,8 +371,15 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
             }
             return;
         }
-        puts("PASS Cancel kept the pending nested brush and edited AS2");
         chord(SDLK_F12, SDL_SCANCODE_F12, KMOD_NONE);
+        if (save_close)
+        {
+            shelf_click(36, 395);
+            activated = SDL_GetTicks();
+            phase = 41;
+            break;
+        }
+        puts("PASS Cancel kept the pending nested brush and edited AS2");
         close_native_window(renderer);
         break;
     }
@@ -333,7 +387,73 @@ static void nested_brush(SDL_Renderer *renderer, const char *stage)
         if (!confirm) { return; }
         SDL_RemoveTimer(wake_timer);
         click(630, 119);
-        phase = 40;
+        phase = 59;
+        break;
+    case 42:
+        if (pixel(renderer, 685, 174) != 0x6ba3be || SDL_GetTicks() - activated < 1000) { return; }
+        shelf_click(962, 62);
+        menu_at = SDL_GetTicks();
+        break;
+    case 43:
+        if (!nested_menu(renderer, 62, &menu_at)) { return; }
+        shelf_click(795, 62);
+        break;
+    case 44:
+        if (!receipt(renderer) || receipt(renderer) == artwork_notice) { return; }
+        artwork_notice = receipt(renderer);
+        shelf_click(962, 62);
+        menu_at = SDL_GetTicks();
+        break;
+    case 45:
+        if (!nested_menu(renderer, 62, &menu_at)) { return; }
+        shelf_click(795, 94);
+        activated = SDL_GetTicks();
+        break;
+    case 46:
+        if (SDL_GetTicks() - activated < 1000) { return; }
+        shelf_click(36, 463);
+        activated = SDL_GetTicks();
+        phase = 51;
+        break;
+    case 47:
+        if (!nested_menu(renderer, 62, &menu_at)) { return; }
+        shelf_click(795, 62);
+        break;
+    case 48:
+        if (!receipt(renderer) || receipt(renderer) == artwork_notice) { return; }
+        shelf_click(962, 62);
+        menu_at = SDL_GetTicks();
+        break;
+    case 49:
+        if (!nested_menu(renderer, 62, &menu_at)) { return; }
+        shelf_click(795, 94);
+        break;
+    case 50:
+        if (pixel(renderer, 300, 145) != 0xe04444) { return; }
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
+        break;
+    case 51:
+        if (!nested_script_saved()) { return; }
+        puts("PASS saved both nested drafts before closing");
+        SDL_RemoveTimer(wake_timer);
+        close_native_window(renderer);
+        phase = 59;
+        break;
+    case 52:
+        if (pixel(renderer, 274, 418) != 0xfff3cf || SDL_GetTicks() - activated < 1000) { return; }
+        shelf_click(962, 62);
+        break;
+    case 53:
+        if (!receipt(renderer) || receipt(renderer) == artwork_notice) { return; }
+        artwork_notice = receipt(renderer);
+        shelf_click(962, 94);
+        activated = SDL_GetTicks();
+        break;
+    case 54:
+        if (SDL_GetTicks() - activated < 1000) { return; }
+        shelf_click(962, 62);
+        menu_at = SDL_GetTicks();
+        phase = 46;
         break;
     default:
         return;

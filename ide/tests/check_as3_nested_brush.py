@@ -40,6 +40,10 @@ def replay(out, work, probe, mode, filename, stage, timeout):
         "save": "PASS nested brush and frame script saved",
         "reopen": "PASS reopened Pulse frame contained the exact AS2 script",
         "cancel": "PASS Cancel kept the pending nested brush and edited AS2",
+        "save-close": "PASS saved both nested drafts before closing",
+        "discard": "PASS closed the IDE without saving the nested drafts",
+        "verify-save": "PASS reopened the saved nested brush and changed frame script",
+        "verify-discard": "PASS reopened the original nested artwork and frame script",
     }[stage]
     expected = [SHUTDOWN, proof]
     if stage == "reopen":
@@ -61,16 +65,16 @@ def scene_rows(svg):
 
 
 # EN: Require one added brush and one script on the first key of Pulse.
-# Removing just those two records must reproduce the input, including Holder's reference.
+# Removing those records must recover source, including Holder's reference.
 # RU: Проверить один добавленный мазок и скрипт первого кадра Pulse.
 # Остальные строки, включая ссылку Holder, должны совпасть с исходными.
-def check_saved(svg, source):
+def check_saved(svg, source, script=SCRIPT):
     rows = scene_rows(svg)
     original = scene_rows(source)
     begin = original.index("T|2|Pulse|1|pulse_link|100|60")
     first = original.index("K|1", begin)
     second = original.index("K|2", first)
-    script_row = f"S|1|{SCRIPT.encode().hex()}"
+    script_row = f"S|1|{script.encode().hex()}"
     if rows.count(script_row) != 1 or rows[begin + 1] != script_row:
         raise RuntimeError("The exact script did not attach to Pulse frame 1")
     rows.pop(begin + 1)

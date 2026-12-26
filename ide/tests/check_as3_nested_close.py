@@ -12,8 +12,11 @@ import sys
 from tempfile import TemporaryDirectory
 
 from check_as3_brush_undo import replace_once
-from check_as3_nested_brush import SCRIPT, replay
+from check_as3_nested_brush import SCRIPT, check_saved, replay
 from paired_as3_svg_scenes import NESTED
+
+
+CHANGED_SCRIPT = 'trace("CLOSE DRAFT");'  # Edited AS2 fixture / Изменённый исходник AS2.
 
 
 # EN: Build a test-only view whose single released stroke waits for the SDL probe.
@@ -85,6 +88,7 @@ def main():
     parser.add_argument("out", type=lambda path: Path(path).resolve())
     parser.add_argument("--timeout", type=int, default=90)
     parser.add_argument("--mode", action="append", choices=("no-jit", "jit"))
+    parser.add_argument("--scenario", action="append", choices=("cancel", "save-close", "discard"))
     args = parser.parse_args()
     with TemporaryDirectory(prefix="as3-nested-close-") as directory:
         root = Path(directory)
@@ -93,15 +97,24 @@ def main():
         flags = shlex.split(subprocess.check_output(["sdl2-config", "--cflags"], text=True))
         driver = Path(__file__).with_name("paired-sdl-as3-library.c")
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, driver, "-o", probe, "-ldl"], check=True)
+        original = NESTED.replace("L|PulseArt|1", f"S|1|{SCRIPT.encode().hex()}\nL|PulseArt|1").encode()
         for option in args.mode or ("no-jit", "jit"):
-            work = root / option
-            work.mkdir()
-            path = work / "Scene.svg"
-            original = NESTED.replace("L|PulseArt|1", f"S|1|{SCRIPT.encode().hex()}\nL|PulseArt|1").encode()
-            path.write_bytes(original)
-            replay(staged, work, probe, "--" + option, path.name, "cancel", args.timeout)
-            if path.read_bytes() != original or list(work.glob("*.as2")):
-                raise RuntimeError(f"--{option}: Cancel/Discard changed the saved SVG or wrote a loose script")
+            for scenario in args.scenario or ("cancel", "save-close", "discard"):
+                work = root / (option + "-" + scenario)
+                work.mkdir()
+                path = work / "Scene.svg"
+                path.write_bytes(original)
+                replay(staged, work, probe, "--" + option, path.name, scenario, args.timeout)
+                saved = path.read_bytes()
+                if scenario == "save-close":
+                    check_saved(saved, NESTED.encode(), CHANGED_SCRIPT)
+                    replay(args.out, work, probe, "--" + option, path.name, "verify-save", args.timeout)
+                elif saved != original:
+                    raise RuntimeError(f"--{option} {scenario}: changed the saved SVG")
+                elif scenario == "discard":
+                    replay(args.out, work, probe, "--" + option, path.name, "verify-discard", args.timeout)
+                if path.read_bytes() != saved or list(work.glob("*.as2")):
+                    raise RuntimeError(f"--{option} {scenario}: changed the saved SVG or wrote a loose script")
 
 
 if __name__ == "__main__":
