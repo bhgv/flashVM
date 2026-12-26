@@ -4,12 +4,24 @@
  */
 
 
+/* [GC:] EN: Retained BitmapData.draw source and caller matrix. These
+ * are borrowed for a single render call under its native barrier.
+ * RU: Удерживаемый источник BitmapData.draw и матрица вызывающего.
+ * Заимствуются для одного вывода под нативным барьером. */
+struct SpatialDrawingBasis
+{
+    FVM_Object *root;  /* [GC:] EN: Drawing source. / RU: Источник. */
+    FVM_Affine device; /* EN: Post-projection bitmap matrix. / RU: Матрица растра после проекции. */
+};
+
+
 /* EN: See render's definition for the two drawing paths and projection.
  * RU: См. в render пути отрисовки и проекцию. */
 FVM_Result render(FVM_Context *c, FVM_Object *o, FVM_RasterSurface *surface, const ColorAffine &parent_color,
     unsigned int depth, const FVM_Affine *drawing_base = 0, FVM_RasterSurface *coverage = 0,
     const FVM_Affine *viewport = 0, FVM_MoviePathSink sink = 0, void *sink_data = 0, FVM_MovieRaster *recording = 0,
-    bool inside_grid = false, bool inside_mask = false, bool silhouette = false);
+    bool inside_grid = false, bool inside_mask = false, bool silhouette = false,
+    const SpatialDrawingBasis *basis = 0);
 
 
 /* EN: Hold a silhouette and the last affected slot in its own parent.
@@ -50,7 +62,7 @@ struct MaskRecording
 FVM_Result capture_clip_mask(FVM_Context *context, FVM_Object *child, FVM_Object *data, FVM_Object *child_data,
     unsigned long slot, FVM_RasterSurface *surface, const ColorAffine &color, unsigned int depth,
     const FVM_Affine *drawing_base, const FVM_Affine *viewport, bool direct_geometry,
-    MaskRecording &temporary, FVM_MovieRaster *&recording, ClipMask &mask)
+    MaskRecording &temporary, FVM_MovieRaster *&recording, ClipMask &mask, const SpatialDrawingBasis *basis)
 {
     unsigned long end;
     FVM_Result result = integer_field(child_data, "clip_depth", FVM_MOVIECLIP_MAX_AUTHORED_DEPTH, end);
@@ -87,7 +99,7 @@ FVM_Result capture_clip_mask(FVM_Context *context, FVM_Object *child, FVM_Object
     result = fvm_movie_raster_mask(recording, &mask.picture);
     if (result == FVM_OK)
     {
-        result = render(context, child, surface, color, depth + 1, drawing_base, 0, viewport, 0, 0, mask.picture);
+        result = render(context, child, surface, color, depth + 1, drawing_base, 0, viewport, 0, 0, mask.picture, false, false, false, basis);
     }
     return result;
 }
@@ -99,7 +111,7 @@ FVM_Result prepare_visual_masks(FVM_Context *context, FVM_Object *parent_clip, F
     const Slots &descendants, FVM_RasterSurface *surface, const ColorAffine &color, unsigned int depth,
     const FVM_Affine *drawing_base, const FVM_Affine *viewport, bool direct_geometry,
     MaskRecording &temporary, FVM_MovieRaster *&recording, fvm_detail::vector<ClipMask> &masks,
-    FVM_ExecutionWorkScope &work)
+    FVM_ExecutionWorkScope &work, const SpatialDrawingBasis *basis)
 {
     fvm_scene_order::Order keys;
     for (Slots::const_iterator i = descendants.begin(); i != descendants.end(); ++i)
@@ -123,7 +135,7 @@ FVM_Result prepare_visual_masks(FVM_Context *context, FVM_Object *parent_clip, F
         }
         ClipMask mask = {0, 0, 0, 0};
         result = capture_clip_mask(context, child, data, child->resource_result.object, keys[i], surface, color,
-            depth, drawing_base, viewport, direct_geometry, temporary, recording, mask);
+            depth, drawing_base, viewport, direct_geometry, temporary, recording, mask, basis);
         if (result == FVM_OK && mask.picture)
         {
             if (!masks.empty() && masks.back().prefix_end > mask.end)
@@ -184,7 +196,7 @@ bool select_visual_masks(const fvm_detail::vector<ClipMask> &masks, unsigned lon
 FVM_Result render_children(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_Object *children,
     FVM_RasterSurface *surface, const ColorAffine &transform, unsigned int depth,
     const FVM_Affine *drawing_base, FVM_RasterSurface *coverage, const FVM_Affine *viewport,
-    FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording, bool silhouette)
+    FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording, bool silhouette, const SpatialDrawingBasis *basis)
 {
     if (!children || children->owner != c || children->indexed.size() > FVM_MOVIECLIP_RENDER_MAX_CHILDREN)
     {
@@ -221,7 +233,7 @@ FVM_Result render_children(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_
     if (reordered)
     {
         result = prepare_visual_masks(c, o, data, descendants, surface, transform, depth, drawing_base, viewport,
-            coverage || sink, temporary, recording, masks, unmetered);
+            coverage || sink, temporary, recording, masks, unmetered, basis);
         if (result != FVM_OK)
         {
             return result;
@@ -282,7 +294,7 @@ FVM_Result render_children(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_
             }
             ClipMask mask = {0, 0, 0, 0};
             result = capture_clip_mask(c, child, data, child_data, slot, surface, transform, depth, drawing_base,
-                viewport, coverage || sink, temporary, recording, mask);
+                viewport, coverage || sink, temporary, recording, mask, basis);
             if (result != FVM_OK)
             {
                 return result;
@@ -320,7 +332,7 @@ FVM_Result render_children(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_
             }
         }
         result = render(c, child, surface, transform, depth + 1, drawing_base, coverage, viewport, sink, sink_data,
-            group ? group : recording, false, false, silhouette);
+            group ? group : recording, false, false, silhouette, basis);
         if (result != FVM_OK)
         {
             return result;

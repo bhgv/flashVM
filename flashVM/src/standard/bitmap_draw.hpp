@@ -18,12 +18,14 @@ FVM_Result fvm_bitmap_draw_avm2(FVM_Context *context, FVM_Object *target, unsign
 
 
 /* [GC:] Render a retained clip subtree with an explicit root matrix/color and preserved child
- * poses; optional caller-owned coverage receives geometry independent of source alpha. */
+ * poses; optional caller-owned coverage receives geometry independent of source alpha.
+ * EN: spatial_children enables the AVM2 source-local projection path;
+ * RU: spatial_children включает проекцию потомков AVM2 в базисе источника.  */
 FVM_Result fvm_movieclip_render_bitmap(FVM_Context *,
                                        FVM_Object *,
                                        FVM_RasterSurface *,
                                        const FVM_Affine &,
                                        const double *,
                                        const double *,
-                                       FVM_RasterSurface *coverage = 0);
+                                       FVM_RasterSurface *coverage = 0, bool spatial_children = false);
 #endif

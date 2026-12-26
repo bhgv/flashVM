@@ -1,0 +1,51 @@
+# Copyright (c) 2026 bhgv
+# EN: Targeted acceptance for source-local spatial BitmapData.draw.
+# RU: Целевая приёмка пространственного BitmapData.draw в базисе источника.
+name: FlashVM spatial bitmap drawing targeted
+on:
+    push:
+        branches: [r07-bitmap-spatial-fast]
+permissions:
+    contents: read
+jobs:
+    native:
+        name: Spatial bitmap (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 8
+                  submodules: false
+            - name: Native projection and bitmap regressions
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r04 -G Ninja \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_scene3d_projection flashvm_tests_avm2_scene3d_clip flashvm_tests_bitmap_draw flashvm_tests_bitmap_draw_coverage flashvm_tests_bitmap_draw_allocation flashvm_tests_avm2_timeline flashvm_tests_avm2_scene3d_render flashvm_tests_avm2_graphics_projective_paint_render flashvm_tests_avm2_graphics_projective_stroke_render
+                  printf '#include "flashvm/scene3d.h"\n' | cc -std=c90 -pedantic-errors -I flashVM/include -x c -fsyntax-only -
+                  ctest --test-dir build-r04 -R '^(flashvm_tests_avm2_scene3d_(projection|clip)|flashvm_tests_bitmap_draw(_coverage|_allocation)?)$' -V
+            - name: Fetch pinned ASC and declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Actual SWF spatial pixels and previous Stage rendering
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline "$cases/swf10/SpatialBitmapDrawMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_scene3d_render "$cases/spatial_render/SpatialRenderMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_paint_render "$cases/graphics_projective_paint/GraphicsProjectivePaintMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_stroke_render "$cases/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as"
