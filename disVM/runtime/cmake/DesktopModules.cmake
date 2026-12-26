@@ -127,7 +127,7 @@ if(DVM_DESKTOP_BYTECODE)
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_desktop_help.py" "${CMAKE_CURRENT_BINARY_DIR}/help-volumes" ${help_example_args}
         DEPENDS ${help_example_dependencies} "${root}/ide/build_help_examples.py" ${paired_tutorials} ${paired_reference} "${root}/ide/reference/shortcuts.txt"
             "${course_packager}" ${course_files} "${global_packager}" ${global_files} ${global_discovered}
-            "${root}/ide/build_desktop_help.py" "${root}/ide/help_editable_examples.py" "${root}/ide/help_example_projects.py" "${root}/ide/help_run_catalog.py" "${root}/ide/build_tutorials.py"
+            "${root}/ide/build_desktop_help.py" "${root}/ide/help_editable_examples.py" "${root}/ide/help_example_projects.py" "${root}/ide/help_run_catalog.py" "${root}/ide/help_review_catalog.py" "${root}/ide/build_tutorials.py"
             "${root}/ide/build_editor_catalog.py" "${root}/ide/as3_catalog.py" "${root}/ide/editor_reference_data.py"
             "${root}/ide/as3_reference_api.py" "${root}/ide/as3_reference_examples.py"
             "${root}/ide/reference/as3/player9.tsv" "${root}/ide/reference/as3/flashvm.tsv"

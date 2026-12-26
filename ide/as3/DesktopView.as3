@@ -126,7 +126,7 @@ package {
                 port.enableNotifications(this.terminalEvent, true);
             }
             var guest:* = this.movie;
-            menu.helpExamples(guest);
+            menu.helpExamples(guest, this.requestTool);
             var panels:* = guest.auxiliaryWindows();
             this.moviePane = panels[0];
             this.movieOutput = panels[1];

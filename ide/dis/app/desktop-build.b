@@ -236,12 +236,44 @@ runhex(bytes: array of byte): string
 RunBoundDebug: con 6; # AVM1 scene with a source index and SWD / сцена AVM1 с индексом исходников и SWD.
 
 
+# EN: Read the exact standalone source embedded by the SWD linker. Expanded
+# includes must display this snapshot instead of the original editor buffer.
+# RU: Прочитать исходник, вложенный линкером SWD. При include показать
+# развёрнутый снимок, а не первоначальный буфер редактора.
+swdstandalonesource(symbols: array of byte, original: string): string
+{
+    if (len symbols < 38 || string symbols[:3] != "FWD" ||
+        int symbols[4] != 3 || int symbols[24] != 0 || int symbols[28] != 1) {
+        return original;
+    }
+    start := 36;
+    while (start < len symbols && symbols[start] != byte 0) {
+        start++;
+    }
+    start++;
+    if (start >= len symbols) {
+        return original;
+    }
+    end := start;
+    while (end < len symbols && symbols[end] != byte 0) {
+        end++;
+    }
+    if (end == len symbols) {
+        return original;
+    }
+    return string symbols[start:end];
+}
+
+
 # EN: Send the linked movie and symbols. For standalone launches the AS3
 # desktop consumes the movie and symbols without the extra source copy.
 # RU: Передать собранный ролик и символы. При запуске отдельного файла
 # рабочий стол AS3 использует ролик и символы без дополнительной копии кода.
 publishrun(desktop: ref DesktopState, mode, session: int, path, source: string, symbols, image: array of byte)
 {
+    if (mode == 3 && domains->suffix(path) != ".as3") {
+        source = swdstandalonesource(symbols, source);
+    }
     if (desktop.snapshotmode == "paired-as3" && (mode == 2 || mode == 3)) {
         source = "";
     }

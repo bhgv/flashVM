@@ -26,6 +26,8 @@ workspacebuffers(desktop: ref DesktopState, entry: chan of Idedeskpane->Request,
 {
     files := array[len desktop.windows] of (string, array of byte);
     count := 0;
+    extension := domains->suffix(entrypath);
+    avm1 := extension == ".as" || extension == ".as1" || extension == ".as2";
     scene := "";
     if (as3 && len entrypath > 4) {
         scene = entrypath[:len entrypath - 4] + ".swlp";
@@ -45,7 +47,8 @@ workspacebuffers(desktop: ref DesktopState, entry: chan of Idedeskpane->Request,
             logical = "/" + logical;
         }
         if ((as3 && suffix != ".as3" && logical != scene) ||
-            (!as3 && suffix != ".m" && suffix != ".b" && suffix != ".bs")) {
+            (avm1 && suffix != ".as" && suffix != ".as1" && suffix != ".as2") ||
+            (!as3 && !avm1 && suffix != ".m" && suffix != ".b" && suffix != ".bs")) {
             continue;
         }
         source := panecall(editor, Idedeskpane->FetchSource, "", nil);

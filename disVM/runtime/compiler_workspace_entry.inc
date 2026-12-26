@@ -49,3 +49,20 @@ void Fircompiler_compileproject(void *frame)
         input.debug == DVM_AS3_LIST_SOURCES ? DVM_COMPILER_TARGET_PROJECT_SOURCES : 0;
     build_source(&call, input.files, 1);
 }
+
+
+/* [GC:] EN: Compile a named AVM1 program using the same snapshot ownership.
+ * RU: Собрать именованный AVM1 с тем же владением снимками. */
+void Fircompiler_compilelegacy(void *frame)
+{
+    F_Fircompiler_compilelegacy input;
+    dvm_sys_capture(frame, &input, sizeof(input), offsetof(F_Fircompiler_compilelegacy, ret), sizeof(CompilerResult));
+    F_Fircompiler_compile call = {0};
+    call.ret = (void *)input.ret;
+    call.source = input.source;
+    call.path = input.path;
+    call.optimize = input.optimize;
+    call.language = input.language;
+    call.target = input.target;
+    build_source(&call, input.files, 2);
+}

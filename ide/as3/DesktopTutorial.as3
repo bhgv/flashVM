@@ -20,6 +20,7 @@ package desktop {
         private var address:String = ""; // EN/RU: Current archive-relative path / путь в архиве.
         private var fragment:String = ""; // EN/RU: Heading target / якорь заголовка.
         private var clipboardLink:String = ""; // EN/RU: Chosen external address / выбранный внешний адрес.
+        public var openExample:*; // EN/RU: Open a checked example via workspace / открыть пример через workspace.
         public var launchExample:*; // EN/RU: Existing Test Movie entry point / штатный запуск тестового фильма.
         public var search:*; // EN/RU: Full-text search panel / панель полнотекстового поиска.
         private var example:HelpExampleActions; // EN/RU: Article example controls / кнопки примера статьи.
@@ -434,10 +435,11 @@ package desktop {
             var visits:* = this.visits;
             var anchor:Number = address.indexOf("#");
             var target:* = anchor < 0 ? address : address.substr(0, anchor);
+            var example:* = this.example;
             var fragment:String = anchor < 0 ? "" : address.substr(anchor + 1);
             var path:String = "";
             if (address.indexOf("open-example/") == 0) {
-                hint.text = this.locale == 0 ? "Use Open example in editor" : "Открыть пример в редакторе";
+                this.visible = !example.openLink(address, assets.example(this.address), this.openExample);
             } else if (address.indexOf("https://") == 0 || address.indexOf("http://") == 0) {
                 this.clipboardLink = address;
                 hint.text = this.locale == 0 ? "Ctrl+C   Copy address" : "Ctrl+C   Копировать адрес";

@@ -38,9 +38,9 @@ directory, without overwriting an earlier project. The entry remains the build t
 
 The previous 16 KiB help-only limit is removed. Ordinary file, document and
 compiler resource budgets still apply: 4 MiB per file, 1,048,576 document
-characters, and the compiler's profile-specific limits. AS1/AS2 currently
-recognize include syntax but do not compile external includes; packaging them
-does not add that missing compiler support.
+characters, and the compiler's profile-specific limits. Named AS1/AS2 builds expand relative textual includes, including nested files.
+The debugger displays the frozen expanded source; per-file breakpoint mapping
+is not yet available. Missing or cyclic includes fail explicitly.
 
 An optional `help-project.json` in a project directory defines `entry` (relative
 path) and `files` (array of relative paths, including resource files). Without a
@@ -56,3 +56,19 @@ interpreter and JIT modes. The separate `audit_help_candidates.py` reports
 potential programs and fragments without a contract; its matches are not
 proof that a source is standalone. Host-dependent demos and API fragments
 must be classified before expanding this suite.
+
+- [AS1 include project](avm1-project/IncludeAS1.as1) — expected output 95.
+- [AS2 include project](avm1-project/IncludeAS2.as2) — expected output 96.
+
+The installed `examples/review.tsv` covers every editable example and retains
+its origin. The review categories distinguish explicit execution contracts,
+linked entry candidates, linked modules and inline code fragments. They are
+heuristics rather than compatibility guarantees. Run
+`ide/tests/check_help_preflight.py` against a native installation and its
+Limbo compiler to stage candidate source trees and report compilation stages.
+Preflight does not execute programs or establish debugger coverage.
+[Project import tutorial](PROJECT-OPEN.md) · [Compiler service](../../COMPILER-SERVICE.md)
+
+Baseline (FlashVM 0.2554): 550 staged candidates, 230 accepted by the native
+compiler and 320 source-stage rejections; 18 explicit run/debug contracts.
+These counts cover the installed catalog in this build, not all Flash APIs.

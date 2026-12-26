@@ -112,9 +112,10 @@ package desktop {
 
         // EN: Route installed examples through the ordinary Test Movie owner.
         // RU: Запускать примеры из поставки через владельца штатного тестового фильма.
-        public function helpExamples(movie:*):void {
+        public function helpExamples(movie:*, open:*):void {
             var reader:* = this.tutorial;
             reader.launchExample = movie.launchPackaged;
+            reader.openExample = open;
         }
 
 

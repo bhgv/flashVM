@@ -54,6 +54,37 @@ workercall(channel: chan of Idecompiler->Request, request: Idecompiler->Request)
 }
 
 
+# EN: Check both AVM1 dialects, nested live editor overrides and explicit failures.
+# RU: Проверить оба диалекта AVM1, вложенные буферы редактора и явные ошибки.
+legacyincludes(native: Fircompiler)
+{
+    input := array of byte "#include \"values.as\"\ntrace(answer);\n";
+    files := array[2] of (string, array of byte);
+    files[0] = ("/avm1/values.as", array of byte "#include \"nested/base.as\"\nvar answer = base + 2;\n");
+    files[1] = ("/avm1/nested/base.as", array of byte "var base = 93;\n");
+    for (language := Fircompiler->AS1; language <= Fircompiler->AS2; language++) {
+        (stage, image, symbols, nil, nil, nil, nil, nil, nil, nil) :=
+            native->compilelegacy(language, Fircompiler->DebugSwf, 0, input, "/avm1/entry.as", files);
+        check(stage == Fircompiler->Ok && len image > 8 && len symbols > 24, "nested AVM1 includes");
+        (stage, image, symbols, nil, nil, nil, nil, nil, nil, nil) =
+            native->compilelegacy(language, Fircompiler->Swf, 0, input, "/avm1/entry.as", files);
+        check(stage == Fircompiler->Ok && len image > 8, "run AVM1 includes");
+        (missing, absent, nil, message, nil, line, nil, nil, nil, nil) :=
+            native->compilelegacy(language, Fircompiler->Swf, 0, input, "/avm1/entry.as", nil);
+        check(missing == Fircompiler->Source && absent == nil && line == 1 && message != "", "missing AVM1 include");
+    }
+    files[1] = ("/avm1/nested/base.as", array of byte "#include \"../values.as\"\n");
+    (stage, image, nil, nil, nil, nil, nil, nil, path, nil) :=
+        native->compilelegacy(Fircompiler->AS2, Fircompiler->Swf, 0, input, "/avm1/entry.as", files);
+    check(stage == Fircompiler->Source && image == nil && path == "/avm1/values.as", "cyclic AVM1 include");
+    files[1] = ("/avm1/nested/base.as", array of byte "var base = ;\n");
+    (invalid, empty, nil, nil, nil, line, nil, nil, location, nil) :=
+        native->compilelegacy(Fircompiler->AS2, Fircompiler->Swf, 0, input, "/avm1/entry.as", files);
+    check(invalid == Fircompiler->Source && empty == nil && line == 1 && location == "/avm1/nested/base.as", "AVM1 include diagnostic");
+    sys->print("PASS AVM1 includes: dialects, editor overrides, missing file, cycle, diagnostic\n");
+}
+
+
 # Run native int/AS builds, diagnostics, copy lifetime and revision-bound jobs.
 # No parameters. Native compilation blocks the owner; all application policy and
 # workspace interactions remain actual Limbo rendezvous operations. Print PASS
@@ -66,6 +97,7 @@ init()
     workspace := load Ideworkspace Ideworkspace->PATH;
     worker := load Idecompiler Idecompiler->PATH;
     check(sys != nil && native != nil && core != nil && workspace != nil && worker != nil, "load modules");
+    legacyincludes(native);
     # Exercise raw/optimized checked div/mod through the actual Dis-owned worker.
     # Known set/zero bits prove dynamic divisors/counts; paired identities preserve the sum.
     limbo := "# π😀 build snapshot\n" +

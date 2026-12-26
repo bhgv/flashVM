@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from urllib.parse import unquote
 from help_example_projects import discover, package_project, FILE_LIMIT
+from help_review_catalog import classify
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://github.com/bhgv/flashVM/blob/master/"
@@ -28,7 +29,9 @@ def source_languages(path, code):
         return (SUFFIXES[suffix],)
     if suffix != ".as":
         return ()
-    if re.search(r"(?m)^\s*package(?:\s+[\w.]+)?\s*\{", code):
+    # EN: Allow author comments between package and its opening brace.
+    # RU: Допускать авторские комментарии между package и открывающей скобкой.
+    if re.search(r"(?m)^\s*package(?:\s+[\w.]+)?(?:\s|//[^\r\n]*|/\*[\s\S]*?\*/)*\{", code):
         return ("as3",)
     parts = {p.lower() for p in path.parts}
     if "as1" in parts:
@@ -86,10 +89,11 @@ class EditableExamples:
         self.entries = {}
         self.projects = {}
         self.dependencies = set()
+        self.review = {}
 
     # EN/RU: Package a bounded source plus two preview pages; return its exact locale path.
     # Упаковать ограниченный исходник и два представления, вернуть путь нужной локали.
-    def add(self, code, language, locale, name="", fragment=True):
+    def add(self, code, language, locale, name="", fragment=True, origin=""):
         filename = draft_name(language, code, name)
         payload = filename + "\n" + code
         if not code.strip() or len(payload.encode("utf-8")) >= LIMIT or "\x00" in code:
@@ -112,6 +116,9 @@ class EditableExamples:
                         f"{notice}\n\n[{label}](open-example/{key})\n\n"
                         f"```{language}\n{code.rstrip()}\n```\n")
                 self.write(path, page, "example-source")
+        category = classify(code, language, not fragment)
+        if key not in self.review or not fragment:
+            self.review[key] = (filename, language, category, origin)
         return f"examples/edit/{locale}/{key}.md"
 
     # EN/RU: Read only a real local source under the repository root; preserve exact bytes as UTF-8.
@@ -139,9 +146,11 @@ class EditableExamples:
                         files[normalized] = files.pop(entry)
                         entry = normalized
                 key = package_project(self.write, self.projects, entry, files)
+                self.review[key] = (entry, language, classify(files[entry].decode("utf-8"), language, True),
+                                    path.relative_to(self.root).as_posix())
                 result.append((CAPTIONS[language], f"examples/edit/{locale}/{key}.md"))
                 continue
-            target = self.add(code, language, locale, path.name, fragment=False)
+            target = self.add(code, language, locale, path.name, fragment=False, origin=path.relative_to(self.root).as_posix())
             if target:
                 result.append((CAPTIONS[language], target))
         return result
@@ -162,7 +171,7 @@ class EditableExamples:
                     targets = []
                     code = "".join(captured)
                     for language in languages:
-                        target = self.add(code, language, locale)
+                        target = self.add(code, language, locale, origin=origin)
                         if target:
                             targets.append((CAPTIONS[language], target))
                     if targets:

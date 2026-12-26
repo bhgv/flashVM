@@ -64,6 +64,16 @@ script or document class to CWS 9. Its debug array is nil. Dis IDE uses the
 project entry for imported source files and embedded ABC locations for Debug.
 [ABC backend](../fir/v1/doc/fir_abc_module.md)
 
+Named AS1/AS2 workspace builds call `Fircompiler.compilelegacy` rather than
+the single-buffer entry point. Relative `#include "file.as"` directives on
+separate lines use the captured Dis namespace and the editor's unsaved file
+snapshots. Nested includes are expanded before parsing; the total expanded
+input is limited to 64 KiB, the active chain to 32 files and the number of
+include occurrences to 128. Missing, malformed and cyclic includes fail with
+the original logical path and line. Debugging uses the expanded frozen source;
+individual include-file breakpoints are not yet mapped.
+[Example projects](examples/help-workflow/README.md)
+
 FIR output is canonical. Dis uses the existing NC64 scalar/hosted backend. SWF is
 a complete SWF8 file produced from a private SWO through libswl_core with stage
 640×480, 12 fps and extensions disabled. Target-incompatible operations fail

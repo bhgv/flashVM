@@ -143,6 +143,11 @@ serve(workspace: Ideworkspace, native: Fircompiler,
              response.line, response.offset, response.length, file, note) =
                 project(native, request.optimize, profile,
                     array of byte snapshot.text, request.path, request.includes);
+        } else if (request.language <= Fircompiler->AS2 && request.path != "" && request.path[0] == '/') {
+            (response.compiler, artifact, debug, response.diagnostic, response.kind,
+             response.line, response.offset, response.length, file, note) =
+                native->compilelegacy(request.language, request.target, request.optimize,
+                    array of byte snapshot.text, request.path, request.includes);
         } else if (request.includes != nil && request.language == Fircompiler->Limbo && request.target == Fircompiler->Dis) {
             (response.compiler, artifact, debug, response.diagnostic, response.kind,
              response.line, response.offset, response.length, file, note) =

@@ -66,6 +66,12 @@ void dvm_compile_limbo(DVM_Namespace *group, const char *path, unsigned char *so
                        size_t size, int optimize, const DvmCompilerSources *overrides, DvmCompileOutput *output);
 
 
+/* EN: Compile a named AVM1 source with relative textual includes and editor overrides.
+ * RU: Собрать именованный AVM1 с относительными include и буферами редактора. */
+void dvm_compile_avm1(DVM_Namespace *group, const char *path, const unsigned char *source,
+    size_t size, int language, int target, int optimize, const DvmCompilerSources *overrides,
+    DvmCompileOutput *output);
+
 /* EN: Copy one compiler input from the borrowed overlay and VFS.
  * RU: Скопировать вход компилятора из заимствованного overlay и VFS. */
 uint32_t dvm_compile_limbo_read(void *owner, const char *path, unsigned char *bytes);

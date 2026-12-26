@@ -17,6 +17,8 @@ def executable_cases(registry):
         (WORKFLOW / "HelpAS2.as2", "as2", "HELP AS2 RUN", "42"),
         (WORKFLOW / "HelpAS3.as3", "as3", "class HelpAS3", "HELP AS3 RUN"),
         (WORKFLOW / "HelpLimbo.b", "limbo", "implement HelpLimbo;", "HELP LIMBO RUN"),
+        (WORKFLOW / "avm1-project/IncludeAS1.as1", "as1", "trace(answer)", "95"),
+        (WORKFLOW / "avm1-project/IncludeAS2.as2", "as2", "trace(answer + 1)", "96"),
         (WORKFLOW / "LongHelp.as2", "as2", "var answer", "2551"),
         (WORKFLOW / "limbo-project/HelpProject.b", "limbo", "implement HelpProject;", "Project value: 73"),
         (COURSE / "Hello.as3", "as3", "class Hello", "32.5"),

@@ -60,6 +60,13 @@ Fircompiler: module
     compileworkspace: fn(optimize: int, source: array of byte, path: string, files: array of (string, array of byte)):
         (int, array of byte, array of byte, string, int, int, int, int, string, string);
 
+    # EN: Compile a named AS1/AS2 program with textual includes; the editor
+    # snapshots override VFS files. Debug SWD contains the expanded source.
+    # RU: Собрать AS1/AS2 с текстовыми include; буферы редактора приоритетны.
+    # SWD отладки содержит развёрнутый исходник.
+    compilelegacy: fn(language, target, optimize: int, source: array of byte, path: string, files: array of (string, array of byte)):
+        (int, array of byte, array of byte, string, int, int, int, int, string, string);
+
     # EN: Link an AS3 script or document with named source and SWC snapshots.
     # Return the same tuple as compile. Debug=1 embeds all ABC source locations.
     # DebugScene embeds positions in authored scene scripts. ListSources returns selected paths.

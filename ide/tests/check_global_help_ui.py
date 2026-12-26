@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 
 # EN: Run the real Dis/AS3 desktop with native SDL events, collecting ordered evidence.
 # RU: Запустить настоящий рабочий стол Dis/AS3 с событиями SDL и проверить результат.
-def verify(out, timeout):
+def verify(out, timeout, modes):
     with TemporaryDirectory(prefix="global-help-ui-") as directory:
         work = Path(directory)
         probe = work / "global-help.so"
@@ -22,7 +22,7 @@ def verify(out, timeout):
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", probe, "-ldl"], check=True)
         (work / "Outline.as3").write_text("trace(1);\n", encoding="ascii")
         assets = out / "desktop-ide-as3"
-        for mode in ("--no-jit", "--jit"):
+        for mode in modes:
             (work / ".flashvm-as3-language").write_text("0", encoding="ascii")
             command = (out / "disvm-runtime/disvm", "--styx-local-pair", out / "flashvm/flashvm_styx_player",
                        mode, "--window", "--", "--at", "/rpc", "--assets", assets, "--document", "/Outline.as3",
@@ -46,5 +46,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument("--mode", choices=("jit", "no-jit", "both"), default="both")
     args = parser.parse_args()
-    verify(args.out.resolve(), args.timeout)
+    verify(args.out.resolve(), args.timeout, ("--no-jit", "--jit") if args.mode == "both" else ("--" + args.mode,))

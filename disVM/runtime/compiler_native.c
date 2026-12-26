@@ -25,7 +25,6 @@
 
 extern char *dvm_runtime_file_path(String *name); /* Borrow validated UTF-8 while the frame is rooted. */
 static pthread_mutex_t engine = PTHREAD_MUTEX_INITIALIZER; /* The bounded frontend has process-global state. */
-
 #include "compiler_as3_namespace.inc"
 #include "compiler_workspace.inc"
 
@@ -139,7 +138,6 @@ static int publish_result(void *argument)
     return 1;
 }
 
-
 /* [GC:] EN: Compile native-owned input outside the heap. group is a retained
  * caller namespace for the named profile, or NULL for the bounded library.
  * Cleans input/namespace before reentry; output retains only native copies.
@@ -164,6 +162,10 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
             if (unit)
             {
                 dvm_compile_debug_actions(call->language, source, size, unit, output);
+            }
+            else if (path && call->language <= 2)
+            {
+                dvm_compile_avm1(group, path, source, size, call->language, call->target, call->optimize, overrides, output);
             }
             else if (path)
             {
@@ -214,7 +216,9 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
     memset(output, 0, sizeof(*output));
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
-    if (call->language < 1 || call->language > 4 || call->target < 1 ||
+    if ((project == 2 && (call->language < 1 || call->language > 2 ||
+         (call->target != 2 && call->target != 3 && call->target != DVM_COMPILER_TARGET_DEBUG_SWF))) ||
+        call->language < 1 || call->language > 4 || call->target < 1 ||
         call->target > DVM_COMPILER_TARGET_PROJECT_SOURCES ||
         (call->target == DVM_COMPILER_TARGET_PROJECT_SOURCES && (!project || call->language != 3)) ||
         (call->target == DVM_COMPILER_TARGET_DEBUG_SCENE && (!project || call->language != 3 || call->optimize)) ||
@@ -255,11 +259,11 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
     if (named || project)
     {
         path = call->path == H ? NULL : dvm_runtime_file_path(call->path);
-        if (project && (call->path == H || (path && !path[0])))
+        if (project == 1 && (call->path == H || (path && !path[0])))
         {
             path = FVM_ABC_IDE_SOURCE;
         }
-        if (!path || strlen(path) >= DVM_NS_PATH_LIMIT || strpbrk(path, "\r\n"))
+        if (!path || (project == 2 && path[0] != '/') || strlen(path) >= DVM_NS_PATH_LIMIT || strpbrk(path, "\r\n"))
         {
             strcpy(output->message, "invalid logical source path");
             return;
@@ -315,7 +319,7 @@ static void capture_source(const F_Fircompiler_compile *call, Array *files, int 
         }
     }
     DvmCompilerSources overrides = {0};
-    if (!copy_overrides(files, named ? group : NULL, &overrides))
+    if (!copy_overrides(files, named || project == 2 ? group : NULL, &overrides))
     {
         dispose_overrides(&overrides);
         free(source);
@@ -484,9 +488,10 @@ void dvm_compiler_initialize(void)
     F_Fircompiler_compile layout;
     F_Fircompiler_compileworkspace workspace;
     F_Fircompiler_compileproject project;
+    F_Fircompiler_compilelegacy legacy;
     F_Fircompiler_scene scene;
     if (sizeof(*layout.ret) != sizeof(CompilerResult) || sizeof(*workspace.ret) != sizeof(CompilerResult) ||
-        sizeof(*project.ret) != sizeof(CompilerResult) ||
+        sizeof(*project.ret) != sizeof(CompilerResult) || sizeof(*legacy.ret) != sizeof(CompilerResult) ||
         sizeof(*scene.ret) != sizeof(SceneLinkResult) ||
         builtinmod("$Fircompiler", Fircompilermodtab, Fircompilermodlen) == nil)
     {

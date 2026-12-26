@@ -1,0 +1,4 @@
+// Copyright (c) 2026 bhgv
+// EN: Use a nested local include. RU: Использовать вложенный локальный include.
+#include "values.as"
+trace(answer);

@@ -30,6 +30,17 @@ package desktop {
         }
 
 
+        // EN: Dispatch only the exact current example link via the ordinary workspace owner.
+        // RU: Передать только точную ссылку текущего примера штатному владельцу workspace.
+        public function openLink(address:String, row:*, open:*):Boolean {
+            if (row == null || open == null || address != "open-example/" + row[2]) {
+                return false;
+            }
+            open("shelf:help-example:" + row[2]);
+            return true;
+        }
+
+
         // EN: Hide the actions while the search panel owns the reader.
         // RU: Скрыть команды, пока открыт поиск.
         public function hide():void {

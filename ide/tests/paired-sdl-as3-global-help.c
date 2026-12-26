@@ -90,6 +90,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase;
+    static unsigned frames;
     int x, y;
     if (!present)
     {
@@ -99,6 +100,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         {
             exit(2);
         }
+    }
+    if (++frames == 1 || (phase == 0 && frames % 60 == 0))
+    {
+        fprintf(stderr, "global help frame %u phase %d pixel=%06x\n", frames, phase, pixel(renderer, 251, 112));
     }
     if (phase == 0 && (pixel(renderer, 251, 112) == 0xf6f8fc || pixel(renderer, 251, 112) == 0xf2f3f1))
     {

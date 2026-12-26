@@ -17,6 +17,7 @@ package desktop {
         private var figure:*; // EN/RU: Callback loading a packaged figure / загрузка рисунка из пакета.
         private var follow:*; // EN/RU: Callback resolving one clicked address / переход по адресу.
         private var scrollTarget:Number = -1; // EN/RU: Optional fragment UTF-16 offset / смещение якоря UTF-16.
+        private var searchSelected:Boolean = false; // EN/RU: Search-owned highlight / выделение поиска.
         private var artworkOnly:Boolean = false; // EN/RU: Direct SVG reference / самостоятельная схема SVG.
 
 
@@ -48,6 +49,11 @@ package desktop {
         // RU: Передать читаемому полю фокус клавиатуры для штатного выделения.
         private function focusBody(event:*):void {
             var screen:* = this.stage;
+            var body:* = this.body;
+            if (this.searchSelected) {
+                this.searchSelected = false;
+                body.setSelection(0, 0);
+            }
             if (screen != null) {
                 screen.focus = this.body;
             }
@@ -105,6 +111,7 @@ package desktop {
                     this.paint();
                     body.alwaysShowSelection = true;
                     body.setSelection(at, at + query.length);
+                    this.searchSelected = true;
                     return true;
                 }
             }
@@ -153,6 +160,7 @@ package desktop {
             body.height = 300 - body.y;
             body.htmlText = HelpMarkdown.html(record[0], spans);
             this.spanList = spans;
+            this.searchSelected = false;
             body.scrollV = this.scrollTarget < 0 ? 1 : Math.max(1, body.getLineIndexOfChar(this.scrollTarget) + 1);
             this.scrollTarget = -1;
         }

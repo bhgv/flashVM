@@ -15,6 +15,7 @@ from build_global_help import write_global
 from build_help_examples import EXAMPLES, SOURCES, compile_examples
 from help_editable_examples import EditableExamples
 from help_run_catalog import executable_cases
+from help_review_catalog import review_rows
 from build_editor_reference import guide_articles, language_articles
 from build_tutorials import TUTORIALS, illustration, tutorial_sections
 from editor_reference_data import (
@@ -203,7 +204,9 @@ def write_tree(root, movies):
 
     components = write_global(write, global_figure, topics, editable=editable)
     write("examples/as3.tsv", table(aliases))
-    write("examples/run.tsv", table(executable_cases(editable)))
+    runs = executable_cases(editable)
+    write("examples/run.tsv", table(runs))
+    write("examples/review.tsv", table(review_rows(editable, runs)))
     write("examples/projects.tsv", table((key, *value) for key, value in sorted(editable.projects.items())))
     write("examples/edit.tsv", table((key, *value) for key, value in sorted(editable.entries.items())))
     sections.append(("Global reference", "Глобальная справка", len(lessons), len(components) + 2))
