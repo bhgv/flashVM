@@ -1,49 +1,110 @@
 # Copyright (c) 2026 bhgv
-name: Source-only publication preparation
+# EN: Reuse the current CI branch; publish the verified exact source-only tree.
+# RU: Использовать существующую ветку CI; публиковать проверенное дерево исходников.
+name: SWF 10 source-only FTE acceptance
 on:
     push:
         branches: [source-only-v02572-prep]
 permissions:
     contents: write
 jobs:
-    verify:
-        runs-on: ubuntu-24.04
-        timeout-minutes: 12
+    compile:
+        runs-on: ${{ matrix.os }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-24.04, ubuntu-24.04-arm]
+                profile: [text-jit, minimal-jit]
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
                   fetch-depth: 2
-            - name: Apply source changes and deletion list
+            - name: Apply exact source patch to the current master base
+              run: |
+                  set -eu
+                  cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 668c047a36c60392176d815351a9609cd7eadbfd
+                  git checkout --detach FETCH_HEAD
+                  git apply --index "$RUNNER_TEMP/fte.patch"
+                  test "$(git write-tree)" = 6eb1625ae3363311ec8ea6cb2881fe2e5ec52796
+                  git diff --cached --check
+                  python3 tools/check_source_only.py
+                  sudo apt-get update
+                  sudo apt-get install -y python3-fonttools
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Build and verify
+              run: |
+                  set -eu
+                  cmake -S flashVM -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/${{ matrix.profile }}.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+                  cmake --build build --parallel 4 --target fvm_test_fonts fvm_player_movies
+                  cmake --build build --parallel 4 --target flashvm_tests_avm2_group_tree flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device flashvm_tests_avm2_content_text flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_abc flashvm_tests_avm2_arguments flashvm_tests_avm2_array_members flashvm_tests_avm2_closures flashvm_tests_avm2_container_versions flashvm_tests_avm2_document_class flashvm_tests_avm2_dynamic flashvm_tests_avm2_enumeration flashvm_tests_avm2_exceptions flashvm_tests_avm2_generic_names flashvm_tests_avm2_inheritance flashvm_tests_avm2_interfaces flashvm_tests_avm2_movie_domains flashvm_tests_avm2_primitives flashvm_tests_avm2_protected_names flashvm_tests_avm2_script_traits flashvm_tests_avm2_statics flashvm_tests_avm2_timeline flashvm_tests_avm2_vector flashvm_tests_avm2_vector3d flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_nested
+                  ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_(avm2_group_tree|font_fte_metrics|avm2_font_metrics_device)$'
+                  printf '#include "avm2/content_group.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_group_element/GroupElementMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_group_gc/GroupGCMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_group_element/GroupElementMovie.as
+                  printf '#include "avm2/fte_block.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
+                  printf '#include "avm2/fte_line_layout.h"\n#include "avm2/fte_font_request.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_text_block/TextBlockMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_block_gc/BlockGCMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_text_block/TextBlockMovie.as
+                  gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include flashVM/tests/font_fte_metrics.c
+                  gcc -std=c90 -pedantic-errors -DFVM_HAS_FONTS -fsyntax-only -IflashVM/include flashVM/tests/font_fte_metrics.c
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
+                  ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_avm2_(abc|arguments|array_members|closures|container_versions|content_text|document_class|dynamic|enumeration|exceptions|generic_names|inheritance|interfaces|movie_domains|primitives|protected_names|script_traits|statics|timeline|vector|vector3d|vector_methods|vector_nested)$'
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_content_element/ContentElementMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_content_element_gc/ContentElementGCMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_content_element/ContentElementMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_element_format/ElementFormatMovie.as
+                  gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include flashVM/tests/avm2_content_text.c
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_font_description/FontRequestMovie.as
+            - name: Additional text fixtures
+              if: matrix.profile == 'text-jit'
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_font_metrics_device --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
+                  python3 flashVM/tests/fixtures/avm2/font4/run.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc
+                  python3 - <<'PY'
+                  import pathlib, re, subprocess
+                  targets = re.findall(r'^add_test\((flashvm_tests_(?:text_|textfield_|font_|swf_text|swf_font|avm2_timeline|jit_textfield|swf_shape4)[a-zA-Z0-9_]*) ', pathlib.Path('build/CTestTestfile.cmake').read_text(), re.M)
+                  if len(targets) < 209:
+                      raise SystemExit("too few text tests: %s" % len(targets))
+                  subprocess.run(['cmake','--build','build','--parallel','4','--target'] + targets, check=True)
+                  subprocess.run(['ctest','--test-dir','build','--output-on-failure','--parallel','4','-R','^('+('|'.join(targets))+')$'], check=True)
+                  PY
+
+    publish:
+        needs: compile
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 2
+            - name: Publish the tested tree without another branch
               shell: bash
               run: |
                   set -eu
-                  cat tools/source-only-transfer/part*.txt > "$RUNNER_TEMP/source.patch"
-                  cp tools/source-only-transfer/remove.txt "$RUNNER_TEMP/remove.txt"
-                  git checkout --detach 21f6402e2c5f0ed0c8b10458df2f4b4b4eac8d43
-                  git apply --index "$RUNNER_TEMP/source.patch"
-                  while IFS= read -r path; do
-                      git rm -q -- "$path"
-                  done < "$RUNNER_TEMP/remove.txt"
-                  test "$(git write-tree)" = 05fb06b3f86a24935dbcabff3b376ccf51a6423e
+                  cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 668c047a36c60392176d815351a9609cd7eadbfd
+                  git checkout --detach FETCH_HEAD
+                  git apply --index "$RUNNER_TEMP/fte.patch"
                   git diff --cached --check
                   python3 tools/check_source_only.py
-                  test -z "$(git ls-files '*.swf' '*.SWF' '*.dis' '*.abc' '*.ttf')"
-            - name: Validate clean-source generation
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y python3-fonttools python3-pil
-                  cmake -S flashVM -B build/source-only -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/minimal-jit.defs" -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_BUILD_DESKTOP_FRONTEND=OFF
-                  cmake --build build/source-only --target fvm_player_movies fvm_test_fonts
-                  python3 examples/firststeps/build-demo.py build/source-only/firststeps
-                  python3 linker/examples/build-assets.py build/source-only/linker
-                  python3 tools/check_source_only.py
-                  test "$(git write-tree)" = 05fb06b3f86a24935dbcabff3b376ccf51a6423e
-            - name: Create exact ready commit without artifacts
-              run: |
-                  set -eu
-                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2572 Build executable examples and resources from sources' -m 'Remove all tracked SWF and Dis bytecode and generated movie/font arrays; wire source recipes into builds, tests and packaging.' -m 'Enforce source-only Git/GitHub publication with an index guard and bilingual instructions.'
-                  test "$(git show -s --format=%T HEAD)" = 05fb06b3f86a24935dbcabff3b376ccf51a6423e
-                  test "$(git show -s --format=%P HEAD)" = 21f6402e2c5f0ed0c8b10458df2f4b4b4eac8d43
-                  git push origin HEAD:refs/heads/source-only-v02572-ready
-                  echo "Verified ready ref $(git rev-parse HEAD)"
-                  echo "Verified patch tree $(git show -s --format=%T HEAD)"
+                  test "$(git write-tree)" = 6eb1625ae3363311ec8ea6cb2881fe2e5ec52796
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2573 Add shaped FTE atoms and line validity' -m 'Share native atom and validity entry points between interpreter and JIT; retain static contours, test bounds, word navigation and state transitions.' -m 'Document bilingual contracts and keep remote CI branches tidy.'
+                  test "$(git show -s --format=%T HEAD)" = 6eb1625ae3363311ec8ea6cb2881fe2e5ec52796
+                  test "$(git show -s --format=%P HEAD)" = 668c047a36c60392176d815351a9609cd7eadbfd
+                  echo "Verified source candidate $(git rev-parse HEAD)"
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 668c047a36c60392176d815351a9609cd7eadbfd
+                  git push https://github.com/bhgv/flashVM.git HEAD:refs/heads/master
+                  echo "Published master $(git rev-parse HEAD)"

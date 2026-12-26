@@ -1,0 +1,351 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index f49e62fb3..682824621 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -190,3 +190,20 @@ retained historical code is not authorization to reactivate those profiles.
+   исключения для прежних недоступных исходников не расширять самостоятельно.
+ - Existing history remains untouched; removing old blobs from history requires
+   a separate explicitly authorized migration.
++
++# Keep remote branches tidy (2026-12-26)
++
++- Prepare and preserve work in local branches/worktrees and local text patches.
++  Publish tested changes directly to GitHub master with a fast-forward,
++  expected-head check and verified author. Do not accumulate per-series
++  backup, ready, fast, full or verify branches on GitHub. If remote CI is
++  essential and cannot run directly, reuse at most one existing temporary
++  branch; never create a new branch for each trial.
++- Audit old remote refs against the complete master history and exact file
++  changes. Never delete existing remote branches with unverified changes or
++  user work, nor rewrite history; ask before deleting old refs.
++- RU: Рабочие и резервные ветки держать локально; проверенные изменения
++  публиковать непосредственно в master. Не плодить удалённые ветки для CI.
++  При необходимости использовать одну уже существующую временную ветку.
++  Старые ветки удалять только после проверки сохранности изменений и
++  согласования с автором; пользовательскую работу не удалять.
+diff --git a/README.md b/README.md
+index 715d9665a..71093f009 100644
+--- a/README.md
++++ b/README.md
+@@ -12,11 +12,11 @@
+ 
+ [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
+ 
+-Development version **0.2572**. [Русская версия](README.ru.md).
++Development version **0.2573**. [Русская версия](README.ru.md).
+ [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
+ 
+ 
+-[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md).
++[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md).
+ 
+ [SWF 10–51 / Flash Player 32 + AIR roadmap (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.md)
+ 
+diff --git a/README.ru.md b/README.ru.md
+index e083a7be3..323d6c73e 100644
+--- a/README.ru.md
++++ b/README.ru.md
+@@ -16,11 +16,11 @@
+ 
+ [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
+ 
+-Версия разработки **0.2572**. [English](README.md).
++Версия разработки **0.2573**. [English](README.md).
+ [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
+ 
+ 
+-[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md).
++[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md).
+ 
+ [Роадмап SWF 10–51 / Flash Player 32 + AIR (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.ru.md)
+ 
+diff --git a/flashVM/README.md b/flashVM/README.md
+index 43328f405..340b49fa7 100644
+--- a/flashVM/README.md
++++ b/flashVM/README.md
+@@ -16,11 +16,11 @@
+ 
+ [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
+ 
+-Development version **0.2572** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2573** (see [VERSION.txt](VERSION.txt)). New commit subjects
+ start with `v<version> ` and an English description. Increase the subversion before each
+ commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
+ 
+-[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md).
++[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md).
+ 
+ [SWF 10–51, 3D and AIR roadmap (R01–R55)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md) · [AS3 graphics paths](doc/AVM2_GRAPHICS_DRAWPATH.md) · [AS3 graphics triangles](doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) · [Graphics options](doc/AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Live GraphicsPath vectors](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) · [GraphicsPath object](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) · [Graphics data records](doc/AVM2_SWF10_GRAPHICS_DATA.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.md) · [Projected UV/UVT meshes](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) · [Projective path paint](doc/FVM_PROJECTIVE_PAINT.md) · [Projective strokes](doc/FVM_PATH_STROKE_OUTLINE.md) · [Screen-width strokes](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) · [Shared screen coverage and hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md)
+ 
+diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
+index 5f4b8fbf7..36b15e477 100644
+--- a/flashVM/README.ru.md
++++ b/flashVM/README.ru.md
+@@ -16,11 +16,11 @@
+ 
+ [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
+ 
+-Версия разработки **0.2572** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2573** ([VERSION.txt](VERSION.txt)). Текущие этапы
+ [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
+ ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
+ 
+-[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md).
++[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md).
+ 
+ [Роадмап SWF 10–51, 3D и AIR (R01–R55)](doc/SWF13_3D_ROADMAP.ru.md) · [Статус](doc/SWF13_3D_PROGRESS.ru.md) · [Графические пути AS3](doc/AVM2_GRAPHICS_DRAWPATH.ru.md) · [Треугольники AS3](doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) · [Константы Graphics](doc/AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) · [Живые векторы GraphicsPath](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md) · [Объект GraphicsPath](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md) · [Графические записи](doc/AVM2_SWF10_GRAPHICS_DATA.ru.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.ru.md) · [Перспективные UV/UVT mesh](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md) · [Перспективные заливки контуров](doc/FVM_PROJECTIVE_PAINT.ru.md) · [Перспективные обводки](doc/FVM_PATH_STROKE_OUTLINE.ru.md) · [Экранные обводки](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md) · [Общее покрытие и hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md)
+ 
+diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
+index 1e3a3b264..5f553bb6d 100644
+--- a/flashVM/VERSION.txt
++++ b/flashVM/VERSION.txt
+@@ -1 +1 @@
+-0.2572
++0.2573
+diff --git a/flashVM/doc/API_INDEX.md b/flashVM/doc/API_INDEX.md
+index 4f1d7a020..540e1abca 100644
+--- a/flashVM/doc/API_INDEX.md
++++ b/flashVM/doc/API_INDEX.md
+@@ -13,6 +13,7 @@
+ - SWF 10 FontMetrics / Метрики шрифта: [EN](AVM2_SWF10_FONT_METRICS.md) / [RU](AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md).
+ - SWF 10 GroupElement / Составное содержимое FTE: [EN](AVM2_SWF10_GROUP_ELEMENT.md) / [RU](AVM2_SWF10_GROUP_ELEMENT.ru.md).
+ - SWF 10 TextBlock, TabStop, TextJustifier / Настройки абзаца FTE: [EN](AVM2_SWF10_TEXT_BLOCK.md) / [RU](AVM2_SWF10_TEXT_BLOCK.ru.md).
++- FTE logical atoms and validity / Атомы FTE и validity: [EN](AVM2_FTE_ATOMS.md) / [RU](AVM2_FTE_ATOMS.ru.md).
+ - Native TextLine scene and chain / Нативные строки TextLine: [EN](AVM2_SWF10_TEXT_LINE.md) / [RU](AVM2_SWF10_TEXT_LINE.ru.md).
+ - Native FTE first line composition / Нативная компоновка строки: [EN](AVM2_FTE_LINE_LAYOUT.md) / [RU](AVM2_FTE_LINE_LAYOUT.ru.md).
+ - SWF 10 FontDescription · CFF [EN](AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](AVM2_SWF10_FONT_DESCRIPTION.ru.md).
+diff --git a/flashVM/doc/API_INDEX.ru.md b/flashVM/doc/API_INDEX.ru.md
+index 0f0fcbfef..e2999701a 100644
+--- a/flashVM/doc/API_INDEX.ru.md
++++ b/flashVM/doc/API_INDEX.ru.md
+@@ -13,6 +13,7 @@
+ - SWF 10 FontMetrics / Метрики шрифта: [EN](AVM2_SWF10_FONT_METRICS.md) / [RU](AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md).
+ - SWF 10 GroupElement / Составное содержимое FTE: [EN](AVM2_SWF10_GROUP_ELEMENT.md) / [RU](AVM2_SWF10_GROUP_ELEMENT.ru.md).
+ - SWF 10 TextBlock, TabStop, TextJustifier / Настройки абзаца FTE: [EN](AVM2_SWF10_TEXT_BLOCK.md) / [RU](AVM2_SWF10_TEXT_BLOCK.ru.md).
++- FTE logical atoms and validity / Атомы FTE и validity: [EN](AVM2_FTE_ATOMS.md) / [RU](AVM2_FTE_ATOMS.ru.md).
+ - Native TextLine scene and chain / Нативные строки TextLine: [EN](AVM2_SWF10_TEXT_LINE.md) / [RU](AVM2_SWF10_TEXT_LINE.ru.md).
+ - Native FTE first line composition / Нативная компоновка строки: [EN](AVM2_FTE_LINE_LAYOUT.md) / [RU](AVM2_FTE_LINE_LAYOUT.ru.md).
+ - SWF 10 FontDescription · CFF [EN](AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](AVM2_SWF10_FONT_DESCRIPTION.ru.md).
+diff --git a/flashVM/doc/AVM2_FTE_ATOMS.md b/flashVM/doc/AVM2_FTE_ATOMS.md
+new file mode 100644
+index 000000000..24017e169
+--- /dev/null
++++ b/flashVM/doc/AVM2_FTE_ATOMS.md
+@@ -0,0 +1,79 @@
++# FTE logical atoms, word breaks and frozen lines
++
++[Русский](AVM2_FTE_ATOMS.ru.md) · [TextLine](AVM2_SWF10_TEXT_LINE.md) · [TextBlock](AVM2_SWF10_TEXT_BLOCK.md) · [Tutorial with registered face](../examples/actionscript/swf10_font_metrics/README.md)
++
++A character index is not a glyph index. A supplementary scalar occupies two UTF-16 units, a combination may have several glyphs, and a ligature may represent several characters. The line compositor combines actual ordered HarfBuzz cluster intervals and joins any adjacent cluster split within a Unicode grapheme. The existing libunibreak classifier evaluates the **whole source leaf**, not the wrapped suffix, so a wrap within a word does not invent a word boundary. A tab has a real logical advance even though it has no painted outline. Consumed hard separators outside the shaped span have no atom.
++
++The detached C result can own a separate atom table and outline. The TextLine adapter copies the atom rows to a private fixed numeric Vector traced through the line's managed record. Neither the font nor transient layout is retained. The scene uses the same native projection as other display objects; the line's contours do not depend on retaining the atom table.
++
++## ActionScript reference (SWF 10)
++
++Use a line from [TextBlock.createTextLine](AVM2_SWF10_TEXT_LINE.md). Atom indices start at zero within the line, while character indices refer to the current snapshot of the entire block. All dimensions below describe FlashVM's admitted horizontal logical geometry in pixels, not glyph ink boxes.
++
++| Member | Result |
++|---|---|
++| `atomCount:int` | Read-only number of stored shaped atoms (including logical tabs and represented spaces). |
++| `getAtomBounds(atomIndex:int):Rectangle` | New independent local logical box, x at cluster pen origin, y = −ascent, width = cluster advance, height = ascent + descent. |
++| `getAtomCenter(atomIndex:int):Number` | Midpoint of logical advance on the baseline. |
++| `getAtomTextBlockBeginIndex(atomIndex:int):int` | Inclusive UTF-16 start in the block. |
++| `getAtomTextBlockEndIndex(atomIndex:int):int` | Exclusive UTF-16 end in the block. |
++| `getAtomIndexAtCharIndex(charIndex:int):int` | Matching atom, or −1 for a character outside the stored shaped span (including hard breaks). |
++| `getAtomIndexAtPoint(stageX:Number, stageY:Number):int` | Stage-coordinate hit in a logical box using the native inverse 2D/spatial projection. Half-open rectangles, zero-width atoms do not hit. Singular projection, nonfinite point and outside return −1. |
++| `getAtomBidiLevel(atomIndex:int):int` | Actual admitted level 0; the compositor rejects nonzero levels. |
++| `getAtomTextRotation(atomIndex:int):String` | Resolved rotate0 in the admitted horizontal profile. |
++| `getAtomGraphic(atomIndex:int):DisplayObject` | Null in this character-only profile, which rejects GraphicElement. |
++| `getAtomWordBoundaryOnLeft(atomIndex:int):Boolean` | Word boundary at the atom start in the full leaf. The first atom of a wrapped line need not begin a word. |
++
++Invalid atom indices raise RangeError. STATIC rejects atom queries and atomCount with Error. Ordinary invalid and user-invalid lines keep their old atom and contour snapshots until replaced or frozen. Querying the old snapshot does not claim that it matches edited content. Rectangle values are new objects; modifying one never changes the snapshot. No GTK/system font search dependency is added.
++
++## Validity and scene ownership
++
++`validity:String` is read/write. Application code may mark valid lines invalid or assign a custom string (up to 16,384 counted UTF-8 bytes); a custom label may be replaced or restored to valid. Runtime edits overwrite attached labels with invalid. An invalid line cannot be restored by assignment; create a new line. Applications cannot set possiblyInvalid. A valid prefix is required before continuing composition. A custom label alone changes firstInvalidLine but does not invalidate later lines.
++
++Setting static detaches the line, clears block and neighbor links, drops its atom metadata and invalidates any remaining suffix. The line's original native contours, display transform, guest children and userData remain, allowing persistent scene decoration without paragraph or atom ownership. A static line cannot change validity again. Null labels and forbidden transitions raise ArgumentError. Native work/resource errors propagate separately. Guest children can now be added/removed using ordinary DisplayObjectContainer methods; TextLine still has no public graphics pen.
++
++## Internal C90 entry points
++
++Include [fte_atoms.h](../src/avm2/fte_atoms.h) and [fte_line_chain.h](../src/avm2/fte_line_chain.h). These remain internal APIs. The interpreter and native JIT adapters use them; do not export them as a stable embedding ABI yet.
++
++- `fvm_fte_compose_line_atoms(context, movie, element, start, width, fit, out, atoms)`: equivalent to the [detached line compositor](AVM2_FTE_LINE_LAYOUT.md), adding the caller-owned `FVM_FTEAtomTable *` output. Borrow rooted same-context input on the owner thread. Outputs must be unused storage; success with a composed line transfers two independently owned results. Complete/insufficient width transfer neither handle. Failures leave both outputs unchanged. No guest callbacks or scene writes. An atom snapshot rejects a start within a full-source grapheme even if it is at a scalar boundary.
++- `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: count (null yields zero), copy one row by index or destroy owned table (null allowed). Independent of the VM, immutable readers may share it until release. Destroy the outline separately with [fvm_path_destroy](../include/flashvm/path.h#L64).
++- `fvm_fte_line_atom_count(context, line, out)` and `fvm_fte_line_atom(context, line, index, out)`: borrow rooted owner-local line; return count or copy a logical atom. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L15) holds begin/end, x/y, width/height and word_boundary (0 or 1).
++- `fvm_fte_line_atom_at_char(context, line, index, out)` and `fvm_fte_line_atom_at_point(context, line, stage_x, stage_y, out)`: use counted UTF-16 index or Stage pixels. [FVM_OK](../include/flashvm/flashvm.h#L44) sets a signed index or −1 for a miss. Budgeted work, no guest callbacks.
++- `fvm_fte_set_line_validity(context, line, value)`: borrow rooted local line and counted String; copy non-context labels before publishing. See transitions above. [FVM_OK](../include/flashvm/flashvm.h#L44) updates line and block links consistently.
++
++Scene queries and setter run on the owner thread. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects incompatible handles/indices/transitions and leaves outputs untouched. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) reports STATIC atom queries or unsupported layout/label; [FVM_ERROR](../include/flashvm/flashvm.h#L45) includes exhausted execution budget; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) denotes allocation failure. No partial result is published.
++
++## Limits and related sources
++
++This series admits one explicit single-font LTR leaf, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, no TextBlock-wide boundary-navigation methods yet. Font support is required for composition, but no new optional font dependency is introduced.
++
++[Atom snapshot builder](../src/avm2/fte_atoms_snapshot.cpp) · [Scene query implementation](../src/avm2/fte_atoms_scene.cpp) · [AS3 adapter](../src/avm2/fte_atom_methods.cpp) · [Original regression](../tests/avm2_fte_line_checks.hpp) · [TextLine reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html).
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
++| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:42](../src/avm2/fte_atoms.h#L42) |
++| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:44](../src/avm2/fte_atoms.h#L44) |
++| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:43](../src/avm2/fte_atoms.h#L43) |
++| `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
++| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:55](../src/avm2/fte_atoms.h#L55) |
++| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
++| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
++| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:54](../src/avm2/fte_atoms.h#L54) |
++| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:408](../src/avm2/fte_line_chain.cpp#L408) |
++| `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:15](../src/avm2/fte_atoms.h#L15) |
++| `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |
++| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
++| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
++| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
++| `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
++| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
++<!-- source-links:end -->
+diff --git a/flashVM/doc/AVM2_FTE_ATOMS.ru.md b/flashVM/doc/AVM2_FTE_ATOMS.ru.md
+new file mode 100644
+index 000000000..c0e1d8832
+--- /dev/null
++++ b/flashVM/doc/AVM2_FTE_ATOMS.ru.md
+@@ -0,0 +1,79 @@
++# Логические атомы FTE, границы слов и статические строки
++
++[English](AVM2_FTE_ATOMS.md) · [TextLine](AVM2_SWF10_TEXT_LINE.ru.md) · [TextBlock](AVM2_SWF10_TEXT_BLOCK.ru.md) · [Урок с зарегистрированным шрифтом](../examples/actionscript/swf10_font_metrics/README.ru.md)
++
++Индекс символа не равен индексу глифа. Дополнительный скаляр занимает две единицы UTF-16, комбинация может содержать несколько глифов, а лигатура — представлять несколько символов. Компоновщик строки объединяет реальные упорядоченные интервалы кластеров HarfBuzz и сливает соседние кластеры, если они разрезают одну графему Unicode. Существующий классификатор libunibreak оценивает **полный исходный лист**, а не остаток после переноса, поэтому перенос внутри слова не придумывает границу слова. Табуляция имеет реальное логическое продвижение даже без нарисованного контура. Потреблённые жёсткие разделители вне сформированного диапазона не имеют атома.
++
++Независимый результат C может владеть отдельной таблицей атомов и контуром. Адаптер TextLine копирует записи в закрытый фиксированный числовой Vector, отслеживаемый через управляемую запись строки. Шрифт и временная раскладка не удерживаются. Сцена использует то же нативное проецирование, что и другие объекты отображения; контуры строки не зависят от сохранения таблицы атомов.
++
++## Справочник ActionScript (SWF 10)
++
++Использовать строку из [TextBlock.createTextLine](AVM2_SWF10_TEXT_LINE.ru.md). Индексы атомов начинаются с нуля в строке, а индексы символов относятся к снимку всего блока. Все размеры ниже — допущенная горизонтальная логическая геометрия FlashVM в пикселях, а не рамки контуров глифов.
++
++| Член | Результат |
++|---|---|
++| `atomCount:int` | Число сохранённых сформированных атомов только для чтения (включая логические табуляции и представленные пробелы). |
++| `getAtomBounds(atomIndex:int):Rectangle` | Новый независимый локальный логический прямоугольник: x — начало пера кластера, y = −ascent, ширина — продвижение, высота ascent + descent. |
++| `getAtomCenter(atomIndex:int):Number` | Середина логического продвижения вдоль базовой линии. |
++| `getAtomTextBlockBeginIndex(atomIndex:int):int` | Включительное начало UTF-16 в блоке. |
++| `getAtomTextBlockEndIndex(atomIndex:int):int` | Исключительный конец UTF-16 в блоке. |
++| `getAtomIndexAtCharIndex(charIndex:int):int` | Соответствующий атом либо −1 для символа вне сохранённого сформированного диапазона (включая жёсткие переводы строки). |
++| `getAtomIndexAtPoint(stageX:Number, stageY:Number):int` | Попадание точки сцены в логический прямоугольник с нативным обратным 2D/пространственным преобразованием. Полуоткрытые прямоугольники; нулевая ширина не попадает. Сингулярная проекция, неконечная точка и промах дают −1. |
++| `getAtomBidiLevel(atomIndex:int):int` | Реальный допущенный уровень 0; компоновщик отклоняет ненулевые уровни. |
++| `getAtomTextRotation(atomIndex:int):String` | Определённый rotate0 в допущенном горизонтальном профиле. |
++| `getAtomGraphic(atomIndex:int):DisplayObject` | Null в символьном профиле, отклоняющем GraphicElement. |
++| `getAtomWordBoundaryOnLeft(atomIndex:int):Boolean` | Граница слова в начале атома полного листа. Первый атом после переноса не обязан начинать слово. |
++
++Неверные индексы атома вызывают RangeError. STATIC отклоняет запросы атомов и atomCount с Error. Обычные недействительные и пользовательски недействительные строки сохраняют прежние снимки атомов и контуров до замены или фиксации. Запрос старого снимка не означает соответствия отредактированному содержимому. Rectangle — новые объекты; изменение не меняет снимок. Зависимость от GTK или поиска системных шрифтов не добавлена.
++
++## Validity и владение сцены
++
++`validity:String` доступно для чтения и записи. Приложение может пометить действительную строку invalid или присвоить пользовательскую строку (до 16 384 байтов UTF-8 с длиной); пользовательскую метку можно заменить либо восстановить valid. Нативная правка заменяет метки связанных строк на invalid. Строку invalid нельзя восстановить присваиванием; создать новую. Приложение не может установить possiblyInvalid. Для продолжения компоновки нужен действительный префикс. Одна пользовательская метка меняет firstInvalidLine, но не инвалидирует последующие строки.
++
++Присваивание static отсоединяет строку, очищает ссылки на блок/соседей, удаляет метаданные атомов и инвалидирует оставшийся хвост. Первоначальные нативные контуры, преобразование сцены, гостевые дети и userData сохраняются: строка может служить постоянным украшением без владения абзацем или атомами. Состояние static нельзя изменить. Null и запрещённые переходы вызывают ArgumentError. Нативные ошибки ресурсов/работы передаются отдельно. Добавление/удаление гостевых детей теперь работает обычными методами DisplayObjectContainer; публичного пера graphics у TextLine по-прежнему нет.
++
++## Внутренние входы C90
++
++Подключить [fte_atoms.h](../src/avm2/fte_atoms.h) и [fte_line_chain.h](../src/avm2/fte_line_chain.h). Это внутренние API. Их используют интерпретатор и нативный JIT; пока не экспортировать как стабильный ABI встраивания.
++
++- `fvm_fte_compose_line_atoms(context, movie, element, start, width, fit, out, atoms)`: эквивалент [независимого компоновщика](AVM2_FTE_LINE_LAYOUT.ru.md), добавляет принадлежащую вызывающему таблицу `FVM_FTEAtomTable *`. Заимствовать удерживаемый вход одного контекста в потоке владельца. Свободная память выходов; успех со строкой передаёт два независимо принадлежащих результата. Завершение/недостаток ширины не передают дескрипторов. При ошибке оба выхода неизменны. Без гостевых вызовов и изменения сцены. Независимый снимок атомов отклоняет начало внутри графемы полного исходного текста, даже если индекс лежит на границе скаляра.
++- `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: число (null даёт ноль), копия одной записи или освобождение своей таблицы (null допустим). Без VM, допустимы параллельные читатели до освобождения. Контур освобождать отдельно через [fvm_path_destroy](../include/flashvm/path.h#L64).
++- `fvm_fte_line_atom_count(context, line, out)` и `fvm_fte_line_atom(context, line, index, out)`: заимствовать удерживаемую строку владельца; вернуть количество или копию атома. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L15) содержит begin/end, x/y, width/height и word_boundary (0 или 1).
++- `fvm_fte_line_atom_at_char(context, line, index, out)` и `fvm_fte_line_atom_at_point(context, line, stage_x, stage_y, out)`: индекс UTF-16 или пиксели сцены. [FVM_OK](../include/flashvm/flashvm.h#L44) задаёт знаковый индекс либо −1 при промахе. Учёт бюджета, без гостевых вызовов.
++- `fvm_fte_set_line_validity(context, line, value)`: заимствовать удерживаемую локальную строку и String с длиной; перед публикацией скопировать метку из памяти вне контекста. Переходы описаны выше. [FVM_OK](../include/flashvm/flashvm.h#L44) согласованно меняет связи строки/блока.
++
++Запросы сцены и setter работают в потоке владельца. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отклоняет несовместимые дескрипторы/индексы/переходы, не меняя выходы. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) сообщает о запросе атомов STATIC или неподдержанной раскладке/метке; [FVM_ERROR](../include/flashvm/flashvm.h#L45) включает исчерпание бюджета; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — отказ аллокации. Частичный результат не публикуется.
++
++## Ограничения и исходники
++
++Серия допускает один явный лист LTR с одним шрифтом, а не общий FTE со смешанными участками. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий и навигационных методов всего TextBlock. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
++
++[Построитель таблицы](../src/avm2/fte_atoms_snapshot.cpp) · [Запросы сцены](../src/avm2/fte_atoms_scene.cpp) · [Адаптер AS3](../src/avm2/fte_atom_methods.cpp) · [Оригинальная регрессия](../tests/avm2_fte_line_checks.hpp) · [Справочник TextLine](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html).
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
++| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:42](../src/avm2/fte_atoms.h#L42) |
++| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:44](../src/avm2/fte_atoms.h#L44) |
++| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:43](../src/avm2/fte_atoms.h#L43) |
++| `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
++| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:55](../src/avm2/fte_atoms.h#L55) |
++| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
++| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
++| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:54](../src/avm2/fte_atoms.h#L54) |
++| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:408](../src/avm2/fte_line_chain.cpp#L408) |
++| `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:15](../src/avm2/fte_atoms.h#L15) |
++| `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |
++| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
++| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
++| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
++| `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
++| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
++<!-- source-links:end -->
+diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
+index b7b584535..04d2f9614 100644
+--- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
++++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
+@@ -70,7 +70,7 @@ if (status == FVM_OK && line.outcome == FVM_FTE_LINE_SUCCESS)
+ 
+ - One explicitly formatted TextElement, one exact face; horizontal roman baseline, LTR level-zero glyphs, common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and default 36 px tab grid. Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
+ - The complete leaf is bounded to 16,384 UTF-8 bytes / 4,096 Unicode scalars. Lone surrogates, split boundaries, unsupported layout and formatting reject instead of inserting fake glyphs. Composition uses a bounded layout of the remaining suffix before copying line zero; it is not an incremental paragraph cache.
+-- [TextLine and block chain](AVM2_SWF10_TEXT_LINE.md) now use this compositor. Next: atoms, navigation, mixed groups, inline graphics, custom tabs, complex profiles and mirrors.
++- [TextLine and block chain](AVM2_SWF10_TEXT_LINE.md) use the compositor; [atom and word snapshots](AVM2_FTE_ATOMS.md) now derive from the same shaped layout. Next: block-wide navigation, mixed groups, inline graphics, custom tabs, complex profiles and mirrors.
+ - R08 is not accepted yet: the native seam now serves real line objects, but does not close FTE compatibility.
+ 
+ <!-- source-links:start -->
+@@ -86,7 +86,7 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+ | `FVM_Font` | struct | [src/capi/font_face.hpp:17](../src/capi/font_face.hpp#L17) |
+ | `fvm_font_destroy` | function | [include/flashvm/font.h:69](../include/flashvm/font.h#L69) |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:260](../src/avm2/fte_line_layout.cpp#L260) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:316](../src/avm2/fte_line_layout.cpp#L316) |
+ | `fvm_fte_font_request` | function | [src/avm2/fte_font_request.cpp:14](../src/avm2/fte_font_request.cpp#L14) |
+ | `FVM_FTE_LINE_COMPLETE` | enum constant | [src/avm2/fte_line_layout.h:22](../src/avm2/fte_line_layout.h#L22) |
+ | `FVM_FTE_LINE_INSUFFICIENT_WIDTH` | enum constant | [src/avm2/fte_line_layout.h:23](../src/avm2/fte_line_layout.h#L23) |
+diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
+index 34c710bd0..0cb9a9904 100644
+--- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
++++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
+@@ -70,7 +70,7 @@ if (status == FVM_OK && line.outcome == FVM_FTE_LINE_SUCCESS)
+ 
+ - Один явно форматированный TextElement, один точный шрифт; горизонтальная латинская базовая линия, уровень глифов LTR 0, необязательные лигатуры common/none, кернинг on/off, трекинг и смещение базовой линии по умолчанию, шейпинг с локалью и табуляция шагом 36 px. Контуры используют существующий векторный конвейер без хинтинга; попиксельное совпадение с Adobe CFF grid fitting не заявляется.
+ - Лист ограничен 16 384 байтами UTF-8 / 4 096 скалярами Unicode. Одиночные суррогаты, разорванные границы и неподдержанные раскладка/форматирование отклоняются вместо поддельных глифов. Ограниченная раскладка остатка копирует строку 0; инкрементального кэша абзаца пока нет.
+-- [TextLine и цепочка блока](AVM2_SWF10_TEXT_LINE.ru.md) теперь используют компоновщик. Далее: атомы, навигация, смешанные группы, графика, пользовательские табуляции, сложные профили и зеркала.
++- [TextLine и цепочка блока](AVM2_SWF10_TEXT_LINE.ru.md) используют компоновщик; [атомы и границы слов](AVM2_FTE_ATOMS.ru.md) теперь выделяются из той же сформированной раскладки. Далее: навигация всего блока, смешанные группы, графика, пользовательская табуляция, сложные профили и зеркала.
+ - R08 ещё не принят: этот независимый C-интерфейс используется нативными строками, но не закрывает FTE полностью.
+ 
+ <!-- source-links:start -->
+@@ -86,7 +86,7 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+ | `FVM_Font` | struct | [src/capi/font_face.hpp:17](../src/capi/font_face.hpp#L17) |
+ | `fvm_font_destroy` | function | [include/flashvm/font.h:69](../include/flashvm/font.h#L69) |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:260](../src/avm2/fte_line_layout.cpp#L260) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:316](../src/avm2/fte_line_layout.cpp#L316) |
+ | `fvm_fte_font_request` | function | [src/avm2/fte_font_request.cpp:14](../src/avm2/fte_font_request.cpp#L14) |
+ | `FVM_FTE_LINE_COMPLETE` | enum constant | [src/avm2/fte_line_layout.h:22](../src/avm2/fte_line_layout.h#L22) |
+ | `FVM_FTE_LINE_INSUFFICIENT_WIDTH` | enum constant | [src/avm2/fte_line_layout.h:23](../src/avm2/fte_line_layout.h#L23) |
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
+index 444966925..17752c10e 100644
+--- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
+@@ -63,7 +63,7 @@ Incompatible typed operands give TypeError; invalid options, negative positions/
+ 
+ ## Remaining compatibility
+ 
+-[Native TextLine display](AVM2_SWF10_TEXT_LINE.md) uses the [compositor](AVM2_FTE_LINE_LAYOUT.md) for the explicit horizontal single-leaf profile. Creation, release, line lookup and invalidation are implemented; atom/word navigation, mixed content, advanced tabs and justification remain open. Later AIR/Flash properties and recreateTextLine are not admitted. Exact historical errors and compatibility still require an oracle.

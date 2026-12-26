@@ -1,0 +1,1137 @@
++    {"swapChildren", Swap, DisplayObjectType, DisplayObjectType, true},
++    {"swapChildrenAt", SwapAt, IntType, IntType, true}
++}; /* Player 9 method declarations / Объявления методов Player 9. */
++
++
++/* EN: Find a display method by exact counted key.
++ * RU: Найти метод списка по точному ключу с известной длиной. */
++const DisplayMethod *find_method(const FVM_Value &name)
++{
++    for (size_t i = 0; i < sizeof(Methods) / sizeof(*Methods); ++i)
++    {
++        if (core_name(name, Methods[i].name))
++        {
++            return Methods + i;
++        }
++    }
++    return 0;
++}
++}
++using namespace display_method_detail;
++
++/* EN/RU: See display_list.hpp. / См. display_list.hpp. */
++size_t display_arity(FVM_Object *clip, const FVM_Value &name, unsigned int version)
++{
++    if (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
++        (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible")))
++    {
++        return 0;
++    }
++    const DisplayMethod *method = find_method(name);
++    if (method && clip && loader_instance(clip->owner, DisplayContainerType, fvm_movieclip_storage::object(clip)))
++    {
++        return method->second == VoidType ? 1 : 2;
++    }
++    const size_t atoms = fte_atom_arity(clip, name);
++    if (atoms != FVM_AVM2_NO_METHOD)
++    {
++        return atoms;
++    }
++    const size_t geometry = display_geometry_arity(name, clip, version);
++    const size_t field = clip ? text_arity(clip, name) : FVM_AVM2_NO_METHOD;
++    return geometry != FVM_AVM2_NO_METHOD ? geometry :
++        field != FVM_AVM2_NO_METHOD ? field : timeline_arity(name, display_matches(clip, MovieClipType));
++}
++
++
++/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
++bool has_display_method(FVM_Object *clip, const FVM_Value &name, unsigned int version)
++{
++    return fte_atom_arity(clip, name) != FVM_AVM2_NO_METHOD ||
++        find_method(name) != 0 || display_geometry_arity(name, clip, version) != FVM_AVM2_NO_METHOD ||
++        timeline_arity(name, true) != FVM_AVM2_NO_METHOD || dispatcher_method_name(name) ||
++        (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
++            (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible"))) ||
++        (clip && text_arity(clip, name) != FVM_AVM2_NO_METHOD);
++}
++}
+diff --git a/flashVM/src/avm2/display_method_table.hpp b/flashVM/src/avm2/display_method_table.hpp
+new file mode 100644
+index 000000000..8bad636df
+--- /dev/null
++++ b/flashVM/src/avm2/display_method_table.hpp
+@@ -0,0 +1,49 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Fixed display method declarations, separated from scene traversal.
++ * RU: Фиксированные объявления методов сцены, отдельно от обхода дерева.
++ */
++#ifndef FVM_AVM2_DISPLAY_METHOD_TABLE_HPP
++#define FVM_AVM2_DISPLAY_METHOD_TABLE_HPP
++#include "types.hpp"
++
++namespace fvm_avm2
++{
++namespace display_method_detail
++{
++/* EN: Classify known DisplayObjectContainer methods.
++ * RU: Различать поддерживаемые методы DisplayObjectContainer. */
++enum Operation
++{
++    GetAt,       /* Child by index / Ребёнок по индексу. */
++    GetIndex,    /* Direct child index / Индекс прямого ребёнка. */
++    GetNamed,    /* Name in painter order / Имя в порядке рисования. */
++    Contains,    /* Ancestry incl. self / Родство, включая себя. */
++    GetHits,     /* Accessible hits / Доступные попадания. */
++    RestrictedHits, /* Restricted hit / Ограниченное попадание. */
++    Remove,      /* Detach child / Отсоединить ребёнка. */
++    RemoveAt,    /* Detach by index / Отсоединить по индексу. */
++    AppendChild,         /* Attach at front / Поместить поверх. */
++    AddAt,       /* Attach at index / Поместить по индексу. */
++    SetIndex,    /* Move child / Переместить ребёнка. */
++    Swap,        /* Swap children / Поменять детей местами. */
++    SwapAt       /* Swap indices / Поменять индексы местами. */
++};
++
++
++/* EN: Describe positional operand types and whether the operation mutates the scene.
++ * RU: Задать типы позиционных аргументов и признак изменения сцены. */
++struct DisplayMethod
++{
++    const char *name; /* Public name / Публичное имя. */
++    Operation op;   /* Native operation / Нативная операция. */
++    Type first;     /* First operand type / Тип первого операнда. */
++    Type second;    /* Second or VoidType / Второй тип либо VoidType. */
++    bool mutation;  /* Loader rejects mutation / Loader отклоняет изменения. */
++};
++
++/* EN: Borrow immutable declaration for name, or null if absent.
++ * RU: Заимствовать неизменяемое объявление name либо null. */
++const DisplayMethod *find_method(const FVM_Value &name);
++}
++}
++#endif
+diff --git a/flashVM/src/avm2/fte_atom_methods.cpp b/flashVM/src/avm2/fte_atom_methods.cpp
+new file mode 100644
+index 000000000..2a6318c0a
+--- /dev/null
++++ b/flashVM/src/avm2/fte_atom_methods.cpp
+@@ -0,0 +1,165 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: ActionScript TextLine atom methods over the common C query surface.
++ * RU: Методы атомов ActionScript TextLine поверх общего интерфейса C.
++ */
++#include "activation.hpp"
++#include "display_list.hpp"
++#include "fte_line_display.hpp"
++#include "core_members.hpp"
++#include "host_bindings.hpp"
++#include "loader_state.hpp"
++#include "../core/value_vector_root_scope.hpp"
++
++namespace fvm_avm2
++{
++namespace
++{
++using namespace fvm_movieclip_storage;
++enum AtomMethod
++{
++    AtomBounds,   /* Line-local Rectangle / Локальный Rectangle строки. */
++    AtomCenter,   /* Baseline center / Центр по базовой линии. */
++    AtomBegin,    /* Absolute UTF-16 begin / Абсолютное начало UTF-16. */
++    AtomEnd,      /* Absolute UTF-16 end / Абсолютный конец UTF-16. */
++    AtomAtChar,   /* Absolute character query / Поиск по абсолютному символу. */
++    AtomAtPoint,  /* Stage pointer query / Поиск по точке сцены. */
++    AtomBidi,     /* Resolved level / Определённый уровень. */
++    AtomRotation, /* Resolved rotation / Определённый поворот. */
++    AtomGraphic,  /* Inline graphic / Встроенная графика. */
++    AtomWord,     /* Word boundary / Граница слова. */
++    AtomMethods   /* Sentinel / Признак отсутствия. */
++};
++const char *const Names[] = {
++    "getAtomBounds", "getAtomCenter", "getAtomTextBlockBeginIndex", "getAtomTextBlockEndIndex",
++    "getAtomIndexAtCharIndex", "getAtomIndexAtPoint", "getAtomBidiLevel",
++    "getAtomTextRotation", "getAtomGraphic", "getAtomWordBoundaryOnLeft"
++};
++
++
++/* EN: Identify one concrete method, without reading any guest properties.
++ * RU: Определить конкретный метод без чтения гостевых свойств. */
++AtomMethod method_id(const FVM_Value &name)
++{
++    for (size_t i = 0; i < AtomMethods; ++i)
++    {
++        if (core_name(name, Names[i]))
++        {
++            return static_cast<AtomMethod>(i);
++        }
++    }
++    return AtomMethods;
++}
++
++
++/* [GC:] EN: Map native status into appropriate catchable failures.
++ * RU: Преобразовать нативный статус в соответствующую перехватываемую ошибку. */
++FVM_Result query_status(FVM_Context *context, FVM_Result status)
++{
++    if (status == FVM_INVALID_ARGUMENT)
++    {
++        return raise_error(context, NativeRangeError, "TextLine atom index out of range", 2006);
++    }
++    if (status == FVM_UNSUPPORTED)
++    {
++        return raise_error(context, NativeError, "Static TextLine has no atom data", 0);
++    }
++    return status;
++}
++}
++
++
++/* EN/RU: Contract in fte_line_display.hpp. / Контракт в fte_line_display.hpp. */
++size_t fte_atom_arity(FVM_Object *clip, const FVM_Value &name)
++{
++    const AtomMethod id = method_id(name);
++    return clip && display_role(clip) == NativeTextLine && id != AtomMethods ?
++        (id == AtomAtPoint ? 2 : 1) : FVM_AVM2_NO_METHOD;
++}
++
++
++/* [GC:] EN/RU: Contract in display_list.hpp. / Контракт в display_list.hpp. */
++FVM_Result DisplayOperation::fte_atom_method(FVM_Object &clip, const FVM_Value &name,
++    size_t count, const FVM_Value *args, FVM_Value &out)
++{
++    FVM_Context *context = clip.owner;
++    const AtomMethod id = method_id(name);
++    const size_t arity = fte_atom_arity(&clip, name);
++    if (count != arity)
++    {
++        return raise_error(context, NativeArgumentError, "Wrong TextLine atom argument count",
++            FVM_AVM2_ARGUMENT_COUNT_ERROR);
++    }
++    fvm_detail::vector<FVM_Value> values(count);
++    FVM_ValueVectorRootScope roots(context, values);
++    for (size_t i = 0; i < count; ++i)
++    {
++        values[i] = args[i];
++        const FVM_Result status = frame_.coerce_operand(values[i],
++            id == AtomAtPoint ? NumberType : IntType, FVM_AVM2_NO_CLASS);
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++    }
++    if (id == AtomAtChar || id == AtomAtPoint)
++    {
++        long found = -1;
++        const FVM_Result status = id == AtomAtChar ?
++            fvm_fte_line_atom_at_char(context, &clip, static_cast<long>(values[0].number), &found) :
++            fvm_fte_line_atom_at_point(context, &clip, values[0].number, values[1].number, &found);
++        if (status == FVM_OK)
++        {
++            out = number(static_cast<double>(found));
++        }
++        return query_status(context, status);
++    }
++    FVM_FTEAtom atom;
++    const FVM_Result status = fvm_fte_line_atom(context, &clip,
++        static_cast<size_t>(static_cast<long>(values[0].number)), &atom);
++    if (status != FVM_OK)
++    {
++        return query_status(context, status);
++    }
++    switch (id)
++    {
++    case AtomBounds:
++        {
++            FVM_Value args[] = {number(atom.x), number(atom.y), number(atom.width), number(atom.height)};
++            FVM_Object *rectangle = 0;
++            const FVM_Result made = fvm_construct(context, "flash.geom.Rectangle", 4, args, &rectangle);
++            if (made == FVM_OK)
++            {
++                out = object(rectangle);
++            }
++            return made;
++        }
++    case AtomCenter:
++        out = number(atom.x + atom.width / 2);
++        break;
++    case AtomBegin:
++        out = number(static_cast<double>(atom.begin));
++        break;
++    case AtomEnd:
++        out = number(static_cast<double>(atom.end));
++        break;
++    case AtomBidi:
++        // EN: The original composer rejects every nonzero level.
++        // RU: Исходный компоновщик отклоняет любой ненулевой уровень.
++        out = number(0);
++        break;
++    case AtomRotation:
++        return fvm_value_string(&out, "rotate0");
++    case AtomGraphic:
++        // EN: The admitted leaf contains no GraphicElement.
++        // RU: Допущенный лист не содержит GraphicElement.
++        out = object(0);
++        break;
++    case AtomWord:
++        fvm_value_boolean(&out, atom.word_boundary);
++        break;
++    default:
++        return FVM_NOT_FOUND;
++    }
++    return FVM_OK;
++}
++}
+diff --git a/flashVM/src/avm2/fte_atoms.h b/flashVM/src/avm2/fte_atoms.h
+new file mode 100644
+index 000000000..e3ccf21d0
+--- /dev/null
++++ b/flashVM/src/avm2/fte_atoms.h
+@@ -0,0 +1,63 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Detached and scene-backed FTE logical atom queries.
++ * RU: Независимые и связанные со сценой запросы логических атомов FTE.
++ */
++#ifndef FVM_AVM2_FTE_ATOMS_H
++#define FVM_AVM2_FTE_ATOMS_H
++#include "fte_line_layout.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* EN: Packed logical atom, all indices in block UTF-16 and geometry in line-local pixels.
++ * RU: Логический атом: индексы UTF-16 блока, геометрия в локальных пикселях строки. */
++typedef struct FVM_FTEAtom
++{
++    size_t begin;       /* Inclusive index / Включительное начало. */
++    size_t end;         /* Exclusive index / Исключительный конец. */
++    double x;           /* Logical left edge / Логический левый край. */
++    double y;           /* Top relative to baseline / Верх относительно базовой линии. */
++    double width;       /* Cluster pen advance / Продвижение кластера. */
++    double height;      /* Line metric height / Высота метрик строки. */
++    int word_boundary;  /* Unicode boundary at begin / Граница Unicode в начале. */
++} FVM_FTEAtom;
++
++typedef struct FVM_FTEAtomTable FVM_FTEAtomTable; /* Detached immutable table / Независимая таблица. */
++
++/* [GC:] EN: Same contract as compose_line; additionally transfer an owned atom
++ * table on SUCCESS (even if empty). Destroy path and table independently.
++ * COMPLETE/INSUFFICIENT_WIDTH return null table; both outputs unchanged on error.
++ * RU: Контракт compose_line; при SUCCESS также передать собственную таблицу атомов
++ * (даже пустую). Контур и таблицу освобождать отдельно. COMPLETE/INSUFFICIENT_WIDTH
++ * возвращают null; при ошибке оба выхода неизменны. */
++FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const struct FVM_AVM2Movie *movie,
++    FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out,
++    FVM_FTEAtomTable **atoms);
++
++/* EN: Read immutable table count/index or release the owned table (null allowed).
++ * No context required, immutable readers may run concurrently.
++ * RU: Прочитать размер/индекс неизменяемой таблицы или освободить её (null допустим).
++ * Контекст не нужен, параллельное чтение допустимо. */
++size_t fvm_fte_atom_table_count(const FVM_FTEAtomTable *table);
++FVM_Result fvm_fte_atom_table_get(const FVM_FTEAtomTable *table, size_t index, FVM_FTEAtom *out);
++void fvm_fte_atom_table_destroy(FVM_FTEAtomTable *table);
++
++/* [GC:] EN: Borrow an owner-thread rooted line; query its immutable snapshot.
++ * STATIC returns UNSUPPORTED; bad handles/indices INVALID_ARGUMENT. Char and
++ * point lookup publish -1 on miss. Point uses Stage pixels, not device pixels.
++ * Outputs unchanged on failure. No guest callbacks.
++ * RU: Заимствовать удерживаемую строку в потоке владельца; запросить снимок.
++ * STATIC — UNSUPPORTED; неверные дескрипторы/индексы — INVALID_ARGUMENT.
++ * Поиск символа/точки выдаёт -1 при промахе. Точка в пикселях сцены, не устройства.
++ * При ошибке выходы неизменны. Без гостевых вызовов. */
++FVM_Result fvm_fte_line_atom_count(FVM_Context *context, FVM_Object *line, size_t *out);
++FVM_Result fvm_fte_line_atom(FVM_Context *context, FVM_Object *line, size_t index, FVM_FTEAtom *out);
++FVM_Result fvm_fte_line_atom_at_char(FVM_Context *context, FVM_Object *line, long index, long *out);
++FVM_Result fvm_fte_line_atom_at_point(FVM_Context *context, FVM_Object *line, double stage_x,
++    double stage_y, long *out);
++
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff --git a/flashVM/src/avm2/fte_atoms_scene.cpp b/flashVM/src/avm2/fte_atoms_scene.cpp
+new file mode 100644
+index 000000000..9835c06de
+--- /dev/null
++++ b/flashVM/src/avm2/fte_atoms_scene.cpp
+@@ -0,0 +1,276 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Managed immutable atom rows and common native scene queries.
++ * RU: Управляемые неизменяемые записи атомов и общие нативные запросы сцены.
++ */
++#include "fte_line_display.hpp"
++#include "vector_value.hpp"
++#include "core_members.hpp"
++#include "loader_state.hpp"
++#include "../core/execution_work_scope.hpp"
++#include "../core/object_root_scope.hpp"
++#include "flashvm/scene3d.h"
++#include <limits>
++#include <new>
++
++namespace
++{
++using namespace fvm_avm2;
++using namespace fvm_movieclip_storage;
++enum AtomField
++{
++    AtomBegin,    /* Inclusive UTF-16 index / Включительный индекс UTF-16. */
++    AtomEnd,      /* Exclusive UTF-16 index / Исключительный индекс UTF-16. */
++    AtomX,        /* Logical left edge / Логический левый край. */
++    AtomY,        /* Baseline-local top / Верх относительно базовой линии. */
++    AtomWidth,    /* Pen advance / Продвижение пера. */
++    AtomHeight,   /* Logical line height / Логическая высота строки. */
++    AtomWord,     /* Word boundary on left / Граница слова слева. */
++    AtomFields   /* Values per row / Значений на запись. */
++};
++const size_t MaxAtoms = 4096; /* Bounded leaf scalar count / Ограниченный размер листа. */
++
++
++/* [GC:] EN: Borrow only the same-owner private immutable number vector.
++ * RU: Заимствовать лишь закрытый неизменяемый числовой вектор того же владельца. */
++FVM_Result rows(FVM_Context *context, FVM_Object *line, const VectorValue *&out)
++{
++    if (!context || !line || line->owner != context || !line_record(line))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    if (core_name(line_load(line, LineValidity), "static"))
++    {
++        return FVM_UNSUPPORTED;
++    }
++    const VectorValue *vector = vector_value(context, line_load(line, LineAtoms));
++    if (!vector || vector->type != VectorNumberType || !vector->fixed ||
++        vector->elements.size() % AtomFields || vector->elements.size() / AtomFields > MaxAtoms)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    out = vector;
++    return FVM_OK;
++}
++
++
++/* EN: Copy one initialized row after validation; no managed edges escape.
++ * RU: Скопировать готовую проверенную запись; управляемые ссылки не выходят. */
++void read_atom(const VectorValue &vector, size_t i, FVM_FTEAtom &atom)
++{
++    const FVM_Value *row = vector.elements.begin() + i * AtomFields;
++    atom.begin = static_cast<size_t>(row[AtomBegin].number);
++    atom.end = static_cast<size_t>(row[AtomEnd].number);
++    atom.x = row[AtomX].number;
++    atom.y = row[AtomY].number;
++    atom.width = row[AtomWidth].number;
++    atom.height = row[AtomHeight].number;
++    atom.word_boundary = row[AtomWord].number != 0;
++}
++
++
++/* EN: Reject nonfinite Stage coordinates without projecting them.
++ * RU: Отклонить неконечные координаты сцены без проекции. */
++bool finite_value(double value)
++{
++    const double limit = std::numeric_limits<double>::max();
++    return value >= -limit && value <= limit;
++}
++}
++
++namespace fvm_avm2
++{
++/* [GC:] EN/RU: Contract in fte_line_display.hpp. / Контракт в fte_line_display.hpp. */
++FVM_Result make_fte_atom_vector(FVM_Context *context, const FVM_FTEAtomTable *atoms, FVM_Value &out)
++{
++    const size_t count = fvm_fte_atom_table_count(atoms);
++    if (!atoms || count > MaxAtoms)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    FVM_ExecutionWorkScope work(context);
++    FVM_Value created;
++    FVM_Result status = new_vector(context, VectorNumberType, count * AtomFields, true, created);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    FVM_ObjectRootScope root(context, created.object);
++    VectorValue *vector = vector_value(context, created);
++    if (!vector)
++    {
++        return FVM_ERROR;
++    }
++    for (size_t i = 0; i < count; ++i)
++    {
++        status = work.step();
++        FVM_FTEAtom atom;
++        if (status == FVM_OK)
++        {
++            status = fvm_fte_atom_table_get(atoms, i, &atom);
++        }
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++        FVM_Value *row = vector->elements.begin() + i * AtomFields;
++        row[AtomBegin] = number(static_cast<double>(atom.begin));
++        row[AtomEnd] = number(static_cast<double>(atom.end));
++        row[AtomX] = number(atom.x);
++        row[AtomY] = number(atom.y);
++        row[AtomWidth] = number(atom.width);
++        row[AtomHeight] = number(atom.height);
++        row[AtomWord] = number(atom.word_boundary);
++    }
++    out = created;
++    return FVM_OK;
++}
++}
++
++
++/* [GC:] EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
++extern "C" FVM_Result fvm_fte_line_atom_count(FVM_Context *context, FVM_Object *line, size_t *out)
++try
++{
++    const VectorValue *vector = 0;
++    const FVM_Result status = out ? rows(context, line, vector) : FVM_INVALID_ARGUMENT;
++    if (status == FVM_OK)
++    {
++        *out = vector->elements.size() / AtomFields;
++    }
++    return status;
++}
++catch (const std::bad_alloc &)
++{
++    return FVM_OUT_OF_MEMORY;
++}
++catch (...)
++{
++    return FVM_ERROR;
++}
++
++
++/* [GC:] EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
++extern "C" FVM_Result fvm_fte_line_atom(FVM_Context *context, FVM_Object *line, size_t index, FVM_FTEAtom *out)
++try
++{
++    const VectorValue *vector = 0;
++    const FVM_Result status = out ? rows(context, line, vector) : FVM_INVALID_ARGUMENT;
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    if (index >= vector->elements.size() / AtomFields)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    read_atom(*vector, index, *out);
++    return FVM_OK;
++}
++catch (const std::bad_alloc &)
++{
++    return FVM_OUT_OF_MEMORY;
++}
++catch (...)
++{
++    return FVM_ERROR;
++}
++
++
++/* [GC:] EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
++extern "C" FVM_Result fvm_fte_line_atom_at_char(FVM_Context *context, FVM_Object *line, long index, long *out)
++try
++{
++    const VectorValue *vector = 0;
++    FVM_Result status = out ? rows(context, line, vector) : FVM_INVALID_ARGUMENT;
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    FVM_ExecutionWorkScope work(context);
++    long found = -1;
++    if (index >= 0)
++    {
++        for (size_t i = 0; i < vector->elements.size() / AtomFields; ++i)
++        {
++            status = work.step();
++            if (status != FVM_OK)
++            {
++                return status;
++            }
++            FVM_FTEAtom atom;
++            read_atom(*vector, i, atom);
++            if (static_cast<size_t>(index) >= atom.begin && static_cast<size_t>(index) < atom.end)
++            {
++                found = static_cast<long>(i);
++                break;
++            }
++        }
++    }
++    *out = found;
++    return FVM_OK;
++}
++catch (const std::bad_alloc &)
++{
++    return FVM_OUT_OF_MEMORY;
++}
++catch (...)
++{
++    return FVM_ERROR;
++}
++
++
++/* [GC:] EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
++extern "C" FVM_Result fvm_fte_line_atom_at_point(FVM_Context *context, FVM_Object *line,
++    double stage_x, double stage_y, long *out)
++try
++{
++    const VectorValue *vector = 0;
++    FVM_Result status = out ? rows(context, line, vector) : FVM_INVALID_ARGUMENT;
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    double x = 0, y = 0;
++    if (!finite_value(stage_x) || !finite_value(stage_y))
++    {
++        *out = -1;
++        return FVM_OK;
++    }
++    FVM_ExecutionWorkScope work(context);
++    status = fvm_scene3d_clip_stage_to_local(context, line, stage_x, stage_y, &x, &y);
++    if (status == FVM_NOT_FOUND)
++    {
++        *out = -1;
++        return FVM_OK;
++    }
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    long found = -1;
++    for (size_t i = 0; i < vector->elements.size() / AtomFields; ++i)
++    {
++        status = work.step();
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++        FVM_FTEAtom atom;
++        read_atom(*vector, i, atom);
++        if (x >= atom.x && x < atom.x + atom.width && y >= atom.y && y < atom.y + atom.height)
++        {
++            found = static_cast<long>(i);
++            break;
++        }
++    }
++    *out = found;
++    return FVM_OK;
++}
++catch (const std::bad_alloc &)
++{
++    return FVM_OUT_OF_MEMORY;
++}
++catch (...)
++{
++    return FVM_ERROR;
++}
+diff --git a/flashVM/src/avm2/fte_atoms_snapshot.cpp b/flashVM/src/avm2/fte_atoms_snapshot.cpp
+new file mode 100644
+index 000000000..ee2dcbba4
+--- /dev/null
++++ b/flashVM/src/avm2/fte_atoms_snapshot.cpp
+@@ -0,0 +1,199 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Derive logical atom geometry and Unicode indices from the actual shaped run.
++ * RU: Получить логическую геометрию атомов и индексы Unicode из реального шейпинга.
++ */
++#include "fte_atoms_snapshot.hpp"
++#include "../core/execution_work_scope.hpp"
++#include "../core/string_internal.hpp"
++#include <cmath>
++#ifdef FVM_HAS_FONTS
++#include "wordbreak.h"
++#include "graphemebreak.h"
++#endif
++
++namespace
++{
++#ifdef FVM_HAS_FONTS
++const size_t NoBoundary = static_cast<size_t>(-1); /* Mid-scalar byte / Байт внутри скаляра. */
++
++
++/* EN: Count full UTF-16 indices once and classify full text word/grapheme boundaries.
++ * Work is charged per scalar. The layout already admitted a bounded valid UTF-8 leaf.
++ * RU: Один раз посчитать полные индексы UTF-16 и границы слов/графем.
++ * Работа учитывается на скаляр. Раскладка уже допустила ограниченный корректный лист UTF-8. */
++FVM_Result boundaries(const FVM_Value &text, const char *language, FVM_ExecutionWorkScope &work,
++    fvm_detail::vector<size_t> &units, fvm_detail::vector<char> &words,
++    fvm_detail::vector<char> &graphemes)
++{
++    const size_t size = fvm_value_string_size(&text);
++    if (!size || size > 16384)
++    {
++        return FVM_UNSUPPORTED;
++    }
++    units.resize(size + 1);
++    for (size_t i = 0; i <= size; ++i)
++    {
++        units[i] = NoBoundary;
++    }
++    words.resize(size);
++    graphemes.resize(size);
++    size_t at = 0, index = 0;
++    while (at < size)
++    {
++        FVM_Result status = work.step();
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++        units[at] = index;
++        unsigned long cp = 0;
++        status = fvm_string_read(text.string, size, at, cp);
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++        index += cp >= 0x10000UL ? 2 : 1;
++    }
++    units[size] = index;
++    return fvm_text_breaks(text.string, size, language, 0, words.begin(), graphemes.begin());
++}
++
++
++/* EN: Append a finished cluster interval, merging a split grapheme into its predecessor.
++ * Byte ranges are checked against scalar boundaries; end excludes consumed newline bytes.
++ * RU: Добавить завершённый интервал кластера, сливая разрезанную графему с предыдущим.
++ * Байтовые границы проверяются на границы скаляра; конец исключает перевод строки. */
++FVM_Result append_atom(FVM_FTEAtomTable &table, size_t begin, size_t end, double x, double width,
++    double ascent, double descent, const fvm_detail::vector<size_t> &units,
++    const fvm_detail::vector<char> &words, const fvm_detail::vector<char> &graphemes)
++{
++    if (end >= units.size() || begin >= end || units[begin] == NoBoundary || units[end] == NoBoundary ||
++        !(width >= 0 && width <= 1000000))
++    {
++        return FVM_UNSUPPORTED;
++    }
++    if (begin && !table.values.empty() && graphemes[begin - 1] != GRAPHEMEBREAK_BREAK)
++    {
++        FVM_FTEAtom &previous = table.values.back();
++        if (previous.end != units[begin])
++        {
++            return FVM_UNSUPPORTED;
++        }
++        previous.end = units[end];
++        previous.width += width;
++        return FVM_OK;
++    }
++    FVM_FTEAtom atom = {units[begin], units[end], x, -ascent, width, ascent + descent,
++        begin == 0 || words[begin - 1] == WORDBREAK_BREAK ? 1 : 0};
++    table.values.push_back(atom);
++    return FVM_OK;
++}
++#endif
++}
++
++
++/* EN/RU: Contract in fte_atoms_snapshot.hpp. / Контракт в fte_atoms_snapshot.hpp. */
++FVM_Result fvm_fte_snapshot_atoms(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
++    const FVM_Value &text, size_t offset, const char *language, double ascent, double descent,
++    FVM_ExecutionWorkScope &work, FVM_FTEAtomTable &table)
++{
++#ifdef FVM_HAS_FONTS
++    if (!first.glyph_count)
++    {
++        return FVM_OK;
++    }
++    fvm_detail::vector<size_t> units;
++    fvm_detail::vector<char> words, graphemes;
++    FVM_Result status = boundaries(text, language, work, units, words, graphemes);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    if (offset >= units.size() || first.byte_end > units.size() - 1 - offset)
++    {
++        return FVM_UNSUPPORTED;
++    }
++    if (offset && graphemes[offset - 1] != GRAPHEMEBREAK_BREAK)
++    {
++        // EN: A detached atom snapshot cannot start inside a full-source grapheme.
++        // RU: Независимый снимок атомов не может начинаться внутри графемы полного текста.
++        return FVM_INVALID_ARGUMENT;
++    }
++    size_t cluster = 0;
++    double pen = 0, left = 0;
++    for (size_t i = 0; i < first.glyph_count; ++i)
++    {
++        status = work.step();
++        FVM_TextLayoutGlyph glyph;
++        if (status == FVM_OK)
++        {
++            status = fvm_text_layout_glyph(layout, first.glyph_start + i, &glyph);
++        }
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++        const size_t byte = glyph.shaped.cluster;
++        if (glyph.bidi_level || byte >= first.byte_end || (i && byte < cluster) ||
++            !(glyph.shaped.x_advance >= 0 && glyph.shaped.x_advance <= 1000000))
++        {
++            return FVM_UNSUPPORTED;
++        }
++        if (i && byte != cluster)
++        {
++            status = append_atom(table, offset + cluster, offset + byte, left, pen - left,
++                ascent, descent, units, words, graphemes);
++            if (status != FVM_OK)
++            {
++                return status;
++            }
++            left = pen;
++        }
++        cluster = byte;
++        pen += glyph.shaped.x_advance;
++    }
++    if (std::fabs(pen - first.advance) > 1.0 / 64.0)
++    {
++        return FVM_UNSUPPORTED;
++    }
++    return append_atom(table, offset + cluster, offset + first.byte_end, left, pen - left,
++        ascent, descent, units, words, graphemes);
++#else
++    (void)layout;
++    (void)first;
++    (void)text;
++    (void)offset;
++    (void)language;
++    (void)ascent;
++    (void)descent;
++    (void)work;
++    (void)table;
++    return FVM_UNSUPPORTED;
++#endif
++}
++
++
++/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
++extern "C" size_t fvm_fte_atom_table_count(const FVM_FTEAtomTable *table)
++{
++    return table ? table->values.size() : 0;
++}
++
++
++/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
++extern "C" FVM_Result fvm_fte_atom_table_get(const FVM_FTEAtomTable *table, size_t index, FVM_FTEAtom *out)
++{
++    if (!table || !out || index >= table->values.size())
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    *out = table->values[index];
++    return FVM_OK;
++}
++
++
++/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
++extern "C" void fvm_fte_atom_table_destroy(FVM_FTEAtomTable *table)
++{
++    delete table;
++}
+diff --git a/flashVM/src/avm2/fte_atoms_snapshot.hpp b/flashVM/src/avm2/fte_atoms_snapshot.hpp
+new file mode 100644
+index 000000000..e093422e3
+--- /dev/null
++++ b/flashVM/src/avm2/fte_atoms_snapshot.hpp
+@@ -0,0 +1,28 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Private detached table construction, independent of the scene and GC.
++ * RU: Внутреннее построение независимой таблицы, без сцены и GC.
++ */
++#ifndef FVM_AVM2_FTE_ATOMS_SNAPSHOT_HPP
++#define FVM_AVM2_FTE_ATOMS_SNAPSHOT_HPP
++#include "fte_atoms.h"
++#include "flashvm/text_layout.h"
++#include "../details/vector.hpp"
++
++class FVM_ExecutionWorkScope;
++
++struct FVM_FTEAtomTable
++{
++    fvm_detail::vector<FVM_FTEAtom> values; /* Owned immutable rows / Собственные неизменяемые строки. */
++};
++
++
++/* EN: Group actual shaped LTR clusters, map byte positions to UTF-16 in full
++ * source (offset selects the shaped suffix), and use full paragraph breaks.
++ * No table is published until the line and outline have also succeeded.
++ * RU: Объединить реальные сформированные кластеры LTR, сопоставить байты
++ * с UTF-16 полного текста (offset — начало сформированного остатка), применить
++ * границы полного абзаца. Публикация таблицы только вместе с успешным контуром. */
++FVM_Result fvm_fte_snapshot_atoms(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
++    const FVM_Value &text, size_t offset, const char *language, double ascent, double descent,
++    FVM_ExecutionWorkScope &work, FVM_FTEAtomTable &table);
++#endif
+diff --git a/flashVM/src/avm2/fte_line_chain.cpp b/flashVM/src/avm2/fte_line_chain.cpp
+index d5b4e95a4..3727a82f0 100644
+--- a/flashVM/src/avm2/fte_line_chain.cpp
++++ b/flashVM/src/avm2/fte_line_chain.cpp
+@@ -54,7 +54,7 @@ bool valid_block(FVM_Context *context, FVM_Object *block)
+ 
+ /* [GC:] EN: Validate all links before any mutation; charge bounded traversal work.
+  * RU: Проверить все ссылки до изменений; учесть ограниченную работу обхода. */
+-FVM_Result validate_chain(FVM_Object *block, FVM_Object *first, FVM_Object *last)
++FVM_Result validate_chain(FVM_Object *block, FVM_Object *first, FVM_Object *last, bool prefix = false)
+ {
+     FVM_ExecutionWorkScope work(block->owner);
+     FVM_Object *prev = 0;
+@@ -74,6 +74,10 @@ FVM_Result validate_chain(FVM_Object *block, FVM_Object *first, FVM_Object *last
+         {
+             return FVM_INVALID_ARGUMENT;
+         }
++        if (prefix && !seen_first && !core_name(line_load(line, LineValidity), "valid"))
++        {
++            return FVM_INVALID_ARGUMENT;
++        }
+         seen_first = seen_first || line == first;
+         seen_last = seen_last || (seen_first && line == last);
+         prev = line;
+@@ -153,10 +157,11 @@ bool simple_block(FVM_Object *block)
+ struct Layout
+ {
+     FVM_FTELineLayout value; /* Detached snapshot / Независимый снимок. */
++    FVM_FTEAtomTable *atoms; /* Detached atom table / Независимая таблица атомов. */
+ 
+ 
+     /* EN: Prepare empty output storage. RU: Подготовить свободный выход. */
+-    Layout() : value()
++    Layout() : value(), atoms(0)
+     {
+     }
+ 
+@@ -165,6 +170,7 @@ struct Layout
+     ~Layout()
+     {
+         fvm_path_destroy(value.path);
++        fvm_fte_atom_table_destroy(atoms);
+     }
+ 
+ private:
+@@ -178,7 +184,7 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
+     FVM_Object *previous, double width, double offset, int fit, FVM_Value *out)
+ {
+     FVM_ExecutionWorkScope work(context);
+-    FVM_Result status = validate_chain(block, previous, previous);
++    FVM_Result status = validate_chain(block, previous, previous, true);
+     if (status != FVM_OK)
+     {
+         return status;
+@@ -205,8 +211,8 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
+             {
+                 return FVM_UNSUPPORTED;
+             }
+-            status = fvm_fte_compose_line(context, movie, element.object, start,
+-                width < 0 ? 0 : width, fit, &layout.value);
++            status = fvm_fte_compose_line_atoms(context, movie, element.object, start,
++                width < 0 ? 0 : width, fit, &layout.value, &layout.atoms);
+             if (status != FVM_OK)
+             {
+                 return status;
+@@ -223,7 +229,7 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
+     if (layout.value.outcome == FVM_FTE_LINE_SUCCESS)
+     {
+         layout.value.specified_width = width;
+-        status = make_fte_line(context, movie->library, layout.value, created);
++        status = make_fte_line(context, movie->library, layout.value, layout.atoms, created);
+         if (status != FVM_OK)
+         {
+             return status;
+@@ -396,3 +402,81 @@ extern "C" FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *blo
+     *out = object(found);
+     return FVM_OK;
+ }
++
++
++/* [GC:] EN/RU: Contract in fte_line_chain.h. / Контракт в fte_line_chain.h. */
++extern "C" FVM_Result fvm_fte_set_line_validity(FVM_Context *context, FVM_Object *line, const FVM_Value *value)
++try
++{
++    if (!context || !line || line->owner != context || !line_record(line) || !value ||
++        value->type != FVM_VALUE_STRING || !value->string || core_name(*value, "possiblyInvalid"))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    const FVM_Value old = line_load(line, LineValidity);
++    const bool freeze = core_name(*value, "static");
++    if (core_name(old, "static") || (core_name(old, "invalid") && !freeze) ||
++        (core_name(old, "possiblyInvalid") && core_name(*value, "valid")))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    FVM_ExecutionWorkScope work(context);
++    FVM_Object *block = line_load(line, LineBlock).object;
++    if (block)
++    {
++        if (!valid_block(context, block))
++        {
++            return FVM_INVALID_ARGUMENT;
++        }
++        const FVM_Result status = validate_chain(block, line, line);
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++    }
++    else if (!freeze || line_load(line, LinePrev).object || line_load(line, LineNext).object)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    const size_t size = fvm_value_string_size(value);
++    if (size > 16384)
++    {
++        return FVM_UNSUPPORTED;
++    }
++    for (size_t i = 0; i < size; ++i)
++    {
++        const FVM_Result status = work.step();
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++    }
++    FVM_Value prepared = *value;
++    const FVM_Result status = fvm_native_result(context, FVM_OK, &prepared);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    if (freeze)
++    {
++        if (block)
++        {
++            detach(block, line, line);
++        }
++        line_store(line, LineAtoms, object(0));
++    }
++    line_store(line, LineValidity, prepared);
++    if (block && !freeze)
++    {
++        first_invalid(block);
++    }
++    return FVM_OK;
++}
++catch (const std::bad_alloc &)
++{
++    return FVM_OUT_OF_MEMORY;
++}
++catch (...)
++{
++    return FVM_ERROR;
++}
+diff --git a/flashVM/src/avm2/fte_line_chain.h b/flashVM/src/avm2/fte_line_chain.h
+index c2dc9b94a..a755dced2 100644
+--- a/flashVM/src/avm2/fte_line_chain.h
++++ b/flashVM/src/avm2/fte_line_chain.h
+@@ -27,6 +27,15 @@ FVM_Result fvm_fte_release_lines(FVM_Context *context, FVM_Object *block,
+ /* [GC:] EN: Lookup an already composed valid line by a UTF-16 index.
+  * RU: Найти уже скомпонованную действительную строку по индексу UTF-16. */
+ FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *block, long index, FVM_Value *out);
++/* [GC:] EN: Set validity of a rooted owner-local line from a counted String.
++ * User invalidation is reversible, runtime invalidation is not. STATIC detaches
++ * the line and discards its atom table, retaining painted outlines. Null and
++ * POSSIBLY_INVALID reject. Custom text is copied into context storage.
++ * RU: Установить validity удерживаемой локальной строки из String с длиной.
++ * Пользовательское состояние обратимо, нативная инвалидизация — нет. STATIC
++ * отсоединяет строку и таблицу атомов, сохраняя контуры. Null и POSSIBLY_INVALID
++ * отклоняются. Пользовательская строка копируется в память контекста. */
++FVM_Result fvm_fte_set_line_validity(FVM_Context *context, FVM_Object *line, const FVM_Value *value);
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/flashVM/src/avm2/fte_line_display.cpp b/flashVM/src/avm2/fte_line_display.cpp
+index 94f4541c2..390158682 100644
+--- a/flashVM/src/avm2/fte_line_display.cpp
++++ b/flashVM/src/avm2/fte_line_display.cpp
+@@ -30,7 +30,7 @@ size_t property_slot(const FVM_Value &name)
+     {
+         return LineAdvance;
+     }
+-    for (size_t i = 0; i < LineSlots; ++i)
++    for (size_t i = 0; i < LineAtoms; ++i)
+     {
+         if (core_name(name, Properties[i]))
+         {
+@@ -73,7 +73,7 @@ void line_store(FVM_Object *clip, LineSlot slot, const FVM_Value &value)
+ 
+ /* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
+ FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
+-    const FVM_FTELineLayout &layout, FVM_Value &out)
++    const FVM_FTELineLayout &layout, const FVM_FTEAtomTable *atoms, FVM_Value &out)
+ {
+     FVM_Value created;
+     FVM_Result status = create_native_display(context, library, NativeTextLine, created);
+@@ -105,6 +105,13 @@ FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
+     record->indexed[LineHeight] = number(layout.ascent + layout.descent);
+     fvm_value_boolean(&record->indexed[LineTabs], layout.has_tabs);
+     fvm_value_boolean(&record->indexed[LineGraphic], 0);
++    FVM_Value packed;
++    status = make_fte_atom_vector(context, atoms, packed);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    record->indexed[LineAtoms] = packed;
+     FVM_Object *data = 0;
+     status = state(created.object, data);
+     if (status != FVM_OK)
+@@ -137,12 +144,27 @@ FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
+ /* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
+ bool fte_line_property(FVM_Object *clip, const FVM_Value &name)
+ {
+-    return clip && display_role(clip) == NativeTextLine && property_slot(name) != LineSlots;
++    return clip && display_role(clip) == NativeTextLine &&
++        (property_slot(name) != LineSlots || core_name(name, "atomCount"));
+ }
+ 
+ /* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
+ FVM_Result read_fte_line(FVM_Object *clip, const FVM_Value &name, FVM_Value &out)
+ {
++    if (line_record(clip) && core_name(name, "atomCount"))
++    {
++        size_t count = 0;
++        const FVM_Result status = fvm_fte_line_atom_count(clip->owner, clip, &count);
++        if (status == FVM_UNSUPPORTED)
++        {
++            return raise_error(clip->owner, NativeError, "Static TextLine has no atom data", 0);
++        }
++        if (status == FVM_OK)
++        {
++            out = number(static_cast<double>(count));
++        }
++        return status;
++    }
+     const size_t slot = property_slot(name);
+     if (slot == LineSlots || !line_record(clip))
+     {
+@@ -160,12 +182,30 @@ FVM_Result write_fte_line(FVM_Object *clip, const FVM_Value &name, const FVM_Val
+         return FVM_NOT_FOUND;
+     }
+     const size_t slot = property_slot(name);
++    if (slot == LineValidity)
++    {
++        FVM_Value converted = value;
++        FVM_Result status = coerce(clip->owner, converted, StringType);
++        if (status == FVM_OK)
++        {
++            status = fvm_fte_set_line_validity(clip->owner, clip, &converted);
++        }
++        if (status == FVM_INVALID_ARGUMENT)
++        {
++            return raise_error(clip->owner, NativeArgumentError, "Invalid TextLine validity transition", 2004);
++        }
++        if (status == FVM_UNSUPPORTED)
++        {
++            return raise_error(clip->owner, NativeError, "Unsupported TextLine validity label", 0);
++        }
++        return status;
++    }
+     if (slot == LineUserData)
