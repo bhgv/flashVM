@@ -137,6 +137,11 @@ if(FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
                         ${FVM_VERSION_CHECK_ARGS})
     set_tests_properties(flashvm_build_version_refresh PROPERTIES TIMEOUT 60)
 
+    # EN: Validate standalone SWF SymbolClass packing; no ASC download required.
+    # RU: Проверить упаковку SWF SymbolClass без загрузки ASC.
+    add_test(NAME flashvm_asc_movie_host
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/test_asc_movie.py)
+
     add_test(NAME flashvm_elf_dependencies_host
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/test_elf_dependencies.py)
     add_test(NAME flashvm_platform_source_host

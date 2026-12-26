@@ -76,7 +76,8 @@ def build_imports(ruffle, directory):
 
 
 def check_source(source, runner, version, compiler, optimized, oracle=False, eager=False,
-                 width=320, height=240, numeric=False, expect_unsupported=False, ticks=1):
+                 width=320, height=240, numeric=False, expect_unsupported=False, ticks=1,
+                 document_class=None):
     """Compile source in isolation. Compare local or external reference lines in both engines.
     Собрать source отдельно и сравнить с локальной или внешней трассой в обоих движках.
     """
@@ -96,7 +97,10 @@ def check_source(source, runner, version, compiler, optimized, oracle=False, eag
         if not abc:
             raise ValueError(f"Empty ABC for {source}")
         swf = local.with_suffix(".swf")
-        swf.write_bytes(movie(abc, None if eager else source.stem, version, width, height))
+        # EN: A class in a named package needs its qualified SymbolClass name.
+        # RU: Классу в именованном пакете нужно полное имя SymbolClass.
+        document = None if eager else (document_class or source.stem)
+        swf.write_bytes(movie(abc, document, version, width, height))
         mode = "--unsupported-reference" if expect_unsupported else "--numeric-reference" if numeric else "--reference"
         subprocess.run([runner, mode, swf, trace, str(ticks)], cwd=folder, check=True, timeout=45)
 
@@ -112,11 +116,14 @@ def main():
     # EN: Multi-tick cases keep real managed objects across explicit host GC.
     # RU: Многотиковые тесты удерживают реальные объекты через явный GC хоста.
     parser.add_argument("--ticks", type=int, default=1, help="Reference runner ticks (1 to 1000)")
+    parser.add_argument("--document-class", help="Qualified SymbolClass name for one movie (e.g. demo.FiltersMovie)")
     parser.add_argument("--vector-oracles", action="store_true", help="Include the four pinned Ruffle Vector cases")
     parser.add_argument("sources", type=Path, nargs="+", help="Standalone document classes with matching .trace.txt")
     args = parser.parse_args()
     if not 1 <= args.ticks <= 1000 or (args.expect_unsupported and args.ticks != 1):
         parser.error('ticks must be 1..1000; admission checks require one tick')
+    if args.document_class and (len(args.sources) != 1 or args.vector_oracles):
+        parser.error("--document-class requires exactly one source without vector oracles")
     with TemporaryDirectory(prefix="flashvm-asc-imports-") as folder:
         compiler = build_imports(args.ruffle.resolve(), Path(folder))
         cases = [(source.resolve(), False, False) for source in args.sources]
@@ -128,7 +135,8 @@ def main():
             for optimized in (False, True):
                 if args.optimized == "both" or args.optimized == str(optimized).lower():
                     check_source(source, args.runner.resolve(), args.swf_version, compiler, optimized, oracle, eager,
-                                 expect_unsupported=args.expect_unsupported, ticks=args.ticks)
+                                 expect_unsupported=args.expect_unsupported, ticks=args.ticks,
+                                 document_class=args.document_class)
 
 
 if __name__ == "__main__":

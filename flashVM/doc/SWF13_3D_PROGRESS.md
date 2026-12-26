@@ -2,6 +2,18 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2540 — R07 · Qualified ASC fixture names and legacy filter acceptance
+
+The ASC fixture wrapper accepts one explicit dotted document class (`--document-class`), preserves the original default-package/eager cases and rejects use with multiple sources or vector oracles. Its [independent host unit test](../tests/fixtures/avm2/swf10/test_asc_movie.py) checks short/long SWF tag headers, SymbolClass root character id zero and the no-document DoABC path without Java. It is registered as `flashvm_asc_movie_host`.
+
+The earlier 0.2538 `FiltersMovie` diagnostic is corrected: ASC had produced `demo.FiltersMovie`, but the wrapper emitted unqualified `FiltersMovie` in SymbolClass. That explains the -3 load error. With the actual class name and four host ticks (initialization plus three ENTER_FRAME events), all seven expected trace lines pass in both engines and both ASC optimization variants on x86-64 and ARM64, including filter family copies, BitmapData.applyFilter and the explicit cache preference.
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 --ticks 4 --document-class demo.FiltersMovie flashVM/tests/fixtures/avm2/demo/FiltersMovie.as
+```
+
+[Packaged ASC and registered host CTest](https://github.com/bhgv/flashVM/actions/runs/51910768735) passed on both architectures. The two optimized/unoptimized runs each report seven native JIT entries per architecture. The original Flex pixel fixture is still a distinct test. No new runtime or SWF 13 admission change.
+
 ## 0.2539 — R07 · Project normal local stroke coverage
 
 [Shared stroke outline C ABI](FVM_PATH_STROKE_OUTLINE.md) expands a local positive-width centerline into closed polygons with consistent winding. Bodies, caps, bevel/round/clipped-miter joins and subdivided curves compose as one nonzero coverage union. After projection and clipping, solid, bitmap and gradient normal strokes use that same coverage; local bitmap/gradient coordinates are sampled via the inverse map. The retained recording snapshots geometry and styles. Native C89 clients and the interpreter/JIT display path use the same implementation.
