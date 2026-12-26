@@ -430,8 +430,8 @@ package
             }
         }
 
-        // EN: Verify explicit START stops, repeat past the last, and reject CENTER.
-        // RU: Проверить позиции START, период после последней и отказ CENTER.
+        // EN: Compare START, CENTER, DECIMAL and END on the copied tab grid.
+        // RU: Сравнить START, CENTER, DECIMAL и END на копии сетки.
         private function checkStartTabs():void
         {
             var tabs:Vector.<TabStop> = new Vector.<TabStop>(2);
@@ -445,15 +445,15 @@ package
             line = block.createTextLine(null, 100, 6);
             trace("offset tabs", line.getAtomBounds(2).x, line.getAtomBounds(6).x);
             tabs[0].alignment = "center";
+            tabs[1].alignment = "decimal";
+            tabs[1].decimalAlignmentToken = "A";
             block.tabStops = tabs;
-            try
-            {
-                trace(block.createTextLine());
-            }
-            catch (bad:Error)
-            {
-                trace("center rejected", block.firstLine === line, line.validity);
-            }
+            line = block.createTextLine();
+            trace("aligned tabs", line.getAtomBounds(2).x, line.getAtomBounds(4).x, line.textWidth);
+            tabs[0].alignment = "end";
+            block.tabStops = tabs;
+            line = block.createTextLine();
+            trace("end tabs", line.getAtomBounds(2).x, line.getAtomBounds(4).x, line.textWidth);
         }
 
         // EN: Freeze a real outline, not only a label; scene ownership survives GC.

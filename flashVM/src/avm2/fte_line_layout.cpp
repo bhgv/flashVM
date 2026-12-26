@@ -10,6 +10,7 @@
 #include "fte_layout_runs.hpp"
 #include "fte_line_paints.hpp"
 #include "fte_tab_origin.hpp"
+#include "fte_tab_validation.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "fte_line_style.hpp"
 #include "font_lookup.h"
@@ -249,7 +250,7 @@ FVM_Result justify_source(const FVM_Value &text, FVM_ExecutionWorkScope &work)
  * RU: Подготовить независимый результат удерживаемых текста/стиля, без публикации состояния. */
 FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object &element, size_t start, double width, int fit, const double *stops, size_t count,
-    int mode, FVM_FTELineLayout &line,
+    int mode, const FVM_TextTabAlignment *alignments, FVM_FTELineLayout &line,
     FVM_FTEAtomTable *atoms)
 {
     FVM_ExecutionWorkScope work(context);
@@ -320,7 +321,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     if (runs.size() > 1)
     {
         status = fvm_fte_layout_mixed_faces(context, movie, text, byte, runs, options,
-            stops, count, DefaultTabPeriod, work, &resources.layout, ends);
+            stops, count, DefaultTabPeriod, alignments, work, &resources.layout, ends);
     }
     else
     {
@@ -329,7 +330,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
         if (status == FVM_OK)
         {
             status = fvm_text_layout_create_grid(resources.font, text.string + byte, size, &options,
-                style.flags, stops, count, DefaultTabPeriod, &resources.layout);
+                style.flags, stops, count, DefaultTabPeriod, &resources.layout, alignments);
         }
     }
     if (status == FVM_OK)
@@ -350,7 +351,8 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
  * RU: Общая транзакция; при запросе подготовить таблицу атомов вместе с контуром. */
 FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-    double offset, int mode, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
+    double offset, int mode, const FVM_TextTabAlignment *alignments,
+    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
     using namespace fvm_avm2;
     using namespace fvm_movieclip_storage;
@@ -375,23 +377,33 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
             return FVM_INVALID_ARGUMENT;
         }
     }
+    if (alignments && !valid_fte_tab_alignments(alignments, count))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     double local[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
+    FVM_TextTabAlignment local_alignments[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
     if (offset != 0)
     {
         size_t local_count = 0;
-        const FVM_Result grid = fte_local_tab_grid(stops, count, offset, DefaultTabPeriod, local, local_count);
+        const FVM_Result grid = fte_local_tab_grid(stops, count, offset, DefaultTabPeriod, local, local_count,
+            alignments, alignments ? local_alignments : 0);
         if (grid != FVM_OK)
         {
             return grid;
         }
         stops = local;
         count = local_count;
+        if (alignments)
+        {
+            alignments = local_alignments;
+        }
     }
     try
     {
         FVM_FTELineLayout prepared = FVM_FTELineLayout();
         std::auto_ptr<FVM_FTEAtomTable> table(atoms ? new FVM_FTEAtomTable : 0);
-        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count, mode, prepared, table.get());
+        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count, mode, alignments, prepared, table.get());
         if (status == FVM_OK)
         {
             *out = prepared;
@@ -418,7 +430,7 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
 extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
 {
-    return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, out, 0);
+    return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, 0, out, 0);
 }
 
 
@@ -426,7 +438,7 @@ extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2M
 extern "C" FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
-    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, out, atoms) : FVM_INVALID_ARGUMENT;
+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, 0, out, atoms) : FVM_INVALID_ARGUMENT;
 }
 
 /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
@@ -434,7 +446,7 @@ extern "C" FVM_Result fvm_fte_compose_line_start_tabs(FVM_Context *context, cons
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
     FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
-    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, 0, FVM_FTE_JUSTIFY_NONE, out, atoms)
+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, 0, FVM_FTE_JUSTIFY_NONE, 0, out, atoms)
         : FVM_INVALID_ARGUMENT;
 }
 
@@ -443,8 +455,19 @@ extern "C" FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, cons
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
     double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
 {
-    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, offset, FVM_FTE_JUSTIFY_NONE, out, atoms)
+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, offset, FVM_FTE_JUSTIFY_NONE, 0, out, atoms)
         : FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
+extern "C" FVM_Result fvm_fte_compose_line_aligned_tabs(FVM_Context *context, const FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, const double *stops,
+    const FVM_TextTabAlignment *alignments, size_t count, double offset, FVM_FTELineLayout *out,
+    FVM_FTEAtomTable **atoms)
+{
+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count,
+        offset, FVM_FTE_JUSTIFY_NONE, alignments, out, atoms) : FVM_INVALID_ARGUMENT;
 }
 
 
@@ -453,6 +476,6 @@ extern "C" FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const
     FVM_Object *element, size_t start, double width, int fit, int mode, FVM_FTELineLayout *out,
     FVM_FTEAtomTable **atoms)
 {
-    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, mode, out, atoms)
+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, mode, 0, out, atoms)
         : FVM_INVALID_ARGUMENT;
 }

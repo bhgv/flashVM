@@ -36,5 +36,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_clip_draw_triangles` | function | [include/flashvm/graphics_mesh.h:118](../../../include/flashvm/graphics_mesh.h#L118) |
+| `fvm_graphics_clip_draw_triangles` | function | [include/flashvm/graphics_mesh.h:136](../../../include/flashvm/graphics_mesh.h#L136) |
 <!-- source-links:end -->

@@ -68,7 +68,7 @@ static FVM_Result create_tabs(FVM_Font *,
 FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, size_t count, const char *text,
     size_t size, const FVM_TextLayoutOptions *options, unsigned int flags, double spacing, double leading,
     double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out,
-    const fvm_detail::vector<FVM_TextLayoutImage> *images)
+    const fvm_detail::vector<FVM_TextLayoutImage> *images, const FVM_TextTabAlignment *alignments)
 {
     if (!out)
     {
@@ -81,7 +81,7 @@ FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, siz
         return FVM_INVALID_ARGUMENT;
     }
     return create_tabs(spans[0].font, text, size, options, flags, spacing, indent, stops, stop_count, period,
-        out, spans, count, leading, images);
+        out, spans, count, leading, images, alignments);
 #else
     (void)spans;
     (void)count;
@@ -96,6 +96,7 @@ FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, siz
     (void)stop_count;
     (void)period;
     (void)images;
+    (void)alignments;
     return FVM_UNSUPPORTED;
 #endif
 }
@@ -111,9 +112,15 @@ const fvm_detail::vector<FVM_TextLayoutImage> &fvm_text_layout_images(const FVM_
 /* EN/RU: Contract in text_layout_internal.hpp. / Контракт в text_layout_internal.hpp. */
 FVM_Result fvm_text_layout_create_grid(FVM_Font *font, const char *text, size_t size,
     const FVM_TextLayoutOptions *options, unsigned int flags, const double *stops,
-    size_t count, double period, FVM_TextLayout **out)
+    size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments)
 {
+#ifdef FVM_HAS_FONTS
+    return create_tabs(font, text, size, options, flags, 0, 0, stops, count, period, out,
+        0, 0, 0, 0, alignments);
+#else
+    (void)alignments;
     return create_tabs(font, text, size, options, flags, 0, 0, stops, count, period, out);
+#endif
 }
 
 

@@ -23,7 +23,7 @@ duration. A clock error is reported with a nonzero exit code.
 | [fvm_config_init](../../../include/flashvm/flashvm.h#L70) | Initialize caller-owned ABI defaults before acquisition. |
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Copy configuration and acquire the outer runtime owner. |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Acquire the owning-thread heap and its independent clock origin. |
-| [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Publish getTimer and standard objects; report conflicting own bindings without replacing them. |
+| [fvm_standard_install](../../../include/flashvm/standard.h#L23) | Publish getTimer and standard objects; report conflicting own bindings without replacing them. |
 | [fvm_call](../../../include/flashvm/value.h#L204) | Synchronously read getTimer with zero arguments; returns Number or a clock/allocation error. No waiting or callbacks. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Release the heap and standard bindings before destroying their runtime. |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | Release the outer owner after all its contexts. |
@@ -50,5 +50,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 <!-- source-links:end -->

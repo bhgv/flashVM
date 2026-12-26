@@ -51,7 +51,7 @@ square corner alpha: 255
 | [fvm_config_init](../../../include/flashvm/flashvm.h#L70) | Инициализировать конфигурацию вызывающей стороны; указатели не сохраняются. |
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Синхронно создать runtime; уничтожить после всех контекстов. |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Создать отдельный контекст; объекты принадлежат ему. |
-| [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Синхронно установить встроенные script-методы этого контекста. |
+| [fvm_standard_install](../../../include/flashvm/standard.h#L23) | Синхронно установить встроенные script-методы этого контекста. |
 | [fvm_movieclip_create](../../../include/flashvm/movieclip.h#L121) | Создать clip контекста; удержать перед следующими VM-вызовами. |
 | [fvm_gc_pin](../../../include/flashvm/gc.h#L60) | Получить один host GC-корень для заимствованного clip или bounds. |
 | [fvm_value_undefined](../../../include/flashvm/value.h#L46) | Инициализировать/сбросить значение вызывающей стороны без выделения. |
@@ -60,7 +60,7 @@ square corner alpha: 255
 | [fvm_value_string](../../../include/flashvm/value.h#L58) | Заимствовать статическую строку на время синхронного вызова. |
 | [fvm_object_call](../../../include/flashvm/value.h#L184) | Синхронно вызвать lineStyle/drawing/hitTest/getBounds; аргументы заимствованы, объекты результата принадлежат контексту. |
 | [fvm_object_get](../../../include/flashvm/value.h#L102) | Прочитать числовое свойство удержанного bounds; getters могут исполняться. |
-| [fvm_movieclip_render](../../../include/flashvm/movieclip.h#L181) | Синхронно заимствовать host surface; без renderer вернуть UNSUPPORTED. |
+| [fvm_movieclip_render](../../../include/flashvm/movieclip.h#L183) | Синхронно заимствовать host surface; без renderer вернуть UNSUPPORTED. |
 | [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Освободить ровно один полученный корень; не читать объект после удаления контекста. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Удалить объекты контекста после снятия host-корней. |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | Освободить runtime только после контекста. |
@@ -82,12 +82,12 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
-| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:181](../../../include/flashvm/movieclip.h#L181) |
+| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:183](../../../include/flashvm/movieclip.h#L183) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../../../include/flashvm/value.h#L102) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `fvm_value_boolean` | function | [include/flashvm/value.h:54](../../../include/flashvm/value.h#L54) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |
 | `fvm_value_string` | function | [include/flashvm/value.h:58](../../../include/flashvm/value.h#L58) |

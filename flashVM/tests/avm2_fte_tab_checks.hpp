@@ -91,5 +91,54 @@ inline bool custom_tabs(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *
     }
     return success && rejected && offset;
 }
+
+
+/* [GC:] EN: Compose the rooted second line B-tab-A with aligned descriptors.
+ * Verify positive offset, atom geometry, discarded explicit anchor and
+ * malformed UTF-8 preserving both existing output handles.
+ * RU: Скомпоновать вторую удерживаемую строку Б-tab-A с привязками.
+ * Проверить положительное смещение, атомы, отброшенную позицию и
+ * неверный UTF-8 с сохранением обоих существующих выходов. */
+inline bool aligned_tabs(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *source)
+{
+    const double stops[] = {20, 50};
+    const FVM_TextTabAlignment alignments[] = {
+        {FVM_TEXT_TAB_CENTER, 0, 0}, {FVM_TEXT_TAB_END, 0, 0}
+    };
+    FVM_FTELineLayout line = FVM_FTELineLayout();
+    FVM_FTEAtomTable *table = 0;
+    FVM_FTEAtom tab, letter;
+    const bool first = fvm_fte_compose_line_aligned_tabs(context, movie, source,
+        5, 100, 0, stops, alignments, 2, 0, &line, &table) == FVM_OK &&
+        line.advance == 26 && line.has_tabs && line.length == 3 &&
+        fvm_fte_atom_table_get(table, 1, &tab) == FVM_OK && tab.x == 12 && tab.width == 2 &&
+        fvm_fte_atom_table_get(table, 2, &letter) == FVM_OK && letter.x == 14;
+    const FVM_TextTabAlignment invalid[] = {{FVM_TEXT_TAB_DECIMAL, "\xc0\x80", 2}};
+    FVM_Path *path = line.path;
+    FVM_FTEAtomTable *prior = table;
+    const bool rejected = fvm_fte_compose_line_aligned_tabs(context, movie, source,
+        5, 100, 0, stops, invalid, 1, 0, &line, &table) == FVM_INVALID_ARGUMENT &&
+        line.path == path && table == prior && line.advance == 26;
+    fvm_fte_line_layout_dispose(&line);
+    fvm_fte_atom_table_destroy(table);
+    table = 0;
+    const bool shifted = fvm_fte_compose_line_aligned_tabs(context, movie, source,
+        5, 100, 0, stops, alignments, 2, 6, &line, &table) == FVM_OK &&
+        line.advance == 44 && fvm_fte_atom_table_get(table, 2, &letter) == FVM_OK && letter.x == 32;
+    fvm_fte_line_layout_dispose(&line);
+    fvm_fte_atom_table_destroy(table);
+    table = 0;
+    const bool discarded = fvm_fte_compose_line_aligned_tabs(context, movie, source,
+        5, 100, 0, stops, alignments, 2, 20, &line, &table) == FVM_OK &&
+        line.advance == 30 && fvm_fte_atom_table_get(table, 2, &letter) == FVM_OK && letter.x == 18;
+    fvm_fte_line_layout_dispose(&line);
+    fvm_fte_atom_table_destroy(table);
+    if (!first || !rejected || !shifted || !discarded)
+    {
+        std::fprintf(stderr, "FTE aligned tab C API failed\n");
+    }
+    return first && rejected && shifted && discarded;
+}
+
 }
 #endif

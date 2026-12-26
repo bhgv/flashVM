@@ -53,5 +53,6 @@ paint wrap 1 1 12 true
 paint grapheme rejected true
 start tabs 7 98 true 20 50 86
 offset tabs 14 80
-center rejected true invalid
+aligned tabs 19 50 98
+end tabs 13 50 98
 style absent 0

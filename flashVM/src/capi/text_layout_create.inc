@@ -46,7 +46,8 @@ static FVM_Result create_tabs(FVM_Font *font,
                               const FVM_TextLayoutFaceSpan *faces = 0,
                               size_t face_count = 0,
                               double leading = 0,
-                              const fvm_detail::vector<FVM_TextLayoutImage> *images = 0)
+                              const fvm_detail::vector<FVM_TextLayoutImage> *images = 0,
+                              const FVM_TextTabAlignment *alignments = 0)
 {
     if (!out)
     {
@@ -175,11 +176,11 @@ static FVM_Result create_tabs(FVM_Font *font,
                     has_tabs = true;
                 }
             }
-            if (!faces && has_tabs && justified)
+            if (has_tabs && justified && (!faces || alignments))
             {
                 return FVM_UNSUPPORTED;
             }
-            if (!faces && (has_tabs || indent != 0 || justified))
+            if ((!faces || alignments) && (has_tabs || indent != 0 || justified))
             {
                 if (FRIBIDI_IS_RTL(p.base))
                 {
@@ -239,7 +240,8 @@ static FVM_Result create_tabs(FVM_Font *font,
                                      stops,
                                      stop_count,
                                      offset,
-                                     period);
+                                     period,
+                                     alignments);
                 if (result != FVM_OK)
                 {
                     return result;
@@ -278,7 +280,8 @@ static FVM_Result create_tabs(FVM_Font *font,
                                      stops,
                                      stop_count,
                                      period,
-                                     box.unjustified_advance);
+                                     box.unjustified_advance,
+                                     alignments);
                 if (result != FVM_OK)
                 {
                     return result;

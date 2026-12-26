@@ -21,7 +21,7 @@ if (line != null)
 
 | Метод | Параметры и поведение |
 |---|---|
-| `createTextLine(previousLine:TextLine=null, width:Number=1000000, lineOffset:Number=0, fitSomething:Boolean=false):TextLine` | Начинает с нуля при null, иначе после действительной строки этого блока при действительном префиксе. Ширина в пикселях (0–1 000 000; отрицательная до −1 000 000 только с fitSomething). [Смещение](AVM2_FTE_START_TABS.ru.md#вход-со-смещением-и-геометрия) задаёт начало строки относительно сетки START, не перемещая объект сцены. fitSomething разрешает слишком широкую первую графему. При успехе публикуется новая строка и отсоединяется прежний хвост. Возвращает null при завершении или недостатке ширины. Недостаток ширины сохраняет цепочку. |
+| `createTextLine(previousLine:TextLine=null, width:Number=1000000, lineOffset:Number=0, fitSomething:Boolean=false):TextLine` | Начинает с нуля при null, иначе после действительной строки этого блока при действительном префиксе. Ширина в пикселях (0–1 000 000; отрицательная до −1 000 000 только с fitSomething). [Смещение](AVM2_FTE_START_TABS.ru.md#вход-со-смещением-и-геометрия) задаёт начало строки относительно сетки табуляции, не перемещая объект сцены. fitSomething разрешает слишком широкую первую графему. При успехе публикуется новая строка и отсоединяется прежний хвост. Возвращает null при завершении или недостатке ширины. Недостаток ширины сохраняет цепочку. |
 | `releaseLines(firstLine:TextLine, lastLine:TextLine):void` | Обе границы должны принадлежать этому блоку в порядке цепочки. Освобождает включительный диапазон, очищает ссылки на блок/соседей, инвалидирует удалённые строки и оставшийся хвост. Не удаляет строку со сцены. |
 | `getTextLineAtCharIndex(charIndex:int):TextLine` | Индекс UTF-16 с нуля в текущем единственном листе, включая единицы перевода строки. Возвращает действительную строку с индексом либо null для нескомпонованного/недействительного диапазона. Вне содержимого — RangeError. |
 | `releaseLineCreationData():void` | В этом профиле нет сохраняемого кэша компоновки. Не меняет цепочку, сцену или контуры. |
@@ -56,12 +56,12 @@ if (line != null)
 
 ## Границы
 
-Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier ([межсловной профиль](AVM2_FTE_SPACE_JUSTIFIER.ru.md), без межбуквенного растяжения), [стандартная или явная сетка START](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Смешанное форматирование и встроенная графика, другие выравнивания табуляции, остальные режимы выравнивания, повороты, сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
+Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier ([межсловной профиль](AVM2_FTE_SPACE_JUSTIFIER.ru.md), без межбуквенного растяжения), [стандартная или явная сетка с привязками](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Прочие смешанные параметры и встроенная графика, остальные режимы выравнивания, повороты, сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
 
 [Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
 
 [Справочник TextLine Adobe AIR SDK](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [Справочник TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
-[Позиции START](AVM2_FTE_START_TABS.ru.md) поддержаны при положительном и отрицательном lineOffset; остальные выравнивания пока отклоняются.
+[Привязки START/CENTER/END/DECIMAL](AVM2_FTE_START_TABS.ru.md) поддержаны при положительном и отрицательном lineOffset в горизонтальном LTR-профиле.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -73,9 +73,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:282](../src/avm2/fte_line_chain.cpp#L282) |
-| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:324](../src/avm2/fte_line_chain.cpp#L324) |
-| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:308](../src/avm2/fte_line_chain.cpp#L308) |
+| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:283](../src/avm2/fte_line_chain.cpp#L283) |
+| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:325](../src/avm2/fte_line_chain.cpp#L325) |
+| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:309](../src/avm2/fte_line_chain.cpp#L309) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

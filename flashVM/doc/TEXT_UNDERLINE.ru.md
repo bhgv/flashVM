@@ -24,7 +24,7 @@ advances и подстановки глифов не изменены. Это н
 
 ## Независимые контуры строк (v0.838)
 
-[`fvm_text_layout_line_underline_path`](../include/flashvm/text_layout.h#L213) заимствует неизменяемую раскладку, индекс
+[`fvm_text_layout_line_underline_path`](../include/flashvm/text_layout.h#L226) заимствует неизменяемую раскладку, индекс
 строки, центр/толщину из метрик шрифта и обязательный выход. Результат —
 независимый замкнутый прямоугольник от line.x до line.x+advance на baseline+center.
 Пробелы и знаковый межбуквенный интервал включены. При нулевом advance результат
@@ -110,6 +110,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `fvm_path_append` | function | [include/flashvm/path.h:91](../include/flashvm/path.h#L91) |
 | `fvm_path_count` | function | [include/flashvm/path.h:72](../include/flashvm/path.h#L72) |
-| `fvm_text_layout_line_underline_path` | function | [include/flashvm/text_layout.h:213](../include/flashvm/text_layout.h#L213) |
+| `fvm_text_layout_line_underline_path` | function | [include/flashvm/text_layout.h:226](../include/flashvm/text_layout.h#L226) |
 | `fvm_textfield_path` | function | [include/flashvm/standard_text.h:91](../include/flashvm/standard_text.h#L91) |
 <!-- source-links:end -->

@@ -55,9 +55,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `fvm_port_resolve_address` | function | [ports/network/resolver.c:127](../ports/network/resolver.c#L127) |
-| `fvm_port_resolve_host` | function | [ports/network/resolver.c:120](../ports/network/resolver.c#L120) |
-| `fvm_port_resolve_service` | function | [ports/network/resolver.c:135](../ports/network/resolver.c#L135) |
+| `fvm_port_resolve_address` | function | [ports/network/resolver.c:126](../ports/network/resolver.c#L126) |
+| `fvm_port_resolve_host` | function | [ports/network/resolver.c:119](../ports/network/resolver.c#L119) |
+| `fvm_port_resolve_service` | function | [ports/network/resolver.c:134](../ports/network/resolver.c#L134) |
 | `FVM_RESOLVER_NAMES` | macro / define | [ports/network/resolver.h:6](../ports/network/resolver.h#L6) |
 | `FVM_RESOLVER_TEXT` | macro / define | [ports/network/resolver.h:7](../ports/network/resolver.h#L7) |
 | `FVM_ResolverNames` | struct | [ports/network/resolver.h:17](../ports/network/resolver.h#L17) |

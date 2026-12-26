@@ -177,15 +177,16 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
                 return FVM_UNSUPPORTED;
             }
             double stops[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
+            FVM_TextTabAlignment alignments[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
             size_t count = 0;
-            status = read_fte_start_tabs(context, field(block, BlockTabs), stops,
+            status = read_fte_tabs(context, field(block, BlockTabs), stops, alignments,
                 FVM_TEXT_LAYOUT_MAX_TAB_STOPS, count);
             if (status == FVM_OK)
             {
                 if (mode == FVM_FTE_JUSTIFY_NONE)
                 {
-                    status = fvm_fte_compose_line_tab_offset(context, movie, element.object, start,
-                        width < 0 ? 0 : width, fit, stops, count, offset, &layout.value, &layout.atoms);
+                    status = fvm_fte_compose_line_aligned_tabs(context, movie, element.object, start,
+                        width < 0 ? 0 : width, fit, stops, alignments, count, offset, &layout.value, &layout.atoms);
                 }
                 else
                 {

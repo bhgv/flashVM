@@ -74,8 +74,8 @@ FVM_Result copy_fte_tabs(FVM_Context *context, const FVM_Value &input, FVM_Value
 }
 
 /* [GC:] EN/RU: Contract in fte_config.hpp. / Контракт в fte_config.hpp. */
-FVM_Result read_fte_start_tabs(FVM_Context *context, const FVM_Value &input,
-    double *positions, size_t capacity, size_t &count)
+FVM_Result read_fte_tabs(FVM_Context *context, const FVM_Value &input,
+    double *positions, FVM_TextTabAlignment *alignments, size_t capacity, size_t &count)
 {
     if (input.type == FVM_VALUE_NULL)
     {
@@ -83,7 +83,7 @@ FVM_Result read_fte_start_tabs(FVM_Context *context, const FVM_Value &input,
         return FVM_OK;
     }
     const VectorValue *source = vector_value(context, input);
-    if (!source || source->type != VectorTabStopType || !positions)
+    if (!source || source->type != VectorTabStopType || !positions || !alignments)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -107,12 +107,41 @@ FVM_Result read_fte_start_tabs(FVM_Context *context, const FVM_Value &input,
         }
         const FVM_Value alignment = load_slot(tab.object, LibraryFirst);
         const FVM_Value position = load_slot(tab.object, LibrarySecond);
-        if (!core_name(alignment, "start") || position.type != FVM_VALUE_NUMBER ||
+        if (position.type != FVM_VALUE_NUMBER ||
             !(position.number >= 0 && position.number <= FVM_TEXT_LAYOUT_MAX_EXTENT &&
               position.number > previous))
         {
             return FVM_UNSUPPORTED;
         }
+        FVM_TextTabAlignment descriptor = {FVM_TEXT_TAB_START, 0, 0};
+        if (core_name(alignment, "center"))
+        {
+            descriptor.anchor = FVM_TEXT_TAB_CENTER;
+        }
+        else if (core_name(alignment, "end"))
+        {
+            descriptor.anchor = FVM_TEXT_TAB_END;
+        }
+        else if (core_name(alignment, "decimal"))
+        {
+            const FVM_Value token = load_slot(tab.object, LibraryFirst + 2);
+            if (token.type != FVM_VALUE_STRING || !token.string)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            descriptor.anchor = FVM_TEXT_TAB_DECIMAL;
+            descriptor.token = token.string;
+            descriptor.token_size = fvm_value_string_size(&token);
+            if (descriptor.token_size > FVM_TEXT_TAB_MAX_TOKEN_BYTES)
+            {
+                return FVM_UNSUPPORTED;
+            }
+        }
+        else if (!core_name(alignment, "start"))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        alignments[i] = descriptor;
         positions[i] = position.number;
         previous = position.number;
     }

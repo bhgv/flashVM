@@ -201,9 +201,9 @@ flash.text.engine.EastAsianJustifier.clone	method	instance	clone():TextJustifier
 flash.text.engine.EastAsianJustifier.justificationStyle	property	instance	justificationStyle:String	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.SpaceJustifier.clone	method	instance	clone():TextJustifier	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.SpaceJustifier.letterSpacing	property	instance	letterSpacing:Boolean	AVM2_FTE_SPACE_JUSTIFIER
-flash.text.engine.TabStop.alignment	property	instance	alignment:String	AVM2_SWF10_TEXT_BLOCK
-flash.text.engine.TabStop.decimalAlignmentToken	property	instance	decimalAlignmentToken:String	AVM2_SWF10_TEXT_BLOCK
-flash.text.engine.TabStop.position	property	instance	position:Number	AVM2_SWF10_TEXT_BLOCK
+flash.text.engine.TabStop.alignment	property	instance	alignment:String	AVM2_FTE_START_TABS
+flash.text.engine.TabStop.decimalAlignmentToken	property	instance	decimalAlignmentToken:String	AVM2_FTE_START_TABS
+flash.text.engine.TabStop.position	property	instance	position:Number	AVM2_FTE_START_TABS
 flash.text.engine.TextBlock.applyNonLinearFontScaling	property	instance	applyNonLinearFontScaling:Boolean	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TextBlock.baselineFontDescription	property	instance	baselineFontDescription:FontDescription	AVM2_SWF10_TEXT_BLOCK
 flash.text.engine.TextBlock.baselineFontSize	property	instance	baselineFontSize:Number	AVM2_SWF10_TEXT_BLOCK

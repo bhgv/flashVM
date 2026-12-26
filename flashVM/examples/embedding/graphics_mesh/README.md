@@ -48,9 +48,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_mesh_build` | function | [include/flashvm/graphics_mesh.h:62](../../../include/flashvm/graphics_mesh.h#L62) |
-| `fvm_graphics_mesh_outline` | function | [include/flashvm/graphics_mesh.h:84](../../../include/flashvm/graphics_mesh.h#L84) |
-| `fvm_graphics_mesh_sample` | function | [include/flashvm/graphics_mesh.h:77](../../../include/flashvm/graphics_mesh.h#L77) |
+| `fvm_graphics_mesh_build` | function | [include/flashvm/graphics_mesh.h:66](../../../include/flashvm/graphics_mesh.h#L66) |
+| `fvm_graphics_mesh_outline` | function | [include/flashvm/graphics_mesh.h:88](../../../include/flashvm/graphics_mesh.h#L88) |
+| `fvm_graphics_mesh_sample` | function | [include/flashvm/graphics_mesh.h:81](../../../include/flashvm/graphics_mesh.h#L81) |
 | `fvm_path_destroy` | function | [include/flashvm/path.h:64](../../../include/flashvm/path.h#L64) |
 | `fvm_path_hit_test` | function | [include/flashvm/path.h:103](../../../include/flashvm/path.h#L103) |
 <!-- source-links:end -->

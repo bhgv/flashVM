@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_FTE_ATOMS_H
 #define FVM_AVM2_FTE_ATOMS_H
 #include "fte_line_layout.h"
+#include "../capi/text_layout_tab_alignment.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -60,6 +61,28 @@ FVM_Result fvm_fte_compose_line_start_tabs(FVM_Context *context, const struct FV
 FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, const struct FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
     double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
+
+/* [GC:] EN: Compose like tab_offset, with count parallel alignment records.
+ * Null alignments means all START; otherwise borrow count descriptors until
+ * return. DECIMAL borrows at most 64 bytes of valid scalar UTF-8 token; an
+ * empty or absent token anchors the end. Non-DECIMAL token fields must be
+ * empty. No tabs or mandatory separators in tokens. No negative tab advance;
+ * skip overlapping stops, with periodic START tail. All inputs are read only.
+ * Malformed descriptors -> INVALID_ARGUMENT; ambiguous token cluster or
+ * extent/work limits -> UNSUPPORTED. Both outputs unchanged on failure.
+ * RU: Как tab_offset, с count параллельными записями привязки.
+ * Null alignments — все START; иначе заимствовать count записей до возврата.
+ * DECIMAL заимствует до 64 байтов корректного UTF-8; пустой или не найденный
+ * токен привязывает конец. У иных типов поля токена должны быть пустыми.
+ * Без табуляции или обязательных разделителей в токенах. Без отрицательного
+ * продвижения: пропускать перекрывающиеся позиции, хвост START. Входы только
+ * для чтения. Неверные записи — INVALID_ARGUMENT; неоднозначный кластер
+ * токена, лимит размера или работы — UNSUPPORTED. При ошибке выходы неизменны. */
+FVM_Result fvm_fte_compose_line_aligned_tabs(FVM_Context *context, const struct FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, const double *stops,
+    const FVM_TextTabAlignment *alignments, size_t count, double offset, FVM_FTELineLayout *out,
+    FVM_FTEAtomTable **atoms);
+
 
 /* EN: First horizontal SpaceJustifier modes, with no letter spacing.
  * RU: Первые горизонтальные режимы SpaceJustifier без межбуквенного растяжения. */

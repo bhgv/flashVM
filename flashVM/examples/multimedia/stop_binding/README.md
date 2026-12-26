@@ -34,7 +34,7 @@ callback запрещены. Сам пример не сохраняет managed
 | [`fvm_audio_stop_binding_create`](../../../include/flashvm/audio_stop.h#L19) | Allocate/register a borrowed host callback; no invocation or ownership of userdata. [Create](../../../doc/AUDIO_STOP_BINDINGS.md#create). |
 | [`fvm_audio_stop_binding_close`](../../../include/flashvm/audio_stop.h#L24) | Detach without callback/allocation; invalidate the handle, null allowed. [Close](../../../doc/AUDIO_STOP_BINDINGS.md#close). |
 | [`fvm_call_bytes`](../../../include/flashvm/value.h#L148) | Synchronously invoke the real stopAllSounds global with no arguments. [API index](../../../doc/API_INDEX.md). |
-| [`fvm_standard_install`](../../../include/flashvm/standard.h#L22) | Install standard globals before invoking stopAllSounds. [API index](../../../doc/API_INDEX.md). |
+| [`fvm_standard_install`](../../../include/flashvm/standard.h#L23) | Install standard globals before invoking stopAllSounds. [API index](../../../doc/API_INDEX.md). |
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Initialize supported runtime configuration without acquiring a VM. [Embedding](../../../doc/API_INDEX.md). |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | Own the native runtime until every child context is destroyed. [Embedding](../../../doc/API_INDEX.md). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Create one isolated VM owning its stop registrations. [Embedding](../../../doc/API_INDEX.md). |
@@ -61,5 +61,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 <!-- source-links:end -->

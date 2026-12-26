@@ -53,8 +53,8 @@ See [full wheel contract](../../../doc/MOUSE.md#wheel-events) and
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | config output: initialize ABI defaults, acquire no VM. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | initialized config, runtime output: acquire outer owner, destroy after context. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | live runtime, context output: acquire independent input/listener state. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
-| [`fvm_standard_install`](../../../include/flashvm/standard.h#L22) | context: explicitly install ordinary Object/Array support before optional Mouse. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
-| [`fvm_standard_mouse_install`](../../../include/flashvm/mouse.h#L66) | context: install SWF6–8 listener namespace atomically; retain conflicts unchanged; not required for direct native delivery. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
+| [`fvm_standard_install`](../../../include/flashvm/standard.h#L23) | context: explicitly install ordinary Object/Array support before optional Mouse. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
+| [`fvm_standard_mouse_install`](../../../include/flashvm/mouse.h#L81) | context: install SWF6–8 listener namespace atomically; retain conflicts unchanged; not required for direct native delivery. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
 | [`fvm_object_create`](../../../include/flashvm/value.h#L84) | context, receiver output: context-managed object; temporarily pin before allocating its method. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) | context, receiver: retain construction graph until cleanup; [GC:] pair only acquired pins with unpin. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
 | [`fvm_object_define_method_rooted`](../../../include/flashvm/value.h#L171) | context, receiver, onMouseWheel, receive callback, counter userdata, null capture: receiver-bound native handler, borrow userdata until no delivery can occur. [Embedding](../../../doc/EMBEDDING_API.md), [Mouse](../../../doc/MOUSE.md). |
@@ -114,7 +114,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
-| `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:66](../../../include/flashvm/mouse.h#L66) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
+| `fvm_standard_mouse_install` | function | [include/flashvm/mouse.h:81](../../../include/flashvm/mouse.h#L81) |
 | `fvm_value_undefined` | function | [include/flashvm/value.h:46](../../../include/flashvm/value.h#L46) |
 <!-- source-links:end -->

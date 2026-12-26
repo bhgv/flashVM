@@ -135,6 +135,8 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L103 / 0.2579 | CI 51980533879: all four profiles and publication succeeded; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 30 native FTE entries. [Commit](https://github.com/bhgv/flashVM/commit/0a909a50ecf1d32b791ccebce4a843a8f45e1a46) verified in master. |
 | L104 / 0.2580 | CI 51981775654 passed all four profiles including 2/2 SDL on each CPU; GitHub rejected publication for missing workflows permission. | Drop optional workflow edit, retain self-test; recheck 0.2580 and 0.2581 together. No force or new branch. |
 | L105 / 0.2581 | SpaceJustifier currently only admits one-style LTR paragraph without tabs, mandatory breaks or letter expansion. | Historical spacing limits, EastAsianJustifier, mixed styles and complex bidi open. [Contract](AVM2_FTE_SPACE_JUSTIFIER.md). |
+| L106 / 0.2581 | CI 51983209632: four profiles and publication succeeded; five Flex tests disabled. | 5/5, 18/18, 217/217 per text-jit; nine native SpaceJustifier entries. [Commit](https://github.com/bhgv/flashVM/commit/a899b07c48991f4df70837e7aad394ef5a7774bc) verified. |
+| L107 / 0.2582 | CENTER/END/DECIMAL now horizontal LTR; token up to 64 UTF-8 bytes, ambiguous cluster start rejected. Historical collision, empty/missing token and continuation rules not compared. | Test real ASC on x86-64/ARM64 and separately compare historical Flash Player/complex bidi. [Contract](FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md). |
 
 ## Add an entry
 

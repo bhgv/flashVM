@@ -32,11 +32,11 @@ ctest --test-dir build-scene3d -R '^flashvm_examples_embedding_scene3d_pick_main
 
 | API | Роль и владение |
 |---|---|
-| [`fvm_scene3d_from_affine`](../../../include/flashvm/scene3d.h#L43) ([справка](../../../doc/FVM_SCENE3D_FROM_AFFINE.ru.md)) | Преобразование двух матриц вызывающего в пространственные, проверяемое приведение. |
-| [`fvm_scene3d_compose`](../../../include/flashvm/scene3d.h#L50) ([справка](../../../doc/FVM_SCENE3D_COMPOSE.ru.md)) | Произведение parent * local в независимый результат. |
-| [`fvm_scene3d_relative`](../../../include/flashvm/scene3d.h#L60) ([справка](../../../doc/FVM_SCENE3D_RELATIVE.ru.md)) | Восстановление source относительно родителя, требуется обратимая матрица родителя. |
-| [`fvm_scene3d_project`](../../../include/flashvm/scene3d.h#L72) ([справка](../../../doc/FVM_SCENE3D_PROJECT.ru.md)) | Проекция точки локальной плоскости в два выхода вызывающего. |
-| [`fvm_scene3d_unproject`](../../../include/flashvm/scene3d.h#L84) ([справка](../../../doc/FVM_SCENE3D_UNPROJECT.ru.md)) | Восстановление координат плоскости, отказ при скрытии/вырождении. |
+| [`fvm_scene3d_from_affine`](../../../include/flashvm/scene3d.h#L70) ([справка](../../../doc/FVM_SCENE3D_FROM_AFFINE.ru.md)) | Преобразование двух матриц вызывающего в пространственные, проверяемое приведение. |
+| [`fvm_scene3d_compose`](../../../include/flashvm/scene3d.h#L77) ([справка](../../../doc/FVM_SCENE3D_COMPOSE.ru.md)) | Произведение parent * local в независимый результат. |
+| [`fvm_scene3d_relative`](../../../include/flashvm/scene3d.h#L87) ([справка](../../../doc/FVM_SCENE3D_RELATIVE.ru.md)) | Восстановление source относительно родителя, требуется обратимая матрица родителя. |
+| [`fvm_scene3d_project`](../../../include/flashvm/scene3d.h#L99) ([справка](../../../doc/FVM_SCENE3D_PROJECT.ru.md)) | Проекция точки локальной плоскости в два выхода вызывающего. |
+| [`fvm_scene3d_unproject`](../../../include/flashvm/scene3d.h#L111) ([справка](../../../doc/FVM_SCENE3D_UNPROJECT.ru.md)) | Восстановление координат плоскости, отказ при скрытии/вырождении. |
 
 Все функции сохраняют выходы при отказе. См. [полные контракты](../../../doc/SCENE3D_MATH.ru.md#контракты-api) и [публичный заголовок](../../../include/flashvm/scene3d.h). Пример проверяет числовую геометрию. Отображение, устройство ввода и приёмка SWF/Stage3D отсутствуют.
 
@@ -49,9 +49,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../../../include/flashvm/scene3d.h#L50) |
-| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../../../include/flashvm/scene3d.h#L43) |
-| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../../../include/flashvm/scene3d.h#L72) |
-| `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:60](../../../include/flashvm/scene3d.h#L60) |
-| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:84](../../../include/flashvm/scene3d.h#L84) |
+| `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:77](../../../include/flashvm/scene3d.h#L77) |
+| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:70](../../../include/flashvm/scene3d.h#L70) |
+| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../../../include/flashvm/scene3d.h#L99) |
+| `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:87](../../../include/flashvm/scene3d.h#L87) |
+| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../../../include/flashvm/scene3d.h#L111) |
 <!-- source-links:end -->

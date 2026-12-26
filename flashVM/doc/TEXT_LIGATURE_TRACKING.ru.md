@@ -28,10 +28,10 @@ AV=44.8px с кернингом и 48px без него. Проверяются 
 
 ## Политика трекинга — v0.862
 
-[fvm_text_layout_create_spaced](../include/flashvm/text_layout.h#L122) автоматически добавляет флаг отключения необязательных
+[fvm_text_layout_create_spaced](../include/flashvm/text_layout.h#L123) автоматически добавляет флаг отключения необязательных
 лигатур при ненулевом интервале. Одинаковые эффективные флаги применяются при
 пробных переносах и окончательной раскладке, экспорте контуров и подчёркивания.
-Нулевой интервал точно сохраняет флаги вызывающего. [fvm_text_layout_create_configured](../include/flashvm/text_layout.h#L106)
+Нулевой интервал точно сохраняет флаги вызывающего. [fvm_text_layout_create_configured](../include/flashvm/text_layout.h#L107)
 принимает новый флаг и без трекинга. Прежние контракты text_layout.h об очистке
 выхода, заимствовании, независимом владении layout, сериализации потоков и ошибках
 INVALID_ARGUMENT/OUT_OF_MEMORY/UNSUPPORTED сохраняются.
@@ -84,8 +84,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_font_shape_configured` | function | [include/flashvm/font.h:127](../include/flashvm/font.h#L127) |
 | `FVM_FONT_SHAPE_NO_KERNING` | macro / define | [include/flashvm/font.h:9](../include/flashvm/font.h#L9) |
 | `FVM_FONT_SHAPE_NO_OPTIONAL_LIGATURES` | macro / define | [include/flashvm/font.h:10](../include/flashvm/font.h#L10) |
-| `fvm_text_layout_create_configured` | function | [include/flashvm/text_layout.h:106](../include/flashvm/text_layout.h#L106) |
-| `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:122](../include/flashvm/text_layout.h#L122) |
+| `fvm_text_layout_create_configured` | function | [include/flashvm/text_layout.h:107](../include/flashvm/text_layout.h#L107) |
+| `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:123](../include/flashvm/text_layout.h#L123) |
 | `fvm_text_run_destroy` | function | [include/flashvm/font.h:133](../include/flashvm/font.h#L133) |
 | `fvm_text_run_path` | function | [include/flashvm/font.h:139](../include/flashvm/font.h#L139) |
 | `FVM_TextRun` | struct | [src/capi/font_c.cpp:24](../src/capi/font_c.cpp#L24) |

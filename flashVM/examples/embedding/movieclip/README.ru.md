@@ -46,7 +46,7 @@ poll таймеров и не проверяет OS input.
 | [fvm_config_init](../../../include/flashvm/flashvm.h#L70) | Заполнить ABI host-конфигурации до изменения instruction_limit. |
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Скопировать конфигурацию в новый runtime; синхронно, без потока/устройства. |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Создать независимую managed heap под runtime; использовать в потоке владельца. |
-| [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Установить стандартные классы/методы; ошибки передаются до создания клипа. |
+| [fvm_standard_install](../../../include/flashvm/standard.h#L23) | Установить стандартные классы/методы; ошибки передаются до создания клипа. |
 | [fvm_movieclip_create](../../../include/flashvm/movieclip.h#L121) | Создать однокадровый context-owned клип; возвращённый указатель заимствован. |
 | [fvm_gc_pin](../../../include/flashvm/gc.h#L60) | Удержать граф между host-вызовами; pin примера снимается уничтожением контекста. |
 | [fvm_object_call](../../../include/flashvm/value.h#L184) | Синхронно вызвать stop с receiver=clip; заимствованный результат игнорируется. |
@@ -80,7 +80,7 @@ stack entries и проверяет порядок low/middle/high. Pin корн
 
 | Добавленный API | Назначение и время жизни |
 | --- | --- |
-| [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L181) | Синхронно заимствует поверхность host и закреплённую сцену; без tick и асинхронного удержания памяти. Ошибка сохраняет прежние пиксели/эффекты getters. |
+| [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L183) | Синхронно заимствует поверхность host и закреплённую сцену; без tick и асинхронного удержания памяти. Ошибка сохраняет прежние пиксели/эффекты getters. |
 
 v0.631 adds a third independent runtime / третий независимый runtime: define frame
 two, invoke its actions twice through the public execution service with a fresh five-unit
@@ -113,8 +113,8 @@ independent safe-point clear. / Пример также очищает экзе�
 
 | API | Purpose / Назначение |
 | --- | --- |
-| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L299) | Atomically clear contents; caller retains the instance. / Атомарная очистка, экземпляр удерживает хост. |
-| [`fvm_movieclip_attached_to`](../../../include/flashvm/movieclip.h#L281) | Borrowed native ancestry snapshot; output changes only on success. / Проверка физических связей, выход меняется при успехе. |
+| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L302) | Atomically clear contents; caller retains the instance. / Атомарная очистка, экземпляр удерживает хост. |
+| [`fvm_movieclip_attached_to`](../../../include/flashvm/movieclip.h#L284) | Borrowed native ancestry snapshot; output changes only on success. / Проверка физических связей, выход меняется при успехе. |
 
 Contracts, ownership, errors and remaining lifecycle limits:
 [MOVIE_UNLOAD.md](../../../doc/MOVIE_UNLOAD.md) /
@@ -137,18 +137,18 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_exec_call_frame` | function | [include/flashvm/execution.h:456](../../../include/flashvm/execution.h#L456) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
-| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:281](../../../include/flashvm/movieclip.h#L281) |
+| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:284](../../../include/flashvm/movieclip.h#L284) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
 | `fvm_movieclip_define_frame` | function | [include/flashvm/movieclip.h:150](../../../include/flashvm/movieclip.h#L150) |
 | `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:130](../../../include/flashvm/movieclip.h#L130) |
-| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:181](../../../include/flashvm/movieclip.h#L181) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:299](../../../include/flashvm/movieclip.h#L299) |
+| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:183](../../../include/flashvm/movieclip.h#L183) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:302](../../../include/flashvm/movieclip.h#L302) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../../../include/flashvm/value.h#L102) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../../../include/flashvm/value.h#L26) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |
 | `fvm_value_string` | function | [include/flashvm/value.h:58](../../../include/flashvm/value.h#L58) |

@@ -6,6 +6,7 @@
 #define FVM_TEXT_LAYOUT_INTERNAL_HPP /* Private shaped-layout operations. */
 
 #include "flashvm/text_layout.h"
+#include "text_layout_tab_alignment.h"
 #include "../details/vector.hpp"
 
 
@@ -85,7 +86,8 @@ const fvm_detail::vector<FVM_TextLayoutImage> &fvm_text_layout_images(const FVM_
 FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, size_t count, const char *text,
     size_t size, const FVM_TextLayoutOptions *options, unsigned int flags, double spacing, double leading,
     double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out,
-    const fvm_detail::vector<FVM_TextLayoutImage> *images = 0);
+    const fvm_detail::vector<FVM_TextLayoutImage> *images = 0,
+    const FVM_TextTabAlignment *alignments = 0);
 
 
 /* EN: Create single-face layout with explicit START stops followed by a
@@ -96,6 +98,6 @@ FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, siz
  * позиций до возврата; out владеет результатом, null при ошибке. */
 FVM_Result fvm_text_layout_create_grid(FVM_Font *font, const char *text, size_t size,
     const FVM_TextLayoutOptions *options, unsigned int flags, const double *stops,
-    size_t count, double period, FVM_TextLayout **out);
+    size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments = 0);
 
 #endif

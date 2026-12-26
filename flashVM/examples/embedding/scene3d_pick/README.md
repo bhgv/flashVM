@@ -32,11 +32,11 @@ ctest --test-dir build-scene3d -R '^flashvm_examples_embedding_scene3d_pick_main
 
 | API | Use and ownership |
 |---|---|
-| [`fvm_scene3d_from_affine`](../../../include/flashvm/scene3d.h#L43) ([reference](../../../doc/FVM_SCENE3D_FROM_AFFINE.md)) | Convert two owned affine input values to spatial matrices, checked conversion. |
-| [`fvm_scene3d_compose`](../../../include/flashvm/scene3d.h#L50) ([reference](../../../doc/FVM_SCENE3D_COMPOSE.md)) | Calculate parent times local in an independent result. |
-| [`fvm_scene3d_relative`](../../../include/flashvm/scene3d.h#L60) ([reference](../../../doc/FVM_SCENE3D_RELATIVE.md)) | Recover source relative to parent, require an invertible parent. |
-| [`fvm_scene3d_project`](../../../include/flashvm/scene3d.h#L72) ([reference](../../../doc/FVM_SCENE3D_PROJECT.md)) | Project a point in the local plane; two caller-owned outputs. |
-| [`fvm_scene3d_unproject`](../../../include/flashvm/scene3d.h#L84) ([reference](../../../doc/FVM_SCENE3D_UNPROJECT.md)) | Recover local plane coordinates; reject hidden/singular geometry. |
+| [`fvm_scene3d_from_affine`](../../../include/flashvm/scene3d.h#L70) ([reference](../../../doc/FVM_SCENE3D_FROM_AFFINE.md)) | Convert two owned affine input values to spatial matrices, checked conversion. |
+| [`fvm_scene3d_compose`](../../../include/flashvm/scene3d.h#L77) ([reference](../../../doc/FVM_SCENE3D_COMPOSE.md)) | Calculate parent times local in an independent result. |
+| [`fvm_scene3d_relative`](../../../include/flashvm/scene3d.h#L87) ([reference](../../../doc/FVM_SCENE3D_RELATIVE.md)) | Recover source relative to parent, require an invertible parent. |
+| [`fvm_scene3d_project`](../../../include/flashvm/scene3d.h#L99) ([reference](../../../doc/FVM_SCENE3D_PROJECT.md)) | Project a point in the local plane; two caller-owned outputs. |
+| [`fvm_scene3d_unproject`](../../../include/flashvm/scene3d.h#L111) ([reference](../../../doc/FVM_SCENE3D_UNPROJECT.md)) | Recover local plane coordinates; reject hidden/singular geometry. |
 
 Every function preserves outputs on failure; see [full contracts](../../../doc/SCENE3D_MATH.md#api-contracts) and [public header](../../../include/flashvm/scene3d.h). This example verifies numeric geometry only. There is no render, input device or SWF/Stage3D acceptance.
 
@@ -49,9 +49,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../../../include/flashvm/scene3d.h#L50) |
-| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../../../include/flashvm/scene3d.h#L43) |
-| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../../../include/flashvm/scene3d.h#L72) |
-| `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:60](../../../include/flashvm/scene3d.h#L60) |
-| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:84](../../../include/flashvm/scene3d.h#L84) |
+| `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:77](../../../include/flashvm/scene3d.h#L77) |
+| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:70](../../../include/flashvm/scene3d.h#L70) |
+| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../../../include/flashvm/scene3d.h#L99) |
+| `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:87](../../../include/flashvm/scene3d.h#L87) |
+| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../../../include/flashvm/scene3d.h#L111) |
 <!-- source-links:end -->

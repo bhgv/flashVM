@@ -38,7 +38,8 @@ static FVM_Result choose_line(FVM_Font *font,
                               const double *stops,
                               size_t stop_count,
                               double indent,
-                              double period)
+                              double period,
+                              const FVM_TextTabAlignment *alignments)
 {
     end = p.chars.size();
     if (!width || start == end)
@@ -72,7 +73,8 @@ static FVM_Result choose_line(FVM_Font *font,
                                        stop_count,
                                        indent,
                                        period,
-                                       &exhausted);
+                                       &exhausted,
+                                       alignments);
         if (result != FVM_OK && !exhausted)
         {
             return result;
@@ -127,7 +129,8 @@ static FVM_Result choose_line(FVM_Font *font,
                                        stop_count,
                                        indent,
                                        period,
-                                       &exhausted);
+                                       &exhausted,
+                                       alignments);
         if (result != FVM_OK && !exhausted)
         {
             return result;
@@ -174,7 +177,8 @@ static FVM_Result append_line(FVM_TextLayout &layout,
                               const double *stops,
                               size_t stop_count,
                               double period,
-                              double &natural)
+                              double &natural,
+                              const FVM_TextTabAlignment *alignments)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -195,7 +199,8 @@ static FVM_Result append_line(FVM_TextLayout &layout,
                                    stop_count,
                                    indent,
                                    period,
-                                   0);
+                                   0,
+                                   alignments);
     if (result != FVM_OK)
     {
         return result;

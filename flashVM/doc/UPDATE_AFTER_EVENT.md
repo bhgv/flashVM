@@ -1,6 +1,6 @@
 # updateAfterEvent and coalesced redraw — v0.623
 
-[Русский](UPDATE_AFTER_EVENT.ru.md). [fvm_standard_install](../include/flashvm/standard.h#L22) now publishes
+[Русский](UPDATE_AFTER_EVENT.ru.md). [fvm_standard_install](../include/flashvm/standard.h#L23) now publishes
 `updateAfterEvent()` for host/SWF5–8, with stable native graph ID
 [FVM_STAGE_UPDATE_CALLBACK](../src/standard/stage_update_constants.h#L5). It returns undefined and ignores extra arguments
 without coercion. Calls below SWF5 return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48), including installation
@@ -44,9 +44,9 @@ They do not require standard installation or an ActionScript event scope.
 
 | API | Contract |
 | --- | --- |
-| [fvm_stage_request_update](../include/flashvm/stage.h#L59) | Set the coalesced flag, including an explicit host request outside script events. No timeline/render/device work is performed. |
-| [fvm_stage_get_update](../include/flashvm/stage.h#L64) | Read the pending flag as 0/1 into a required `int *`; no consumption or ownership transfer. |
-| [fvm_stage_take_update](../include/flashvm/stage.h#L70) | Read and clear into a required `int *`. Consume before drawing, so a later request remains pending. If a failed presentation is retried, request again. |
+| [fvm_stage_request_update](../include/flashvm/stage.h#L100) | Set the coalesced flag, including an explicit host request outside script events. No timeline/render/device work is performed. |
+| [fvm_stage_get_update](../include/flashvm/stage.h#L105) | Read the pending flag as 0/1 into a required `int *`; no consumption or ownership transfer. |
+| [fvm_stage_take_update](../include/flashvm/stage.h#L111) | Read and clear into a required `int *`. Consume before drawing, so a later request remains pending. If a failed presentation is retried, request again. |
 
 A renderer owns presentation and its error policy. Reading/consuming the flag
 does not by itself prove that pixels reached a window. Standalone VM hosts may
@@ -56,7 +56,7 @@ Host requests are independent of the global's SWF version/event restrictions.
 ## Common desktop player
 
 The active loop consumes a request before rendering the current scene between
-frames. [clear_stage](../frontend/common/player.c#L73) and [fvm_movieclip_render_view](../include/flashvm/movieclip.h#L186) feed the same presenter as normal
+frames. [clear_stage](../frontend/common/player.c#L73) and [fvm_movieclip_render_view](../include/flashvm/movieclip.h#L189) feed the same presenter as normal
 frames; no timeline step, frame-script rerun or authored deadline increment occurs.
 A request coinciding with an ordinary frame is satisfied by that frame. A request
 made during presentation stays pending and prevents sleeping past another draw.
@@ -117,12 +117,12 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
-| `fvm_stage_get_update` | function | [include/flashvm/stage.h:64](../include/flashvm/stage.h#L64) |
-| `fvm_stage_request_update` | function | [include/flashvm/stage.h:59](../include/flashvm/stage.h#L59) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:70](../include/flashvm/stage.h#L70) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:189](../include/flashvm/movieclip.h#L189) |
+| `fvm_stage_get_update` | function | [include/flashvm/stage.h:105](../include/flashvm/stage.h#L105) |
+| `fvm_stage_request_update` | function | [include/flashvm/stage.h:100](../include/flashvm/stage.h#L100) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
 | `FVM_STAGE_UPDATE_CALLBACK` | macro / define | [src/standard/stage_update_constants.h:5](../src/standard/stage_update_constants.h#L5) |
 | `FVM_StageUpdateEventScope` | class | [src/standard/stage_update.hpp:12](../src/standard/stage_update.hpp#L12) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

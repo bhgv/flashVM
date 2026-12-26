@@ -2,9 +2,9 @@
 
 Current v0.917 behavior: empty AS2 tables now select font-derived default stops; see [default contract](TEXT_DEFAULT_TABS.md). The zero-count native create_tabbed contract below is unchanged. Default restrictions below describe the v0.903–v0.914 checkpoint.
 
-v0.903 adds [fvm_text_layout_create_tabbed](../include/flashvm/text_layout.h#L163). It borrows the same font, counted UTF-8,
+v0.903 adds [fvm_text_layout_create_tabbed](../include/flashvm/text_layout.h#L164). It borrows the same font, counted UTF-8,
 options, shaping flags, signed letterSpacing and first-line indent as
-[fvm_text_layout_create_indented](../include/flashvm/text_layout.h#L142), plus stops and count. The table contains at most
+[fvm_text_layout_create_indented](../include/flashvm/text_layout.h#L143), plus stops and count. The table contains at most
 [FVM_TEXT_LAYOUT_MAX_TAB_STOPS](../include/flashvm/text_layout.h#L14) (64) finite, nonnegative, strictly increasing native
 pixel positions no greater than 1,000,000. NULL is allowed only when count is zero.
 Zero count preserves the old indented API, including unsupported U+0009 input.
@@ -30,7 +30,7 @@ source ranges. Underline spans the real tab advances.
 
 Creation borrows font/input/options/table only for the call. The returned
 [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) independently owns metadata, glyphs and outlines and is released
-with [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path
+with [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L100). [fvm_text_layout_path](../include/flashvm/text_layout.h#L212)/fvm_text_layout_glyph_path
 return separate [FVM_Path](../src/capi/path_c.cpp#L33) objects released with [fvm_path_destroy](../include/flashvm/path.h#L64), allowed to outlive
 layout/font. The font must be live; text may be NULL only for zero byte length.
 NULL options selects unlimited width, natural height and AUTO/START. Flags and
@@ -88,12 +88,12 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
 | `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
 | `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
-| `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:142](../include/flashvm/text_layout.h#L142) |
-| `fvm_text_layout_create_tabbed` | function | [include/flashvm/text_layout.h:163](../include/flashvm/text_layout.h#L163) |
-| `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:99](../include/flashvm/text_layout.h#L99) |
-| `fvm_text_layout_glyph_path` | function | [include/flashvm/text_layout.h:218](../include/flashvm/text_layout.h#L218) |
+| `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:143](../include/flashvm/text_layout.h#L143) |
+| `fvm_text_layout_create_tabbed` | function | [include/flashvm/text_layout.h:164](../include/flashvm/text_layout.h#L164) |
+| `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:100](../include/flashvm/text_layout.h#L100) |
+| `fvm_text_layout_glyph_path` | function | [include/flashvm/text_layout.h:231](../include/flashvm/text_layout.h#L231) |
 | `FVM_TEXT_LAYOUT_MAX_TAB_STOPS` | macro / define | [include/flashvm/text_layout.h:14](../include/flashvm/text_layout.h#L14) |
-| `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:199](../include/flashvm/text_layout.h#L199) |
+| `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:212](../include/flashvm/text_layout.h#L212) |
 | `FVM_TEXT_STYLE_HAS_TABS` | macro / define | [src/standard/text_constants.h:50](../src/standard/text_constants.h#L50) |
 | `FVM_TextLayout` | struct | [src/capi/text_layout_snapshot.inc:7](../src/capi/text_layout_snapshot.inc#L7) |
 <!-- source-links:end -->

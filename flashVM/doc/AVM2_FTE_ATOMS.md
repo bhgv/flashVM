@@ -38,7 +38,7 @@ Include [fte_atoms.h](../src/avm2/fte_atoms.h) and [fte_line_chain.h](../src/avm
 
 - `fvm_fte_compose_line_atoms(context, movie, element, start, width, fit, out, atoms)`: equivalent to the [detached line compositor](AVM2_FTE_LINE_LAYOUT.md), adding the caller-owned `FVM_FTEAtomTable *` output. Borrow rooted same-context input on the owner thread. Outputs must be unused storage; success with a composed line transfers two independently owned results. Complete/insufficient width transfer neither handle. Failures leave both outputs unchanged. No guest callbacks or scene writes. An atom snapshot rejects a start within a full-source grapheme even if it is at a scalar boundary.
 - `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: count (null yields zero), copy one row by index or destroy owned table (null allowed). Independent of the VM, immutable readers may share it until release. Dispose the line layout separately with [fvm_fte_line_layout_dispose](AVM2_FTE_MIXED_PAINT.md#native-c90-api).
-- `fvm_fte_line_atom_count(context, line, out)` and `fvm_fte_line_atom(context, line, index, out)`: borrow rooted owner-local line; return count or copy a logical atom. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L15) holds begin/end, x/y, width/height and word_boundary (0 or 1).
+- `fvm_fte_line_atom_count(context, line, out)` and `fvm_fte_line_atom(context, line, index, out)`: borrow rooted owner-local line; return count or copy a logical atom. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L16) holds begin/end, x/y, width/height and word_boundary (0 or 1).
 - `fvm_fte_line_atom_at_char(context, line, index, out)` and `fvm_fte_line_atom_at_point(context, line, stage_x, stage_y, out)`: use counted UTF-16 index or Stage pixels. [FVM_OK](../include/flashvm/flashvm.h#L44) sets a signed index or −1 for a miss. Budgeted work, no guest callbacks.
 - `fvm_fte_set_line_validity(context, line, value)`: borrow rooted local line and counted String; copy non-context labels before publishing. See transitions above. [FVM_OK](../include/flashvm/flashvm.h#L44) updates line and block links consistently.
 
@@ -62,17 +62,17 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:68](../src/avm2/fte_atoms.h#L68) |
-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:70](../src/avm2/fte_atoms.h#L70) |
-| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:69](../src/avm2/fte_atoms.h#L69) |
-| `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
-| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:81](../src/avm2/fte_atoms.h#L81) |
-| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:82](../src/avm2/fte_atoms.h#L82) |
-| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:83](../src/avm2/fte_atoms.h#L83) |
-| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:80](../src/avm2/fte_atoms.h#L80) |
-| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
-| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:431](../src/avm2/fte_line_chain.cpp#L431) |
-| `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:15](../src/avm2/fte_atoms.h#L15) |
+| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:117](../src/avm2/fte_atoms.h#L117) |
+| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:119](../src/avm2/fte_atoms.h#L119) |
+| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:118](../src/avm2/fte_atoms.h#L118) |
+| `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:35](../src/avm2/fte_atoms.h#L35) |
+| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:130](../src/avm2/fte_atoms.h#L130) |
+| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:131](../src/avm2/fte_atoms.h#L131) |
+| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:132](../src/avm2/fte_atoms.h#L132) |
+| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:129](../src/avm2/fte_atoms.h#L129) |
+| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
+| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:402](../src/avm2/fte_line_chain.cpp#L402) |
+| `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:16](../src/avm2/fte_atoms.h#L16) |
 | `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

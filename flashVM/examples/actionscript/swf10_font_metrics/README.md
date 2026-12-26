@@ -54,6 +54,6 @@ The checkMixedFaces procedure composes real 20/10 px faces with advances 12/6, c
 
 The checkMixedPaint procedure uses two A leaves, red alpha 1 and green alpha 0.5, width 24 px; wrapping at 12 px preserves green on the second line. The C host checks distinct outlines and actual scene pixels after GC. See [paint paths](../../../doc/AVM2_FTE_MIXED_PAINT.md).
 
-The checkStartTabs procedure verifies stops at 20, 50 and 86, width 98 px, copied vector isolation and CENTER refusal. See [START tab stops](../../../doc/AVM2_FTE_START_TABS.md).
+The checkStartTabs procedure verifies stops at 20, 50 and 86, width 98 px, copied vector isolation. CENTER at 25 then aligns the letter midpoint and DECIMAL at 50 the start of token A (positions 19 and 50); END at 25 instead gives position 13. Reassigning the vector invalidates the old line; createTextLine creates a new snapshot. See [tab stops](../../../doc/AVM2_FTE_START_TABS.md) and [C90](../../../doc/FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md).
 
 With lineOffset 6 verify local START positions 14 and 80 instead of 20 and 86, plus a default-grid line width of 42 px. C tests cover both signs of grid origin.

@@ -64,7 +64,7 @@ Player 9 и расширения FlashVM с исполняемыми прове�
 `callstatic` выбирает первую зарегистрированную область. Эталонные фильмы
 сверяют захваты `50` и `70`, а также вызовы базы с выводом `99` и `67`,
 в интерпретаторе и JIT. Снимки задач идентифицируют классы по описанию и
-возвращают `FVM_UNSUPPORTED` для дополнительных объектов того же класса.
+возвращают [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) для дополнительных объектов того же класса.
 [Объект класса и захват](../src/avm2/class_token.inc) · [Эталон захватов](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/getouterscope_two_classobjects) · [Эталон вызовов базы](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/supercall_two_classobjects)
 
 В v0.2281 конструктор класса с уже инициализированной нативной базой
@@ -247,3 +247,15 @@ ABC `newobject` принимает пары из строкового имени
 Расхождения фиксируются по сценарию, движку и профилю. Новые проверки
 добавляются к соответствующему перечню и отмечаются в
 [плане выпуска](SWF9_COMPLETION.ru.md#порядок-оставшихся-работ).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+<!-- source-links:end -->

@@ -1,6 +1,6 @@
 # updateAfterEvent и объединение redraw — v0.623
 
-[English](UPDATE_AFTER_EVENT.md). [fvm_standard_install](../include/flashvm/standard.h#L22) добавляет
+[English](UPDATE_AFTER_EVENT.md). [fvm_standard_install](../include/flashvm/standard.h#L23) добавляет
 `updateAfterEvent()` для host/SWF5–8 со стабильным ID [FVM_STAGE_UPDATE_CALLBACK](../src/standard/stage_update_constants.h#L5).
 Результат undefined, лишние аргументы не преобразуются. Ниже SWF5 возвращается
 [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48), включая установку до загрузки старого SWF. Конфликтующие
@@ -41,9 +41,9 @@ Function использует текущую цепочку получателя
 
 | API | Контракт |
 | --- | --- |
-| [fvm_stage_request_update](../include/flashvm/stage.h#L59) | Отметить объединяемый запрос host независимо от script-события; timeline/render/device не выполняются. |
-| [fvm_stage_get_update](../include/flashvm/stage.h#L64) | Прочитать 0/1 в обязательный `int *` без потребления и передачи владения. |
-| [fvm_stage_take_update](../include/flashvm/stage.h#L70) | Прочитать и снять флаг в обязательный `int *` до отрисовки: новый запрос тогда сохраняется. При повторе неудачной презентации снова вызвать request. |
+| [fvm_stage_request_update](../include/flashvm/stage.h#L100) | Отметить объединяемый запрос host независимо от script-события; timeline/render/device не выполняются. |
+| [fvm_stage_get_update](../include/flashvm/stage.h#L105) | Прочитать 0/1 в обязательный `int *` без потребления и передачи владения. |
+| [fvm_stage_take_update](../include/flashvm/stage.h#L111) | Прочитать и снять флаг в обязательный `int *` до отрисовки: новый запрос тогда сохраняется. При повторе неудачной презентации снова вызвать request. |
 
 Renderer владеет презентацией и обработкой её ошибок. Чтение/потребление флага
 не доказывает показ пикселей в окне. Самостоятельный host может использовать свой
@@ -53,7 +53,7 @@ Renderer владеет презентацией и обработкой её о
 ## Общий desktop player
 
 Активный цикл потребляет запрос до внеочередного render текущей сцены между
-кадрами. [clear_stage](../frontend/common/player.c#L73) и [fvm_movieclip_render_view](../include/flashvm/movieclip.h#L186) используют тот же presenter,
+кадрами. [clear_stage](../frontend/common/player.c#L73) и [fvm_movieclip_render_view](../include/flashvm/movieclip.h#L189) используют тот же presenter,
 что обычные кадры. Timeline, frame scripts и authored deadline не продвигаются.
 Совпавший с обычным кадром запрос удовлетворяется этим кадром. Запрос во время
 презентации остаётся pending и не теряется за ожиданием. Фоновая приостановка и
@@ -114,12 +114,12 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
-| `fvm_stage_get_update` | function | [include/flashvm/stage.h:64](../include/flashvm/stage.h#L64) |
-| `fvm_stage_request_update` | function | [include/flashvm/stage.h:59](../include/flashvm/stage.h#L59) |
-| `fvm_stage_take_update` | function | [include/flashvm/stage.h:70](../include/flashvm/stage.h#L70) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:189](../include/flashvm/movieclip.h#L189) |
+| `fvm_stage_get_update` | function | [include/flashvm/stage.h:105](../include/flashvm/stage.h#L105) |
+| `fvm_stage_request_update` | function | [include/flashvm/stage.h:100](../include/flashvm/stage.h#L100) |
+| `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
 | `FVM_STAGE_UPDATE_CALLBACK` | macro / define | [src/standard/stage_update_constants.h:5](../src/standard/stage_update_constants.h#L5) |
 | `FVM_StageUpdateEventScope` | class | [src/standard/stage_update.hpp:12](../src/standard/stage_update.hpp#L12) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

@@ -400,7 +400,8 @@ inline bool check(FVM_Context *context, FVM_Object *root)
     {
         return false;
     }
-    if (!mixed_paint(context, movie, root) || !custom_tabs(context, movie, source.object))
+    if (!mixed_paint(context, movie, root) || !custom_tabs(context, movie, source.object) ||
+        !aligned_tabs(context, movie, source.object))
     {
         return false;
     }

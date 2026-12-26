@@ -16,7 +16,7 @@ Host владеет runtime/context, диспетчером и native-адапт
 корнем. Callback снимается до адаптера; сессии отключаются до dispatcher destroy.
 Service здесь детерминированно ставит команды. Реальный транспорт должен ждать
 событий с отменой, проверкой сессии, лимитами и защитой от lost wakeup. Нельзя
-reenter/collect/destroy context из service. Сокеты, [FVM_Channel](../../../src/capi/channel_c.c#L30) graph bridge,
+reenter/collect/destroy context из service. Сокеты, [FVM_Channel](../../../src/capi/channel_c.c#L31) graph bridge,
 потоки, удалённая аутентификация и 9P не демонстрируются.
 
 | API | Назначение и владение |
@@ -24,8 +24,8 @@ reenter/collect/destroy context из service. Сокеты, [FVM_Channel](../../
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Инициализирует конфигурацию до создания runtime. [Contract](../../../doc/API_INDEX.ru.md). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Создаёт context, используемый только потоком владельца. [Contract](../../../doc/API_INDEX.ru.md). |
 | [`fvm_context_destroy`](../../../include/flashvm/flashvm.h#L86) | Освобождает VM после снятия callback и корня. [Contract](../../../doc/API_INDEX.ru.md). |
-| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L60) | Владелец устанавливает breakpoint по offset; используется interpreter fallback. [Contract](../../../doc/RESOURCE_DEBUGGER.ru.md). |
-| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L65) | Явно ставит/снимает заимствованный callback; снять до освобождения userdata. [Contract](../../../doc/RESOURCE_DEBUGGER.ru.md). |
+| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L68) | Владелец устанавливает breakpoint по offset; используется interpreter fallback. [Contract](../../../doc/RESOURCE_DEBUGGER.ru.md). |
+| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L73) | Явно ставит/снимает заимствованный callback; снять до освобождения userdata. [Contract](../../../doc/RESOURCE_DEBUGGER.ru.md). |
 | [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62) | Копирует AVM1 в управляемую функцию; дальнейшее хранение требует корня. [Contract](../../../doc/API_INDEX.ru.md). |
 | [`fvm_function_invoke`](../../../include/flashvm/function.h#L79) | Исполняет во владельце; результат 42 подтверждает работу после resume. [Contract](../../../doc/API_INDEX.ru.md). |
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) | Удерживает функцию через host-вызовы и выделения памяти. [Contract](../../../doc/API_INDEX.ru.md). |
@@ -56,12 +56,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Channel` | struct | [src/capi/channel_c.c:30](../../../src/capi/channel_c.c#L30) |
+| `FVM_Channel` | struct | [src/capi/channel_c.c:31](../../../src/capi/channel_c.c#L31) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
-| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:60](../../../include/flashvm/debug.h#L60) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../../../include/flashvm/debug.h#L65) |
+| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:68](../../../include/flashvm/debug.h#L68) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:73](../../../include/flashvm/debug.h#L73) |
 | `fvm_function_create_avm1` | function | [include/flashvm/function.h:62](../../../include/flashvm/function.h#L62) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../../../include/flashvm/function.h#L79) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |

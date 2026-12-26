@@ -57,6 +57,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_fte_compose_line_justified` | function | [src/avm2/fte_atoms.h:85](../src/avm2/fte_atoms.h#L85) |
+| `fvm_fte_compose_line_justified` | function | [src/avm2/fte_atoms.h:108](../src/avm2/fte_atoms.h#L108) |
 | `fvm_text_layout_line_unjustified_advance` | function | [include/flashvm/text_layout.h:200](../include/flashvm/text_layout.h#L200) |
 <!-- source-links:end -->

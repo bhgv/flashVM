@@ -23,7 +23,7 @@ cmake --build build --target flashvm_examples_embedding_get_timer_main
 | [fvm_config_init](../../../include/flashvm/flashvm.h#L70) | Инициализировать принадлежащую вызывающему конфигурацию ABI. |
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Скопировать конфигурацию и получить внешний runtime. |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Получить heap на потоке владельца и независимое начало отсчёта. |
-| [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Опубликовать getTimer и стандартные объекты; сохранить конфликтующие имена. |
+| [fvm_standard_install](../../../include/flashvm/standard.h#L23) | Опубликовать getTimer и стандартные объекты; сохранить конфликтующие имена. |
 | [fvm_call](../../../include/flashvm/value.h#L204) | Синхронно прочитать Number через getTimer без ожидания и callback; сообщить ошибку часов/памяти. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Освободить heap и стандартные объекты до уничтожения runtime. |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | Освободить внешнего владельца после всех его контекстов. |
@@ -50,5 +50,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
+| `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 <!-- source-links:end -->

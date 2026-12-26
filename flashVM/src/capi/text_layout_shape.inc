@@ -5,6 +5,9 @@
  */
 
 
+#include "text_layout_aligned_tabs.inc"
+
+
 /* EN: One contiguous scalar span with common face, script and bidi level.
  * RU: Непрерывный диапазон скаляров с общими шрифтом, письменностью и bidi. */
 struct Segment
@@ -49,7 +52,8 @@ static FVM_Result shape_line(FVM_Font *font,
                              size_t stop_count,
                              double indent,
                              double period,
-                             bool *exhausted)
+                             bool *exhausted,
+                             const FVM_TextTabAlignment *alignments)
 {
 
     /* Computation / Вычисление и обновление состояния. */
@@ -256,13 +260,11 @@ static FVM_Result shape_line(FVM_Font *font,
             {
                 double pen = g.x + indent;
                 double target;
-                if (!fvm_text_next_tab(pen, stops, stop_count, period, target))
+                const FVM_Result result = aligned_tab_target(text, p, scalar, end, glyphs,
+                    i, pen, stops, stop_count, period, alignments, budget, target, exhausted);
+                if (result != FVM_OK)
                 {
-                    if (exhausted)
-                    {
-                        *exhausted = true;
-                    }
-                    return FVM_UNSUPPORTED;
+                    return result;
                 }
                 g.shaped.x_advance = target - pen;
                 shift += g.shaped.x_advance;

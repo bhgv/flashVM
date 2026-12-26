@@ -21,7 +21,7 @@ The format must be explicitly supplied; it becomes locked when attached to the e
 
 | Method | Parameters and behavior |
 |---|---|
-| `createTextLine(previousLine:TextLine=null, width:Number=1000000, lineOffset:Number=0, fitSomething:Boolean=false):TextLine` | Starts at zero with null, otherwise at the end of a valid line in this block with a valid prefix. Width is in pixels (0–1,000,000; negative down to −1,000,000 accepted only with fitSomething). [Offset](AVM2_FTE_START_TABS.md#offset-entry-and-geometry) positions the line origin relative to the START grid; it does not move the display object. fitSomething allows one oversized first grapheme. On success publishes a new line and detaches the old suffix, if any. Returns null for complete or insufficient width. Insufficient width leaves existing lines intact. |
+| `createTextLine(previousLine:TextLine=null, width:Number=1000000, lineOffset:Number=0, fitSomething:Boolean=false):TextLine` | Starts at zero with null, otherwise at the end of a valid line in this block with a valid prefix. Width is in pixels (0–1,000,000; negative down to −1,000,000 accepted only with fitSomething). [Offset](AVM2_FTE_START_TABS.md#offset-entry-and-geometry) positions the line origin relative to the tab grid; it does not move the display object. fitSomething allows one oversized first grapheme. On success publishes a new line and detaches the old suffix, if any. Returns null for complete or insufficient width. Insufficient width leaves existing lines intact. |
 | `releaseLines(firstLine:TextLine, lastLine:TextLine):void` | Both endpoints must belong to this block, in chain order. Releases the inclusive range, clears each removed line's block/neighbor references, marks removed lines and surviving suffix invalid. Does not remove a displayed line from Stage. |
 | `getTextLineAtCharIndex(charIndex:int):TextLine` | Zero-based UTF-16 index of current single-leaf content, including break units. Returns the valid line containing the index or null if not laid out/invalid. Index outside content raises RangeError. |
 | `releaseLineCreationData():void` | No retained composition cache exists in this profile. Does not alter the chain, display, or glyph outlines. |
@@ -56,12 +56,12 @@ Include [fte_line_chain.h](../src/avm2/fte_line_chain.h). These are internal C90
 
 ## Boundaries
 
-An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, SpaceJustifier ([interword profile](AVM2_FTE_SPACE_JUSTIFIER.md), no letter spacing), [default or explicit START tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Mixed formats and inline graphics, other tab alignments, remaining justification modes, rotations, complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
+An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, SpaceJustifier ([interword profile](AVM2_FTE_SPACE_JUSTIFIER.md), no letter spacing), [default or explicit aligned tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Other mixed policies and inline graphics, remaining justification modes, rotations, complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
 
 [Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
 
 [Adobe AIR SDK TextLine reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [TextBlock reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
-[START stops](AVM2_FTE_START_TABS.md) work with positive/negative lineOffset; other alignments remain rejected.
+[START/CENTER/END/DECIMAL stops](AVM2_FTE_START_TABS.md) work with positive/negative lineOffset in the horizontal LTR profile.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -73,9 +73,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:282](../src/avm2/fte_line_chain.cpp#L282) |
-| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:324](../src/avm2/fte_line_chain.cpp#L324) |
-| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:308](../src/avm2/fte_line_chain.cpp#L308) |
+| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:283](../src/avm2/fte_line_chain.cpp#L283) |
+| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:325](../src/avm2/fte_line_chain.cpp#L325) |
+| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:309](../src/avm2/fte_line_chain.cpp#L309) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

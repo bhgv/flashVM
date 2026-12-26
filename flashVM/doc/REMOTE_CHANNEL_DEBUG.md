@@ -1,6 +1,6 @@
 # Remote channel debugging v0.70 / Сетевые каналы в отладчике
 
-[`fvm_debug_channel_freeze`](../include/flashvm/debug.h#L157) и [`fvm_debug_channel_state`](../include/flashvm/debug.h#L163) поддерживают network
+[`fvm_debug_channel_freeze`](../include/flashvm/debug.h#L165) и [`fvm_debug_channel_state`](../include/flashvm/debug.h#L171) поддерживают network
 proxy каналов, экспортированных совместимым FlashVM broker. Freeze изменяет
 состояние authority: local и remote readers останавливаются, writers продолжают
 отправку. Resume разрешает receive; ожидающий remote worker опрашивает сервер
@@ -69,7 +69,7 @@ do not exercise live network behavior. Stages 6 and 7 remain open.
 
 ## v0.70: indexed inspection / просмотр сообщения
 
-[`fvm_debug_channel_message`](../include/flashvm/debug.h#L172) поддерживает remote proxy: операция FVMC 9 принимает
+[`fvm_debug_channel_message`](../include/flashvm/debug.h#L180) поддерживает remote proxy: операция FVMC 9 принимает
 четырёхбайтный индекс Uint32 big endian и возвращает обычный FVMG graph record.
 Просмотр не извлекает сообщение и допускается при freeze. Queue authority
 удерживает packet на время копирования; primitive/string snapshots копируются,
@@ -126,7 +126,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:157](../include/flashvm/debug.h#L157) |
-| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:172](../include/flashvm/debug.h#L172) |
-| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:163](../include/flashvm/debug.h#L163) |
+| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:165](../include/flashvm/debug.h#L165) |
+| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:180](../include/flashvm/debug.h#L180) |
+| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:171](../include/flashvm/debug.h#L171) |
 <!-- source-links:end -->

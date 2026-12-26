@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2582 — R08 · Aligned tab fields
+
+[START/CENTER/END/DECIMAL](FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md) use actual shaped field advances in each trial and final line. C90 takes parallel anchor descriptors and the existing offset. A multi-byte UTF-8 token is matched at scalar boundaries and must start on a shaping cluster; empty or absent token uses the field end. Probes: AS positions 19/50 and 13/50, native collisions, tokens, wrapping, periodic tail, offset and unchanged outputs. Historical geometry, complex bidi and other profiles remain open.
+
+[CI 51983209632](https://github.com/bhgv/flashVM/actions/runs/51983209632) verified 0.2581: four profiles, 5/5 focused, 18/18 AVM2 (five Flex disabled), 217/217 text tests per text-jit, both SDL probes on both CPUs. Nine SpaceJustifier native entries, zero in interpreter. [Commit a899b07c](https://github.com/bhgv/flashVM/commit/a899b07c48991f4df70837e7aad394ef5a7774bc) verified in master.
+
 ## 0.2581 — R08 · SpaceJustifier interword layout
 
 [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md) admits allButLast and allIncludingLast for a single explicitly formatted LTR paragraph. Expand internal ordinary spaces only; retain natural width separately from actual width. New internal C90 FTE entry and public native layout query. Probes: 90/60 widths, gap 42, V at x=66, zero-width trailing atom, natural final line, tab/hard-break/letter-spacing rejection. Complex profiles remain unclaimed.

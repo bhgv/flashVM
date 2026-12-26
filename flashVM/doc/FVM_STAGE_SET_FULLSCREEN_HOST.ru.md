@@ -4,7 +4,7 @@
 
 [`fvm_stage_set_fullscreen_host`](../include/flashvm/stage_fullscreen.h#L57) из [flashvm/stage_fullscreen.h](../include/flashvm/stage_fullscreen.h)
 регистрирует необязательный адаптер окна в `libflashvm`. Вызовите функцию
-у владельца ВМ после импорта корня AS3 через `fvm_swf_root` и перед первым тактом. Передайте
+у владельца ВМ после импорта корня AS3 через [`fvm_swf_root`](../include/flashvm/swf.h#L146) и перед первым тактом. Передайте
 контекст `context`, функцию `host` и её аргумент `userdata`. Нулевая
 функция снимает привязку. Хост владеет состоянием до последнего вызова
 или уничтожения контекста. При замене или снятии активной привязки
@@ -58,5 +58,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage_set_fullscreen_host` | function | [include/flashvm/stage_fullscreen.h:57](../include/flashvm/stage_fullscreen.h#L57) |
 | `fvm_stage_sync_fullscreen` | function | [include/flashvm/stage_fullscreen.h:64](../include/flashvm/stage_fullscreen.h#L64) |
 | `FVM_StageFullscreenDisplay` | struct | [include/flashvm/stage_fullscreen.h:20](../include/flashvm/stage_fullscreen.h#L20) |
+| `fvm_swf_root` | function | [include/flashvm/swf.h:146](../include/flashvm/swf.h#L146) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->
