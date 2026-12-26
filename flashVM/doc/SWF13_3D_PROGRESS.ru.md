@@ -109,7 +109,7 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc -
 
 AS3-фильтры и `cacheAsBitmap` используют общее нативное сохранённое состояние вместо тени прототипа AVM1; отдельная SWF9-фикстура проверяет независимые снимки фильтров и сброс.
 
-Приёмка: [полный CI](https://github.com/bhgv/flashVM/actions/runs/51908792518), Linux x86-64 и ARM64, по 173 успешные пары запусков реальных SWF интерпретатор/JIT (два ASC-варианта фикстуры перспективной заливки: 17 независимых пиксельных проб, два вида, девять нативных входов JIT). Также 12 пар SWF9 на допуск и две пары SWF13 на отказ. Группы CTest: 16/43/6/461 (434 пройдено, 27 пропущено)/9/278 (276 пройдено, две проверены отдельно)/22; минимальная сборка — 10. Старый Flex-пример `FiltersMovie`, собранный ASC, возвращает [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) (-3) в обоих движках и со старыми, и с новыми привязками display; эта незакрытая несовместимость не засчитана как успешный тест.
+Приёмка: [полный CI](https://github.com/bhgv/flashVM/actions/runs/51908792518), Linux x86-64 и ARM64, по 173 успешные пары запусков реальных SWF интерпретатор/JIT (два ASC-варианта фикстуры перспективной заливки: 17 независимых пиксельных проб, два вида, девять нативных входов JIT). Также 12 пар SWF9 на допуск и две пары SWF13 на отказ. Группы CTest: 16/43/6/461 (434 пройдено, 27 пропущено)/9/278 (276 пройдено, две проверены отдельно)/22; минимальная сборка — 10. Старый Flex-пример `FiltersMovie`, собранный ASC, возвращает `FVM_INVALID_ARGUMENT` (-3) в обоих движках и со старыми, и с новыми привязками display; эта незакрытая несовместимость не засчитана как успешный тест.
 
 Граница near/horizon и предел локальных координат — численные решения FlashVM. Перспективные обводки, явный UV/UVT градиента, точное историческое AA и полная пространственная семантика BitmapData.draw остаются открыты; без Stage3D и допуска SWF 13.
 
@@ -1556,7 +1556,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
-| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
