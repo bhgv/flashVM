@@ -66,4 +66,4 @@ done:
     fvm_movie_raster_destroy(job);
     return status;
 #endif
-
+}
