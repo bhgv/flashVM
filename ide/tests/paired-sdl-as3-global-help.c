@@ -91,6 +91,9 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     static void (SDLCALL *present)(SDL_Renderer *);
     static int phase;
     static unsigned frames;
+    /* EN: The source fixture has no declarations. Observe its rendered text.
+     * RU: В проверочном исходнике нет объявлений. Дождаться отрисовки его текста. */
+    const int source_ready = phase == 0 && source_visible(renderer, 300, 23);
     int x, y;
     if (!present)
     {
@@ -103,9 +106,9 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     if (++frames == 1 || (phase == 0 && frames % 60 == 0))
     {
-        fprintf(stderr, "global help frame %u phase %d pixel=%06x\n", frames, phase, pixel(renderer, 251, 112));
+        fprintf(stderr, "global help frame %u phase %d source=%d\n", frames, phase, source_ready);
     }
-    if (phase == 0 && (pixel(renderer, 251, 112) == 0xf6f8fc || pixel(renderer, 251, 112) == 0xf2f3f1))
+    if (source_ready)
     {
         click(970, 378);
     }
