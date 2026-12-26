@@ -1,0 +1,17 @@
+name: Locate native AVM2 in operator
+on:
+    push:
+        branches: [r08-fte-metrics-diagnostic]
+permissions:
+    contents: read
+jobs:
+    find:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - run: |
+                  grep -nEi 'case .*in:|op_in\b|\bhas_property\b|\bhas_member\b|\bproperty_in\b|\bin_operator\b|\boperator_in\b|\bop_in_operator\b' flashVM/src/avm2/* | head -100 || true
+                  grep -n '0xb4\|0xB4' flashVM/src/avm2/* | head -50 || true
+                  grep -n 'content_element_class\|NativeElementFormat' flashVM/src/avm2/* | head -100 || true
