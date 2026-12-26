@@ -18,13 +18,21 @@ from editor_reference_data import (
     AVM1_EXTENSION_MEMBERS, AVM1_EXTENSION_ROOTS, AVM1_IMPLEMENTATION_NAMES, REFERENCE,
 )
 
+GLOBAL_GUIDES = (  # EN: Source, lesson slug and bilingual titles. / RU: Источник, имя урока и двуязычные заголовки.
+    ("SWF_HISTORY", "swf-history", "SWF 1–43 and Flash Player 1–32",
+     "История SWF 1–43 и Flash Player 1–32"),
+    ("SWF13_3D_ROADMAP", "swf-roadmap", "SWF 10–43 roadmap R01–R48",
+     "Роадмап SWF 10–43 R01–R48"),
+)
+GLOBAL_GUIDE_NAMES = frozenset(row[0] for row in GLOBAL_GUIDES)  # EN: Guide keys. / RU: Ключи справки.
+
 PROFILES = {"avm1": "as2", "limbo": "limbo", "as3": "as3"}  # AS1/AS2 share non-keyword declarations.
 
 
 # EN: Keep API topics and implementation guides in the same volume.
 # RU: Хранить темы API и руководства по реализации в одном томе.
 def api_topic(profile, name, guide=False):
-    if guide and name == "SWF_HISTORY":
+    if guide and name in GLOBAL_GUIDE_NAMES:
         return "global-reference"
     if profile != "avm1":
         return profile
@@ -125,8 +133,8 @@ def write_tree(root, movies):
         title_key = name.split(".", 1)[0]
         write_article(f"guides/{name}", article, api_topic("avm1", title_key, guide=True))
         guides[locale].append((title, name, 3, article.lower()))
-        if title_key == "SWF_HISTORY":
-            global_articles[locale] = article
+        if title_key in GLOBAL_GUIDE_NAMES:
+            global_articles[title_key, locale] = article
 
     # EN: Build search keys once for each profile and locale, retaining original Markdown.
     # RU: Подготовить поисковые ключи каждого профиля и языка, сохранив Markdown.
@@ -154,7 +162,7 @@ def write_tree(root, movies):
             if profile == "avm1":
                 index.extend(guides[locale])
             else:
-                index.extend(row for row in guides[locale] if row[1].startswith("SWF_HISTORY."))
+                index.extend(row for row in guides[locale] if row[1].split(".", 1)[0] in GLOBAL_GUIDE_NAMES)
             write(f"index/{profile}/{locale}.tsv", table(index))
 
     for svg in sorted((REFERENCE / "images").glob("*.svg")):
@@ -179,16 +187,18 @@ def write_tree(root, movies):
             write_figure(write, TUTORIALS / "images" / f"{key}.svg", "tutorials/images", topic)
     # EN: The main Help menu and editor search share the same bilingual source.
     # RU: Общее меню справки и поиск редактора используют один двуязычный источник.
-    if set(global_articles) != {"en", "ru"}:
-        raise ValueError("missing bilingual SWF history reference")
-    sections.append(("Global reference", "Глобальная справка", len(lessons), 1))
-    lessons.append(("swf-history", "SWF 1–43 and Flash Player 1–32",
-                    "История SWF 1–43 и Flash Player 1–32"))
-    for locale, suffix in (("en", ".md"), ("ru", ".ru.md")):
-        article = global_articles[locale]
-        # The tutorial alias lives one directory away from the guide.
-        article = re.sub(r"\]\((SWF_HISTORY(?:\.ru)?\.md)\)", r"](../guides/\1)", article)
-        write_article("tutorials/swf-history" + suffix, article, "global-reference")
+    if set(global_articles) != {(name, locale) for name in GLOBAL_GUIDE_NAMES for locale in ("en", "ru")}:
+        raise ValueError("missing bilingual global reference")
+    sections.append(("Global reference", "Глобальная справка", len(lessons), len(GLOBAL_GUIDES)))
+    for name, slug, english, russian in GLOBAL_GUIDES:
+        lessons.append((slug, english, russian))
+        for locale, suffix in (("en", ".md"), ("ru", ".ru.md")):
+            article = global_articles[name, locale]
+            # EN: Tutorial aliases live one directory away from the guide; retain anchors.
+            # RU: Псевдонимы уроков на каталог выше справки; сохранить якоря.
+            article = re.sub(r"\]\(((?:SWF_HISTORY|SWF13_3D_ROADMAP)(?:\.ru)?\.md(?:#[^)]*)?)\)",
+                             r"](../guides/\1)", article)
+            write_article("tutorials/" + slug + suffix, article, "global-reference")
     for locale, entries in searchable.items():
         write(f"search/as3-{locale}.tsv", table(sorted(entries)))
     write("tutorials/sections.tsv", table(sections))

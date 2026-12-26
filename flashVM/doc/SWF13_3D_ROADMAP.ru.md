@@ -1,10 +1,10 @@
-# FlashVM — дорожная карта SWF 10–24, Stage3D и Flash Player 13
+# FlashVM — дорожная карта SWF 10–43, Stage3D и Flash Player 32
 
-[English](SWF13_3D_ROADMAP.md) · [Текущий статус](SWF13_3D_PROGRESS.ru.md)
+[English](SWF13_3D_ROADMAP.md) · [Текущий статус](SWF13_3D_PROGRESS.ru.md) · [История SWF/FP](SWF_HISTORY.ru.md)
 
 Дата подготовки: 2026-12-25. База: `bhgv/flashVM`, `master`, FlashVM 0.2493 (по `flashVM/VERSION.txt`).
 
-Статус: утверждённое направление разработки, не отчёт о реализованных изменениях. Нумерация R01…R25 относится только к этому продолжению и не заменяет существующий план SWF 9.
+Статус: утверждённое направление разработки, не отчёт о реализованных изменениях. Нумерация R01…R48 относится к этому продолжению и не заменяет существующий план SWF 9. Дополнение 2026-12-26 сохраняет R01–R25 и добавляет R26–R48.
 
 ## 1. Цели и границы
 
@@ -12,7 +12,10 @@
 - **G2:** Flash Player 10.0–10.3, SWF 10–12; 3D-преобразования display list и `Graphics.drawTriangles`, прочие API соответствующих версий.
 - **G3:** SWF 13 / Flash Player 11.0 — Stage3D первого поколения, AGAL 1, ZWS/LZMA и весь целевой каталог Player 11.0.
 - **G4:** Flash Player 13.0 / SWF 24 — накопительный набор изменений Player 11.1–13.0, включая новые API Stage3D и нативные workers.
-- **G5:** один и тот же наблюдаемый результат в режиме интерпретатора и JIT; расширения FlashVM (`Async`, `Channel`, `Mutex`, `Ref`, `Table`, UniBus, StyxRPC, DisVM) сохраняются, но не подменяют стандартные AS3 API.
+- **Сквозное требование:** один и тот же наблюдаемый результат в режиме интерпретатора и JIT; расширения FlashVM (`Async`, `Channel`, `Mutex`, `Ref`, `Table`, UniBus, StyxRPC, DisVM) сохраняются, но не подменяют стандартные AS3 API.
+- **G5:** FP14–20 / SWF25–31, новые профили AGAL и изменения API.
+- **G6:** FP21–27 / SWF32–38, учёт GPU, безопасность, медиа и хост.
+- **G7:** FP28–32 / SWF39–43 и финальная накопительная приёмка R48.
 
 ActionScript 3.0 — язык, ABC — формат байткода, AVM2 — исполняющая виртуальная машина. SWF 13 и Flash Player 13 — разные цели. Не обещать совместимость с AIR-only API, браузерными плагинами, закрытыми DRM-сервисами и недоступными системными механизмами. Для платформенных API фиксировать проверяемые контракты хоста и честно отмечать ограничения. Не объявлять весь Player совместимым только по номеру заголовка SWF.
 
@@ -27,6 +30,7 @@ ActionScript 3.0 — язык, ABC — формат байткода, AVM2 — �
 | 14 / 15 / 16 / 17 | 11.1 / 11.2 / 11.3 / 11.4 |
 | 18 / 19 / 20 / 21 / 22 | 11.5 / 11.6 / 11.7 / 11.8 / 11.9 |
 | 23 / 24 | 12 / 13 |
+| 25–43 | 14–32 (SWF = FP + 11) |
 
 ## 2. Что уже есть и на что опираться
 
@@ -67,6 +71,29 @@ ActionScript 3.0 — язык, ABC — формат байткода, AVM2 — �
 | R23 | SWF 17–20 / Player 11.4–11.7: стандартные Worker/WorkerDomain/MessageChannel, shareable ByteArray, flash.concurrent Mutex/Condition и atomic operations по версии; Context3D profile `baselineConstrained`, развитие ATF. | Workers имеют ABI/семантику стандартного AS3; FlashVM Channel/Async остаются отдельным расширением; профили ресурсов строго ограничены. |
 | R24 | SWF 21–24 / Player 11.8–13: `baselineExtended`, RectangleTexture, размеры 4096 при объявленной поддержке, GameInput и stopAllChildren, `requestContext3DMatchingProfiles` и bufferUsage (12), wrap по U/V и дополнительные Unicode-символы в TextField (13), остальные изменения из каталогов 11.9/12/13. | Profile selection / fallbacks, непотерянные surrogate pairs, gamepad и матрица API каждой версии. |
 | R25 | Приёмка Flash Player 13 / SWF 24. Полные регрессии SWF 1–24 и API, внешние библиотеки, hardware/software, документация и воспроизводимые пакеты. | Релиз G4, обе VM и оба режима, заявленные платформы проверены, ограничения не скрыты. |
+| R26 | FP14 / SWF25: дифф каталога, Stage3D standard и AGAL2. Расширить общие IR/валидатор AGAL, регистры, инструкции и лимиты по историческим спецификациям; согласование возможностей. | Реальные AGAL2-шейдеры, отрицательные тесты регистров/профилей, CPU/GL/GLES, fallback на поддерживаемый профиль, отсутствие новых API в старых профилях. |
+| R27 | FP15 / SWF26: снятие обязательной очистки после setRenderToTexture, корректное переиспользование depth/stencil; контракт масштаба хоста и пикселей. Отдельно AIR mobile и FP. | Последовательности preserve/clear, форматы attachment, потеря контекста, viewport и hit test при дробном zoom. |
+| R28 | FP16 / SWF27: standardConstrained, точные лимиты и матрица возможностей. | Согласование контекста и отказ, граничные шейдеры/текстуры на CPU и доступных GPU; без ложной поддержки возможностей. |
+| R29 | FP17 / SWF28: аудит исторических SWC/членов API и поведения, исправлений Stage3D/драйверов; только подтверждённые публичные изменения. | Положительные и отрицательные fixture для версии, переходы состояния и регрессии старых профилей. |
+| R30 | FP18 / SWF29: Stage3D zoom, resize, HiDPI, embedding; отделить особенности плагина от независимого host-контракта. | Пиксельное совмещение, композиция и ввод при изменении размеров/масштаба во frontend. |
+| R31 | FP19 / SWF30: Array/Vector insertAt/removeAt, coercion, отрицательные индексы и fixed Vector; диагностика ошибок Stage3D. | Типизированные/generic Vector, разреженные Array, исключения, корни GC и реальный JIT, доступность по версии; эталон ошибок GPU. |
+| R32 | FP20 / SWF31: метаданные ориентации видео и преобразования, доступные host-опции ускорения; исследовать instancing, AIR-only drawTrianglesInstanced отдельно. | Повёрнутые клипы, timestamps, композиция, смена capability; не добавлять AIR-only метод в FP без доказательств. Рубеж G5 — FP14–20. |
+| R33 | FP21 / SWF32: Context3D.totalGPUMemory, учёт и жизненный цикл буферов, текстур, программ и поколений контекста. | Выделение/освобождение/recreate, бюджеты, отложенное удаление, разграничение CPU/GPU. |
+| R34 | FP22 / SWF33: точный дифф API/сборки и стабильность хоста; изменения установщика и AIR HTMLLoader не относятся к VM. | Каталог, смешанный Loader, повреждённые ресурсы и сброс контекста. |
+| R35 | FP23 / SWF34: изменение локальной file/network-песочницы, origin, политики доступа и явные разрешения хоста. | Запрет неразрешённого доступа к сети/файлам, trusted/local-режимы, положительные/отрицательные тесты Loader/URLLoader/Socket/ExternalInterface; без зависимости от браузерного плагина. |
+| R36 | FP24 / SWF35: метаданные сферического/equirectangular видео; проверить точные члены NetStream, callback и кодеки; отрисовка отдельно от метаданных. | Оригинальные fixture потоков/метаданных, ориентация, timestamps, seek, отсутствующие поля и fallback хоста. |
+| R37 | FP25 / SWF36: раздельные разрешения HTTP/HTTPS для камеры/микрофона, возможности Linux-хоста, аудит мультимедиа. | Изоляция разрешений, отказ/отзыв, выбор источника, жизненный цикл capture; отдельно mock и физические тесты. |
+| R38 | FP26 / SWF37: векторная печать/Direct2D там, где доступно; переносимый контракт PrintJob/backend и аудит API. | Векторный вывод или явный отказ хоста, отмена, геометрия страниц и прежнее поведение PrintJob. |
+| R39 | FP27 / SWF38: AudioDeviceManager/AudioOutputChangeEvent, перечисление, разрешённая пользователем смена устройства вывода, hotplug. | Mock и физическая смена устройства, порядок событий планировщика, сохранение playback, отсутствие deadlock, отказ и неподдерживаемые устройства. Рубеж G6 — FP21–27. |
+| R40 | FP28 / SWF39: регрессии памяти Stage3D, файлового диалога, воспроизведения; точный дифф API; закрытый DRM вне цели. | Стресс утечек/teardown GPU, согласие/отмена при выборе файла, поддерживаемое медиа и явная граница DRM. |
+| R41 | FP29 / SWF40: сопровождение и безопасность; сравнить исторические каталоги/сборки, не предполагать новые AIR API. | Воспроизводимые допуск, traits и поведение версии; корпус регрессий/fuzz парсера, верификатора, декодеров. |
+| R42 | FP30 / SWF41: исторический дифф API/поведения, безопасность runtime/render/host, переносимость. | SWF41 и старые профили, фактический JIT на шести ABI, повреждённые входы и возможности хоста. |
+| R43 | FP31 / SWF42: сверка исторических API/сборок и исправлений хоста, медиа, Stage3D. | Регрессии каждого профиля: загрузка, события, медиа, память; без переноса возможностей AIR SDK по предположению. |
+| R44 | FP32 / SWF43: последняя международная версия Adobe Player, полный подтверждённый публичный каталог и поведение финальных сборок. Не переносить EOL-блокировку запуска и автообновлялку Adobe во FlashVM. | SWF43 положительные/отрицательные/смешанные ролики, строгий рубеж SWF43 против AIR 33.1/SWF44 вне цели, различия сборок и явные неподдерживаемые API. |
+| R45 | Toolchain и IDE для FP14–32/SWF25–43: Coco/R C99, FIR/ABC, каталоги traits, linker, FWS/CWS/ZWS, выбор цели, отладка и глобальная справка RU/EN. | Независимые компиляторы и нативный вывод для каждой цели, отказ future API и неверной версии SWF, source maps, Run/Debug интерпретатор/JIT, ссылки офлайн-справки и примеры. |
+| R46 | Безопасность и жизненный цикл SWF1–43: sandbox, verifier, ограниченные декодеры, callback, GC/Worker/atomics/остановка очередей, GPU handles и бюджеты. | Отрицательные/fuzz-тесты и санитайзеры, отсутствие новых утечек/deadlock, изолированные host capabilities и воспроизводимые проверки. |
+| R47 | Полная матрица frontend/backend, платформ и производительности: CPU reference, OpenGL, GLES/EGL, опционально SDL3 GPU и Clutter/Cogl, SDL/GTK/Qt/fbdev и медиа-хосты; шесть CPU ABI. | Физические Linux/Windows x64, Android arm64 отдельно от native/QEMU, допуски пикселей/событий/времени, модель устройств/драйверов, ограниченные нагрузки. |
+| R48 | Финальная накопительная приёмка Flash Player 32 / SWF43: воспроизводимые сборки, оригинальные примеры/уроки, документация API RU/EN, открытые пробелы и происхождение fixtures; сохранить рубеж R25. | SWF1–43, обе VM и оба режима, точный каталог, внешний корпус, результаты по платформам/backend и явные исключения. G7 только при выполнении или согласованных ограничениях всех заявленных работ. |
 
 ## 4. Два разных 3D-пути
 
@@ -170,7 +197,7 @@ Standard Adobe Workers (later milestone) are separate from existing FlashVM work
 ## 9. Native compiler, linker and IDE
 
 - Read versioned API definitions and compare declared traits/signatures, including static constants and getters/setters independently. Extend native source compiler to emit actual ABC for new instructions/types and versioned API; verify through Flex-built independent fixtures. Keep existing FIR/AVM1 tutorial path distinct; don't silently replace the working AS3 ABC pipeline with FIR AVM1 bytes. If future FIR is unified, give it explicitly typed AVM2 lowering and a separate backend.
-- Linker target must support SWF 10–24 with resource placement, DoABC, SymbolClass, assets and proper FWS/CWS/ZWS options. Keep current build flags intact; expose proposed `--target-swf` and `--target-player` only after defining version compatibility rules.
+- Linker target must support SWF 10–43 with resource placement, DoABC, SymbolClass, assets and proper FWS/CWS/ZWS options. Keep current build flags intact; expose proposed `--target-swf` and `--target-player` only after defining version compatibility rules.
 - IDE target selector, native signatures/code completion, matrix/scene inspector, render statistics and frame capture. Build/Run/Debug reproducible both interpreter/JIT. Debugger can inspect AS3 properties and handles, not raw GPU pointers; optional capture of sanitized AGAL IR and command metadata.
 - No need to implement scene graph framework (Away3D) or game engine inside VM. Run compatible open-source examples from their appropriate historical revisions, record licenses and source provenance; core tests should use original minimal samples.
 
@@ -182,10 +209,16 @@ Standard Adobe Workers (later milestone) are separate from existing FlashVM work
 4. Stage3D samples: clear; colored triangle; texture quad; rotating cube; depth intersections; stencil and scissor; blend; mipmaps/cube map; render-to-texture and readback; video behind and 2D HUD above Stage3D; resize, context loss and recreation. AGAL opcode corpus and corrupted shaders, invalid resources, wrong stride/index bounds. No false successful context.
 5. Cross-VM: AS3 concurrency/extensions, GC stress during GPU work, unload/reload and resource lifetime, architecture-safe float and integer behavior, independent Flex and native build. No new leaks or deadlocks.
 6. Platforms: six Linux ISA interpreter/JIT via native and QEMU where appropriate; physical Linux x64 and Windows x64, Android arm64 GPU, optional macOS/fbdev and Clutter/SDL3 backends. Physical keyboard (desktop), touch (mobile), IME, sound and camera separately. QEMU userspace establishes ABI/CPU behavior, not physical GPU compatibility.
-7. Reference: legal existing SWFs/reference runtimes or independent open-source tests. Compare traces, event order and framebuffer captures; numerical tolerances for rasterization recorded rather than exact hardware-independent hashes; original assets. Run original small samples and representative compatible Starling/Away3D versions. Test SWF 1–24 as accumulated regression, report unsupported areas and features that depend on platform/codec.
+7. Reference: legal existing SWFs/reference runtimes or independent open-source tests. Compare traces, event order and framebuffer captures; numerical tolerances for rasterization recorded rather than exact hardware-independent hashes; original assets. Run original small samples and representative compatible Starling/Away3D versions. Test SWF 1–43 as accumulated regression, report unsupported areas and features that depend on platform/codec.
 8. Budget: frame CPU/GPU time, draw calls, uploads per frame, allocations, GPU bytes, GC pause, teardown and compile latency. 30/60 FPS are measured target goals, not promise; report scene/resolution/driver and percentiles. Existing 2D performance regression threshold set after baseline measurements.
 
-Предлагаемые рубежи: G1 после R01 и устранения выявленных блокирующих пробелов; G2 после R10; G3 после R21; G4 после R25. Не заявлять проценты готовности до построения каталога и свежего прогона. Для каждого нового компонента подготовить тесты и соответствующие README/API; документация репозитория — на русском и английском. Сохранить независимую сборку проектов.
+Предлагаемые рубежи: G1 после R01 и устранения выявленных блокирующих пробелов; G2 после R10; G3 после R21; G4 после R25; G5 после R32; G6 после R39; G7 после R48. Не заявлять проценты готовности до построения каталога и свежего прогона. Для каждого нового компонента подготовить тесты и соответствующие README/API; документация репозитория — на русском и английском. Сохранить независимую сборку проектов.
+
+## 10.1. Приёмка дополнения FP14–32
+
+Для каждой пары SWF25–43 / FP14–32 хранить отдельные строки матрицы: подтверждённые публичные traits из исторического playerglobal, ограничения платформы, поведение/ошибки по конкретной сборке. Нет доказанного изменения — не изобретать тег, опкод или класс. SWF44 (AIR 33.1) и более поздние AIR-only, современные HARMAN/AIR SDK, закрытый DRM, браузерный плагин и внутренние корпоративные/региональные версии не входят автоматически в цель. Исходные fixtures и собственные C89 API должны работать без зависимости от закрытого плеера; исторические эталоны используются только из законных источников.
+
+На каждом шаге проверить реальный машинный вход JIT вместе с интерпретатором; для сложных функций один C API и общие тесты. Версионные таблицы, примеры, учебные материалы, ссылки глобальной справки и IDE обновляются синхронно RU/EN. R25 остаётся отдельной приёмкой FP13, а R48 — самостоятельной финальной приёмкой FP32. Поддержка Adobe прекратилась 31.12.2020; блокировка воспроизведения с 12.01.2021 не является нужной семантикой свободного проигрывателя.
 
 ## 11. References
 
@@ -218,4 +251,13 @@ Historical and technical references:
 - Flash Player 13 release: https://community.adobe.com/questions-638/4-8-2014-release-flash-player-13-700183
 - LZMA version 13: https://pronom.nationalarchives.gov.uk/fmt/757
 
-Modern AIR docs provide useful API descriptions, but exact Player 9–13 signatures and introduction versions must be verified against historical playerglobal catalogs and release notes; later AIR-only capabilities must not be added to the historical profile automatically.
+Modern AIR docs provide useful API descriptions, but exact Player 9–32 signatures and introduction versions must be verified against historical playerglobal catalogs and release notes; later AIR-only capabilities must not be added to the historical profile automatically.
+
+## Late Player sources / Источники поздних версий
+
+Подробные источники по каждой версии и ограничения доказательств: [история SWF и Flash Player](SWF_HISTORY.ru.md#10-источники).
+
+- [Adobe Flash Player EOL](https://www.adobe.com/products/flashplayer/end-of-life.html)
+- [FP15 release](https://community.adobe.com/questions-638/9-9-2014-release-flash-player-15-701922)
+- [FP19 release](https://community.adobe.com/questions-638/9-21-2015-release-flash-player-19-708651)
+- [FP21 release](https://community.adobe.com/questions-638/5-12-2016-release-flash-player-21-711211)
