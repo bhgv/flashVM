@@ -25,8 +25,9 @@ def replay(out, native_events, work, mode, timeout, project=False):
         (work / "Entry.as3").write_text(
             "package { import flash.display.Sprite; import tools.scale; public class Entry "
             "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }", encoding="utf-8")
-        (work / "tools/scale.as3").write_text(
-            "package tools { public function scale(x:Number):Number { return x * 2; } }", encoding="utf-8")
+        sibling = work / "tools/scale.as3"
+        source = b"package tools { public function scale(x:Number):Number { return x * 2; } }"
+        sibling.write_bytes(source)
     else:
         (work / "Scene.svg").write_bytes(original)
     assets = out / "desktop-ide-as3"
@@ -52,11 +53,16 @@ def replay(out, native_events, work, mode, timeout, project=False):
                     "PASS AS3 project shelf listed the two compiler-selected files",
                     "PASS AS3 project search opened the matching sibling editor",
                     "PASS AS3 project edits opened the changed line",
+                    "PASS AS3 discarded project draft disappeared and saved edit remained",
+                    "PASS AS3 recent source menu reopened a closed tab with the exact disk text",
+                    "PASS AS3 project edit reopened the saved file at its changed line",
                     "PASS AS3 recent source menu restored the previously viewed tab", required[-1])
     if process.returncode or any(marker not in report for marker in required):
         raise RuntimeError(report)
     if project:
-        print(f"PASS {mode} project files, search, edits and recent source tabs", flush=True)
+        if sibling.read_bytes() != source + b"\n// edited":
+            raise RuntimeError(f"{mode}: the saved file differs after discarding its later draft")
+        print(f"PASS {mode} project files, search, closed tabs and saved edits after discard", flush=True)
     else:
         if (work / "Scene.svg").read_bytes() != original:
             raise RuntimeError("Source navigation wrote the scene SVG")

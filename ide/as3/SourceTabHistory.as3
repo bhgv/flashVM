@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Expose the source group's open tabs in most recently viewed order.
- * RU: Показывать открытые вкладки группы в порядке последних просмотров.
+ * EN: Expose the source group's open and closed files in most recently viewed order.
+ * RU: Показывать открытые и закрытые вкладки группы в порядке последних просмотров.
  */
 package desktop {
     import flash.display.Sprite;
@@ -10,7 +10,9 @@ package desktop {
     // RU: Хранить имена между снимками сцены. Все цели действий относятся к текущему снимку.
     public final class SourceTabHistory extends Sprite {
         private static var groups:* = {}; // EN/RU: Bounded by MDI group slots / ограничено слотами групп MDI.
-        private var labels:* = []; // EN/RU: Most recently viewed captions / последние просмотренные имена.
+        private var visits:* = []; // EN/RU: Canonical paths and captions, newest first / пути и подписи по давности.
+        private var paths:*; // EN/RU: Acknowledged paths across all open editors / пути всех открытых редакторов.
+        private var targets:*; // EN/RU: Live buttons or closed file paths / кнопки вкладок или пути закрытых файлов.
         private var tabs:*; // EN/RU: Current admitted tab controls / подтверждённые цели вкладок.
         private var menu:* = null; // EN/RU: Open list on this group / список этой группы.
         private var widthPixels:Number = 0; // EN/RU: Group width / ширина группы.
@@ -18,7 +20,7 @@ package desktop {
 
         // EN: Rebind the group's history only when its Limbo slot and source caption still match.
         // RU: Подключить историю только при совпадении слота Limbo и заголовка исходников.
-        public function SourceTabHistory(key:Number, caption:String, tabs:*) {
+        public function SourceTabHistory(key:Number, caption:String, tabs:*, paths:*) {
             super();
             var histories:* = SourceTabHistory.groups;
             var history:* = histories[key];
@@ -26,7 +28,8 @@ package desktop {
                 history = [caption, []];
                 histories[key] = history;
             }
-            this.labels = history[1];
+            this.visits = history[1];
+            this.paths = paths;
             this.tabs = tabs;
             var arrow:* = new ToolbarButton("▼", 0);
             arrow.paper();
@@ -41,16 +44,35 @@ package desktop {
 
         // EN: Promote the selected tab certified by the incoming layout.
         // RU: Поднять выбранную вкладку, подтверждённую входящей раскладкой.
-        public function viewed(caption:String):void {
-            var labels:* = this.labels;
-            var index:Number = labels.indexOf(caption);
-            if (index >= 0) {
-                labels.splice(index, 1);
+        public function viewed(caption:String, path:String):void {
+            var visits:* = this.visits;
+            var key:String = path == "" ? caption : path;
+            for (var index:Number = 0; index < visits.length; index = index + 1) {
+                if (visits[index][0] == key) {
+                    visits.splice(index, 1);
+                    break;
+                }
             }
-            labels.unshift(caption);
-            if (labels.length > 8) {
-                labels.pop();
+            visits.unshift([key, caption, path]);
+            if (visits.length > 8) {
+                visits.pop();
             }
+        }
+
+
+        // EN: Keep the picker available with one remaining tab and a closed file.
+        // RU: Оставить список доступным для последней открытой вкладки при наличии закрытой.
+        public function hasClosed():Boolean {
+            var visits:* = this.visits;
+            var paths:* = this.paths;
+            var path:String = "";
+            for (var index:Number = 0; index < visits.length; index = index + 1) {
+                path = visits[index][2];
+                if (path.charAt(0) == "/" && paths.indexOf(path) < 0) {
+                    return true;
+                }
+            }
+            return false;
         }
 
 
@@ -94,57 +116,76 @@ package desktop {
         }
 
 
-        // EN: Draw visited tabs first, then current tabs with no recorded visit.
-        // RU: Показать сначала просмотренные вкладки, затем ещё не просмотренные.
+        // EN: List recent visits, then any open tabs with no recorded visit.
+        // RU: Перечислить недавние просмотры, затем остальные открытые вкладки.
         private function open():void {
             var tabs:* = this.tabs;
-            var history:* = this.labels;
+            var visits:* = this.visits;
+            var paths:* = this.paths;
             var listed:* = [];
-            var order:* = [];
+            var rows:* = [];
             var index:Number = 0;
             var width:Number = Math.min(256, this.widthPixels - 16);
             var button:* = null;
-            for (var visit:Number = 0; visit < history.length; visit = visit + 1) {
+            var item:* = null;
+            var source:* = null;
+            var caption:* = null;
+            var path:String = "";
+            var found:Boolean = false;
+            for (var visit:Number = 0; visit < visits.length; visit = visit + 1) {
+                item = visits[visit];
+                path = item[2];
+                found = false;
                 for (index = 0; index < tabs.length; index = index + 1) {
-                    if (!listed[index] && tabs[index][1].text == history[visit]) {
+                    source = tabs[index];
+                    caption = source[1];
+                    if (!listed[index] && (path == "" ? caption.text == item[1] : source[6] == path)) {
                         listed[index] = true;
-                        order.push(index);
+                        rows.push([caption.text, source[0], source[4]]);
+                        found = true;
+                        break;
                     }
+                }
+                if (!found && path.charAt(0) == "/" && paths.indexOf(path) < 0) {
+                    rows.push(["+ " + path, path, false]);
                 }
             }
             for (index = 0; index < tabs.length; index = index + 1) {
                 if (!listed[index]) {
-                    order.push(index);
+                    source = tabs[index];
+                    caption = source[1];
+                    rows.push([caption.text, source[0], source[4]]);
                 }
             }
             var panel:* = new Sprite();
             panel.x = 24 - width;
             panel.y = 25;
-            for (var row:Number = 0; row < order.length; row = row + 1) {
-                index = order[row];
-                button = new ToolbarButton(tabs[index][1].text, 28 * row);
+            for (var row:Number = 0; row < rows.length; row = row + 1) {
+                item = rows[row];
+                button = new ToolbarButton(item[0], 28 * row);
                 button.x = 0;
-                button.name = String(index);
+                button.name = String(row);
                 button.paper();
                 button.setWidth(width);
-                button.showSelection(tabs[index][4]);
+                button.showSelection(item[2]);
                 button.addEventListener("keyDown", this.chooseKey);
                 panel.addChild(button);
             }
+            this.targets = rows;
             this.menu = panel;
             this.addChild(panel);
         }
 
 
-        // EN: Resolve a live recent row to the admitted tab before the regular activation.
-        // RU: Перед штатной активацией найти подтверждённую вкладку для строки списка.
+        // EN: Resolve a recent row to its admitted tab or to the path to reopen.
+        // RU: Вернуть подтверждённую вкладку или путь файла, который нужно открыть.
         public function tabTarget(target:*):* {
             var panel:* = target == null ? null : target.parent;
             if (panel == null || panel != this.menu) {
                 return target;
             }
-            var tabs:* = this.tabs;
-            var tab:* = tabs[Number(target.name)][0];
+            var rows:* = this.targets;
+            var tab:* = rows[Number(target.name)][1];
             this.dismiss();
             return tab;
         }
@@ -172,6 +213,7 @@ package desktop {
             if (panel != null) {
                 this.removeChild(panel);
                 this.menu = null;
+                this.targets = null;
             }
         }
     }

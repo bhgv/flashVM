@@ -16,6 +16,7 @@ package desktop {
         private var high:Number; // EN/RU: Logical height / логическая высота.
         private var heading:*; // EN/RU: Shared title field / общее поле заголовка.
         private var body:* = null; // EN/RU: Selected pane / выбранное окно.
+        private var paths:* = []; // EN/RU: Open source paths by slot / пути открытых исходников по позиции.
         private var tabs:*; // EN/RU: Tab geometry and controls / геометрия и кнопки вкладок.
         private var sourceClose:Boolean = false; // EN/RU: Selected tab is code / выбрана вкладка кода.
         private var sourceHistory:* = null; // EN/RU: Source tab picker / выбор вкладок исходников.
@@ -83,6 +84,19 @@ package desktop {
         }
 
 
+        // EN: Supply the live file paths for these acknowledged tab slots.
+        // RU: Передать пути реально открытых файлов подтверждённым позициям вкладок.
+        public function bindSourcePaths(paths:*):void {
+            var tabs:* = this.tabs;
+            var record:* = null;
+            this.paths = paths;
+            for (var index:Number = 0; index < tabs.length; index = index + 1) {
+                record = tabs[index];
+                record[6] = paths[record[5]] == null ? "" : paths[record[5]];
+            }
+        }
+
+
         // EN: Enable closing the selected source tab from the shared title.
         // RU: Разрешить закрытие выбранной вкладки исходника из общего заголовка.
         public function enableSourceClose():void {
@@ -93,13 +107,13 @@ package desktop {
             var label:* = null;
             var index:Number = 0;
             if (history == null) {
-                history = new SourceTabHistory(this.rootKey, heading.text, tabs);
+                history = new SourceTabHistory(this.rootKey, heading.text, tabs, this.paths);
                 this.sourceHistory = history;
                 this.addChild(history);
                 for (index = 0; index < tabs.length; index = index + 1) {
                     if (tabs[index][4]) {
                         label = tabs[index][1];
-                        history.viewed(label.text);
+                        history.viewed(label.text, tabs[index][6]);
                     }
                 }
             }
@@ -126,7 +140,7 @@ package desktop {
             var button:* = null;
             var label:* = null;
             var history:* = this.sourceHistory;
-            var picker:Boolean = history != null && tabs.length > 1 && wide >= 160;
+            var picker:Boolean = history != null && (tabs.length > 1 || history.hasClosed()) && wide >= 160;
             var cell:Number = tabs.length == 0 ? 0 : Math.floor((wide - 16 - (picker ? 26 : 0)) / tabs.length);
             this.wide = wide;
             this.high = high;
@@ -167,7 +181,7 @@ package desktop {
 
         // EN: Attach a pointer and keyboard target for one admitted tab rectangle.
         // RU: Присоединить цель указателя и клавиатуры для принятого прямоугольника вкладки.
-        public function tab(left:Number, top:Number, wide:Number, high:Number, caption:String, selected:Boolean):* {
+        public function tab(left:Number, top:Number, wide:Number, high:Number, caption:String, selected:Boolean, slot:Number):* {
             var button:* = new Sprite();
             button.x = left;
             button.y = top;
@@ -185,7 +199,7 @@ package desktop {
             button.addChild(label);
             this.addChildAt(button, this.numChildren - 1);
             var tabs:* = this.tabs;
-            tabs.push([button, label, Math.round((left - 8) / (wide + 2)), high, selected]);
+            tabs.push([button, label, Math.round((left - 8) / (wide + 2)), high, selected, slot, ""]);
             return button;
         }
     }

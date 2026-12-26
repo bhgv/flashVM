@@ -199,6 +199,31 @@ static void advance(SDL_Renderer *renderer)
 }
 
 
+/* EN: Wait for the disk save in this test workspace before creating a new draft.
+ * RU: Дождаться сохранения на диске тестового проекта, затем создать новый черновик. */
+static int saved_source(const char *text)
+{
+    FILE *file = fopen("tools/scale.as3", "rb");
+    char bytes[256];
+    if (!file)
+    {
+        return 0;
+    }
+    const size_t size = fread(bytes, 1, sizeof(bytes), file);
+    fclose(file);
+    return size == strlen(text) && memcmp(bytes, text, size) == 0;
+}
+
+
+/* EN: Recognize visible project rows whether or not they have pointer hover.
+ * RU: Узнать видимую строку проекта независимо от наведения указателя. */
+static int project_row(SDL_Renderer *renderer, int y)
+{
+    const unsigned color = pixel(renderer, 923, y);
+    return color == 0xf6f9fc || color == 0xe9f3fb;
+}
+
+
 /* EN: Build a standalone SWF, then verify both source files in its tabs.
  * RU: Собрать отдельный SWF и проверить оба исходника на его вкладках. */
 static void project(SDL_Renderer *renderer)
@@ -210,6 +235,8 @@ static void project(SDL_Renderer *renderer)
     const char *entry = "package { import flash.display.Sprite; import tools.scale; public class Entry "
                         "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }";
     const char *scale = "package tools { public function scale(x:Number):Number { return x * 2; } }";
+    const char *saved = "package tools { public function scale(x:Number):Number { return x * 2; } }\n// edited";
+    const int confirmation = pixel(renderer, 870, 52) == 0x293d53;
     switch (phase)
     {
     case 0:
@@ -322,19 +349,98 @@ static void project(SDL_Renderer *renderer)
             return;
         }
         puts("PASS AS3 project edits opened the changed line");
-        SDL_SetClipboardText(scale);
-        select_all();
-        chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
-        click(465, 51);
+        chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL);
         break;
     case 14:
+        if (pixel(renderer, 274, 122) != 0x3278cf || !saved_source(saved))
+        {
+            return;
+        }
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
+        type_text("\n// discard");
+        break;
+    case 15:
+        if (!project_row(renderer, 181))
+        {
+            return;
+        }
+        click(450, 21);
+        break;
+    case 16:
+        if (!confirmation)
+        {
+            return;
+        }
+        click(630, 119);
+        break;
+    case 17:
+        if (confirmation || pixel(renderer, 250, 50) != 0xb7d9e7 ||
+            project_row(renderer, 181) || !project_row(renderer, 153))
+        {
+            return;
+        }
+        puts("PASS AS3 discarded project draft disappeared and saved edit remained");
+        click(465, 51);
+        break;
+    case 18:
         if (pixel(renderer, 466, 107) != 0xf6f9fc)
         {
             return;
         }
         click(400, 107);
         break;
-    case 15:
+    case 19:
+        if (pixel(renderer, 250, 50) != 0x53616b || pixel(renderer, 432, 50) != 0xb7d9e7 ||
+            pixel(renderer, 274, 122) != 0x3278cf)
+        {
+            return;
+        }
+        click(365, 113);
+        copy_editor();
+        break;
+    case 20:
+        if (!copied(saved))
+        {
+            click(365, 113);
+            copy_editor();
+            return;
+        }
+        puts("PASS AS3 recent source menu reopened a closed tab with the exact disk text");
+        click(450, 21);
+        break;
+    case 21:
+        if (confirmation || pixel(renderer, 250, 50) != 0xb7d9e7 || !project_row(renderer, 153))
+        {
+            return;
+        }
+        click(794, 153);
+        break;
+    case 22:
+        if (pixel(renderer, 250, 50) != 0x53616b || pixel(renderer, 432, 50) != 0xb7d9e7 ||
+            pixel(renderer, 274, 122) != 0x3278cf)
+        {
+            return;
+        }
+        SDL_SetClipboardText("");
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_SHIFT);
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 23:
+        if (!copied("// edited"))
+        {
+            return;
+        }
+        puts("PASS AS3 project edit reopened the saved file at its changed line");
+        click(465, 51);
+        break;
+    case 24:
+        if (pixel(renderer, 466, 107) != 0xf6f9fc)
+        {
+            return;
+        }
+        click(400, 107);
+        break;
+    case 25:
         if (pixel(renderer, 250, 50) != 0xb7d9e7)
         {
             return;
@@ -342,7 +448,7 @@ static void project(SDL_Renderer *renderer)
         click(365, 113);
         copy_editor();
         break;
-    case 16:
+    case 26:
         if (!copied(entry))
         {
             copy_editor();

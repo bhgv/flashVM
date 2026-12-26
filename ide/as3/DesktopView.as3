@@ -299,8 +299,12 @@ package {
                 return;
             }
             var window:* = this.windowAt(target);
-            if (window is WorkspaceGroup) {
+            if (window is WorkspaceGroup && this.fileTicket == "" && !this.waiting && this.ticket != "") {
                 target = window.recentTarget(target);
+                if (typeof target == "string") {
+                    this.requestTool("shelf:project-open:" + target);
+                    return;
+                }
             }
             var docked:Number = layout.shelfSlot(target);
             var objectAction:String = this.fileTicket == "" && this.ticket != "" ? menu.objectChoice(target) : "";

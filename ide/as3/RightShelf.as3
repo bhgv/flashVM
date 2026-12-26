@@ -110,7 +110,8 @@ package desktop {
 
         // EN: Allocate project controls only for a named editable source view.
         // RU: Создать контролы проекта только для редактора именованного исходника.
-        public function bindProject(source:*, buffers:*, russian:Boolean):void {
+        public function bindProject(state:*, registry:*, russian:Boolean):void {
+            var source:* = state[0];
             var project:* = this.project;
             if (project == null && source != null && source.documentPath != "") {
                 project = new ProjectShelf();
@@ -118,7 +119,7 @@ package desktop {
                 this.addChild(project);
             }
             if (project != null) {
-                project.bind(source, buffers, russian);
+                project.bind(source, state[1], state[2], registry, russian);
             }
         }
 

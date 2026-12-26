@@ -115,14 +115,16 @@ Shift to extend the selection. Tab inserts spaces to the next four-column
 stop. Tab and Shift+Tab indent or outdent selected lines. Enter carries the
 leading indentation to the next line, expanding tabs to spaces.
 
-The arrow on the right of a source tab group lists its open files in most
-recently viewed order. To browse a compiled AS3 project, open **Project**
+The arrow on the right of a source tab group lists recent files in viewing
+order. Select a row marked + to reopen a closed file from disk. To browse a
+compiled AS3 project, open **Project**
 on the right shelf. **Files** lists the compiler-selected sources. **Tags**
 indexes declarations in those files. **Find** finds matching lines,
 including unsaved text from open editors. Press Enter to apply the query.
-**Edits** lists the marked lines of open project files. Select any row to
-open the file or move the editor to the listed line. Use the wheel to scroll
-the list.
+**Edits** lists live changes and retains recently saved lines after a project
+file closes during the same IDE session. Discarding a draft removes its
+unsaved rows and leaves earlier saves available. Select a row to open the
+file at that line. Use the wheel to scroll the list.
 
 The source editor colors Limbo and ActionScript with the toolchain's generated
 scanners. A background worker reads a copy of the active draft for highlighting

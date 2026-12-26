@@ -20,6 +20,8 @@ package desktop {
         private var mode:Number = 0; // EN/RU: Tags, files, search, changes / теги, файлы, поиск, правки.
         private var offset:Number = 0; // EN/RU: First displayed row / первая видимая строка.
         private var source:*; // EN/RU: Active source generation / поколение активного исходника.
+        private var registry:*; // EN/RU: Source transport owner / владелец канала исходников.
+        private var history:*; // EN/RU: Acknowledged project saves / подтверждённые сохранения проекта.
         private var sources:*; // EN/RU: Open source buffers on the display owner / открытые буферы владельца.
         private var mailbox:*; // EN/RU: Copied scan replies / копии ответов поиска.
         private var task:*; // EN/RU: In-flight project scan / текущий обход проекта.
@@ -101,7 +103,7 @@ package desktop {
 
         // EN: Bind the current editor and admit a deferred jump only after its file is visible.
         // RU: Привязать текущий редактор и принять переход после показа нужного файла.
-        public function bind(active:*, sources:*, russian:Boolean):void {
+        public function bind(active:*, sources:*, history:*, registry:*, russian:Boolean):void {
             var surface:* = this.surface;
             var trigger:* = this.trigger;
             var tabs:* = this.tabs;
@@ -109,6 +111,8 @@ package desktop {
             var labels:* = null;
             var index:Number = 0;
             this.sources = sources;
+            this.history = history;
+            this.registry = registry;
             this.visible = active != null && active.documentPath != "";
             if (russian != this.russian) {
                 this.russian = russian;
@@ -162,8 +166,7 @@ package desktop {
             if (index >= 0 && this.offset + index < rows.length) {
                 row = rows[this.offset + index];
                 this.destination = [row[1], Number(row[2])];
-                if (source != null && source.documentPath == row[1]) {
-                    this.jump();
+                if (source != null && source.documentPath == row[1] && this.jump()) {
                     return "handled";
                 }
                 return "project-open:" + row[1];
@@ -174,7 +177,7 @@ package desktop {
 
         // EN: Use the retained native source field once the selected file is installed.
         // RU: Использовать нативное поле исходника после установки выбранного файла.
-        private function jump():void {
+        private function jump():Boolean {
             var destination:* = this.destination;
             var source:* = this.source;
             var field:* = source == null ? null : source.field;
@@ -183,7 +186,7 @@ package desktop {
             var screen:* = field == null ? null : field.stage;
             if (destination == null || source == null || source.documentPath != destination[0] || field == null ||
                 field.type != "input" || screen == null) {
-                return;
+                return false;
             }
             this.destination = null;
             if (destination[1] > 0) {
@@ -193,6 +196,7 @@ package desktop {
                 field.scrollV = Math.max(1, line - 2);
                 screen.focus = field;
             }
+            return true;
         }
 
 
@@ -262,12 +266,14 @@ package desktop {
             var state:* = null;
             var source:* = this.source;
             var query:* = this.query;
+            var registry:* = this.registry;
             this.jump();
             if (task != null) {
                 state = task.poll();
                 if (!state.done) {
                     return 35;
                 }
+                registry.releaseProjectRead();
                 if (this.running == this.epoch) {
                     this.accept(mailbox.pending() == 0 ? "!" : mailbox.recv(1));
                 }
@@ -276,6 +282,9 @@ package desktop {
                 return 0;
             }
             if (this.queued) {
+                if (source.field == null || !registry.reserveProjectRead()) {
+                    return 35;
+                }
                 this.queued = false;
                 mailbox = new Channel("local", 1);
                 this.mailbox = mailbox;
@@ -312,12 +321,14 @@ package desktop {
         }
 
 
-        // EN: Show the changed rows of open project buffers using the editor's existing line marks.
-        // RU: Показать правки открытых файлов проекта по существующим меткам строк.
+        // EN: Combine live line marks with saved rows of closed project files.
+        // RU: Объединить метки открытых файлов проекта и сохранённые правки закрытых.
         private function updateChanges():Boolean {
             var sources:* = this.sources;
             var files:* = this.files;
-            var stamp:String = "";
+            var history:* = this.history;
+            var open:* = null;
+            var stamp:String = history.revision + ":";
             var buffer:* = null;
             var marks:* = null;
             var path:String = "";
@@ -328,7 +339,7 @@ package desktop {
             for (var index:Number = 0; index < sources.length; index = index + 1) {
                 buffer = sources[index];
                 path = buffer.documentPath;
-                if (files[path]) {
+                if (files[path] && buffer.field != null) {
                     marks = buffer.lineMarks;
                     stamp = stamp + buffer.identity + "/" + marks.revision + "/";
                 }
@@ -337,11 +348,13 @@ package desktop {
                 return false;
             }
             this.stamp = stamp;
+            open = {};
             var rows:* = [];
             for (index = 0; index < sources.length; index = index + 1) {
                 buffer = sources[index];
                 path = buffer.documentPath;
                 if (files[path] && buffer.field != null) {
+                    open[path] = true;
                     marks = buffer.lineMarks;
                     changed = marks.changedRows();
                     for (line = 0; line < changed.length; line = line + 1) {
@@ -351,6 +364,7 @@ package desktop {
                     }
                 }
             }
+            rows = rows.concat(history.closedRows(files, open));
             this.rows = rows;
             this.offset = Math.min(this.offset, Math.max(0, rows.length - 10));
             this.paint();

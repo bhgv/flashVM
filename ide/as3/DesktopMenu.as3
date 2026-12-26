@@ -326,7 +326,7 @@ package desktop {
             }
             shelf.show(profile);
             var project:* = sources.projectBuffers(slot);
-            shelf.bindProject(project[0], project[1], this.russian);
+            shelf.bindProject(project, sources, this.russian);
             shelf.camera(layout.tableCamera()[1]);
             if (this.visible) {
                 this.showActions(this.section, enabled, slot > 0, source || vector, source || slot == 2,

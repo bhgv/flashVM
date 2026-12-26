@@ -10,6 +10,7 @@ package desktop {
         private var navigating:Boolean = false; // EN/RU: Local replies pending / ожидаются локальные ответы.
         private var analyzing:* = null; // EN/RU: Sole request on the read-only port / единственный запрос фонового разбора.
         private var size:Number = 0; // EN/RU: Accepted editor font size / подтверждённый кегль.
+        private var history:* = new SourceEditHistory(); // EN/RU: Confirmed file saves / подтверждённые сохранения.
         private var bound:*; // EN/RU: Committed editor bindings / подтверждённые привязки редакторов.
         private var staged:*; // EN/RU: Headers from the pending scene / заголовки подготовленной сцены.
         private var buffers:*; // EN/RU: One retained buffer per editor slot / буфер на каждое окно редактора.
@@ -21,6 +22,7 @@ package desktop {
         private var scene:*; // EN/RU: Current visible panes by slot / видимые окна по номерам.
         private var layout:*; // EN/RU: Current shelf owner / владелец видимой полки.
         private var previews:*; // EN/RU: Copied shelf previews / копии для полки.
+        private var projectReading:Boolean = false; // EN/RU: Project scan owns the source stream / поток исходников занят обходом проекта.
         private var flight:* = null; // EN/RU: Sole in-flight request on the shared named stream / единственный запрос в общем канале.
         private var flushing:Boolean = false; // EN/RU: Flush before a desktop command / публикация правок до команды.
         private var writeFailed:Boolean = false; // EN/RU: Upload refused / отказ принять правки.
@@ -233,6 +235,7 @@ package desktop {
             this.layout = layout;
             this.diagnostics = this.stagedDiagnostics;
             var bound:* = this.bound;
+            var paths:* = [];
             for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
                 key = headers[slot];
                 bound[slot] = key != null && key.substr(26, 1) == "c";
@@ -250,7 +253,7 @@ package desktop {
                 }
                 if (key != null) {
                     if (buffer == null) {
-                        buffer = kind == "t" ? new WorkspaceTerminal(identity) : new WorkspaceSource(identity);
+                        buffer = kind == "t" ? new WorkspaceTerminal(identity) : new WorkspaceSource(identity, this.history);
                         buffers[slot] = buffer;
                         // EN: Focus a newly opened script only after its first source reply.
                         // RU: Передать фокус новому скрипту только после получения исходника.
@@ -262,6 +265,8 @@ package desktop {
                         buffer.documentPath = key.substr(36);
                         buffer.observed = key.substr(17, 8);
                         buffer.savedRevision = key.substr(28, 8);
+                        buffer.confirmSaved();
+                        paths[slot] = bound[slot] ? "" : buffer.documentPath;
                         buffer.language(Number(key.substr(25, 1)), bound[slot]);
                         if (key.charAt(27) == "e") {
                             buffer.seedEmpty();
@@ -270,6 +275,7 @@ package desktop {
                 }
                 previews.bind(layout, slot, this.shelfIdentity(slot, false));
             }
+            layout.bindSourcePaths(paths);
         }
 
 
@@ -352,7 +358,7 @@ package desktop {
         // EN: Report the completed barrier, or zero while an exchange still owns the stream.
         // RU: Вернуть результат завершённой публикации или ноль, пока канал занят.
         public function status():Number {
-            if (this.flushing) {
+            if (this.flushing || this.projectReading) {
                 return 0;
             }
             var search:* = this.search;
@@ -415,7 +421,7 @@ package desktop {
                     }
                 }
             }
-            if (this.flushing && this.flight == null) {
+            if (!this.projectReading && this.flushing && this.flight == null) {
                 for (slot = 1; slot <= 8 && this.flight == null; slot = slot + 1) {
                     buffer = buffers[slot];
                     if (buffer is WorkspaceSource && (buffer.dirty() || slot == this.selection)) {
@@ -431,7 +437,7 @@ package desktop {
                     }
                 }
                 this.flushing = this.flight != null;
-            } else if (this.flight == null && !this.flushing) {
+            } else if (!this.projectReading && this.flight == null && !this.flushing) {
                 buffer = buffers[active];
                 if (buffer is WorkspaceTerminal) {
                     if (buffer.advance()) {
@@ -521,6 +527,25 @@ package desktop {
         }
 
 
+        // EN: Reserve the single named source stream for one project scan, without blocking.
+        // RU: Зарезервировать именованный поток исходников для одного обхода проекта без ожидания.
+        public function reserveProjectRead():Boolean {
+            var search:* = this.search;
+            if (this.flight != null || this.flushing || this.projectReading || search.pending) {
+                return false;
+            }
+            this.projectReading = true;
+            return true;
+        }
+
+
+        // EN: Make the source stream available to the regular editors after the scan.
+        // RU: Вернуть именованный поток штатным редакторам после окончания обхода проекта.
+        public function releaseProjectRead():void {
+            this.projectReading = false;
+        }
+
+
         // EN: Lend current source buffers to the project shelf on the display owner.
         // RU: Передать текущие буферы полке проекта только в потоке интерфейса.
         public function projectBuffers(slot:Number):* {
@@ -532,7 +557,7 @@ package desktop {
                     open.push(buffers[index]);
                 }
             }
-            return [active is WorkspaceSource ? active : null, open];
+            return [active is WorkspaceSource ? active : null, open, this.history];
         }
 
         // EN: Report the committed terminal kind independently of its pane title.

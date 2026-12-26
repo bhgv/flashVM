@@ -16,9 +16,9 @@ package desktop {
 
         // EN: Adopt the first source image as both the opening and saved baseline.
         // RU: Принять первый снимок исходника за исходное и сохранённое состояние.
-        public function open(text:String):void {
+        public function open(text:String, baseline:* = null):void {
             if (this.original == null) {
-                this.original = text;
+                this.original = baseline == null ? text : baseline;
                 this.save(text);
             }
         }
@@ -26,11 +26,37 @@ package desktop {
 
         // EN: Record the exact owner-acknowledged saved text.
         // RU: Запомнить точный подтверждённый владельцем сохранённый текст.
-        public function save(text:String):void {
+        public function save(text:String):Boolean {
             if (text != this.saved) {
                 this.saved = text;
                 this.current = null;
+                return true;
             }
+            return false;
+        }
+
+
+        // EN: Export changed rows of the saved text without referencing the live draft.
+        // RU: Передать правки сохранённого текста без ссылок на незаписанный черновик.
+        public function savedRecord():* {
+            var source:* = this.original;
+            var saved:* = this.saved;
+            if (source == null || saved == null || source == saved) {
+                return null;
+            }
+            var lines:* = SourceLineMarks.rows(saved);
+            var changed:* = this.changed(source, saved, lines);
+            var result:* = [];
+            var preview:* = null;
+            var units:Number = source.length + saved.length;
+            for (var index:Number = 0; index < lines.length; index = index + 1) {
+                if (changed[index]) {
+                    preview = lines[index].substr(0, 120).split("\t").join(" ");
+                    result.push([index + 1, preview]);
+                    units = units + preview.length + 16;
+                }
+            }
+            return [source, saved, result, units];
         }
 
 
