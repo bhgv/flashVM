@@ -1,0 +1,81 @@
+# Copyright (c) 2026 bhgv
+# EN: Check both profiles using the same C and AS3 fixtures.
+# RU: Проверить оба профиля на общих примерах C и AS3.
+name: FlashVM DefineFont4 and text regression
+
+on:
+    push:
+        branches: [r08-font4-check-v2]
+
+permissions:
+    contents: read
+
+jobs:
+    native:
+        name: Text and SWF ${{ matrix.profile }} (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+                profile: [text-jit, minimal-jit]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 5
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Compile and check native CFF and legacy font APIs
+              shell: bash
+              run: |
+                  set -eu
+                  cmake -S flashVM -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/${{ matrix.profile }}.defs" \
+                      -DFVM_SWF9_FIXTURES="$PWD/markupswf" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+                  cmake --build build --parallel 4 --target flashvm_tests_avm2_timeline flashvm_tests_swf_font4 \
+                      flashvm_tests_font_average_width flashvm_tests_font_facade flashvm_tests_font_kerning
+                  ctest --test-dir build -R '^flashvm_tests_(swf_font4|font_facade|font_average_width|font_kerning|avm2_timeline)$' -V
+            - name: FWS and CWS in both engines with collection between ticks
+              if: matrix.profile == 'text-jit'
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/font4/run.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc
+            - name: TextField allocation, layout, font and VFS image regressions
+              if: matrix.profile == 'text-jit'
+              shell: bash
+              run: |
+                  set -eu
+                  python3 - <<'PY'
+                  from pathlib import Path
+                  import subprocess,sys,shutil
+                  fixtures=Path('flashVM/tests/fixtures/avm2').resolve()
+                  sys.path.insert(0,str(fixtures/'swf10'))
+                  from run_asc_trace import build_imports,movie
+                  path=Path('markupswf').resolve()
+                  path.mkdir(exist_ok=True)
+                  jar,imports=build_imports(Path('ruffle-asc').resolve(),path)
+                  src=path/'MarkupLayoutMovie.as'
+                  src.write_text((fixtures/'demo/Player9HTMLIcon.as').read_text()+'\n'+(fixtures/'demo/MarkupLayoutMovie.as').read_text())
+                  for opt in (True,False):
+                      subprocess.run(['java','-cp',jar,'macromedia.asc.embedding.Main','-AS3','-md','-import',imports]+(['-optimize'] if opt else [])+[src.name],cwd=path,check=True)
+                      (path/('MarkupLayout-'+str(opt).lower()+'.swf')).write_bytes(movie(src.with_suffix('.abc').read_bytes(),'demo.MarkupLayoutMovie',9,8,9))
+                  
+                  import os,re,pathlib,subprocess
+                  root='build'
+                  targets=re.findall(r'^add_test\((flashvm_tests_(?:text_|textfield_|font_|swf_text|swf_font|avm2_timeline|jit_textfield|swf_shape4)[a-zA-Z0-9_]*) ',pathlib.Path(root+'/CTestTestfile.cmake').read_text(),re.M)
+                  print(len(targets),targets[:6],flush=True)
+                  if len(targets)!=215: raise SystemExit(1)
+                  subprocess.run(['cmake','--build',root,'--parallel','4','--target']+targets,check=True)
+                  subprocess.run(['ctest','--test-dir',root,'--output-on-failure','--parallel','4','-R','^('+('|'.join(targets))+')$'],check=True)
+                  PY
+                  cmake --build build --parallel 4 --target flashvm_test_avm2_player9_sources
+                  ctest --test-dir build -R '^flashvm_swf9_MarkupLayout_' --no-tests=error -V
