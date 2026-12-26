@@ -320,7 +320,8 @@ enum GlobalNative
     NativeGraphicsGradientFill, /* flash.display.GraphicsGradientFill. */
     NativeGraphicsStroke, /* flash.display.GraphicsStroke. */
     NativeIGraphicsStroke, /* flash.display.IGraphicsStroke. */
-    NativeVectorGraphicsStroke /* Vector.<flash.display.IGraphicsStroke>. */
+    NativeVectorGraphicsStroke, /* Vector.<flash.display.IGraphicsStroke>. */
+    NativeSampleDataEvent /* flash.events::SampleDataEvent (SWF 10). */
 };
 
 

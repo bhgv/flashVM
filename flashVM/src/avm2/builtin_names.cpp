@@ -328,6 +328,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {XmlPackage, "XMLTag", NativeXMLTag, XMLTagType},
         {EventsPackage, "IOErrorEvent", NativeIOErrorEvent, IOErrorEventType},
         {EventsPackage, "ProgressEvent", NativeProgressEvent, ProgressEventType},
+        {EventsPackage, "SampleDataEvent", NativeSampleDataEvent, SampleDataEventType},
         {EventsPackage, "MouseEvent", NativeMouseEvent, MouseEventType},
         {EventsPackage, "KeyboardEvent", NativeKeyboardEvent, KeyboardEventType},
         {EventsPackage, "FocusEvent", NativeFocusEvent, FocusEventType},

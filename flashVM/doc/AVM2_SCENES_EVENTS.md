@@ -1,5 +1,7 @@
 # SWF 9 scenes, Stage and AS3 events
 
+See also: [SWF 10 SampleDataEvent](AVM2_SWF10_SAMPLE_DATA_EVENT.md).
+
 [Русский](AVM2_SCENES_EVENTS.ru.md) · [Roadmap](SWF9_COMPLETION.md)
 
 ## Scenes and labels

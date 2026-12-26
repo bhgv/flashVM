@@ -1,0 +1,2 @@
+sample gate false
+rejected 1065

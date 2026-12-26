@@ -118,6 +118,7 @@ void default_value(Type type, FVM_Value &out)
     case NetFilterEventType:
     case NetStatusEventType:
     case SyncEventType:
+    case SampleDataEventType:
     case AccessibilityPropertiesType:
     case ID3InfoType:
     case SoundLoaderContextType:
@@ -237,6 +238,7 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case NetFilterEventType:
     case NetStatusEventType:
     case SyncEventType:
+    case SampleDataEventType:
     case AccessibilityPropertiesType:
     case ID3InfoType:
     case SoundLoaderContextType:
@@ -390,6 +392,7 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case NetFilterEventType:
     case NetStatusEventType:
     case SyncEventType:
+    case SampleDataEventType:
     case AccessibilityPropertiesType:
     case ID3InfoType:
     case SoundLoaderContextType:
