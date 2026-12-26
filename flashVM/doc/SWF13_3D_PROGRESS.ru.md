@@ -2,6 +2,24 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2518 — R06 · Пространственное попадание в форму
+
+[hitTestPoint(x,y,true)](AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md) для SWF 10+ вызывает [общий C ABI](FVM_SCENE3D_CLIP_HIT_SHAPE.ru.md). Каждый пространственный узел проверяется в собственной локальной плоскости; прежний 2D-путь, SWF9 и AVM1 сохранены. Заливки, обычные обводки положительной толщины, проверки масок и scrollRect используют одну проекцию. Скрытая плоскость не исключает независимо преобразованных потомков. При отказе C API сохраняет выход. Сложные функции общие для интерпретатора, JIT и хоста.
+
+[Нативная регрессия](../tests/avm2_scene3d_hit.cpp), [AS3-тест](../tests/fixtures/avm2/swf10/SpatialShapeMovie.as), [урок AS3](../examples/actionscript/swf10_spatial_hit/README.ru.md), [урок C89](../examples/embedding/scene3d_hit/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_hit flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_hit$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialShapeMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_hit/SpatialHitTutorial.as
+```
+
+**Приёмка:** [GitHub Actions 51883052663](https://github.com/bhgv/flashVM/actions/runs/51883052663) прошёл на Linux x86-64 и ARM64, профиль `player-images`. На **каждой** архитектуре: 4 ранних числовых проверки/C ABI, 40 целевых тестов AVM2/3D, 6 регрессий прежнего Transform/C, 440 общих тестов AVM2/SWF/worker/channel/mutex (424 прошли, 16 пропущены профилем, 0 ошибок), 271 тест формы/контуров/масок/областей показа/обводок/растра (все прошли) и 8 проверок C API и уроков встраивания. 74 компиляции ASC и 75 пар интерпретатор/JIT, во всех запусках JIT были нативные входы. Оригинальные Copy2D/Copy3D 13 строк и полный perspective_projection 1444 строки, обе настройки ASC и оба движка, допуск конечных чисел 1e-6. Ссылки и якоря проверены в 22 страницах справки/уроков; исправлены старые якоря строк блоков кадров, инициализаторов, управления сценой и обводок. Аппаратный вывод и другие профили этим прогоном не сертифицированы.
+
+Hairline, pixelHinting и необычная обводка пока используют прежнюю affine-проверку. shapeFlag=false, hitTestObject, пространственная Scale9, границы объектов, растр, специальные проверки текста/битмапов и реальный ввод не закончены. Набор аналитических трасс не подтверждает полную совместимость Player.
+
 ## 0.2517 — R06 · Подготовленная проекция плоскости и границы
 
 Четыре новых C89-вызова [подготовленной плоскости](FVM_SCENE3D_PLANE_PREPARE.ru.md) переиспользуют числовой слой проекции: подготовка, прямой и обратный расчёт точки, границы целиком видимого прямоугольника. Матрица и камера не удерживаются; четыре строки double независимы от источников, а W и Z/focal вычисляются раздельно для проверки близости глаза. Сжатая ось Z допустима; плоскость через глаз отклоняется. Все выходы сохраняются при отказе. Старый API точки xyz и его порядок вычислений не изменены.

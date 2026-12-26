@@ -19,6 +19,7 @@
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
+    - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
     - [swf10_spatial_points](#example-actionscript-swf10_spatial_points) — <small><em>Прямая и обратная проекция координат / Forward and inverse point projection</em></small>
     - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
     - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
@@ -76,6 +77,7 @@
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
     - [scene3d_clip](#example-embedding-scene3d_clip) — <small><em>C89: поза реального дерева клипов / Native clip tree pose</em></small>
     - [scene3d_copy](#example-embedding-scene3d_copy) — <small><em>C89: атомарное копирование позы и цвета / Atomic pose and color copy</em></small>
+    - [scene3d_hit](#example-embedding-scene3d_hit) — <small><em>C89: пространственное попадание в форму / Spatial shape point query</em></small>
     - [scene3d_pick](#example-embedding-scene3d_pick) — <small><em>C89: перспектива и обратный выбор плоскости / Perspective and plane picking</em></small>
     - [scene3d_plane](#example-embedding-scene3d_plane) — <small><em>C89: подготовленная проекция и границы плоскости / Prepared plane projection and bounds</em></small>
     - [scene3d_points](#example-embedding-scene3d_points) — <small><em>C89: проекция точки и обратный луч / Point projection and inverse ray</em></small>
@@ -387,6 +389,12 @@ link demonstrated API functions to public headers and feature guides.
 Копия пространственной матрицы и цвета, сохранение камеры назначения, возврат к 2D. Copy spatial matrix and color, keep destination camera, return to 2D.
 
 [SpatialCopyTutorial.as](actionscript/swf10_spatial_copy/SpatialCopyTutorial.as), [DisplayObject.transform](../doc/AVM2_DISPLAYOBJECT_TRANSFORM.md) / [RU](../doc/AVM2_DISPLAYOBJECT_TRANSFORM.ru.md).
+
+<a id="example-actionscript-swf10_spatial_hit"></a>
+#### swf10_spatial_hit
+**README:** [EN](actionscript/swf10_spatial_hit/README.md) / [RU](actionscript/swf10_spatial_hit/README.ru.md).
+
+[SpatialHitTutorial.as](actionscript/swf10_spatial_hit/SpatialHitTutorial.as), [hitTestPoint](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md).
 
 <a id="example-actionscript-swf10_spatial_points"></a>
 
@@ -958,6 +966,12 @@ C89 host останавливает однокадровый MovieClip, реги
 C89: независимые матрицы, цвет и сохранение камеры назначения. C89: independent matrices, color and preserved destination camera.
 
 [main.c](embedding/scene3d_copy/main.c), [copy_transform](../doc/FVM_SCENE3D_CLIP_COPY_TRANSFORM.md) / [RU](../doc/FVM_SCENE3D_CLIP_COPY_TRANSFORM.ru.md).
+
+<a id="example-embedding-scene3d_hit"></a>
+#### scene3d_hit
+**README:** [EN](embedding/scene3d_hit/README.md) / [RU](embedding/scene3d_hit/README.ru.md).
+
+[main.c](embedding/scene3d_hit/main.c), [fvm_scene3d_clip_hit_shape](../doc/FVM_SCENE3D_CLIP_HIT_SHAPE.md) / [RU](../doc/FVM_SCENE3D_CLIP_HIT_SHAPE.ru.md).
 
 <a id="example-embedding-scene3d_pick"></a>
 #### scene3d_pick
@@ -2329,6 +2343,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
+| `fvm_scene3d_clip_hit_shape` | function | [include/flashvm/scene3d.h:445](../include/flashvm/scene3d.h#L445) |
 | `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `fvm_video_present` | function | [include/flashvm/multimedia.h:189](../include/flashvm/multimedia.h#L189) |
@@ -2444,6 +2459,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
 - [scene3d_clip — embedding/scene3d_clip](#example-embedding-scene3d_clip)
 - [scene3d_copy — embedding/scene3d_copy](#example-embedding-scene3d_copy)
+- [scene3d_hit — embedding/scene3d_hit](#example-embedding-scene3d_hit)
 - [scene3d_pick — embedding/scene3d_pick](#example-embedding-scene3d_pick)
 - [scene3d_plane — embedding/scene3d_plane](#example-embedding-scene3d_plane)
 - [scene3d_points — embedding/scene3d_points](#example-embedding-scene3d_points)
@@ -2474,6 +2490,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)
 - [swf10_spatial_copy — actionscript/swf10_spatial_copy](#example-actionscript-swf10_spatial_copy)
+- [swf10_spatial_hit — actionscript/swf10_spatial_hit](#example-actionscript-swf10_spatial_hit)
 - [swf10_spatial_points — actionscript/swf10_spatial_points](#example-actionscript-swf10_spatial_points)
 - [swf10_spatial_tree — actionscript/swf10_spatial_tree](#example-actionscript-swf10_spatial_tree)
 - [swf10_typed_data — actionscript/swf10_typed_data](#example-actionscript-swf10_typed_data)

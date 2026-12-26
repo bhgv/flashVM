@@ -5,9 +5,9 @@
 
 /* [GC:] EN: Check ClipDepth masks in the current parent coordinate path.
  * RU: Проверить маски ClipDepth в текущей системе координат предков. */
-FVM_Result fvm_movieclip_point_in_masks(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside)
+FVM_Result fvm_movieclip_point_in_masks(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside, bool spatial)
 {
-    FVM_Result result = fvm_movieclip_script_mask_hit(context, clip, x, y, inside);
+    FVM_Result result = fvm_movieclip_script_mask_hit(context, clip, x, y, inside, spatial);
     if (result != FVM_OK || !inside)
     {
         return result;
@@ -20,7 +20,7 @@ FVM_Result fvm_movieclip_point_in_masks(FVM_Context *context, FVM_Object *clip, 
         return result;
     }
     bool visible = false;
-    result = fvm_movieclip_viewport_hit(context, clip, data, x, y, visible);
+    result = fvm_movieclip_viewport_hit(context, clip, data, x, y, visible, spatial);
     if (result != FVM_OK || !visible)
     {
         return result;
@@ -79,7 +79,7 @@ FVM_Result fvm_movieclip_point_in_masks(FVM_Context *context, FVM_Object *clip, 
             return result;
         }
         bool hit = false;
-        result = fvm_movieclip_world_shape_hit(context, mask, x, y, hit);
+        result = fvm_movieclip_world_shape_hit(context, mask, x, y, hit, spatial);
         if (result != FVM_OK || !hit)
         {
             return result;

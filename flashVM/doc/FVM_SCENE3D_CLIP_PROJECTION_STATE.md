@@ -57,6 +57,9 @@ if (status == FVM_OK &&
 
 This is geometry-query support: projected rasterization, mask clipping, bounds, hit testing and input routing are not enabled by this call. The default camera on detached chains and invalid-ray AS3 result policy need independent Flash numeric traces. Do not treat the current analytic tests as full Player 10 compatibility.
 
+
+Since 0.2518 [spatial shape hits](AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) use the [shared C ABI](FVM_SCENE3D_CLIP_HIT_SHAPE.md) and prepared plane. Fill paths, ordinary strokes, mask admission and scrollRect queries are supported. Exact projected object bounds, screen-dependent strokes, perspective rasterization and actual input remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
