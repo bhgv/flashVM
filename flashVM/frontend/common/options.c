@@ -481,6 +481,9 @@ void fvm_desktop_help(const char *program)
     puts("  --list-cameras        List Linux V4L2/YUYV capture paths without starting playback");
 #endif
     puts("  --stats                 Print interpreter/JIT and presentation counters after playback");
+#ifdef FVM_DESKTOP_FILE_CHOOSER
+    puts("  FLASHVM_FILE_CHOOSER=swf  Built-in AS3 file dialog (FONTS), gtk3 for GTK, unset disables access");
+#endif
     puts("  --                      Treat remaining arguments as filenames");
     puts(
         "Network input and data-object POST require a CURL or SOCKET_HTTP provider. Redirects use explicit policy.");

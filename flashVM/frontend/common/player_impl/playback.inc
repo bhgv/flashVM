@@ -33,7 +33,7 @@ static FVM_Result desktop_player9_system(FVM_Context *context, FVM_Player9Operat
 #define FVM_DESKTOP_CAMERA_WAIT_MS 16 /* Keep camera polling responsive between slow timeline ticks. */
 #define FVM_DESKTOP_CAMERA_SWF_MIN 6U /* AS2 Camera is installed beginning with SWF 6. */
 #endif
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
 #include "../../linux/file_chooser.h"
 #endif
 
