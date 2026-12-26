@@ -1,0 +1,22 @@
+name: Paired DisVM and FlashVM acceptance
+on:
+    push:
+        branches: [r08-swf-choose-pair]
+permissions:
+    contents: read
+jobs:
+    paired:
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.os }}
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 2
+                  persist-credentials: false
+            - name: Paired execution
+              run: |
+                  set -eu
+                  bash flashVM/scripts/check_dis_as3_playback.sh "$RUNNER_TEMP/paired"
