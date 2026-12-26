@@ -86,14 +86,14 @@ def main():
 
 The common [C90 PBJ float plan](PBJ_FLOAT_PLAN.md) adds NORMALIZE, LENGTH, DISTANCE, DOT and CROSS, with independent length source/destination arities, broadcast reduction results, and exactly three cross-product lanes. Source and old destination lanes are detached before publication even for self-swizzle. Double intermediates, explicit degenerate normalization/range failure, transactional output. [C regression](../tests/pbj_vector.c) · [C tutorial](../examples/embedding/pbj_vector/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_vector_math/README.md). Historical bit-exact GPU math, matrices, integer/bool and control flow remain open.
 
-[CI 52010181167](https://github.com/bhgv/flashVM/actions/runs/52010181167) passed all four math build profiles; publication stopped because master advanced independently. The math and vector changes are now tested together on the updated base [6f05dc4](https://github.com/bhgv/flashVM/commit/6f05dc48efad657f9f47dc3ddfc398e6a026b699).
+[CI 52010181167](https://github.com/bhgv/flashVM/actions/runs/52010181167) passed all four math build profiles; publication stopped because master advanced independently. The first combined run [52011538879](https://github.com/bhgv/flashVM/actions/runs/52011538879) passed C90 sanitizers and rejected the AS3 helper name colliding with DisplayObject.mask; renamed before publication. The math and vector changes are now tested together on the updated base [6f05dc4](https://github.com/bhgv/flashVM/commit/6f05dc48efad657f9f47dc3ddfc398e6a026b699).
 
 """
     ru = """## 0.2596 — R08 · Конечные векторные редукции и произведения PBJ
 
 Общий [план PBJ C90](PBJ_FLOAT_PLAN.ru.md) добавляет NORMALIZE, LENGTH, DISTANCE, DOT и CROSS с независимыми арностями источника/назначения LENGTH, размножением результатов редукций и ровно тремя каналами CROSS. Каналы источника и прежнего назначения снимаются до записи даже при самоперестановке. Промежуточный double, явная ошибка вырожденной нормализации/диапазона, транзакционный выход. [Регрессия C](../tests/pbj_vector.c) · [Туториал C](../examples/embedding/pbj_vector/README.ru.md) · [Туториал AS3](../examples/actionscript/swf10_shader_vector_math/README.ru.md). Историческая побитовая математика GPU, матрицы, int/bool и управление открыты.
 
-[CI 52010181167](https://github.com/bhgv/flashVM/actions/runs/52010181167) прошёл четыре профиля сборки математики; публикация остановлена, так как master независимо продвинулся. Математические и векторные изменения теперь проверяются вместе на актуальной основе [6f05dc4](https://github.com/bhgv/flashVM/commit/6f05dc48efad657f9f47dc3ddfc398e6a026b699).
+[CI 52010181167](https://github.com/bhgv/flashVM/actions/runs/52010181167) прошёл четыре профиля сборки математики; публикация остановлена, так как master независимо продвинулся. Первый общий прогон [52011538879](https://github.com/bhgv/flashVM/actions/runs/52011538879) прошёл санитайзеры C90, но выявил конфликт имени функции AS3 с DisplayObject.mask; переименовано до публикации. Математические и векторные изменения теперь проверяются вместе на актуальной основе [6f05dc4](https://github.com/bhgv/flashVM/commit/6f05dc48efad657f9f47dc3ddfc398e6a026b699).
 
 """
     replace("flashVM/doc/SWF13_3D_PROGRESS.md", "## 0.2595 — R08", en + "## 0.2595 — R08")

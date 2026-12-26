@@ -66,7 +66,7 @@ package
 
 
         // EN: Return packed high-bit register mask. / RU: Вернуть старшую маску регистра.
-        private function mask(count:int):int
+        private function laneMask(count:int):int
         {
             return (15 << (4 - count)) & 15;
         }
@@ -79,7 +79,7 @@ package
             b.writeByte(q);
             b.writeByte(count);
             b.writeShort(reg);
-            b.writeByte(mask(count));
+            b.writeByte(laneMask(count));
             b.writeUTFBytes(name);
             b.writeByte(0);
         }
@@ -91,7 +91,7 @@ package
         {
             b.writeByte(op);
             b.writeShort(2);
-            b.writeByte((mask(dc) << 4) | (nc - 1));
+            b.writeByte((laneMask(dc) << 4) | (nc - 1));
             b.writeShort(src);
             b.writeByte(swizzle);
             b.writeByte(0);
