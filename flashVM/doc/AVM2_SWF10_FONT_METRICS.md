@@ -38,7 +38,7 @@ All measurements except the scales are in pixels, relative to the baseline. Opti
 
 The internal C90 interface [font_fte_metrics.h](../src/capi/font_fte_metrics.h) declares [`FVM_FTEFontMetrics`](../src/capi/font_fte_metrics.h#L19) and [`fvm_font_fte_metrics`](../src/capi/font_fte_metrics.cpp#L15). It copies scaled face measurements, does not allocate managed values, and does not render glyphs. Inputs: existing borrowed owner-thread font handle, requested pixels in [0,4096], writable output. Invalid arguments return INVALID_ARGUMENT; absent scalable face or NO_FONTS returns UNSUPPORTED. Output is unchanged on failure. Optional scalar data can be NaN; internal line_gap is populated from OS/2 sTypoLineGap (otherwise face height minus ascender plus descender) for future composition. No new public ABI. [Implementation](../src/capi/font_fte_metrics.cpp).
 
-The [owner/movie lookup](../src/avm2/font_lookup.h) [`fvm_avm2_font_metrics`](../src/avm2/font_lookup.cpp#L241) accepts a counted family, exact style flags, embedded selector 0 or 1, size and output. It reuses the CFF catalog search behind isFontCompatible or the context's registered device slots, charges the work budget and opens/destroys a detached native font. NOT_FOUND indicates absence; NO_FONTS returns UNSUPPORTED; allocation and work failures propagate. Serialize all access on the VM owner thread and keep the movie and requested values rooted. Unlike device-name discovery, no system service is invoked. AS3 property dispatch and actual JIT reach the same [managed value implementation](../src/avm2/font_metrics_value.cpp).
+The [owner/movie lookup](../src/avm2/font_lookup.h) [`fvm_avm2_font_metrics`](../src/avm2/font_lookup.cpp#L294) accepts a counted family, exact style flags, embedded selector 0 or 1, size and output. It reuses the CFF catalog search behind isFontCompatible or the context's registered device slots, charges the work budget and opens/destroys a detached native font. NOT_FOUND indicates absence; NO_FONTS returns UNSUPPORTED; allocation and work failures propagate. Serialize all access on the VM owner thread and keep the movie and requested values rooted. Unlike device-name discovery, no system service is invoked. AS3 property dispatch and actual JIT reach the same [managed value implementation](../src/avm2/font_metrics_value.cpp).
 
 ## Limits
 
@@ -53,7 +53,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm2_font_metrics` | function | [src/avm2/font_lookup.cpp:241](../src/avm2/font_lookup.cpp#L241) |
+| `fvm_avm2_font_metrics` | function | [src/avm2/font_lookup.cpp:294](../src/avm2/font_lookup.cpp#L294) |
 | `fvm_font_fte_metrics` | function | [src/capi/font_fte_metrics.cpp:15](../src/capi/font_fte_metrics.cpp#L15) |
 | `FVM_FTEFontMetrics` | struct | [src/capi/font_fte_metrics.h:19](../src/capi/font_fte_metrics.h#L19) |
 <!-- source-links:end -->

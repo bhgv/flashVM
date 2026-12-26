@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2570 — R08 · Native FTE first-line geometry
+
+[Native FTE line layout](AVM2_FTE_LINE_LAYOUT.md) reads one rooted explicitly formatted TextElement, shares the face request and exact device/CFF opener with FontMetrics, maps UTF-16 boundaries to counted UTF-8, uses the existing bounded shaping/wrapping/tab engine and transfers actual baseline-local glyph outlines, ascender/descender/leading, advance, color, alpha and consumed length. Oversized first glyph, EOF and error outcomes are separate. The independent C90 result retains neither the font nor the layout, and no display/guest state is changed. The host [tutorial](../examples/actionscript/swf10_font_metrics/README.md) creates a managed leaf in both engines, collects, then composes and paints it; the new compositor is not yet a guest TextLine method.
+
+[Release CI 51964424772](https://github.com/bhgv/flashVM/actions/runs/51964424772): all four jobs passed (Linux x86-64/ARM64, text-jit/minimal-jit): 3/3 focused, 23/23 AVM2 in every job, 216/216 additional text tests in each font-enabled job. Both ASC variants of DeviceMetricsMovie ran the new native line check, actual contour hits and raster output, four native entries and no fallback in JIT, zero native entries in interpreter. The prior SWF 9 gate, group/Block GC traces, CFF and style fixtures passed. [L075–L078](SWF_HOST_LIMITS.md) describe first-run correction, host limits, admitted profile and documentation. Next: genuine native TextLine display role, TextBlock line chain creation/release/invalidation, atoms, mixed runs and paragraph controls. R08 remains open.
+
 ## 0.2569 — R08 · TextBlock ownership and isolated paragraph settings
 
 [TextBlock, TabStop and TextJustifier](AVM2_SWF10_TEXT_BLOCK.md), including SpaceJustifier and EastAsianJustifier, add SWF 10 configuration records, typed Vector.<TabStop>, deep tab snapshots, independent justifier clones and a locale factory. Bidirectional root ownership is GC-visible; descendant positions count current UTF-16 including inline graphic markers using the existing bounded tree traversal. Failed root attachment preserves both trees. Common internal C90 entry points serve both engines; line composition and rendering are not faked. [Tutorial](../examples/actionscript/swf10_text_block/README.md) · [C-entry test](../tests/avm2_group_tree.cpp) · [two-tick GC SWF](../tests/fixtures/avm2/swf10_block_gc/BlockGCMovie.as).

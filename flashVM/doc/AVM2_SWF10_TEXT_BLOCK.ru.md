@@ -63,7 +63,9 @@ TextJustifier — абстрактный класс. Конкретные экз
 
 ## Оставшаяся совместимость
 
-Создание, освобождение и инвалидизация TextLine, навигация по сформированным атомам/словам, рендеринг глифов, применение табуляции и выравнивания пока не заявлены. Нужен реальный компоновщик; эти методы явно отсутствуют. Более поздние AIR/Flash поля множителей пробелов, composeTrailingIdeographicSpaces и recreateTextLine не допущены в этом профиле. Порядок/коды ошибок Adobe, бесконечные позиции и размеры, нормализация локали, блокировка базового шрифта, совпадающие позиции, перенос корня и семантика выравнивателя по умолчанию требуют сверки с исторической средой. Здесь описано проверяемое поведение FlashVM, а не исчерпывающая совместимость.
+[Нативный компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) уже выполняет первый независимый профиль горизонтальной строки одного листа; публикация TextBlock/TextLine ещё предстоит.
+
+Создание, освобождение и инвалидизация TextLine, навигация по сформированным атомам/словам, рендеринг глифов, применение табуляции и выравнивания пока не заявлены. Нужны остальные профили компоновки и управляемый адаптер TextLine; эти методы ActionScript явно отсутствуют. Более поздние AIR/Flash поля множителей пробелов, composeTrailingIdeographicSpaces и recreateTextLine не допущены в этом профиле. Порядок/коды ошибок Adobe, бесконечные позиции и размеры, нормализация локали, блокировка базового шрифта, совпадающие позиции, перенос корня и семантика выравнивателя по умолчанию требуют сверки с исторической средой. Здесь описано проверяемое поведение FlashVM, а не исчерпывающая совместимость.
 
 Сигнатуры: [TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html), [TabStop](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TabStop.html), [TextJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextJustifier.html), [SpaceJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/SpaceJustifier.html), [EastAsianJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/EastAsianJustifier.html).
 

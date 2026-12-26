@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_FONT_LOOKUP_H
 #define FVM_AVM2_FONT_LOOKUP_H
 #include "flashvm/value.h"
+#include "flashvm/font.h"
 #include "../capi/font_fte_metrics.h"
 
 #define FVM_FTE_NULL_FIELD 2007     /* Null string / Пустая ссылка на строку. */
@@ -37,6 +38,15 @@ FVM_Result fvm_avm2_cff_compatible(FVM_Context *context, const struct FVM_AVM2Mo
  * NO_FONTS; передать ошибки бюджета/памяти. Сериализовать VM/GC и изменения. */
 FVM_Result fvm_avm2_font_metrics(FVM_Context *context, const struct FVM_AVM2Movie *movie,
     const FVM_Value *family, unsigned int variant, int embedded, double pixels, FVM_FTEFontMetrics *out);
+
+/* EN: Resolve the same exact face at pixels in (0,4096]; transfer a detached
+ * font to out on success. Destroy it with fvm_font_destroy. The caller roots
+ * family and movie; no guest code. Failure leaves out unchanged.
+ * RU: Найти тот же точный шрифт при pixels в (0,4096]; при успехе передать
+ * независимый шрифт в out. Освобождать fvm_font_destroy. Вызывающий удерживает
+ * family и movie; без гостевого кода. При ошибке out неизменен. */
+FVM_Result fvm_avm2_open_fte_font(FVM_Context *context, const struct FVM_AVM2Movie *movie,
+    const FVM_Value *family, unsigned int variant, int embedded, double pixels, FVM_Font **out);
 
 #ifdef __cplusplus
 }

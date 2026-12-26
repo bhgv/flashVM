@@ -38,7 +38,7 @@ m.underlineThickness = 2;
 
 Внутренний интерфейс C90 [font_fte_metrics.h](../src/capi/font_fte_metrics.h) объявляет [FVM_FTEFontMetrics](../src/capi/font_fte_metrics.h#L19) и [`fvm_font_fte_metrics`](../src/capi/font_fte_metrics.cpp#L15). Он копирует масштабированные проектные данные без выделения управляемых значений и растеризации. Вход: заимствованный дескриптор шрифта в потоке владельца, размер в пикселях [0,4096], указатель для результата. Неверные аргументы дают INVALID_ARGUMENT, отсутствие контурного шрифта или NO_FONTS — UNSUPPORTED. При отказе результат не меняется. Необязательные поля допускают NaN; внутреннее line_gap берётся из OS/2 sTypoLineGap (иначе высота минус ascender плюс descender) для будущей раскладки. Публичный ABI не изменён. [Реализация](../src/capi/font_fte_metrics.cpp).
 
-[Поиск шрифта владельца/фильма](../src/avm2/font_lookup.h) [`fvm_avm2_font_metrics`](../src/avm2/font_lookup.cpp#L241) принимает имя с длиной, флаги начертания, признак embedded 0 или 1, размер и результат. Переиспользует поиск каталога CFF для isFontCompatible или зарегистрированные слоты контекста, учитывает бюджет работы и открывает/закрывает независимый нативный шрифт. NOT_FOUND означает отсутствие, NO_FONTS возвращает UNSUPPORTED; ошибки памяти и бюджета передаются вызывающему. Сериализуйте доступ в потоке владельца VM, удерживайте фильм и входные данные. Системные службы поиска шрифтов не вызываются. Интерпретатор и настоящий JIT используют одну [реализацию управляемого значения](../src/avm2/font_metrics_value.cpp).
+[Поиск шрифта владельца/фильма](../src/avm2/font_lookup.h) [`fvm_avm2_font_metrics`](../src/avm2/font_lookup.cpp#L294) принимает имя с длиной, флаги начертания, признак embedded 0 или 1, размер и результат. Переиспользует поиск каталога CFF для isFontCompatible или зарегистрированные слоты контекста, учитывает бюджет работы и открывает/закрывает независимый нативный шрифт. NOT_FOUND означает отсутствие, NO_FONTS возвращает UNSUPPORTED; ошибки памяти и бюджета передаются вызывающему. Сериализуйте доступ в потоке владельца VM, удерживайте фильм и входные данные. Системные службы поиска шрифтов не вызываются. Интерпретатор и настоящий JIT используют одну [реализацию управляемого значения](../src/avm2/font_metrics_value.cpp).
 
 ## Границы
 
@@ -53,7 +53,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm2_font_metrics` | function | [src/avm2/font_lookup.cpp:241](../src/avm2/font_lookup.cpp#L241) |
+| `fvm_avm2_font_metrics` | function | [src/avm2/font_lookup.cpp:294](../src/avm2/font_lookup.cpp#L294) |
 | `fvm_font_fte_metrics` | function | [src/capi/font_fte_metrics.cpp:15](../src/capi/font_fte_metrics.cpp#L15) |
 | `FVM_FTEFontMetrics` | struct | [src/capi/font_fte_metrics.h:19](../src/capi/font_fte_metrics.h#L19) |
 <!-- source-links:end -->
