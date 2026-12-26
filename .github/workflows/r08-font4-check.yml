@@ -1,0 +1,51 @@
+# Copyright (c) 2026 bhgv
+# EN: Check both profiles using the same C and AS3 fixtures.
+# RU: Проверить оба профиля на общих примерах C и AS3.
+name: FlashVM DefineFont4 and text regression
+
+on:
+    push:
+        branches: [r08-font4-check]
+
+permissions:
+    contents: read
+
+jobs:
+    native:
+        name: Text and SWF ${{ matrix.profile }} (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+                profile: [text-jit, minimal-jit]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 5
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Compile and check native CFF and legacy font APIs
+              shell: bash
+              run: |
+                  set -eu
+                  cmake -S flashVM -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/${{ matrix.profile }}.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+                  cmake --build build --parallel 4 --target flashvm_tests_avm2_timeline flashvm_tests_swf_font4 \
+                      flashvm_tests_font_average_width flashvm_tests_font_facade flashvm_tests_font_kerning
+                  ctest --test-dir build -R '^flashvm_tests_(swf_font4|font_facade|font_average_width|font_kerning|avm2_timeline)$' -V
+            - name: FWS and CWS in both engines with collection between ticks
+              if: matrix.profile == 'text-jit'
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/font4/run.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc
