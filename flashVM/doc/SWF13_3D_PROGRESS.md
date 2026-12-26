@@ -2,6 +2,18 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md)
 
+## 0.2546 — R07 · Source-root spatial BitmapData.draw
+
+[Shared C ABI](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md) composes descendant poses without inverting the drawing root. Root and external authored poses are excluded, its scroll origin retained, local cameras selected within the subtree. AVM2 BitmapData.draw applies the caller matrix after perspective. Ordinary Stage and AVM1/internal draw retain their paths. Detached source descendants remain drawable because removal admission stops at the source, while removed children no longer paint. [Native test](../tests/avm2_scene3d_projection.cpp), [C89 tutorial](../examples/embedding/scene3d_clip/README.md), [AS3 tutorial](../examples/actionscript/swf10_spatial_bitmap_draw/README.md), [fixture](../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as
+```
+
+[Initial targeted CI](https://github.com/bhgv/flashVM/actions/runs/51914980257) passed the five native projection/bitmap tests on both architectures and exposed a detached-child admission regression in the real SWF. The scoped removal query corrects that path; full acceptance pending on the work branch.
+
+Spatial script-mask groups in draw, text, Scale9, axis/hinted strokes and exact camera/near-plane reference behavior remain open. No SWF13 admission or Stage3D.
+
 ## 0.2545 — R07 · Shared screen stroke coverage and hit test
 
 [Shared C ABI](FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md) constructs device-pixel coverage from the projected centerline and a positive-width pen. Spatial shape hit testing uses the same constructor with an identity host affine in logical Stage pixels. Masks and normal local strokes retain existing rules; an invisible local-plane point need not exclude visible screen-pen coverage. Tests cover none, hairline, hidden planes and width boundaries. [C89 tutorial](../examples/embedding/stroke_outline/README.md), [AS3 tutorial](../examples/actionscript/swf10_projective_stroke/README.md), [numeric test](../tests/avm2_scene3d_path.cpp).

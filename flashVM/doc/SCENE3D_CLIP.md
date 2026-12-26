@@ -36,6 +36,7 @@ live owner-local context and clip. Each contract has its own reference:
 
 - [Atomically select spatial or affine transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.md).
 - [Query a relative clip matrix](FVM_SCENE3D_CLIP_RELATIVE_POSE.md).
+- [Query a source-root projection](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md), excluding the root pose without inversion.
 
 - [Bind a live Matrix3D](FVM_SCENE3D_CLIP_BIND_MATRIX3D.md).
 - [Borrow the live Matrix3D](FVM_SCENE3D_CLIP_GET_MATRIX3D.md).

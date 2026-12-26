@@ -2,6 +2,18 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R48](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2546 — R07 · Пространственный BitmapData.draw в базисе источника
+
+[Общий C ABI](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.ru.md) композирует позы потомков без обращения матрицы корня рисования. Позы корня и внешних предков исключены, его scroll origin сохранён; камера выбирается в поддереве. AVM2 BitmapData.draw применяет матрицу вызова после перспективы. Штатный Stage, AVM1 и внутренний draw сохраняют свои пути. Потомки снятого со сцены источника рисуются: проверка отсоединения ограничена источником, а удалённый потомок больше не рисуется. [Нативный тест](../tests/avm2_scene3d_projection.cpp), [урок C89](../examples/embedding/scene3d_clip/README.ru.md), [урок AS3](../examples/actionscript/swf10_spatial_bitmap_draw/README.ru.md), [тест SWF](../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as
+```
+
+[Первый целевой CI](https://github.com/bhgv/flashVM/actions/runs/51914980257) прошёл пять нативных тестов геометрии и bitmap на обеих архитектурах, но выявил регрессию допуска потомка снятого источника в реальном SWF. Запрос отсоединения с ограничением корнем исправляет этот путь; на рабочей ветке ожидается полная приёмка.
+
+Открыты пространственные группы script masks при draw, текст, Scale9, одноосевые/hinted-обводки и точная эталонная семантика камеры/near plane. Нет допуска SWF13 и Stage3D.
+
 ## 0.2545 — R07 · Общая экранная обводка и hit test
 
 [Общий C ABI](FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md) строит покрытие в пикселях устройства из спроецированной оси и пера положительной ширины. Пространственный hit test использует тот же построитель с единичным host affine в логических пикселях сцены. Маски и локальные normal-обводки сохраняют существующие правила; невидимая локальная точка не исключает видимый вылет экранного пера. Проверяются none, hairline, скрытая плоскость, границы ширины. [Урок C89](../examples/embedding/stroke_outline/README.ru.md), [урок AS3](../examples/actionscript/swf10_projective_stroke/README.ru.md), [тест](../tests/avm2_scene3d_path.cpp).

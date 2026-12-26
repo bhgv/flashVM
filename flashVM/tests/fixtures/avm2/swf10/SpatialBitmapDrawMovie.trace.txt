@@ -1,0 +1,4 @@
+draw subtree|true|true|true|true
+draw clip|true|true|true
+draw detached|true|true
+draw removed|true|true

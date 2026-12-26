@@ -16,10 +16,16 @@ Ordinary bitmap/gradient contours use the bounded [inverse projective paint C AB
 
 Positive normal-width strokes without pixel hinting expand into a [coverage union](FVM_PATH_STROKE_OUTLINE.md) before projection, then use solid, bitmap or gradient fill composition.
 
+## BitmapData.draw
+
+AVM2 draws the source subtree without the root's authored pose or external ancestors. The [subtree projection C API](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md) prepares each descendant; root and flat descendants retain the regular affine path. Its local cameras determine projection, and the draw Matrix is applied as a device transform after perspective. Destination clipRect, color composition and transactional scratch surface remain in the [draw path](BITMAP_DRAW.md). The same backend is reached from interpreted and JIT native calls. A source detached from Stage still draws its retained descendants; removal checks stop before the drawing root. AVM1 and internal legacy drawing retain their former behavior.
+
+See the [AS3 tutorial](../examples/actionscript/swf10_spatial_bitmap_draw/README.md) and [fixture](../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as). This is an implementation policy; a reference-player camera comparison remains necessary.
+
 ## Limitations
 
 - Not Stage3D: no z buffer, AGAL or programmable shaders.
-- Axis-dependent or hinted strokes, text and BitmapData.draw still use the former affine path; full mixed-scene visual compatibility is not asserted.
+- Axis-dependent or hinted strokes, text, spatial script-mask groups in draw and some special render paths remain affine; full mixed-scene visual compatibility is not asserted.
 - Spatial Scale9 deformation is not applied; dimensionless path sink capture returns UNSUPPORTED for a spatial node.
 - Edge effects, spatial drag, special button states, mixed Loader versions and full clipping equivalence need separate tests.
 - Curves are approximated by straight segments before clipping; very small features may disappear.

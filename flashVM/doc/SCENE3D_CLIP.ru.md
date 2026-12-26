@@ -36,6 +36,7 @@ ABI R06 хранит независимые числовые позы и жив�
 
 - [Атомарный переход 2D/3D](FVM_SCENE3D_CLIP_SET_TRANSFORM.ru.md).
 - [Относительная матрица двух клипов](FVM_SCENE3D_CLIP_RELATIVE_POSE.ru.md).
+- [Запрос проекции относительно корня рисования](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.ru.md), исключающий позу корня без обращения матрицы.
 
 - [Привязка живой Matrix3D](FVM_SCENE3D_CLIP_BIND_MATRIX3D.ru.md).
 - [Получение живой Matrix3D](FVM_SCENE3D_CLIP_GET_MATRIX3D.ru.md).

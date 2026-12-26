@@ -211,6 +211,61 @@ FVM_Object *child_of(FVM_Context *context, FVM_Object *parent)
 }
 
 
+/* [GC:] EN: Check a singular source root, nearest in-subtree camera, foreign
+ * root, flat absence and transactional outputs. Restore authored state.
+ * RU: Проверить вырожденный корень источника, ближайшую камеру поддерева,
+ * чужой корень, плоское поддерево и выходы при отказе. Восстановить состояние. */
+bool subtree(FVM_Context *context, FVM_Context *foreign, FVM_Object *root,
+             FVM_Object *child, FVM_Object *leaf)
+{
+    const FVM_Affine singular = {0, 0, 0, 0, 80, 90};
+    const FVM_Affine translation = {1, 0, 0, 1, 5, 7};
+    const FVM_Scene3DProjection external = {75, 99, 88};
+    const FVM_Scene3DProjection local = {90, 12.5, -4.25};
+    FVM_Scene3DMatrix parent, pose, output;
+    FVM_Scene3DCamera camera = {-1, -2, -3};
+    if (!check(fvm_scene3d_from_affine(&singular, &parent) == FVM_OK &&
+        fvm_scene3d_from_affine(&translation, &pose) == FVM_OK &&
+        fvm_scene3d_clip_set_pose(context, child, &parent) == FVM_OK &&
+        fvm_scene3d_clip_set_projection(context, root, &external) == FVM_OK &&
+        fvm_scene3d_clip_set_projection(context, child, &local) == FVM_OK,
+        "subtree setup"))
+    {
+        return false;
+    }
+    output = parent;
+    if (!check(fvm_scene3d_clip_subtree_projection_state(context, leaf, child, 1, &output, &camera) == FVM_NOT_FOUND &&
+        std::memcmp(&output, &parent, sizeof(output)) == 0 && camera.focal == -3,
+        "exclude root pose, no flat camera query"))
+    {
+        return false;
+    }
+    pose.values[14] = 100;
+    if (!check(fvm_scene3d_clip_set_pose(context, leaf, &pose) == FVM_OK &&
+        fvm_scene3d_clip_subtree_projection_state(context, leaf, child, 1, &output, &camera) == FVM_OK &&
+        std::memcmp(&output, &pose, sizeof(output)) == 0 && camera.x == 12.5 &&
+        camera.y == -4.25 && std::fabs(camera.focal - 250) < 1e-5,
+        "singular source ignored, descendant pose and local camera"))
+    {
+        return false;
+    }
+    const FVM_Scene3DCamera saved = camera;
+    if (!check(fvm_scene3d_clip_subtree_projection_state(context, child, leaf, 0, &output, &camera) == FVM_INVALID_ARGUMENT &&
+        fvm_scene3d_clip_subtree_projection_state(foreign, leaf, child, 1, &output, &camera) == FVM_INVALID_ARGUMENT &&
+        std::memcmp(&output, &pose, sizeof(output)) == 0 && std::memcmp(&camera, &saved, sizeof(camera)) == 0,
+        "wrong ancestor and foreign context rollback"))
+    {
+        return false;
+    }
+    return check(fvm_scene3d_clip_set_projection(context, child, 0) == FVM_OK &&
+        fvm_scene3d_clip_subtree_projection_state(context, leaf, child, 1, &output, &camera) == FVM_OK &&
+        camera.x == 250 && camera.y == 250 &&
+        fvm_scene3d_clip_set_projection(context, root, 0) == FVM_OK &&
+        fvm_scene3d_clip_set_pose(context, child, 0) == FVM_OK &&
+        fvm_scene3d_clip_set_pose(context, leaf, 0) == FVM_OK, "external camera ignored and restore");
+}
+
+
 /* [GC:] EN: Test the nearest native camera, defaults, clearing, and proxy retention.
  * RU: Проверить ближайшую нативную камеру, значения по умолчанию, удаление и удержание обёрткой. */
 bool exercise(FVM_Context *context, FVM_Context *foreign)
@@ -267,6 +322,10 @@ bool exercise(FVM_Context *context, FVM_Context *foreign)
         fvm_scene3d_clip_set_projection(context, root, 0) == FVM_OK &&
         fvm_scene3d_clip_set_projection(context, stage, 0) == FVM_OK &&
         matches(context, grandchild, true, defaults, 500), "copy, override and clear"))
+    {
+        return false;
+    }
+    if (!subtree(context, foreign, root, child, grandchild))
     {
         return false;
     }
@@ -338,7 +397,7 @@ int main()
     }
     if (ok)
     {
-        std::puts("PASS local/ancestor projection, defaults, proxy GC and allocation rollback");
+        std::puts("PASS local/ancestor/subtree projection, defaults, proxy GC and allocation rollback");
     }
     return ok ? 0 : 1;
 }
