@@ -57,6 +57,7 @@ on:
             - 'ide/tests/check_as3_brush_undo.py'
             - 'ide/tests/check_as3_stale_brush_snapshot.py'
             - 'ide/tests/check_as3_nested_brush.py'
+            - 'ide/tests/check_as3_nested_close.py'
             - 'ide/tests/paired-sdl-as3-library.c'
             - 'ide/tests/paired-sdl-as3-nested-brush.inc'
             - 'ide/tests/paired_as3_svg_scenes.py'

@@ -312,7 +312,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     if (nested_stage != NULL)
     {
-        nested_brush(renderer, !strcmp(nested_stage, "reopen"));
+        nested_brush(renderer, nested_stage);
     }
     else
     {

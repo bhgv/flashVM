@@ -39,6 +39,7 @@ def replay(out, work, probe, mode, filename, stage, timeout):
     proof = {
         "save": "PASS nested brush and frame script saved",
         "reopen": "PASS reopened Pulse frame contained the exact AS2 script",
+        "cancel": "PASS Cancel kept the pending nested brush and edited AS2",
     }[stage]
     expected = [SHUTDOWN, proof]
     if stage == "reopen":

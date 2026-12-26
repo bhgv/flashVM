@@ -394,12 +394,18 @@ package {
             if (action == "0000002f" && sources.diagnosticKey(this.activeSlot, 119)) {
                 return;
             }
-            if (action == "00000002" || action == "0000001b" || action == "00000007" || action == "00000008" ||
+            if (action == "00000007" && vectors.dirtyInkOwner(0) != null) {
+                this.pending = confirm.requestDirtyQuit();
+                this.sourceClosing = true;
+                this.waiting = true;
+                return;
+            }
+            if (action == "00000002" || action == "0000001b" || action == "00000008" ||
                 action == "shelf:export-swf-8" || action == "shelf:export-swf-9" ||
                 action == "shelf:test-swf-8" || action == "shelf:test-swf-9" || objectCommand) {
                 slot = objectCommand ? menu.objectCommandSlot(this.activeSlot, null) : this.activeSlot;
                 owner = objectCommand ? vectors.objectOwner(slot) :
-                    vectors.dirtyInkOwner(action == "00000007" ? 0 : slot);
+                    vectors.dirtyInkOwner(slot);
                 brushSource = objectCommand ? menu.prepareBrushSource(action, slot, owner) : 0;
                 if (brushSource < 0) {
                     this.redraw = true;

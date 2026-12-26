@@ -80,6 +80,13 @@ package desktop {
         }
 
 
+        // EN: Ask Limbo to confirm Quit with an unflushed local draft (request ID 2).
+        // RU: Запросить у Limbo подтверждение выхода с локальным черновиком (ID 2).
+        public function requestDirtyQuit():String {
+            return "fvd1:000000010000000200010003000000000000000000000000";
+        }
+
+
         // EN: Translate a current dialog button into a ticket-bound pointer press.
         // RU: Перевести текущую кнопку диалога в нажатие с билетом снимка.
         public function request(target:*, ticket:String):String {
