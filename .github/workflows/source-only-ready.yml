@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Reuse the current CI branch; publish the verified exact source-only tree.
 # RU: Использовать существующую ветку CI; публиковать проверенное дерево исходников.
-name: SWF 10 sampled PBJ plan
+name: SWF 10 ShaderInput texture snapshots
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -20,11 +20,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  cp -R tools/pbj-sample-transfer "$RUNNER_TEMP/pbj-sample-transfer"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 438f6a8273f30bbe866ca6b4535271c9d36691f1
+                  cp -R tools/pbj-input-transfer "$RUNNER_TEMP/pbj-input-transfer"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 9c5d6c118f209934af683e63b0755c089fb3ad0e
                   git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = 438f6a8273f30bbe866ca6b4535271c9d36691f1
-                  python3 "$RUNNER_TEMP/pbj-sample-transfer/prepare.py" "$RUNNER_TEMP/pbj-sample-transfer/files"
+                  test "$(git rev-parse HEAD)" = 9c5d6c118f209934af683e63b0755c089fb3ad0e
+                  python3 "$RUNNER_TEMP/pbj-input-transfer/prepare.py" "$RUNNER_TEMP/pbj-input-transfer/files"
                   python3 flashVM/scripts/link_documentation_sources.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git add -A
@@ -86,11 +86,11 @@ jobs:
             - name: Reproduce candidate tree
               run: |
                   set -eu
-                  cp -R tools/pbj-sample-transfer "$RUNNER_TEMP/pbj-sample-transfer"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 438f6a8273f30bbe866ca6b4535271c9d36691f1
+                  cp -R tools/pbj-input-transfer "$RUNNER_TEMP/pbj-input-transfer"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 9c5d6c118f209934af683e63b0755c089fb3ad0e
                   git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = 438f6a8273f30bbe866ca6b4535271c9d36691f1
-                  python3 "$RUNNER_TEMP/pbj-sample-transfer/prepare.py" "$RUNNER_TEMP/pbj-sample-transfer/files"
+                  test "$(git rev-parse HEAD)" = 9c5d6c118f209934af683e63b0755c089fb3ad0e
+                  python3 "$RUNNER_TEMP/pbj-input-transfer/prepare.py" "$RUNNER_TEMP/pbj-input-transfer/files"
                   python3 flashVM/scripts/link_documentation_sources.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git add -A
@@ -128,6 +128,8 @@ jobs:
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_bitmap/ShaderBitmapMovie.as
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_bitmap/ShaderBitmapMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as
                   build/flashvm_tests_pbj_float ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float.pbj ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float2.pbj ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float3.pbj ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float4.pbj
                   printf '#include "avm2/fte_atoms.h"\n#include "avm2/fte_boundary.h"\n#include "avm2/fte_layout_source.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
                   ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_(avm2_fte_justify|text_layout_justify_all|avm2_group_tree|font_fte_metrics|avm2_font_metrics_device)$'
@@ -188,11 +190,11 @@ jobs:
             - name: Publish the tested source tree
               run: |
                   set -eu
-                  cp -R tools/pbj-sample-transfer "$RUNNER_TEMP/pbj-sample-transfer"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 438f6a8273f30bbe866ca6b4535271c9d36691f1
+                  cp -R tools/pbj-input-transfer "$RUNNER_TEMP/pbj-input-transfer"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 9c5d6c118f209934af683e63b0755c089fb3ad0e
                   git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = 438f6a8273f30bbe866ca6b4535271c9d36691f1
-                  python3 "$RUNNER_TEMP/pbj-sample-transfer/prepare.py" "$RUNNER_TEMP/pbj-sample-transfer/files"
+                  test "$(git rev-parse HEAD)" = 9c5d6c118f209934af683e63b0755c089fb3ad0e
+                  python3 "$RUNNER_TEMP/pbj-input-transfer/prepare.py" "$RUNNER_TEMP/pbj-input-transfer/files"
                   python3 flashVM/scripts/link_documentation_sources.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git add -A
@@ -201,13 +203,13 @@ jobs:
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   test "$(git write-tree)" = "${{ needs.prepare.outputs.candidate }}"
-                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2590 Execute finite texture-sampled PBJ plans' -m 'Add portable nearest/linear float sampling and optional sampled plan/grid callbacks; preserve legacy texture-free API and verify source-only C and SWF regressions.'
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2591 Bind ShaderJob texture snapshots to sampled C executor' -m 'Snapshot local BitmapData, little-endian ByteArray and numeric Vector sources, share C sampler and target staging budget, verify real SWFs and native JIT.'
                   test "$(git show -s --format=%T HEAD)" = "${{ needs.prepare.outputs.candidate }}"
-                  test "$(git show -s --format=%P HEAD)" = 438f6a8273f30bbe866ca6b4535271c9d36691f1
+                  test "$(git show -s --format=%P HEAD)" = 9c5d6c118f209934af683e63b0755c089fb3ad0e
                   test "$(git show -s --format=%an HEAD)" = bhgv
                   test "$(git show -s --format=%ae HEAD)" = bhgv@bhgv.bhgv
                   test "$(git show -s --format=%cn HEAD)" = bhgv
                   test "$(git show -s --format=%ce HEAD)" = bhgv@bhgv.bhgv
-                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 438f6a8273f30bbe866ca6b4535271c9d36691f1
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 9c5d6c118f209934af683e63b0755c089fb3ad0e
                   git push https://github.com/bhgv/flashVM.git HEAD:refs/heads/master
                   echo "Published master $(git rev-parse HEAD)"
