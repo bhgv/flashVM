@@ -102,6 +102,11 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return construct_option(script_, value, builtin, count, out);
         }
+        if (builtin == NativeTextLine)
+        {
+            return raise_error(script_.context, NativeArgumentError, "TextLine has no public constructor",
+                FVM_AVM2_NONCONSTRUCTIBLE_CLASS_ERROR);
+        }
         if (builtin == NativeUtils3D)
         {
             return raise_error(script_.context, NativeArgumentError, "Utils3D cannot be constructed",

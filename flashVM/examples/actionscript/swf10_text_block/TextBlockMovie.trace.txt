@@ -15,7 +15,10 @@ nulltab 2
 tabrange 50
 rotation rotate90
 bidi 1
-members true true false false
+members true true false true
 lines true true true true
 move true 73 true 3 true
 detached true -1 true
+empty true complete
+unformatted true true
+missing face true true

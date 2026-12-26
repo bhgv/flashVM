@@ -2,6 +2,7 @@
  * EN: Expose selected AS3 display scalars on the existing root clip.
  * RU: Предоставить поддерживаемые свойства AS3 у существующего корневого клипа.
  */
+#include "fte_line_display.hpp"
 #include "native_library.hpp"
 #include "host_bindings.hpp"
 #include "simple_button.hpp"
@@ -128,7 +129,7 @@ Type accessibility_field(FVM_Object *clip, const FVM_Value &name, const char *&k
 bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool movieclip, unsigned int version)
 {
     const char *accessibility = 0;
-    return spatial_display_property(name, version) || load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
+    return fte_line_property(clip, name) || spatial_display_property(name, version) || load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
         (load_name(name, "textSnapshot") && (!clip || display_matches(clip, DisplayContainerType))) ||
         load_name(name, "filters") || load_name(name, "cacheAsBitmap") || load_name(name, "blendMode") ||
@@ -136,7 +137,7 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
         load_name(name, "transform") || load_name(name, "scale9Grid") || viewport_property(name) ||
         (load_name(name, "contextMenu") && (!clip || display_matches(clip, InteractiveObjectType))) ||
         ((load_name(name, "hitArea") || load_name(name, "dropTarget")) && (!clip || display_matches(clip, SpriteType))) ||
-        sound_property(clip, name) || load_name(name, "graphics") || input_property(name, clip) || tab_property(name) ||
+        sound_property(clip, name) || (load_name(name, "graphics") && (!clip || display_role(clip) != NativeTextLine)) || input_property(name, clip) || tab_property(name) ||
         button_state_property(clip, name) ||
         accessibility_field(clip, name, accessibility) != AnyType ||
         (load_name(name, "trackAsMenu") && (!clip || movieclip || fvm_movieclip_is_as3_button(clip))) ||
@@ -150,6 +151,10 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  FVM_ExecutionWorkScope &work, FVM_Value &out, unsigned int version)
 {
+    if (fte_line_property(clip, name))
+    {
+        return read_fte_line(clip, name, out);
+    }
     const FVM_Result spatial = read_display_spatial(*clip, name, version, out);
     if (spatial != FVM_NOT_FOUND)
     {
@@ -351,6 +356,14 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
                                  const FVM_Value &value, unsigned int version)
 {
+    if (display_role(clip) == NativeTextLine)
+    {
+        const FVM_Result line = write_fte_line(clip, name, value);
+        if (line != FVM_NOT_FOUND)
+        {
+            return line;
+        }
+    }
     const FVM_Result spatial = write_display_spatial(*clip, name, version, value);
     if (spatial != FVM_NOT_FOUND)
     {

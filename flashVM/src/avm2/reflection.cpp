@@ -73,6 +73,7 @@ const NativeName Names[] = {
     {NativeDisplacementMapFilterMode, "flash.filters::DisplacementMapFilterMode", NativeObject},
     {NativeBitmap, "flash.display::Bitmap", NativeDisplayObject},
     {NativeShape, "flash.display::Shape", NativeDisplayObject},
+    {NativeTextLine, "flash.text.engine::TextLine", NativeDisplayContainer},
     {NativeEventDispatcher, "flash.events::EventDispatcher", NativeObject},
     {NativeIEventDispatcher, "flash.events::IEventDispatcher", NoNative},
     {NativeURLVariables, "flash.net::URLVariables", NativeObject},
@@ -213,7 +214,7 @@ GlobalNative native_type(FVM_Context *context, const FVM_Value &value)
             return NativeArray;
         }
         const GlobalNative ids[] = {NativeFunction, NativeDate, NativeRegExp, NativeXml, NativeXmlList, NativeBitmapData,
-            NativeBitmap, NativeShape, NativeMovieClip, NativeSprite, NativeStage, NativeLoader, NativeTextField,
+            NativeBitmap, NativeShape, NativeTextLine, NativeMovieClip, NativeSprite, NativeStage, NativeLoader, NativeTextField,
             NativeSimpleButton, NativeFont,
             NativeTextFormat, NativeByteArray, NativePoint, NativeRectangle, NativeMatrix, NativeVector3D, NativeMatrix3D,
             NativeProjection, NativeKeyboardEvent,

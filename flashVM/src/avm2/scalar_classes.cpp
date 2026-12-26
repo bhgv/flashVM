@@ -29,6 +29,7 @@ bool is_native_reference_cast(GlobalNative id)
     case NativeDisplayObject:
     case NativeInteractiveObject:
     case NativeDisplayContainer:
+    case NativeTextLine:
     case NativeShape:
     case NativeSprite:
     case NativeMovieClip:
@@ -81,6 +82,8 @@ Type core_class_type(GlobalNative id)
         return DataOutputType;
     case NativeShape:
         return ShapeType;
+    case NativeTextLine:
+        return TextLineType;
     case NativeSprite:
         return SpriteType;
     case NativeMovieClip:

@@ -2,6 +2,7 @@
  * [GC:] EN: Construct and operate on Player 9 names, menus and diagnostic values.
  * RU: Создавать имена, меню и значения диагностики Player 9 и выполнять их операции.
  */
+#include "fte_line_display.hpp"
 #include "activation.hpp"
 #include "player9_services.hpp"
 #include "abc_ids.h"
@@ -301,6 +302,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     if (klass == NativeTextJustifier && core_name(name, "getJustifierForLocale"))
     {
         return fte_justifier_for_locale(count, args, out);
+    }
+    if (id == NativeTextBlock && fte_config_arity(id, name) != FVM_AVM2_NO_METHOD)
+    {
+        return fte_block_method(*receiver.object, name, count, args, out);
     }
     if (fte_justifier_class(id) && core_name(name, "clone"))
     {
