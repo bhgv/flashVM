@@ -63,5 +63,3 @@ FVM_Result stroke_hit(FVM_Path *geometry, const FVM_Affine &world, double width,
     }
     return result;
 }
-
-
