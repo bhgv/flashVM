@@ -18,6 +18,14 @@ void fvm_clip_filters_install(FVM_Object *, FVM_Object *);
 bool fvm_clip_filters_install_textfield(FVM_Context *, FVM_Object *);
 
 
+/* [GC:] EN: Direct native access for AVM2 display traits. It does not depend
+ * on the AVM1 prototype chain or a script-created shadow property.
+ * RU: Прямой нативный доступ к свойствам AVM2. Не зависит от цепочки
+ * прототипов AVM1 или одноимённого свойства, созданного скриптом. */
+FVM_Result fvm_clip_effect_read(FVM_Context *context, FVM_Object *clip, bool filters, FVM_Value &out);
+FVM_Result fvm_clip_effect_write(FVM_Context *context, FVM_Object *clip, bool filters, const FVM_Value &value);
+
+
 /* EN: Read the explicit cache preference in display state without running script or allocating.
  * RU: Прочитать явный признак кэша из состояния сцены без вызовов скрипта и выделения памяти. */
 bool fvm_clip_cache_requested(const FVM_Object *state);

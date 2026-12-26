@@ -14,6 +14,7 @@
 #include "../swf/display_filters.hpp"
 #include "../swf/retained_bytes.hpp"
 #include "flashvm/property.h"
+#include "../core/native_call_guard.hpp"
 #include <cstring>
 
 namespace
@@ -317,6 +318,50 @@ FVM_Result cache_put(FVM_Context *context, FVM_Object *self, unsigned int argc, 
     }
     return fvm_stage_request_update(context);
 }
+}
+
+
+/* [GC:] EN: AVM2 replaces the native prototype on some display instances.
+ * Read the same retained effect state and factory as the AVM1 accessor.
+ * RU: AVM2 заменяет нативный прототип у некоторых объектов сцены.
+ * Читать то же состояние эффектов и фабрику, что и accessor AVM1. */
+FVM_Result fvm_clip_effect_read(FVM_Context *context, FVM_Object *clip, bool filters, FVM_Value &out)
+{
+    if (!context || !clip || clip->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_NativeCallGuard guard(context);
+    if (!filters)
+    {
+        return cache_get(context, clip, 0, 0, &out, 0);
+    }
+    const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator entry =
+        context->constructors.find("flash.filters.ColorMatrixFilter");
+    FVM_Object *factory = entry == context->constructors.end() ? 0 : entry->second.root;
+    if (!factory || factory->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return get(context, clip, 0, 0, &out, factory);
+}
+
+
+/* [GC:] EN: Publish a copied effect snapshot through the existing renderer
+ * state change and update request, independent of interpreter/JIT.
+ * RU: Опубликовать копию эффектов через существующую смену состояния
+ * рендера и запрос обновления, независимо от интерпретатора/JIT. */
+FVM_Result fvm_clip_effect_write(FVM_Context *context, FVM_Object *clip, bool filters, const FVM_Value &value)
+{
+    if (!context || !clip || clip->owner != context || fvm_validate_value(context, &value) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_NativeCallGuard guard(context);
+    FVM_Value ignored;
+    fvm_value_undefined(&ignored);
+    return filters ? put(context, clip, 1, &value, &ignored, 0) :
+        cache_put(context, clip, 1, &value, &ignored, 0);
 }
 
 

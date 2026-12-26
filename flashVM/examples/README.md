@@ -31,6 +31,7 @@
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
+    - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
     - [swf10_spatial_input](#example-actionscript-swf10_spatial_input) — <small><em>Реальный пространственный ввод / Actual spatial pointer input</em></small>
     - [swf10_spatial_points](#example-actionscript-swf10_spatial_points) — <small><em>Прямая и обратная проекция координат / Forward and inverse point projection</em></small>
     - [swf10_spatial_render](#example-actionscript-swf10_spatial_render) — <small><em>Пространственная заливка, viewport и маска / Projective solid fill, viewport and mask</em></small>
@@ -96,6 +97,7 @@
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
+    - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
     - [scene3d_bounds](#example-embedding-scene3d_bounds) — <small><em>C89: пространственные границы сцены / Projected Stage bounds</em></small>
     - [scene3d_clip](#example-embedding-scene3d_clip) — <small><em>C89: поза реального дерева клипов / Native clip tree pose</em></small>
     - [scene3d_clip_rect](#example-embedding-scene3d_clip_rect) — <small><em>C89: однородное отсечение прямоугольника / Homogeneous rectangle clipping</em></small>
@@ -545,6 +547,17 @@ link demonstrated API functions to public headers and feature guides.
 Наклонённый текстурированный квадрат, Matrix3D, UV и проверка реального SWF. / Tilted textured square, Matrix3D, UV and real SWF verification.
 
 [GraphicsProjectiveMeshTutorial.as](actionscript/swf10_projective_mesh/GraphicsProjectiveMeshTutorial.as), [API](../doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) / [RU](../doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md).
+
+---
+
+<a id="example-actionscript-swf10_projective_paint"></a>
+#### swf10_projective_paint
+
+**README:** [EN](actionscript/swf10_projective_paint/README.md) / [RU](actionscript/swf10_projective_paint/README.ru.md).
+
+Обычные bitmap/gradient-заливки при Matrix3D. / Ordinary bitmap/gradient fills under Matrix3D.
+
+[GraphicsProjectivePaintTutorial.as](actionscript/swf10_projective_paint/GraphicsProjectivePaintTutorial.as), [API](../doc/FVM_PROJECTIVE_PAINT.md) / [RU](../doc/FVM_PROJECTIVE_PAINT.ru.md).
 
 ---
 
@@ -1212,6 +1225,17 @@ C89 host останавливает однокадровый MovieClip, реги
 **Файлы:** [example.as](embedding/parallel_render/example.as), [main.c](embedding/parallel_render/main.c).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-projective_paint"></a>
+#### projective_paint
+
+**README:** [EN](embedding/projective_paint/README.md) / [RU](embedding/projective_paint/README.ru.md).
+
+Подготовка обратной карты и выборка без VM. / Prepare and sample the inverse map without a VM.
+
+[main.c](embedding/projective_paint/main.c), [API](../doc/FVM_PROJECTIVE_PAINT.md) / [RU](../doc/FVM_PROJECTIVE_PAINT.ru.md).
+
+---
 
 <a id="example-embedding-scene3d_bounds"></a>
 
@@ -2784,6 +2808,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resource_exceptions.as — actionscript/resource_exceptions.as](#example-actionscript-resource_exceptions-as)
 - [resource_snapshots — debugger/resource_snapshots](#example-debugger-resource_snapshots)
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
+- [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)
 - [scene3d_bounds — embedding/scene3d_bounds](#example-embedding-scene3d_bounds)
 - [scene3d_clip — embedding/scene3d_clip](#example-embedding-scene3d_clip)
 - [scene3d_clip_rect — embedding/scene3d_clip_rect](#example-embedding-scene3d_clip_rect)
@@ -2832,6 +2857,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_spatial_copy — actionscript/swf10_spatial_copy](#example-actionscript-swf10_spatial_copy)
 - [swf10_spatial_hit — actionscript/swf10_spatial_hit](#example-actionscript-swf10_spatial_hit)
 - [swf10_projective_mesh — actionscript/swf10_projective_mesh](#example-actionscript-swf10_projective_mesh)
+- [swf10_projective_paint — actionscript/swf10_projective_paint](#example-actionscript-swf10_projective_paint)
 - [swf10_spatial_input — actionscript/swf10_spatial_input](#example-actionscript-swf10_spatial_input)
 - [swf10_spatial_points — actionscript/swf10_spatial_points](#example-actionscript-swf10_spatial_points)
 - [swf10_spatial_render — actionscript/swf10_spatial_render](#example-actionscript-swf10_spatial_render)

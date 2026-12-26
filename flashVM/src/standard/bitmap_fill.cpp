@@ -228,7 +228,7 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
                                      double stroke_width,
                                      FVM_StrokeCaps cap,
                                      unsigned join, FVM_MovieRaster *recording,
-                                     double miter_limit)
+                                     double miter_limit, const FVM_ProjectivePaintMap *projection)
 {
     Properties::iterator b = part->properties.find(stroke_width > 0 ? "lineBitmap" : "bitmap");
     if (b == part->properties.end() || b->second.type != FVM_VALUE_OBJECT || !b->second.object ||
@@ -258,8 +258,20 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
     {
         return FVM_UNSUPPORTED;
     }
+    /* EN: Capture may omit the destination; use the recording extent.
+     * RU: При записи destination может быть null; взять размеры записи. */
+    unsigned int width = 0, height = 0;
+    if (!fvm_movie_raster_extent(recording, width, height))
+    {
+        if (!destination)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        width = destination->width;
+        height = destination->height;
+    }
     unsigned long limit = c->runtime->config.memory_limit_bytes;
-    if (limit && (size_t)destination->width * destination->height * 8 > limit)
+    if (limit && static_cast<size_t>(width) * height * 8 > limit)
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -313,7 +325,7 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
     if (recording)
     {
         return fvm_movie_raster_bitmap(recording, path, &paint, stroke_width, even_odd,
-            c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join, pixels->deferred, miter_limit);
+            c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join, pixels->deferred, miter_limit, projection);
     }
     if (pixels->deferred)
     {
@@ -322,6 +334,11 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
         {
             return result;
         }
+    }
+    if (projection)
+    {
+        return fvm_path_draw_projective_bitmap(path, destination, &paint, projection,
+            0, 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW);
     }
     return fvm_path_bitmap_paint_quality(
         path, destination, &paint, stroke_width, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join, miter_limit);

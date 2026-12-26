@@ -10,11 +10,11 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version **0.2537** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2538** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
-[SWF 10–24 and 3D roadmap (R01–R25)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md) · [AS3 graphics paths](doc/AVM2_GRAPHICS_DRAWPATH.md) · [AS3 graphics triangles](doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) · [Graphics options](doc/AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Live GraphicsPath vectors](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) · [GraphicsPath object](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) · [Graphics data records](doc/AVM2_SWF10_GRAPHICS_DATA.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.md) · [Projected UV/UVT meshes](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md)
+[SWF 10–24 and 3D roadmap (R01–R25)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md) · [AS3 graphics paths](doc/AVM2_GRAPHICS_DRAWPATH.md) · [AS3 graphics triangles](doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) · [Graphics options](doc/AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Live GraphicsPath vectors](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) · [GraphicsPath object](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) · [Graphics data records](doc/AVM2_SWF10_GRAPHICS_DATA.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.md) · [Projected UV/UVT meshes](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) · [Projective path paint](doc/FVM_PROJECTIVE_PAINT.md)
 
 [SWF 9 tag coverage](doc/AVM2_SWF9_TAGS.md) · [AS3 text and class lookup](doc/AVM2_TEXT_REFLECTION.md) · [Completion plan](doc/SWF9_COMPLETION.md)
 

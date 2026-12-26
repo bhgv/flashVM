@@ -7,6 +7,7 @@
 #include "simple_button.hpp"
 #include "../standard/movieclip_button.hpp"
 #include "../standard/movieclip_effects.hpp"
+#include "../standard/clip_filters.hpp"
 #include "../swf/button_constants.h"
 #include "abc_ids.h"
 #include "bitmap.hpp"
@@ -225,7 +226,7 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
     }
     if (load_name(name, "filters") || load_name(name, "cacheAsBitmap"))
     {
-        return fvm_object_get_bytes(context, clip, name.string, fvm_value_string_size(&name), &out);
+        return fvm_clip_effect_read(context, clip, load_name(name, "filters"), out);
     }
     if (load_name(name, "blendMode"))
     {
@@ -441,7 +442,7 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     {
         FVM_Value converted = value;
         const FVM_Result result = coerce(context, converted, filters ? ArrayType : BooleanType);
-        return result == FVM_OK ? fvm_object_set_bytes(context, clip, name.string, fvm_value_string_size(&name), &converted) : result;
+        return result == FVM_OK ? fvm_clip_effect_write(context, clip, filters, converted) : result;
     }
     if (has_text_property(clip, name))
     {

@@ -38,7 +38,7 @@ A clipped convex polygon is triangulated in original order. Source triangle IDs 
 - [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48): clipping work/capacity exhausted.
 - [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46): allocation or output triangle bound (65,535) exhausted.
 
-Inputs can be released immediately after success. Feed the mesh to [fvm_graphics_mesh_draw](FVM_GRAPHICS_MESH_DRAW.md) or the [detached recording](FVM_MOVIE_RASTER_MESH.md). This is the bounded SWF10 normal Stage path for explicit bitmap UV/UVT, not Stage3D; no depth buffer, shader, ordinary non-mesh perspective paint, or exact historical near-plane/AA equivalence is promised.
+Inputs can be released immediately after success. Feed the mesh to [fvm_graphics_mesh_draw](FVM_GRAPHICS_MESH_DRAW.md) or the [detached recording](FVM_MOVIE_RASTER_MESH.md). This is the bounded SWF10 normal Stage path for explicit bitmap UV/UVT, not Stage3D (see [ordinary perspective paint](FVM_PROJECTIVE_PAINT.md) separately); no depth buffer, shader, exact historical near-plane/AA equivalence is promised.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -9,6 +9,7 @@
 #include "display_filter_pixels.hpp"
 #include "raster_blit.h"
 #include "../capi/graphics_mesh_internal.hpp"
+#include "../capi/projective_paint_internal.hpp"
 #include "../details/vector.hpp"
 #include <climits>
 #include <cstring>
@@ -61,6 +62,8 @@ struct Paint
     FVM_RasterColor color;
     FVM_Affine matrix;
     FVM_TextFieldScrollInfo viewport;
+    bool projective; /* EN: Inverse homography for bitmap/gradient fills. / RU: Обратная гомография заливок. */
+    FVM_ProjectivePaintMap projection;
     FVM_BitmapPaint bitmap;
     FVM_RasterSurface image;
     FVM_Gradient gradient;
@@ -75,7 +78,7 @@ struct Paint
     unsigned long memory_limit;
 
     /* EN: Initialize ownership before copying data. / RU: Подготовить владение перед копированием. */
-    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0) {}
+    Paint() : path(0), mesh(0), mesh_work(0), mesh_textured(false), group(0), deferred(0), projective(false) {}
     /* EN: Retire the copied path. / RU: Освободить скопированный контур. */
     ~Paint() { fvm_deferred_raster_release(deferred); fvm_path_destroy(path); fvm_graphics_mesh_destroy(mesh); delete group; }
 };
@@ -247,8 +250,12 @@ FVM_Result fvm_movie_raster_path(FVM_MovieRaster *job, const FVM_Path *path, FVM
 /* EN: Keep a private copy of sampled source pixels. / RU: Сохранить отдельную копию исходных пикселей. */
 FVM_Result fvm_movie_raster_bitmap(FVM_MovieRaster *job, const FVM_Path *path,
     const FVM_BitmapPaint *style, double width, int rule, bool aa, FVM_StrokeCaps cap, unsigned join,
-    FVM_DeferredRaster *deferred, double miter_limit)
+    FVM_DeferredRaster *deferred, double miter_limit, const FVM_ProjectivePaintMap *projection)
 {
+    if (projection && (width || !fvm_projective_paint_map_valid(*projection)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     if (job->silhouette)
     {
         const FVM_RasterColor opaque = {255, 255, 255, 255};
@@ -260,6 +267,11 @@ FVM_Result fvm_movie_raster_bitmap(FVM_MovieRaster *job, const FVM_Path *path,
     FVM_Result result = append(job, path, deferred ? 0 : stride * source.height, Bitmap, width, rule, aa, cap, join, miter_limit, &paint);
     if (result == FVM_OK)
     {
+        paint->projective = projection != 0;
+        if (projection)
+        {
+            paint->projection = *projection;
+        }
         paint->bitmap = *style;
         paint->image = source;
         paint->image.stride = stride;
@@ -357,8 +369,13 @@ extern "C" FVM_Result fvm_movie_raster_mesh(FVM_MovieRaster *job, const FVM_Grap
 /* EN: Copy the style and stops while they are borrowed. / RU: Скопировать заимствованные параметры и цвета. */
 FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *job, const FVM_Path *path,
     const FVM_Gradient *style, double width, int rule, unsigned spread, unsigned interpolation,
-    double focal, bool aa, FVM_StrokeCaps cap, unsigned join, double miter_limit)
+    double focal, bool aa, FVM_StrokeCaps cap, unsigned join, double miter_limit,
+    const FVM_ProjectivePaintMap *projection)
 {
+    if (projection && (width || !fvm_projective_paint_map_valid(*projection)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     if (job->silhouette)
     {
         const FVM_RasterColor opaque = {255, 255, 255, 255};
@@ -368,6 +385,11 @@ FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *job, const FVM_Path *path,
     FVM_Result result = append(job, path, 0, Gradient, width, rule, aa, cap, join, miter_limit, &paint);
     if (result == FVM_OK)
     {
+        paint->projective = projection != 0;
+        if (projection)
+        {
+            paint->projection = *projection;
+        }
         paint->gradient = *style;
         std::memcpy(paint->stops, style->stops, style->count * sizeof(*style->stops));
         paint->gradient.stops = paint->stops;
@@ -515,6 +537,13 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
             }
             style.source = &source;
         }
+        /* EN: A cropped replay translates the path, not its local paint.
+         * RU: При replay плитки сдвигается контур, не локальная заливка. */
+        if (p.projective)
+        {
+            return fvm_path_draw_projective_bitmap(path, s, &style, &p.projection,
+                -x, -y, p.even_odd, p.antialias ? 1 : 0);
+        }
         style.matrix.x0 += x;
         style.matrix.y0 += y;
         return fvm_path_bitmap_paint_quality(path, s, &style, p.width, p.even_odd, p.antialias, p.cap, p.join, p.miter_limit);
@@ -522,6 +551,11 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
     case Gradient:
     {
         FVM_Gradient style = p.gradient;
+        if (p.projective)
+        {
+            return fvm_path_draw_projective_gradient(path, s, &style, &p.projection,
+                -x, -y, p.even_odd, p.spread, p.interpolation, p.focal, p.antialias ? 1 : 0);
+        }
         style.matrix.x0 += x;
         style.matrix.y0 += y;
         return fvm_path_gradient_focal_quality(path, s, &style, p.width, p.even_odd, p.spread,
