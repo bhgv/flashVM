@@ -108,6 +108,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_sprite_drag" OR
               target STREQUAL "flashvm_tests_avm2_scene3d_input" OR
               target STREQUAL "flashvm_tests_avm2_scene3d_render" OR
+              target STREQUAL "flashvm_tests_avm2_graphics_path_render" OR
               target STREQUAL "flashvm_tests_avm2_stage_render" OR
               target STREQUAL "flashvm_tests_avm2_xml" OR
               target STREQUAL "flashvm_tests_avm2_tab_image" OR

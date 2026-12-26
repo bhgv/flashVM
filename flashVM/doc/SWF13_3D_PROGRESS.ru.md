@@ -2,6 +2,26 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2524 — R07 · Типизированный GraphicsPath и winding
+
+[Численный C ABI](FVM_GRAPHICS_PATH_BUILD.ru.md), [сохраняемый C ABI](FVM_GRAPHICS_CLIP_DRAW_PATH.ru.md), [метод AS3 и рефлексия](AVM2_GRAPHICS_DRAWPATH.ru.md). Декодирование и копирование типизированных путей через существующее сохраняемое перо, единая таблица вызова и рефлексии, сохранение курсора при некорректном входе. SWF 10 drawPath использует evenOdd либо nonZero; кубический селектор и перо SWF 13 имеют общий C ABI, но реальное воспроизведение SWF 13 пока за пределом допуска.
+
+[Численный тест](../tests/avm2_graphics_path.cpp), [пиксельный тест](../tests/avm2_graphics_path_render.cpp), [урок AS3](../examples/actionscript/swf10_graphics_path/README.ru.md), [урок C89](../examples/embedding/graphics_path/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_path flashvm_tests_avm2_graphics_path_render
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_graphics_path$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_graphics_path_render flashVM/tests/fixtures/avm2/graphics_path/GraphicsPathMovie.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_graphics_path_render --expect-unsupported --swf-version 13 \
+  flashVM/tests/fixtures/avm2/graphics_path_cubic/GraphicsPathCubicMovie.as
+```
+
+Приёмка: ожидается полный прогон рабочей ветки.
+
+Раздельные сохраняемые части между вызовами, класс-токены GraphicsPathCommand/GraphicsPathWinding, объекты GraphicsPath и IGraphicsData, drawGraphicsData, drawTriangles, UVT, смешанный Loader и исторический эталон ошибок остаются открытыми. Перспективные обводки/bitmap/gradient/text из R06 и Stage3D не завершены. Тест SWF 13 проверяет отказ допуска до R11; это не воспроизведение.
+
 ## 0.2523 — R06 · Реальный перспективный растр одноцветной заливки
 
 [C ABI проекции в устройство](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.ru.md) переносит affine хоста в однородные числители до деления. [Рендеринг](AVM2_SPATIAL_RENDER.ru.md) получает world/camera один раз на узел и использует тот же числовой контур для прямого растра, detached recording, геометрической маски, scrollRect и фона. Плоские цепочки сохраняют прежний путь; preview-кэш affine не применяется к пространственной заливке.

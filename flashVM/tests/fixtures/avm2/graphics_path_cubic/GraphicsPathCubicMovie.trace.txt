@@ -1,0 +1,2 @@
+cubic reflection true true false
+cubic true false true false

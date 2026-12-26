@@ -10,11 +10,11 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version **0.2523** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.2524** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
-[SWF 10–24 and 3D roadmap (R01–R25)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md)
+[SWF 10–24 and 3D roadmap (R01–R25)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md) · [AS3 graphics paths](doc/AVM2_GRAPHICS_DRAWPATH.md)
 
 [SWF 9 tag coverage](doc/AVM2_SWF9_TAGS.md) · [AS3 text and class lookup](doc/AVM2_TEXT_REFLECTION.md) · [Completion plan](doc/SWF9_COMPLETION.md)
 

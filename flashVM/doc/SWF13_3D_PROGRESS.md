@@ -2,6 +2,26 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2524 — R07 · Typed Graphics path and winding
+
+[Numeric C ABI](FVM_GRAPHICS_PATH_BUILD.md), [retained C ABI](FVM_GRAPHICS_CLIP_DRAW_PATH.md), [AS3 method and reflection](AVM2_GRAPHICS_DRAWPATH.md). Decode and copy typed paths through the existing retained pen, use the same method table for call and reflection, preserve the cursor on malformed input. SWF 10 drawPath uses evenOdd or nonZero; SWF 13 cubic selector and pen have a C ABI path, but actual SWF 13 playback remains beyond the current admission ceiling.
+
+[Numeric test](../tests/avm2_graphics_path.cpp), [pixel test](../tests/avm2_graphics_path_render.cpp), [AS3 tutorial](../examples/actionscript/swf10_graphics_path/README.md), [C89 tutorial](../examples/embedding/graphics_path/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_path flashvm_tests_avm2_graphics_path_render
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_graphics_path$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_graphics_path_render flashVM/tests/fixtures/avm2/graphics_path/GraphicsPathMovie.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_graphics_path_render --expect-unsupported --swf-version 13 \
+  flashVM/tests/fixtures/avm2/graphics_path_cubic/GraphicsPathCubicMovie.as
+```
+
+Acceptance: pending full branch verification.
+
+Separate retained parts across calls, GraphicsPathCommand/GraphicsPathWinding class tokens, GraphicsPath and IGraphicsData objects, drawGraphicsData, drawTriangles, UVT, mixed Loader and historical error oracle remain open. R06 perspective strokes/bitmap/gradient/text and Stage3D remain open. SWF 13 fixture checks admission rejection until R11; do not count as playback.
+
 ## 0.2523 — R06 · Actual perspective solid-fill raster
 
 The [device projection C ABI](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.md) moves the host affine into homogeneous numerators before division. [Rendering](AVM2_SPATIAL_RENDER.md) snapshots world/camera per node and uses the same numeric path for direct raster, detached recording, geometric mask, scrollRect and background. Flat chains retain the previous route; the affine preview cache is not used for a spatial fill.
