@@ -25,7 +25,7 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-ide.dis"
         "${root}/ide/dis/app/desktop-frame-source.b" "${root}/ide/dis/app/desktop-image-import.b" "${root}/ide/dis/app/desktop-library.b" "${root}/ide/dis/app/desktop-appearance.b" "${root}/ide/dis/app/desktop-ink.b"
         "${root}/ide/dis/app/desktop-drop.b" "${root}/ide/dis/app/desktop-palette.b"
         "${root}/ide/dis/app/desktop-profile.b" "${root}/ide/dis/app/desktop-debug.b" "${root}/ide/dis/app/desktop-build.b"
-        "${root}/ide/dis/app/desktop-library-removal.b" "${root}/ide/dis/app/desktop-open.b"
+        "${root}/ide/dis/app/desktop-library-removal.b" "${root}/ide/dis/app/desktop-open.b" "${root}/ide/dis/app/desktop-help-project.b"
         "${root}/ide/dis/app/desktop-file-edit.b"
         "${root}/ide/dis/app/desktop-debug-local.b"
         "${root}/ide/dis/app/desktop-debug-as3.b"
@@ -80,7 +80,7 @@ if(DVM_DESKTOP_BYTECODE)
                 "${root}/${global_component}/*.3" "${root}/${global_component}/*.csv"
                 "${root}/${global_component}/*.as" "${root}/${global_component}/*.as1"
                 "${root}/${global_component}/*.as2" "${root}/${global_component}/*.as3"
-                "${root}/${global_component}/*.b"
+                "${root}/${global_component}/*.b" "${root}/${global_component}/*.m" "${root}/${global_component}/help-project.json"
                 "${root}/${global_component}/docs/inventory/*.jsonl")
             list(APPEND global_discovered ${global_component_docs})
         endforeach()
@@ -127,7 +127,7 @@ if(DVM_DESKTOP_BYTECODE)
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_desktop_help.py" "${CMAKE_CURRENT_BINARY_DIR}/help-volumes" ${help_example_args}
         DEPENDS ${help_example_dependencies} "${root}/ide/build_help_examples.py" ${paired_tutorials} ${paired_reference} "${root}/ide/reference/shortcuts.txt"
             "${course_packager}" ${course_files} "${global_packager}" ${global_files} ${global_discovered}
-            "${root}/ide/build_desktop_help.py" "${root}/ide/help_editable_examples.py" "${root}/ide/build_tutorials.py"
+            "${root}/ide/build_desktop_help.py" "${root}/ide/help_editable_examples.py" "${root}/ide/help_example_projects.py" "${root}/ide/help_run_catalog.py" "${root}/ide/build_tutorials.py"
             "${root}/ide/build_editor_catalog.py" "${root}/ide/as3_catalog.py" "${root}/ide/editor_reference_data.py"
             "${root}/ide/as3_reference_api.py" "${root}/ide/as3_reference_examples.py"
             "${root}/ide/reference/as3/player9.tsv" "${root}/ide/reference/as3/flashvm.tsv"

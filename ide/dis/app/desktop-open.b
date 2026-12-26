@@ -42,7 +42,7 @@ openworkspacefile(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: arra
     if (free < 0) {
         return (0, 0, "Desktop window limit reached. Close a window before opening " + path);
     }
-    limit := 65536;
+    limit := Idefileops->MaxBytes;
     if (kind == panes->Vector) {
         limit = Idevector->MaxSVG;
     }
@@ -141,7 +141,7 @@ installedexamplesource(desktop: ref DesktopState, name: string): (string, string
     }
     if (len name == 32 && name[:4] == "edit") {
         (status, record) := desktop.files->read(desktop.sys,
-            "/ide-assets/help/example-source/examples/edit/" + name + ".txt", 16384);
+            "/ide-assets/help/example-source/examples/edit/" + name + ".txt", Idefileops->MaxBytes);
         if (status != Idefileops->Ok) {
             return ("", "");
         }
@@ -166,7 +166,7 @@ installedexamplesource(desktop: ref DesktopState, name: string): (string, string
         }
         return (filename, record[end + 1:]);
     }
-    (status, source) := desktop.files->read(desktop.sys, "/ide-assets/help/as3/examples/as3/" + name + ".as3", 16384);
+    (status, source) := desktop.files->read(desktop.sys, "/ide-assets/help/as3/examples/as3/" + name + ".as3", Idefileops->MaxBytes);
     if (status != Idefileops->Ok) {
         return ("", "");
     }

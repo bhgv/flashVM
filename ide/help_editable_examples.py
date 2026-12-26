@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 import re
 from urllib.parse import unquote
+from help_example_projects import discover, package_project, FILE_LIMIT
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://github.com/bhgv/flashVM/blob/master/"
@@ -16,7 +17,7 @@ FENCE = re.compile(r"^\s*(```|~~~)\s*([\w+-]*)\s*$")
 LINK = re.compile(r"(\]\()([^\s()]+)(\))")
 EXAMPLE_HEAD = re.compile(r"^\s*#{1,6}\s+.*(?:examples?|пример)", re.I)
 SYNTAX_HEAD = re.compile(r"^\s*#{1,6}\s+.*(?:syntax|signature|синтаксис|сигнатур)", re.I)
-LIMIT = 16384  # Desktop owner read limit / предел чтения владельца IDE.
+LIMIT = FILE_LIMIT  # Existing file-service byte budget / бюджет файловой службы.
 
 
 # EN/RU: Determine language for an explicitly linked source, without assuming all .as files are AS3.
@@ -83,6 +84,7 @@ class EditableExamples:
         self.write = write
         self.root = root
         self.entries = {}
+        self.projects = {}
         self.dependencies = set()
 
     # EN/RU: Package a bounded source plus two preview pages; return its exact locale path.
@@ -127,6 +129,18 @@ class EditableExamples:
         self.dependencies.add(path)
         result = []
         for language in source_languages(path.relative_to(self.root), code):
+            project = discover(path, language, code, self.root)
+            if project:
+                base, entry, files = project
+                self.dependencies.update(base / name for name in files)
+                if Path(entry).suffix.lower() == ".as" and language != "as2":
+                    normalized = str(Path(entry).with_suffix(EXTENSIONS[language]))
+                    if normalized not in files:
+                        files[normalized] = files.pop(entry)
+                        entry = normalized
+                key = package_project(self.write, self.projects, entry, files)
+                result.append((CAPTIONS[language], f"examples/edit/{locale}/{key}.md"))
+                continue
             target = self.add(code, language, locale, path.name, fragment=False)
             if target:
                 result.append((CAPTIONS[language], target))

@@ -14,6 +14,7 @@ from build_editor_catalog import catalog_records
 from build_global_help import write_global
 from build_help_examples import EXAMPLES, SOURCES, compile_examples
 from help_editable_examples import EditableExamples
+from help_run_catalog import executable_cases
 from build_editor_reference import guide_articles, language_articles
 from build_tutorials import TUTORIALS, illustration, tutorial_sections
 from editor_reference_data import (
@@ -76,7 +77,10 @@ def write_tree(root, movies):
         topics[path] = (topic, *copies)
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
+        if isinstance(content, bytes):
+            target.write_bytes(content)
+        else:
+            target.write_text(content, encoding="utf-8")
 
     def write_article(path, article, topic):
         write(path, article + "\n", topic)
@@ -93,8 +97,8 @@ def write_tree(root, movies):
     for path in sorted((REFERENCE / "providers").glob("*.tsv")):
         write(f"providers/{path.name}", path.read_text(encoding="utf-8"))
     write("shortcuts.txt", (REFERENCE / "shortcuts.txt").read_text(encoding="utf-8"))
-    course_lessons, aliases = write_course(write)
     editable = EditableExamples(write)
+    course_lessons, aliases = write_course(write, editable)
 
     articles = {}
     searchable = {"en": [], "ru": []}
@@ -199,6 +203,8 @@ def write_tree(root, movies):
 
     components = write_global(write, global_figure, topics, editable=editable)
     write("examples/as3.tsv", table(aliases))
+    write("examples/run.tsv", table(executable_cases(editable)))
+    write("examples/projects.tsv", table((key, *value) for key, value in sorted(editable.projects.items())))
     write("examples/edit.tsv", table((key, *value) for key, value in sorted(editable.entries.items())))
     sections.append(("Global reference", "Глобальная справка", len(lessons), len(components) + 2))
     lessons.append(("global-index", "Full project contents", "Полное оглавление проекта"))

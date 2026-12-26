@@ -110,7 +110,7 @@ start(kind: int, path, text: string): chan of Request
 # Scanner/GC heaps never escape; external readiness carries only the stable identity.
 startnotified(kind: int, path, text: string, notices: chan of int, identity: int): chan of Request
 {
-    limit := 65536;
+    limit := Idecore->MaxCharacters;
     if (kind == Vector) {
         limit = Idevector->MaxSVG;
     }

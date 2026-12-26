@@ -216,11 +216,12 @@ sourcetabpath(desktop: ref DesktopState, slot: int): string
 # RU: Найти живой проект исходника по последней успешной сборке.
 sourcetabentry(desktop: ref DesktopState, slot: int): int
 {
-    if (desktop.snapshotmode != "paired-as3" || desktop.families[slot-1] != Idemdi->ActionScript ||
+    path := sourcetabpath(desktop, slot);
+    help := len path >= 13 && path[:13] == "/HelpExample-";
+    if ((!help && (desktop.snapshotmode != "paired-as3" || desktop.families[slot-1] != Idemdi->ActionScript)) ||
         objectdraft(desktop, slot) != nil) {
         return slot;
     }
-    path := sourcetabpath(desktop, slot);
     owner := slot;
     latest := 0;
     for (i := 0; i < len desktop.projecttabs; i++) {
@@ -274,6 +275,9 @@ sourceopenpath(desktop: ref DesktopState, slot: int, path: string): string
 # RU: Собрать открытые исходники, относящиеся к этой точке входа SWF.
 groupprojecttabs(desktop: ref DesktopState, entry: int)
 {
+    if (desktop.snapshotmode != "paired-as3" || desktop.families[entry-1] != Idemdi->ActionScript) {
+        return;
+    }
     members := 0;
     for (slot := 1; slot <= len desktop.windows; slot++) {
         if (desktop.windows[slot-1] != nil && sourcetabentry(desktop, slot) == entry) {

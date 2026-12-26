@@ -176,6 +176,10 @@ presentdesktop(desktop: ref DesktopState)
     if (shown[desktop.active - 1].kind == panes->Editor &&
         (desktop.buildinclude == "" || shown[desktop.active - 1].path != desktop.buildinclude)) {
         desktop.buildsource = desktop.active;
+        sourcepath := shown[desktop.active-1].path;
+        if (len sourcepath >= 13 && sourcepath[:13] == "/HelpExample-") {
+            desktop.buildsource = sourcetabentry(desktop, desktop.active);
+        }
         desktop.buildinclude = "";
     }
     limit := 4;

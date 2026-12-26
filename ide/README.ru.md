@@ -36,7 +36,7 @@
 
 # Backend сборки для IDE
 
-Версия **0.7.43**. [English](README.md).
+Версия **0.7.44**. [English](README.md).
 
 [Форматы глобальной справки и сопровождение переводов](GLOBAL-HELP-FORMATS.ru.md).
 

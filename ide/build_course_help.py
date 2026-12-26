@@ -62,10 +62,14 @@ def course_pages():
 
 # EN: Write course resources into the lesson volume; reuse the help editor's read-only source route.
 # RU: Записать ресурсы курса в том уроков и использовать штатный путь чтения примеров для редактора.
-def write_course(write):
+def write_course(write, editable=None):
     pages, dependencies = course_pages()
     for path in sorted(dependencies):
         text = pages[path] if path in pages else path.read_text(encoding="utf-8")
+        if editable is not None and path in pages:
+            locale = "ru" if path.name.endswith(".ru.md") else "en"
+            text = editable.article(text, locale, "as3", path.relative_to(ROOT).as_posix())
+            pages[path] = text
         write(archive_path(path), text, "lesson-actionscript-3-course")
     examples = []
     for name in EDITABLE:

@@ -33,7 +33,7 @@ function makeIdeSyntaxWorker()
     {
         var result = new Object(); // Return values only; the UI owns all display objects.
         result.ok = false; // No partial result is admitted after validation/budget failure.
-        if (job == null || typeof job.source != "string" || job.source.length > 16384
+        if (job == null || typeof job.source != "string" || job.source.length > 65536
             || typeof job.revision != "number" || job.revision < 0 || job.revision > 2147483647
             || job.revision != Math.floor(job.revision) || typeof job.base != "number"
             || job.base < 0 || job.base > 2147483647 || job.base != Math.floor(job.base)

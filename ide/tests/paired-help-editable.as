@@ -6,11 +6,13 @@ helpEditIndex = 0;
 helpEditDebug = false;
 helpEditNote = false;
 helpEditDeadline = getTimer() + 60000;
-helpEditIDs = ["edit5d0b2fffd63e04cfa64c0a466124", "editc439efdfd6e035e03033a6f0fb08",
-    "editc48d01e887dd54ab187b02657001", "edita9d54acc87f10384a0e6a87ced7c"];
-helpEditMarkers = ["HELP AS1 RUN", "HELP AS2 RUN", "HELP AS3 RUN", "HELP LIMBO RUN"];
-helpEditSourceChecks = ["HELP AS1 RUN", "HELP AS2 RUN", "HELP AS3 RUN", "implement HelpLimbo;"];
-helpEditResults = ["41", "42", "HELP AS3 RUN", "HELP LIMBO RUN"];
+// EN/RU: Replaced with the installed executable catalog by the native test.
+helpEditIDs = [];
+helpEditMarkers = [];
+helpEditSourceChecks = [];
+helpEditResults = [];
+helpEditLanguages = [];
+helpEditProject = [];
 helpEditSlot = 0;
 
 // EN/RU: Open source through the actual help router / открыть через штатный маршрутизатор.
@@ -18,13 +20,11 @@ helpEditOpen = function(editor) {
     var format = _root.desktopCodeBuiltinEntry(editor.language, "TextFormat");
     var opened = _root.showDesktopCodeHelp(editor, format);
     helpEditNote = editor.helpNote;
-    helpEditIndex = editor.path.substr(7, 1) * 1;
+    helpEditIndex = editor.path.substr(7, 2) * 1;
     helpEditDebug = editor.path.indexOf("-debug") >= 0;
     var target = "examples/edit/en/" + helpEditIDs[helpEditIndex] + ".md";
-    var followed = _root.followDesktopReference(helpEditNote, [0, 0,
-        "global/en/ide-examples-help-workflow-README-md-74b2767e65c9ff62.md", false]);
     var state = helpEditNote.reference;
-    if (state.history[state.index][1].indexOf(target) >= 0) {
+    if (state) {
         var preview = _root.followDesktopReference(helpEditNote, [0, 0, target, false]);
         var address = "open-example/" + helpEditIDs[helpEditIndex];
         if (state.history[state.index][1].indexOf(address) >= 0) {
@@ -42,7 +42,8 @@ helpEditDrive = function(editor) {
         var opened = _root.helpEditOpen(editor);
     }
     if (helpEditPhase == 2 && desktopEditorActive != helpEditSlot &&
-        editor.frame[2].indexOf(helpEditSourceChecks[helpEditIndex]) >= 0) {
+        editor.frame[2].indexOf(helpEditSourceChecks[helpEditIndex]) >= 0 &&
+        (!helpEditProject[helpEditIndex] || editor.path.indexOf("/HelpExample-") == 0)) {
         trace("PASS help editor " + helpEditMarkers[helpEditIndex]);
         helpEditPhase = 3;
         var build = desktopChromeCommands.push([1, 63, ""]);
@@ -78,17 +79,17 @@ advanceDesktopSVGDebug = function(editor) {
 helpEditStockShell = _root.applyDesktopShellReply;
 applyDesktopShellReply = function(terminal, view) {
     var rendered = _root.helpEditStockShell(terminal, view);
-    if (helpEditPhase == 4 && !helpEditDebug && helpEditIndex == 3 &&
-        view[1].indexOf(helpEditResults[3]) >= 0) {
+    if (helpEditPhase == 4 && !helpEditDebug && helpEditLanguages[helpEditIndex] == "limbo" &&
+        view[1].indexOf(helpEditResults[helpEditIndex]) >= 0) {
         helpEditPhase = 5;
     }
 };
 
 // EN/RU: Observe Dis debug admission / наблюдать вход в отладчик Dis.
 helpEditLocal = function() {
-    if (helpEditDebug && helpEditIndex == 3 && helpEditPhase == 4 &&
+    if (helpEditDebug && helpEditLanguages[helpEditIndex] == "limbo" && helpEditPhase == 4 &&
         desktopWatch.ready && desktopDebugMenuAttached && desktopDisDraft &&
-        desktopDisDraft[0] == "/HelpLimbo.b") {
+        desktopDisDraft[0].indexOf(helpEditMarkers[helpEditIndex]) >= 0) {
         helpEditPhase = 5;
     }
 };

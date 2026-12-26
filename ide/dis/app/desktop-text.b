@@ -328,7 +328,7 @@ linkedsource(desktop: ref DesktopState, path: string): Idedeskpane->Reply
             return panecall(desktop.windows[i], Idedeskpane->FetchSource, "", nil);
         }
     }
-    (status, contents) := desktop.files->read(desktop.sys, path, 65536);
+    (status, contents) := desktop.files->read(desktop.sys, path, Idefileops->MaxBytes);
     if (status == Idefileops->Ok) {
         result.status = Idecore->Ok;
         result.transfer = contents;

@@ -117,6 +117,7 @@ include "desktop-debug-local.b";
 include "desktop-debug-attached-sources.b";
 include "desktop-debug-diagnostic.b";
 include "desktop-open.b";
+include "desktop-help-project.b";
 include "desktop-file-edit.b";
 include "desktop-script.b";
 include "desktop-text.b";

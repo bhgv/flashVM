@@ -347,6 +347,9 @@ applydesktopcommand(desktop: ref DesktopState, event: ref Uibridge->Message, com
             desktop.debugpending[tail] = DeferredDebug(command.action, command.debugpoint, windows[desktop.active - 1]);
             desktop.debugcount++;
         }
+    } else if (command.action == Idetools->OpenHelpExample && openhelpproject(desktop, event.text)) {
+        # The complete project has been imported and its entry selected.
+        # Проект импортирован целиком, выбрана точка входа.
     } else if (command.action == desk->NewEditor || command.action == desk->VectorEditor ||
         command.action == Idetools->NewLimboApplication || command.action == Idetools->NewAS3Application ||
         command.action == Idetools->OpenHelpExample ||
