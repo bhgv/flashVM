@@ -5,9 +5,13 @@
 #ifndef FVM_RASTER_BLIT_H
 #define FVM_RASTER_BLIT_H
 #include "flashvm/path.h"
+#include "flashvm/bitmap_paint.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* EN: Blend one validated straight-alpha RGBA pixel. / RU: Композиция одного RGBA пикселя. */
+void fvm_raster_over_pixel(unsigned char *dst, const unsigned char *src);
 
 /* EN: Blend a validated source over a validated target with clipped integer offsets.
  * RU: Наложить проверенный источник на проверенный растр с целочисленным сдвигом. */
@@ -19,6 +23,10 @@ void fvm_raster_over_scaled(FVM_RasterSurface *dst, const FVM_RasterSurface *src
 
 #ifdef __cplusplus
 }
+
+/* EN: Sample a validated bitmap paint in source pixel coordinates.
+ * RU: Выборка проверенного bitmap paint в пикселях источника. */
+FVM_Result fvm_bitmap_sample_rgba(const FVM_BitmapPaint &paint, double x, double y, unsigned char *out);
 
 /* EN: Blend two distinct validated surfaces through a checked affine pose without vector coverage.
  * RU: Наложить два разных проверенных растера через аффинную матрицу без растеризации контура. */

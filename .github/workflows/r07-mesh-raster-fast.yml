@@ -1,0 +1,27 @@
+# Copyright (c) 2026 bhgv
+# EN: Validate reference triangle raster on native x86-64 and ARM64.
+# RU: Проверить эталонный растр треугольников на x86-64 и ARM64.
+name: R07 mesh raster gate
+on:
+    push:
+        branches: [r07-graphics-mesh-raster-draft]
+permissions:
+    contents: read
+jobs:
+    native:
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  submodules: false
+            - name: Configure and run mesh and raster tests
+              run: |
+                  cmake -S flashVM -B build-r04 -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_graphics_mesh_draw flashvm_tests_avm2_graphics_mesh
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_graphics_mesh(_draw)?$' -V
