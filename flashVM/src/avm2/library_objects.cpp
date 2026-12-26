@@ -9,6 +9,7 @@
 #include "font_description.hpp"
 #include "element_format.hpp"
 #include "content_element.hpp"
+#include "fte_config.hpp"
 #include "content_text.h"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
@@ -297,6 +298,18 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     FVM_Context *context = frame_.script_.context;
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeTextJustifier && core_name(name, "getJustifierForLocale"))
+    {
+        return fte_justifier_for_locale(count, args, out);
+    }
+    if (fte_justifier_class(id) && core_name(name, "clone"))
+    {
+        if (count)
+        {
+            return raise_error(context, NativeArgumentError, "clone expects no arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+        }
+        return clone_fte_config(*receiver.object, out);
+    }
     if (klass == NativeFontDescription && core_name(name, "isFontCompatible"))
     {
         return compatible_description(count, args, out);

@@ -173,6 +173,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
         fvm_value_number(&out, FVM_FTE_GRAPHIC_ELEMENT);
         return FVM_OK;
     }
+    if (fte_config_class(id))
+    {
+        return read_fte_config(*receiver.object, id, name, out);
+    }
     if (content_element_class(id))
     {
         return read_content_element(*receiver.object, id, name, out);
@@ -232,6 +236,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeElementFormat)
     {
         return write_element_format(*receiver.object, name, value);
+    }
+    if (fte_config_class(id))
+    {
+        return write_fte_config(*receiver.object, id, name, value);
     }
     if (content_element_class(id))
     {
@@ -349,6 +357,10 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
         return core_name(name, "getDefinition") || core_name(name, "hasDefinition") ? 1 : FVM_AVM2_NO_METHOD;
     }
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeTextJustifier && core_name(name, "getJustifierForLocale"))
+    {
+        return 1;
+    }
     if (klass == NativeFontDescription)
     {
         return core_name(name, "isFontCompatible") ? DescriptionStyleCount : FVM_AVM2_NO_METHOD;

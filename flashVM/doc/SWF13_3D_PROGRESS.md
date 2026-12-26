@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2569 — R08 · TextBlock ownership and isolated paragraph settings
+
+[TextBlock, TabStop and TextJustifier](AVM2_SWF10_TEXT_BLOCK.md), including SpaceJustifier and EastAsianJustifier, add SWF 10 configuration records, typed Vector.<TabStop>, deep tab snapshots, independent justifier clones and a locale factory. Bidirectional root ownership is GC-visible; descendant positions count current UTF-16 including inline graphic markers using the existing bounded tree traversal. Failed root attachment preserves both trees. Common internal C90 entry points serve both engines; line composition and rendering are not faked. [Tutorial](../examples/actionscript/swf10_text_block/README.md) · [C-entry test](../tests/avm2_group_tree.cpp) · [two-tick GC SWF](../tests/fixtures/avm2/swf10_block_gc/BlockGCMovie.as).
+
+[Release CI 51961798365](https://github.com/bhgv/flashVM/actions/runs/51961798365): all four jobs passed 3/3 focused and 23/23 AVM2 CTests in minimal-jit and text-jit profiles on Linux x86-64 and ARM64, plus 216/216 additional text tests in each text-jit job. Both ASC variants ran exact interpreter/native JIT traces, with 10 native entries in TextBlockMovie and five in BlockGCMovie, zero in interpreter. SWF 9 static rejection and dynamic class absence, previous groups, leaves, metrics, styles and Font4 passed. [L071–L074](SWF_HOST_LIMITS.md) record limits and first-run correction. Next: TextLine and real line creation, atoms/words, invalidation, glyphs and events. R08 remains open.
+
 ## 0.2568 — R08 · Managed FTE content trees and structural editing
 
 [GroupElement](AVM2_SWF10_GROUP_ELEMENT.md) adds all nine SWF 10 methods with a private typed child vector, bidirectional GC-visible ownership, dynamic raw/visible UTF-16 traversal, index/identity lookup and half-open atomic replacement. Grouping, ungrouping, merging and splitting stage text and vectors before publication. Duplicate, null, already owned, cyclic and nested-rotation inputs are rejected without changing the existing graph. The common internal C90 interface covers traversal, replacement and structural edits; interpreter and native JIT use it through one native adapter. [AS3 tutorial](../examples/actionscript/swf10_group_element/README.md) · [C-entry regression](../tests/avm2_group_tree.cpp) · [two-tick GC fixture](../tests/fixtures/avm2/swf10_group_gc/GroupGCMovie.as).

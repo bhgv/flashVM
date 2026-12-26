@@ -84,7 +84,12 @@ const LibraryClass LibraryClasses[] = {
     {NativeTextElement, TextElementType, TextEnginePackage, "flash.text.engine::TextElement"},
     {NativeGraphicElement, GraphicElementType, TextEnginePackage, "flash.text.engine::GraphicElement"},
     {NativeFontMetrics, FontMetricsType, TextEnginePackage, "flash.text.engine::FontMetrics"},
-    {NativeGroupElement, GroupElementType, TextEnginePackage, "flash.text.engine::GroupElement"}
+    {NativeGroupElement, GroupElementType, TextEnginePackage, "flash.text.engine::GroupElement"},
+    {NativeTabStop, TabStopType, TextEnginePackage, "flash.text.engine::TabStop"},
+    {NativeTextJustifier, TextJustifierType, TextEnginePackage, "flash.text.engine::TextJustifier"},
+    {NativeSpaceJustifier, SpaceJustifierType, TextEnginePackage, "flash.text.engine::SpaceJustifier"},
+    {NativeEastAsianJustifier, EastAsianJustifierType, TextEnginePackage, "flash.text.engine::EastAsianJustifier"},
+    {NativeTextBlock, TextBlockType, TextEnginePackage, "flash.text.engine::TextBlock"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

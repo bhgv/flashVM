@@ -7,6 +7,7 @@
 #include "content_element.hpp"
 #include "content_text.h"
 #include "content_group.hpp"
+#include "fte_block.h"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -162,12 +163,23 @@ FVM_Result read_content_element(FVM_Object &record, GlobalNative id, const FVM_V
         const FVM_Value raw = load_slot(&record, LibraryFirst + Raw);
         return fvm_fte_visible_text(record.owner, &raw, &out);
     }
-    if (core_name(name, "textBlockBeginIndex"))
+    if (core_name(name, "textBlockBeginIndex") || core_name(name, "textBlock"))
     {
-        /* EN: Leaves are not yet attached to a laid-out TextBlock.
-         * RU: Листья ещё не присоединены к скомпонованному TextBlock. */
-        fvm_value_number(&out, -1);
-        return FVM_OK;
+        long index = -1;
+        FVM_Value block;
+        const FVM_Result result = fvm_fte_content_location(record.owner, &record, &block, &index);
+        if (result == FVM_OK)
+        {
+            if (core_name(name, "textBlock"))
+            {
+                out = block;
+            }
+            else
+            {
+                fvm_value_number(&out, static_cast<double>(index));
+            }
+        }
+        return result;
     }
     ContentSlot slot = Raw;
     Type type = AnyType;
@@ -178,10 +190,6 @@ FVM_Result read_content_element(FVM_Object &record, GlobalNative id, const FVM_V
     else if (core_name(name, "constructor"))
     {
         slot = Constructor;
-    }
-    else if (core_name(name, "textBlock"))
-    {
-        slot = Block;
     }
     else if (core_name(name, "groupElement"))
     {

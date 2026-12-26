@@ -14,7 +14,7 @@ GroupElement(elements:Vector.<ContentElement> = null,
 
 The optional vector is copied; subsequent edits to the caller's vector cannot reorder the group. Null or empty input creates an empty group. Every child must be a non-null concrete ContentElement from the owner context, detached from any group or block, with no duplicates or cycles. A non-default rotation cannot be nested on a single ancestor path. A successful construction locks the supplied ElementFormat. Other arguments retain normal [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.md) semantics. ArgumentError rejects invalid relationships, rotations, or argument count; incompatible typed arguments are type errors. An unsuccessful edit leaves the existing graph and style state unchanged.
 
-`elementCount:int` is read-only and counts immediate children. `rawText` concatenates descendant raw strings (null contributes zero units); `text` removes U+FDEF. Graphics contribute one marker. Both read the live tree; empty groups return empty strings. The `groupElement` edge points to the immediate parent or null; `textBlock` and `textBlockBeginIndex` still use null/-1 until block composition. The parent and private child vector are strong, collector-visible edges. Retaining a child retains its parent and siblings. Dropping all external roots allows the collector to free the cycle.
+`elementCount:int` is read-only and counts immediate children. `rawText` concatenates descendant raw strings (null contributes zero units); `text` removes U+FDEF. Graphics contribute one marker. Both read the live tree; empty groups return empty strings. The `groupElement` edge points to the immediate parent or null; `textBlock` and `textBlockBeginIndex` read the [owning block and live logical index](AVM2_SWF10_TEXT_BLOCK.md), or null/-1 when detached. The parent and private child vector are strong, collector-visible edges. Retaining a child retains its parent and siblings. Dropping all external roots allows the collector to free the cycle.
 
 ## Methods
 
@@ -38,7 +38,7 @@ C inputs: owner context, rooted GroupElement, output pointer; text takes visible
 
 ## Limits
 
-TextBlock, TextLine, glyph layout, inter-element styling and mirrored events remain open. Split boundaries, empty grouping, rotation/style transfer, userData, exact ArgumentError IDs and validation order describe FlashVM's contract, not verified historical Player behavior. Signatures were compared with the [public GroupElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GroupElement.html).
+Visual TextBlock/TextLine composition, glyph layout, inter-element styling and mirrored events remain open. Split boundaries, empty grouping, rotation/style transfer, userData, exact ArgumentError IDs and validation order describe FlashVM's contract, not verified historical Player behavior. Signatures were compared with the [public GroupElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GroupElement.html).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

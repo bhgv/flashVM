@@ -116,6 +116,15 @@ class LibraryOperation
         const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Build checked FTE configuration from rooted operands.
+     * RU: Построить проверенную конфигурацию FTE из удерживаемых операндов. */
+    FVM_Result construct_fte_config(const FVM_Value &klass, GlobalNative id,
+        size_t count, const FVM_Value *args, FVM_Value &out);
+
+    /* [GC:] EN: Construct a locale-specific justifier in the current movie.
+     * RU: Создать выравниватель для локали в текущем ролике. */
+    FVM_Result fte_justifier_for_locale(size_t count, const FVM_Value *args, FVM_Value &out);
+
     /* [GC:] EN: Stage and publish UTF-16 replacement on a rooted TextElement.
      * RU: Подготовить и опубликовать замену UTF-16 в удерживаемом TextElement. */
     FVM_Result replace_content_text(FVM_Object &record, size_t count,

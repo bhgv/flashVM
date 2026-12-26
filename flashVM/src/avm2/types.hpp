@@ -237,7 +237,9 @@ enum Type
     GraphicElementType, /* Graphic leaf / Графический лист. */
     VectorContentElementType, /* Vector.<ContentElement> or null / Вектор элементов или null. */
     FontMetricsType, /* FTE metrics snapshot / Снимок метрик FTE. */
-    GroupElementType /* Composite FTE content / Составное содержимое FTE. */
+    GroupElementType, /* Composite FTE content / Составное содержимое FTE. */
+    TabStopType, TextJustifierType, SpaceJustifierType, EastAsianJustifierType, TextBlockType,
+    VectorTabStopType /* Vector.<TabStop> or null / Вектор табуляции или null. */
 };
 
 

@@ -257,6 +257,17 @@ def article_sections(name, declaration, ru, types):
                    "import flash.text.engine.FontMetrics;\n"
                    'var f:ElementFormat = new ElementFormat(new FontDescription("FVM Device", "bold"), 20);\n'
                    "var m:FontMetrics = f.getFontMetrics();\ntrace(m.emBox.width);")
+    elif short_owner in {"TextJustifier", "SpaceJustifier", "EastAsianJustifier"}:
+        intro = ("Независимая конфигурация выравнивания абзаца до компоновки."
+                 if ru else "Independent paragraph justification settings before composition.")
+        if short_name == "getJustifierForLocale":
+            example = ("import flash.text.engine.TextJustifier;\n"
+                       'var j:TextJustifier = TextJustifier.getJustifierForLocale("ja-JP");\ntrace(j.locale);')
+        else:
+            concrete = "EastAsianJustifier" if short_owner == "EastAsianJustifier" else "SpaceJustifier"
+            example = (f"import flash.text.engine.{concrete};\nimport flash.text.engine.TextJustifier;\n"
+                       f"var j:{concrete} = new {concrete}();\n"
+                       "var copy:TextJustifier = j.clone();\ntrace(copy.locale);")
     elif short_owner == "GroupElement":
         intro = ("Действие над деревом содержимого FTE; подробнее см. отдельный справочник."
                  if ru else "Edit or inspect the FTE content tree; see the linked method reference.")
@@ -347,6 +358,38 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
                    + f"trace(m.{member});\n")
         example += ("m.emBox = new Rectangle(0, -8, 10, 10);" if member == "emBox" else
                     f"m.{member} = 1;")
+    elif short in {"TextBlock", "TabStop", "TextJustifier", "SpaceJustifier", "EastAsianJustifier"} and owner.startswith("flash.text.engine."):
+        readonly = {"locale", "firstLine", "lastLine", "firstInvalidLine", "textLineCreationResult"}
+        concrete = "SpaceJustifier" if short == "TextJustifier" else short
+        imports = f"import flash.text.engine.{concrete};\n"
+        values = {
+            "content": 'new TextElement("Hello")', "tabStops": "tabs",
+            "textJustifier": "new SpaceJustifier()", "lineRotation": '"rotate90"',
+            "baselineZero": '"roman"', "bidiLevel": "1", "applyNonLinearFontScaling": "false",
+            "baselineFontDescription": "new FontDescription()", "baselineFontSize": "18",
+            "userData": "42", "alignment": '"decimal"', "position": "40",
+            "decimalAlignmentToken": '"."', "lineJustification": '"allButLast"',
+            "letterSpacing": "true", "justificationStyle": '"pushOutOnly"',
+        }
+        extra = {
+            "content": "import flash.text.engine.TextElement;\n",
+            "tabStops": "import flash.text.engine.TabStop;\n",
+            "textJustifier": "import flash.text.engine.SpaceJustifier;\n",
+            "baselineFontDescription": "import flash.text.engine.FontDescription;\n",
+        }
+        example = imports + extra.get(member, "") + f"var item:{concrete} = new {concrete}();\n"
+        if member in readonly:
+            syntax = f"public function get {member}():{value_type}"
+            intro = "Свойство только для чтения." if ru else "Read-only property."
+            note = ("Локаль из конструктора." if ru else "Locale from the constructor.") if member == "locale" else (
+                "До компоновки значение равно null." if ru else "Null before line composition.")
+        else:
+            if member == "tabStops":
+                example += 'var tabs:Vector.<TabStop> = new Vector.<TabStop>();\ntabs.push(new TabStop("start", 20));\n'
+            example += f"item.{member} = {values[member]};\n"
+            note = ("Настройка абзаца. Блок копирует записи табуляции и выравнивания."
+                    if ru else "Paragraph setting; the block copies tabs and justifiers.")
+        example += f"trace(item.{member});"
     elif owner == "flash.text.engine.GroupElement":
         syntax = "public function get elementCount():int"
         intro = "Свойство только для чтения." if ru else "Read-only property."

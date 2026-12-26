@@ -38,9 +38,9 @@ GraphicElement(graphic:DisplayObject = null, elementWidth:Number = 15,
 | userData:* | чтение/запись | null; произвольное удерживаемое значение |
 | rawText:String | чтение | исходная строка с длиной и маркерами графики; null для пустого неинициализированного листа |
 | text:String | чтение | видимый текст без U+FDEF; запись только у TextElement |
-| groupElement:GroupElement | чтение | null у неприсоединённого листа |
-| textBlock:TextBlock | чтение | null у неприсоединённого листа |
-| textBlockBeginIndex:int | чтение | -1 у неприсоединённого листа |
+| groupElement:GroupElement | чтение | непосредственный родитель или null |
+| textBlock:TextBlock | чтение | [владеющий блок](AVM2_SWF10_TEXT_BLOCK.ru.md) или null у свободного листа |
+| textBlockBeginIndex:int | чтение | живой индекс UTF-16 или -1 у свободного листа |
 
 Фиксированная константа `ContentElement.GRAPHIC_ELEMENT:uint = 0xFDEF` маркирует логическое место графики. Фиксированные свойства и `replaceText` не перечисляются. Запись в поле только для чтения отклоняется с ReferenceError 1074. Неизвестное поле — с ReferenceError 1056. Нативный маркер — одна единица UTF-16, даже при null в graphic. Строка TextElement со значением null остаётся null до редактирования.
 
@@ -60,7 +60,7 @@ GraphicElement(graphic:DisplayObject = null, elementWidth:Number = 15,
 
 ## Оставшиеся возможности и источники
 
-GroupElement и FontMetrics реализованы в связанных главах. TextBlock, TextLine, доставка зеркальных событий и настоящая раскладка глифов FTE ещё не реализованы. Историческое поведение Adobe для буквального маркера/null, точных номеров ошибок и порядка проверок аргументов не сверено с установленным Player. Тесты подтверждают описанный контракт FlashVM. Сигнатуры проверены по открытым справочникам [ContentElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/ContentElement.html), [TextElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextElement.html) и [GraphicElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GraphicElement.html).
+GroupElement и FontMetrics реализованы в связанных главах. Визуальная компоновка TextBlock/TextLine, доставка зеркальных событий и настоящая раскладка глифов FTE ещё не реализованы. Историческое поведение Adobe для буквального маркера/null, точных номеров ошибок и порядка проверок аргументов не сверено с установленным Player. Тесты подтверждают описанный контракт FlashVM. Сигнатуры проверены по открытым справочникам [ContentElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/ContentElement.html), [TextElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextElement.html) и [GraphicElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GraphicElement.html).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -50,7 +50,7 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build-text/f
   --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_content_element_gc/ContentElementGCMovie.as
 ```
 
-При выполнении в SWF 9 статическая зависимость от новых классов должна отклоняться. [Группы](../swf10_group_element/README.ru.md) и [метрики](../swf10_font_metrics/README.ru.md) реализованы в отдельных уроках. TextBlock, раскладка и события строк пока отсутствуют.
+При выполнении в SWF 9 статическая зависимость от новых классов должна отклоняться. [Группы](../swf10_group_element/README.ru.md) и [метрики](../swf10_font_metrics/README.ru.md) реализованы в отдельных уроках. [Владение TextBlock и настройки](../swf10_text_block/README.ru.md) доступны; визуальная раскладка и события строк впереди.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

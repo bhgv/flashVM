@@ -3,6 +3,8 @@
  * RU: Читать дерево FTE без кеширования текста и изменения родительских связей.
  */
 #include "content_group.hpp"
+#include "fte_block.h"
+#include <climits>
 #include "content_text.h"
 #include "content_element.hpp"
 #include "core_members.hpp"
@@ -374,6 +376,80 @@ extern "C" FVM_Result fvm_fte_group_at_char(FVM_Context *context, FVM_Object *gr
             target -= length;
         }
         return FVM_INVALID_ARGUMENT;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}
+
+/* [GC:] EN/RU: See fte_block.h. / См. fte_block.h. */
+extern "C" FVM_Result fvm_fte_content_location(FVM_Context *context, FVM_Object *node,
+    FVM_Value *block, long *index)
+{
+    using namespace fvm_avm2;
+    if (!context || !node || !block || !index ||
+        !content_element_class(library_value_id(context, fvm_movieclip_storage::object(node))))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        FVM_ExecutionWorkScope work(context);
+        const FVM_Object *root = node;
+        while (content_parent(*root))
+        {
+            FVM_Result status = work.step();
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+            root = content_parent(*root);
+        }
+        const FVM_Value owner = content_slot(*root, Block);
+        if (owner.type == FVM_VALUE_NULL)
+        {
+            *block = owner;
+            *index = -1;
+            return FVM_OK;
+        }
+        size_t offset = 0;
+        for (const FVM_Object *child = node; child != root; )
+        {
+            const FVM_Object *parent = content_parent(*child);
+            const VectorValue *siblings = group_children(*parent);
+            size_t i = 0;
+            for (; siblings && i < siblings->elements.size(); ++i)
+            {
+                if (siblings->elements[i].object == child)
+                {
+                    break;
+                }
+                size_t length = 0;
+                const FVM_Result status = scan_text(*siblings->elements[i].object, work, 0, length);
+                if (status != FVM_OK)
+                {
+                    return status;
+                }
+                if (length > static_cast<size_t>(INT_MAX) - offset)
+                {
+                    return FVM_ERROR;
+                }
+                offset += length;
+            }
+            if (!siblings || i == siblings->elements.size())
+            {
+                return FVM_ERROR;
+            }
+            child = parent;
+        }
+        *block = owner;
+        *index = static_cast<long>(offset);
+        return FVM_OK;
     }
     catch (const std::bad_alloc &)
     {

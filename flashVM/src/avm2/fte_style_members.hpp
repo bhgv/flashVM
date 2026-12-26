@@ -9,6 +9,7 @@
 #include "font_description.hpp"
 #include "element_format.hpp"
 #include "font_metrics_value.hpp"
+#include "fte_config.hpp"
 
 namespace fvm_avm2
 {
@@ -18,7 +19,7 @@ namespace fvm_avm2
  * RU: Распознать нативный ID управляемого стиля или снимка метрик. */
 inline bool fte_style_class(GlobalNative id)
 {
-    return id == NativeFontDescription || id == NativeElementFormat || id == NativeFontMetrics;
+    return id == NativeFontDescription || id == NativeElementFormat || id == NativeFontMetrics || fte_config_class(id);
 }
 
 
@@ -26,6 +27,10 @@ inline bool fte_style_class(GlobalNative id)
  * RU: Проверить арность объявленного метода, не создавая связанную функцию. */
 inline size_t fte_style_arity(GlobalNative id, const FVM_Value &name)
 {
+    if (fte_config_class(id))
+    {
+        return fte_config_arity(id, name);
+    }
     return ((id == NativeFontDescription || id == NativeElementFormat) && core_name(name, "clone")) ||
         (id == NativeElementFormat && core_name(name, "getFontMetrics")) ? 0 : FVM_AVM2_NO_METHOD;
 }
@@ -35,7 +40,7 @@ inline size_t fte_style_arity(GlobalNative id, const FVM_Value &name)
  * RU: Распознать собственные фиксированные поля и методы без чтения значений. */
 inline bool fte_style_member(GlobalNative id, const FVM_Value &name)
 {
-    return (id == NativeFontDescription && description_property(name)) ||
+    return fte_config_property(id, name) || (id == NativeFontDescription && description_property(name)) ||
         (id == NativeElementFormat && element_format_property(name)) ||
         (id == NativeFontMetrics && font_metrics_property(name)) ||
         fte_style_arity(id, name) != FVM_AVM2_NO_METHOD;

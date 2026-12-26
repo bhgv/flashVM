@@ -4,6 +4,7 @@
  */
 #include "../src/avm2/content_group.hpp"
 #include "../src/avm2/content_text.h"
+#include "../src/avm2/fte_config.hpp"
 #include "../src/core/value_vector_root_scope.hpp"
 #include "flashvm/gc.h"
 #include <cstdio>
@@ -50,6 +51,8 @@ bool checks(FVM_Context *context)
         Input,    /* Input Vector / Входной вектор. */
         Output,   /* Result / Результат. */
         Nested,   /* Nested group / Подгруппа. */
+        BlockOwner, /* Paragraph owner / Владелец абзаца. */
+        OtherBlock, /* Rejected second owner / Второй владелец. */
         Slots
     };
     fvm_detail::vector<FVM_Value> values(Slots);
@@ -125,6 +128,25 @@ bool checks(FVM_Context *context)
     {
         return false;
     }
+    // [GC:] EN: Index a nested paragraph in UTF-16, then reject a second owner.
+    // RU: Индексировать вложенный абзац в UTF-16, затем отклонить второго владельца.
+    if (new_library_value(context, NativeTextBlock, values[BlockOwner]) != FVM_OK ||
+        new_library_value(context, NativeTextBlock, values[OtherBlock]) != FVM_OK)
+    {
+        return false;
+    }
+    values[BlockOwner].object->indexed[LibraryFirst + BlockContent] = nil;
+    values[OtherBlock].object->indexed[LibraryFirst + BlockContent] = nil;
+    long index = -1;
+    FVM_Value owner;
+    if (fvm_fte_block_content(context, values[BlockOwner].object, &values[Group]) != FVM_OK ||
+        fvm_fte_content_location(context, values[Graphic].object, &owner, &index) != FVM_OK ||
+        owner.object != values[BlockOwner].object || index != 5 ||
+        fvm_fte_block_content(context, values[OtherBlock].object, &values[Group]) != FVM_INVALID_ARGUMENT ||
+        fvm_fte_block_content(context, values[OtherBlock].object, &values[First]) != FVM_INVALID_ARGUMENT)
+    {
+        return false;
+    }
     // [GC:] Keep only the first leaf, and collect parent/siblings as a cyclic graph.
     // RU: Оставить только первый лист; сборщик видит циклический граф родителя/соседей.
     for (size_t i = 0; i < Slots; ++i)
@@ -142,6 +164,15 @@ bool checks(FVM_Context *context)
     group = content_parent(*values[First].object);
     if (!group || fvm_fte_group_text(context, group, 0, &values[Output]) != FVM_OK ||
         !same(values[Output], joined, 6))
+    {
+        return false;
+    }
+    if (fvm_fte_content_location(context, values[First].object, &owner, &index) != FVM_OK ||
+        owner.type != FVM_VALUE_OBJECT || index != 0 ||
+        load_slot(owner.object, LibraryFirst + BlockContent).object != group ||
+        fvm_fte_block_content(context, owner.object, &nil) != FVM_OK ||
+        fvm_fte_content_location(context, values[First].object, &owner, &index) != FVM_OK ||
+        owner.type != FVM_VALUE_NULL || index != -1)
     {
         return false;
     }

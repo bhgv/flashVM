@@ -5,6 +5,7 @@
 #include "amf_contracts.hpp"
 #include "native_library.hpp"
 #include "content_element.hpp"
+#include "fte_config.hpp"
 #include "url_variables.hpp"
 #include "global_functions.hpp"
 #include "slot_records.hpp"
@@ -418,6 +419,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         library_value_id(script_.context, receiver) == NativeFontDescription ||
         library_value_id(script_.context, receiver) == NativeElementFormat ||
         library_value_id(script_.context, receiver) == NativeFontMetrics ||
+        fte_config_class(library_value_id(script_.context, receiver)) ||
+        fte_config_class(builtin_class_id(script_.context, receiver)) ||
         content_element_class(library_value_id(script_.context, receiver)) ||
         content_element_class(builtin_class_id(script_.context, receiver)) ||
         library_value_id(script_.context, receiver) == NativeFileReference ||
