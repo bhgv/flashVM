@@ -1,7 +1,9 @@
 # Указатель C API FlashVM
 
 - История SWF 1–43 и Flash Player 1–32: [EN](SWF_HISTORY.md) / [RU](SWF_HISTORY.ru.md).
-- Роадмап SWF 10–43 / FP32 (R01–R48): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
+- Роадмап SWF 10–51 / FP32 + AIR (R01–R55): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
+
+[AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](AIR_COMPATIBILITY_ROADMAP.ru.md)
 - Журнал ограничений и доступа: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
 
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).

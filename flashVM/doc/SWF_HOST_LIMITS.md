@@ -1,6 +1,8 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
-[Русский](SWF_HOST_LIMITS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md) · [Series progress](SWF13_3D_PROGRESS.md)
+Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](AIR_COMPATIBILITY_ROADMAP.md).
+
+[Русский](SWF_HOST_LIMITS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md) · [Series progress](SWF13_3D_PROGRESS.md)
 
 The runtime targets autonomous applications, multimedia and games, including a bidirectional FlashVM–DisVM/Limbo connection. This ledger distinguishes historical compatibility gates, configurable host policy, missing implementation/device coverage and temporary development infrastructure failures. It does not silently waive security, correctness or test requirements. The user will review proposed exclusions and decide which are needed for the product. A resolved infrastructure problem is not an implemented API; an untested device is not a failure of a reference backend.
 

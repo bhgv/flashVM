@@ -12,9 +12,11 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2558**. [Русская версия](README.ru.md).
+Development version **0.2559**. [Русская версия](README.ru.md).
 
-[SWF 10–43 / Flash Player 32 roadmap (R01–R48)](flashVM/doc/SWF13_3D_ROADMAP.md)
+[SWF 10–51 / Flash Player 32 + AIR roadmap (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.md)
+
+[AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](flashVM/doc/AIR_COMPATIBILITY_ROADMAP.md)
 
 [Completion plan for SWF 9, AVM2 and the AS3 toolchain](flashVM/doc/SWF9_COMPLETION.md#remaining-work-in-order)
 

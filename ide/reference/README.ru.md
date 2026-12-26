@@ -2,7 +2,7 @@
 
 # Справочник API IDE
 
-**Глобальная справка:** откройте общее меню Help → Глобальная справка → История SWF 1–43 и Flash Player 1–32. Статья также включена в поиск справки; автономный пакет создаётся из [общего Markdown-справочника](../../flashVM/doc/SWF_HISTORY.ru.md). Роадмап R01–R48 до Flash Player 32 доступен через полное оглавление проекта → Плеер и API FlashVM и [глобальную справку](../../docs/GLOBAL_HELP.ru.md).
+**Глобальная справка:** откройте общее меню Help → Глобальная справка → История SWF 1–43 и Flash Player 1–32. Статья также включена в поиск справки; автономный пакет создаётся из [общего Markdown-справочника](../../flashVM/doc/SWF_HISTORY.ru.md). Роадмап R01–R55 до Flash Player 32 и AIR доступен через полное оглавление проекта → Плеер и API FlashVM и [глобальную справку](../../docs/GLOBAL_HELP.ru.md). Доступна также статья [AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](../../flashVM/doc/AIR_COMPATIBILITY_ROADMAP.ru.md).
 
 [English](README.md) · [Редактор исходников](../CODE-EDITOR.ru.md)
 

@@ -1,6 +1,8 @@
 # Ход работ по SWF 10–43
 
-[English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R48](SWF13_3D_ROADMAP.ru.md)
+Продолжение / план: [AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](AIR_COMPATIBILITY_ROADMAP.ru.md).
+
+[English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
 ## 0.2558 — R08 · Запись локального файла в Linux через GTK3
 

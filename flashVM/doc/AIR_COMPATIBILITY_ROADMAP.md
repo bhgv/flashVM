@@ -1,0 +1,95 @@
+# AIR and SWF 44–51: compatibility roadmap R49–R55
+
+[Русский](AIR_COMPATIBILITY_ROADMAP.ru.md) · [Full roadmap](SWF13_3D_ROADMAP.md) · [Global help](../../docs/GLOBAL_HELP.md) · [Historical SWF/Player reference](SWF_HISTORY.md) · [Limitations ledger](SWF_HOST_LIMITS.md)
+
+Status: **planned**, not implemented or certified by this document. Baseline reviewed: master 32b741f7bb805f1a28030557b533a1561f165e8f, FlashVM 0.2558. R01–R48 and their historical Player gates are unchanged. R49–R55 are a separate standalone AIR compatibility track, not a browser plugin or a replacement for the FlashVM–DisVM architecture.
+
+## Contents
+
+- [Versions and evidence](#versions-and-evidence)
+- [Implementation sequence](#implementation-sequence)
+- [R54: system and multimedia adapters](#r54-system-and-multimedia-adapters)
+- [R55: native extensions, contexts and DisVM](#r55-native-extensions-contexts-and-disvm)
+- [Acceptance G8](#acceptance-g8)
+- [Sources](#sources)
+
+## Versions and evidence
+
+HARMAN continued the Adobe AIR runtime/SDK after Adobe ended AIR development. AIR is a standalone application runtime, not the discontinued international Flash Player browser plugin. The AIR runtime release, SWF header version, ABC major/minor, descriptor namespace, compiler release and platform/profile are independent dimensions.
+
+| SWF header | Runtime / evidence | FlashVM target |
+| --- | --- | --- |
+| 43 | International Adobe Player 32 / AIR 32 | Existing R48; historical profile unchanged |
+| 44 | AIR 33.1; multiple builds under one namespace | R49: exact per-build API/descriptor catalog, admission and tests |
+| 45 | Intermediate number; no documented mainstream AIR release mapping in the AIR 50 transition notes | R49: evidence ledger, explicit unsupported/unknown-profile behavior |
+| 46 | Same; regional Player branches are distinct | R49: no inferred tags or APIs |
+| 47 | Same | R49: no inferred tags or APIs |
+| 48 | Same | R49: no inferred tags or APIs |
+| 49 | Same | R49: no inferred tags or APIs |
+| 50 | AIR 50.x; HARMAN enterprise Player numbering is a separate profile | R50: target verified AIR 50 features |
+| 51 | AIR 51.x; float requires ABC major 47, minor 16 or newer | R51–R53: container/profile, bytecode, language and services |
+
+AIR 50 release notes explain the jump from SWF44 to SWF50 to avoid collision with regional Flash Player releases. Do not equate 45–49 with five AIR releases or promise unknown version semantics. No complete public post-43 SWF tag/opcode specification has been established here; use official release notes, SDK API catalogs and independently generated fixtures to establish numeric codes and exact introduction versions. Unknown tags must follow documented existing skip/reject policies, not silently enable unknown executable bytecode. Maintain FWS/CWS/ZWS limits and distinguish optional AIR encrypted wrappers from ordinary compression; encrypted content is a separate capability with lawful keys, bounded decoding and explicit rejection if unsupported. No DRM circumvention or proprietary updater is in scope.
+
+## Implementation sequence
+
+| Stage | Work and acceptance |
+| --- | --- |
+| R49 | Baseline SWF44/AIR 33.1: version gates, catalog by SDK build (e.g. permissions, streams, File working directory, StageWebView), bounded header/decompression, descriptor separation and audit 45–49. Verify legacy SWF43 vs 44 admission and unknown-header policy; no fabricated tag or class. |
+| R50 | SWF50/AIR 50.x: descriptor and API deltas, AS nullish coalescing and optional chaining inventory, TimeZone, Screen.safeArea, BitmapData.decode, extension-loading and encryption capabilities by source. Gate each separately; original positive/negative fixtures and unsupported wrapper tests. Syntax lowering in R52, service implementations in R53–R55. |
+| R51 | SWF51/AIR 51.x: fixture-backed ABC version admission, constant pools, verifier and traits inventory; plan float and `Vector.<float>`, candidate Stage3D float APIs. Keep header/ABC/API gates independent; reject malformed and unsupported instructions safely. |
+| R52 | AS3/Coco/R, FIR, linker, AVM2 interpreter and native JIT: implement evidenced float instructions and coercions, arithmetic, vector storage, nullish/optional chain short circuit and source mapping. One semantic service per operation, exact IEEE binary32 edge cases, no implicit change to Number; independent SDK fixtures, differential traces and real native entries. No inferred float4 support. |
+| R53 | AIR library inventory and shared runtime services: ByteArray Base64/hex, ZipArchive/ZipEntry, WebSocket, encryption/digest, socket flags and other documented members; verify exact qualified names, version, defaults, errors, events, resource limits and unavailable capabilities. Reuse existing buffers, codecs and network services. |
+| R54 | AIR-compatible system and multimedia adapters, per-platform availability and user/host permissions; see below. Original applications and independent API/host tests, not duplicated OS functions. |
+| R55 | Extend existing C ABI/context and Dis calls where gaps are demonstrated; optional ANE/FRE adapter. G8 validation of local, threaded, process and remote scenarios, lifetime/failures and both VM modes. Cellular format remains open pending author specification. |
+
+For every feature record introduced/deprecated/removed status and source, exact SDK build and runtime/profile, SWF and ABC gates, existing implementation or gap, test and result (pass/fail/skip/absent). Do not label an implementation as complete simply because the header can load.
+
+## R54: system and multimedia adapters
+
+| Area | Reuse / planned compatibility |
+| --- | --- |
+| Application and filesystem | Existing embedding/host and DisVM VFS; AIR NativeApplication/NativeWindow, File/FileStream, file selection, descriptor/profile and storage permissions; NativeProcess only where supported and authorized. |
+| Network and distributed | Existing [StyxRPC](STYX_RPC.md), [UniBus](../../lib/libunibus/README.md), DisVM services and sockets; AIR network/event adapters, timeouts, TLS validation, permissions, cancellation, backpressure. No new distributed runtime. |
+| Multimedia | Existing [multimedia C API](API_INDEX.md), renderer, audio/video/camera/speech/input, Stage3D and platform frontends; map AIR media, microphone/camera permission, device changes, codec negotiation and capture lifecycle; StageVideo/WebView are platform capabilities, not assumed universal. |
+| Platform integration | Desktop/mobile windows, safe area, displays, orientation, clipboard, app lifecycle, permission results, accessibility where evidenced. Host owns UI thread and handles; unavailable feature returns documented status. |
+
+Audit existing services first, retain independent C89 APIs and use them from both AVM paths. Use FFmpeg or system codecs under their actual build/license capabilities; distinguish container, codec, hardware acceleration and device support. Physical GPU/audio/camera/IME/mobile tests remain separate from software/emulator results. AIR SDK updates such as GTK3, FFmpeg or platform webview changes are implementation observations, not new SWF tags.
+
+## R55: native extensions, contexts and DisVM
+
+### Existing foundation (reuse, not replacement)
+
+- [C callback API](EXTENDING_API.md), [value.h](../include/flashvm/value.h), [embedding API](EMBEDDING_API.md): FVM_NativeFunction, FVM_Context, FVM_Value, fvm_register_function, rooted registration and fvm_call. Audit current code/tests rather than treating older prototype prose as the entire implementation.
+- [ActionScript extensions](ACTIONSCRIPT_EXTENSIONS.md), [extensions.h](../include/flashvm/extensions.h): installed namespaces, GC, worker-specific contexts, mutexes, channels, cancellation, serialization and leases. Preserve ownership rules and [GC contract](GC_COMPLETION.md).
+- [Live Dis calls](STYX_RPC_LIVE_DIS.md), [typed values](STYX_RPC_VALUE_TYPES.md), [channels](STYX_RPC_CHANNELS.md), [hybrid tables](STYX_RPC_HYBRID.md), [independent C SDK](../../lib/styxrpc/README.md), [DisVM](../../disVM/README.md): reuse module discovery/load/call/unload, generation lifetimes, graph/reference/channel transport and reverse service calls. The existing native-cell Dis library mechanism is not a new ANE packaging requirement.
+
+### Lua-like C ABI direction
+
+Keep existing C callback shape and portable C89 public headers (core C++98). A small versioned function-table/registration adapter, if required by the audit, extends the existing API without breaking source or binary compatibility; use size/version negotiation, explicit ABI/architecture checks and capability discovery. C extensions should be as easy to register as ordinary callbacks; do not require ANE, XML, ZIP, generated stubs or a new stack ABI. Audit dynamic loading, rooted values, per-context registration, teardown and export visibility; add only missing pieces. C++ exceptions never cross C ABI boundaries. In-process native code is trusted, not sandboxed merely by having an opaque context.
+
+The caller context is opaque to the extension; a local FVM_Context pointer is valid only in its owning address space and under its ownership contract. For a different thread, process or machine, pass an opaque local proxy/capability representing caller identity, session, generation and authorized operations, never serialize a raw pointer. A context reference may route through the existing transport to its owner. Keep local direct calls fast; route foreign calls via the existing queues/DisVM/StyxRPC/UniBus where appropriate. Preserve copied vs live-reference/channel semantics; distinguish delivery failure from remote execution failure, and do not retry side effects implicitly.
+
+Specify retain/release or equivalent existing lease operation, cancellation, deadlines, request IDs, bounded arguments/results, authentication and authorization for remote sessions, revocation on shutdown/disconnect, stale generation detection and explicit error mapping. Marshal VM operations to owner thread, root any queued managed values, avoid holding rendering/GC locks across remote waits, and guard reentrancy. Do not invent final public symbol names or wire IDs before auditing existing contracts. The same semantics apply to interpreter and JIT.
+
+### ANE/FRE compatibility adapter
+
+ANE is an external AIR archive carrying ActionScript library definitions and platform implementations/resources; FRE is its native API. Import ANE metadata, match platform/architecture/ABI, select the supported implementation and bind to the existing native callback/host service machinery. Handle ExtensionContext.createExtensionContext, call, dispose, context/actionscript data and async status events; evaluate FRE initializer/finalizer, function tables, object/value conversions, ByteArray/bitmap locking, owner-thread constraints and error mapping against SDK headers. For AIR 50+ assess ExtensionContext.loadExtension separately. Prevent archive traversal, unbounded decompression, duplicate or untrusted native modules and ABI mismatch; no automatic execution on document open. In-process native crashes are not confined; isolated routes are a FlashVM option, not claimed stock FRE semantics. Record OS-specific ANEs that cannot work and do not promise arbitrary binary compatibility.
+
+**Author-defined multi-implementation cellular extension format: open.** Preserve any existing format/mechanism and do not specify a replacement container, metadata schema, XML manifest or filename extension until the author supplies the description. ANE parsing is restricted to that compatibility adapter; it does not define the native FlashVM package format.
+
+## Acceptance G8
+
+R48/G7 remains the independent Player 32 gate; R55/G8 adds the AIR scope. Run version/profile boundary and malformed-input tests, per-feature documented API tests, original applications, actual interpreter and native JIT paths, source debugging, and native-extension local/direct, worker, subprocess and two-machine scenarios with real DisVM service calls in both directions. Check context teardown/revocation, remote failure, cancellation, timeouts, stale generations, GC roots, version mismatch, ANE lifecycle and explicit unsupported platform behavior. A mock or loopback is not proof of two-machine or physical-device support. Record omissions and constraints in the [ledger](SWF_HOST_LIMITS.md); author approval is required for exclusions, including any scope dependent on the still-open cellular format. Update RU/EN API docs, fixtures, editable examples and global IDE help/catalog/full-text search at each series. No unsupported capability is silently advertised.
+
+## Sources
+
+- [AIR SDK 33.1.1.300 release notes](https://airsdk.harman.com/api/versions/33.1.1.300/release-notes/Release_Notes_AIR_SDK_33.1.1.300.pdf)
+- [AIR SDK 50.0.1.1 release notes, section 1.1](https://airsdk.harman.com/api/versions/50.0.1.1/release-notes/Release_Notes_AIR_SDK_50.0.1.1.pdf)
+- [AIR AS3 API additions by version](https://airsdk.dev/reference/actionscript/3.0/whatsnew.html)
+- [AS3 float / ABC 47.16](https://airsdk.dev/reference/actionscript/3.0/float.html) · [Operators](https://airsdk.dev/reference/actionscript/3.0/operators.html)
+- [AIR encryption](https://airsdk.dev/docs/tools/building/encryption)
+- [AIR native extensions](https://airsdk.dev/docs/building/using-native-extensions) · [ExtensionContext](https://airsdk.dev/reference/actionscript/3.0/flash/external/ExtensionContext.html)
+- [AIR SDK distributions and release notes](https://airsdk.harman.com/) · [AIR 51.2 release](https://airsdk.dev/news/2025/04/17/air-release) · [AIR 51.4 release](https://airsdk.dev/news/2026/09/23/release-51.4.1.1)
+
+These are scope and evidence sources, not a complete future conformance catalog. Pin exact SDK, header and fixture provenance as work proceeds.

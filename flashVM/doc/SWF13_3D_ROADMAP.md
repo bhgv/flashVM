@@ -1,4 +1,4 @@
-# FlashVM: SWF 10–43, Stage3D and Flash Player 32 roadmap
+# FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
 [Русский](SWF13_3D_ROADMAP.ru.md) · [Current progress](SWF13_3D_PROGRESS.md) · [SWF/FP history](SWF_HISTORY.md)
 
@@ -7,6 +7,8 @@ This extends rather than replaces the [SWF 9 plan](SWF9_COMPLETION.md).
 Extension dated 2026-12-26 adds R26–R48 without renumbering R01–R25.
 A container number does not establish full player compatibility. ActionScript
 3.0 is the language, ABC the bytecode format, and AVM2 the execution engine.
+
+R49–R55 extension dated 2026-12-26 (master 32b741f, FlashVM 0.2558): separate AIR profile; R01–R48 and G1–G7 remain unchanged. [Detailed AIR and extension plan](AIR_COMPATIBILITY_ROADMAP.md).
 
 ## Product direction: portable application and multimedia engine
 
@@ -100,7 +102,7 @@ targets; document their unsupported requirements.
 
 ## FP14–32 extension acceptance
 
-For each SWF25–43 / FP14–32 pair, record historical playerglobal traits, observed build behavior, error semantics and host capabilities separately. No proven change means no invented tag, opcode or class. SWF44 (AIR 33.1) and later AIR-only/modern HARMAN AIR, closed DRM, proprietary browser plugins and regional/private builds are not automatic targets. Use original portable fixtures and only lawfully obtained reference materials.
+For each SWF25–43 / FP14–32 pair, record historical playerglobal traits, observed build behavior, error semantics and host capabilities separately. No proven change means no invented tag, opcode or class. SWF44 (AIR 33.1) and later AIR-only/modern HARMAN AIR, closed DRM, proprietary browser plugins and regional/private builds are not automatic targets of R01–R48. R49–R55 below define the separate AIR scope. Use original portable fixtures and only lawfully obtained reference materials.
 
 Every complex operation uses one C ABI shared by interpreter and JIT; verify native entry counts, not merely identical traces. Update version matrices, examples, tutorials, global help and IDE references in both languages. R25 remains a distinct FP13 gate; R48 is final FP32 acceptance. Adobe ended support 2020-12-31; its playback block from 2021-01-12 is not required for an independent player.
 
@@ -164,6 +166,22 @@ Native and QEMU CPU tests on the six ABIs do not certify physical Android,
 Windows or Linux GPU/input/audio/IME/camera functionality. Record those
 hardware checks separately. See the [Russian plan](SWF13_3D_ROADMAP.ru.md)
 for historical specifications and detailed workflow.
+
+## AIR continuation: R49–R55 (G8)
+
+R48 remains the independent final international Flash Player 32 acceptance gate. The new stages extend the scope with a separate AIR profile; SWF45–49 are not inferred to be mainstream AIR releases. Details, sources and acceptance: [AIR and SWF 44–51](AIR_COMPATIBILITY_ROADMAP.md).
+
+| Stage | Work and acceptance |
+| --- | --- |
+| R49 | Baseline SWF44/AIR 33.1: version gates, catalog by SDK build (e.g. permissions, streams, File working directory, StageWebView), bounded header/decompression, descriptor separation and audit 45–49. Verify legacy SWF43 vs 44 admission and unknown-header policy; no fabricated tag or class. |
+| R50 | SWF50/AIR 50.x: descriptor and API deltas, AS nullish coalescing and optional chaining inventory, TimeZone, Screen.safeArea, BitmapData.decode, extension-loading and encryption capabilities by source. Gate each separately; original positive/negative fixtures and unsupported wrapper tests. Syntax lowering in R52, service implementations in R53–R55. |
+| R51 | SWF51/AIR 51.x: fixture-backed ABC version admission, constant pools, verifier and traits inventory; plan float and `Vector.<float>`, candidate Stage3D float APIs. Keep header/ABC/API gates independent; reject malformed and unsupported instructions safely. |
+| R52 | AS3/Coco/R, FIR, linker, AVM2 interpreter and native JIT: implement evidenced float instructions and coercions, arithmetic, vector storage, nullish/optional chain short circuit and source mapping. One semantic service per operation, exact IEEE binary32 edge cases, no implicit change to Number; independent SDK fixtures, differential traces and real native entries. No inferred float4 support. |
+| R53 | AIR library inventory and shared runtime services: ByteArray Base64/hex, ZipArchive/ZipEntry, WebSocket, encryption/digest, socket flags and other documented members; verify exact qualified names, version, defaults, errors, events, resource limits and unavailable capabilities. Reuse existing buffers, codecs and network services. |
+| R54 | AIR-compatible system and multimedia adapters, per-platform availability and user/host permissions; see the detailed AIR plan. Original applications and independent API/host tests, not duplicated OS functions. |
+| R55 | Extend existing C ABI/context and Dis calls where gaps are demonstrated; optional ANE/FRE adapter. G8 validation of local, threaded, process and remote scenarios, lifetime/failures and both VM modes. Cellular format remains open pending author specification. |
+
+G8 follows R55: cumulative acceptance of the separately scoped AIR profile, with explicit open limitations and the author-defined cellular format.
 
 ## Late Player sources / Источники поздних версий
 

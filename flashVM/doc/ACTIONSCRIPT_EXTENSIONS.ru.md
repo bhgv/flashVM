@@ -1,5 +1,7 @@
 # ActionScript: GC, потоки и каналы
 
+Продолжение / план: [AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](AIR_COMPATIBILITY_ROADMAP.ru.md).
+
 ## Установка и вызовы
 
 Перед AVM1 вызвать `fvm_extensions_install(context)`. Он создаёт глобальные

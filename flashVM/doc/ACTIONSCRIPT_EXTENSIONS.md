@@ -1,5 +1,7 @@
 # ActionScript GC, workers and channels
 
+Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](AIR_COMPATIBILITY_ROADMAP.md).
+
 ## Installation and dispatch
 
 Call `fvm_extensions_install(context)` before executing AVM1. It installs five

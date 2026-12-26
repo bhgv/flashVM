@@ -1,7 +1,9 @@
 # FlashVM C89/C++98 API index
 
 - SWF 1–43 and Flash Player 1–32 history: [EN](SWF_HISTORY.md) / [RU](SWF_HISTORY.ru.md).
-- SWF 10–43 / FP32 roadmap (R01–R48): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
+- SWF 10–51 / FP32 + AIR roadmap (R01–R55): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
+
+[AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](AIR_COMPATIBILITY_ROADMAP.md)
 - Limitations and access ledger: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
 
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).

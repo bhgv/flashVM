@@ -1,5 +1,7 @@
 # Native extension API (implemented prototype)
 
+Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](AIR_COMPATIBILITY_ROADMAP.md).
+
 The current extension mechanism is **statically registered C callbacks**, not dynamic `.so` / `.dll` plugins. See [examples/extending](../examples/extending/README.md).
 
 ## Callback contract

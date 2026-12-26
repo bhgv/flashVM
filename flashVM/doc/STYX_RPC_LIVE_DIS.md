@@ -1,5 +1,7 @@
 # Load a Dis library from the live VFS
 
+Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](AIR_COMPATIBILITY_ROADMAP.md).
+
 [Русский](STYX_RPC_LIVE_DIS.ru.md) · [File handles](STYX_RPC_OS.md) · [Native tasks](ASINC_VFS.md) ·
 [DisVM launch options](../../disVM/runtime/TERMINAL-LAUNCH-CLI.md)
 

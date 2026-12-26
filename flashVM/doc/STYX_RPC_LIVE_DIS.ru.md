@@ -1,5 +1,7 @@
 # Загрузка библиотеки Dis из живой VFS
 
+Продолжение / план: [AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](AIR_COMPATIBILITY_ROADMAP.ru.md).
+
 [English](STYX_RPC_LIVE_DIS.md) · [Дескрипторы](STYX_RPC_OS.ru.md) · [Нативные задачи](ASINC_VFS.ru.md) ·
 [Запуск DisVM](../../disVM/runtime/TERMINAL-LAUNCH-CLI.ru.md)
 
