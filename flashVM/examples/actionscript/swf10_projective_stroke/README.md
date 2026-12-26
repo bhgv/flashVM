@@ -20,3 +20,5 @@ The trace should say `projective stroke tutorial ready` in interpreter and JIT. 
 - [Matrix3D and PerspectiveProjection](../../../doc/AVM2_SWF10_GEOMETRY.md): AS3 geometry types.
 
 The green curve below the blue one uses `lineStyle(12, ..., false, "none")`: its width is constant in device pixels after perspective projection. [Centerline API and limits](../../../doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md).
+
+For a shape query, use `card.hitTestPoint(90,85,true)`; expect true for the green screen stroke and false at (90,88). The query constructs coverage in logical Stage pixels through the [shared C ABI](../../../doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md).

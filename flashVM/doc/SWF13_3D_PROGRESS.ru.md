@@ -2,6 +2,18 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R48](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2545 — R07 · Общая экранная обводка и hit test
+
+[Общий C ABI](FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md) строит покрытие в пикселях устройства из спроецированной оси и пера положительной ширины. Пространственный hit test использует тот же построитель с единичным host affine в логических пикселях сцены. Маски и локальные normal-обводки сохраняют существующие правила; невидимая локальная точка не исключает видимый вылет экранного пера. Проверяются none, hairline, скрытая плоскость, границы ширины. [Урок C89](../examples/embedding/stroke_outline/README.ru.md), [урок AS3](../examples/actionscript/swf10_projective_stroke/README.ru.md), [тест](../tests/avm2_scene3d_path.cpp).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_stroke_render flashVM/tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as
+```
+
+Приёмка: [полный CI](https://github.com/bhgv/flashVM/actions/runs/51913158971) пройден на Linux x86-64 и ARM64 (рабочая ветка имела номер 0.2543; выпуск перенумерован после интеграции глобальной справки и роадмапа R48). На архитектуру — 179 пар реальных SWF интерпретатор/JIT (151 timeline, шесть input, четыре spatial raster, 18 Graphics raster), 12 пар SWF9 и две пары SWF13 на допуск/отказ. Группы CTest: 17 начальных численных, 43 AVM2, шесть прежних Transform, 462 широких (434 пройдено, 28 пропущено), девять прежних stroke/duplicate, 280 геометрия/растр (277 пройдено, три проверены отдельно), 23 C ABI/урока и 13 минимальных. Пять новых AS3-проверок hitTestPoint, 27 RGB/alpha-проб в двух видах хоста и запись после GC; оба варианта ASC использовали 17 нативных входов JIT без fallback. [Целевой CI](https://github.com/bhgv/flashVM/actions/runs/51912528627) также пройден на обеих архитектурах. Численный тест и пример C89 пройдены локально.
+
+Точность Flash Player на границе пикселя, торцы near plane, одноосевые режимы, pixelHinting, масштабирование хоста для hit test и BitmapData.draw остаются открыты. Нет допуска SWF13 и Stage3D.
+
 ## 0.2542 — R07 · Перспективная ось экранной обводки
 
 [Общий C ABI осевой линии](FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md) использует то же ограниченное однородное разбиение, что и проекция заливки, отсекает открытые цепочки отдельно и сохраняет явно замкнутые видимые кольца. Нативный display-путь строит экранное покрытие для none и hairline без pixelHinting. Расширенный viewport не создаёт ложные видимые торцы у края; обратная локальная выборка bitmap/gradient общая. [Сравнение C89](../examples/embedding/stroke_outline/README.ru.md), [урок AS3](../examples/actionscript/swf10_projective_stroke/README.ru.md), [численный тест](../tests/avm2_scene3d_path.cpp), [реальный SWF](../tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as).

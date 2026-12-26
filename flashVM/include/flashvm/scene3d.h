@@ -603,6 +603,25 @@ FVM_API FVM_Result fvm_scene3d_project_centerline_device(const FVM_Scene3DMatrix
     const FVM_Path *local, const FVM_PathBounds *viewport, double near_depth,
     double tolerance, unsigned long max_work, FVM_Path **out);
 
+/* EN: Project and expand a positive-width device pen, padding viewport
+ * by its maximum cap/join extent. Uses fixed FlashVM raster policies:
+ * near depth 1e-6, projected curve tolerance 1/8, coverage tolerance 1/32,
+ * standard bounded work for both operations. Width 1 represents hairline.
+ * Selectors and limits as fvm_path_stroke_outline. Device viewport must
+ * admit finite padded coordinates. Output owned on success, unchanged on
+ * error; no context or script. Fill nonzero, never stroke again.
+ * RU: Спроецировать и развернуть экранное перо положительной ширины,
+ * расширив viewport на максимальный вылет торца/стыка. Политики FlashVM:
+ * near depth 1e-6, допуски 1/8 для проекции и 1/32 для покрытия,
+ * стандартные бюджеты обеих операций. Ширина 1 для hairline.
+ * Селекторы и пределы как у fvm_path_stroke_outline. Расширенные координаты
+ * viewport конечны. При успехе путь собственный, при ошибке out неизменен.
+ * Нет контекста и скрипта. Заливать nonzero, не обводить повторно. */
+FVM_API FVM_Result fvm_scene3d_screen_stroke_outline_device(const FVM_Scene3DMatrix *world,
+    const FVM_Scene3DCamera *camera, const FVM_Affine *stage_to_device,
+    const FVM_Path *local, const FVM_PathBounds *viewport, double width,
+    unsigned start_cap, unsigned end_cap, unsigned join, double miter_limit, FVM_Path **out);
+
 #ifdef __cplusplus
 }
 #endif

@@ -11,6 +11,8 @@
   - [fvm_scene3d_project](FVM_SCENE3D_PROJECT.md) — Project a local point to Stage pixels.
   - [fvm_scene3d_relative](FVM_SCENE3D_RELATIVE.md) — Calculate a relative spatial transform.
   - [fvm_scene3d_unproject](FVM_SCENE3D_UNPROJECT.md) — Recover a point on the local plane.
+  - [fvm_scene3d_project_centerline_device](FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) — Clip and project stroke centerlines.
+  - [fvm_scene3d_screen_stroke_outline_device](FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md) — Shared screen coverage for rendering and hit tests.
 - [Live native clip poses](SCENE3D_CLIP.md) / [RU](SCENE3D_CLIP.ru.md).
   - [fvm_scene3d_clip_get_pose](FVM_SCENE3D_CLIP_GET_POSE.md) — Get an independent authored pose.
   - [fvm_scene3d_clip_relative_pose](FVM_SCENE3D_CLIP_RELATIVE_POSE.md) — Relative matrix of live clips.
@@ -330,16 +332,18 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../include/flashvm/flashvm.h#L78) |
-| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:105](../include/flashvm/scene3d.h#L105) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:150](../include/flashvm/scene3d.h#L150) |
-| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:97](../include/flashvm/scene3d.h#L97) |
-| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:135](../include/flashvm/scene3d.h#L135) |
-| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:119](../include/flashvm/scene3d.h#L119) |
-| `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
-| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |
-| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../include/flashvm/scene3d.h#L72) |
-| `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:60](../include/flashvm/scene3d.h#L60) |
-| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:84](../include/flashvm/scene3d.h#L84) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../include/flashvm/scene3d.h#L126) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:166](../include/flashvm/scene3d.h#L166) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:148](../include/flashvm/scene3d.h#L148) |
+| `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:77](../include/flashvm/scene3d.h#L77) |
+| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:70](../include/flashvm/scene3d.h#L70) |
+| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
+| `fvm_scene3d_project_centerline_device` | function | [include/flashvm/scene3d.h:601](../include/flashvm/scene3d.h#L601) |
+| `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:87](../include/flashvm/scene3d.h#L87) |
+| `fvm_scene3d_screen_stroke_outline_device` | function | [include/flashvm/scene3d.h:620](../include/flashvm/scene3d.h#L620) |
+| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../include/flashvm/scene3d.h#L111) |
 | `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:51](../include/flashvm/stage.h#L51) |
 | `fvm_stage_get_quality` | function | [include/flashvm/stage.h:62](../include/flashvm/stage.h#L62) |
 | `fvm_stage_get_update` | function | [include/flashvm/stage.h:105](../include/flashvm/stage.h#L105) |

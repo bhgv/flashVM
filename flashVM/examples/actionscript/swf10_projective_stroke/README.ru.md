@@ -20,3 +20,5 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc -
 - [Matrix3D и PerspectiveProjection](../../../doc/AVM2_SWF10_GEOMETRY.ru.md): типы геометрии AS3.
 
 Зелёная кривая ниже синей использует `lineStyle(12, ..., false, "none")`: её ширина постоянна в пикселях устройства после перспективной проекции. [API оси и ограничения](../../../doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md).
+
+Для проверки формы используйте `card.hitTestPoint(90,85,true)`; ожидается true для экранной зелёной линии, а в (90,88) false. Hit test строит покрытие в логических пикселях сцены через [общий C ABI](../../../doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md).

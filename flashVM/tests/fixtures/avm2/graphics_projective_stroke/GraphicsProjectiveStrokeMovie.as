@@ -106,6 +106,17 @@ package
             hidden.graphics.lineStyle(0, 0xffffff);
             hidden.graphics.moveTo(0,20);
             hidden.graphics.lineTo(80,20);
+            // EN: A visible hairline covers one Stage pixel for hit testing.
+            // RU: Видимая hairline при hit test покрывает один пиксель сцены.
+            var hair:MovieClip = new MovieClip();
+            addChild(hair);
+            tilt(hair, 170, 110);
+            hair.graphics.lineStyle(0, 0xffffff, 1, false, "normal", "none");
+            hair.graphics.moveTo(0,0);
+            hair.graphics.lineTo(80,0);
+            trace("screen hits|" + screen.hitTestPoint(64,134,true) + "|" +
+                screen.hitTestPoint(64,138,true) + "|" + hair.hitTestPoint(180,110.2,true) +
+                "|" + hair.hitTestPoint(180,110.8,true) + "|" + hidden.hitTestPoint(220,70,true));
             trace("projective stroke ready");
         }
 

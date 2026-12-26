@@ -39,6 +39,10 @@ package
             card.graphics.moveTo(0,40);
             card.graphics.curveTo(40,10,80,40);
             card.graphics.lineTo(120,40);
+            // EN: Compare a point inside the screen pen and a point outside it.
+            // RU: Сравнить точку внутри экранного пера и точку вне его.
+            trace("screen stroke hits|" + card.hitTestPoint(90,85,true) + "|" +
+                card.hitTestPoint(90,88,true));
             trace("projective stroke tutorial ready");
         }
     }
