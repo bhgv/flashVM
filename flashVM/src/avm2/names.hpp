@@ -363,7 +363,8 @@ enum GlobalNative
     NativeShaderInput, /* Texture descriptor / Описание текстуры. */
     NativeShaderParameterType, /* Type constants / Константы типов. */
     NativeShaderPrecision, /* Precision constants / Константы точности. */
-    NativeShaderJob /* Synchronous shader job / Синхронное задание Shader. */
+    NativeShaderJob, /* Synchronous shader job / Синхронное задание Shader. */
+    NativeShaderFilter /* Shader filter / Шейдерный фильтр. */
 };
 
 

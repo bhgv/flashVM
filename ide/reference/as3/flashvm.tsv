@@ -292,3 +292,9 @@ flash.display.ShaderJob.height	property	instance	height:int	AVM2_SWF10_SHADER_JO
 flash.display.ShaderJob.progress	property	instance	progress:Number	AVM2_SWF10_SHADER_JOB
 flash.display.ShaderJob.start	method	instance	start(waitForCompletion:Boolean = false):void	AVM2_SWF10_SHADER_JOB
 flash.display.ShaderJob.cancel	method	instance	cancel():void	AVM2_SWF10_SHADER_JOB
+flash.filters.ShaderFilter.shader	property	instance	shader:Shader	AVM2_SWF10_SHADER_FILTER
+flash.filters.ShaderFilter.leftExtension	property	instance	leftExtension:int	AVM2_SWF10_SHADER_FILTER
+flash.filters.ShaderFilter.topExtension	property	instance	topExtension:int	AVM2_SWF10_SHADER_FILTER
+flash.filters.ShaderFilter.rightExtension	property	instance	rightExtension:int	AVM2_SWF10_SHADER_FILTER
+flash.filters.ShaderFilter.bottomExtension	property	instance	bottomExtension:int	AVM2_SWF10_SHADER_FILTER
+flash.filters.ShaderFilter.clone	method	instance	clone():BitmapFilter	AVM2_SWF10_SHADER_FILTER

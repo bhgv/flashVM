@@ -242,7 +242,7 @@ enum Type
     VectorTabStopType, /* Vector.<TabStop> or null / Вектор табуляции или null. */
     TextLineType, /* Native text line display node / Нативный узел строки. */
     ShaderType, ShaderDataType, ShaderParameterType, ShaderInputType,
-    ShaderParameterTypeType, ShaderPrecisionType, ShaderJobType /* Shader references / Ссылки Shader. */
+    ShaderParameterTypeType, ShaderPrecisionType, ShaderJobType, ShaderFilterType /* Shader references / Ссылки Shader. */
 };
 
 

@@ -4,6 +4,7 @@
  */
 #include "shader_value.hpp"
 #include "shader_job.hpp"
+#include "shader_filter.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -93,7 +94,8 @@ FVM_Result set_slot(FVM_Object &owner, unsigned long slot, Type type, const FVM_
 /* EN/RU: See shader_value.hpp. / См. shader_value.hpp. */
 bool shader_fixed(GlobalNative id, const FVM_Value &name)
 {
-    return (id == NativeShaderJob && shader_job_property(name)) || shader_slot(id, name) >= 0 || (id == NativeShader && core_name(name, "byteCode"));
+    return (id == NativeShaderFilter && shader_filter_property(name)) ||
+        (id == NativeShaderJob && shader_job_property(name)) || shader_slot(id, name) >= 0 || (id == NativeShader && core_name(name, "byteCode"));
 }
 
 
@@ -132,6 +134,10 @@ FVM_Result read_shader_constant(GlobalNative id, const FVM_Value &name, FVM_Valu
 FVM_Result read_shader_value(FVM_Context *context, const FVM_Value &receiver,
                             GlobalNative id, const FVM_Value &name, FVM_Value &out)
 {
+    if (id == NativeShaderFilter)
+    {
+        return read_shader_filter(*receiver.object, name, out);
+    }
     if (id == NativeShaderJob)
     {
         return read_shader_job(*receiver.object, name, out);
@@ -154,6 +160,10 @@ FVM_Result read_shader_value(FVM_Context *context, const FVM_Value &receiver,
 FVM_Result construct_shader_value(FVM_Context *context, GlobalNative id, size_t count,
                                  const FVM_Value *args, FVM_Value &out)
 {
+    if (id == NativeShaderFilter)
+    {
+        return construct_shader_filter(context, count, args, out);
+    }
     if (id == NativeShaderJob)
     {
         return construct_shader_job(context, count, args, out);
@@ -217,6 +227,10 @@ FVM_Result write_shader_value(FVM_Context *context, const FVM_Value &receiver,
                              GlobalNative id, const FVM_Value &name, const FVM_Value &value)
 {
     FVM_Object &owner = *receiver.object;
+    if (id == NativeShaderFilter)
+    {
+        return write_shader_filter(owner, name, value);
+    }
     if (id == NativeShaderJob)
     {
         return write_shader_job(owner, name, value);

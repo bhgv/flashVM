@@ -4,6 +4,12 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2592 — R08 · Дескриптор и границы ShaderFilter
+
+[ShaderFilter](AVM2_SWF10_SHADER_FILTER.ru.md) доступен с SWF 10, хранит управляемые ссылки Shader и знаковые расширения. BitmapData.generateFilterRect использует размер целого растра и общую [геометрию C](PBJ_FILTER_BOUNDS.ru.md). [Пример](../examples/actionscript/swf10_shader_filter/README.ru.md). Растровое и сценическое применение явно отклоняются до реальной интеграции; исторический wrap крайних значений не проверен.
+
+[CI 52004059458](https://github.com/bhgv/flashVM/actions/runs/52004059458) подтвердил 0.2591: четыре профиля и публикация; нативная SWF 10 трасса текстур имела 14 входов JIT на CPU/профиль и ноль входов JIT в интерпретаторе. Справка 8 005 документов, 9 644 языковых представления, 10 900 доступных страниц, ноль устаревших ссылок; 27 неизменённых исторических исключений. Коммит [d96c5c3](https://github.com/bhgv/flashVM/commit/d96c5c39178cf2fa160cf05170f15a8a9eba900f) проверен в master.
+
 ## 0.2591 — R08 · Синхронные снимки текстур ShaderInput
 
 [ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md) снимает объявленные источники ShaderInput BitmapData, little-endian ByteArray и Vector.<Number>, включая цель на месте, до исполнения общего текстурного C-плана/сетки. Проверяются размеры сырых входов и конечность ячеек, позиция ByteArray сохраняется, бюджет подготовки общий, nearest/linear с прижатием к краю. Чтение параметров выделено из исполнителя; второго исполнителя нет. [Туториал из исходника](../examples/actionscript/swf10_shader_texture/README.ru.md). Исторические сравнения premultiplied alpha/округления, async/события и filter/fill открыты.

@@ -338,6 +338,10 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
         example = (f"import {owner};\n" +
                    ("import flash.utils.ByteArray;\nfunction install(s:Shader, pbj:ByteArray):void {\n    s.byteCode = pbj;\n}"
                     if writeonly else f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"))
+    elif owner == "flash.filters.ShaderFilter":
+        note = ("Геометрия расширений; CPU-растеризация ещё не поддерживается." if ru else
+                "Extension geometry; CPU rasterization is not yet supported.")
+        example = f"import {owner};\nfunction inspect(filter:ShaderFilter):void {{\n    trace(filter.{member});\n}}"
     elif owner == "flash.text.engine.FontDescription":
         values = {
             "fontName": '"Title"', "fontWeight": '"bold"', "fontPosture": '"italic"',

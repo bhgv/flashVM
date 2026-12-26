@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2592 — R08 · ShaderFilter descriptor and bounds
+
+[ShaderFilter](AVM2_SWF10_SHADER_FILTER.md) is admitted from SWF 10 with managed Shader references and signed extensions. BitmapData.generateFilterRect uses the whole bitmap and the common [C geometry](PBJ_FILTER_BOUNDS.md). [Example](../examples/actionscript/swf10_shader_filter/README.md). Raster and scene application explicitly reject until actual integration; historical extreme wrap remains unverified.
+
+[CI 52004059458](https://github.com/bhgv/flashVM/actions/runs/52004059458) passed 0.2591: four profiles and publication; native SWF 10 texture trace had 14 JIT entries on each CPU/profile and zero interpreter JIT entries. Help 8,005 documents, 9,644 language views, 10,900 reachable pages, zero stale links; 27 unchanged legacy exceptions. Commit [d96c5c3](https://github.com/bhgv/flashVM/commit/d96c5c39178cf2fa160cf05170f15a8a9eba900f) verified in master.
+
 ## 0.2591 — R08 · Synchronous ShaderInput texture snapshots
 
 [ShaderJob](AVM2_SWF10_SHADER_JOB.md) now snapshots declared ShaderInput BitmapData, little-endian ByteArray and Vector.<Number> sources, including in-place target use, before executing the common sampled C plan/grid. Raw dimensions and finite cells are validated, ByteArray cursor unchanged, memory staging budget shared, nearest/linear with edge clamp. The uniform reader is split from the job runner; no second executor. [Source tutorial](../examples/actionscript/swf10_shader_texture/README.md). Historical premultiplied-alpha/rounding comparisons, async/events and filter/fill remain open.

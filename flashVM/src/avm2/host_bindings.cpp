@@ -177,6 +177,10 @@ bool native_instance(FVM_Context *context, Type type, const FVM_Value &value)
     }
     if (type >= BitmapFilterType && type <= DisplacementMapFilterType)
     {
+        if (type == BitmapFilterType && library_value_id(context, value) == NativeShaderFilter)
+        {
+            return true;
+        }
         const GlobalNative id = filter_value_id(context, value);
         return id != NoNative && (type == BitmapFilterType || type == core_class_type(id));
     }

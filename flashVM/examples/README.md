@@ -34,6 +34,7 @@
     - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
     - [swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap) — <small><em>ShaderJob в BitmapData / ShaderJob into BitmapData</em></small>
     - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
+    - [swf10_shader_filter](#example-actionscript-swf10_shader_filter) — <small><em>Геометрия ShaderFilter / ShaderFilter geometry</em></small>
     - [swf10_shader_job](#example-actionscript-swf10_shader_job) — <small><em>Синхронная сетка PBJ / Synchronous PBJ grid</em></small>
     - [swf10_shader_texture](#example-actionscript-swf10_shader_texture) — <small><em>Текстуры ShaderJob / ShaderJob textures</em></small>
     - [swf10_space_justifier](#example-actionscript-swf10_space_justifier) — <small><em>Межсловное выравнивание / Interword justification</em></small>
@@ -120,6 +121,7 @@
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
+    - [pbj_filter](#example-embedding-pbj_filter) — <small><em>C90: геометрия фильтра PBJ / PBJ filter geometry</em></small>
     - [pbj_float](#example-embedding-pbj_float) — <small><em>C90: выполнение float-плана PBJ / PBJ float execution</em></small>
     - [pbj_grid](#example-embedding-pbj_grid) — <small><em>C90: исполнение сетки PBJ / PBJ grid execution</em></small>
     - [pbj_info](#example-embedding-pbj_info) — <small><em>C90: типизированные метаданные PBJ / typed PBJ metadata</em></small>
@@ -611,6 +613,18 @@ link demonstrated API functions to public headers and feature guides.
 Формирует PBJ в ByteArray и читает управляемые параметры и текстуры. Builds PBJ in ByteArray and reads managed register and texture descriptors.
 
 [ShaderDataMovie.as](actionscript/swf10_shader_data/ShaderDataMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_DATA.md) / [RU](../doc/AVM2_SWF10_SHADER_DATA.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_filter"></a>
+#### swf10_shader_filter
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_filter/README.md) / [RU](actionscript/swf10_shader_filter/README.ru.md).
+
+Проверяет свойства и границы ShaderFilter. Checks ShaderFilter properties and bounds.
+
+[ShaderFilterMovie.as](actionscript/swf10_shader_filter/ShaderFilterMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_FILTER.md) / [RU](../doc/AVM2_SWF10_SHADER_FILTER.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1493,6 +1507,18 @@ C89 host останавливает однокадровый MovieClip, реги
 Показывает пакет с ожиданием и постоянную фоновую очередь, передачу владения снимком и получение готовых пикселей. [Подробно по-русски](embedding/parallel_render/README.ru.md).
 
 **Файлы:** [example.as](embedding/parallel_render/example.as), [main.c](embedding/parallel_render/main.c).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_filter"></a>
+#### pbj_filter
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_filter/README.md) / [RU](embedding/pbj_filter/README.ru.md).
+
+Вычисляет расширенный прямоугольник фильтра без растра. Computes extended filter rectangle without a bitmap.
+
+[main.c](embedding/pbj_filter/main.c) · [API EN](../doc/PBJ_FILTER_BOUNDS.md) / [RU](../doc/PBJ_FILTER_BOUNDS.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3180,6 +3206,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resource_exceptions.as — actionscript/resource_exceptions.as](#example-actionscript-resource_exceptions-as)
 - [resource_snapshots — debugger/resource_snapshots](#example-debugger-resource_snapshots)
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
+- [pbj_filter — embedding/pbj_filter](#example-embedding-pbj_filter)
 - [pbj_float — embedding/pbj_float](#example-embedding-pbj_float)
 - [pbj_grid — embedding/pbj_grid](#example-embedding-pbj_grid)
 - [pbj_info — embedding/pbj_info](#example-embedding-pbj_info)
@@ -3243,6 +3270,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)
 - [swf10_shader_bitmap — actionscript/swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap)
 - [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
+- [swf10_shader_filter — actionscript/swf10_shader_filter](#example-actionscript-swf10_shader_filter)
 - [swf10_shader_job — actionscript/swf10_shader_job](#example-actionscript-swf10_shader_job)
 - [swf10_shader_texture — actionscript/swf10_shader_texture](#example-actionscript-swf10_shader_texture)
 - [swf10_space_justifier — actionscript/swf10_space_justifier](#example-actionscript-swf10_space_justifier)

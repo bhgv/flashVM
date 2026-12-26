@@ -1,0 +1,27 @@
+# C API границ фильтра PBJ
+
+[English](PBJ_FILTER_BOUNDS.md) · [Заголовок](../include/flashvm/pbj_filter.h) · [Реализация](../src/capi/pbj_filter.c) · [Пример](../examples/embedding/pbj_filter/README.ru.md) · [Адаптер AS3](AVM2_SWF10_SHADER_FILTER.ru.md)
+
+```c
+FVM_Result fvm_pbj_filter_bounds(uint32_t width, uint32_t height,
+    const FVM_PbjFilterExtensions *extensions, FVM_PbjFilterBounds *out);
+```
+
+Функция не зависит от VM, GC и бэкенда вывода. Передайте ненулевые размеры исходного растра и четыре знаковых расширения в порядке слева, сверху, справа, снизу. При успехе результат — прямоугольник относительно начала растра: x = −left, y = −top, width = width + left + right, height = height + top + bottom. Отрицательные размеры сохраняются. Арифметика double точна для всех аргументов uint32/int32, знаковое переполнение исключено. При неверных аргументах выход не изменяется.
+
+Это геометрия, а не выделение памяти или фильтрация. Исторический wrap крайних значений ещё не проверен. Интерпретатор и нативный JIT вызывают единый адаптер AS3 и C-функцию. См. [тест](../tests/pbj_filter.c).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_pbj_filter_bounds` | function | [include/flashvm/pbj_filter.h:40](../include/flashvm/pbj_filter.h#L40) |
+| `FVM_PbjFilterBounds` | struct | [include/flashvm/pbj_filter.h:21](../include/flashvm/pbj_filter.h#L21) |
+| `FVM_PbjFilterExtensions` | struct | [include/flashvm/pbj_filter.h:14](../include/flashvm/pbj_filter.h#L14) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

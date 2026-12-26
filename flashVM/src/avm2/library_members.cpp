@@ -8,6 +8,7 @@
 #include "font_description.hpp"
 #include "shader_value.hpp"
 #include "shader_job.hpp"
+#include "shader_filter.hpp"
 #include "element_format.hpp"
 #include "fte_style_members.hpp"
 #include "content_element.hpp"
@@ -342,6 +343,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    if (id == NativeShaderFilter)
+    {
+        return shader_filter_arity(name);
+    }
     if (id == NativeShaderJob)
     {
         return shader_job_arity(name);
