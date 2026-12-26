@@ -2,6 +2,24 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2521 — R06 · Реальный пространственный ввод AVM2
+
+[C ABI собственных контуров](FVM_SCENE3D_CLIP_HIT_OWN_SHAPE.ru.md) и [локальной точки](FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.ru.md) переиспользуют общие числовые и геометрические операции. [Выбор цели AS3](AVM2_SPATIAL_INPUT.ru.md) проверяет пространственные контуры, маски, viewport предка и hitArea в порядке отрисовки. MouseEvent.localX/Y и SWF10+ mouseX/Y учитывают камеру, getObjectsUnderPoint использует ту же геометрию. Плоские цепочки, старые свойства SWF9 и путь AVM1 сохранены. Для плоского ввода также исправлен допуск потомка через viewport предка без соседней маски.
+
+[Нативная регрессия](../tests/avm2_scene3d_hit.cpp), [runner реального ввода](../tests/avm2_scene3d_input.cpp), [SWF10 AS3](../tests/fixtures/avm2/spatial_input/SpatialInputMovie.as), [SWF9 AS3](../tests/fixtures/avm2/spatial_input/FlatInputMovie.as), [урок AS3](../examples/actionscript/swf10_spatial_input/README.ru.md), [урок C89](../examples/embedding/scene3d_input/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_hit flashvm_tests_avm2_scene3d_input
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_hit$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_scene3d_input flashVM/tests/fixtures/avm2/spatial_input/SpatialInputMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_input/SpatialInputTutorial.as
+```
+
+ПРИЁМКА_2521
+
+Перспективный вывод, пространственный drag, специальные состояния кнопок, точные попадания bitmap/text, Scale9, экранные обводки и смешанные версии Loader ещё не завершены. Проверка проводилась нативными событиями хоста, а не физическим устройством.
+
 ## 0.2520 — R06 · Однородное отсечение прямоугольника
 
 [Числовой C ABI](FVM_SCENE3D_CLIP_RECT.ru.md) отсекает прямоугольник локальной плоскости z=0 до деления по положительной глубине W+Z/focal и четырём краям сцены. Возвращает до девяти вершин с local_x/y, stage_x/y и depth. Сохраняет локальный обход, допускает вырожденную геометрию, пустую область и не использует выделения или контекст. При численно ненадёжной проекции выход неизменен. Это подготовка общего API для вывода, а не изменение обычных точечных запросов или растра.

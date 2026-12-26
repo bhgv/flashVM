@@ -21,6 +21,7 @@
     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
+    - [swf10_spatial_input](#example-actionscript-swf10_spatial_input) — <small><em>Реальный пространственный ввод / Actual spatial pointer input</em></small>
     - [swf10_spatial_points](#example-actionscript-swf10_spatial_points) — <small><em>Прямая и обратная проекция координат / Forward and inverse point projection</em></small>
     - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
     - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
@@ -81,6 +82,7 @@
     - [scene3d_clip_rect](#example-embedding-scene3d_clip_rect) — <small><em>C89: однородное отсечение прямоугольника / Homogeneous rectangle clipping</em></small>
     - [scene3d_copy](#example-embedding-scene3d_copy) — <small><em>C89: атомарное копирование позы и цвета / Atomic pose and color copy</em></small>
     - [scene3d_hit](#example-embedding-scene3d_hit) — <small><em>C89: пространственное попадание в форму / Spatial shape point query</em></small>
+    - [scene3d_input](#example-embedding-scene3d_input) — <small><em>C89: пространственные координаты указателя / Spatial pointer coordinates</em></small>
     - [scene3d_pick](#example-embedding-scene3d_pick) — <small><em>C89: перспектива и обратный выбор плоскости / Perspective and plane picking</em></small>
     - [scene3d_plane](#example-embedding-scene3d_plane) — <small><em>C89: подготовленная проекция и границы плоскости / Prepared plane projection and bounds</em></small>
     - [scene3d_points](#example-embedding-scene3d_points) — <small><em>C89: проекция точки и обратный луч / Point projection and inverse ray</em></small>
@@ -408,6 +410,16 @@ link demonstrated API functions to public headers and feature guides.
 **README:** [EN](actionscript/swf10_spatial_hit/README.md) / [RU](actionscript/swf10_spatial_hit/README.ru.md).
 
 [SpatialHitTutorial.as](actionscript/swf10_spatial_hit/SpatialHitTutorial.as), [hitTestPoint](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md).
+
+<a id="example-actionscript-swf10_spatial_input"></a>
+
+#### swf10_spatial_input
+
+**README:** [EN](actionscript/swf10_spatial_input/README.md) / [RU](actionscript/swf10_spatial_input/README.ru.md).
+
+Нативные события мыши, viewport, маска и hitArea. Native pointer events, viewport, mask and hitArea.
+
+[SpatialInputTutorial.as](actionscript/swf10_spatial_input/SpatialInputTutorial.as), [API](../doc/AVM2_SPATIAL_INPUT.md) / [RU](../doc/AVM2_SPATIAL_INPUT.ru.md).
 
 <a id="example-actionscript-swf10_spatial_points"></a>
 
@@ -1005,6 +1017,16 @@ C89: независимые матрицы, цвет и сохранение к�
 **README:** [EN](embedding/scene3d_hit/README.md) / [RU](embedding/scene3d_hit/README.ru.md).
 
 [main.c](embedding/scene3d_hit/main.c), [fvm_scene3d_clip_hit_shape](../doc/FVM_SCENE3D_CLIP_HIT_SHAPE.md) / [RU](../doc/FVM_SCENE3D_CLIP_HIT_SHAPE.ru.md).
+
+<a id="example-embedding-scene3d_input"></a>
+
+#### scene3d_input
+
+**README:** [EN](embedding/scene3d_input/README.md) / [RU](embedding/scene3d_input/README.ru.md).
+
+Собственные контуры и обратный луч. Own paths and inverse ray.
+
+[main.c](embedding/scene3d_input/main.c), [API](../doc/FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.md) / [RU](../doc/FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.ru.md).
 
 <a id="example-embedding-scene3d_pick"></a>
 #### scene3d_pick
@@ -2496,6 +2518,7 @@ Source line links describe the current checkout, including in historical notes.
 - [scene3d_clip_rect — embedding/scene3d_clip_rect](#example-embedding-scene3d_clip_rect)
 - [scene3d_copy — embedding/scene3d_copy](#example-embedding-scene3d_copy)
 - [scene3d_hit — embedding/scene3d_hit](#example-embedding-scene3d_hit)
+- [scene3d_input — embedding/scene3d_input](#example-embedding-scene3d_input)
 - [scene3d_pick — embedding/scene3d_pick](#example-embedding-scene3d_pick)
 - [scene3d_plane — embedding/scene3d_plane](#example-embedding-scene3d_plane)
 - [scene3d_points — embedding/scene3d_points](#example-embedding-scene3d_points)
@@ -2528,6 +2551,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_spatial_bounds — actionscript/swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds)
 - [swf10_spatial_copy — actionscript/swf10_spatial_copy](#example-actionscript-swf10_spatial_copy)
 - [swf10_spatial_hit — actionscript/swf10_spatial_hit](#example-actionscript-swf10_spatial_hit)
+- [swf10_spatial_input — actionscript/swf10_spatial_input](#example-actionscript-swf10_spatial_input)
 - [swf10_spatial_points — actionscript/swf10_spatial_points](#example-actionscript-swf10_spatial_points)
 - [swf10_spatial_tree — actionscript/swf10_spatial_tree](#example-actionscript-swf10_spatial_tree)
 - [swf10_typed_data — actionscript/swf10_typed_data](#example-actionscript-swf10_typed_data)

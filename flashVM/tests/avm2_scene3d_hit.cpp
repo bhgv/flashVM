@@ -7,6 +7,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/standard.h"
 #include <cstdio>
+#include <cmath>
 #include <limits>
 
 namespace
@@ -107,6 +108,19 @@ bool exercise(FVM_Context *context, FVM_Context *foreign)
     {
         return false;
     }
+    int own = -1;
+    double x = -1, y = -2;
+    if (!check(fvm_scene3d_clip_hit_own_shape(context, root, 180, 230, &own) == FVM_OK && own == 0 &&
+        fvm_scene3d_clip_hit_own_shape(context, panel, 180, 230, &own) == FVM_OK && own == 1 &&
+        fvm_scene3d_clip_stage_to_local(context, panel, 180, 230, &x, &y) == FVM_OK &&
+        std::fabs(x - 40) < 1e-6 && std::fabs(y - 40) < 1e-6 &&
+        fvm_scene3d_clip_stage_to_local(foreign, panel, 180, 230, &x, &y) == FVM_INVALID_ARGUMENT &&
+        std::fabs(x - 40) < 1e-6 && std::fabs(y - 40) < 1e-6 &&
+        fvm_scene3d_clip_stage_to_local(context, panel, 180, 230, &x, &x) == FVM_INVALID_ARGUMENT,
+        "own path vs subtree and local pointer C ABI"))
+    {
+        return false;
+    }
     int out = 99;
     FVM_Scene3DMatrix pose;
     const double inf = std::numeric_limits<double>::infinity();
@@ -116,8 +130,12 @@ bool exercise(FVM_Context *context, FVM_Context *foreign)
         fvm_scene3d_clip_hit_shape(context, panel, 180, 230, 0) == FVM_INVALID_ARGUMENT && out == 99 &&
         fvm_scene3d_clip_set_translation(context, root, FVM_SCENE3D_AXIS_Z, -250) == FVM_OK &&
         hit(context, panel, 180, 230, 0) &&
+        fvm_scene3d_clip_stage_to_local(context, panel, 180, 230, &x, &y) == FVM_NOT_FOUND &&
+        std::fabs(x - 40) < 1e-6 && std::fabs(y - 40) < 1e-6 &&
         fvm_scene3d_clip_set_transform(context, root, 0, 0) == FVM_OK &&
-        hit(context, panel, 240, 300, 1) && hit(context, root, 180, 230, 0),
+        hit(context, panel, 240, 300, 1) && hit(context, root, 180, 230, 0) &&
+        fvm_scene3d_clip_stage_to_local(context, panel, 240, 300, &x, &y) == FVM_OK &&
+        x == 20 && y == 30,
         "no promotion, hidden plane, invalid inputs, restored affine"))
     {
         return false;

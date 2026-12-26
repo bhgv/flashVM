@@ -81,9 +81,9 @@ FVM_Result input_focus(FVM_Object &stage, FVM_Object *&out);
 
 
 /* [GC:] EN: Convert x, y in place from Stage pixels to target-local pixels.
- * Singular transforms yield NaN coordinates.
+ * Spatial ancestry uses the shared C ABI; hidden or singular inverse yields NaN.
  * RU: Преобразовать x, y из пикселей Stage в локальные пиксели target.
- * Вырожденная матрица даёт координаты NaN. */
+ * Пространственная цепочка использует общий C ABI; скрытый или вырожденный луч даёт NaN. */
 FVM_Result target_local(FVM_Object &target, double &x, double &y);
 }
 #endif

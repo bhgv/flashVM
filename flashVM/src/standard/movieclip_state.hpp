@@ -65,7 +65,7 @@ FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *, FVM_Object *, double, do
 
 /* [GC:] EN: Test only clip's paint at x, y in world coordinates with the caller's barrier.
  * RU: Проверить только собственные контуры clip в мировой точке x, y под барьером вызывающего. */
-FVM_Result fvm_movieclip_own_shape_hit(FVM_Context *, FVM_Object *clip, double x, double y, bool &inside);
+FVM_Result fvm_movieclip_own_shape_hit(FVM_Context *, FVM_Object *clip, double x, double y, bool &inside, bool spatial = false);
 
 
 /* [GC:] EN: Test fills in mask at a stage point, independent of stroke and opacity.
@@ -80,7 +80,7 @@ FVM_Result fvm_movieclip_masked_shape_hit(FVM_Context *context, FVM_Object *clip
 
 /* EN: Map a visible Scale9 point back to the clip's ordinary world geometry.
  * RU: Вернуть точку Scale9 в систему обычной мировой геометрии клипа. */
-FVM_Result fvm_movieclip_grid_point(FVM_Context *, FVM_Object *, double &x, double &y);
+FVM_Result fvm_movieclip_grid_point(FVM_Context *, FVM_Object *, double &x, double &y, bool spatial = false);
 
 
 /* Convert root-relative native hit-test coordinates to world space, ignoring _lockroot. */

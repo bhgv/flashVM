@@ -515,6 +515,28 @@ FVM_API FVM_Result fvm_scene3d_clip_rect(const FVM_Scene3DMatrix *world,
                                          FVM_Scene3DClippedRect *out);
 
 
+/* EN: Test the clip's own painted paths and local viewport, not descendants
+ * or external masks. The native input traversal applies masks separately
+ * and selects targets in painter order. Same result/owner rules as hit_shape.
+ * RU: Проверить собственные контуры клипа и его локальную область, без
+ * потомков и внешних масок. Обход ввода применяет маски отдельно и выбирает
+ * цели в порядке отрисовки. Результат и владение как у hit_shape. */
+FVM_API FVM_Result fvm_scene3d_clip_hit_own_shape(FVM_Context *context, FVM_Object *clip,
+                                                   double x, double y, int *out);
+
+
+/* EN: Convert a finite Stage point to the clip's local z=0 plane. Preserve
+ * the legacy double affine calculation for a flat chain. FVM_NOT_FOUND
+ * for a hidden, collapsed or numerically undefined inverse; other errors
+ * propagate. Outputs are distinct, writable and unchanged on errors.
+ * RU: Преобразовать конечную точку сцены в плоскость клипа z=0. Для плоской
+ * цепочки сохранить прежний double affine-расчёт. FVM_NOT_FOUND при скрытом,
+ * вырожденном или численно ненадёжном обратном луче; прочие ошибки передаются.
+ * Разные доступные выходы неизменны при отказе. */
+FVM_API FVM_Result fvm_scene3d_clip_stage_to_local(FVM_Context *context, FVM_Object *clip,
+                                                   double x, double y, double *out_x, double *out_y);
+
+
 #ifdef __cplusplus
 }
 #endif
