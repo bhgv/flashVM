@@ -2984,10 +2984,12 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
         }
     }
     bool projected = false, point_visible = true;
+    FVM_Scene3DMatrix spatial_world;
+    FVM_Scene3DCamera spatial_camera;
     double px = x, py = y;
     if (spatial)
     {
-        r = spatial_shape_point(c, o, x, y, projected, point_visible, px, py);
+        r = spatial_shape_point(c, o, x, y, projected, point_visible, px, py, &spatial_world, &spatial_camera);
         if (r != FVM_OK)
         {
             return r;
@@ -3035,7 +3037,7 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
             return r;
         }
     }
-    for (Slots::iterator i = paints.begin(); point_visible && i != paints.end(); ++i)
+    for (Slots::iterator i = paints.begin(); (point_visible || !silhouette) && i != paints.end(); ++i)
     {
         if (i->second.type != FVM_VALUE_OBJECT)
         {
@@ -3068,7 +3070,7 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
         int hit = 0;
         FVM_Value rule;
         int even_odd = field(paint, "even_odd", rule) == FVM_OK && rule.number ? 1 : 0;
-        if (fill)
+        if (fill && point_visible)
         {
             r = fvm_path_hit_test(geometry, px, py, 0, even_odd, &hit);
         }
@@ -3087,12 +3089,23 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
             if (r == FVM_OK)
             {
                 /* EN: A normal stroke lives in the same local plane as its fill.
-                 * Keep the former affine stroke path for screen-dependent widths
-                 * and pixel hinting until projective stroke rasterization is added.
+                 * Unhinted screen widths use the shared projected coverage.
+                 * Partial axis scaling and pixel hinting retain the affine path.
                  * RU: Обычная обводка лежит в той же плоскости, что и заливка.
-                 * Для экранозависимых ширин и pixelHinting пока сохранить
-                 * прежний affine-путь до пространственной растеризации обводок. */
-                if (projected && (scale_mode != FVM_STROKE_SCALE_NORMAL || pixel_hinting || width == 0))
+                 * Экранные ширины без hinting используют общую проекцию покрытия.
+                 * Частичное масштабирование и pixelHinting сохраняют affine-путь. */
+                if (projected && !pixel_hinting &&
+                    (width == 0 || scale_mode == FVM_STROKE_SCALE_NONE) && width >= 0)
+                {
+                    r = spatial_screen_stroke_hit(spatial_world, spatial_camera, geometry,
+                        width == 0 ? 1 : width, cap, join, miter_limit, x, y, hit);
+                }
+                else if (!point_visible)
+                {
+                    /* EN: Hidden local geometry has no local/affine hit.
+                     * RU: Скрытая локальная геометрия не имеет local/affine-попадания. */
+                }
+                else if (projected && (scale_mode != FVM_STROKE_SCALE_NORMAL || pixel_hinting || width == 0))
                 {
                     FVM_Affine affine;
                     r = matrix(c, o, affine);

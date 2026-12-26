@@ -2,6 +2,18 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md)
 
+## 0.2545 — R07 · Shared screen stroke coverage and hit test
+
+[Shared C ABI](FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md) constructs device-pixel coverage from the projected centerline and a positive-width pen. Spatial shape hit testing uses the same constructor with an identity host affine in logical Stage pixels. Masks and normal local strokes retain existing rules; an invisible local-plane point need not exclude visible screen-pen coverage. Tests cover none, hairline, hidden planes and width boundaries. [C89 tutorial](../examples/embedding/stroke_outline/README.md), [AS3 tutorial](../examples/actionscript/swf10_projective_stroke/README.md), [numeric test](../tests/avm2_scene3d_path.cpp).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_stroke_render flashVM/tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as
+```
+
+Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51913158971) passed on Linux x86-64 and ARM64 (work branch originally numbered 0.2543; release renumbered after global help and R48 roadmap integration). Per architecture: 179 real SWF interpreter/JIT pairs (151 timeline, six input, four spatial raster, 18 Graphics raster), twelve SWF9 and two SWF13 admission/rejection pairs. CTest groups: 17 early numeric, 43 AVM2, six legacy Transform, 462 broad (434 passed, 28 skipped), nine legacy stroke/duplicate, 280 geometry/raster (277 passed, three separately exercised), 23 C ABI/tutorial and 13 minimal. Five new AS3 hitTestPoint checks, 27 RGB/alpha probes in two host views and detached recording after GC; both ASC variants used 17 native JIT entries with no fallback. [Targeted CI](https://github.com/bhgv/flashVM/actions/runs/51912528627) also passed on both architectures. Numeric test and C89 example passed locally.
+
+Exact Flash Player pixel boundary behavior, near-plane caps, partial axis modes, pixelHinting, host-scale hit semantics and BitmapData.draw remain open. No SWF13 admission or Stage3D.
+
 ## 0.2542 — R07 · Projected screen-width centerlines
 
 [Shared centerline C ABI](FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) uses the same bounded homogeneous subdivision as fill projection, clips open chains individually and preserves explicit visible rings. The native display path uses screen-space coverage expansion for scale mode none and hairline without pixel hinting. Padded viewport clipping avoids synthetic visible edge caps; local inverse bitmap/gradient sampling remains shared. [C89 comparison](../examples/embedding/stroke_outline/README.md), [AS3 tutorial](../examples/actionscript/swf10_projective_stroke/README.md), [numeric test](../tests/avm2_scene3d_path.cpp), [real SWF](../tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as).
