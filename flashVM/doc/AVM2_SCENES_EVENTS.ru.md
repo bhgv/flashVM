@@ -1,5 +1,7 @@
 # Сцены SWF 9, Stage и события AS3
 
+См. также: [SampleDataEvent в SWF 10](AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md).
+
 [English](AVM2_SCENES_EVENTS.md) · [Роадмап](SWF9_COMPLETION.ru.md)
 
 ## Сцены и метки

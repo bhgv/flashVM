@@ -1,0 +1,9 @@
+defaults sampleData 0 true false false
+format [SampleDataEvent type="sampleData" bubbles=false cancelable=false eventPhase=2 position=0 data=null]
+class flash.events::SampleDataEvent flash.events::Event true true
+clone true true sampleData 12.5 true true true true
+shared 0.25 4
+mutable -2.5 12.5 true true
+listener -2.5 -0.5 true
+delivered true true true
+null true 4

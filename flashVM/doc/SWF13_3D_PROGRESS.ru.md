@@ -2,6 +2,16 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R48](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2549 — R08 · Типизированное аудиособытие SWF 10
+
+[SampleDataEvent](AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md) использует общий дескриптор управляемых событий: Number position, удерживаемый ByteArray data, значения по умолчанию, статический SAMPLE_DATA, клонирование, форматирование и рефлексию. Статический и рефлективный допуск нативных классов используют один предикат профиля. EventDispatcher доставляет созданные программой события; динамический callback Sound и проигрывание не заявляются. [Фикстура SWF](../tests/fixtures/avm2/swf10/SampleDataEventMovie.as), [фикстура GC](../tests/fixtures/avm2/swf10/SampleDataEventGCMovie.as), [регрессия прежних событий](../tests/fixtures/avm2/swf9_spatial_gate/LegacyPayloadEventMovie.as), [урок](../examples/actionscript/swf10_sample_data_event/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SampleDataEventMovie.as
+```
+
+[Целевой CI](https://github.com/bhgv/flashVM/actions/runs/51917993537): пять нативных тестов, оба варианта ASC нового события и урока, рефлективный допуск и статический отказ SWF9 прошли на Linux x86-64 и ARM64. Каждый SWF события и урока использовал четыре нативных входа JIT без fallback. Последний шаг завершился ошибкой компиляции постороннего Player9LibraryMovie из-за неоднозначности String.fromCharCode в ASC. Отдельная фикстура прежних событий и фикстура GC ожидают полного CI; исходная прежняя фикстура сохранена. Каталог IDE и двуязычные статьи класса/полей зарегистрированы, локальная проверка глобальной справки теперь проходит. Полная приёмка ещё не завершена.
+
 ## 0.2548 — R07 · Геометрические script masks в базисе BitmapData.draw
 
 Обе стороны группы геометрической маски используют общий удерживаемый базис рисования. Аффинная цепочка родителей маски композируется до источника без обращения его матрицы, сохраняя scroll origin корня. Взаимная связь внутри поддерева остаётся активной после снятия источника со Stage. Внешние узлы сохраняют прежнюю проверку присоединения и отображение. Публичный C ABI и допуск Stage/AVM1 не изменены; нативные методы интерпретатора и JIT вызывают один renderer. [Реализация](../src/standard/movieclip_script_mask_render.inc), [тест](../tests/fixtures/avm2/swf10/SpatialBitmapMaskMovie.as), [урок AS3](../examples/actionscript/swf10_spatial_bitmap_mask/README.ru.md).

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Bind Player 9 event payloads to the managed native event slots.
- * RU: Связать данные событий Player 9 с управляемыми полями нативных событий.
+ * [GC:] EN: Bind Player 9/10 event payloads to the managed native event slots.
+ * RU: Связать данные событий Player 9/10 с управляемыми полями нативных событий.
  */
 #include "payload_events.hpp"
 #include "abc_ids.h"
@@ -32,7 +32,9 @@ enum PayloadSlot
     NetHeader,        /* Retained NetFilterEvent header. */
     NetData,          /* Retained NetFilterEvent data. */
     NetInfo,          /* Retained NetStatusEvent info value. */
-    SyncChanges       /* Retained SyncEvent change list. */
+    SyncChanges,      /* Retained SyncEvent change list. */
+    SamplePosition,   /* EN: Audio sample position. / RU: Позиция аудиоотсчёта. */
+    SampleBytes       /* [GC:] EN: Retained ByteArray. / RU: Удерживаемый ByteArray. */
 };
 
 struct Field
@@ -48,6 +50,8 @@ const Field Data = {"data", EventText, StringType, true};
 const Field Activating = {"activating", ActivityState, BooleanType, true};
 const Field FullScreen = {"fullScreen", FullScreenState, BooleanType, false};
 const Field Status = {"status", HttpStatus, IntType, false};
+const Field SampleOffset = {"position", SamplePosition, NumberType, true};
+const Field SampleData = {"data", SampleBytes, ByteArrayType, true};
 const Field Code = {"code", StatusCode, StringType, true};
 const Field Level = {"level", StatusLevel, StringType, true};
 const Field Error = {"error", AsyncError, ErrorType, true};
@@ -90,6 +94,9 @@ const PayloadClass Classes[] = {
 const PayloadClass ProgressPayload = {NativeProgressEvent, NativeEvent, ProgressEventType,
     "flash.events::ProgressEvent", &BytesLoaded, &BytesTotal}; /* Explicit and loader-delivered progress. */
 
+const PayloadClass SamplePayload = {NativeSampleDataEvent, NativeEvent, SampleDataEventType,
+    "flash.events::SampleDataEvent", &SampleOffset, &SampleData}; /* EN: SWF 10 audio event. / RU: Аудиособытие SWF 10. */
+
 struct EventConstant
 {
     GlobalNative owner; /* Declaring class. */
@@ -117,7 +124,8 @@ const EventConstant Constants[] = {
     {NativeIOErrorEvent, "IO_ERROR", "ioError"},
     {NativeIOErrorEvent, "NETWORK_ERROR", "networkError"},
     {NativeIOErrorEvent, "DISK_ERROR", "diskError"},
-    {NativeIOErrorEvent, "VERIFY_ERROR", "verifyError"}
+    {NativeIOErrorEvent, "VERIFY_ERROR", "verifyError"},
+    {NativeSampleDataEvent, "SAMPLE_DATA", "sampleData"}
 };
 
 
@@ -132,6 +140,10 @@ const PayloadClass *payload_class(GlobalNative id)
     if (id == NativeProgressEvent)
     {
         return &ProgressPayload;
+    }
+    if (id == NativeSampleDataEvent)
+    {
+        return &SamplePayload;
     }
     return id >= NativeTextEvent && id <= NativeSyncEvent ? &Classes[id - NativeTextEvent] : 0;
 }
@@ -170,7 +182,7 @@ FVM_Value field_value(const FVM_Object &event, const Field &field)
     {
         fvm_value_string(&value, "");
     }
-    else if (field.slot == EventBytes || field.slot == EventBytesTotal)
+    else if (field.slot == EventBytes || field.slot == EventBytesTotal || field.slot == SamplePosition)
     {
         value = number(0);
     }

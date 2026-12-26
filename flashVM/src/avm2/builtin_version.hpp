@@ -10,11 +10,11 @@
 namespace fvm_avm2
 {
 
-/* EN: Existing SWF 10 geometry and typed vectors plus the Graphics selectors.
- * RU: Существующая геометрия SWF 10, типизированные векторы и селекторы Graphics. */
+/* EN: SWF 10 geometry, typed vectors, Graphics selectors and audio events.
+ * RU: Геометрия SWF 10, типизированные векторы, селекторы Graphics и аудиособытия. */
 inline bool swf10_native(GlobalNative id)
 {
-    return vector_class_id(id) || id == NativeProjection || id == NativeUtils3D ||
+    return id == NativeSampleDataEvent || vector_class_id(id) || id == NativeProjection || id == NativeUtils3D ||
         id == NativeVector3D || id == NativeMatrix3D || id == NativeOrientation3D ||
         id == NativeGraphicsPathCommand || id == NativeGraphicsPathWinding ||
         id == NativeTriangleCulling || (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) ||
