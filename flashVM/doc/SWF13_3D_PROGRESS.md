@@ -2,6 +2,12 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md)
 
+## 0.2556 — R08 · Dynamic PCM via SampleDataEvent
+
+[Dynamic Sound](AVM2_SWF10_DYNAMIC_SOUND.md) queues a producer on the VM owner. The first event follows play's return; later events use the shared native mixer's source position. The [C89 ABI](FVM_SOUND_SAMPLE_DATA_PCM.md) deterministically decodes whole float32 blocks to S16, both endian orders, saturation, NaN and 2048/8192 frame bounds. Shared START/APPEND/POLL/STOP retain native PCM copies and managed edges through completion/cancellation; the event's data buffer may be replaced. SoundMixer.stopAll fences producers even before their first START. No audio worker executes guest code.
+
+[AS3 tutorial](../examples/actionscript/swf10_dynamic_sound/README.md), [C89 tutorial](../examples/embedding/sound_sample_data/README.md), [real mixer host](../tests/avm2_sound_dynamic.cpp), [C89 test](../tests/sound_sample_data.c). Local Linux x86-64: both ASC variants and execution modes for lifecycle, tutorial, old host and SWF 9; actual mixed values (4096+32 frames), forced GC and zero fallback. [Full CI](https://github.com/bhgv/flashVM/actions/runs/51930640070) passed all four Linux x86-64/ARM64 jobs after the independent IDE release 0.2555. Ten new source-built SWF pairs per CPU (two ASC variants of stress, bad block, tutorial, legacy host and SWF9; native entries 10/5/6/3/3, zero interpreter entries and fallback in JIT). A malformed block produces INVALID_ARGUMENT and STOP with 2048 mixed and no completion. CTest groups per CPU: 17/43/6/1/1/5/3/464 (434 passed, 30 fixture skips)/9/280 (277 passed, three separately driven)/24; minimal 17/17. Combined help: 7827 originals, 9466 language views, 10678 reachable pages; 4719 editable sources, 123 projects, 434 members, 18 execution contracts; untranslated EN=0/RU=1086 inherited. Physical devices, historical timing, simultaneous play calls on one Sound, invalid-call gates, microphone, Speex and embedded AS3 Sound remain open.
+
 ## 0.2554 — R08 · PCM extraction from completed Sound sources
 
 [Sound.extract](AVM2_SWF10_SOUND_EXTRACT.md) exposes current admitted external MP3 data as interleaved stereo float32 at 44.1 kHz. A [pure C ABI](FVM_SOUND_PCM_EXTRACT.md) implements rational-phase linear conversion, mono duplication, EOF and exact query before writing. Both VM paths use it; ByteArray growth and work are bounded, source and destination cursors are distinct, final origin and current caller checked. SWF 9 absence is checked by the same native admission policy.
