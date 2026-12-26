@@ -7,6 +7,8 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "bitmap.hpp"
+#include "host_bindings.hpp"
+#include "library_values.hpp"
 #include "loader_state.hpp"
 #include "../standard/geometry_support.hpp"
 #include "flashvm/pbj_rgba.h"
