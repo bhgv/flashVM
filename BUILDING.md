@@ -40,6 +40,8 @@ The workspace build uses native C/C++ compilers and CMake 3.10 or newer. The
 standalone examples below use an explicitly supplied host Coco/R and Python
 3.9+ for tests. The native release reporter requires CMake/CTest 3.26+.
 Optional source-built SDK prerequisites are listed in [Bundled dependencies](external/README.md).
+For the bundled HTTP(S), native socket TLS and Linux RTMP(S) profiles, see the
+[CMake 3.10 network build and tests](external/NETWORK_BUILD.md).
 The following examples use Unix Makefiles. With Visual Studio or Xcode, use
 `--config Release` to build and `ctest -C Release` to test. Executables may be
 inside `Release/` and end in `.exe`.

@@ -4,9 +4,29 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2603 — Source network SDKs on CMake 3.10
+
+The pinned AWS-LC, libcurl, librtmp and FFmpeg sources now build together on
+CMake 3.10.3 without a newer generator or a system network/media SDK. The
+curl build-description adapter is checked against the exact upstream hash;
+codecs, transports, TLS trust and pins are unchanged. C90/C++98 remains the
+VM baseline; the newer C header mode is confined to the two TLS bridges.
+[Build and regression tutorial](../../external/NETWORK_BUILD.md) ·
+[SDK identity probe](../frontend/tests/bundled_network_sdk.c).
+Linux x86-64 on real CMake 3.10.3: 18/18 curl protocol regressions with
+player-jit plus the linked-SDK probe; 19/19 curl tests with player-media
+(including SDK identity); 24/24 native socket regressions with player-media. Both include interpreter and JIT, HTTPS and RTMPS. Direct
+dependencies contain no system curl/TLS/RTMP/FFmpeg shared SDK.
+The same CMake 3.10.3 player-media core passes the SWF 10 integer shader
+trace in both ASC modes: 54 native JIT entries and zero in interpreter mode.
+The version-specific CI workflow also defines ARM64, Windows and macOS
+checks; their results are separate from local Linux acceptance.
+
 ## 0.2602 — R08 · Checked PBJ integer arithmetic and historical logic
 
 The common [C90 plan](PBJ_FLOAT_PLAN.md) adds signed32 ADD/SUB/MUL/DIV/MOD/MIN/MAX and logical AND/OR, bitwise historical NOT, I2B preservation and B2F zero following the pinned reference. Division/remainder use unsigned magnitudes for portable signed truncation; signed32 overflow rejects without publication. All typed decoding/evaluation lives in [one module](../src/capi/pbj_float_typed.c). [C regression](../tests/pbj_integer.c) · [C tutorial](../examples/embedding/pbj_integer/README.md) · [AS3](../examples/actionscript/swf10_shader_integer/README.md). Local predecessor passed 32 cases in strict C90 ASan/UBSan before executor disconnection; reconstructed source candidate and both language tutorials are checked on CI before publication. Public int/bool uniforms, XOR, vector comparison, other conversions and historical GPU overflow remain open.
+
+[CI 52023036944](https://github.com/bhgv/flashVM/actions/runs/52023036944) passed all four profiles and publication of [4fa55fc7](https://github.com/bhgv/flashVM/commit/4fa55fc7a6de341bd054db2ced50a00c1f90ba55): 27 PBJ C regressions/tutorials, SWF 9 rejection, SWF 10 with 54 native JIT entries and no interpreter entries on x86-64 with both ASC modes, 5 FTE, 18 AVM2, 217 text and 2 SDL tests in their corresponding profiles. Documentation: 8042 documents, 9680 views, 10968 reachable pages.
 
 ## 0.2601 — R08 · Structured PBJ control flow
 

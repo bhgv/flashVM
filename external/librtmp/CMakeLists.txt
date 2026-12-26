@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Build the plain RTMP session engine. The player supplies verified TLS.
 # RU: Собирать движок RTMP. TLS с проверкой сертификатов предоставляет плеер.
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.10)
 set(fvm_upstream_file librtmp/rtmp.c)
 include(../Upstream.cmake)
 add_library(fvm_librtmp STATIC

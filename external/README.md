@@ -6,13 +6,15 @@ can download and verify its pinned source archive in the build cache.
 
 ```sh
 git submodule update --init --recursive
-cmake -S flashVM -B build-player -DCMAKE_BUILD_TYPE=Release \
-  -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_SDL_AUDIO=ON -DFVM_PLAYER_HTTP=ON
-cmake --build build-player --config Release --target flashvm_player --parallel
+mkdir -p build-player
+(cd build-player && cmake ../flashVM -DCMAKE_BUILD_TYPE=Release \
+  -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_SDL_AUDIO=ON -DFVM_PLAYER_HTTP=ON)
+cmake --build build-player --config Release --target flashvm_player
 ```
 
 Add the CMake toolchain arguments for the target to either build below. The
-bundled player HTTP(S)/RTMP profiles use CMake 3.18+ and the native or cross SDK.
+bundled player HTTP(S)/RTMP profiles use the CMake 3.10 baseline and the native or cross SDK.
+[Network build and tests (EN)](NETWORK_BUILD.md) · [RU](NETWORK_BUILD.ru.md).
 The DisVM runtime and standalone volume libraries build with CMake 3.10+.
 Source-built `MEDIA` uses CMake 3.10+, a POSIX shell and GNU Make. The GitHub workflow builds the
 player and volume libraries for Linux, Windows, macOS and Android arm64.
@@ -55,6 +57,8 @@ use `FVM_PLAYER_RTMP_SESSIONS` instead.
 `-DANDROID_ABI=arm64-v8a` и `-DANDROID_PLATFORM=android-23`.
 [Сборка APK](../flashVM/frontend/android/README.md).
 
+Сетевые профили HTTP(S)/RTMP/RTMPS также используют CMake 3.10.
+[Сборка и проверка сети](NETWORK_BUILD.ru.md).
 Библиотеки для томов и рантайм DisVM собираются на CMake 3.10+. Для отдельной
 сборки библиотек используйте команды выше с тем же целевым toolchain.
 Сам рантайм DisVM использует их в Linux64. Для оконных

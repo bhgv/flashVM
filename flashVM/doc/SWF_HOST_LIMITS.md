@@ -198,6 +198,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L145 / 0.2599 | GitHub Actions token declined workflow-file updates; master also acquired independent Python 3.7 first-step demo repair. | Preserve both changes, publish runtime source via verified non-force path and CI workflow files via the authorized connector. |
 | L146 / 0.2602 | Local executor transport disconnected after 32 successful signed32 tests; full new builds are unavailable locally. | Preserve source-only candidate through the existing verification branch; rerun C90 and native SWF/JIT in CI; do not treat local predecessor as proof of reconstructed tree. |
 
+| L147 / 0.2603 | Local executor recovered; the pinned source submodules and original CMake 3.10.3 are available using the trusted proxy CA. Historical curl build required CMake 3.18; TLS bridge source flags were ignored by 3.10. | Recovered Linux x86-64: build-description adaptation, source compile flags, real curl and socket protocol tests with TLS retained. ARM64 and old-CMake macOS/Windows acceptance is tracked in the new CI workflow. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -105,16 +105,9 @@ endif()
 if(APPLE)
     option(FVM_ENABLE_MACOS_STT "Build macOS 10.15+ Speech/AVFoundation recognition adapter" ON)
     if(FVM_ENABLE_MACOS_STT)
-        if(CMAKE_VERSION VERSION_LESS 3.16)
-            message(FATAL_ERROR "macOS STT requires CMake 3.16+ Objective-C++ support; or disable FVM_ENABLE_MACOS_STT")
-        endif()
         if(CMAKE_OSX_DEPLOYMENT_TARGET AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS 10.15)
             message(FATAL_ERROR "macOS STT requires deployment target 10.15+; or disable FVM_ENABLE_MACOS_STT")
         endif()
-        enable_language(OBJC OBJCXX)
-        set(CMAKE_OBJCXX_STANDARD 98)
-        set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
-        set(CMAKE_OBJCXX_EXTENSIONS OFF)
         find_library(FVM_SPEECH_FRAMEWORK Speech)
         find_library(FVM_AVFOUNDATION_FRAMEWORK AVFoundation)
         find_library(FVM_FOUNDATION_FRAMEWORK Foundation)
@@ -124,9 +117,24 @@ if(APPLE)
         set(FVM_MACOS_STT_SOURCES src/multimedia/speech/stt/macos_service.mm
             src/multimedia/speech/stt/macos_open.mm src/multimedia/speech/stt/macos_poll.mm
             src/multimedia/speech/stt/macos_close.mm)
-        # Use the actual Objective-C++ frontend while retaining C++98 for the C++ portion.
-        set_source_files_properties(${FVM_MACOS_STT_SOURCES} PROPERTIES LANGUAGE OBJCXX
-            COMPILE_FLAGS "-fblocks -fno-objc-arc")
+        # EN: CMake 3.10 recognizes the Clang compiler, not the OBJCXX language.
+        # Select the actual Objective-C++ frontend just for these sources.
+        # RU: CMake 3.10 знает компилятор Clang, но не язык OBJCXX.
+        # Выбрать настоящий Objective-C++ только для этих исходников.
+        if(CMAKE_VERSION VERSION_LESS 3.16)
+            if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+                message(FATAL_ERROR "macOS STT on old CMake requires Apple Clang Objective-C++")
+            endif()
+            set_source_files_properties(${FVM_MACOS_STT_SOURCES} PROPERTIES LANGUAGE CXX
+                COMPILE_FLAGS "-x objective-c++ -fblocks -fno-objc-arc")
+        else()
+            enable_language(OBJC OBJCXX)
+            set(CMAKE_OBJCXX_STANDARD 98)
+            set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+            set(CMAKE_OBJCXX_EXTENSIONS OFF)
+            set_source_files_properties(${FVM_MACOS_STT_SOURCES} PROPERTIES LANGUAGE OBJCXX
+                COMPILE_FLAGS "-fblocks -fno-objc-arc")
+        endif()
         target_sources(flashvm PRIVATE ${FVM_MACOS_STT_SOURCES})
         target_compile_definitions(flashvm PRIVATE FVM_HAS_MACOS_STT=1)
         target_link_libraries(flashvm PUBLIC ${FVM_SPEECH_FRAMEWORK}
