@@ -8,6 +8,7 @@
 
 namespace fvm_file
 {
+extern const char LoadedDataKey[]; /* [GC:] Managed AVM2 ByteArray metadata slot. / Управляемое поле ByteArray AVM2. */
 
 
 /* EN: Store request identities and the binding that chose the active file.
@@ -32,6 +33,13 @@ struct State
 /* EN: Read private state for a receiver with the given native kind.
  * RU: Прочитать состояние получателя указанного нативного класса. */
 State *state(FVM_Context *, FVM_Object *, int kind = FVM_RESOURCE_FILE_REFERENCE);
+
+
+/* EN: Read copied metadata, never run a script getter. All arguments are borrowed;
+ * out receives the managed value or undefined, and an invalid receiver returns NOT_FOUND.
+ * RU: Прочитать скопированные метаданные без getter скрипта. Аргументы заимствованы;
+ * out получает управляемое значение или undefined, неверный получатель — NOT_FOUND. */
+FVM_Result metadata(FVM_Context *context, FVM_Object *self, const char *key, FVM_Value &out);
 
 
 /* [GC:] EN: Allocate one instance with its native state, broadcaster and private slots.

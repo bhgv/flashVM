@@ -9,6 +9,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_connections.hpp"
+#include "library_files.hpp"
 #include "library_net_options.hpp"
 #include "graphics.hpp"
 #include "library_scene_values.hpp"
@@ -59,8 +60,13 @@ struct Member
 
 /* EN: Match an allowed member without consulting guest-defined properties.
  * RU: Найти разрешённый член без обращения к свойствам кода гостя. */
-const Member *find_member(GlobalNative id, bool static_member, const FVM_Value &name)
+const Member *find_member(FVM_Context *context, GlobalNative id, bool static_member, const FVM_Value &name)
 {
+    if (id == NativeFileReference && file_load_member(name) &&
+        !file_load_supported(context))
+    {
+        return 0;
+    }
     for (const Member *entry = LegacyMembers; entry->name; ++entry)
     {
         if ((entry->id == id || (id == NativeXmlDocument && entry->id == NativeXmlNode)) &&
@@ -232,7 +238,11 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
             return result;
         }
     }
-    const Member *member = find_member(id == NoNative ? klass : id, id == NoNative, name);
+    if (id == NativeFileReference && file_load_member(name) && !file_load_supported(context))
+    {
+        return raise_error(context, NativeReferenceError, "FileReference member requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
+    }
+    const Member *member = find_member(context, id == NoNative ? klass : id, id == NoNative, name);
     if (!member || member->method)
     {
         if (id >= NativeVideo && id <= NativeTextSnapshot)
@@ -240,6 +250,13 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
             return read_scene_value(receiver, id, name, out);
         }
         return read_service_data(context, receiver, id == NoNative ? klass : id, name, out);
+    }
+    if (id == NativeFileReference)
+    {
+        /* EN: AS3 host events need metadata without the AVM1 prototype/version lookup.
+         * RU: События AS3 хоста читают метаданные без поиска прототипа и версии AVM1. */
+        return core_name(name, "data") ? file_data(*receiver.object, out) :
+            file_metadata(*receiver.object, member->name, out);
     }
     FVM_Object *source = id == NoNative ? legacy_class(context, klass) : receiver.object;
     if (!source)
@@ -346,7 +363,11 @@ FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver,
             return write_shared_encoding(*receiver.object, class_default, value);
         }
     }
-    const Member *member = find_member(id, false, name);
+    if (id == NativeFileReference && file_load_member(name) && !file_load_supported(context))
+    {
+        return raise_error(context, NativeReferenceError, "FileReference member requires SWF 10", FVM_AVM2_SEALED_WRITE_ERROR);
+    }
+    const Member *member = find_member(context, id, false, name);
     if (!member)
     {
         if (id >= NativeVideo && id <= NativeTextSnapshot)
@@ -392,7 +413,7 @@ size_t service_method_arity(FVM_Context *context, const FVM_Value &receiver, Glo
     {
         return 2;
     }
-    const Member *member = find_member(selected, id == NoNative, name);
+    const Member *member = find_member(context, selected, id == NoNative, name);
     if (selected >= NativeVideo && selected <= NativeTextSnapshot && id == selected)
     {
         return scene_value_arity(selected, name);
@@ -402,69 +423,6 @@ size_t service_method_arity(FVM_Context *context, const FVM_Value &receiver, Glo
 
 
 #include "library_services_legacy.inc"
-
-
-/* [GC:] EN: Invoke a bridged callback with AS3 return and argument conventions.
- * RU: Вызвать общий обработчик с правилами аргументов и результата AS3. */
-FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative id, bool is_static,
-                                         const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out)
-{
-    FVM_Context *context = frame_.script_.context;
-    const Member *member = find_member(id, is_static, name);
-    if (!member || !member->method)
-    {
-        return FVM_NOT_FOUND;
-    }
-    if (count < member->minimum || count > member->maximum)
-    {
-        return raise_error(context, NativeArgumentError, "Invalid service method arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
-    }
-    if (id == NativeSecurity && core_name(name, "showSettings"))
-    {
-        return security_settings(count, args, out);
-    }
-    if (id == NativeSecurity && (core_name(name, "allowDomain") || core_name(name, "allowInsecureDomain")))
-    {
-        return security_domains(core_name(name, "allowInsecureDomain"), count, args, out);
-    }
-    if (id == NativeAVM1Movie)
-    {
-        /* Player 9 checks its optional AVM1 interoperability capability before dispatch.
-         * Player 9 проверяет доступность особого режима AVM1 до вызова. */
-        const unsigned int unavailable = 2014; /* Feature is unavailable for this movie. */
-        return raise_error(context, NativeIllegalOperationError, "AVM1Movie interoperability is unavailable", unavailable);
-    }
-    FVM_Object *target = is_static ? legacy_class(context, id) : receiver.object;
-    if (!target)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    const char *method = legacy_service_name(id, member->name);
-    FVM_Value adjusted;
-    if (id == NativeNetStream && (core_name(name, "pause") || core_name(name, "resume") || core_name(name, "togglePause")))
-    {
-        method = "pause";
-        fvm_value_boolean(&adjusted, core_name(name, "pause"));
-        args = &adjusted;
-        count = core_name(name, "togglePause") ? 0 : 1;
-    }
-    const FVM_Result result = invoke_legacy(*target, receiver, id, is_static, name, method, count, args, out);
-    if (result == FVM_OK && is_static && out.type == FVM_VALUE_OBJECT && out.object &&
-        (id == NativeCamera || id == NativeMicrophone || id == NativeSharedObject))
-    {
-        mark_legacy(*out.object, id);
-    }
-    if (result == FVM_OK && id == NativeSharedObject && core_name(name, "flush") &&
-        out.type == FVM_VALUE_BOOLEAN)
-    {
-        if (!out.boolean)
-        {
-            return raise_error(context, NativeError, "SharedObject persistence is unavailable", 2130);
-        }
-        return fvm_value_string(&out, "flushed");
-    }
-    return result;
-}
 
 
 /* [GC:] EN/RU: See library_services.hpp. / См. library_services.hpp. */

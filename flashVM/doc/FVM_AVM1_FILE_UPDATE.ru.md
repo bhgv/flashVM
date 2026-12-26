@@ -12,6 +12,8 @@ FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *file, unsigned
 
 [C ABI](../include/flashvm/avm1_file_reference.h) · [Source / Исходник](../src/standard/file_reference.cpp)
 
+Для LOAD прогресс передаёт точный размер выбранного файла. COMPLETED без байтов и HTTP_ERROR отклоняются; используйте [fvm_avm2_file_load_complete](FVM_AVM2_FILE_LOAD_COMPLETE.ru.md) для успеха, IO_ERROR или DENIED для отказа.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -21,11 +23,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_file_update` | function | [include/flashvm/avm1_file_reference.h:97](../include/flashvm/avm1_file_reference.h#L97) |
-| `FVM_AVM1FileUpdate` | struct | [include/flashvm/avm1_file_reference.h:50](../include/flashvm/avm1_file_reference.h#L50) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
+| `fvm_avm1_file_update` | function | [include/flashvm/avm1_file_reference.h:123](../include/flashvm/avm1_file_reference.h#L123) |
+| `FVM_AVM1FileUpdate` | struct | [include/flashvm/avm1_file_reference.h:53](../include/flashvm/avm1_file_reference.h#L53) |
+| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:115](../include/flashvm/avm1_file_reference.h#L115) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:374](../src/core/runtime.hpp#L374) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

@@ -48,6 +48,8 @@ AS3_DECLARATIONS = (  # AS3 language references implemented as editor help data 
      "SWF 10 audio event with a managed buffer; not an audio producer."),
     ("flash.events.SampleDataEvent.position", "property", "position:Number", "Read/write audio sample position."),
     ("flash.events.SampleDataEvent.data", "property", "data:ByteArray", "Read/write managed byte buffer; clones share the reference."),
+    ("flash.net.FileReference.load", "method", "load():void", "Queue a read of the approved file; SWF 10, optional host capability."),
+    ("flash.net.FileReference.data", "property", "data:ByteArray", "Read-only managed buffer after successful local loading; SWF 10."),
     ("flash.events.EventDispatcher.addEventListener", "method", "addEventListener(type:String, listener:Function, useCapture:Boolean = false, priority:int = 0, useWeakReference:Boolean = false):void", "Subscribe a function to one event type."),
     ("flash.events.EventDispatcher", "class", "EventDispatcher", "Registers listeners and dispatches events."),
     ("Vector", "type", "Vector.<T>", "An indexed collection whose elements have a declared type."),
