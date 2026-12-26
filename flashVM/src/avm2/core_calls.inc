@@ -162,6 +162,11 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
         }
     }
     const GlobalNative id = builtin_class_id(script_.context, receiver);
+    if (graphics_option_class(id) && native_version_allowed(id, script_.movie.swf_version) &&
+        object_property_arity(key) != FVM_AVM2_NO_METHOD)
+    {
+        return ObjectPropertyOperation(*this).call(receiver, key, count, args, out);
+    }
     if (id == NativeVector3D)
     {
         return Vector3DOperation(*this).method(0, key, count, args, out);
