@@ -22,10 +22,12 @@ AVM2 draws the source subtree without the root's authored pose or external ances
 
 See the [AS3 tutorial](../examples/actionscript/swf10_spatial_bitmap_draw/README.md) and [fixture](../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as). This is an implementation policy; a reference-player camera comparison remains necessary.
 
+When a script mask belongs to the drawing subtree, the target and mask share the source projection basis; the mask's affine parent path is also composed without inverting the root. Reciprocal mask visibility is scoped to the retained subtree even when its source is removed from Stage. External mask mappings and alpha-coverage mask groups still have the legacy limitations. See [mask tutorial](../examples/actionscript/swf10_spatial_bitmap_mask/README.md).
+
 ## Limitations
 
 - Not Stage3D: no z buffer, AGAL or programmable shaders.
-- Axis-dependent or hinted strokes, text, spatial script-mask groups in draw and some special render paths remain affine; full mixed-scene visual compatibility is not asserted.
+- Axis-dependent or hinted strokes, text, external script-mask groups in draw and some special render paths remain affine; full mixed-scene visual compatibility is not asserted.
 - Spatial Scale9 deformation is not applied; dimensionless path sink capture returns UNSUPPORTED for a spatial node.
 - Edge effects, spatial drag, special button states, mixed Loader versions and full clipping equivalence need separate tests.
 - Curves are approximated by straight segments before clipping; very small features may disappear.

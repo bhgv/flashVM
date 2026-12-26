@@ -126,9 +126,14 @@ FVM_Result fvm_movieclip_set_mask(FVM_Context *context, FVM_Object *clip, unsign
 
 
 /* [GC:] EN/RU: See movieclip_mask.hpp. / См. movieclip_mask.hpp. */
-FVM_Result fvm_movieclip_mask_link(FVM_Context *context, FVM_Object *clip, bool reverse, FVM_Object *&other)
+FVM_Result fvm_movieclip_mask_link(FVM_Context *context, FVM_Object *clip, bool reverse, FVM_Object *&other,
+    FVM_Object *root, bool *inside_root)
 {
     other = 0;
+    if (inside_root)
+    {
+        *inside_root = false;
+    }
     FVM_Object *data = 0;
     if (state(clip, data) != FVM_OK)
     {
@@ -148,10 +153,19 @@ FVM_Result fvm_movieclip_mask_link(FVM_Context *context, FVM_Object *clip, bool 
         return FVM_INVALID_ARGUMENT;
     }
     bool removed = false;
-    const FVM_Result status = fvm_movieclip_scene_removed(context, candidate, &removed);
+    FVM_Result status = fvm_movieclip_scene_removed_until(context, candidate, root, &removed);
+    const bool contained = root && status == FVM_OK;
+    if (root && status == FVM_NOT_FOUND)
+    {
+        status = fvm_movieclip_scene_removed(context, candidate, &removed);
+    }
     if (status == FVM_OK && !removed)
     {
         other = candidate;
+        if (inside_root)
+        {
+            *inside_root = contained;
+        }
     }
     return status;
 }

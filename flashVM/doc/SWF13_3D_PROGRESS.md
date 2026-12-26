@@ -2,6 +2,18 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md)
 
+## 0.2548 — R07 · Source-root geometric script masks in BitmapData.draw
+
+The same retained drawing basis now reaches both sides of a geometric script mask group. The mask parent's affine chain is composed to the source root without inverting it, preserving the root scroll origin. A reciprocal link inside the subtree stays active after the source is removed from Stage. External peers keep legacy attachment and mapping. No changes to public C ABI or Stage/AVM1 admission; the interpreter and JIT native methods reach the same renderer. [Implementation](../src/standard/movieclip_script_mask_render.inc), [fixture](../tests/fixtures/avm2/swf10/SpatialBitmapMaskMovie.as), [AS3 tutorial](../examples/actionscript/swf10_spatial_bitmap_mask/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialBitmapMaskMovie.as
+```
+
+[Targeted CI](https://github.com/bhgv/flashVM/actions/runs/51916052119) passed on x86-64 and ARM64, including nine attached/detached/cleared mask checks, eight native entries for draw and five for mask in both ASC variants. [Full CI](https://github.com/bhgv/flashVM/actions/runs/51916633100) passed on Linux x86-64 and ARM64 (work branch 0.2547, renumbered to preserve the published source-root draw series). Per architecture: 187 real SWF interpreter/JIT pairs (159 timeline, six input, four spatial raster, 18 Graphics raster), eight additional native AMF/Array/enumeration/primitive pairs, and the SWF9/SWF13 admission matrix. CTest groups: 17 early numeric, 43 AVM2, six legacy Transform, three bitmap drawing, 462 broad (434 passed, 28 skipped), nine legacy stroke/duplicate, 280 geometry/raster (277 passed, three separately exercised), 23 C ABI/tutorial and 13 minimal. The final fixture checks 12 pixel relations, the tutorial three. Both ASC variants used respectively six and three actual native JIT entries with zero interpreter-mode native entries. Merged global help generation validates 7767 originals, 9406 language views and 10602 reachable pages.
+
+The scoped mask policy is analytic and not yet independently verified against Flash Player. External masks, script-mask groups with alpha coverage, spatial text, Scale9, axis/hinted strokes and Stage3D remain open.
+
 ## 0.2547 — R07 · Source-root spatial BitmapData.draw
 
 [Shared C ABI](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md) composes descendant poses without inverting the drawing root. Root and external authored poses are excluded, its scroll origin retained, local cameras selected within the subtree. AVM2 BitmapData.draw applies the caller matrix after perspective. Ordinary Stage and AVM1/internal draw retain their paths. Detached source descendants remain drawable because removal admission stops at the source, while removed children no longer paint. [Native test](../tests/avm2_scene3d_projection.cpp), [C89 tutorial](../examples/embedding/scene3d_clip/README.md), [AS3 tutorial](../examples/actionscript/swf10_spatial_bitmap_draw/README.md), [fixture](../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as).
