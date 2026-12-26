@@ -3,6 +3,7 @@
  * RU: Разрешать именованное HTML-изображение в постоянный объект сцены фильма.
  */
 #include "text_field.hpp"
+#include "fte_line_display.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "display_spatial.hpp"
@@ -165,12 +166,13 @@ FVM_Result TextOperation::write_display(FVM_Object &clip, const FVM_Value &name,
 {
     const unsigned int version = frame_.script_.movie.swf_version;
     FVM_Value converted = value;
-    if (converted.type == FVM_VALUE_OBJECT &&
-        display_spatial_scalar(name, version))
+    const bool validity = display_role(&clip) == NativeTextLine && core_name(name, "validity");
+    if (validity || (converted.type == FVM_VALUE_OBJECT &&
+        display_spatial_scalar(name, version)))
     {
         /* EN: Guest valueOf may change or detach the pose. Commit after coercion.
          * RU: valueOf может заменить или отвязать позу. Запись после приведения. */
-        const FVM_Result result = frame_.coerce_operand(converted, NumberType, FVM_AVM2_NO_CLASS);
+        const FVM_Result result = frame_.coerce_operand(converted, validity ? StringType : NumberType, FVM_AVM2_NO_CLASS);
         if (result != FVM_OK)
         {
             return result;

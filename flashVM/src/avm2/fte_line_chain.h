@@ -27,6 +27,15 @@ FVM_Result fvm_fte_release_lines(FVM_Context *context, FVM_Object *block,
 /* [GC:] EN: Lookup an already composed valid line by a UTF-16 index.
  * RU: Найти уже скомпонованную действительную строку по индексу UTF-16. */
 FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *block, long index, FVM_Value *out);
+/* [GC:] EN: Set validity of a rooted owner-local line from a counted String.
+ * User invalidation is reversible, runtime invalidation is not. STATIC detaches
+ * the line and discards its atom table, retaining painted outlines. Null and
+ * POSSIBLY_INVALID reject. Custom text is copied into context storage.
+ * RU: Установить validity удерживаемой локальной строки из String с длиной.
+ * Пользовательское состояние обратимо, нативная инвалидизация — нет. STATIC
+ * отсоединяет строку и таблицу атомов, сохраняя контуры. Null и POSSIBLY_INVALID
+ * отклоняются. Пользовательская строка копируется в память контекста. */
+FVM_Result fvm_fte_set_line_validity(FVM_Context *context, FVM_Object *line, const FVM_Value *value);
 #ifdef __cplusplus
 }
 #endif
