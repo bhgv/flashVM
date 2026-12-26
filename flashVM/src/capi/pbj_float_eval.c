@@ -40,20 +40,99 @@ static FVM_Result pbjf_arithmetic(unsigned int opcode, float left, float right,
         }
         number = 1.0 / right;
         break;
+    case PBJF_OP_ATAN2:
+        if (left == 0.0f && right == 0.0f) {
+            return FVM_ERROR;
+        }
+        number = atan2((double)left, (double)right);
+        break;
+    case PBJF_OP_POW:
+        /* EN: Negative bases and zero with nonpositive exponents are
+         * outside the finite portable profile. RU: Отрицательные основания
+         * и ноль с неположительным показателем вне конечного профиля. */
+        if (left < 0.0f || (left == 0.0f && right <= 0.0f)) {
+            return FVM_ERROR;
+        }
+        number = pow((double)left, (double)right);
+        break;
+    case PBJF_OP_MOD:
+        if (right == 0.0f) {
+            return FVM_ERROR;
+        }
+        number = fmod((double)left, (double)right);
+        break;
     case PBJF_OP_MIN:
         number = left < right ? left : right;
         break;
     case PBJF_OP_MAX:
         number = left > right ? left : right;
         break;
+    case PBJF_OP_STEP:
+        /* EN: Source is edge, previous destination is x.
+         * RU: Источник — порог, прежнее назначение — x. */
+        number = left < right ? 0.0 : 1.0;
+        break;
+    case PBJF_OP_SIN:
+        number = sin((double)right);
+        break;
+    case PBJF_OP_COS:
+        number = cos((double)right);
+        break;
+    case PBJF_OP_TAN:
+        number = tan((double)right);
+        break;
+    case PBJF_OP_ASIN:
+    case PBJF_OP_ACOS:
+        if (right < -1.0f || right > 1.0f) {
+            return FVM_ERROR;
+        }
+        number = opcode == PBJF_OP_ASIN ? asin((double)right) : acos((double)right);
+        break;
+    case PBJF_OP_ATAN:
+        number = atan((double)right);
+        break;
+    case PBJF_OP_EXP:
+        number = exp((double)right);
+        break;
+    case PBJF_OP_EXP2:
+        number = pow(2.0, (double)right);
+        break;
+    case PBJF_OP_LOG:
+    case PBJF_OP_LOG2:
+        if (right <= 0.0f) {
+            return FVM_ERROR;
+        }
+        number = log((double)right);
+        if (opcode == PBJF_OP_LOG2) {
+            number /= log(2.0);
+        }
+        break;
+    case PBJF_OP_SQRT:
+        if (right < 0.0f) {
+            return FVM_ERROR;
+        }
+        number = sqrt((double)right);
+        break;
+    case PBJF_OP_RSQRT:
+        if (right <= 0.0f) {
+            return FVM_ERROR;
+        }
+        number = 1.0 / sqrt((double)right);
+        break;
     case PBJF_OP_ABS:
         number = fabs((double)right);
+        break;
+    case PBJF_OP_SIGN:
+        number = right > 0.0f ? 1.0 : right < 0.0f ? -1.0 : 0.0;
         break;
     case PBJF_OP_FLOOR:
         number = floor((double)right);
         break;
     case PBJF_OP_CEIL:
         number = ceil((double)right);
+        break;
+    case PBJF_OP_FRACT:
+        number = (double)right - floor((double)right);
         break;
     case PBJF_OP_MOV:
         number = right;
@@ -65,6 +144,64 @@ static FVM_Result pbjf_arithmetic(unsigned int opcode, float left, float right,
         return FVM_ERROR;
     }
     *value = (float)number;
+    return FVM_OK;
+}
+
+
+/* EN: Compute vector reductions and products on detached lanes. Reduction
+ * results are replicated over the selected destination, as in the wire
+ * operation. Double intermediates avoid premature binary32 overflow.
+ * RU: Вычислить векторные редукции и произведения по отдельным каналам.
+ * Результат редукции размножается по выбранным каналам назначения, как
+ * в команде формата. Double предотвращает преждевременное переполнение float.
+ */
+static FVM_Result pbjf_vector(const PbjfOp *op, float registers[][PBJF_LANES],
+    float *values)
+{
+    double left[PBJF_LANES];
+    double right[PBJF_LANES];
+    double result[PBJF_LANES];
+    double total;
+    double delta;
+    unsigned int i;
+
+    total = 0.0;
+    for (i = 0; i < op->src_count; ++i) {
+        right[i] = registers[op->src][op->src_lane[i]];
+        left[i] = pbjf_binary(op->opcode) ? registers[op->dst][op->dst_lane[i]] : 0.0;
+    }
+    if (op->opcode == PBJF_OP_CROSS) {
+        result[0] = left[1] * right[2] - left[2] * right[1];
+        result[1] = left[2] * right[0] - left[0] * right[2];
+        result[2] = left[0] * right[1] - left[1] * right[0];
+    } else {
+        for (i = 0; i < op->src_count; ++i) {
+            if (op->opcode == PBJF_OP_DOT) {
+                total += left[i] * right[i];
+            } else {
+                delta = op->opcode == PBJF_OP_DISTANCE ? left[i] - right[i] : right[i];
+                total += delta * delta;
+            }
+        }
+        if (!(total >= -DBL_MAX && total <= DBL_MAX)) {
+            return FVM_ERROR;
+        }
+        if (op->opcode != PBJF_OP_DOT) {
+            total = sqrt(total);
+        }
+        if (op->opcode == PBJF_OP_NORMALIZE && total == 0.0) {
+            return FVM_ERROR;
+        }
+        for (i = 0; i < op->count; ++i) {
+            result[i] = op->opcode == PBJF_OP_NORMALIZE ? right[i] / total : total;
+        }
+    }
+    for (i = 0; i < op->count; ++i) {
+        if (!(result[i] >= -FLT_MAX && result[i] <= FLT_MAX)) {
+            return FVM_ERROR;
+        }
+        values[i] = (float)result[i];
+    }
     return FVM_OK;
 }
 
@@ -101,6 +238,11 @@ static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES],
             if (!pbjf_finite(values[i])) {
                 return FVM_ERROR;
             }
+        }
+    } else if (op->opcode >= PBJF_OP_NORMALIZE && op->opcode <= PBJF_OP_CROSS) {
+        result = pbjf_vector(op, registers, values);
+        if (result != FVM_OK) {
+            return result;
         }
     } else {
         for (i = 0; i < op->count; ++i) {

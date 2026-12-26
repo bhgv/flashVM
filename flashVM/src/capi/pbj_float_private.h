@@ -12,12 +12,35 @@
 #define PBJF_OP_MUL 0x03       /* EN: Multiply; RU: умножение. */
 #define PBJF_OP_RCP 0x04       /* EN: Reciprocal; RU: обратное. */
 #define PBJF_OP_DIV 0x05       /* EN: Divide; RU: деление. */
+#define PBJF_OP_ATAN2 0x06     /* EN: Two-argument arctangent; RU: арктангенс двух аргументов. */
+#define PBJF_OP_POW 0x07       /* EN: Power; RU: степень. */
+#define PBJF_OP_MOD 0x08       /* EN: Remainder; RU: остаток. */
 #define PBJF_OP_MIN 0x09       /* EN: Minimum; RU: минимум. */
 #define PBJF_OP_MAX 0x0a       /* EN: Maximum; RU: максимум. */
+#define PBJF_OP_STEP 0x0b      /* EN: Step; RU: ступень. */
+#define PBJF_OP_SIN 0x0c       /* EN: Sine; RU: синус. */
+#define PBJF_OP_COS 0x0d       /* EN: Cosine; RU: косинус. */
+#define PBJF_OP_TAN 0x0e       /* EN: Tangent; RU: тангенс. */
+#define PBJF_OP_ASIN 0x0f      /* EN: Arcsine; RU: арксинус. */
+#define PBJF_OP_ACOS 0x10      /* EN: Arccosine; RU: арккосинус. */
+#define PBJF_OP_ATAN 0x11      /* EN: Arctangent; RU: арктангенс. */
+#define PBJF_OP_EXP 0x12       /* EN: Natural exponential; RU: экспонента. */
+#define PBJF_OP_EXP2 0x13      /* EN: Base-two exponential; RU: степень двойки. */
+#define PBJF_OP_LOG 0x14       /* EN: Natural logarithm; RU: натуральный логарифм. */
+#define PBJF_OP_LOG2 0x15      /* EN: Base-two logarithm; RU: двоичный логарифм. */
+#define PBJF_OP_SQRT 0x16      /* EN: Square root; RU: квадратный корень. */
+#define PBJF_OP_RSQRT 0x17     /* EN: Inverse square root; RU: обратный корень. */
 #define PBJF_OP_ABS 0x18       /* EN: Absolute value; RU: модуль. */
+#define PBJF_OP_SIGN 0x19      /* EN: Sign; RU: знак. */
 #define PBJF_OP_FLOOR 0x1a     /* EN: Round down; RU: округление вниз. */
 #define PBJF_OP_CEIL 0x1b      /* EN: Round up; RU: округление вверх. */
+#define PBJF_OP_FRACT 0x1c     /* EN: Fraction from floor; RU: дробная часть от floor. */
 #define PBJF_OP_MOV 0x1d       /* EN: Copy; RU: копирование. */
+#define PBJF_OP_NORMALIZE 0x23 /* EN: Unit vector; RU: единичный вектор. */
+#define PBJF_OP_LENGTH 0x24    /* EN: Vector length; RU: длина вектора. */
+#define PBJF_OP_DISTANCE 0x25  /* EN: Euclidean distance; RU: евклидово расстояние. */
+#define PBJF_OP_DOT 0x26       /* EN: Dot product; RU: скалярное произведение. */
+#define PBJF_OP_CROSS 0x27     /* EN: Cross product; RU: векторное произведение. */
 #define PBJF_LANES 4           /* EN: Channels per register; RU: каналов на регистр. */
 #define PBJF_MASK_R 8          /* EN: First channel bit; RU: бит первого канала. */
 #define PBJF_MASK_ALL 15       /* EN: All channel bits; RU: все биты каналов. */
@@ -44,6 +67,7 @@ typedef struct PbjfCell {
 typedef struct PbjfOp {
     unsigned char opcode;       /* EN: Admitted opcode; RU: допустимый код. */
     unsigned char count;        /* EN: Written lane count; RU: число записанных каналов. */
+    unsigned char src_count;    /* EN: Explicit normal-op read lanes; RU: каналы чтения обычной команды. */
     unsigned short dst;         /* EN: Destination register; RU: регистр назначения. */
     unsigned short src;         /* EN: Source register; RU: регистр источника. */
     unsigned char dst_lane[PBJF_LANES]; /* EN: Ordered write lanes; RU: каналы записи по порядку. */

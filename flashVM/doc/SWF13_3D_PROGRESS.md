@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2596 — R08 · Finite PBJ vector reductions and products
+
+The common [C90 PBJ float plan](PBJ_FLOAT_PLAN.md) adds NORMALIZE, LENGTH, DISTANCE, DOT and CROSS, with independent length source/destination arities, broadcast reduction results, and exactly three cross-product lanes. Source and old destination lanes are detached before publication even for self-swizzle. Double intermediates, explicit degenerate normalization/range failure, transactional output. [C regression](../tests/pbj_vector.c) · [C tutorial](../examples/embedding/pbj_vector/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_vector_math/README.md). Historical bit-exact GPU math, matrices, integer/bool and control flow remain open.
+
+[CI 52010181167](https://github.com/bhgv/flashVM/actions/runs/52010181167) passed all four math build profiles; publication stopped because master advanced independently. The first combined run [52011538879](https://github.com/bhgv/flashVM/actions/runs/52011538879) passed C90 sanitizers and rejected the AS3 helper name colliding with DisplayObject.mask; renamed before publication. The math and vector changes are now tested together on the updated base [6f05dc4](https://github.com/bhgv/flashVM/commit/6f05dc48efad657f9f47dc3ddfc398e6a026b699).
+
+## 0.2595 — R08 · Extended finite scalar/vector PBJ math
+
+The common [C90 PBJ float plan](PBJ_FLOAT_PLAN.md) admits ATAN2, POW, MOD, STEP, SIN, COS, TAN, ASIN, ACOS, ATAN, EXP, EXP2, LOG, LOG2, SQRT, RSQRT, SIGN and FRACT. Decoder validates initialized lanes and exact operand counts; libm double intermediates are converted to binary32, with explicit domain/range failures and transactional output. [C regression](../tests/pbj_math.c) · [C tutorial](../examples/embedding/pbj_math/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_math/README.md). Historical bit-exact GPU math, vector reductions, matrices, integer/bool and control flow remain open.
+
+[CI 52009055150](https://github.com/bhgv/flashVM/actions/runs/52009055150) confirmed 0.2594 private filter snapshot and zero-origin behavior in four profiles and publication; 24 native JIT entries per CPU/profile, help 8,017 documents and zero stale links. Commit [ee688bf](https://github.com/bhgv/flashVM/commit/ee688bf35790ebb8582dd7cc143d707202a99436) verified in master.
+
 ## 0.2594 — R08 · ShaderFilter private assignment snapshot
 
 [ShaderFilter](AVM2_SWF10_SHADER_FILTER.md) preserves the public Shader identity but captures private program state, numeric parameter arrays and image input bindings at assignment, as documented by Adobe. Zero-origin sourceRect uses the whole source regardless of finite rectangle size; destination converts to AS3 signed word. First implicit input is image4. [Source regression](../examples/actionscript/swf10_shader_filter_snapshot/README.md). Nonzero origin, actual extension rendering, display/fill and historical alpha/GPU behavior remain open.

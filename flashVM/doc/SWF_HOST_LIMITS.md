@@ -178,6 +178,12 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L135 / 0.2593 | [CI 52007456821](https://github.com/bhgv/flashVM/actions/runs/52007456821) rejected missing includes; corrected [CI 52008041535](https://github.com/bhgv/flashVM/actions/runs/52008041535) passed all four profiles and publication. | No partial publication. Master [5818b9e](https://github.com/bhgv/flashVM/commit/5818b9e370acc2fd3a230fb7dfee25f5bb4d0fcf). |
 | L136 / 0.2594 | Private ShaderFilter assignment snapshot and zero-origin whole-source/destination coercion. | First image4 bound implicitly; nonzero origin, raster extensions, scene/fill and historical alpha/GPU remain open. [Contract](AVM2_SWF10_SHADER_FILTER.md). |
 
+| L137 / 0.2594 | [CI 52009055150](https://github.com/bhgv/flashVM/actions/runs/52009055150): four profiles and publication passed. | Master [ee688bf](https://github.com/bhgv/flashVM/commit/ee688bf35790ebb8582dd7cc143d707202a99436). |
+| L138 / 0.2595 | Eighteen additional finite PBJ float math operations. | Domain failure preserves output; exact historical GPU math and vector reductions/matrices/int/bool/control flow remain open. [Contract](PBJ_FLOAT_PLAN.md). |
+
+| L139 / 0.2595 | [CI 52010181167](https://github.com/bhgv/flashVM/actions/runs/52010181167): four profiles passed; publication stopped by master lease. | Revalidate math and vector together on updated master. |
+| L140 / 0.2596 | Finite PBJ vector reductions/products with separate source/dest arity for LENGTH. | Zero normalization and nonfinite result reject transactionally. Matrices, int/bool, control flow and historical bit-exact GPU remain open. [Contract](PBJ_FLOAT_PLAN.md). |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.

@@ -76,7 +76,10 @@ int pbjf_binary(unsigned int opcode)
 {
     return opcode == FVM_PBJ_OP_ADD || opcode == PBJF_OP_SUB ||
            opcode == PBJF_OP_MUL || opcode == PBJF_OP_DIV ||
-           opcode == PBJF_OP_MIN || opcode == PBJF_OP_MAX;
+           opcode == PBJF_OP_MIN || opcode == PBJF_OP_MAX ||
+           opcode == PBJF_OP_ATAN2 || opcode == PBJF_OP_POW ||
+           opcode == PBJF_OP_MOD || opcode == PBJF_OP_STEP ||
+           opcode == PBJF_OP_DISTANCE || opcode == PBJF_OP_DOT || opcode == PBJF_OP_CROSS;
 }
 
 
@@ -87,7 +90,9 @@ static int pbjf_unary(unsigned int opcode)
 {
     return opcode == PBJF_OP_MOV || opcode == PBJF_OP_RCP ||
            opcode == PBJF_OP_ABS || opcode == PBJF_OP_FLOOR ||
-           opcode == PBJF_OP_CEIL;
+           opcode == PBJF_OP_CEIL || opcode == PBJF_OP_SIGN || opcode == PBJF_OP_FRACT ||
+           (opcode >= PBJF_OP_SIN && opcode <= PBJF_OP_RSQRT) ||
+           opcode == PBJF_OP_NORMALIZE || opcode == PBJF_OP_LENGTH;
 }
 
 
@@ -131,11 +136,13 @@ FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
         src = pbjf_register(bytes + 4);
         src_count = (bytes[3] & PBJF_SRC_COUNT_MASK) + 1;
         if ((bytes[3] & PBJF_MATRIX_MASK) != 0 || (src & PBJF_INTEGER_BANK) != 0 ||
-            src >= FVM_PBJ_FLOAT_REGISTERS || src_count != op->count ||
-            bytes[7] != 0) {
+            src >= FVM_PBJ_FLOAT_REGISTERS ||
+            (record->opcode != PBJF_OP_LENGTH && src_count != op->count) ||
+            (record->opcode == PBJF_OP_CROSS && src_count != 3) || bytes[7] != 0) {
             return FVM_UNSUPPORTED;
         }
         op->src = (unsigned short)src;
+        op->src_count = (unsigned char)src_count;
         src_mask = 0;
         for (i = 0; i < src_count; ++i) {
             op->src_lane[i] = (unsigned char)((bytes[6] >> (6 - 2 * i)) & PBJF_SWIZZLE_MASK);

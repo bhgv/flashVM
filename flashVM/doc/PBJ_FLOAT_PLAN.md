@@ -18,15 +18,30 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   coordinate binding; provide all inputs in declaration order, packed R/G/B/A
   (highest mask bit first).
 - Immediate LOAD uses a big-endian finite binary32 value and writes each selected
-  lane. MOV, RCP, ABS, FLOOR, CEIL read the swizzled source; ADD, SUB, MUL,
-  DIV, MIN, MAX read destination as left operand. Source lane count must equal
-  selected destination lane count, no matrix or padding extensions.
+  lane. MOV, RCP, ABS, FLOOR, CEIL, SIGN, FRACT, SIN, COS, TAN, ASIN, ACOS,
+  ATAN, EXP, EXP2, LOG, LOG2, SQRT and RSQRT read the swizzled source;
+  ADD, SUB, MUL, DIV, MIN, MAX, ATAN2, POW, MOD and STEP read destination
+  as left operand. STEP returns zero if old destination is below the source edge,
+  otherwise one. MOD is the signed truncating remainder (fmod), FRACT is x-floor(x). Source lane count must equal
+  selected destination lane count except LENGTH. No matrix or padding extensions.
+- NORMALIZE divides selected lanes by their Euclidean length; zero length fails.
+  LENGTH admits independently one to four input and output lanes, replicating
+  length over selected output lanes. DISTANCE and DOT read the old destination
+  as first vector and replicate the scalar result. CROSS takes exactly three
+  components from each vector and computes the ordinary cross product.
+  All reads precede writes, including self-swizzle. [Test](../tests/pbj_vector.c) ·
+  [C tutorial](../examples/embedding/pbj_vector/README.md) · [AS3](../examples/actionscript/swf10_shader_vector_math/README.md).
 - Every register read must be initialized by explicit input or earlier write.
   Source lanes are selected using high two swizzle bits first; calculate all
   lane results before storing them, even for self-swizzles.
 - Finite arithmetic profile on conventional binary32 float and sufficiently
   wide double hosts. Double intermediates convert to float at each operation;
-  div/rcp by zero and out-of-finite-range results fail, no silent clamp.
+  div/rcp/mod by zero, negative square root, inverse square root/log of nonpositive
+  values, asin/acos outside [-1,1], atan2 at (0,0), negative pow bases or zero with
+  nonpositive exponent, and out-of-finite-range results fail, no silent clamp.
+  Transcendentals use C90 libm and double intermediates; log2 is log(x)/log(2),
+  exp2 is pow(2,x). Underflow to finite zero is admitted. Bit-for-bit GPU math
+  equivalence is not claimed. [Math test](../tests/pbj_math.c) · [C tutorial](../examples/embedding/pbj_math/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_math/README.md).
   Signed zero, NaN, infinity, subnormal handling and exact rounding relative
   to historical GPU/Player have not been compared. No texture, integer,
   bool, matrix, control-flow or GPU execution in this profile.

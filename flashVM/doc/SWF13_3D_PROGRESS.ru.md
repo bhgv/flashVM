@@ -4,6 +4,18 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2596 — R08 · Конечные векторные редукции и произведения PBJ
+
+Общий [план PBJ C90](PBJ_FLOAT_PLAN.ru.md) добавляет NORMALIZE, LENGTH, DISTANCE, DOT и CROSS с независимыми арностями источника/назначения LENGTH, размножением результатов редукций и ровно тремя каналами CROSS. Каналы источника и прежнего назначения снимаются до записи даже при самоперестановке. Промежуточный double, явная ошибка вырожденной нормализации/диапазона, транзакционный выход. [Регрессия C](../tests/pbj_vector.c) · [Туториал C](../examples/embedding/pbj_vector/README.ru.md) · [Туториал AS3](../examples/actionscript/swf10_shader_vector_math/README.ru.md). Историческая побитовая математика GPU, матрицы, int/bool и управление открыты.
+
+[CI 52010181167](https://github.com/bhgv/flashVM/actions/runs/52010181167) прошёл четыре профиля сборки математики; публикация остановлена, так как master независимо продвинулся. Первый общий прогон [52011538879](https://github.com/bhgv/flashVM/actions/runs/52011538879) прошёл санитайзеры C90, но выявил конфликт имени функции AS3 с DisplayObject.mask; переименовано до публикации. Математические и векторные изменения теперь проверяются вместе на актуальной основе [6f05dc4](https://github.com/bhgv/flashVM/commit/6f05dc48efad657f9f47dc3ddfc398e6a026b699).
+
+## 0.2595 — R08 · Расширенная скалярная/векторная математика PBJ
+
+Общий [конечный план PBJ C90](PBJ_FLOAT_PLAN.ru.md) принимает ATAN2, POW, MOD, STEP, SIN, COS, TAN, ASIN, ACOS, ATAN, EXP, EXP2, LOG, LOG2, SQRT, RSQRT, SIGN и FRACT. Декодер проверяет инициализацию каналов и точную арность операндов; промежуточный double libm приводится к binary32, ошибки области/диапазона явные, выход транзакционный. [Регрессия C](../tests/pbj_math.c) · [Туториал C](../examples/embedding/pbj_math/README.ru.md) · [Туториал AS3](../examples/actionscript/swf10_shader_math/README.ru.md). Историческая побитовая математика GPU, векторные редукции, матрицы, int/bool и управление открыты.
+
+[CI 52009055150](https://github.com/bhgv/flashVM/actions/runs/52009055150) подтвердил 0.2594: частный снимок фильтра и нулевой origin в четырёх профилях и публикацию; 24 входа JIT на CPU/профиль, справка 8 017 документов и ноль устаревших ссылок. Коммит [ee688bf](https://github.com/bhgv/flashVM/commit/ee688bf35790ebb8582dd7cc143d707202a99436) проверен в master.
+
 ## 0.2594 — R08 · Частный снимок присваивания ShaderFilter
 
 [ShaderFilter](AVM2_SWF10_SHADER_FILTER.ru.md) сохраняет публичную идентичность Shader, но при присваивании снимает частное состояние программы, массивы численных параметров и привязки изображений, как описано Adobe. sourceRect с нулевым origin использует целый источник независимо от конечного размера прямоугольника; назначение приводится к знаковому слову AS3. Первый неявный вход — image4. [Регрессия из исходника](../examples/actionscript/swf10_shader_filter_snapshot/README.ru.md). Ненулевой origin, реальный вывод расширений, сцена/fill и исторические альфа/GPU открыты.
