@@ -61,7 +61,7 @@ jobs:
               run: |
                   git grep -n -E 'ProjectionOperation|FVM_RESOURCE_AVM2_PROJECTION|fvm_scene3d_clip_(get|set|resolve)_projection' -- flashVM/src flashVM/tests
                   git grep -n -E 'fvm_scene3d_clip_copy_transform|write_display_transform|CopyTransaction' -- flashVM/src flashVM/tests
-                  git grep -n -E 'fvm_scene3d_clip_projection_state|display_geometry_arity|display_arity\\(|has_display_method\\(' -- flashVM/src flashVM/tests
+                  git grep -n -E 'fvm_scene3d_clip_projection_state|display_geometry_arity|display_arity|has_display_method' -- flashVM/src flashVM/tests
                   if git grep -n -E 'ProjectionOperation.*(read|write|method)\(\*camera' -- flashVM/src flashVM/tests; then
                       exit 1
                   fi
