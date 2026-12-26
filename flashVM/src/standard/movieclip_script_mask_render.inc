@@ -4,6 +4,55 @@
  */
 
 
+/* [GC:] EN: Form the mask parent's affine drawing basis in context, stopping
+ * at the retained source root. The root pose is excluded and its scroll origin
+ * is retained. The immediate mask's visual local matrix is read by render,
+ * not this function. out is published only on success; guest affine getters
+ * may fail or change ancestry. Caller retains both objects under native barrier.
+ * RU: Составить affine-базис родителя mask в context до удерживаемого корня
+ * источника. Исключить позу корня и учесть его scroll origin. Локальную
+ * матрицу самой маски читает render. Запись out только при успехе; геттеры
+ * affine могут изменить дерево или завершиться ошибкой. Объекты удерживаются. */
+FVM_Result mask_parent_basis(FVM_Context *context, FVM_Object *mask,
+    const SpatialDrawingBasis &basis, FVM_Affine &out)
+{
+    FVM_Affine relative = identity();
+    unsigned levels = 0;
+    for (FVM_Object *node = parent(mask); node; node = parent(node))
+    {
+        if (node->owner != context || ++levels > FVM_MOVIECLIP_MATRIX_MAX_ANCESTORS)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (node == basis.root)
+        {
+            FVM_Object *data = 0;
+            const FVM_Result result = state(node, data);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            FVM_Affine device = basis.device;
+            double rect[4];
+            if (fvm_movieclip_viewport::rectangle(*data, rect))
+            {
+                offset_viewport(device, rect[0], rect[1]);
+            }
+            out = multiply(device, relative);
+            return FVM_OK;
+        }
+        FVM_Affine local;
+        const FVM_Result result = visual_matrix(context, node, local);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        relative = multiply(local, relative);
+    }
+    return FVM_INVALID_ARGUMENT;
+}
+
+
 /* [GC:] EN: Composite clip through its current mask in the caller's viewport.
  * drawing_base substitutes clip-local coordinates for bitmap drawing. When
  * present, projected is the resulting clip-to-surface matrix. Caller holds the
@@ -14,10 +63,12 @@
 FVM_Result render_script_mask(FVM_Context *context, FVM_Object *clip, FVM_RasterSurface *surface,
     const ColorAffine &color, unsigned depth, const FVM_Affine *drawing_base, const FVM_Affine *viewport,
     const FVM_Affine &projected, FVM_RasterSurface *coverage, FVM_MoviePathSink sink, FVM_MovieRaster *recording,
-    bool &handled)
+    bool &handled, const SpatialDrawingBasis *basis)
 {
     FVM_Object *mask = 0;
-    FVM_Result result = fvm_movieclip_mask_link(context, clip, false, mask);
+    bool same_basis = false;
+    FVM_Result result = fvm_movieclip_mask_link(context, clip, false, mask,
+        basis ? basis->root : 0, &same_basis);
     handled = mask != 0;
     if (result != FVM_OK || !mask)
     {
@@ -48,7 +99,16 @@ FVM_Result render_script_mask(FVM_Context *context, FVM_Object *clip, FVM_Raster
         return FVM_OK;
     }
     FVM_Affine projection = viewport ? *viewport : identity();
-    if (drawing_base)
+    FVM_Affine mask_base;
+    if (same_basis)
+    {
+        result = mask_parent_basis(context, mask, *basis, mask_base);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    else if (drawing_base)
     {
         FVM_Affine world;
         result = matrix(context, clip, world);
@@ -74,8 +134,9 @@ FVM_Result render_script_mask(FVM_Context *context, FVM_Object *clip, FVM_Raster
     if (result == FVM_OK)
     {
         const ColorAffine opaque;
-        result = render(context, mask, surface, opaque, depth + 1, 0, 0, &projection, 0, 0, picture,
-            false, true, !alpha);
+        result = render(context, mask, surface, opaque, depth + 1,
+            same_basis ? &mask_base : 0, 0, same_basis ? 0 : &projection, 0, 0, picture,
+            false, true, !alpha, same_basis ? basis : 0);
     }
     if (result == FVM_OK)
     {
@@ -83,7 +144,8 @@ FVM_Result render_script_mask(FVM_Context *context, FVM_Object *clip, FVM_Raster
     }
     if (result == FVM_OK)
     {
-        result = render(context, clip, surface, color, depth, drawing_base, 0, viewport, 0, 0, group, false, true);
+        result = render(context, clip, surface, color, depth, drawing_base, 0, viewport, 0, 0, group,
+            false, true, false, basis);
     }
     return result == FVM_OK && temporary.job ? fvm_movie_raster_composite(temporary.job, surface) : result;
 }

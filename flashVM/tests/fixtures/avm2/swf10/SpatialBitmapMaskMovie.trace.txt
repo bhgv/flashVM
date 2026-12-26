@@ -1,0 +1,3 @@
+mask attached|true|true|true|true
+mask detached|true|true|true
+mask cleared|true|true

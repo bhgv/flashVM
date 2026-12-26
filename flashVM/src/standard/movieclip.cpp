@@ -3504,7 +3504,7 @@ FVM_Result render_clip(FVM_Context *c,
     if (!inside_mask)
     {
         FVM_Object *masked = 0;
-        r = fvm_movieclip_mask_link(c, o, true, masked);
+        r = fvm_movieclip_mask_link(c, o, true, masked, basis ? basis->root : 0);
         if (r != FVM_OK || masked)
         {
             return r;
@@ -3598,7 +3598,7 @@ FVM_Result render_clip(FVM_Context *c,
     {
         bool handled = false;
         r = render_script_mask(c, o, surface, parent_color, depth, drawing_base, viewport, world, coverage,
-            sink, recording, handled);
+            sink, recording, handled, basis);
         if (r != FVM_OK || handled)
         {
             return r;
