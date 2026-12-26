@@ -2,16 +2,10 @@
  * EN: Bounded Graphics triangle geometry and UV/UVT math, shared across VMs.
  * RU: Ограниченная геометрия Graphics и математика UV/UVT, общая для VM.
  */
-#include "flashvm/graphics_mesh.h"
+#include "graphics_mesh_storage.hpp"
 #include "path_geometry_constants.h"
-#include "../details/vector.hpp"
 #include <new>
 #include <cmath>
-
-struct FVM_GraphicsMesh
-{
-    fvm_detail::vector<FVM_GraphicsMeshTriangle> triangles;
-};
 
 namespace
 {
