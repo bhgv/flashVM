@@ -31,7 +31,9 @@ The operation is independent of raster SDK and VM. Errors preserve out: invalid 
 
 Normal positive-width strokes with pixel hinting off use local tolerance 1/32 pixel and the existing [device clipping](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.md) afterwards. Each projected polygon is filled, not stroked, so camera/viewport clipping edges do not manufacture a new cap or join. Solid, bitmap and gradient strokes share this coverage; bitmap/gradient sample through [the inverse map](FVM_PROJECTIVE_PAINT.md). The detached recording retains projected geometry and copied style. Point hits on normal strokes continue to use local geometric tests.
 
-This is a bounded local approximation. Curves use subdivision and round internal joints; zoom or near-plane magnification can expose the local tolerance. No claim is made of exact Adobe AA. Hairlines, pixelHinting, nonnormal scale modes, native SWF-authored stroke variants and BitmapData.draw's spatial basis require separate verification/work.
+This is a bounded local approximation. Curves use subdivision and round internal joints; zoom or near-plane magnification can expose the local tolerance. No claim is made of exact Adobe AA. PixelHinting, partial axis scale modes, native SWF-authored stroke variants and BitmapData.draw's spatial basis require separate verification/work.
+
+For a screen-width pen, first use [centerline projection](FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md), then expand the projected chain. This is the path for none and hairline without pixelHinting; see the linked limitations.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

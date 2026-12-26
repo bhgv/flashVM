@@ -18,3 +18,5 @@ The trace should say `projective stroke tutorial ready` in interpreter and JIT. 
 - [Stroke style selectors](../../../doc/STROKE_CAPS.md): local caps and joins.
 - [Native outline API](../../../doc/FVM_PATH_STROKE_OUTLINE.md): coverage union, projection and limitations.
 - [Matrix3D and PerspectiveProjection](../../../doc/AVM2_SWF10_GEOMETRY.md): AS3 geometry types.
+
+The green curve below the blue one uses `lineStyle(12, ..., false, "none")`: its width is constant in device pixels after perspective projection. [Centerline API and limits](../../../doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md).

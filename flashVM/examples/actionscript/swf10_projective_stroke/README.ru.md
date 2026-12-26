@@ -18,3 +18,5 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc -
 - [Селекторы обводки](../../../doc/STROKE_CAPS.ru.md): локальные торцы и стыки.
 - [Нативный API покрытия](../../../doc/FVM_PATH_STROKE_OUTLINE.ru.md): объединение, проекция, ограничения.
 - [Matrix3D и PerspectiveProjection](../../../doc/AVM2_SWF10_GEOMETRY.ru.md): типы геометрии AS3.
+
+Зелёная кривая ниже синей использует `lineStyle(12, ..., false, "none")`: её ширина постоянна в пикселях устройства после перспективной проекции. [API оси и ограничения](../../../doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md).
