@@ -24,6 +24,7 @@ jobs:
             - name: Build native timeline runner
               run: |
                   cmake -S flashVM -B build-r04 -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+                  ctest --test-dir build-r04 -R "^flashvm_asc_movie_host$" -V
                   cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_timeline
             - name: Fetch pinned ASC and declarations
               uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
