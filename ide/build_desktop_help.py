@@ -13,6 +13,7 @@ from build_course_help import write_course
 from build_editor_catalog import catalog_records
 from build_global_help import write_global
 from build_help_examples import EXAMPLES, SOURCES, compile_examples
+from help_editable_examples import EditableExamples
 from build_editor_reference import guide_articles, language_articles
 from build_tutorials import TUTORIALS, illustration, tutorial_sections
 from editor_reference_data import (
@@ -93,6 +94,7 @@ def write_tree(root, movies):
         write(f"providers/{path.name}", path.read_text(encoding="utf-8"))
     write("shortcuts.txt", (REFERENCE / "shortcuts.txt").read_text(encoding="utf-8"))
     course_lessons, aliases = write_course(write)
+    editable = EditableExamples(write)
 
     articles = {}
     searchable = {"en": [], "ru": []}
@@ -102,6 +104,7 @@ def write_tree(root, movies):
             name, expected = EXAMPLES[symbol]
             source = (SOURCES / f"{name}.as3").read_text(encoding="utf-8").rstrip()
             article = replace_example(article, locale, source, expected)
+        article = editable.article(article, locale, profile)
         write_article("reference/" + "/".join(key) + ".md", article, api_topic(profile, symbol))
         articles[key] = article
 
@@ -119,11 +122,11 @@ def write_tree(root, movies):
             write(path, movies[symbol].hex(), "as3")
             write(f"examples/as3/{name}.as3", (SOURCES / f"{name}.as3").read_text(encoding="utf-8"), "as3")
             aliases.append((symbol, path, name))
-    write("examples/as3.tsv", table(aliases))
     guides = {"en": [], "ru": []}
     global_articles = {}
     for locale, name, title, article in guide_articles():
         title_key = name.split(".", 1)[0]
+        article = editable.article(article, locale, origin="flashVM/doc/" + name)
         write_article(f"guides/{name}", article, api_topic("avm1", title_key, guide=True))
         guides[locale].append((title, name, 3, article.lower()))
         if title_key == "SWF_HISTORY":
@@ -175,6 +178,7 @@ def write_tree(root, movies):
                 name = key + suffix
                 path = f"tutorials/{name}"
                 lesson = course_lessons[path] if path in course_lessons else (TUTORIALS / name).read_text(encoding="utf-8")
+                lesson = editable.article(lesson, locale, origin="ide/tutorials/" + name)
                 write(path, lesson, topic)
                 searchable[locale].append((title, path, "", lesson))
             write_figure(write, TUTORIALS / "images" / f"{key}.svg", "tutorials/images", topic)
@@ -193,7 +197,9 @@ def write_tree(root, movies):
         write(target + ".draw", f"{width}\t{height}\n{drawing}", "global-reference")
         return target
 
-    components = write_global(write, global_figure, topics)
+    components = write_global(write, global_figure, topics, editable=editable)
+    write("examples/as3.tsv", table(aliases))
+    write("examples/edit.tsv", table((key, *value) for key, value in sorted(editable.entries.items())))
     sections.append(("Global reference", "Глобальная справка", len(lessons), len(components) + 2))
     lessons.append(("global-index", "Full project contents", "Полное оглавление проекта"))
     lessons.append(("swf-history", "SWF 1–43 and Flash Player 1–32",
@@ -208,7 +214,7 @@ def write_tree(root, movies):
         write(f"search/as3-{locale}.tsv", table(sorted(entries)))
     write("tutorials/sections.tsv", table(sections))
     write("tutorials/lessons.tsv", table(lessons))
-    write("locations.tsv", table((path, owners[0]) for path, owners in sorted(topics.items()) if owners[0] != "catalog"))
+    write("locations.tsv", table((path, owners[0]) for path, owners in sorted(topics.items()) if owners[0] != "catalog" and not path.startswith("examples/edit/")))
     return topics
 
 

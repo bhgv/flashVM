@@ -36,6 +36,19 @@ runDesktopTutorialCommand = function(command, value) {
                 desktopTutorialPage = 0;
             }
         }
+        if (!command.indexOf("links")) {
+            var ru = desktopTutorialLanguage;
+            var key = desktopTutorialPages[value][0];
+            var page = _root.desktopHelpText("tutorials/" + key + ["", ".ru"][ru] + ".md");
+            var title = desktopTutorialPages[value][1 + ru];
+            if (page) {
+                var state = [];
+                state.language = "as2";
+                state.history = [[title, page, ru, 0, 1]];
+                state.index = 0;
+                var note = _root.openDesktopFloatingNote(false, title, page, 40, 70, false, false, state);
+            }
+        }
         if (!command.indexOf("list")) {
             desktopTutorialLesson = 0 - 1;
             desktopTutorialPage = 0;

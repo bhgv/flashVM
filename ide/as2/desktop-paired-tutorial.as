@@ -91,6 +91,10 @@ paintDesktopTutorial = function(pane) {
     } else {
         if (selected + 1) {
             var back = _root.desktopTutorialButton(view, 2, title, 8, 29, 85, "list", 0);
+            if (width > 335) {
+                var links = _root.desktopTutorialButton(view, 5, ["Links / examples", "Ссылки / примеры"][language],
+                    97, 29, width - 217, "links", selected);
+            }
             if (selected - desktopTutorialLastLesson) {
                 var key = desktopTutorialPages[selected][0];
                 desktopTutorialLessonData = [_root.desktopTutorialSource(key, 0), _root.desktopTutorialSource(key, 1)];

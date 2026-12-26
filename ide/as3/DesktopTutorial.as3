@@ -436,7 +436,9 @@ package desktop {
             var target:* = anchor < 0 ? address : address.substr(0, anchor);
             var fragment:String = anchor < 0 ? "" : address.substr(anchor + 1);
             var path:String = "";
-            if (address.indexOf("https://") == 0 || address.indexOf("http://") == 0) {
+            if (address.indexOf("open-example/") == 0) {
+                hint.text = this.locale == 0 ? "Use Open example in editor" : "Открыть пример в редакторе";
+            } else if (address.indexOf("https://") == 0 || address.indexOf("http://") == 0) {
                 this.clipboardLink = address;
                 hint.text = this.locale == 0 ? "Ctrl+C   Copy address" : "Ctrl+C   Копировать адрес";
             } else if (target == "") {

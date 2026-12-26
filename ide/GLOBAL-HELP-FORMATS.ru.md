@@ -40,3 +40,5 @@ python ide/translate_global_help.py --source en --model /path/to/translate-en_ru
 
 См. [адаптер форматов](global_help_formats.py), [загрузчик переводов](global_help_locales.py)
 и [проверку охвата](tests/check_global_help.py).
+
+[Редактируемые примеры всех четырёх языков](examples/help-workflow/README.ru.md).

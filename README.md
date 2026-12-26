@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2546**. [Русская версия](README.ru.md).
+Development version **0.2550**. [Русская версия](README.ru.md).
 
 [SWF 10–43 / Flash Player 32 roadmap (R01–R48)](flashVM/doc/SWF13_3D_ROADMAP.md)
 

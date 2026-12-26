@@ -267,7 +267,7 @@ def write_component(write, group, items, locale):
 
 # EN: Build offline pages, bilingual TOCs and byte-bounded full-text search shards.
 # RU: Собрать автономные статьи, двуязычные оглавления и ограниченные по размеру индексы.
-def write_global(write, write_figure, known=(), root=ROOT):
+def write_global(write, write_figure, known=(), root=ROOT, editable=None):
     pairs, paths = inventory(root)
     localized = translations(root)
     identical = {(locale, sha): text for (_, locale, sha), text in localized.items()}
@@ -318,6 +318,9 @@ def write_global(write, write_figure, known=(), root=ROOT):
             article = "# " + title + "\n\n" + intro + "\n\n"
             article += "Source / Источник: `" + relative + "`\n\n" + (notice + "\n\n" if notice else "")
             article += rewrite(root, relative, body, figure_link)
+            if editable is not None:
+                profile = "as3" if "/as3/" in relative else "limbo" if "/limbo/" in relative else ""
+                article = editable.article(article, locale, profile, relative)
             write(path, article, volume)
             description = relative + " " + " ".join(HEADER.findall(body))
             search_path = search_target(relative, locale, path, known) if original == locale and not provenance else path

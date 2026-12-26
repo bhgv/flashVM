@@ -18,24 +18,30 @@ desktopHelpLocations = false;
 desktopHelpText = function(path) {
     var text = "";
     if (hostInput.readHelpFile) {
-        if (!desktopHelpLocations) {
-            desktopHelpLocations = [];
-            var manifest = hostInput.readHelpFile("locations.tsv");
-            if (manifest) {
-                var lines = manifest.split("\n");
-                var at = 0;
-                while (Math.max(0, lines.length - at)) {
-                    var fields = lines[at].split("\t");
-                    if (!(fields.length - 2)) {
-                        desktopHelpLocations["@" + fields[0]] = fields[1];
+        // EN/RU: A fixed-volume example avoids inflating the global path index.
+        // Известный том примеров не увеличивает общий указатель.
+        if (!path.indexOf("examples/edit/")) {
+            path = "example-source/" + path;
+        } else {
+            if (!desktopHelpLocations) {
+                desktopHelpLocations = [];
+                var manifest = hostInput.readHelpFile("locations.tsv");
+                if (manifest) {
+                    var lines = manifest.split("\n");
+                    var at = 0;
+                    while (Math.max(0, lines.length - at)) {
+                        var fields = lines[at].split("\t");
+                        if (!(fields.length - 2)) {
+                            desktopHelpLocations["@" + fields[0]] = fields[1];
+                        }
+                        at = at + 1;
                     }
-                    at = at + 1;
                 }
             }
-        }
-        var topic = desktopHelpLocations["@" + path];
-        if (topic) {
-            path = topic + "/" + path;
+            var topic = desktopHelpLocations["@" + path];
+            if (topic) {
+                path = topic + "/" + path;
+            }
         }
         var loaded = hostInput.readHelpFile(path);
         if (loaded) {

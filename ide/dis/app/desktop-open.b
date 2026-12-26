@@ -120,3 +120,55 @@ remembersaved(desktop: ref DesktopState, path: string)
         desktop.files->write(desktop.sys, desktop.recents->Store, desktop.recents->encode(desktop.recentpaths));
     }
 }
+
+
+# EN: Read an immutable help source with a validated basename and language extension.
+# Accept the legacy curated AS3 class key or the new opaque editable-example ID.
+# Return the draft name and exact content; an invalid or unavailable member returns nil strings.
+# RU: Прочитать исходник справки с проверенным именем и расширением языка.
+# Принять старый ключ класса AS3 или непрозрачный ID редактируемого примера.
+# Вернуть имя черновика и точный текст; при ошибке вернуть пустые строки.
+installedexamplesource(desktop: ref DesktopState, name: string): (string, string)
+{
+    if (name == "" || len name > 48) {
+        return ("", "");
+    }
+    for (i := 0; i < len name; i++) {
+        c := name[i];
+        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (i > 0 && c >= '0' && c <= '9'))) {
+            return ("", "");
+        }
+    }
+    if (len name == 32 && name[:4] == "edit") {
+        (status, record) := desktop.files->read(desktop.sys,
+            "/ide-assets/help/example-source/examples/edit/" + name + ".txt", 16384);
+        if (status != Idefileops->Ok) {
+            return ("", "");
+        }
+        end := 0;
+        while (end < len record && record[end] != '\n') {
+            end++;
+        }
+        if (end == 0 || end >= len record || end > 90) {
+            return ("", "");
+        }
+        filename := record[:end];
+        suffix := domains->suffix(filename);
+        if (suffix != ".as1" && suffix != ".as2" && suffix != ".as3" && suffix != ".b") {
+            return ("", "");
+        }
+        for (i = 0; i < len filename - len suffix; i++) {
+            c := filename[i];
+            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                (c >= '0' && c <= '9') || c == '_' || c == '-')) {
+                return ("", "");
+            }
+        }
+        return (filename, record[end + 1:]);
+    }
+    (status, source) := desktop.files->read(desktop.sys, "/ide-assets/help/as3/examples/as3/" + name + ".as3", 16384);
+    if (status != Idefileops->Ok) {
+        return ("", "");
+    }
+    return (name + ".as3", source);
+}

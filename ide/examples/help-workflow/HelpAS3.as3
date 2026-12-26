@@ -1,0 +1,15 @@
+// Copyright (c) 2026 bhgv
+// EN: A document class for the help-editor workflow.
+// RU: Класс документа для проверки редактора справки.
+package {
+    import flash.display.Sprite;
+
+    public final class HelpAS3 extends Sprite {
+
+        // EN: Report successful construction of the document class.
+        // RU: Сообщить об успешном создании класса документа.
+        public function HelpAS3() {
+            trace("HELP AS3 RUN");
+        }
+    }
+}

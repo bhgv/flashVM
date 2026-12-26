@@ -40,3 +40,5 @@ file. The coverage test reports authored, machine and missing translations;
 
 See [source format adapter](global_help_formats.py), [localization loader](global_help_locales.py)
 and [coverage test](tests/check_global_help.py).
+
+[Editable examples for all four languages](examples/help-workflow/README.md).

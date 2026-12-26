@@ -1,0 +1,6 @@
+// Copyright (c) 2026 bhgv
+// EN: A standalone AS2 trace for the help-editor workflow.
+// RU: Самостоятельный пример AS2 для проверки редактора справки.
+var value = 40;
+value = value + 2;
+trace(value); // HELP AS2 RUN

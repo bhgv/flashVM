@@ -65,6 +65,9 @@ package desktop {
         public function topic(port:*, path:String):String {
             var paths:* = this.paths;
             var volume:* = paths["@" + path];
+            if (path.indexOf("examples/edit/") == 0) {
+                volume = "example-source";
+            }
             return volume == null ? "" : this.readText(port, volume + "/" + path);
         }
 
@@ -130,6 +133,9 @@ package desktop {
         public function example(article:*):* {
             var examples:* = this.examples;
             var name:* = article.substring(article.lastIndexOf("/") + 1, article.length - 3);
+            if (article.indexOf("examples/edit/") == 0 && name.length == 32 && name.indexOf("edit") == 0) {
+                return [article, "", name];
+            }
             return article.indexOf("reference/as3/") == 0 ? examples["@" + name] : examples["@" + article];
         }
 
@@ -146,6 +152,10 @@ package desktop {
             var profile:String = edition == 1 ? "limbo" : edition == 4 ? "as3" : "avm1";
             var language:String = address.indexOf("/ru/") >= 0 ? "ru" :
                 address.indexOf("/en/") >= 0 || locale == 0 ? "en" : "ru";
+            // EN/RU: Editable examples have a fixed volume / у примеров фиксированный том.
+            if (address.indexOf("examples/edit/") == 0) {
+                return address;
+            }
             if (address.indexOf("global/") == 0 && paths["@" + address] != null) {
                 return address;
             }
