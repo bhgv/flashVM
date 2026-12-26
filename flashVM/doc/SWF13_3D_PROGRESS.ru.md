@@ -2,6 +2,18 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R48](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2547 — R07 · Геометрические script masks в базисе BitmapData.draw
+
+Обе стороны группы геометрической маски используют общий удерживаемый базис рисования. Аффинная цепочка родителей маски композируется до источника без обращения его матрицы, сохраняя scroll origin корня. Взаимная связь внутри поддерева остаётся активной после снятия источника со Stage. Внешние узлы сохраняют прежнюю проверку присоединения и отображение. Публичный C ABI и допуск Stage/AVM1 не изменены; нативные методы интерпретатора и JIT вызывают один renderer. [Реализация](../src/standard/movieclip_script_mask_render.inc), [тест](../tests/fixtures/avm2/swf10/SpatialBitmapMaskMovie.as), [урок AS3](../examples/actionscript/swf10_spatial_bitmap_mask/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialBitmapMaskMovie.as
+```
+
+[Целевой CI](https://github.com/bhgv/flashVM/actions/runs/51916052119) пройден на x86-64 и ARM64, включая девять проверок присоединённой/отсоединённой/снятой маски, восемь нативных входов для draw и пять для mask в обоих вариантах ASC. Последующая проверка плоской маски, урок и широкая регрессия ожидают полного CI.
+
+Правило ограниченной корнем маски аналитическое, ещё не сверено независимо с Flash Player. Внешние маски, группы script mask с alpha coverage, пространственный текст, Scale9, одноосевые/hinted-обводки и Stage3D остаются открытыми.
+
 ## 0.2546 — R07 · Пространственный BitmapData.draw в базисе источника
 
 [Общий C ABI](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.ru.md) композирует позы потомков без обращения матрицы корня рисования. Позы корня и внешних предков исключены, его scroll origin сохранён; камера выбирается в поддереве. AVM2 BitmapData.draw применяет матрицу вызова после перспективы. Штатный Stage, AVM1 и внутренний draw сохраняют свои пути. Потомки снятого со сцены источника рисуются: проверка отсоединения ограничена источником, а удалённый потомок больше не рисуется. [Нативный тест](../tests/avm2_scene3d_projection.cpp), [урок C89](../examples/embedding/scene3d_clip/README.ru.md), [урок AS3](../examples/actionscript/swf10_spatial_bitmap_draw/README.ru.md), [тест SWF](../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as).

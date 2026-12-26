@@ -4,9 +4,13 @@ Current file-image extension: [bitmap LINESTYLE2 strokes](BITMAP_STROKES.md) / [
 
 ## Пространственное поддерево AVM2 / AVM2 spatial subtree
 
-С 0.2546 проекция пространственных потомков использует [C API базиса источника](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.ru.md) без позы корня и внешних предков. Matrix вызова действует после перспективы. Плоские цепочки, AVM1 и прежние внутренние клиенты остаются на affine-пути. [Урок](../examples/actionscript/swf10_spatial_bitmap_draw/README.ru.md); специальные группы масок, текст, Scale9 и точная Flash-сверка камеры открыты.
+С 0.2546 проекция пространственных потомков использует [C API базиса источника](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.ru.md) без позы корня и внешних предков. Matrix вызова действует после перспективы. Плоские цепочки, AVM1 и прежние внутренние клиенты остаются на affine-пути. [Урок](../examples/actionscript/swf10_spatial_bitmap_draw/README.ru.md); внешние группы масок, текст, Scale9 и точная Flash-сверка камеры открыты.
 
-Since 0.2546, AVM2 spatial descendants use the [source-root projection C API](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md), excluding the root pose and external ancestors. The draw Matrix follows perspective. Flat chains, AVM1 and existing internal clients keep their affine path. [Tutorial](../examples/actionscript/swf10_spatial_bitmap_draw/README.md); special mask groups, text, Scale9 and exact Flash camera equivalence remain open.
+Since 0.2546, AVM2 spatial descendants use the [source-root projection C API](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md), excluding the root pose and external ancestors. The draw Matrix follows perspective. Flat chains, AVM1 and existing internal clients keep their affine path. [Tutorial](../examples/actionscript/swf10_spatial_bitmap_draw/README.md); external mask groups, text, Scale9 and exact Flash camera equivalence remain open.
+
+Геометрическая script mask внутри источника использует тот же базис, что и цель: [урок](../examples/actionscript/swf10_spatial_bitmap_mask/README.ru.md). Внешние маски и сочетание групп масок с alpha coverage остаются ограничениями.
+
+A geometric script mask inside the source shares the target's drawing basis: [tutorial](../examples/actionscript/swf10_spatial_bitmap_mask/README.md). External masks and mask groups with alpha coverage remain limitations.
 
 ## Русский
 

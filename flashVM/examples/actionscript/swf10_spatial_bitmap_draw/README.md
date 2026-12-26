@@ -30,4 +30,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
 | [BitmapData.draw](../../../doc/BITMAP_DRAW.md) | Draw in the source-root basis rather than the Stage basis. |
 | [Shared C ABI](../../../doc/FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md) | Snapshot subtree geometry for the common render path. |
 
-This lesson illustrates the bounded SWF10 display-list implementation, not Stage3D; special mask groups, text, Scale9 and exact reference-player behavior require more work. For a singular source pose, hidden geometry and destination clipping, see the [regression fixture](../../../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as).
+This lesson illustrates the bounded SWF10 display-list implementation, not Stage3D; external mask groups, text, Scale9 and exact reference-player behavior require more work. For a singular source pose, hidden geometry and destination clipping, see the [regression fixture](../../../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as).
