@@ -17,6 +17,7 @@
   - [swf10](#group-actionscript-swf10)
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
     - [swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data) — <small><em>Пакет путей и заливок / Ordered paths and fills</em></small>
+    - [swf10_element_format](#example-actionscript-swf10_element_format) — <small><em>Управляемый формат текста / Managed text format</em></small>
     - [swf10_font4](#example-actionscript-swf10_font4) — <small><em>Встроенный CFF и покрытие Unicode / Embedded CFF and Unicode coverage</em></small>
     - [swf10_font_description](#example-actionscript-swf10_font_description) — <small><em>Независимые начертания / Independent font requests</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
@@ -413,6 +414,15 @@ link demonstrated API functions to public headers and feature guides.
 [DrawGraphicsDataTutorial.as](actionscript/swf10_draw_graphics_data/DrawGraphicsDataTutorial.as), [API](../doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) / [RU](../doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_element_format"></a>
+#### swf10_element_format
+
+**README:** [EN](actionscript/swf10_element_format/README.md) / [RU](actionscript/swf10_element_format/README.ru.md).
+
+Настройка 17 полей, блокировка и независимые копии формата. Configure 17 fields, lock and clone the format.
+
+[ElementFormatMovie.as](actionscript/swf10_element_format/ElementFormatMovie.as) · [ElementFormat, locked, clone](../doc/AVM2_SWF10_ELEMENT_FORMAT.md) / [RU](../doc/AVM2_SWF10_ELEMENT_FORMAT.ru.md).
 
 <a id="example-actionscript-swf10_font4"></a>
 #### swf10_font4
@@ -3027,6 +3037,7 @@ Source line links describe the current checkout, including in historical notes.
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
 - [swf10_draw_graphics_data — actionscript/swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data)
+- [swf10_element_format — actionscript/swf10_element_format](#example-actionscript-swf10_element_format)
 - [swf10_font4 — actionscript/swf10_font4](#example-actionscript-swf10_font4)
 - [swf10_font_description — actionscript/swf10_font_description](#example-actionscript-swf10_font_description)
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)

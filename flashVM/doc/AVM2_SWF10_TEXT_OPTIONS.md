@@ -1,4 +1,4 @@
-# SWF 10 · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.md) · flash.text.engine options
+# SWF 10 · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) · flash.text.engine options
 
 [Русский](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [Tutorial](../examples/actionscript/swf10_text_options/README.md) · [Embedded CFF](AVM2_SWF10_FONT4.md)
 

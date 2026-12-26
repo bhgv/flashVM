@@ -155,6 +155,15 @@ FVM_Result write_description(FVM_Object &record, const FVM_Value &name, const FV
 }
 
 
+/* EN/RU: See font_description.hpp. / См. font_description.hpp. */
+void lock_description(FVM_Object &record)
+{
+    FVM_Value locked;
+    fvm_value_boolean(&locked, true);
+    record.indexed[LibraryFirst + Locked] = locked;
+}
+
+
 /* [GC:] EN: The caller keeps the source record live through allocation.
  * RU: Вызывающий удерживает исходную запись во время выделения памяти. */
 FVM_Result clone_description(FVM_Object &record, size_t count, FVM_Value &out)

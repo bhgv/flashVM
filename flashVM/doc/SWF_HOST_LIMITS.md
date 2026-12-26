@@ -76,6 +76,9 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L053 / 0.2564 | Local build environment still lacked CMake, SDL2 development headers and ASC; use the pinned CI SDK checkout. | Local Python syntax and combined help checks ran directly. Native Linux x86-64/ARM64 builds, true JIT, data/chooser/transfer and explicit disable checks run in GitHub CI. No certificate bypass. Physical Wayland, Windows, Android and RISC-V remain separate. |
 | L054 / 0.2564 | Follow-up to L045: paired project tests for 0.2563 [51944841285](https://github.com/bhgv/flashVM/actions/runs/51944841285) passed both Linux architecture jobs. | The default file service change does not implement a Dis-backed filesystem or alter the Dis project. Native and paired deployments have different owners of filesystem operations. |
 
+| L055 / 0.2565 | 2026-12-26. ElementFormat initial CI 51947096983 failed to compile: missing fvm_value_null helper. Next 51947660706 returned a raw FVM_ERROR on incompatible FontDescription. | Use the existing null representation and catchable TypeError 1034 for incompatible typed assignments. Debug ARM64 51947888893 passed after correction. |
+| L056 / 0.2565 | Full Release candidate 51949172762 failed before completing the matrix because template shell substitution altered a regex containing dollar/quote. | Fixed literal template substitution; all four jobs passed in 51949361655. Preserve both compiler modes, SWF 9 admission, GC and text regression. |
+| L057 / 0.2565 | Adobe Player oracle for exact exception order, NaN/infinity and clone identity was not available. No complete TextBlock or glyph layout exists yet. | Document implemented format state and test the runtime's contract. Compare historic runtime when available; continue R08 without claiming FTE layout coverage. |
 
 ## Add an entry
 
