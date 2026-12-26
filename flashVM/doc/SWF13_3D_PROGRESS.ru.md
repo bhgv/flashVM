@@ -19,8 +19,11 @@
 [SWF-тест](../tests/fixtures/avm2/swf10/SpatialTranslationMovie.as),
 [урок AS3](../examples/actionscript/swf10_spatial_tree/README.ru.md) и
 [урок C89](../examples/embedding/scene3d_clip/README.ru.md) показывают
-скалярный и матричный пути. Внешний эталонный trace displayobject_z
-проверяется отдельно от сравнения изображений.
+скалярный и матричный пути. Числовая часть внешнего эталона displayobject_z проверяется
+[отдельным сценарием](../tests/fixtures/avm2/swf10/run_displayobject_z_trace.py) без графической
+сцены; исходный полный ролик вернул FVM_UNSUPPORTED в обоих движках.
+Сценарий сохраняет исходный числовой метод и весь эталонный trace;
+отдельно проверяется оболочка документа Sprite.
 
 Повторить из корня репозитория после настройки профиля player-images
 из [урока AS3](../examples/actionscript/swf10_spatial_tree/README.ru.md):

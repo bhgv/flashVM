@@ -26,7 +26,7 @@ Change a single translation component in an existing spatial pose, preserving th
 | context | Live context on the owner thread. |
 | clip | Retained native clip in this context. |
 | axis | FVM_SCENE3D_AXIS_X, FVM_SCENE3D_AXIS_Y or FVM_SCENE3D_AXIS_Z. |
-| value | Finite pixels representable as binary32 when spatial or writing Z. |
+| value | Finite pixels in the binary32 range when spatial or writing Z; rounded to binary32. |
 
 - FVM_OK: pose updated; redraw requested without waiting for a device.
 - FVM_NOT_FOUND: X/Y and no local spatial pose; use the existing affine path.

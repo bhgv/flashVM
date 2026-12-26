@@ -19,8 +19,11 @@ promotion, atomic allocation failures, GC, matrix identity and shared coordinate
 readback. The [SWF fixture](../tests/fixtures/avm2/swf10/SpatialTranslationMovie.as),
 [AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md) and
 [C89 tutorial](../examples/embedding/scene3d_clip/README.md) demonstrate the
-scalar and matrix paths. The pinned external displayobject_z trace is tested
-separately from its image comparisons.
+scalar and matrix paths. The numeric method of the pinned external displayobject_z is verified with a
+[separate runner](../tests/fixtures/avm2/swf10/run_displayobject_z_trace.py) without its image setup;
+the original full movie returned FVM_UNSUPPORTED in both engines. The runner
+keeps the original numeric method and complete reference text; the Sprite
+document wrapper is probed separately.
 
 Reproduce from repository root with the player-images profile used by the
 [AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md):

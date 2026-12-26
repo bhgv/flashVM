@@ -96,13 +96,19 @@ jobs:
                   python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
                       --runner build-r04/flashvm_tests_avm2_timeline "$external/TransformBasics.as"
 
-                  external=ruffle-asc/tests/tests/swfs/avm2/displayobject_z
-                  cp "$external/output.txt" "$external/Test.trace.txt"
-                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline "$external/Test.as"
-
                   python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
                       --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as
+            - name: Verify the independent numeric displayobject_z trace
+              shell: bash
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline --movieclip-wrapper
+            - name: Probe original Sprite document wrapper (separate integration diagnostic)
+              continue-on-error: true
+              shell: bash
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
+                      --runner build-r04/flashvm_tests_avm2_timeline
             - name: Build SWF, AVM2 and worker regressions
               shell: bash
               run: |

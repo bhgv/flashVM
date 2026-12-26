@@ -31,6 +31,7 @@ Read a local translation component in pixels from the authored spatial pose. Wit
 - FVM_OK: result copied to out.
 - FVM_NOT_FOUND: X/Y and no local spatial pose; use the existing affine path.
 - FVM_INVALID_ARGUMENT: invalid pointer, axis, type, context or lifecycle phase.
+- FVM_OUT_OF_MEMORY: internal lookup allocation failed; output remains unchanged.
 
 Reading neither materializes an attachment nor requests a redraw; it does not project the point.
 
