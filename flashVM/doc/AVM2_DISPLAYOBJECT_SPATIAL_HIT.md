@@ -27,4 +27,6 @@ At position (220,270), z=250, focal length 250 and camera center (100,150), a lo
 
 ## Limits
 
-Screen-dependent stroke widths, hairlines and pixelHinting temporarily use affine testing. Spatial Scale9, text/bitmap-specific geometry, tight projected bounds, rendering, actual mouse dispatch/drag and full Flash numeric compatibility remain open. No promise of pixel-accurate shape hits until projected raster integration is complete.
+Screen-dependent stroke widths, hairlines and pixelHinting temporarily use affine testing. Spatial Scale9, text/bitmap-specific geometry, tight projected bounds, rendering, spatial drag and full Flash numeric compatibility remain open. No promise of pixel-accurate shape hits until projected raster integration is complete.
+
+Since 0.2521 [AS3 geometric input](AVM2_SPATIAL_INPUT.md) uses [own shape admission](FVM_SCENE3D_CLIP_HIT_OWN_SHAPE.md) and a [shared pointer ray](FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.md). Spatial masks, viewport, hitArea, MouseEvent.localX/Y, getObjectsUnderPoint and mouseX/Y use spatial geometry. Older properties and flat chains retain their former route; 3D drag and rendering remain open.

@@ -4726,7 +4726,7 @@ FVM_Result fvm_movieclip_duplicate_instance(FVM_Context *c,
 
 /* EN: Undo a clip's Scale9 deformation before testing its ordinary child geometry.
  * RU: Обратить деформацию Scale9 перед проверкой обычной геометрии потомков. */
-FVM_Result fvm_movieclip_grid_point(FVM_Context *c, FVM_Object *clip, double &x, double &y)
+FVM_Result fvm_movieclip_grid_point(FVM_Context *c, FVM_Object *clip, double &x, double &y, bool spatial)
 {
     FVM_Object *data = 0;
     FVM_Result result = state(clip, data);
@@ -4740,6 +4740,20 @@ FVM_Result fvm_movieclip_grid_point(FVM_Context *c, FVM_Object *clip, double &x,
     if (result != FVM_OK || !present)
     {
         return result;
+    }
+    /* EN: A projected ancestor uses the original Stage ray for its children.
+     * Spatial Scale9 deformation is not yet implemented.
+     * RU: Пространственный предок передаёт потомкам исходный луч сцены.
+     * Пространственная деформация Scale9 пока не реализована. */
+    if (spatial)
+    {
+        FVM_Scene3DMatrix spatial_world;
+        FVM_Scene3DCamera camera;
+        result = fvm_scene3d_clip_projection_state(c, clip, 1, &spatial_world, &camera);
+        if (result != FVM_NOT_FOUND)
+        {
+            return result;
+        }
     }
     FVM_Affine world;
     result = matrix(c, clip, world);
@@ -4798,10 +4812,10 @@ FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *c, FVM_Object *clip, doubl
 
 
 /* [GC:] EN/RU: See movieclip_state.hpp. / См. movieclip_state.hpp. */
-FVM_Result fvm_movieclip_own_shape_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside)
+FVM_Result fvm_movieclip_own_shape_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside, bool spatial)
 {
     inside = false;
-    return shape_hit(context, clip, x, y, inside, 0, false, false, false, true);
+    return shape_hit(context, clip, x, y, inside, 0, false, false, false, true, spatial);
 }
 
 

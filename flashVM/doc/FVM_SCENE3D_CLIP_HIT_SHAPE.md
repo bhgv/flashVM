@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_hit_shape(FVM_Context *context, FVM_Object *clip,
                                      double x, double y, int *out);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L445) · [C ABI implementation](../src/capi/scene3d_hit.cpp#L13) · [Prepared point helper](../src/standard/movieclip_spatial_hit.inc) · [Native traversal](../src/standard/movieclip.cpp)
+[Declaration](../include/flashvm/scene3d.h#L445) · [C ABI implementation](../src/capi/scene3d_hit.cpp#L49) · [Prepared point helper](../src/standard/movieclip_spatial_hit.inc) · [Native traversal](../src/standard/movieclip.cpp)
 
 FlashVM library, C89 ABI, C++98 core, since 0.2518. No graphics device.
 
@@ -45,6 +45,9 @@ The caller retains the clip during the call. A native barrier protects scene sta
 Positive-width, normal-scale non-hinted strokes and path fills use local geometry. Hairlines, pixelHinting and non-normal stroke modes retain the previous affine stroke path as an interim approximation. Spatial Scale9 deformation, text/bitmap-specific hits, geometry bounds, alpha/effects, projected rasterization and pointer dispatch are not certified by this operation. There is no depth-buffer occlusion test; the result tests painted geometry, not visible device pixels.
 
 The [C89 tutorial](../examples/embedding/scene3d_hit/README.md) uses the same two Stage points before and after projection. [AS3 reference](AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) describes the version gate and Boolean shape query.
+
+
+For interactive target selection use [own paths](FVM_SCENE3D_CLIP_HIT_OWN_SHAPE.md) with separate mask admission; for local pointer coordinates use [ray conversion](FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

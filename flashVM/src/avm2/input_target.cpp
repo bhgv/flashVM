@@ -19,6 +19,8 @@
 #include "../standard/movieclip_mask.hpp"
 #include "../standard/movieclip_order.hpp"
 #include "../standard/movieclip_state.hpp"
+#include "../standard/movieclip_viewport.hpp"
+#include "flashvm/scene3d.h"
 #include "../standard/text_edit.hpp"
 #include <limits>
 
@@ -88,7 +90,13 @@ FVM_Result own_hit(FVM_Object &clip, double x, double y, bool &hit)
             x < box[0] + box[2] && y < box[1] + box[3];
         return result;
     }
-    return fvm_movieclip_own_shape_hit(context, &clip, x, y, hit);
+    int found = 0;
+    const FVM_Result result = fvm_scene3d_clip_hit_own_shape(context, &clip, x, y, &found);
+    if (result == FVM_OK)
+    {
+        hit = found != 0;
+    }
+    return result;
 }
 
 
@@ -125,8 +133,16 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
         return result;
     }
     bool visible = false;
-    result = sibling_masks ? fvm_movieclip_point_in_masks(clip.owner, &clip, x, y, visible) :
-        fvm_movieclip_script_mask_hit(clip.owner, &clip, x, y, visible);
+    result = sibling_masks ? fvm_movieclip_point_in_masks(clip.owner, &clip, x, y, visible, true) :
+        fvm_movieclip_script_mask_hit(clip.owner, &clip, x, y, visible, true);
+    if (!sibling_masks && result == FVM_OK && visible)
+    {
+        /* EN: Admit children through the parent's projected viewport even
+         * when no timeline sibling mask is present.
+         * RU: Допускать потомков через проекцию viewport предка даже
+         * при отсутствии соседней маски шкалы кадров. */
+        result = fvm_movieclip_viewport_hit(clip.owner, &clip, data, x, y, visible, true);
+    }
     if (result != FVM_OK || !visible)
     {
         return result;
@@ -146,7 +162,7 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
     if (!children->indexed.empty() && !fvm_movieclip_is_button(&clip))
     {
         double child_x = x, child_y = y;
-        result = fvm_movieclip_grid_point(clip.owner, &clip, child_x, child_y);
+        result = fvm_movieclip_grid_point(clip.owner, &clip, child_x, child_y, true);
         fvm_scene_order::Order order;
         const Slots entries = children->indexed;
         if (result == FVM_OK)
@@ -173,7 +189,7 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
     {
         bool hit = false;
         FVM_Object *area = hit_area(clip);
-        result = area ? fvm_movieclip_world_shape_hit(clip.owner, area, x, y, hit) : own_hit(clip, x, y, hit);
+        result = area ? fvm_movieclip_world_shape_hit(clip.owner, area, x, y, hit, true) : own_hit(clip, x, y, hit);
         if (result == FVM_OK && hit)
         {
             out = fallback;
@@ -212,7 +228,7 @@ FVM_Result collect_hits(FVM_Object &clip, const fvm_connections::Origin &source,
         return result;
     }
     bool allowed = false;
-    result = fvm_movieclip_point_in_masks(clip.owner, &clip, x, y, allowed);
+    result = fvm_movieclip_point_in_masks(clip.owner, &clip, x, y, allowed, true);
     if (result != FVM_OK || !allowed)
     {
         return result;
@@ -242,7 +258,7 @@ FVM_Result collect_hits(FVM_Object &clip, const fvm_connections::Origin &source,
     {
         return FVM_OK;
     }
-    result = fvm_movieclip_grid_point(clip.owner, &clip, x, y);
+    result = fvm_movieclip_grid_point(clip.owner, &clip, x, y, true);
     fvm_scene_order::Order order;
     if (result == FVM_OK)
     {
@@ -521,23 +537,12 @@ FVM_Result target_local(FVM_Object &target, double &x, double &y)
     {
         return FVM_OK;
     }
-    FVM_NativeCallGuard guard(target.owner);
-    FVM_Affine world;
-    const FVM_Result result = fvm_movieclip_world_matrix(target.owner, &target, world);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    const double determinant = world.xx * world.yy - world.xy * world.yx;
-    if (!determinant)
+    const FVM_Result result = fvm_scene3d_clip_stage_to_local(target.owner, &target, x, y, &x, &y);
+    if (result == FVM_NOT_FOUND)
     {
         x = y = std::numeric_limits<double>::quiet_NaN();
         return FVM_OK;
     }
-    const double relative_x = x - world.x0;
-    const double relative_y = y - world.y0;
-    x = (world.yy * relative_x - world.xy * relative_y) / determinant;
-    y = (world.xx * relative_y - world.yx * relative_x) / determinant;
-    return FVM_OK;
+    return result;
 }
 }
