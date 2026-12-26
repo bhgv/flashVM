@@ -249,3 +249,37 @@ extern "C" FVM_Result fvm_scene3d_project_fill_path(const FVM_Scene3DMatrix *wor
     }
     return scene3d_project_fill_path(plane, *local, *viewport, near_depth, tolerance, max_work, out);
 }
+
+/* EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_project_fill_path_device(const FVM_Scene3DMatrix *world,
+                                                           const FVM_Scene3DCamera *camera,
+                                                           const FVM_Affine *stage_to_device,
+                                                           const FVM_Path *local,
+                                                           const FVM_PathBounds *viewport,
+                                                           double near_depth, double tolerance,
+                                                           unsigned long max_work, FVM_Path **out)
+{
+    Matrix3DData matrix;
+    if (!camera || !stage_to_device || !local || !viewport || !out || !import_matrix(world, matrix))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const Scene3DCamera view = {camera->x, camera->y, camera->focal};
+    FVM_Scene3DPlane plane;
+    if (!scene3d_prepare_plane(matrix, view, plane, false))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    /* EN: A post-division affine is linear in homogeneous numerator rows.
+     * RU: Affine после деления линейна по однородным числителям. */
+    for (unsigned int i = 0; i < 3; ++i)
+    {
+        const double x = plane.x_numerator[i], y = plane.y_numerator[i];
+        const double depth = plane.w[i] + plane.scaled_z[i];
+        plane.x_numerator[i] = stage_to_device->xx * x + stage_to_device->xy * y +
+            stage_to_device->x0 * depth;
+        plane.y_numerator[i] = stage_to_device->yx * x + stage_to_device->yy * y +
+            stage_to_device->y0 * depth;
+    }
+    return scene3d_project_fill_path(plane, *local, *viewport, near_depth, tolerance, max_work, out);
+}

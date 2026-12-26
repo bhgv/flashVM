@@ -228,6 +228,30 @@ bool curves()
  * emitted coordinate and atomic failures (including exhausted work).
  * RU: Пересечь near/viewport кривыми; проверить каждую координату и
  * атомарность ошибок, включая исчерпание работы. */
+bool device()
+{
+    const FVM_Scene3DMatrix world = {{
+        1, 0, 100, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 0, -100, 1
+    }};
+    const FVM_Affine view = {2, 0, 0, 3, 7, 11};
+    const FVM_PathBounds viewport = {7, 8, 13, 14};
+    Path local, projected;
+    FVM_PathBounds bounds;
+    return check(fvm_path_create(&local.value) == FVM_OK &&
+        rect(local.value, -1, -2, 4, 2, false) &&
+        fvm_scene3d_project_fill_path_device(&world, &Camera, &view, local.value, &viewport,
+            0.5, 0.01, Budget, &projected.value) == FVM_OK &&
+        fvm_path_count(projected.value) == 7 &&
+        fvm_path_bounds(projected.value, &bounds) == FVM_OK &&
+        near(bounds.x_min, 10) && near(bounds.x_max, 13) &&
+        near(bounds.y_min, 8) && near(bounds.y_max, 14) &&
+        hit(projected.value, 11, 11, 0, 1) && hit(projected.value, 9.5, 11, 0, 0),
+        "post-project affine and device-space clipping");
+}
+
+
+/* EN: Check malformed parameters and finite output.
+ * RU: Проверить неверные параметры и конечность результата. */
 bool limits()
 {
     const FVM_Scene3DMatrix world = {{
@@ -275,5 +299,5 @@ bool limits()
 
 int main()
 {
-    return rectangle() && curves() && limits() ? 0 : 1;
+    return rectangle() && curves() && device() && limits() ? 0 : 1;
 }
