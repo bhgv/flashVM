@@ -93,4 +93,3 @@ semantics, pose serialization and full Stage behavior remain open. R06 is not
 complete.
 
 Since 0.2514 [attached cameras](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) store local settings and support [nearest camera lookup](FVM_SCENE3D_CLIP_RESOLVE_PROJECTION.md). This does not yet modify world-pose composition or rendering.
-
