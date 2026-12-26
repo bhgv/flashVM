@@ -112,6 +112,21 @@ int main(void)
         goto cleanup;
     }
     printf("scalar %.3f\n", z);
+    /* EN: Collapse and restore a signed scale through a spatial rotation.
+     * RU: Свернуть и восстановить масштаб со знаком через пространственный поворот. */
+    if (fvm_scene3d_clip_set_scale(context, root, FVM_SCENE3D_AXIS_X, -2) != FVM_OK ||
+        fvm_scene3d_clip_set_scale(context, root, FVM_SCENE3D_AXIS_X, 0) != FVM_OK ||
+        fvm_scene3d_clip_set_rotation(context, root, FVM_SCENE3D_AXIS_Y, 90) != FVM_OK ||
+        fvm_scene3d_clip_set_scale(context, root, FVM_SCENE3D_AXIS_X, -2) != FVM_OK ||
+        fvm_scene3d_clip_get_scale(context, root, FVM_SCENE3D_AXIS_X, &x) != FVM_OK ||
+        fvm_scene3d_clip_get_rotation(context, root, FVM_SCENE3D_AXIS_Y, &y) != FVM_OK ||
+        fvm_scene3d_clip_get_pose(context, root, &copied) != FVM_OK ||
+        x != -2 || y != 90 || fabs(copied.values[2] - 2) > 1e-6 ||
+        fvm_scene3d_clip_get_matrix3d(context, root, &again) != FVM_OK || again != live)
+    {
+        goto cleanup;
+    }
+    printf("basis %.3f %.3f %.3f\n", x, y, copied.values[2]);
     /* [GC:] EN: Do not keep borrowed references after detaching. / RU: Не сохранять заимствованные ссылки после отвязки. */
     live = again = 0;
     if (fvm_scene3d_clip_set_transform(context, root, &root2d, 0) != FVM_OK || /* EN: Restore 2D and clear pose in one operation. / RU: Восстановить 2D и удалить позу одной операцией. */

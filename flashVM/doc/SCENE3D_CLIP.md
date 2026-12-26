@@ -27,7 +27,7 @@ the flag does not measure whether the coefficients happen to be coplanar.
 ## C API
 
 The [scene3d.h](../include/flashvm/scene3d.h) declarations are C89 compatible.
-Unlike the five context-free numeric operations, these ten functions use a
+Unlike the five context-free numeric operations, these fourteen functions use a
 live owner-local context and clip. Each contract has its own reference:
 
 - [Set or clear a pose](FVM_SCENE3D_CLIP_SET_POSE.md).
@@ -42,6 +42,11 @@ live owner-local context and clip. Each contract has its own reference:
 - [Common Matrix3D mutation](FVM_SCENE3D_MATRIX3D_SET.md).
 - [Read one translation component](FVM_SCENE3D_CLIP_GET_TRANSLATION.md).
 - [Write one translation component](FVM_SCENE3D_CLIP_SET_TRANSLATION.md).
+
+- [Read one scale](FVM_SCENE3D_CLIP_GET_SCALE.md).
+- [Write one scale](FVM_SCENE3D_CLIP_SET_SCALE.md).
+- [Read one angle](FVM_SCENE3D_CLIP_GET_ROTATION.md).
+- [Write one angle](FVM_SCENE3D_CLIP_SET_ROTATION.md).
 
 [Binding implementation](../src/capi/scene3d_clip_binding.cpp) ·
 [Ownership and both GC test](../tests/avm2_scene3d_attachment.cpp) ·
@@ -80,7 +85,9 @@ the same transaction. Setting z, even zero, promotes an affine clip; reading z
 without a pose gives zero. X/Y without a pose keep the original 2D path. With a
 pose, only the selected binary32 component changes without replacing the live matrix.
 
-Reverse scale/rotation synchronization, whole-Transform assignment, attached camera,
+Since 0.2513 [DisplayObject scale and rotation](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md) share the same transaction. The live Matrix3D retains authored angles, signed scales, shear and the direction of a collapsed column; external linear changes invalidate that state. Exact Flash behavior for singular and sheared matrices remains unverified.
+
+Whole-Transform assignment, attached camera,
 projected pixels, bounds, masks, input, mixed Stage/Loader
 semantics, pose serialization and full Stage behavior remain open. R06 is not
 complete.

@@ -35,7 +35,7 @@ jobs:
                   checked = 0
                   for name in files:
                       p = pathlib.Path(name)
-                      if not p.suffix == '.md' or not name.startswith(('flashVM/doc/AVM2_DISPLAYOBJECT_', 'flashVM/doc/AVM2_TRANSFORM_', 'flashVM/doc/AVM2_MATRIX3D_', 'flashVM/doc/SCENE3D_CLIP', 'flashVM/doc/FVM_SCENE3D_', 'flashVM/doc/AVM2_SWF10_GEOMETRY', 'flashVM/examples/actionscript/swf10_spatial_tree/', 'flashVM/examples/embedding/scene3d_clip/')):
+                      if not p.suffix == '.md' or not name.startswith(('flashVM/doc/AVM2_DISPLAYOBJECT_', 'flashVM/doc/AVM2_TRANSFORM_', 'flashVM/doc/AVM2_MATRIX3D_', 'flashVM/doc/SCENE3D_CLIP', 'flashVM/doc/FVM_SCENE3D_', 'flashVM/doc/AVM2_SWF10_GEOMETRY', 'flashVM/examples/actionscript/swf10_spatial_tree/', 'flashVM/examples/actionscript/swf10_spatial_basis/', 'flashVM/examples/embedding/scene3d_clip/')):
                           continue
                       for target in re.findall(r'\]\(([^ )]+)\)', p.read_text()):
                           if '://' in target or target.startswith('#'):
