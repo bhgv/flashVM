@@ -1,6 +1,6 @@
 # SWF 10 · DefineFont4 и flash.text.Font
 
-[English](AVM2_SWF10_FONT4.md) · [C API](FVM_SWF_FONT4_OPEN.ru.md) · [Запуск примера](../examples/actionscript/swf10_font4/README.ru.md)
+[English](AVM2_SWF10_FONT4.md) · [FontLookup.EMBEDDED_CFF](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [C API](FVM_SWF_FONT4_OPEN.ru.md) · [Запуск примера](../examples/actionscript/swf10_font4/README.ru.md)
 
 Приложение может проверить, есть ли во встроенном шрифте все символы надписи, без перечисления системных шрифтов. Начиная с SWF 10 загрузчик принимает DefineFont4 (тег 91) верхнего уровня. В примере SymbolClass связывает символ словаря 42 с подклассом `ShapesFont`.
 

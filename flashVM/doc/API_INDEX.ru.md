@@ -6,6 +6,8 @@
 [AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](AIR_COMPATIBILITY_ROADMAP.ru.md)
 - Журнал ограничений и доступа: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
 
+- DisVM → FlashVM · AS3 [EN](DIS_AS3_PLAYBACK.md) / [RU](DIS_AS3_PLAYBACK.ru.md).
+- SWF 10 flash.text.engine / Параметры FTE: [EN](AVM2_SWF10_TEXT_OPTIONS.md) / [RU](AVM2_SWF10_TEXT_OPTIONS.ru.md).
 - SWF 10 DefineFont4 / Встроенные шрифты CFF: [EN](AVM2_SWF10_FONT4.md) / [RU](AVM2_SWF10_FONT4.ru.md).
   - [fvm_swf_font4_open](FVM_SWF_FONT4_OPEN.ru.md) · [Font4Movie](../examples/actionscript/swf10_font4/README.ru.md).
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).

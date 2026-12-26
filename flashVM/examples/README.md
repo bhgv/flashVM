@@ -47,6 +47,7 @@
     - [swf10_spatial_points](#example-actionscript-swf10_spatial_points) — <small><em>Прямая и обратная проекция координат / Forward and inverse point projection</em></small>
     - [swf10_spatial_render](#example-actionscript-swf10_spatial_render) — <small><em>Пространственная заливка, viewport и маска / Projective solid fill, viewport and mask</em></small>
     - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
+    - [swf10_text_options](#example-actionscript-swf10_text_options) — <small><em>Константы FTE и версии / FTE constants and versions</em></small>
     - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
 - [debugger](#group-debugger)
   - [inspection](#group-debugger-inspection)
@@ -731,6 +732,15 @@ link demonstrated API functions to public headers and feature guides.
 [SpatialTreeTutorial.as](actionscript/swf10_spatial_tree/SpatialTreeTutorial.as), [Spatial translation EN](../doc/AVM2_DISPLAYOBJECT_Z.md) / [RU](../doc/AVM2_DISPLAYOBJECT_Z.ru.md), [API guide](../doc/SCENE3D_CLIP.md) / [RU](../doc/SCENE3D_CLIP.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_text_options"></a>
+#### swf10_text_options
+
+**README:** [EN](actionscript/swf10_text_options/README.md) / [RU](actionscript/swf10_text_options/README.ru.md).
+
+Проверка пакета flash.text.engine и неизменяемости параметров. Resolve the text engine package and check read-only settings.
+
+[TextOptionsTutorial.as](actionscript/swf10_text_options/TextOptionsTutorial.as) · [FontLookup, FontWeight, TextBaseline, TextRotation and other settings](../doc/AVM2_SWF10_TEXT_OPTIONS.md) / [RU](../doc/AVM2_SWF10_TEXT_OPTIONS.ru.md).
 
 <a id="example-actionscript-swf10_typed_data"></a>
 #### swf10_typed_data
@@ -3033,6 +3043,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_spatial_points — actionscript/swf10_spatial_points](#example-actionscript-swf10_spatial_points)
 - [swf10_spatial_render — actionscript/swf10_spatial_render](#example-actionscript-swf10_spatial_render)
 - [swf10_spatial_tree — actionscript/swf10_spatial_tree](#example-actionscript-swf10_spatial_tree)
+- [swf10_text_options — actionscript/swf10_text_options](#example-actionscript-swf10_text_options)
 - [swf10_typed_data — actionscript/swf10_typed_data](#example-actionscript-swf10_typed_data)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)
 - [swf_audio_queue — multimedia/swf_audio_queue](#example-multimedia-swf_audio_queue)

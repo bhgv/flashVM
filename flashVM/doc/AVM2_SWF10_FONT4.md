@@ -1,6 +1,6 @@
 # SWF 10 · DefineFont4 and flash.text.Font
 
-[Русский](AVM2_SWF10_FONT4.ru.md) · [C API](FVM_SWF_FONT4_OPEN.md) · [Run the example](../examples/actionscript/swf10_font4/README.md)
+[Русский](AVM2_SWF10_FONT4.ru.md) · [FontLookup.EMBEDDED_CFF](AVM2_SWF10_TEXT_OPTIONS.md) · [C API](FVM_SWF_FONT4_OPEN.md) · [Run the example](../examples/actionscript/swf10_font4/README.md)
 
 An application can ask whether its embedded face covers a label without enumerating installed fonts. The loader accepts a top-level DefineFont4 (tag 91) from SWF 10 onward. The sample links dictionary ID 42 to the `ShapesFont` subclass through SymbolClass.
 

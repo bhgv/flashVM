@@ -6,6 +6,8 @@
 
 Use the three class tokens from flash.display. Numeric selectors are shared with the C path API; no duplicate command decoder.
 
+[flash.text.engine](AVM2_SWF10_TEXT_OPTIONS.md)
+
 | Class | Static constants | Native values |
 |---|---|---|
 | GraphicsPathCommand | NO_OP, MOVE_TO, LINE_TO, CURVE_TO, WIDE_MOVE_TO, WIDE_LINE_TO | 0, 1, 2, 3, 4, 5 |
@@ -18,7 +20,7 @@ import flash.display.GraphicsPathWinding;
 import flash.display.TriangleCulling;
 ```
 
-[Class names](../src/avm2/display_options.cpp#L195) · [Qualified names](../src/avm2/display_options.cpp#L233) · [Constant table](../src/avm2/display_options.cpp#L69) · [Constant read](../src/avm2/display_options.cpp#L312) · [C selectors](../include/flashvm/graphics_path.h#L14).
+[Class names](../src/avm2/display_options.cpp#L290) · [Qualified names](../src/avm2/display_options.cpp#L338) · [Constant table](../src/avm2/display_options.cpp#L94) · [Constant read](../src/avm2/display_options.cpp#L421) · [C selectors](../include/flashvm/graphics_path.h#L14).
 
 A constant is a fixed, own, non-enumerable member; assigning it raises ReferenceError #1074. The tokens use the existing native option class mechanism. Explicit instance typing and complete historical class constructor reflection are not claimed. CUBIC_CURVE_TO is deferred until the SWF 13 profile; numerical C cubic support already exists.
 

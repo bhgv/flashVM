@@ -5,19 +5,19 @@
 #ifndef FVM_AVM2_BUILTIN_VERSION_HPP
 #define FVM_AVM2_BUILTIN_VERSION_HPP
 #include "vector_types.hpp"
+#include "display_options.hpp"
 #include "../swf/format_constants.h"
 
 namespace fvm_avm2
 {
 
-/* EN: SWF 10 geometry, typed vectors, Graphics selectors and audio events.
- * RU: Геометрия SWF 10, типизированные векторы, селекторы Graphics и аудиособытия. */
+/* EN: SWF 10 geometry, typed vectors, Graphics and FTE selectors and audio events.
+ * RU: Геометрия SWF 10, типизированные векторы, селекторы Graphics, FTE и аудиособытия. */
 inline bool swf10_native(GlobalNative id)
 {
     return id == NativeSampleDataEvent || vector_class_id(id) || id == NativeProjection || id == NativeUtils3D ||
         id == NativeVector3D || id == NativeMatrix3D || id == NativeOrientation3D ||
-        id == NativeGraphicsPathCommand || id == NativeGraphicsPathWinding ||
-        id == NativeTriangleCulling || (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) ||
+        swf10_option_class(id) || (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) ||
         (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
 

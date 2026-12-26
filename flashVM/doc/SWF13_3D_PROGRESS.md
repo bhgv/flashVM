@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2561 — R08 · Flash Text Engine options and DisVM playback
+
+[18 classes and 65 constants](AVM2_SWF10_TEXT_OPTIONS.md) share runtime lookup, SWF version checks and DesktopIDE indexing. [Linux CI](https://github.com/bhgv/flashVM/actions/runs/51937363728) passed 22/22 CTests per profile on x86-64 and ARM64. Each CPU ran 14 interpreter/JIT movie pairs with text-jit and six with minimal-jit, including both ASC variants. The [SWF 10 tutorial](../examples/actionscript/swf10_text_options/README.md) recorded four native entries. Static SWF 9 references were rejected before execution.
+
+[Paired project build](DIS_AS3_PLAYBACK.md) checks selected PATHS1 records, ABC1 snapshots and right-side desktop menus. [Two Dis modes on both CPUs](https://github.com/bhgv/flashVM/actions/runs/51937881433) passed 2/2 per CPU. FlashVM entered native code six times for the button and up to 145 times for project movies. Local x86-64 also checked two selected paths in an ASC-built SWC project. [Ledger L036–L040](SWF_HOST_LIMITS.md) records limits, recovered failures and compiler warnings.
+
 ## 0.2560 — R08 · DefineFont4 and allocation-free plain text reentry
 
 [SWF 10 Font](AVM2_SWF10_FONT4.md) links a top-level CFF face with SymbolClass, registers it once and checks Unicode coverage after GC. The [C89 API](FVM_SWF_FONT4_OPEN.md) also supports standalone layout and contour extraction. Cached plain text no longer allocates an HTML lookup key during onScroller. Pending images keep dimension checks.
