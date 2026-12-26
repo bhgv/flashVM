@@ -49,7 +49,7 @@ FVM_Result fvm_movieclip_scene_removed_until(FVM_Context *c, FVM_Object *clip, F
         }
         if (root)
         {
-            return FVM_INVALID_ARGUMENT;
+            return FVM_NOT_FOUND;
         }
         *out = false;
         return FVM_OK;

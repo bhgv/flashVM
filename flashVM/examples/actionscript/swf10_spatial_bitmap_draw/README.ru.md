@@ -30,4 +30,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
 | [BitmapData.draw](../../../doc/BITMAP_DRAW.md) | Рисовать в базисе источника, а не Stage. |
 | [Общий C ABI](../../../doc/FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.ru.md) | Получить геометрию поддерева для общего вывода. |
 
-Это ограниченный вывод display list SWF10, не Stage3D; специальные группы масок, текст, Scale9 и точная совместимость с эталонным плеером требуют дальнейшей работы. Вырожденная поза корня, невидимая геометрия и отсечение получателя проверяются в [регрессионном тесте](../../../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as).
+Это ограниченный вывод display list SWF10, не Stage3D; внешние группы масок, текст, Scale9 и точная совместимость с эталонным плеером требуют дальнейшей работы. Вырожденная поза корня, невидимая геометрия и отсечение получателя проверяются в [регрессионном тесте](../../../tests/fixtures/avm2/swf10/SpatialBitmapDrawMovie.as).

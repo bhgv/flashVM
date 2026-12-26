@@ -16,10 +16,19 @@ FVM_Result fvm_movieclip_set_mask(FVM_Context *context, FVM_Object *clip, unsign
 
 
 /* [GC:] EN: Read clip's active mask, or its target when reverse is true.
- * Both endpoints must remain attached. Caller holds the native scene barrier.
+ * In an optional retained drawing root, a peer in the same subtree is admitted
+ * independently of Stage attachment. A peer outside root retains legacy
+ * Stage attachment checks. If supplied, inside_root reports whether the
+ * admitted peer belongs to root. Caller retains clip/root under scene barrier;
+ * other is borrowed and null if inactive, errors are propagated.
  * RU: Прочитать действующую маску clip или её цель при reverse.
- * Оба узла должны оставаться в сцене. Вызывающий удерживает барьер сцены. */
-FVM_Result fvm_movieclip_mask_link(FVM_Context *context, FVM_Object *clip, bool reverse, FVM_Object *&other);
+ * В необязательном удерживаемом корне рисования допустить узел того же
+ * поддерева независимо от сцены. Для внешнего узла сохранить прежнюю проверку.
+ * inside_root, если задан, сообщает принадлежность допущенного узла корню.
+ * Вызывающий удерживает clip/root под барьером; other заимствован или null
+ * для неактивной связи; ошибки передаются вызывающему. */
+FVM_Result fvm_movieclip_mask_link(FVM_Context *context, FVM_Object *clip, bool reverse, FVM_Object *&other,
+    FVM_Object *root = 0, bool *inside_root = 0);
 
 
 /* [GC:] EN: Test the script mask at a stage point. A mask source itself is
