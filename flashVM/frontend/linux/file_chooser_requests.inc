@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Accept native chooser operations and retain a bounded FIFO of uploads.
- * RU: Принимать запросы нативного диалога и удерживать ограниченную очередь отправок.
+ * EN: Accept native chooser operations and retain a bounded transfer FIFO.
+ * RU: Принимать запросы нативного диалога и удерживать ограниченную очередь передач.
  */
 
 
@@ -114,13 +114,21 @@ static void begin_queued(FVM_DesktopFiles *files)
  * RU: Проверить источник, удержать разрешённый дескриптор и поставить запрос согласия в очередь. */
 static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, const FVM_AVM1FileRequest *view)
 {
-    int upload = view->operation == FVM_AVM1_FILE_UPLOAD;
-    FVM_FileGrant *grant = upload ? selected_grant(files, view->selection) : 0;
+    const int upload = view->operation == FVM_AVM1_FILE_UPLOAD;
+    const int load = view->operation == FVM_AVM1_FILE_LOAD;
+    FVM_FileGrant *grant = upload || load ? selected_grant(files, view->selection) : 0;
     FVM_QueuedFile *entry;
     FVM_Result result;
-    if (!files->fetch || files->queued >= FVM_DESKTOP_FILE_CHOICES || (upload && !grant) ||
-        (!upload && (files->receiver || files->queued)) ||
-        ((!upload || grant->prompted) && !fvm_desktop_window_file_gesture(files->window)))
+    if (files->queued >= FVM_DESKTOP_FILE_CHOICES || ((upload || load) && !grant))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    /* EN: A local read reuses browse consent. Only HTTP transfers require network
+     * transport, and uploads retain their independent confirmation rules.
+     * RU: Локальное чтение использует согласие при выборе. Сеть и отдельные
+     * правила согласия для отправок относятся только к HTTP-передачам. */
+    if (!load && (!files->fetch || (!upload && (files->receiver || files->queued)) ||
+        ((!upload || grant->prompted) && !fvm_desktop_window_file_gesture(files->window))))
     {
         return FVM_UNSUPPORTED;
     }
@@ -134,20 +142,21 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
     entry->job.fetch = files->fetch;
     entry->job.http.policy = files->policy;
     entry->job.operation = view->operation;
-    if (!fvm_file_transfer_route(&entry->job, view->source, view->url, grant ? grant->origin : 0) ||
-        (upload && !fvm_file_transfer_upload(&entry->job, grant)))
+    if (load ? !fvm_file_transfer_local(&entry->job, grant, view->source) :
+        (!fvm_file_transfer_route(&entry->job, view->source, view->url, grant ? grant->origin : 0) ||
+        (upload && !fvm_file_transfer_upload(&entry->job, grant))))
     {
         release_queued(files, entry);
         return FVM_UNSUPPORTED;
     }
-    if (!upload)
+    if (!upload && !load)
     {
         const char *name = view->name;
         size_t length = name ? strlen(name) : 0;
         strcpy(entry->job.name, length && length <= FVM_FILE_NAME_BYTES &&
             fvm_utf8_validate(name, length, 0) == FVM_UTF8_OK ? name : "download");
     }
-    else if (view->name)
+    else if (upload && view->name)
     {
         size_t length = strlen(view->name);
         size_t i;
@@ -175,7 +184,7 @@ static FVM_Result queue_transfer(FVM_DesktopFiles *files, FVM_Object *object, co
     }
     entry->object = object;
     entry->serial = view->serial;
-    if (grant)
+    if (upload)
     {
         grant->prompted = 1;
     }
@@ -203,7 +212,8 @@ static FVM_Result request(FVM_Context *context, FVM_Object *object, const FVM_AV
     {
         return cancel_request(files, object, view->serial);
     }
-    if (view->operation == FVM_AVM1_FILE_UPLOAD || view->operation == FVM_AVM1_FILE_DOWNLOAD)
+    if (view->operation == FVM_AVM1_FILE_UPLOAD || view->operation == FVM_AVM1_FILE_DOWNLOAD ||
+        view->operation == FVM_AVM1_FILE_LOAD)
     {
         return queue_transfer(files, object, view);
     }

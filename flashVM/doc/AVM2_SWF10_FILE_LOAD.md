@@ -14,7 +14,7 @@
 
 ## Availability and limits
 
-The `load` and `data` members are admitted only from SWF 10 or later. Legacy AS1/AS2 and SWF 9 file transfers remain on the existing API. The old setter does not opt into local loading. The VM limits the selected size to its ByteArray budget (configured memory limit or default SWF limit, capped at uint32); the host may set a smaller limit. A host should read only from the file granted by the user, check its identity and size before and after the read, and report I/O or policy errors; the VM does not open files itself. Local load is not yet enabled in the standalone GTK chooser. `FileReference.save`, direct paths, AIR filesystem APIs and complete Flash sandbox compatibility are not provided by this series.
+The `load` and `data` members are admitted only from SWF 10 or later. Legacy AS1/AS2 and SWF 9 file transfers remain on the existing API. The old setter does not opt into local loading. The VM limits the selected size to its ByteArray budget (configured memory limit or default SWF limit, capped at uint32); the host may set a smaller limit. A host should read only from the file granted by the user, check its identity and size before and after the read, and report I/O or policy errors; the VM does not open files itself. The opt-in [Linux GTK chooser](LINUX_FILE_REFERENCE_LOAD.md) supports local reads without an HTTP provider. `FileReference.save`, direct paths, AIR filesystem APIs and complete Flash sandbox compatibility are not provided by this series.
 
 ## Implementation
 

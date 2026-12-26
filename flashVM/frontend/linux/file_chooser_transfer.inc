@@ -39,12 +39,48 @@ static FVM_Result finish_transfer(FVM_DesktopFiles *files, unsigned int event, s
 }
 
 
+/* [GC:] EN: Detach the completed entry, retaining its worker buffer and pin
+ * through the owner-thread VM copy. A listener may enqueue a fresh operation.
+ * files owns the entry until detached; view is borrowed through release.
+ * Return listener errors; convert a failed byte allocation/validation to ioError
+ * only while the original serial is still pending.
+ * RU: Отделить завершённое задание, сохранив буфер и pin до копирования в VM.
+ * Слушатель может поставить новую операцию в очередь. files владеет заданием
+ * до отделения; view заимствуется до освобождения. Вернуть ошибки слушателя;
+ * ошибку выделения/проверки преобразовать в ioError только для текущего serial. */
+static FVM_Result finish_load(FVM_DesktopFiles *files, const FVM_DesktopTransferView *view)
+{
+    FVM_QueuedFile *entry = files->active;
+    FVM_Result result;
+    files->active = 0;
+    files->receiver = 0;
+    discard(files);
+    result = fvm_avm2_file_load_complete(files->context, entry->object, entry->serial,
+        (const unsigned char *)view->bytes, view->size);
+    if (result == FVM_OUT_OF_MEMORY || result == FVM_INVALID_ARGUMENT || result == FVM_ERROR)
+    {
+        FVM_AVM1FileUpdate update;
+        FVM_Result notified;
+        memset(&update, 0, sizeof(update));
+        update.event = FVM_AVM1_FILE_IO_ERROR;
+        notified = fvm_avm1_file_update(files->context, entry->object, entry->serial, &update);
+        if (notified != FVM_NOT_FOUND)
+        {
+            result = notified;
+        }
+    }
+    release_queued(files, entry);
+    return result == FVM_NOT_FOUND ? FVM_OK : result;
+}
+
+
 /* [GC:] EN: Poll one running worker, publish a complete download and report real byte progress.
  * RU: Опросить рабочий поток, опубликовать полный файл и сообщить фактический прогресс. */
 static FVM_Result poll_worker(FVM_DesktopFiles *files, FVM_FileTransfer *job)
 {
     FVM_DesktopTransferView view;
     const int download = job->operation == FVM_AVM1_FILE_DOWNLOAD;
+    const int load = job->operation == FVM_AVM1_FILE_LOAD;
     FVM_Result result = fvm_desktop_transfer_poll(job->worker, &view);
     if (result != FVM_OK)
     {
@@ -60,27 +96,36 @@ static FVM_Result poll_worker(FVM_DesktopFiles *files, FVM_FileTransfer *job)
     }
     if (view.state == FVM_DESKTOP_TRANSFER_PENDING)
     {
-        if (download && view.received != files->notified)
+        if ((download || load) && view.received != files->notified)
         {
             files->notified = view.received;
-            return update_transfer(files, FVM_AVM1_FILE_PROGRESS, view.received, 0);
+            return update_transfer(files, FVM_AVM1_FILE_PROGRESS, view.received,
+                load ? (size_t)job->identity.st_size : 0);
         }
         return FVM_OK;
     }
     if (view.state == FVM_DESKTOP_TRANSFER_DONE)
     {
         const size_t total = download ? view.size : (size_t)job->identity.st_size;
+        if (load && view.size != total)
+        {
+            return finish_transfer(files, FVM_AVM1_FILE_IO_ERROR, 0, 0);
+        }
         if (files->notified != total)
         {
             files->notified = total;
             return update_transfer(files, FVM_AVM1_FILE_PROGRESS, total, total);
+        }
+        if (load)
+        {
+            return finish_load(files, &view);
         }
         if (!download || fvm_file_transfer_publish(job))
         {
             return finish_transfer(files, FVM_AVM1_FILE_COMPLETED, total, 0);
         }
     }
-    return !download && job->http.status >= 300U ? finish_transfer(files, FVM_AVM1_FILE_HTTP_ERROR, 0, job->http.status) :
+    return !download && !load && job->http.status >= 300U ? finish_transfer(files, FVM_AVM1_FILE_HTTP_ERROR, 0, job->http.status) :
         finish_transfer(files, FVM_AVM1_FILE_IO_ERROR, 0, 0);
 }
 
@@ -128,7 +173,7 @@ static FVM_Result poll_transfer(FVM_DesktopFiles *files)
     {
         return poll_worker(files, job);
     }
-    if (files->ready)
+    if (files->ready || job->operation == FVM_AVM1_FILE_LOAD)
     {
         return fvm_file_transfer_start(job) == FVM_OK ? update_transfer(files, FVM_AVM1_FILE_OPENED, 0, 0) :
             finish_transfer(files, FVM_AVM1_FILE_IO_ERROR, 0, 0);

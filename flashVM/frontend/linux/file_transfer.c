@@ -113,6 +113,21 @@ int fvm_file_transfer_upload(FVM_FileTransfer *job, const FVM_FileGrant *grant)
 
 
 /* EN/RU: See file_transfer.h. / См. file_transfer.h. */
+int fvm_file_transfer_local(FVM_FileTransfer *job, const FVM_FileGrant *grant, const char *source)
+{
+    if (!job || !grant || !grant->token || grant->fd < 0 || !source || !*source ||
+        strcmp(grant->origin, source) || job->operation != FVM_AVM1_FILE_LOAD || job->fd >= 0 ||
+        !fvm_file_transfer_upload(job, grant))
+    {
+        return 0;
+    }
+    strcpy(job->source, grant->origin);
+    strcpy(job->target, "flashvm:approved-local-read");
+    return 1;
+}
+
+
+/* EN/RU: See file_transfer.h. / См. file_transfer.h. */
 int fvm_file_transfer_download(FVM_FileTransfer *job, const char *path)
 {
     const char *base = path && path[0] == '/' ? strrchr(path, '/') : 0;
@@ -212,6 +227,54 @@ static int read_approved(FVM_FileTransfer *job, char *bytes, size_t size, const 
         offset += (size_t)got;
     }
     return offset == size && !cancelled(control) && !fstat(job->fd, &current) && same_file(&job->identity, &current);
+}
+
+
+/* EN: Stream job's approved descriptor into sink using its borrowed userdata.
+ * The worker checks cancellation through control and checks the grant's snapshot
+ * before and after the read. Return a sink error or FVM_ERROR on changed input;
+ * the caller provides location/capacity for opaque provenance on success.
+ * RU: Передать дескриптор job в sink с заимствованным userdata. Рабочий поток
+ * проверяет отмену через control и снимок разрешения до и после чтения.
+ * При отказе вернуть ошибку sink или FVM_ERROR; location/capacity предназначены
+ * для непрозрачной отметки происхождения при успехе. */
+static FVM_Result read_local(FVM_FileTransfer *job, FVM_DesktopWrite sink, void *userdata,
+                             char *location, size_t capacity, const FVM_NetControl *control)
+{
+    char bytes[FVM_FILE_IO_CHUNK];
+    struct stat current;
+    size_t offset = 0;
+    const size_t size = (size_t)job->identity.st_size;
+    if (strlen(job->target) >= capacity || fstat(job->fd, &current) || !same_file(&job->identity, &current))
+    {
+        return FVM_ERROR;
+    }
+    while (offset < size && !cancelled(control))
+    {
+        const size_t count = size - offset > sizeof(bytes) ? sizeof(bytes) : size - offset;
+        const ssize_t got = pread(job->fd, bytes, count, (off_t)offset);
+        FVM_Result result;
+        if (got < 0 && errno == EINTR)
+        {
+            continue;
+        }
+        if (got <= 0)
+        {
+            return FVM_ERROR;
+        }
+        result = sink(bytes, (size_t)got, userdata);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        offset += (size_t)got;
+    }
+    if (offset != size || cancelled(control) || fstat(job->fd, &current) || !same_file(&job->identity, &current))
+    {
+        return FVM_ERROR;
+    }
+    strcpy(location, job->target);
+    return FVM_OK;
 }
 
 
@@ -335,6 +398,10 @@ static FVM_Result perform(const char *reference, const char *base, FVM_DesktopWr
     FVM_Result result;
     (void)reference;
     (void)base;
+    if (job->operation == FVM_AVM1_FILE_LOAD)
+    {
+        return read_local(job, sink, userdata, location, capacity, control);
+    }
     job->http.request.struct_size = sizeof(job->http.request);
     job->http.request.url = job->target;
     job->http.request.url_size = strlen(job->target);

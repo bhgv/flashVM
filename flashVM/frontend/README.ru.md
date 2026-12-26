@@ -1,5 +1,7 @@
 # Десктопный проигрыватель SWF
 
+Локальный импорт файлов SWF 10 через включаемый явно GTK не зависит от HTTP. [Нативный контракт](../doc/LINUX_FILE_REFERENCE_LOAD.ru.md).
+
 Mixed --stats раздельно считает accepted/dequeued BASE и event-only TAIL с bounded origin-журналом. [Контракт и границы A/V](../doc/MIX_ORIGIN_CLOCK.ru.md).
 
 `--finite-audio-tails` добавляет конечный event-only PCM, публикацию полного кадра и FIFO drain. [Контракт](../doc/EVENT_TAILS.ru.md).

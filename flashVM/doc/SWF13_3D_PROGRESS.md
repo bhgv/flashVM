@@ -2,6 +2,12 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md)
 
+## 0.2552 — R08 · Standalone GTK local FileReference load
+
+[Linux native file load](LINUX_FILE_REFERENCE_LOAD.md) extends the approved descriptor grant to local reads independently of HTTP. The exact source/token must match; the worker reads in bounded chunks and checks the inode, length and timestamps before/after. The owner detaches old serial state before the managed ByteArray copy and dispatch, retaining both worker bytes and explicit pin. Legacy upload/download consent is unchanged. [Native SWF tutorial](../examples/actionscript/swf10_native_file_load/README.md), [descriptor regression](../frontend/tests/native_file_local.c), [X11 regression](../frontend/tests/native_file_load.py).
+
+The full standalone Linux x86-64 build and real descriptor CTest passed locally with HTTP disabled. Both pinned ASC variants compiled. The isolated local X server could not open a listening socket, so native GUI acceptance was moved to GitHub CI. [Native CI](https://github.com/bhgv/flashVM/actions/runs/51923734245) passed on Linux x86-64 and ARM64: six real SWF interpreter/JIT pairs per architecture (two ASC variants × binary, empty, dismissal and retry as one scenario), descriptor CTest without HTTP 1/1 and legacy transfers with HTTP 5/5, no skips. Real GTK X11, result pixel and JIT counters checked. Combined-tree help: 7801 originals, 9440 language views, 10644 reachable pages, 4787 editable sources, untranslated EN=0/RU=1086. FileReference.save and other OS adapters remain open.
+
 ## 0.2551 — R08 · SWF 10 local FileReference loading
 
 [FileReference.load/data](AVM2_SWF10_FILE_LOAD.md) use the common file chooser service with an additive optional C ABI. The host explicitly enables LOAD, receives the approved selection token and source instead of a path, authorizes and reads it itself. The VM checks generation, serial, size and budget, copies binary data before COMPLETE, retains ByteArray through GC and fences stale replies. AS3 event callbacks now read copied file metadata directly; old C setter, AVM1 and SWF 9 transfers remain compatible. Read/write/call admission and reflection agree for the new members. [Host contract](FVM_AVM2_FILE_LOAD_COMPLETE.md), [tutorial](../examples/actionscript/swf10_file_load/README.md), [SWF 9 gate](../tests/fixtures/avm2/swf9_spatial_gate/FileReferenceLoadGateMovie.as).
