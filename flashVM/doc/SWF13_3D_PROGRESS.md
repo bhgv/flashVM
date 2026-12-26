@@ -2,6 +2,21 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2525 — R07 · Numeric triangle mesh and UVT
+
+[Mesh C ABI](FVM_GRAPHICS_MESH_BUILD.md) copies bounded indexed or consecutive triangles with optional normalized UV/UVT, validates every input before publication and preserves order of surviving source triangles. [Sample C ABI](FVM_GRAPHICS_MESH_SAMPLE.md) checks inclusive coverage and calculates affine UV or perspective-correct UVT; [outline C ABI](FVM_GRAPHICS_MESH_OUTLINE.md) returns equally oriented contours for a nonzero solid union. These functions are context/backend independent and intended for the shared native bridge.
+
+[Numeric test](../tests/avm2_graphics_mesh.cpp), [C89 tutorial](../examples/embedding/graphics_mesh/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_mesh
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_graphics_mesh$' -V
+```
+
+Acceptance: pending full branch verification.
+
+This slice does not publish AS3 drawTriangles, GraphicsTrianglePath, IGraphicsData or textured rasterization. Positive T, exact counts, coordinate bounds and degenerate handling are numeric safety policies; historical malformed-stream behavior and exact near-degenerate predicates remain open. R06 perspective strokes/bitmap/gradient/text, Stage3D and earlier outstanding gates remain open.
+
 ## 0.2524 — R07 · Typed Graphics path and winding
 
 [Numeric C ABI](FVM_GRAPHICS_PATH_BUILD.md), [retained C ABI](FVM_GRAPHICS_CLIP_DRAW_PATH.md), [AS3 method and reflection](AVM2_GRAPHICS_DRAWPATH.md). Decode and copy typed paths through the existing retained pen, use the same method table for call and reflection, preserve the cursor on malformed input. SWF 10 drawPath uses evenOdd or nonZero; SWF 13 cubic selector and pen have a C ABI path, but actual SWF 13 playback remains beyond the current admission ceiling.

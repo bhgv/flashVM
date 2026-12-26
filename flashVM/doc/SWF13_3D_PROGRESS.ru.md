@@ -2,6 +2,21 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2525 — R07 · Численный mesh треугольников и UVT
+
+[Mesh C ABI](FVM_GRAPHICS_MESH_BUILD.ru.md) копирует ограниченные индексированные или последовательные треугольники с необязательными UV/UVT, проверяет каждый вход до публикации и сохраняет порядок оставшихся исходных треугольников. [Sample C ABI](FVM_GRAPHICS_MESH_SAMPLE.ru.md) проверяет покрытие с границей и вычисляет аффинный UV либо перспективный UVT; [Outline C ABI](FVM_GRAPHICS_MESH_OUTLINE.ru.md) возвращает контуры одинакового обхода для одноцветного nonzero объединения. Функции независимы от контекста и backend, предназначены для общего нативного моста.
+
+[Численный тест](../tests/avm2_graphics_mesh.cpp), [урок C89](../examples/embedding/graphics_mesh/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_mesh
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_graphics_mesh$' -V
+```
+
+Приёмка: ожидается полный прогон рабочей ветки.
+
+Эта серия не открывает AS3 drawTriangles, GraphicsTrianglePath, IGraphicsData или растеризацию текстур. Положительный T, точные размеры, диапазоны координат и вырожденность — политика численной безопасности; историческое поведение ошибочных потоков и точные предикаты почти вырожденных фигур остаются открытыми. Перспективные обводки/bitmap/gradient/text из R06, Stage3D и предыдущие незакрытые этапы не завершены.
+
 ## 0.2524 — R07 · Типизированный GraphicsPath и winding
 
 [Численный C ABI](FVM_GRAPHICS_PATH_BUILD.ru.md), [сохраняемый C ABI](FVM_GRAPHICS_CLIP_DRAW_PATH.ru.md), [метод AS3 и рефлексия](AVM2_GRAPHICS_DRAWPATH.ru.md). Декодирование и копирование типизированных путей через существующее сохраняемое перо, единая таблица вызова и рефлексии, сохранение курсора при некорректном входе. SWF 10 drawPath использует evenOdd либо nonZero; кубический селектор и перо SWF 13 имеют общий C ABI, но реальное воспроизведение SWF 13 пока за пределом допуска.
