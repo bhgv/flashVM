@@ -29,6 +29,7 @@
     - [swf10_file_load](#example-actionscript-swf10_file_load) — <small><em>Локальная загрузка FileReference / Approved local file loading</em></small>
     - [swf10_native_file_load](#example-actionscript-swf10_native_file_load) — <small><em>Локальный выбор GTK без HTTP / Real native local load without HTTP</em></small>
     - [swf10_sample_data_event](#example-actionscript-swf10_sample_data_event) — <small><em>Аудиособытие и общий ByteArray / Audio event and shared ByteArray</em></small>
+    - [swf10_dynamic_sound](#example-actionscript-swf10_dynamic_sound) — <small><em>Генерация звука / Dynamic Sound</em></small>
     - [swf10_sound_extract](#example-actionscript-swf10_sound_extract) — <small><em>Извлечение PCM / Sound PCM extraction</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
     - [swf10_spatial_bitmap_draw](#example-actionscript-swf10_spatial_bitmap_draw) — <small><em>Пространственное рисование в BitmapData / Spatial drawing into BitmapData</em></small>
@@ -118,6 +119,7 @@
     - [scene3d_points](#example-embedding-scene3d_points) — <small><em>C89: проекция точки и обратный луч / Point projection and inverse ray</em></small>
     - [scene3d_projection](#example-embedding-scene3d_projection) — <small><em>C89: локальная и ближайшая камера / Local and nearest cameras</em></small>
     - [sound_pcm_extract](#example-embedding-sound_pcm_extract) — <small><em>C89: PCM без VM / PCM conversion without VM</em></small>
+    - [sound_sample_data](#example-embedding-sound_sample_data) — <small><em>C89: float32 в S16 / float32 to S16</em></small>
     - [stage_quality](#example-embedding-stage_quality) — <small><em>ToggleQuality и края треугольника LOW/HIGH</em></small>
     - [stroke_outline](#example-embedding-stroke_outline) — <small><em>C89: покрытие обводки и проекция / Stroke coverage and projection</em></small>
     - [stroke_styles](#example-embedding-stroke_styles) — <small><em>C89: торцы, round/линейные кривые и bounds</em></small>
@@ -544,6 +546,18 @@ link demonstrated API functions to public headers and feature guides.
 Управляемый буфер аудиособытия и его общий курсор после клонирования. Managed audio event buffer and shared cursor after cloning.
 
 [SampleDataEventTutorial.as](actionscript/swf10_sample_data_event/SampleDataEventTutorial.as), [API](../doc/AVM2_SWF10_SAMPLE_DATA_EVENT.md) / [RU](../doc/AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_dynamic_sound"></a>
+#### swf10_dynamic_sound
+
+**Тип / Type:** AS3 / SWF 10, runnable with ASC and FlashVM.
+**README:** [EN](actionscript/swf10_dynamic_sound/README.md) / [RU](actionscript/swf10_dynamic_sound/README.ru.md).
+
+Генерация двух блоков и естественное завершение через общий микшер. / Produce two blocks and natural completion through the common mixer.
+
+[SoundDynamicTutorial.as](actionscript/swf10_dynamic_sound/SoundDynamicTutorial.as), [API](../doc/AVM2_SOUND_PLAY.md) / [RU](../doc/AVM2_SOUND_PLAY.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1445,6 +1459,15 @@ C89: числовая камера родителя и переопределе�
 C89: преобразовать mono S16 в stereo float32 44,1 кГц без VM. / Convert mono S16 to stereo float32 44.1 kHz without a VM.
 
 [main.c](embedding/sound_pcm_extract/main.c), [API](../doc/FVM_SOUND_PCM_EXTRACT.md) / [RU](../doc/FVM_SOUND_PCM_EXTRACT.ru.md).
+
+<a id="example-embedding-sound_sample_data"></a>
+#### sound_sample_data
+
+**README:** [EN](embedding/sound_sample_data/README.md) / [RU](embedding/sound_sample_data/README.ru.md).
+
+C89: декодировать стереоблок float32 в S16 без VM. / Decode a stereo float32 block to S16 without a VM.
+
+[main.c](embedding/sound_sample_data/main.c), [API](../doc/FVM_SOUND_SAMPLE_DATA_PCM.md) / [RU](../doc/FVM_SOUND_SAMPLE_DATA_PCM.ru.md).
 
 <a id="example-embedding-stage_quality"></a>
 
@@ -2944,6 +2967,7 @@ Source line links describe the current checkout, including in historical notes.
 - [srecords — embedding/srecords](#example-embedding-srecords)
 - [stack_c — extending/stack_c](#example-extending-stack_c)
 - [sound_pcm_extract — embedding/sound_pcm_extract](#example-embedding-sound_pcm_extract)
+- [sound_sample_data — embedding/sound_sample_data](#example-embedding-sound_sample_data)
 - [stage_quality — embedding/stage_quality](#example-embedding-stage_quality)
 - [standard_boolean — embedding/standard_boolean](#example-embedding-standard_boolean)
 - [standard_text — embedding/standard_text](#example-embedding-standard_text)
@@ -2963,6 +2987,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_file_load — actionscript/swf10_file_load](#example-actionscript-swf10_file_load)
 - [swf10_native_file_load — actionscript/swf10_native_file_load](#example-actionscript-swf10_native_file_load)
 - [swf10_sample_data_event — actionscript/swf10_sample_data_event](#example-actionscript-swf10_sample_data_event)
+- [swf10_dynamic_sound — actionscript/swf10_dynamic_sound](#example-actionscript-swf10_dynamic_sound)
 - [swf10_sound_extract — actionscript/swf10_sound_extract](#example-actionscript-swf10_sound_extract)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)
 - [swf10_spatial_bitmap_draw — actionscript/swf10_spatial_bitmap_draw](#example-actionscript-swf10_spatial_bitmap_draw)
