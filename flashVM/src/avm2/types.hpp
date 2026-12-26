@@ -240,7 +240,9 @@ enum Type
     GroupElementType, /* Composite FTE content / Составное содержимое FTE. */
     TabStopType, TextJustifierType, SpaceJustifierType, EastAsianJustifierType, TextBlockType,
     VectorTabStopType, /* Vector.<TabStop> or null / Вектор табуляции или null. */
-    TextLineType /* Native text line display node / Нативный узел строки. */
+    TextLineType, /* Native text line display node / Нативный узел строки. */
+    ShaderType, ShaderDataType, ShaderParameterType, ShaderInputType,
+    ShaderParameterTypeType, ShaderPrecisionType /* Shader references / Ссылки Shader. */
 };
 
 

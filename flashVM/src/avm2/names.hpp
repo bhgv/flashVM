@@ -356,7 +356,13 @@ enum GlobalNative
     NativeEastAsianJustifier, /* East Asian justification / Восточноазиатское выравнивание. */
     NativeTextBlock, /* Text block owner / Владелец текстового блока. */
     NativeVectorTabStop, /* Vector.<flash.text.engine.TabStop>. */
-    NativeTextLine /* Created by TextBlock / Создаётся TextBlock. */
+    NativeTextLine, /* Created by TextBlock / Создаётся TextBlock. */
+    NativeShader, /* Shader owner / Владелец шейдера. */
+    NativeShaderData, /* Managed PBJ metadata / Управляемые метаданные PBJ. */
+    NativeShaderParameter, /* Register descriptor / Описание регистра. */
+    NativeShaderInput, /* Texture descriptor / Описание текстуры. */
+    NativeShaderParameterType, /* Type constants / Константы типов. */
+    NativeShaderPrecision /* Precision constants / Константы точности. */
 };
 
 

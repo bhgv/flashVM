@@ -16,13 +16,13 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2586**. [English](README.md).
+Версия разработки **0.2587**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 
 [Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Привязки табуляции FTE](flashVM/doc/AVM2_FTE_START_TABS.ru.md) · [Межсловное выравнивание FTE](flashVM/doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
 
-[Декодер записей Pixel Bender PBJ](flashVM/doc/PBJ_RECORDS.ru.md) · [Исполнение float-плана Pixel Bender](flashVM/doc/PBJ_FLOAT_PLAN.ru.md) · [Типизированные метаданные Pixel Bender](flashVM/doc/PBJ_INFO.ru.md)
+[Декодер записей Pixel Bender PBJ](flashVM/doc/PBJ_RECORDS.ru.md) · [Исполнение float-плана Pixel Bender](flashVM/doc/PBJ_FLOAT_PLAN.ru.md) · [Типизированные метаданные Pixel Bender](flashVM/doc/PBJ_INFO.ru.md) · [Описания Shader SWF 10](flashVM/doc/AVM2_SWF10_SHADER_DATA.ru.md)
 
 [Роадмап SWF 10–51 / Flash Player 32 + AIR (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.ru.md)
 

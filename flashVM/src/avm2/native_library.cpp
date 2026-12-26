@@ -58,13 +58,16 @@ const char *local_name(const char *qualified)
  * RU: Заимствовать постоянное описание класса для проверенного маркера. */
 const LibraryClass &class_entry(GlobalNative id)
 {
-    /* EN: New SWF10 entries follow the original contiguous library classes.
-     * RU: Новые записи SWF10 следуют за прежним непрерывным диапазоном. */
-    // EN: Appended token preserves the already published marker Vector IDs.
-    // RU: Добавленный токен сохраняет опубликованные ID векторов маркеров.
+    /* EN: Registry entries may be appended outside contiguous token ranges.
+     * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
+    if (shader_class(id))
+    {
+        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1 - (NativeShaderPrecision - id)];
+    }
+    const size_t shader_count = NativeShaderPrecision - NativeShader + 1U;
     if (id >= NativeFontMetrics && id <= NativeTextBlock)
     {
-        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1 - (NativeTextBlock - id)];
+        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - shader_count - 1 - (NativeTextBlock - id)];
     }
     if (id >= NativeFontDescription && id <= NativeGraphicElement)
     {
@@ -134,7 +137,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
+    return shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
 
@@ -212,7 +215,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
+    return (type >= ShaderType && type <= ShaderPrecisionType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
         (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
 }

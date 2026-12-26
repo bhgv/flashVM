@@ -64,7 +64,7 @@ FVM_Result still_enumerable(FVM_Context *context, const FVM_Value &receiver, con
         present = 0;
         return FVM_OK;
     }
-    if (authored_map)
+    if (authored_map || shader_dynamic(library_value_id(context, receiver)))
     {
         present = storage->properties.find(key) != storage->properties.end();
         return FVM_OK;
@@ -119,12 +119,13 @@ FVM_Result Activation::snapshot_keys(size_t slot, const FVM_Value &receiver)
     const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool authored_map = target.storage && !array_instance_fields(receiver.object);
     FVM_Object *source = authored_map ? target.storage : receiver.object;
-    if (authored_map ? domain->classes[target.index].sealed : !native_data_object(script_.context, source))
+    const bool shader_map = shader_dynamic(library_value_id(script_.context, receiver));
+    if (authored_map ? domain->classes[target.index].sealed : !shader_map && !native_data_object(script_.context, source))
     {
         return FVM_OK;
     }
     FVM_Object *keys = 0;
-    const FVM_Result status = fvm_avm2_enumerate_own(script_.context, source, authored_map, script_.work, &keys);
+    const FVM_Result status = fvm_avm2_enumerate_own(script_.context, source, authored_map || shader_map, script_.work, &keys);
     if (status != FVM_OK)
     {
         return status;

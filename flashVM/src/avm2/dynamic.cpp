@@ -4,6 +4,7 @@
  */
 #include "proxy.hpp"
 #include "library_values.hpp"
+#include "shader_value.hpp"
 #include "library_files.hpp"
 #include "library_sound_extract.hpp"
 #include "fte_style_members.hpp"
@@ -124,6 +125,17 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
     {
         return ProxyOperation(*this).call(receiver, ProxyDelete, name, 0, 0, out);
     }
+    const GlobalNative shader = library_value_id(script_.context, receiver);
+    if (!fixed && shader_dynamic(shader) && name.type == FVM_VALUE_STRING)
+    {
+        const bool removable = !shader_fixed(shader, name);
+        const FVM_Result status = removable ? delete_dynamic(receiver.object, name) : FVM_OK;
+        if (status == FVM_OK)
+        {
+            fvm_value_boolean(&out, removable);
+        }
+        return status;
+    }
     if (!fixed && name.type == FVM_VALUE_STRING)
     {
         const FVM_AVM2Movie *domain = instance_domain(script_.context, receiver);
@@ -173,6 +185,13 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     }
     const GlobalNative native = builtin_class_id(context, receiver);
     const GlobalNative library = library_value_id(context, receiver);
+    if (shader_class(library))
+    {
+        bool own = false;
+        const FVM_Result status = shader_dynamic(library) ? has_dynamic(receiver.object, name, own) : FVM_OK;
+        present = own || shader_fixed(library, name) || object_property_arity(name) != FVM_AVM2_NO_METHOD;
+        return status;
+    }
     /* EN: Recognize FTE fixed names without invoking a getter or allocating a method.
      * RU: Распознать фиксированные имена FTE без геттера или выделения метода. */
     if (fte_style_class(library) || content_element_class(library))

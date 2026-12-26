@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "font_description.hpp"
+#include "shader_value.hpp"
 #include "element_format.hpp"
 #include "fte_style_members.hpp"
 #include "content_element.hpp"
@@ -156,6 +157,14 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (shader_class(id))
+    {
+        return read_shader_value(context, receiver, id, name, out);
+    }
+    if (shader_class(klass))
+    {
+        return read_shader_constant(klass, name, out);
+    }
     if (id == NativeFontDescription)
     {
         return read_description(*receiver.object, name, out);
@@ -225,6 +234,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (shader_class(id))
+    {
+        return write_shader_value(context, receiver, id, name, value);
+    }
     if (id == NativeFontDescription)
     {
         return write_description(*receiver.object, name, value);

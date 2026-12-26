@@ -32,6 +32,7 @@
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
+    - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
     - [swf10_space_justifier](#example-actionscript-swf10_space_justifier) — <small><em>Межсловное выравнивание / Interword justification</em></small>
     - [swf10_text_block](#example-actionscript-swf10_text_block) — <small><em>Владение абзацем и независимые настройки / Paragraph ownership and isolated settings</em></small>
     - [swf10_file_load](#example-actionscript-swf10_file_load) — <small><em>Локальная загрузка FileReference / Approved local file loading</em></small>
@@ -582,6 +583,18 @@ link demonstrated API functions to public headers and feature guides.
 Группировка и редактирование текста и встроенной графики с сохранением идентичности и GC. Compose and edit text and inline graphics while retaining identity and GC edges.
 
 [GroupElementMovie.as](actionscript/swf10_group_element/GroupElementMovie.as) · [GroupElement](../doc/AVM2_SWF10_GROUP_ELEMENT.md) / [RU](../doc/AVM2_SWF10_GROUP_ELEMENT.ru.md).
+
+<a id="example-actionscript-swf10_shader_data"></a>
+#### swf10_shader_data
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_data/README.md) / [RU](actionscript/swf10_shader_data/README.ru.md).
+
+Формирует PBJ в ByteArray и читает управляемые параметры и текстуры. Builds PBJ in ByteArray and reads managed register and texture descriptors.
+
+[ShaderDataMovie.as](actionscript/swf10_shader_data/ShaderDataMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_DATA.md) / [RU](../doc/AVM2_SWF10_SHADER_DATA.ru.md).
+
+[К оглавлению](#оглавление).
 
 <a id="example-actionscript-swf10_space_justifier"></a>
 #### swf10_space_justifier
@@ -3147,6 +3160,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
 - [swf10_graphics_triangles — actionscript/swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles)
 - [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)
+- [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
 - [swf10_space_justifier — actionscript/swf10_space_justifier](#example-actionscript-swf10_space_justifier)
 - [swf10_text_block — actionscript/swf10_text_block](#example-actionscript-swf10_text_block)
 - [swf10_file_load — actionscript/swf10_file_load](#example-actionscript-swf10_file_load)

@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2587 — R08 · AVM2 Shader data and parameter objects
+
+[Shader descriptors](AVM2_SWF10_SHADER_DATA.md): native SWF 10 Shader, ShaderData, ShaderParameter, ShaderInput and parameter type/precision constants. Common C decoder, managed metadata and values, private byte snapshot, separate public parameter/texture ordinals and transactional byteCode replacement. Real source-built SWF, dynamic names, readonly access, GC and version admission. No ShaderJob/filter/fill execution yet.
+
+[CI 51994440042](https://github.com/bhgv/flashVM/actions/runs/51994440042) passed 0.2586: standalone strict C90 ASan/UBSan, C++98 header, six PBJ native tests/tutorials, pinned float1–4 and shaderdata fixtures, four profiles; 5/5 focused FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Global help 7,967 documents, 9,606 language views, 10,848 reachable pages. Source-only guard: 27 unchanged legacy exceptions. [Commit 5ffa4ba](https://github.com/bhgv/flashVM/commit/5ffa4ba8fa1be87b7d9d17cd436ca100ffcf093b) verified in master.
+
 ## 0.2586 — R08 · Typed PBJ descriptors and metadata
 
 [Metadata](PBJ_INFO.md): C90 queries for parameter/texture names, wire type, register bank and channel mask, metadata owner and typed numeric or raw text values. Preserve all sixteen wire types and exact binary32 bits (including nonfinite payloads). Share finite conversion with the CPU-plan decoder; views are borrowed from the immutable record owner. Source-generated native test and example, pinned independent shaderdata fixture. AS ShaderData and JIT access are not implemented by this layer.

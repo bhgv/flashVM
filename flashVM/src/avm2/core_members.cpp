@@ -421,7 +421,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return raise_error(script_.context, NativeReferenceError, "FontType.EMBEDDED_CFF requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
-    if (font_type || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
+    if (font_type || shader_class(library_value_id(script_.context, receiver)) || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
         graphics_data_object(library_value_id(script_.context, receiver)) ||
         library_value_id(script_.context, receiver) == NativeFontDescription ||
         library_value_id(script_.context, receiver) == NativeElementFormat ||
@@ -486,7 +486,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;
     if (arity == FVM_AVM2_NO_METHOD)
     {
-        return FVM_NOT_FOUND;
+        return shader_dynamic(library_value_id(script_.context, receiver)) ? (fvm_value_undefined(&out), FVM_OK) : FVM_NOT_FOUND;
     }
     if (array && !as3_namespace)
     {

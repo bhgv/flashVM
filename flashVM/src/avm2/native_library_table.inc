@@ -89,7 +89,13 @@ const LibraryClass LibraryClasses[] = {
     {NativeTextJustifier, TextJustifierType, TextEnginePackage, "flash.text.engine::TextJustifier"},
     {NativeSpaceJustifier, SpaceJustifierType, TextEnginePackage, "flash.text.engine::SpaceJustifier"},
     {NativeEastAsianJustifier, EastAsianJustifierType, TextEnginePackage, "flash.text.engine::EastAsianJustifier"},
-    {NativeTextBlock, TextBlockType, TextEnginePackage, "flash.text.engine::TextBlock"}
+    {NativeTextBlock, TextBlockType, TextEnginePackage, "flash.text.engine::TextBlock"},
+    {NativeShader, ShaderType, DisplayPackage, "flash.display::Shader"},
+    {NativeShaderData, ShaderDataType, DisplayPackage, "flash.display::ShaderData"},
+    {NativeShaderParameter, ShaderParameterType, DisplayPackage, "flash.display::ShaderParameter"},
+    {NativeShaderInput, ShaderInputType, DisplayPackage, "flash.display::ShaderInput"},
+    {NativeShaderParameterType, ShaderParameterTypeType, DisplayPackage, "flash.display::ShaderParameterType"},
+    {NativeShaderPrecision, ShaderPrecisionType, DisplayPackage, "flash.display::ShaderPrecision"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

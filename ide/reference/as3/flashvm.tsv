@@ -257,3 +257,31 @@ flash.text.engine.TextLine.getAtomBidiLevel	method	instance	getAtomBidiLevel(ato
 flash.text.engine.TextLine.getAtomTextRotation	method	instance	getAtomTextRotation(atomIndex:int):String	AVM2_FTE_ATOMS
 flash.text.engine.TextLine.getAtomGraphic	method	instance	getAtomGraphic(atomIndex:int):DisplayObject	AVM2_FTE_ATOMS
 flash.text.engine.TextLine.getAtomWordBoundaryOnLeft	method	instance	getAtomWordBoundaryOnLeft(atomIndex:int):Boolean	AVM2_FTE_ATOMS
+flash.display.Shader.byteCode	property	instance	byteCode:ByteArray	AVM2_SWF10_SHADER_DATA
+flash.display.Shader.data	property	instance	data:ShaderData	AVM2_SWF10_SHADER_DATA
+flash.display.Shader.precisionHint	property	instance	precisionHint:String	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameter.index	property	instance	index:int	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameter.type	property	instance	type:String	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameter.value	property	instance	value:Array	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderInput.index	property	instance	index:int	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderInput.channels	property	instance	channels:int	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderInput.width	property	instance	width:int	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderInput.height	property	instance	height:int	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderInput.input	property	instance	input:Object	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.FLOAT	constant	static	FLOAT:String = "float"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.FLOAT2	constant	static	FLOAT2:String = "float2"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.FLOAT3	constant	static	FLOAT3:String = "float3"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.FLOAT4	constant	static	FLOAT4:String = "float4"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.MATRIX2X2	constant	static	MATRIX2X2:String = "matrix2x2"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.MATRIX3X3	constant	static	MATRIX3X3:String = "matrix3x3"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.MATRIX4X4	constant	static	MATRIX4X4:String = "matrix4x4"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.INT	constant	static	INT:String = "int"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.INT2	constant	static	INT2:String = "int2"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.INT3	constant	static	INT3:String = "int3"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.INT4	constant	static	INT4:String = "int4"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.BOOL	constant	static	BOOL:String = "bool"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.BOOL2	constant	static	BOOL2:String = "bool2"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.BOOL3	constant	static	BOOL3:String = "bool3"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderParameterType.BOOL4	constant	static	BOOL4:String = "bool4"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderPrecision.FULL	constant	static	FULL:String = "full"	AVM2_SWF10_SHADER_DATA
+flash.display.ShaderPrecision.FAST	constant	static	FAST:String = "fast"	AVM2_SWF10_SHADER_DATA

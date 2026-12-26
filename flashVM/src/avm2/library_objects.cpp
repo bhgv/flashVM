@@ -8,6 +8,7 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "font_description.hpp"
+#include "shader_value.hpp"
 #include "element_format.hpp"
 #include "content_element.hpp"
 #include "fte_config.hpp"
@@ -176,6 +177,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
 {
     Script &script = frame_.script_;
     FVM_Context *context = script.context;
+    if (shader_class(id))
+    {
+        return construct_shader_value(context, id, count, args, out);
+    }
     if (player9_class(id))
     {
         return Player9Operation(frame_).construct(id, count, args, out);

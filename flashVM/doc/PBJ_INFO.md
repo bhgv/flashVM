@@ -8,6 +8,8 @@ PBJ directory already checked the framing and association. This layer
 decodes typed views of those same records, not another wire parser, and
 does not yet construct AVM2 objects or run a shader.
 
+The [AS3 ShaderData descriptor layer](AVM2_SWF10_SHADER_DATA.md) uses this C API.
+
 ## Declarations
 
 A register parameter exposes its input/output qualifier, exact wire type,

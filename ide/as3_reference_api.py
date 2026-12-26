@@ -102,6 +102,8 @@ CONSTANT_FAMILIES = {  # Purpose shared across options of one concrete AS3 type.
                        "Формат AMF, который задают через objectEncoding для сериализации."),
     "EventPhase": ("Propagation phase read from Event.eventPhase.", "Фаза распространения из Event.eventPhase."),
     "Math": ("Numeric constant defined by the Math class.", "Числовая константа класса Math."),
+    "ShaderParameterType": ("PBJ parameter type name.", "Имя типа параметра PBJ."),
+    "ShaderPrecision": ("Stored shader precision selector.", "Сохраняемый селектор точности шейдера."),
 }
 
 
@@ -320,7 +322,22 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
               f"public function set {member}(value:{value_type}):void")
     intro = (f"Свойство экземпляра `{short}` для чтения и записи." if ru else
              f"Readable and writable instance property of `{short}`.")
-    if owner == "flash.text.engine.FontDescription":
+    if owner in {"flash.display.Shader", "flash.display.ShaderParameter", "flash.display.ShaderInput"}:
+        readonly = (short == "ShaderParameter" and member in {"index", "type"} or
+                    short == "ShaderInput" and member in {"index", "channels"})
+        writeonly = short == "Shader" and member == "byteCode"
+        if readonly:
+            syntax = syntax.split("\n", 1)[0]
+            intro = ("Свойство только для чтения." if ru else "Read-only property.")
+        if writeonly:
+            syntax = syntax.split("\n", 1)[1]
+            intro = ("Свойство только для записи." if ru else "Write-only property.")
+        note = ("Описания PBJ; обработка пикселей пока не реализована." if ru else
+                "PBJ descriptors; pixel processing is not implemented yet.")
+        example = (f"import {owner};\n" +
+                   ("import flash.utils.ByteArray;\nfunction install(s:Shader, pbj:ByteArray):void {\n    s.byteCode = pbj;\n}"
+                    if writeonly else f"function inspect(sample:{short}):void {{\n    trace(sample.{member});\n}}"))
+    elif owner == "flash.text.engine.FontDescription":
         values = {
             "fontName": '"Title"', "fontWeight": '"bold"', "fontPosture": '"italic"',
             "fontLookup": '"embeddedCFF"', "renderingMode": '"normal"',

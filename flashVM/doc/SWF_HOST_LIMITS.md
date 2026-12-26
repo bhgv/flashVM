@@ -152,6 +152,9 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L117 / 0.2586 | Local executor returned environment_offline; source-only CI candidate in the existing preparation branch. | Local patch backup and local tests pending executor reconnection; CI builds independently from pinned master. No binary artifacts uploaded. |
 | L118 / 0.2586 | Typed PBJ descriptors expose borrowed raw names/text and raw exact binary32 words; finite conversion explicitly rejects nonfinite. | AS ShaderData, ShaderParameter, ShaderInput, ShaderJob, ShaderFilter, texture sampling and native JIT bindings remain pending. [Contract](PBJ_INFO.md). |
 
+| L119 / 0.2586 | [CI 51994440042](https://github.com/bhgv/flashVM/actions/runs/51994440042): preparation, four profiles and publication succeeded. | Six PBJ tests/tutorials and independent float1–4/shaderdata fixtures, 5/5 FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit, SDL 2/2 per CPU. [Master commit](https://github.com/bhgv/flashVM/commit/5ffa4ba8fa1be87b7d9d17cd436ca100ffcf093b). |
+| L120 / 0.2587 | Descriptor-only AS3 layer: finite metadata materialization, dynamic descriptors, managed byte snapshot. | No ShaderJob, ShaderFilter, texture sampling, GPU execution, actual precision behavior, nonfinite AS metadata, texture-owned metadata or complete historical reflection/prototypes. [Contract](AVM2_SWF10_SHADER_DATA.md). |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.
