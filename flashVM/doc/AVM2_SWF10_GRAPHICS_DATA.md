@@ -10,6 +10,7 @@
 | GraphicsTrianglePath | vertices=null, indices=null, uvtData=null, culling="none" | IGraphicsData, IGraphicsPath |
 | GraphicsSolidFill | color:uint=0, alpha:Number=1 | IGraphicsData, IGraphicsFill |
 | [GraphicsBitmapFill](AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) | bitmapData=null, matrix=null, repeat=true, smooth=false | IGraphicsData, IGraphicsFill |
+| [GraphicsGradientFill](AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) | type="linear", colors/alphas/ratios/matrix=null, spread="pad", interpolation="rgb", focal=0 | IGraphicsData, IGraphicsFill |
 | GraphicsEndFill | no arguments | IGraphicsData, IGraphicsFill |
 
 Native GraphicsTrianglePath retains the exact Number/int/Number vectors; no implicit mesh copy or rendering occurs when it is constructed or edited. The culling setter accepts none, positive or negative; an invalid selector raises ArgumentError 2008 (FlashVM validation policy). SolidFill coerces color to uint and alpha to Number. The end-fill marker carries no drawing operands.
@@ -18,9 +19,9 @@ The [native class registry](../src/avm2/native_library_table.inc) retains stable
 
 ## Typed marker vectors
 
-- `Vector.<IGraphicsData>` accepts the five native records above.
+- `Vector.<IGraphicsData>` accepts the six native records above.
 - `Vector.<IGraphicsPath>` accepts GraphicsPath and GraphicsTrianglePath.
-- `Vector.<IGraphicsFill>` accepts GraphicsSolidFill, GraphicsBitmapFill and GraphicsEndFill.
+- `Vector.<IGraphicsFill>` accepts GraphicsSolidFill, GraphicsBitmapFill, GraphicsGradientFill and GraphicsEndFill.
 
 All three have exact distinct class identities and initialize reference elements to null; incompatible values are rejected. [Specialization table](../src/avm2/vector_types.cpp) governs static TypeName and dynamic applytype; the common vector implementation also governs coercion, GC, fixed length and sequence operations.
 
@@ -30,4 +31,4 @@ This stage implements interfaces for the admitted native classes only. Authored 
 
 [Later-frame GC fixture](../tests/fixtures/avm2/graphics_data_gc/GraphicsDataGCMovie.as) keeps the entire list in a document member; both the records and their inner vectors must survive a host collection.
 
-[Graphics.drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.md) accepts all five native records in a bounded transactional list.
+[Graphics.drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.md) accepts all six native records in a bounded transactional list.

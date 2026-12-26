@@ -46,14 +46,41 @@ FVM_Result invalid(FVM_Context *context, const char *message)
 }
 
 
-/* EN: Read reusable paint defaults, validate the matrix and return a copied style.
- * RU: Установить параметры стиля по умолчанию, проверить и скопировать матрицу. */
-FVM_Result configure(FVM_Context *context, const FVM_Value &type, const FVM_Value &matrix,
+/* EN: Translate validation into existing AS3 errors only at script entry.
+ * RU: Преобразовать проверку в существующие ошибки AS3 только на входе скрипта. */
+FVM_Result gradient_error(FVM_Context *context, GradientProblem error)
+{
+    switch (error)
+    {
+    case GradientValid:
+        return FVM_OK;
+    case GradientInvalidKind:
+        return invalid(context, "Invalid gradient type");
+    case GradientInvalidSpread:
+        return invalid(context, "Invalid gradient spread");
+    case GradientInvalidInterpolation:
+        return invalid(context, "Invalid gradient interpolation");
+    case GradientWrongMatrix:
+        return raise_error(context, NativeTypeError, "Gradient requires a Matrix", FVM_AVM2_COERCION_ERROR);
+    case GradientInvalidMatrix:
+        return invalid(context, "Invalid gradient matrix");
+    case GradientInvalidStop:
+        return invalid(context, "Invalid gradient stop position or opacity");
+    case GradientUnorderedStop:
+        return invalid(context, "Gradient stop positions must be ordered");
+    }
+    return FVM_INVALID_ARGUMENT;
+}
+}
+
+
+/* EN/RU: See graphics_gradient.hpp. / См. graphics_gradient.hpp. */
+GradientProblem configure_graphics_gradient(FVM_Context *context, const FVM_Value &type, const FVM_Value &matrix,
                      const FVM_Value &spread, const FVM_Value &interpolation, FVM_ClipGradient &style)
 {
     if (!core_name(type, "linear") && !core_name(type, "radial"))
     {
-        return invalid(context, "Invalid gradient type");
+        return GradientInvalidKind;
     }
     style.type = core_name(type, "radial") ? FVM_GRADIENT_RADIAL : FVM_GRADIENT_LINEAR;
     style.spread = FVM_GRADIENT_SPREAD_PAD;
@@ -67,11 +94,11 @@ FVM_Result configure(FVM_Context *context, const FVM_Value &type, const FVM_Valu
     }
     else if (!core_name(spread, "pad"))
     {
-        return invalid(context, "Invalid gradient spread");
+        return GradientInvalidSpread;
     }
     if (!core_name(interpolation, "rgb") && !core_name(interpolation, "linearRGB"))
     {
-        return invalid(context, "Invalid gradient interpolation");
+        return GradientInvalidInterpolation;
     }
     style.interpolation = core_name(interpolation, "linearRGB") ? FVM_GRADIENT_INTERPOLATION_LINEAR_RGB :
         FVM_GRADIENT_INTERPOLATION_RGB;
@@ -79,7 +106,7 @@ FVM_Result configure(FVM_Context *context, const FVM_Value &type, const FVM_Valu
     FVM_Object *explicit_matrix = matrix_value(context, matrix);
     if (!explicit_matrix && matrix.type != FVM_VALUE_NULL && matrix.type != FVM_VALUE_UNDEFINED)
     {
-        return raise_error(context, NativeTypeError, "Gradient requires a Matrix", FVM_AVM2_COERCION_ERROR);
+        return GradientWrongMatrix;
     }
     style.matrix = explicit_matrix ? matrix_snapshot(*explicit_matrix) : identity;
     const FVM_Affine &m = style.matrix;
@@ -88,10 +115,32 @@ FVM_Result configure(FVM_Context *context, const FVM_Value &type, const FVM_Valu
           std::fabs(m.yy) <= limit && std::fabs(m.x0) <= limit && std::fabs(m.y0) <= limit &&
           fvm_movieclip_gradient_matrix_valid(m)))
     {
-        return invalid(context, "Invalid gradient matrix");
+        return GradientInvalidMatrix;
     }
-    return FVM_OK;
+    return GradientValid;
 }
+
+
+/* EN/RU: See graphics_gradient.hpp. / См. graphics_gradient.hpp. */
+GradientProblem pack_graphics_gradient_stop(unsigned long color, double alpha, double ratio,
+    const FVM_GradientStop *previous, FVM_GradientStop &out)
+{
+    const double maximum = FVM_MOVIECLIP_GRADIENT_MAX_RATIO;
+    if (!(ratio >= 0 && ratio <= maximum && std::fabs(alpha) <= DBL_MAX))
+    {
+        return GradientInvalidStop;
+    }
+    const double position = std::floor(ratio) / maximum;
+    if (previous && position < previous->ratio)
+    {
+        return GradientUnorderedStop;
+    }
+    out.ratio = position;
+    out.color.r = static_cast<unsigned char>(color >> 16);
+    out.color.g = static_cast<unsigned char>(color >> 8);
+    out.color.b = static_cast<unsigned char>(color);
+    out.color.a = static_cast<unsigned char>(std::floor((alpha < 0 ? 0 : alpha > 1 ? 1 : alpha) * maximum + 0.5));
+    return GradientValid;
 }
 
 
@@ -144,7 +193,8 @@ FVM_Result GraphicsOperation::gradient(FVM_Object &clip, bool stroke, size_t cou
     }
     FVM_Value matrix = count > 4 ? args[4] : fvm_movieclip_storage::object(0);
     FVM_ClipGradient style = FVM_ClipGradient();
-    FVM_Result status = configure(context, options[0], matrix, options[1], options[2], style);
+    FVM_Result status = gradient_error(context, configure_graphics_gradient(context, options[0], matrix,
+        options[1], options[2], style));
     if (status != FVM_OK)
     {
         return status;
@@ -223,22 +273,12 @@ FVM_Result GraphicsOperation::gradient_stops(const FVM_Value *arrays, FVM_Gradie
             }
             values[component] = element.number;
         }
-        const double ratio = values[2], alpha = values[1];
-        const double maximum = FVM_MOVIECLIP_GRADIENT_MAX_RATIO;
-        if (!(ratio >= 0 && ratio <= maximum && std::fabs(alpha) <= DBL_MAX))
+        const GradientProblem problem = pack_graphics_gradient_stop(static_cast<unsigned long>(values[0]),
+            values[1], values[2], i ? stops + i - 1 : 0, stops[i]);
+        if (problem != GradientValid)
         {
-            return invalid(context, "Invalid gradient stop position or opacity");
+            return gradient_error(context, problem);
         }
-        stops[i].ratio = std::floor(ratio) / maximum;
-        if (i && stops[i].ratio < stops[i - 1].ratio)
-        {
-            return invalid(context, "Gradient stop positions must be ordered");
-        }
-        const unsigned long color = static_cast<unsigned long>(values[0]);
-        stops[i].color.r = static_cast<unsigned char>(color >> 16);
-        stops[i].color.g = static_cast<unsigned char>(color >> 8);
-        stops[i].color.b = static_cast<unsigned char>(color);
-        stops[i].color.a = static_cast<unsigned char>(std::floor((alpha < 0 ? 0 : alpha > 1 ? 1 : alpha) * maximum + 0.5));
     }
     count = static_cast<unsigned int>(lengths[0]);
     return FVM_OK;

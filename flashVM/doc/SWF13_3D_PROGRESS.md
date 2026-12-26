@@ -2,6 +2,20 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2535 — R07 · Native GraphicsGradientFill and shared gradient snapshots
+
+[GraphicsGradientFill](AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) retains all eight typed fields, including exact Array/Matrix identities, without overlapping the earlier constructor slot or renumbering native tokens. The [transactional batch](FVM_GRAPHICS_CLIP_DRAW_DATA.md) copies own numeric entries from the three arrays and checked matrix/option values. The ordinary pen and batch share the same numeric stop encoder, configuration and retained gradient publisher; callbacks remain confined to the ordinary script-argument path. Path and batch publication now have separate source modules with a common retained-geometry helper.
+
+[Headless C++98 regression](../tests/avm2_graphics_gradient_data.cpp), [real SWF](../tests/fixtures/avm2/graphics_gradient_data/GraphicsGradientDataMovie.as), [dynamic SWF 9 gate](../tests/fixtures/avm2/graphics_gradient_data_gate/GraphicsGradientDataGateMovie.as), [pixel regression](../tests/avm2_graphics_gradient_data_render.cpp), [AS3 tutorial](../examples/actionscript/swf10_graphics_gradient_fill/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_gradient_data_render flashVM/tests/fixtures/avm2/graphics_gradient_data/GraphicsGradientDataMovie.as
+```
+
+Acceptance: pending full branch verification.
+
+The callback-free dense numeric input policy, bounds and transaction are FlashVM choices. GraphicsStroke, readGraphicsData, explicit gradient UV/UVT and world-perspective sampling remain open; SWF 13 admission is not enabled.
+
 ## 0.2534 — R07 · Native GraphicsBitmapFill and shared retained bitmap styles
 
 [GraphicsBitmapFill](AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) is a typed SWF 10 native record implementing IGraphicsData and IGraphicsFill. The record retains exact bitmap and matrix references; the batch snapshots coefficients/flags at draw time and keeps live bitmap pixels. The same native style helper is used by beginBitmapFill and drawGraphicsData; explicit mesh UV/UVT remains in the shared mesh raster. Existing native IDs are not renumbered, and new record construction uses the common record predicate.

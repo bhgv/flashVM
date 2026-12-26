@@ -1,0 +1,2 @@
+gradient gate false
+rejected 1065

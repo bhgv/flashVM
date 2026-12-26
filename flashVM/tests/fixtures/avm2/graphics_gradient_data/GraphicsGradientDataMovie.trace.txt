@@ -1,0 +1,11 @@
+defaults linear true true true true pad rgb 0
+markers true true true
+identity true true true true true
+edits 65280 20 true
+changed radial reflect linearRGB 0.25 true
+coverage true true true false
+empty 2004
+descending 2004
+sparse 2004
+selector 2008 reflect
+rollback false
