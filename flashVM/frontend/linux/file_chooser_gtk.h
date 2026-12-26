@@ -41,9 +41,9 @@ typedef void (*FVM_GtkFileResponse)(void *, int, void *);
 int fvm_gtk_files_available(void);
 
 
-/* EN: Create then show one chooser. The borrowed callback state must outlive the dialog.
- * RU: Создать и показать диалог. Заимствованное состояние обработчика должно пережить диалог. */
-FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, const char *save_name, FVM_GtkFileFilterSpec *, unsigned int,
+/* EN: Create then show one chooser. local_save selects the local SAVE title. Borrowed callback state must outlive the dialog.
+ * RU: Создать и показать диалог. local_save выбирает заголовок локальной записи. Состояние обработчика должно пережить диалог. */
+FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, const char *save_name, int local_save, FVM_GtkFileFilterSpec *, unsigned int,
                                        FVM_GtkFileResponse, void *);
 
 

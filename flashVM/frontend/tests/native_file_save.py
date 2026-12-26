@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 bhgv
+"""EN: Exercise local SWF10 SAVE through GTK and read back actual output.
+RU: Проверить запись SWF10 через GTK и прочитать фактический файл.
+"""
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+from native_file_chooser import Display
+from native_file_load import wait_color
+
+COMPONENT = Path(__file__).resolve().parents[2]  # FlashVM component / Компонент.
+sys.path.insert(0, str(COMPONENT / "tests/fixtures/avm2/swf10"))
+from run_asc_trace import build_imports, movie
+
+SOURCE = COMPONENT / "examples/actionscript/swf10_native_file_save/NativeFileSaveTutorial.as"
+GREEN = (24, 196, 109)  # Completed / Завершено.
+AMBER = (226, 168, 70)  # Cancelled / Отменено.
+
+
+def compile_movie(compiler, folder, optimized):
+    """Build the exact 32x32 movie. / Собрать точный SWF 32x32."""
+    folder.mkdir()
+    source = folder / SOURCE.name
+    shutil.copyfile(SOURCE, source)
+    jar, imports = compiler
+    command = ["java", "-cp", jar, "macromedia.asc.embedding.Main", "-AS3", "-md", "-import", imports]
+    if optimized:
+        command.append("-optimize")
+    subprocess.run(command + [source.name], cwd=folder, check=True, timeout=45)
+    output = source.with_suffix(".swf")
+    output.write_bytes(movie(source.with_suffix(".abc").read_bytes(), source.stem, 10, 32, 32))
+    return output
+
+
+def run_case(player, swf, mode, display, profile, kind):
+    """Select the isolated destination; check pixels, exact bytes and native entries.
+    Выбрать изолированное назначение, проверить пиксели, байты и нативные входы.
+    """
+    profile.mkdir()
+    destination = profile / "snapshot.bin"
+    env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
+               GSETTINGS_BACKEND="memory", FLASHVM_FILE_CHOOSER="gtk3", HOME=str(profile),
+               XDG_DATA_HOME=str(profile / ".data"), XDG_CONFIG_HOME=str(profile / ".config"))
+    process = subprocess.Popen([player, mode, "--mute", "--fps", "30", "--frames", "300", "--stats", swf],
+                               cwd=profile, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        window = display.find(swf.name.encode(), process.pid)
+        time.sleep(0.75)
+        display.click(window, 24 if kind == "open-cancel" else 12, 24 if kind == "empty" else 12)
+        chooser = display.find(b"FlashVM: Save a file")
+        if kind == "chooser-cancel":
+            display.choose(chooser, None)
+        else:
+            display.confirm(chooser)
+        color = AMBER if kind.endswith("cancel") else GREEN
+        if not wait_color(process, color, 1.5) and display.visible(chooser, False):
+            display.finish(kind == "chooser-cancel")
+        if not wait_color(process, color, 5):
+            raise RuntimeError("Expected color not rendered after local save")
+        stdout, stderr = process.communicate(timeout=18)
+        report = stderr.decode(errors="replace")
+        print(report, end="")
+        counts = re.search(r"frames=(\d+) native=(\d+) interpreter=(\d+)", report)
+        if process.returncode or not counts or (mode == "--jit" and (int(counts[2]) == 0 or int(counts[3]) != 0)) or (
+                mode == "--no-jit" and (int(counts[2]) != 0 or int(counts[3]) == 0)):
+            raise RuntimeError((mode, process.returncode, report, stdout))
+        if kind.endswith("cancel"):
+            if destination.exists():
+                raise RuntimeError("Cancelled save published a file")
+        elif destination.read_bytes() != (b"" if kind == "empty" else bytes((65, 0, 66, 255))):
+            raise RuntimeError("The exact snapshot bytes were not published")
+    finally:
+        if process.poll() is None:
+            process.kill()
+            stdout, stderr = process.communicate(timeout=5)
+            print(stderr.decode(errors="replace"), file=sys.stderr)
+
+
+def main():
+    """Require dedicated X11; run two ASC variants and both engines.
+    Требовать отдельный X11, две сборки ASC и оба режима.
+    """
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--player", required=True, type=Path)
+    parser.add_argument("--ruffle", required=True, type=Path)
+    args = parser.parse_args()
+    if not os.environ.get("FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY"):
+        raise SystemExit(77)
+    os.environ["DISPLAY"] = os.environ["FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY"]
+    player = args.player.resolve()
+    if b"jit_backend=available" not in subprocess.check_output([player, "--version"]):
+        raise RuntimeError("Native GTK SAVE acceptance requires JIT")
+    display = Display()
+    try:
+        with tempfile.TemporaryDirectory(prefix="flashvm-local-save-") as root:
+            folder = Path(root)
+            imports = folder / "imports"
+            imports.mkdir()
+            compiler = build_imports(args.ruffle.resolve(), imports)
+            for optimized in (False, True):
+                swf = compile_movie(compiler, folder / ("opt" + str(int(optimized))), optimized)
+                for mode in ("--no-jit", "--jit"):
+                    for kind in ("binary", "empty", "chooser-cancel", "open-cancel"):
+                        run_case(player, swf, mode, display, folder / (str(int(optimized)) + mode + kind), kind)
+    finally:
+        display.x.XCloseDisplay(display.handle)
+    print("Native GTK SWF10 local SAVE: 16 runs with both compiler variants and engines")
+
+
+if __name__ == "__main__":
+    main()
