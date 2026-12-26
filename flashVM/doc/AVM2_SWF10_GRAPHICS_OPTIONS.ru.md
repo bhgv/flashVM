@@ -4,6 +4,8 @@
 
 Используйте три класса из flash.display. Численные селекторы общие с C API пути; второго декодера команд нет.
 
+[flash.text.engine](AVM2_SWF10_TEXT_OPTIONS.ru.md)
+
 | Класс | Статические константы | Нативные значения |
 |---|---|---|
 | GraphicsPathCommand | NO_OP, MOVE_TO, LINE_TO, CURVE_TO, WIDE_MOVE_TO, WIDE_LINE_TO | 0, 1, 2, 3, 4, 5 |
@@ -16,7 +18,7 @@ import flash.display.GraphicsPathWinding;
 import flash.display.TriangleCulling;
 ```
 
-[Имена классов](../src/avm2/display_options.cpp#L195) · [Полные имена](../src/avm2/display_options.cpp#L233) · [Таблица констант](../src/avm2/display_options.cpp#L69) · [Чтение константы](../src/avm2/display_options.cpp#L312) · [Селекторы C](../include/flashvm/graphics_path.h#L14).
+[Имена классов](../src/avm2/display_options.cpp#L290) · [Полные имена](../src/avm2/display_options.cpp#L338) · [Таблица констант](../src/avm2/display_options.cpp#L94) · [Чтение константы](../src/avm2/display_options.cpp#L421) · [Селекторы C](../include/flashvm/graphics_path.h#L14).
 
 Константа — фиксированный собственный неперечисляемый член, присваивание даёт ReferenceError #1074. Токены используют существующий механизм нативных классов параметров. Явная типизация экземпляров и исчерпывающая историческая рефлексия конструктора не заявлены. CUBIC_CURVE_TO отложен до профиля SWF 13; численная кубика C API уже существует.
 

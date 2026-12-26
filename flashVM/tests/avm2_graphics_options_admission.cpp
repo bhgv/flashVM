@@ -26,7 +26,7 @@ bool rejected(FVM_Runtime *runtime, FVM_ExecutionMode mode, const avm2_test::Byt
     const bool ready = fvm_execution_set_mode(context, mode, 0) == FVM_OK;
     const FVM_Result result = ready ? avm2_test::first_frame(image, output, context) : FVM_ERROR;
     const bool ok = result == FVM_UNSUPPORTED && output.lines.empty();
-    std::printf("SWF9 Graphics option admission mode %d: %d (expected UNSUPPORTED)\n", mode, result);
+    std::printf("SWF9 native option admission mode %d: %d (expected UNSUPPORTED)\n", mode, result);
     fvm_context_destroy(context);
     return ok;
 }

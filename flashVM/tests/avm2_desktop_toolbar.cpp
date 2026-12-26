@@ -17,13 +17,27 @@ namespace
 {
 using namespace avm2_test;
 
-const unsigned int Width = 260;  /* Raster area covering the left rail and menu. */
-const unsigned int Height = 210; /* Raster area covering the highest open menu. */
-const unsigned int Normal = 0x30445b; /* Idle toolbar button. */
-const unsigned int Hover = 0x405e78;  /* Button under the pointer. */
-const unsigned int Active = 0x336d73; /* Button owning the open menu. */
-const unsigned int Desktop = 0x192331; /* Uncovered workspace. */
-const unsigned int Popup = 0x293d53; /* Menu interior. */
+/* EN: DesktopSkin places the rail on the right of a 1000 × 600 stage.
+ * RU: DesktopSkin размещает панель справа на сцене 1000 × 600. */
+const unsigned int Width = 1000;
+const unsigned int Height = 600;
+const unsigned int RailX = 948;  /* Left edge of a button / Левый край кнопки. */
+const unsigned int FilesY = 8;   /* Button top in pixels / Верх кнопки в пикселях. */
+const unsigned int BuildY = 335;
+const unsigned int HelpY = 366;
+const unsigned int Normal = 0x252b2e; /* Tool face below the glare / Заливка ниже блика. */
+const unsigned int Hover = 0x39464d;  /* Pointer inside / Указатель внутри. */
+const unsigned int Active = 0xffca6d; /* Selected tool / Выбранная кнопка. */
+const unsigned int Shelf = 0x4a4f51;  /* Hidden Help reveals the rail / Фон под скрытой Help. */
+const unsigned int Popup = 0x252b2e;  /* Flyout pointer / Указатель меню. */
+
+
+/* EN: Eight horizontal bands as painted by DesktopSkin.desk.
+ * RU: Восемь горизонтальных полос из DesktopSkin.desk. */
+unsigned int desktop(unsigned int y)
+{
+    return 0x535a5c + 0x040404 * (y / (Height / 8));
+}
 
 
 /* EN: Read a borrowed path into an owned byte vector.
@@ -67,19 +81,23 @@ bool inspect(FVM_Context *context, FVM_Object *root, unsigned int files, unsigne
     {
         return false;
     }
-    const unsigned int matches[] = {pixel(raster, 13, 61), pixel(raster, 13, 93),
-        pixel(raster, 13, 125), pixel(raster, 230, popup_y)};
+    const unsigned int matches[] = {pixel(raster, RailX + 36, FilesY + 21),
+        pixel(raster, RailX + 36, BuildY + 21), pixel(raster, RailX + 36, HelpY + 21),
+        pixel(raster, RailX - 13, popup_y)};
     if (matches[0] != files || matches[1] != build || matches[2] != help || matches[3] != popup)
     {
         std::fprintf(stderr, "AS3 rail samples: %06x %06x %06x %06x at menu y=%u\n",
             matches[0], matches[1], matches[2], matches[3], popup_y);
         return false;
     }
-    for (unsigned int y = 52; y < 72; ++y)
+    /* EN: Require contrasting glyph ink, excluding the highlight and border.
+     * RU: Искать контрастные пиксели глифов, исключая блик и рамку. */
+    for (unsigned int y = FilesY + 6; y < FilesY + 21; ++y)
     {
-        for (unsigned int x = 17; x < 60; ++x)
+        for (unsigned int x = RailX + 6; x < RailX + 38; ++x)
         {
-            if (pixel(raster, x, y) != files)
+            const unsigned int red = pixel(raster, x, y) >> 16;
+            if (files == Active ? red < 80 : red > 200)
             {
                 return true;
             }
@@ -104,21 +122,28 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &movie, co
         fvm_standard_text_register_font(context, "device", &font[0], font.size(), 0) == FVM_OK &&
         first_frame(movie, trace, context) == FVM_OK &&
         trace.lines.size() == 1 && trace.lines[0] == "Dis IDE AS3 view ready";
+    /* EN: Visit Help before RightShelf.show hides the duplicate desktop button.
+     * RU: Открыть Help до того, как RightShelf.show скроет дубликат на столе. */
+    const unsigned int x = RailX + 19;
+    const unsigned int files = FilesY + 13, build = BuildY + 13, help = HelpY + 13;
     const bool passed = ready &&
-        inspect(context, trace.root, Normal, Normal, Normal, 64, Desktop) &&
-        fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 25, 62) == FVM_OK &&
-        inspect(context, trace.root, Hover, Normal, Normal, 64, Desktop) &&
-        click(context, 25, 62) &&
-        inspect(context, trace.root, Active, Normal, Normal, 64, Popup) &&
-        click(context, 25, 94) &&
-        inspect(context, trace.root, Normal, Active, Normal, 96, Popup) &&
-        inspect(context, trace.root, Normal, Active, Normal, 64, Desktop) &&
-        click(context, 25, 94) &&
-        inspect(context, trace.root, Normal, Hover, Normal, 96, Desktop) &&
-        click(context, 25, 126) &&
-        inspect(context, trace.root, Normal, Normal, Active, 128, Popup) &&
-        click(context, 250, 190) &&
-        inspect(context, trace.root, Normal, Normal, Normal, 128, Desktop);
+        inspect(context, trace.root, Normal, Normal, Normal, help, desktop(help)) &&
+        fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, x, help) == FVM_OK &&
+        inspect(context, trace.root, Normal, Normal, Hover, help, desktop(help)) &&
+        click(context, x, help) &&
+        inspect(context, trace.root, Normal, Normal, Shelf, help, Popup) &&
+        click(context, x, files) &&
+        inspect(context, trace.root, Active, Normal, Shelf, files, Popup) &&
+        inspect(context, trace.root, Active, Normal, Shelf, help, desktop(help)) &&
+        click(context, x, build) &&
+        inspect(context, trace.root, Normal, Active, Shelf, build, Popup) &&
+        inspect(context, trace.root, Normal, Active, Shelf, files, desktop(files)) &&
+        click(context, x, build) &&
+        inspect(context, trace.root, Normal, Hover, Shelf, build, desktop(build)) &&
+        click(context, x, files) &&
+        inspect(context, trace.root, Active, Normal, Shelf, files, Popup) &&
+        click(context, 340, 575) &&
+        inspect(context, trace.root, Normal, Normal, Shelf, files, desktop(files));
     fvm_context_destroy(context);
     if (!passed)
     {

@@ -164,6 +164,16 @@ def check_rejections(runtime, directory, mode):
                 raise RuntimeError(result.stdout + result.stderr)
 
 
+# EN: Require an exact ordered list of selected UTF-8 paths, with no source
+# bytes, unrelated buffers or binary libraries in the ordinary SWF index.
+# RU: Сверить точный порядок выбранных путей UTF-8. В индексе обычного SWF
+# не должно быть исходного текста, посторонних буферов и двоичных библиотек.
+def check_selected_paths(index, paths):
+    expected = b"PATHS1\n" + b"".join(path.encode("utf-8").hex().encode("ascii") + b"\n" for path in paths)
+    if index.read_bytes() != expected:
+        raise RuntimeError(f"Incorrect selected source paths in {index.name}")
+
+
 # EN: Build borrowed fixtures in an owned temporary directory or the caller's
 # empty output directory. Return only after verifying the exported images/map.
 # RU: Собрать исходники во временном каталоге либо в пустом каталоге владельца.
@@ -188,6 +198,12 @@ def check(runtime, sources, mode, directory, swc=None, cell_library=None):
         raise RuntimeError(result.stdout + result.stderr)
     if swc is not None:
         check_repeat(runtime, directory, mode, inputs)
+    check_selected_paths(directory / "Project.paths", paths)
+    check_selected_paths(directory / "Document.paths",
+                         ("/project/Document-release.as3", *paths[1:], "/project/demo/FrameArrival.as3"))
+    check_selected_paths(directory / "StatefulDocument.paths", ("/project/StatefulRelease.as3", *paths[1:]))
+    if swc is not None:
+        check_selected_paths(directory / "Library.paths", ("/project/LibraryRelease.as3", paths[1]))
     for index, files, origins in (
             (manifest, names, paths),
             (directory / "Defaults-debug.sources", defaults,

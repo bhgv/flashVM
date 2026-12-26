@@ -321,7 +321,27 @@ enum GlobalNative
     NativeGraphicsStroke, /* flash.display.GraphicsStroke. */
     NativeIGraphicsStroke, /* flash.display.IGraphicsStroke. */
     NativeVectorGraphicsStroke, /* Vector.<flash.display.IGraphicsStroke>. */
-    NativeSampleDataEvent /* flash.events::SampleDataEvent (SWF 10). */
+    NativeSampleDataEvent, /* flash.events::SampleDataEvent (SWF 10). */
+    /* EN: Append FTE tokens without changing earlier native IDs.
+     * RU: Добавить FTE в конец, сохраняя прежние нативные ID. */
+    NativeBreakOpportunity,
+    NativeCFFHinting,
+    NativeDigitCase,
+    NativeDigitWidth,
+    NativeFontLookup,
+    NativeFontPosture,
+    NativeFontWeight,
+    NativeJustificationStyle,
+    NativeKerning,
+    NativeLigatureLevel,
+    NativeLineJustification,
+    NativeRenderingMode,
+    NativeTabAlignment,
+    NativeTextBaseline,
+    NativeTextLineCreationResult,
+    NativeTextLineValidity,
+    NativeTextRotation,
+    NativeTypographicCase
 };
 
 
