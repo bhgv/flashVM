@@ -50,7 +50,7 @@ jobs:
                       -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_DESKTOP_WINDOW_TESTS=ON \
                       -DFVM_PLAYER_HTTP=OFF -DFVM_PLAYER_SOCKET_HTTP=OFF -DSDL2_DIR="$(dirname "$sdl_config")"
                   cmake --build build-r08-gtk --parallel 4 --target flashvm_player flashvm_frontend_local_file_test flashvm_frontend_local_save_test
-                  ctest --test-dir build-r08-gtk -R '^flashvm_native_local_(file|save) -V
+                  ctest --test-dir build-r08-gtk -R '^flashvm_native_local_(file|save)$' -V
             - name: Real X11 GTK binary, empty, dismissal and retry SWF tests
               shell: bash
               run: |
@@ -77,30 +77,6 @@ jobs:
                       ctest --test-dir build-r08-gtk -R "^flashvm_native_(local_file|local_save|file_chooser_|file_transfer_)" -V
                   ' | tee "$RUNNER_TEMP/gtk-legacy.log"
                   grep -q '100% tests passed, 0 tests failed out of 6' "$RUNNER_TEMP/gtk-legacy.log"
-                  ! grep -Eq 'Skipped|Not Run' "$RUNNER_TEMP/gtk-legacy.log"
-            - name: Bilingual global help
-              run: |
-                  python3 ide/build_desktop_help.py "$RUNNER_TEMP/flashvm-help"
-                  python3 ide/tests/check_global_help.py "$RUNNER_TEMP/flashvm-help"
- -V
-            - name: Real X11 GTK binary, empty, dismissal and retry SWF tests
-              shell: bash
-              run: |
-                  xvfb-run -a -s '-screen 0 1024x768x24' bash -c '
-                      export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"
-                      /usr/bin/python3 flashVM/frontend/tests/native_file_load.py \
-                          --player build-r08-gtk/frontend/flashvm_player --ruffle ruffle-asc
-                  '
-            - name: Retest original chooser and HTTP transfers with native socket provider
-              shell: bash
-              run: |
-                  cmake -S flashVM -B build-r08-gtk -DFVM_PLAYER_SOCKET_HTTP=ON
-                  cmake --build build-r08-gtk --parallel 4 --target flashvm_player flashvm_frontend_local_file_test flashvm_frontend_local_save_test
-                  xvfb-run -a -s '-screen 0 1024x768x24' bash -c '
-                      export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"
-                      ctest --test-dir build-r08-gtk -R "^flashvm_native_(local_file|file_chooser_|file_transfer_)" -V
-                  ' | tee "$RUNNER_TEMP/gtk-legacy.log"
-                  grep -q '100% tests passed, 0 tests failed out of 5' "$RUNNER_TEMP/gtk-legacy.log"
                   ! grep -Eq 'Skipped|Not Run' "$RUNNER_TEMP/gtk-legacy.log"
             - name: Bilingual global help
               run: |
