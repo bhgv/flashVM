@@ -29,6 +29,7 @@ int main(void)
     FVM_Affine readback; /* EN: Caller-owned root affine snapshot. / RU: Копия affine корня вызывающего. */
     FVM_Scene3DMatrix pose, copied, world; /* EN: Independent caller-owned snapshots. / RU: Независимые копии вызывающего. */
     FVM_Scene3DCamera camera = {100, 50, 100}; /* EN: Center and focal distance in pixels. / RU: Центр и фокус в пикселях. */
+    FVM_Scene3DCamera subtree_camera; /* EN: Drawing-root camera copy. / RU: Копия камеры корня рисования. */
     double x, y, z; /* EN: Independent Stage coordinate outputs. / RU: Разные выходные координаты сцены. */
     if (fvm_config_init(&config) != FVM_OK || /* EN: Select normal runtime defaults. / RU: Выбрать обычные настройки. */
         fvm_runtime_create(&config, &runtime) != FVM_OK || /* EN: Allocate runtime. / RU: Создать runtime. */
@@ -68,6 +69,18 @@ int main(void)
         goto cleanup; /* EN: Root cleanup releases the snapshot. / RU: Очистка корня освободит копию. */
     } /* EN: End spatial checks. / RU: Конец пространственных проверок. */
     printf("pose %d stage %.3f %.3f\n", has_pose, x, y); /* EN: Expected 1, 70, 43.5. / RU: Ожидается 1, 70, 43.5. */
+    /* EN: Drawing excludes the spatial root pose; only the child translation remains.
+     * RU: Рисование исключает пространственную позу корня; остаётся перенос потомка. */
+    if (fvm_scene3d_clip_subtree_projection_state(context, child, root, 1, &copied,
+            &subtree_camera) != FVM_NOT_FOUND ||
+        fvm_scene3d_clip_subtree_projection_state(context, child, root, 0, &copied,
+            &subtree_camera) != FVM_OK ||
+        copied.values[12] != 5 || copied.values[13] != 7 || copied.values[14] != 0)
+    {
+        goto cleanup;
+    }
+    printf("subtree %.3f %.3f %.3f\n", copied.values[12], copied.values[13],
+        copied.values[14]);
     if (fabs(x - 70) > 1e-6 || fabs(y - 43.5) > 1e-6 || /* EN: Verify the perspective result. / RU: Проверить перспективу. */
         fvm_scene3d_clip_set_pose(context, root, 0) != FVM_OK || /* EN: Remove the parent's spatial snapshot. / RU: Удалить пространственную копию родителя. */
         fvm_scene3d_clip_get_pose(context, root, &copied) != FVM_NOT_FOUND || /* EN: Explicit pose is absent. / RU: Явной позы нет. */

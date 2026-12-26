@@ -29,11 +29,13 @@ ctest --test-dir build-scene3d -R '^flashvm_examples_embedding_scene3d_clip_main
 3. Read the stored snapshot and query the child's real world matrix. Its
    origin is (15,27,100). Local (25,10,0) becomes (40,37,100). A centered
    perspective camera (100,50), focal 100, gives (70,43.5).
+   Before clearing root, query the drawing subtree: with require_pose=1 the root pose is excluded and the result is NOT_FOUND. With require_pose=0, the child translation alone is (5,7,0). Neither query needs an inverse of root.
 4. Remove root's explicit pose and query again. World Z becomes zero and the
    local point maps to (40,37). Expected output:
 
 ```text
 pose 1 stage 70.000 43.500
+subtree 5.000 7.000 0.000
 pose 0 stage 40.000 37.000
 relative 5.000 7.000 0.000
 fallback 50.000 20.000
@@ -77,6 +79,7 @@ property conversion callbacks; numeric outputs are caller-owned.
 | [fvm_scene3d_clip_get_pose](../../../doc/FVM_SCENE3D_CLIP_GET_POSE.md) | Copy authored pose; NOT_FOUND means no explicit snapshot. |
 | [fvm_scene3d_clip_world_pose](../../../doc/FVM_SCENE3D_CLIP_WORLD_POSE.md) | Copy world matrix and explicit-pose flag; context-local traversal. |
 | [fvm_scene3d_clip_relative_pose](../../../doc/FVM_SCENE3D_CLIP_RELATIVE_POSE.md) | Copies relative matrix and flag; affine read may call script. |
+| [fvm_scene3d_clip_subtree_projection_state](../../../doc/FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md) | Copy the drawing-local pose and camera, excluding authored root pose. |
 | [fvm_scene3d_clip_set_transform](../../../doc/FVM_SCENE3D_CLIP_SET_TRANSFORM.md) | Atomically synchronizes XY and pose or returns to 2D. |
 | [fvm_scene3d_clip_get_matrix3d](../../../doc/FVM_SCENE3D_CLIP_GET_MATRIX3D.md) | Borrow the same live matrix; no duplicate. |
 | [fvm_scene3d_matrix3d_set](../../../doc/FVM_SCENE3D_MATRIX3D_SET.md) | Publish coefficients and XY atomically. |
@@ -130,12 +133,13 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_clip_get_rotation` | function | [include/flashvm/scene3d.h:284](../../../include/flashvm/scene3d.h#L284) |
 | `fvm_scene3d_clip_get_scale` | function | [include/flashvm/scene3d.h:266](../../../include/flashvm/scene3d.h#L266) |
 | `fvm_scene3d_clip_get_translation` | function | [include/flashvm/scene3d.h:242](../../../include/flashvm/scene3d.h#L242) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:341](../../../include/flashvm/scene3d.h#L341) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../../../include/flashvm/scene3d.h#L362) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../../../include/flashvm/scene3d.h#L126) |
 | `fvm_scene3d_clip_set_rotation` | function | [include/flashvm/scene3d.h:295](../../../include/flashvm/scene3d.h#L295) |
 | `fvm_scene3d_clip_set_scale` | function | [include/flashvm/scene3d.h:276](../../../include/flashvm/scene3d.h#L276) |
 | `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:166](../../../include/flashvm/scene3d.h#L166) |
 | `fvm_scene3d_clip_set_translation` | function | [include/flashvm/scene3d.h:258](../../../include/flashvm/scene3d.h#L258) |
+| `fvm_scene3d_clip_subtree_projection_state` | function | [include/flashvm/scene3d.h:640](../../../include/flashvm/scene3d.h#L640) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:148](../../../include/flashvm/scene3d.h#L148) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:70](../../../include/flashvm/scene3d.h#L70) |
 | `fvm_scene3d_matrix3d_set` | function | [include/flashvm/scene3d.h:221](../../../include/flashvm/scene3d.h#L221) |
