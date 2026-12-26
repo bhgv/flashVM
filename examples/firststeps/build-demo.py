@@ -10,6 +10,7 @@ import ast
 from pathlib import Path
 import re
 import struct
+import sys
 
 # EN/RU: AVM1 arithmetic opcodes / коды арифметики AVM1.
 OPERATORS = {ast.Add: 0x0A, ast.Sub: 0x0B, ast.Mult: 0x0C, ast.Div: 0x0D}
@@ -19,8 +20,15 @@ def actions(node):
     """Emit only numeric literals and four binary operators, reject other syntax.
     Выдать только числа и четыре бинарных операции, отклонить прочий синтаксис.
     """
-    if isinstance(node, ast.Constant) and type(node.value) is int:
-        return b"\x96\x05\x00\x07" + struct.pack("<i", node.value)
+    if isinstance(node, ast.Constant):
+        value = node.value
+    elif sys.version_info < (3, 8) and isinstance(node, ast.Num):
+        # EN/RU: Python 3.7 uses Num for numeric literals / Python 3.7 выдаёт Num для чисел.
+        value = node.n
+    else:
+        value = None
+    if type(value) is int:
+        return b"\x96\x05\x00\x07" + struct.pack("<i", value)
     if isinstance(node, ast.BinOp) and type(node.op) in OPERATORS:
         return actions(node.left) + actions(node.right) + bytes([OPERATORS[type(node.op)]])
     raise ValueError(f"Unsupported first-step expression: {ast.dump(node)}")
