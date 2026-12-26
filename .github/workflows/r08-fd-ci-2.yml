@@ -1,0 +1,81 @@
+# Copyright (c) 2026 bhgv
+# EN: Check both profiles using the same C and AS3 fixtures.
+# RU: Проверить оба профиля на общих примерах C и AS3.
+name: FlashVM FTE request and font lookup
+
+on:
+    push:
+        branches: [r08-fd-ci-2]
+
+permissions:
+    contents: read
+
+jobs:
+    native:
+        name: Text and SWF ${{ matrix.profile }} (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+                profile: [text-jit, minimal-jit]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 5
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Compile AVM2 and check text engine class admission
+              shell: bash
+              run: |
+                  set -eu
+                  cc -std=c90 -pedantic-errors -IflashVM/include -x c -fsyntax-only flashVM/src/avm2/font_lookup.h
+                  cmake -S flashVM -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/${{ matrix.profile }}.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+                  cmake --build build --parallel 4 --target flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_abc flashvm_tests_avm2_arguments flashvm_tests_avm2_array_members flashvm_tests_avm2_closures flashvm_tests_avm2_container_versions flashvm_tests_avm2_document_class flashvm_tests_avm2_dynamic flashvm_tests_avm2_enumeration flashvm_tests_avm2_exceptions flashvm_tests_avm2_generic_names flashvm_tests_avm2_inheritance flashvm_tests_avm2_interfaces flashvm_tests_avm2_movie_domains flashvm_tests_avm2_primitives flashvm_tests_avm2_protected_names flashvm_tests_avm2_script_traits flashvm_tests_avm2_statics flashvm_tests_avm2_timeline flashvm_tests_avm2_vector flashvm_tests_avm2_vector3d flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_nested
+                  ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_avm2_(abc|arguments|array_members|closures|container_versions|document_class|dynamic|enumeration|exceptions|generic_names|inheritance|interfaces|movie_domains|primitives|protected_names|script_traits|statics|timeline|vector|vector3d|vector_methods|vector_nested)$'
+                  set -e
+                  runner=build/flashvm_tests_avm2_timeline
+                  run_asc() {
+                      python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner "$runner" --ruffle ruffle-asc "$@"
+                  }
+                  run_asc --swf-version 10 flashVM/examples/actionscript/swf10_text_options/TextOptionsTutorial.as flashVM/examples/actionscript/swf10_font_description/FontRequestMovie.as
+                  if test "${{ matrix.profile }}" = text-jit; then
+                      run_asc --swf-version 10 flashVM/examples/actionscript/swf10_graphics_options/GraphicsOptionsTutorial.as
+                  fi
+                  run_asc --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as flashVM/tests/fixtures/avm2/font4/Font4GateMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_text_options/TextOptionsTutorial.as flashVM/examples/actionscript/swf10_font_description/FontRequestMovie.as flashVM/examples/actionscript/swf10_graphics_options/GraphicsOptionsTutorial.as
+            - name: FWS and CWS in both engines with collection between ticks
+              if: matrix.profile == 'text-jit'
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/font4/run.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc
+            - name: Check that DesktopIDE finds the FTE classes and constants
+              run: |
+                  PYTHONPATH=ide python3 - <<'PY'
+                  import as3_catalog
+                  entries = {name: kind for name, kind, *_ in as3_catalog.native_rows()
+                             if name.startswith('flash.text.engine.')}
+                  assert list(entries.values()).count('class') == 19
+                  assert list(entries.values()).count('constant') == 65
+                  PY
+            - name: Text formatting and embedded font regressions
+              if: matrix.profile == 'text-jit'
+              run: |
+                  python3 - <<'PY'
+                  import re, pathlib, subprocess
+                  targets = re.findall(r'^add_test\((flashvm_tests_(?:text_|textfield_|font_|swf_text|swf_font|avm2_timeline|jit_textfield|swf_shape4)[a-zA-Z0-9_]*) ', pathlib.Path('build/CTestTestfile.cmake').read_text(), re.M)
+                  assert len(targets) == 215
+                  subprocess.run(['cmake','--build','build','--parallel','4','--target'] + targets, check=True)
+                  subprocess.run(['ctest','--test-dir','build','--output-on-failure','--parallel','4','-R','^('+('|'.join(targets))+')$'], check=True)
+                  PY
