@@ -14,8 +14,8 @@ namespace fvm_avm2
 FVM_Result file_transfer(FVM_Object &target, bool upload, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
-/* EN: Identify the two SWF 10-only names in a counted AS3 value.
- * RU: Определить два имени, доступных с SWF 10, в строке AS3 известной длины. */
+/* EN: Identify the SWF 10-only names in a counted AS3 value.
+ * RU: Определить имена, доступных с SWF 10, в строке AS3 известной длины. */
 bool file_load_member(const FVM_Value &name);
 
 
@@ -27,6 +27,11 @@ bool file_load_supported(FVM_Context *context);
 /* [GC:] EN: Start a local read of the owner's opaque approved selection.
  * RU: Начать локальное чтение непрозрачного разрешённого выбора владельца. */
 FVM_Result file_load(FVM_Object &target, FVM_Value &out);
+
+
+/* [GC:] EN: Queue a bounded data snapshot from rooted arguments for explicit host consent.
+ * RU: Поставить ограниченный снимок удерживаемых данных в очередь для согласия хоста. */
+FVM_Result file_save(FVM_Object &target, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
 /* EN: Read a checked native metadata key from the target in its owner context.

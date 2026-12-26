@@ -188,7 +188,7 @@ extern "C" FVM_Result fvm_avm1_set_file_host_ex(FVM_Context *context, FVM_AVM1Fi
     unsigned int capabilities)
 {
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
-        (!host && (userdata || capabilities)) || (capabilities & ~FVM_AVM1_FILE_CAP_LOAD) ||
+        (!host && (userdata || capabilities)) || (capabilities & ~(FVM_AVM1_FILE_CAP_LOAD | FVM_AVM1_FILE_CAP_SAVE)) ||
         context->avm1_file.dispatching)
     {
         return FVM_INVALID_ARGUMENT;
@@ -197,6 +197,35 @@ extern "C" FVM_Result fvm_avm1_set_file_host_ex(FVM_Context *context, FVM_AVM1Fi
     context->avm1_file.userdata = userdata;
     context->avm1_file.capabilities = capabilities;
     ++context->avm1_file.generation;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See avm1_file_reference.h. / См. avm1_file_reference.h. */
+extern "C" FVM_Result fvm_avm2_file_save_view(FVM_Context *context, FVM_Object *self,
+    unsigned long serial, const unsigned char **data, size_t *count)
+{
+    if (data)
+    {
+        *data = 0;
+    }
+    if (count)
+    {
+        *count = 0;
+    }
+    if (!context || !self || !serial || !data || !count || context->destroying ||
+        context->gc_collecting || context->gc_releasing)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const fvm_file::State *file = fvm_file::state(context, self);
+    if (!file || !context->avm1_file.dispatching ||
+        !(context->avm1_file.capabilities & FVM_AVM1_FILE_CAP_SAVE) || file->save_request != serial)
+    {
+        return FVM_NOT_FOUND;
+    }
+    *data = file->save_data;
+    *count = file->save_count;
     return FVM_OK;
 }
 
@@ -218,8 +247,9 @@ extern "C" FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *sel
     try
     {
         FVM_NativeCallGuard guard(context);
+        const bool saving = file->operation == FVM_AVM1_FILE_SAVE;
         const bool transfer = file->operation == FVM_AVM1_FILE_UPLOAD || file->operation == FVM_AVM1_FILE_LOAD ||
-            (file->operation == FVM_AVM1_FILE_DOWNLOAD && file->selected);
+            ((file->operation == FVM_AVM1_FILE_DOWNLOAD || saving) && file->selected);
         switch (update->event)
         {
         case FVM_AVM1_FILE_SELECTED:
@@ -239,6 +269,11 @@ extern "C" FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *sel
             {
                 return FVM_INVALID_ARGUMENT;
             }
+            if (saving && (!file->opened || update->total != file->save_total ||
+                update->received > file->save_total))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
             if (file->operation == FVM_AVM1_FILE_LOAD &&
                 (static_cast<double>(update->total) != self->resource_result.object->properties.find("size")->second.number ||
                  update->received > update->total))
@@ -249,6 +284,11 @@ extern "C" FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *sel
             return fvm_file::notify(context, self, "onProgress", 2, update->received, update->total);
         case FVM_AVM1_FILE_COMPLETED:
             if (!transfer || file->operation == FVM_AVM1_FILE_LOAD)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            if (saving && (!file->opened || update->total != file->save_total ||
+                update->received != file->save_total))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -265,7 +305,7 @@ extern "C" FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *sel
             file->serial = 0;
             return fvm_file::notify(context, self, "onIOError", 0);
         case FVM_AVM1_FILE_HTTP_ERROR:
-            if (file->operation == FVM_AVM1_FILE_LOAD)
+            if (file->operation == FVM_AVM1_FILE_LOAD || saving)
             {
                 return FVM_INVALID_ARGUMENT;
             }

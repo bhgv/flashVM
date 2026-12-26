@@ -21,6 +21,7 @@ const Member LegacyMembers[] = {
     READ(NativeFileReference, "creationDate"), READ(NativeFileReference, "modificationDate"),
     READ(NativeFileReference, "creator"), METHOD(NativeFileReference, "browse", 0, 1),
     READ(NativeFileReference, "data"), METHOD(NativeFileReference, "load", 0, 0),
+    METHOD(NativeFileReference, "save", 1, 2),
     METHOD(NativeFileReference, "cancel", 0, 0),
     METHOD(NativeFileReference, "download", 1, 2), METHOD(NativeFileReference, "upload", 1, 3),
     READ(NativeFileReferenceList, "fileList"), METHOD(NativeFileReferenceList, "browse", 0, 1),
