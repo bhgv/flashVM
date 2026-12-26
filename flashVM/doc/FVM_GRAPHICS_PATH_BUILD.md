@@ -2,6 +2,8 @@
 
 [Русский](FVM_GRAPHICS_PATH_BUILD.ru.md) · [Retained clip API](FVM_GRAPHICS_CLIP_DRAW_PATH.md) · [C89 tutorial](../examples/embedding/graphics_path/README.md)
 
+[Live vector append](FVM_GRAPHICS_PATH_VECTOR_APPEND.md)
+
 ## Purpose
 
 Decode the SWF 10 Graphics command stream into a new owned, editable native path without a VM or raster backend. Cubic commands require SWF 13 or later. Coordinates are local pixels, not twips.

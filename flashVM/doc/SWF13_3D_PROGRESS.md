@@ -2,6 +2,21 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2530 — R07 · Transactional append into live GraphicsPath vectors
+
+[Shared native append and validation C ABI](FVM_GRAPHICS_PATH_VECTOR_APPEND.md) validates one selector by the same rules as the full decoder and appends the command plus numeric operands to rooted, exact same-context Vector.&lt;int&gt; and Vector.&lt;Number&gt;. Both buffers reserve before logical publication; the existing elements and lengths are preserved on failure. The common VM work counter and native size caps apply; ignored wide coordinates are copied, not interpreted. No AS3 class is admitted yet.
+
+[Native regression](../tests/avm2_graphics_path_vector.cpp) verifies invalid selectors, types, ownership, operand count, version, fixed vectors, size caps, between-buffer work failure and GC; [internal C++98 tutorial](../examples/embedding/graphics_path_vector/README.md) shows copy and decode after GC.
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_path_vector flashvm_examples_embedding_graphics_path_vector_main
+ctest --test-dir build-r04 -R '^(flashvm_tests_avm2_graphics_path_vector|flashvm_examples_embedding_graphics_path_vector_main)$' -V
+```
+
+Acceptance: [targeted CI](https://github.com/bhgv/flashVM/actions/runs/51896427416) on x86-64/ARM64 in minimal and player-images; [full CI](https://github.com/bhgv/flashVM/actions/runs/51897353509) per architecture: 12 early numeric/C ABI, 43 focused AVM2, 6 legacy Transform, 453 broad (432 passed, 21 skipped), 275 raster/geometry (274 passed, one real SWF runner separately exercised), 20 C ABI/tutorial and four minimal checks. 111 successful real-SWF interpreter/JIT pairs (97 timeline, 6 input, 4 spatial raster, 4 Graphics path/triangle raster); two SWF 9 static option-admission pairs and two SWF 13 pairs explicitly rejected. The new tutorial printed the retained endpoint (12, 8) on both architectures.
+
+This is a common native building block for GraphicsPath; the ActionScript object, its live property accessors, drawGraphicsData/GraphicsTrianglePath and IGraphicsData remain open. No SWF 13 admission.
+
 ## 0.2529 — R07 · Graphics selector class tokens and versioned definitions
 
 [Native option classes](AVM2_SWF10_GRAPHICS_OPTIONS.md): GraphicsPathCommand, GraphicsPathWinding, TriangleCulling from SWF 10. The shared option table uses the C ABI path selector values; constants are own non-enumerable fixed members. Native class tokens support direct and reflective name resolution, immutable constants, and use by the existing drawPath/drawTriangles bridges. The shared SWF-level gate now covers both static ABC admission and reflective definitions for the SWF 10 vector, geometry and Graphics option classes.

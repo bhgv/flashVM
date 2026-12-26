@@ -147,3 +147,41 @@ catch (const std::bad_alloc &)
 {
     return FVM_OUT_OF_MEMORY;
 }
+
+
+/* EN/RU: See graphics_path.h. / См. graphics_path.h. */
+extern "C" FVM_Result fvm_graphics_path_validate_command(long selector,
+    const double *coordinates, size_t coordinate_count, unsigned int swf_version)
+{
+    if (!coordinates && coordinate_count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (swf_version < 10)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (selector == FVM_GRAPHICS_PATH_NO_OP)
+    {
+        return coordinate_count ? FVM_INVALID_ARGUMENT : FVM_OK;
+    }
+    FVM_PathVerb verb;
+    unsigned int pairs = 0, ignored = 0;
+    if (!decode(selector, swf_version, verb, pairs, ignored))
+    {
+        return selector == FVM_GRAPHICS_PATH_CUBIC_CURVE_TO && swf_version < 13 ?
+            FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT;
+    }
+    if (coordinate_count != pairs * 2)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    for (unsigned int i = ignored * 2; i < pairs * 2; ++i)
+    {
+        if (!coordinate(coordinates[i]))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    return FVM_OK;
+}

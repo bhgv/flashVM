@@ -2,6 +2,21 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2530 — R07 · Транзакционное добавление в живые векторы GraphicsPath
+
+[Общий нативный C ABI добавления и проверки](FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md) проверяет один селектор по общим правилам полного декодера и добавляет команду с численными операндами в удерживаемые корнями точные Vector.&lt;int&gt; и Vector.&lt;Number&gt; одного контекста. Оба буфера резервируют память до логической публикации, прежние элементы и длины сохраняются при ошибке. Учитываются общий бюджет VM и нативные пределы размера; игнорируемые wide-координаты копируются, не интерпретируются. Класс AS3 ещё не допускается.
+
+[Нативная регрессия](../tests/avm2_graphics_path_vector.cpp) проверяет неверные селекторы, типы, владельца, число операндов, версии, fixed, пределы размеров, исчерпание работы между двумя списаниями и GC; [внутренний урок C++98](../examples/embedding/graphics_path_vector/README.ru.md) показывает копирование и декодирование после GC.
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_path_vector flashvm_examples_embedding_graphics_path_vector_main
+ctest --test-dir build-r04 -R '^(flashvm_tests_avm2_graphics_path_vector|flashvm_examples_embedding_graphics_path_vector_main)$' -V
+```
+
+Приёмка: [целевой CI](https://github.com/bhgv/flashVM/actions/runs/51896427416) на x86-64/ARM64 в minimal и player-images; [полный CI](https://github.com/bhgv/flashVM/actions/runs/51897353509) на каждой архитектуре: 12 ранних численных/C ABI, 43 целевых AVM2, 6 старых Transform, 453 общих (432 пройдено, 21 пропущен), 275 растра/геометрии (274 пройдено, один реальный SWF runner отдельно запущен), 20 C ABI/учебных и четыре minimal проверки. 111 успешных пар интерпретатор/JIT реальных SWF (97 timeline, 6 input, 4 spatial raster, 4 растровых Graphics path/triangles); две пары статического допуска SWF 9 и две пары SWF 13 явно отклонены. Новый урок подтвердил сохранённую конечную точку (12, 8) на обеих архитектурах.
+
+Это общий нативный компонент для GraphicsPath; объект ActionScript, живые свойства, drawGraphicsData/GraphicsTrianglePath и IGraphicsData остаются открыты. Допуск SWF 13 не включён.
+
 ## 0.2529 — R07 · Классы селекторов Graphics и версионные определения
 
 [Нативные классы параметров](AVM2_SWF10_GRAPHICS_OPTIONS.ru.md): GraphicsPathCommand, GraphicsPathWinding, TriangleCulling с SWF 10. Общая таблица параметров использует численные селекторы C ABI пути; константы — собственные фиксированные неперечисляемые члены. Токены поддерживают прямое и рефлективное разрешение имён, неизменяемые константы и вызов существующих мостов drawPath/drawTriangles. Общий допуск по SWF теперь обслуживает и статический ABC, и рефлективное определение классов векторов, геометрии и селекторов Graphics SWF 10.
