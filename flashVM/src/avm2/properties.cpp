@@ -206,9 +206,9 @@ FVM_Result Activation::property(const Instruction &ins)
         {
             result = write_transform(*receiver.object, *node, binding.member, value, script_.movie.swf_version);
         }
-        else if (ProjectionData *camera = super ? 0 : projection_value(script_.context, receiver))
+        else if (!super && projection_value(script_.context, receiver))
         {
-            result = ProjectionOperation(*this).write(*camera, binding.member, value);
+            result = ProjectionOperation(*this).write(*receiver.object, binding.member, value);
         }
         else if (!super && matrix3d_value(script_.context, receiver))
         {

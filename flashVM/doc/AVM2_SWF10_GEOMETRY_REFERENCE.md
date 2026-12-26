@@ -62,3 +62,5 @@ This indexes the implemented callable methods and constructors, not the complete
 - [scaleBy](AVM2_VECTOR3D_SCALEBY.md)
 - [subtract](AVM2_VECTOR3D_SUBTRACT.md)
 - [toString](AVM2_VECTOR3D_TOSTRING.md)
+
+Since 0.2514 see also [attached perspective cameras](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md): local settings and nearest-camera lookup, not perspective rasterization.

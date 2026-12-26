@@ -10,6 +10,7 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "matrix.hpp"
+#include "perspective.hpp"
 #include "../standard/transform_scene.hpp"
 #include "../standard/transform_state.hpp"
 #include "flashvm/execution.h"
@@ -82,6 +83,10 @@ const char *transform_property(const FVM_Value &name, unsigned int version)
     {
         return "matrix3D";
     }
+    if (version >= FVM_SWF_VERSION_10 && core_name(name, "perspectiveProjection"))
+    {
+        return "perspectiveProjection";
+    }
     const char *const fields[] = {"matrix", "concatenatedMatrix", "colorTransform", "concatenatedColorTransform", "pixelBounds"};
     for (size_t i = 0; i < sizeof(fields) / sizeof(*fields); ++i)
     {
@@ -104,6 +109,10 @@ FVM_Result read_transform(FVM_Object &transform, FVM_Object &target, const FVM_V
         {
             return raise_error(context, NativeReferenceError, "Spatial Transform member not found",
                                FVM_AVM2_SEALED_READ_ERROR);
+        }
+        if (core_name(name, "perspectiveProjection"))
+        {
+            return read_projection_transform(target, out);
         }
         return core_name(name, "matrix3D") ? read_spatial_transform(target, out) : FVM_NOT_FOUND;
     }
@@ -148,6 +157,10 @@ FVM_Result write_transform(FVM_Object &transform, FVM_Object &target, const FVM_
         if (core_name(name, "matrix3D"))
         {
             return write_spatial_transform(target, value);
+        }
+        if (core_name(name, "perspectiveProjection"))
+        {
+            return write_projection_transform(target, value);
         }
     }
     const bool matrix = core_name(name, "matrix");

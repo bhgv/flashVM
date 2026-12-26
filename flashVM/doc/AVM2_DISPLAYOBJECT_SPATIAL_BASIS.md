@@ -47,3 +47,5 @@ true -2 90
 [Shared adapter](../src/avm2/display_spatial.cpp) · [Basis mathematics](../src/avm2/matrix3d_components.cpp) · [Native regression](../tests/avm2_scene3d_translation.cpp) · [SWF fixture](../tests/fixtures/avm2/swf10/SpatialBasisMovie.as)
 
 Only numeric transforms are verified; Stage camera, projected visual bounds, masks and hit tests are not part of this contract.
+
+Since 0.2514 see also [attached perspective cameras](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md): local settings and nearest-camera lookup, not perspective rasterization.

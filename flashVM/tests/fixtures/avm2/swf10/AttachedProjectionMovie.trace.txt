@@ -1,0 +1,21 @@
+root 55 307 160 120
+stage 55 480 250 250
+absent true true
+copy true true 160 250 true
+source independent 90 100
+linked 60 277
+focus 127 80 80
+center copy 12.5 34.75
+center linked -3.25 4.5
+copy proxy 160 80
+fixed true true false
+field error 2182 90
+focus error 2186 160
+center error 2004 -3.25
+cleared proxy true 45
+new camera 100 100
+stage separate 100 55
+root separate 100 55
+defaults restored 55 160 55 250
+reentrant 70 7 9
+coercion failed 70

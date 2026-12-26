@@ -54,6 +54,10 @@ FVM_Result default_text(Script &script, const FVM_Value &receiver, const Instanc
     {
         return fvm_value_string(&out, "[object Matrix3D]");
     }
+    if (object->resource_kind == FVM_RESOURCE_AVM2_PROJECTION)
+    {
+        return fvm_value_string(&out, "[object PerspectiveProjection]");
+    }
     if (object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION)
     {
         return fvm_value_string(&out, "function Function() {}");

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Expose standalone SWF 10 PerspectiveProjection operations to AVM2.
- * RU: Предоставить AVM2 операции автономного PerspectiveProjection в SWF 10.
+ * EN: Expose standalone and clip-bound SWF 10 PerspectiveProjection to AVM2.
+ * RU: Предоставить AVM2 автономный и связанный с клипом PerspectiveProjection SWF 10.
  */
 #ifndef FVM_AVM2_PERSPECTIVE_HPP
 #define FVM_AVM2_PERSPECTIVE_HPP
@@ -42,6 +42,14 @@ struct ProjectionData
 ProjectionData *projection_value(FVM_Context *context, const FVM_Value &value);
 
 
+/* [GC:] EN: Read a new bound proxy for a local projection, or null if absent.
+ * Assignment copies numeric settings from the source rather than binding it.
+ * RU: Прочитать новую связанную обёртку локальной проекции либо null.
+ * Присваивание копирует параметры источника, не привязывая его. */
+FVM_Result read_projection_transform(FVM_Object &target, FVM_Value &out);
+FVM_Result write_projection_transform(FVM_Object &target, FVM_Value value);
+
+
 /* EN: Recognize projection properties and methods by exact public key.
  * RU: Распознать свойства и методы проекции по точному открытому имени. */
 bool projection_member(const FVM_Value &key);
@@ -67,19 +75,19 @@ class ProjectionOperation
     FVM_Result construct(size_t count, FVM_Value &out);
 
 
-    /* EN: Read key from data into out, copying the center into a fresh Point.
-     * RU: Прочитать key из data в out, копируя центр в новый Point. */
-    FVM_Result read(const ProjectionData &data, const FVM_Value &key, FVM_Value &out);
+    /* EN: Read the current receiver, copying the center into a fresh Point.
+     * RU: Прочитать текущий receiver, копируя центр в новый Point. */
+    FVM_Result read(FVM_Object &receiver, const FVM_Value &key, FVM_Value &out);
 
 
-    /* EN: Coerce and validate value for key before updating data. Propagate conversion failures.
-     * RU: Привести и проверить value для key до изменения data. Передать ошибки преобразований. */
-    FVM_Result write(ProjectionData &data, const FVM_Value &key, const FVM_Value &value);
+    /* EN: Coerce value before updating the current receiver or clip. Propagate conversion failures.
+     * RU: Привести value перед изменением текущего receiver или клипа. Передать ошибки преобразований. */
+    FVM_Result write(FVM_Object &receiver, const FVM_Value &key, const FVM_Value &value);
 
 
     /* EN: Return a fresh Matrix3D for toMatrix3D, or NOT_FOUND for an unknown key.
      * RU: Вернуть новую Matrix3D для toMatrix3D либо NOT_FOUND для неизвестного key. */
-    FVM_Result method(const ProjectionData &data, const FVM_Value &key, size_t count, FVM_Value &out);
+    FVM_Result method(FVM_Object &receiver, const FVM_Value &key, size_t count, FVM_Value &out);
 };
 }
 #endif

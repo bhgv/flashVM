@@ -66,12 +66,12 @@ The full method arity and validation are defined in the linked binding. Null req
 
 | API | Arguments, result and mutation |
 |---|---|
-| new PerspectiveProjection() | Create standalone camera, angle 55 degrees, width 500 pixels, center (250,250). [Source](../src/avm2/perspective.cpp#L83). |
-| fieldOfView | Number in the open interval (0,180) degrees; changes focalLength. Invalid limits produce #2182. [Source](../src/avm2/perspective.cpp#L128). |
-| focalLength | Positive Number in pixels; changes angle. Invalid limits produce #2186. [Source](../src/avm2/perspective.cpp#L128). |
-| projectionCenter | Read or set a copied Point; null raises #2007. [Source](../src/avm2/perspective.cpp#L106). |
-| toMatrix3D() | New homogeneous projection matrix with depth in w; the display center is not applied here. [Source](../src/avm2/perspective.cpp#L170). |
+| new PerspectiveProjection() | Create standalone camera, angle 55 degrees, width 500 pixels, center (250,250). [Source](../src/avm2/perspective.cpp#L230). |
+| fieldOfView | Number in the open interval (0,180) degrees; changes focalLength. Invalid limits produce #2182. [Source](../src/avm2/perspective.cpp#L272). |
+| focalLength | Positive Number in pixels; changes angle. Invalid limits produce #2186. [Source](../src/avm2/perspective.cpp#L272). |
+| projectionCenter | Read or set a copied Point; null raises #2007. [Source](../src/avm2/perspective.cpp#L243). |
+| toMatrix3D() | New homogeneous projection matrix with depth in w; the display center is not applied here. [Source](../src/avm2/perspective.cpp#L341). |
 | Utils3D.projectVector(matrix,point) | Transform and divide xyz by homogeneous w; return new Vector3D with w retaining depth. [Source](../src/avm2/utils3d.cpp#L109). |
 | Utils3D.projectVectors(matrix,input,screen,uvt) | Read xyz triples; fill xy pairs and update only T in UVT triples with reciprocal w. Short nonfixed outputs grow; existing extra values remain. [Source](../src/avm2/utils3d.cpp#L109). |
 
-No graphics backend is required. The numeric camera is standalone. [DisplayObject.x/y/z translation](AVM2_DISPLAYOBJECT_Z.md) is connected since 0.2512. [Spatial scales and angles](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md) are connected since 0.2513. Attaching the camera to a Stage, projected bounds/hit tests, GPU drawing and `Utils3D.pointTowards` require further work. Preserve actual typed buffers and handle execution or allocation errors. For reproducible compilation and four execution variants follow the tutorial.
+No graphics backend is required. The numeric camera can be standalone or [attached to a clip or Stage](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) since 0.2514. [DisplayObject.x/y/z translation](AVM2_DISPLAYOBJECT_Z.md) is connected since 0.2512. [Spatial scales and angles](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md) are connected since 0.2513. Projected bounds/hit tests, GPU drawing and `Utils3D.pointTowards` require further work. Preserve actual typed buffers and handle execution or allocation errors. For reproducible compilation and four execution variants follow the tutorial.

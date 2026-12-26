@@ -391,7 +391,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
 {
     const Matrix3DData *matrix3d = matrix3d_value(script_.context, receiver);
     const ProjectionData *camera = projection_value(script_.context, receiver);
-    FVM_Result read = camera ? ProjectionOperation(*this).read(*camera, key, out) :
+    FVM_Result read = camera ? ProjectionOperation(*this).read(*receiver.object, key, out) :
         matrix3d ? Matrix3DOperation(*this).read(*matrix3d, key, out) :
         LibraryOperation(*this).contextual(receiver, key, out);
     if (read == FVM_NOT_FOUND)

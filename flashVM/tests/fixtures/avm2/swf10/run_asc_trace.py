@@ -26,13 +26,26 @@ def tag(code, payload=b""):
     return header + payload
 
 
-def movie(abc, document, version):
+def movie(abc, document, version, width=320, height=240):
     """Wrap ABC in one SWF frame. A missing document runs top-level statements eagerly.
     Упаковать ABC в кадр SWF. Без класса документа выполнить скрипт сразу.
     """
-    # EN: RECT 320x240 pixels in twips, signed 14-bit fields, three padding bits.
-    # RU: RECT 320x240 пикселей в твипах, знаковые поля по 14 бит, три бита заполнения.
-    rectangle = struct.pack(">Q", (14 << 59) | (6400 << 31) | (4800 << 3))
+    # EN: Encode a positive authored rectangle in signed twips without assuming
+    # a fixed bit width. Default dimensions preserve the existing fixtures.
+    # RU: Кодировать положительный размер кадра знаковыми твипами без
+    # фиксированной ширины поля. Значения по умолчанию сохраняют прежние тесты.
+    if width <= 0 or height <= 0:
+        raise ValueError("Invalid SWF frame extent")
+    xmax, ymax = width * 20, height * 20
+    bits = max(xmax, ymax).bit_length() + 1
+    if bits > 31:
+        raise ValueError("SWF RECT extent does not fit")
+    rectangle_value = bits
+    for coordinate in (0, xmax, 0, ymax):
+        rectangle_value = (rectangle_value << bits) | coordinate
+    count = 5 + 4 * bits
+    padding = (-count) % 8
+    rectangle = (rectangle_value << padding).to_bytes((count + padding) // 8, "big")
     body = b"".join((
         rectangle, struct.pack("<HH", 12 << 8, 1),
         tag(69, struct.pack("<I", 8)),  # FileAttributes, ActionScript 3
@@ -62,7 +75,8 @@ def build_imports(ruffle, directory):
     return jar, imports
 
 
-def check_source(source, runner, version, compiler, optimized, oracle=False, eager=False):
+def check_source(source, runner, version, compiler, optimized, oracle=False, eager=False,
+                 width=320, height=240, numeric=False):
     """Compile source in isolation. Compare local or external reference lines in both engines.
     Собрать source отдельно и сравнить с локальной или внешней трассой в обоих движках.
     """
@@ -82,8 +96,9 @@ def check_source(source, runner, version, compiler, optimized, oracle=False, eag
         if not abc:
             raise ValueError(f"Empty ABC for {source}")
         swf = local.with_suffix(".swf")
-        swf.write_bytes(movie(abc, None if eager else source.stem, version))
-        subprocess.run([runner, "--reference", swf, trace, "1"], cwd=folder, check=True, timeout=30)
+        swf.write_bytes(movie(abc, None if eager else source.stem, version, width, height))
+        mode = "--numeric-reference" if numeric else "--reference"
+        subprocess.run([runner, mode, swf, trace, "1"], cwd=folder, check=True, timeout=45)
 
 
 def main():

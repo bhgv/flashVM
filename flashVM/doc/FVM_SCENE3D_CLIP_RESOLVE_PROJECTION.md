@@ -1,0 +1,41 @@
+# fvm_scene3d_clip_resolve_projection
+
+[Русский](FVM_SCENE3D_CLIP_RESOLVE_PROJECTION.ru.md) · [Guide](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) · [C89 tutorial](../examples/embedding/scene3d_projection/README.md)
+
+## Resolve the nearest native camera
+
+Walk the real native parent links, beginning with clip. Return the first local camera, including the implicit root or Stage camera. No conversion of coordinates between the camera owner's frame and the clip is performed.
+
+## Syntax
+
+```c
+#include <flashvm/scene3d.h>
+
+FVM_Result fvm_scene3d_clip_resolve_projection(FVM_Context *context, FVM_Object *clip,
+                                                       FVM_Scene3DProjection *out, double *width);
+```
+
+[Declaration](../include/flashvm/scene3d.h#L311) · [Implementation](../src/capi/scene3d_projection.cpp#L258)
+
+FlashVM library, since 0.2514, C89 ABI; no graphics backend.
+
+## Parameters
+
+| Parameter | Contract |
+|---|---|
+| context | Live context, owner thread only. |
+| clip | Retained native clip or Stage in context. |
+| out | Writable caller-owned numeric record. |
+| width | Writable double, nonoverlapping with out. |
+
+## Result and errors
+
+`FVM_OK` writes the resolved record and surface width. `FVM_NOT_FOUND` means a detached chain without camera. `FVM_INVALID_ARGUMENT` rejects invalid/cyclic/overlong traversal or foreign clip. `FVM_OUT_OF_MEMORY` may report native lookup failure. Both outputs are unchanged on failure.
+
+## Ownership, threads and example
+
+Caller retains the initial clip; ancestor traversal uses native managed links and a barrier without script callbacks. Numeric outputs can outlive the context. To project a point, coordinate conversion and the world matrix must still be handled separately.
+
+## See also
+
+[projection_to_camera](FVM_SCENE3D_PROJECTION_TO_CAMERA.md) · [projection_from_focal](FVM_SCENE3D_PROJECTION_FROM_FOCAL.md) · [clip_get_projection](FVM_SCENE3D_CLIP_GET_PROJECTION.md) · [clip_set_projection](FVM_SCENE3D_CLIP_SET_PROJECTION.md) · [point projection](FVM_SCENE3D_PROJECT.md).
