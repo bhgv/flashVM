@@ -1,0 +1,63 @@
+name: SWF 10 GroupElement acceptance
+on:
+    push:
+        branches: [r08-fte-group-1]
+permissions:
+    contents: read
+jobs:
+    compile:
+        runs-on: ${{ matrix.os }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-24.04, ubuntu-24.04-arm]
+                profile: [text-jit, minimal-jit]
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 5
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Build and verify
+              run: |
+                  set -eu
+                  cmake -S flashVM -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/${{ matrix.profile }}.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+                  cmake --build build --parallel 4 --target flashvm_tests_avm2_group_tree flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device flashvm_tests_avm2_content_text flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_abc flashvm_tests_avm2_arguments flashvm_tests_avm2_array_members flashvm_tests_avm2_closures flashvm_tests_avm2_container_versions flashvm_tests_avm2_document_class flashvm_tests_avm2_dynamic flashvm_tests_avm2_enumeration flashvm_tests_avm2_exceptions flashvm_tests_avm2_generic_names flashvm_tests_avm2_inheritance flashvm_tests_avm2_interfaces flashvm_tests_avm2_movie_domains flashvm_tests_avm2_primitives flashvm_tests_avm2_protected_names flashvm_tests_avm2_script_traits flashvm_tests_avm2_statics flashvm_tests_avm2_timeline flashvm_tests_avm2_vector flashvm_tests_avm2_vector3d flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_nested
+                  ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_(avm2_group_tree|font_fte_metrics|avm2_font_metrics_device)$'
+                  printf '#include "avm2/content_group.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_group_element/GroupElementMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_group_gc/GroupGCMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_group_element/GroupElementMovie.as
+                  gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include flashVM/tests/font_fte_metrics.c
+                  gcc -std=c90 -pedantic-errors -DFVM_HAS_FONTS -fsyntax-only -IflashVM/include flashVM/tests/font_fte_metrics.c
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
+                  ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_avm2_(abc|arguments|array_members|closures|container_versions|content_text|document_class|dynamic|enumeration|exceptions|generic_names|inheritance|interfaces|movie_domains|primitives|protected_names|script_traits|statics|timeline|vector|vector3d|vector_methods|vector_nested)$'
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_content_element/ContentElementMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_content_element_gc/ContentElementGCMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_content_element/ContentElementMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_element_format/ElementFormatMovie.as
+                  gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include flashVM/tests/avm2_content_text.c
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_font_description/FontRequestMovie.as
+            - name: Additional text fixtures
+              if: matrix.profile == 'text-jit'
+              run: |
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_font_metrics_device --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
+                  python3 flashVM/tests/fixtures/avm2/font4/run.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc
+                  python3 - <<'PY'
+                  import pathlib, re, subprocess
+                  targets = re.findall(r'^add_test\((flashvm_tests_(?:text_|textfield_|font_|swf_text|swf_font|avm2_timeline|jit_textfield|swf_shape4)[a-zA-Z0-9_]*) ', pathlib.Path('build/CTestTestfile.cmake').read_text(), re.M)
+                  assert len(targets) >= 216, len(targets)
+                  subprocess.run(['cmake','--build','build','--parallel','4','--target'] + targets, check=True)
+                  subprocess.run(['ctest','--test-dir','build','--output-on-failure','--parallel','4','-R','^('+('|'.join(targets))+')$'], check=True)
+                  PY
