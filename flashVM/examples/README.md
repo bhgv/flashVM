@@ -17,6 +17,7 @@
   - [swf10](#group-actionscript-swf10)
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
     - [swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data) — <small><em>Пакет путей и заливок / Ordered paths and fills</em></small>
+    - [swf10_font4](#example-actionscript-swf10_font4) — <small><em>Встроенный CFF и покрытие Unicode / Embedded CFF and Unicode coverage</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
     - [swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill) — <small><em>Живая bitmap-заливка / Live bitmap fill</em></small>
     - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
@@ -410,6 +411,15 @@ link demonstrated API functions to public headers and feature guides.
 [DrawGraphicsDataTutorial.as](actionscript/swf10_draw_graphics_data/DrawGraphicsDataTutorial.as), [API](../doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) / [RU](../doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_font4"></a>
+#### swf10_font4
+
+**README:** [EN](actionscript/swf10_font4/README.md) / [RU](actionscript/swf10_font4/README.ru.md).
+
+Проверка надписи после GC и привязка шрифта через SymbolClass. Bind a CFF face with SymbolClass and test a caption after GC.
+
+[Font4Movie.as](actionscript/swf10_font4/Font4Movie.as) · [Font.registerFont, enumerateFonts, hasGlyphs, FontType.EMBEDDED_CFF](../doc/AVM2_SWF10_FONT4.md) / [RU](../doc/AVM2_SWF10_FONT4.ru.md) · [fvm_swf_font4_open](../doc/FVM_SWF_FONT4_OPEN.md) / [RU](../doc/FVM_SWF_FONT4_OPEN.ru.md).
 
 <a id="example-actionscript-swf10_geometry"></a>
 #### swf10_geometry
@@ -2997,6 +3007,7 @@ Source line links describe the current checkout, including in historical notes.
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
 - [swf10_draw_graphics_data — actionscript/swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data)
+- [swf10_font4 — actionscript/swf10_font4](#example-actionscript-swf10_font4)
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
 - [swf10_graphics_bitmap_fill — actionscript/swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill)
 - [swf10_graphics_data — actionscript/swf10_graphics_data](#example-actionscript-swf10_graphics_data)

@@ -155,7 +155,7 @@ static FVM_Result read_event_phase(const FVM_Value &key, FVM_Value &out)
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return graphics_option_class(id) || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
+    return graphics_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
         library_value_id(context, receiver) != NoNative ||
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
@@ -229,7 +229,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
         (id == NativeFont && font_arity(key, true) != FVM_AVM2_NO_METHOD) ||
         (loader_instance(context, FontType, receiver) && font_property(key)) ||
         (option_class_name(id) && read_option_constant(id, key, constant) == FVM_OK) ||
-        (text_option_class(id) && text_constant(id, key, constant) == FVM_OK) ||
+        (text_option_class(id) && text_constant(context, id, key, constant) == FVM_OK) ||
         (gradient_option_class(id) && read_gradient_constant(id, key, constant) == FVM_OK) ||
         (filter_option_class(id) && read_filter_constant(id, key, constant) == FVM_OK))
     {
@@ -360,7 +360,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     }
     if (text_option_class(id))
     {
-        return text_constant(id, key, out);
+        return text_constant(context, id, key, out);
     }
     if (id == NativeByteArray && core_name(key, "defaultObjectEncoding"))
     {
@@ -407,7 +407,12 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return read;
     }
-    if (graphics_option_class(builtin_class_id(script_.context, receiver)) ||
+    const bool font_type = builtin_class_id(script_.context, receiver) == NativeFontType;
+    if (font_type && core_name(key, "EMBEDDED_CFF"))
+    {
+        return raise_error(script_.context, NativeReferenceError, "FontType.EMBEDDED_CFF requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
+    }
+    if (font_type || graphics_option_class(builtin_class_id(script_.context, receiver)) ||
         graphics_data_object(library_value_id(script_.context, receiver)) ||
         library_value_id(script_.context, receiver) == NativeFileReference ||
         library_value_id(script_.context, receiver) == NativeSound)

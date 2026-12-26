@@ -222,6 +222,7 @@ FVM_Result bindings(FVM_SWFAVM2Profile &profile, const unsigned char *bytes, siz
                 break;
             case FVM_SWF_TAG_DEFINE_FONT2:
             case FVM_SWF_TAG_DEFINE_FONT3:
+            case FVM_SWF_TAG_DEFINE_FONT4:
                 kind = FVM_AVM2_FONT_SYMBOL;
                 break;
             case FVM_SWF_TAG_DEFINE_SPRITE:
@@ -308,6 +309,7 @@ FVM_Result FVM_SWFAVM2Profile::accept(unsigned int tag, const unsigned char *dat
     case FVM_SWF_TAG_DEFINE_FONT:
     case FVM_SWF_TAG_DEFINE_FONT2:
     case FVM_SWF_TAG_DEFINE_FONT3:
+    case FVM_SWF_TAG_DEFINE_FONT4:
     case FVM_SWF_TAG_DEFINE_TEXT:
     case FVM_SWF_TAG_DEFINE_TEXT2:
     case FVM_SWF_TAG_DEFINE_EDIT_TEXT:

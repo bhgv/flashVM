@@ -31,6 +31,8 @@ unsigned int fvm_swf::text_resource_version(unsigned int tag)
             return FVM_SWF_VERSION_8;
         case FVM_SWF_TAG_DEFINE_FONT_NAME:
             return FVM_SWF_VERSION_9;
+        case FVM_SWF_TAG_DEFINE_FONT4:
+            return FVM_SWF_VERSION_10;
     }
     return 0;
 }
@@ -43,6 +45,29 @@ FVM_Result fvm_swf::read_text_resource(const unsigned char *bytes, size_t size, 
 {
     switch (tag)
     {
+        case FVM_SWF_TAG_DEFINE_FONT4:
+        {
+            /* EN: Reserve the ID for FontName, but keep CFF out of legacy glyph runs.
+             * Validate the borrowed bytes before committing the library.
+             * RU: Сохранить ID для FontName, исключив CFF из старых глифов.
+             * Проверить заимствованные байты до публикации библиотеки. */
+            if (size < 5)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            const unsigned int id = bytes[0] | (static_cast<unsigned int>(bytes[1]) << 8);
+            if (!id || known.find(id) != known.end())
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            FVM_SWFFont &font = resources.fonts[id];
+            font.id = id;
+            font.tag = tag;
+            const FVM_SWFTextWire record = {bytes, size, tag};
+            resources.font_records[id] = record;
+            known[id] = false;
+            return FVM_OK;
+        }
         case FVM_SWF_TAG_DEFINE_FONT_INFO:
         case FVM_SWF_TAG_DEFINE_FONT_INFO2:
         case FVM_SWF_TAG_DEFINE_FONT_ALIGN_ZONES:
