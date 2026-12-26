@@ -53,6 +53,11 @@ Type option_reference_type(GlobalNative id);
 FVM_Result construct_option(Script &script, const FVM_Value &klass, GlobalNative id, size_t count, FVM_Value &out);
 
 
+/* EN: Validate a converted FTE property against its own selector class.
+ * RU: Проверить приведённое свойство FTE по константам его класса. */
+bool text_engine_option_value(GlobalNative id, const FVM_Value &value);
+
+
 /* EN: Read the constant selected by key on id. Unknown members return NOT_FOUND.
  * RU: Прочитать константу класса id по ключу key. Для неизвестного имени вернуть NOT_FOUND. */
 FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out);

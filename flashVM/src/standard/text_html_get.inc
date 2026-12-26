@@ -4,6 +4,8 @@
  */
 
 
+#include <climits>
+
 /* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_get(FVM_Context *context, FVM_Object *field, const char *text, size_t size, bool underline,
     FVM_Value *out)
@@ -52,7 +54,9 @@ FVM_Result fvm_text_html_get(FVM_Context *context, FVM_Object *field, const char
         }
         if (runs[i].size)
         {
-            char tag[32];
+            /* EN: Allow one decimal digit per value bit plus markup and NUL.
+             * RU: По десятичной цифре на бит плюс разметка и завершающий нуль. */
+            char tag[sizeof("<font size=\"\">") + sizeof(unsigned long) * CHAR_BIT];
             std::sprintf(tag, "<font size=\"%lu\">", runs[i].size);
             literal(markup, tag);
         }
