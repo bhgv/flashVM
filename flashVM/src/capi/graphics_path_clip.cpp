@@ -3,8 +3,8 @@
  * RU: Опубликовать проверенный путь через нативное сохраняемое перо.
  */
 #include "flashvm/graphics_path.h"
-#include "../standard/movieclip_storage.hpp"
 #include "../core/native_call_guard.hpp"
+#include "../standard/movieclip_storage.hpp"
 #include <new>
 
 namespace
@@ -92,7 +92,8 @@ extern "C" FVM_Result fvm_graphics_clip_append_path(FVM_Context *context, FVM_Ob
                                                      const FVM_Path *path, unsigned int winding)
 try
 {
-    if (!context || !path || winding > FVM_GRAPHICS_PATH_EVEN_ODD)
+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
+        !path || winding > FVM_GRAPHICS_PATH_EVEN_ODD)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -191,7 +192,8 @@ extern "C" FVM_Result fvm_graphics_clip_draw_path(FVM_Context *context, FVM_Obje
                                                    unsigned int winding, unsigned int swf_version)
 try
 {
-    if (!context || winding > FVM_GRAPHICS_PATH_EVEN_ODD)
+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
+        winding > FVM_GRAPHICS_PATH_EVEN_ODD)
     {
         return FVM_INVALID_ARGUMENT;
     }
