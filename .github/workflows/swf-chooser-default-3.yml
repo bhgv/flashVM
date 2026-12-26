@@ -1,0 +1,78 @@
+name: Linux FlashVM SWF file dialog
+on:
+    push:
+        branches: [swf-chooser-default-3]
+permissions:
+    contents: read
+jobs:
+    compile:
+        runs-on: ${{ matrix.os }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-24.04, ubuntu-24.04-arm]
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 5
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Build
+              run: |
+                  sudo apt-get update -qq
+                  sudo apt-get install -y --no-install-recommends libsdl2-dev libgtk-3-0t64 libxtst6 xvfb xauth python3-pil fonts-dejavu-core
+                  sdl_config="$(find /usr/lib -iname sdl2-config.cmake -print -quit)"
+                  cmake -S flashVM -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/text-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_DESKTOP_WINDOW_TESTS=ON -DFVM_PLAYER_HTTP=OFF -DFVM_PLAYER_SOCKET_HTTP=ON -DSDL2_DIR="$(dirname "$sdl_config")"
+                  cmake --build build --parallel 4 --target flashvm_player flashvm_frontend_local_file_test flashvm_frontend_local_save_test
+                  ctest --test-dir build -R '^flashvm_native_local_(file|save)$' -V
+            - name: Unchanged generic networking
+              run: |
+                  ctest --test-dir build -R '^flashvm_(http_cross_domain_|player_http_|data_post_|data_object_loading_)' -V | tee "$RUNNER_TEMP/other-http"
+                  grep -q '100% tests passed, 0 tests failed out of 8' "$RUNNER_TEMP/other-http"
+                  ! grep -Eq 'Skipped|Not Run' "$RUNNER_TEMP/other-http"
+            - name: Network
+              run: |
+                  export FLASHVM_TEST_CHOOSER=default FLASHVM_DIALOG_STATS=1
+                  xvfb-run -a -s '-screen 0 1024x768x24' bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY";ctest --test-dir build -R "^flashvm_native_(local_file|local_save|file_chooser_|file_transfer_)" -V' | tee "$RUNNER_TEMP/log"
+                  grep -q '100% tests passed, 0 tests failed out of 6' "$RUNNER_TEMP/log"
+                  ! grep -Eq 'Skipped|Not Run' "$RUNNER_TEMP/log"
+            - name: Explicit disable
+              run: |
+                  export FLASHVM_TEST_CHOOSER=off
+                  xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; ctest --test-dir build -R "^flashvm_native_file_chooser_" -V'
+            - name: SWF SAVE
+              run: |
+                  export FLASHVM_TEST_CHOOSER=default FLASHVM_DIALOG_STATS=1
+                  xvfb-run -a -s '-screen 0 1024x768x24' bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; /usr/bin/python3 flashVM/frontend/tests/native_file_save.py --player build/frontend/flashvm_player --ruffle ruffle-asc'
+            - name: Check
+              if: always()
+              run: |
+                  python3 flashVM/frontend/linux/chooser/build.py --ruffle ruffle-asc --output generated
+                  cmp generated/file_window.inc flashVM/frontend/linux/chooser/file_window.inc
+                  export FLASHVM_TEST_CHOOSER=default FLASHVM_DIALOG_STATS=1
+                  xvfb-run -a -s '-screen 0 1024x768x24' bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; /usr/bin/python3 flashVM/frontend/tests/native_file_load.py --player build/frontend/flashvm_player --ruffle ruffle-asc'
+            - name: Existing GTK option
+              if: matrix.os == 'ubuntu-24.04'
+              run: |
+                  export FLASHVM_TEST_CHOOSER=gtk3
+                  xvfb-run -a -s '-screen 0 1024x768x24' bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY";ctest --test-dir build -R "^flashvm_native_(local_file|local_save|file_chooser_|file_transfer_)" -V' | tee "$RUNNER_TEMP/gtk-log"
+                  grep -q '100% tests passed, 0 tests failed out of 6' "$RUNNER_TEMP/gtk-log"
+                  ! grep -Eq 'Skipped|Not Run' "$RUNNER_TEMP/gtk-log"
+            - name: Existing no-font profile
+              if: matrix.os == 'ubuntu-24.04'
+              run: |
+                  sdl_config="$(find /usr/lib -iname sdl2-config.cmake -print -quit)"
+                  cmake -S flashVM -B build-images -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_DESKTOP_WINDOW_TESTS=ON -DFVM_PLAYER_HTTP=OFF -DFVM_PLAYER_SOCKET_HTTP=ON -DSDL2_DIR="$(dirname "$sdl_config")"
+                  cmake --build build-images --parallel 4 --target flashvm_player flashvm_frontend_local_file_test flashvm_frontend_local_save_test
+                  ctest --test-dir build-images -R '^flashvm_native_local_(file|save)$' -V
+                  export FLASHVM_TEST_CHOOSER=default FLASHVM_TEST_NO_FONTS=1
+                  xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; ctest --test-dir build-images -R "^flashvm_native_file_chooser_" -V'
