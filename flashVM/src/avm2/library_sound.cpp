@@ -8,6 +8,7 @@
 #include "host_bindings.hpp"
 #include "library_services.hpp"
 #include "library_sound_id3.hpp"
+#include "library_sound_extract.hpp"
 #include "service_events.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
@@ -203,8 +204,12 @@ FVM_Result write_sound_service(FVM_Context *context, const FVM_Value &receiver, 
 
 /* EN: Match supported methods of Sound and SoundChannel.
  * RU: Распознать поддерживаемые методы Sound и SoundChannel. */
-size_t sound_service_arity(GlobalNative id, const FVM_Value &name)
+size_t sound_service_arity(FVM_Context *context, GlobalNative id, const FVM_Value &name)
 {
+    if (id == NativeSound && sound_extract_member(name))
+    {
+        return sound_extract_supported(context) ? 2 : FVM_AVM2_NO_METHOD;
+    }
     if (id == NativeSound && (core_name(name, "load") || core_name(name, "play") || core_name(name, "close")))
     {
         return core_name(name, "load") ? 1 : 0;
@@ -255,6 +260,10 @@ FVM_Result ServiceOperation::call_sound(const FVM_Value &receiver, GlobalNative 
     FVM_Context *context = frame_.script_.context;
     FVM_Object *native = backing(receiver);
     fvm_value_undefined(&out);
+    if (id == NativeSound && sound_extract_member(name))
+    {
+        return call_sound_extract(receiver, count, args, out);
+    }
     if (id == NativeSound && core_name(name, "close") && !count)
     {
         if (!fvm_linked_sound::external_loading(context, native))
@@ -287,6 +296,7 @@ FVM_Result ServiceOperation::call_sound(const FVM_Value &receiver, GlobalNative 
         {
             receiver.object->indexed[LibrarySecond] = url;
             receiver.object->indexed[LibraryFifth] = object(0);
+            receiver.object->indexed[LibrarySixth] = number(0);
             fvm_value_boolean(&receiver.object->indexed[LibraryThird], 1);
             receiver.object->indexed[LibraryFourth] = number(LoadUnknown);
             result = fvm_linked_sound::load_external(context, native, 1, &url, &out, 0);

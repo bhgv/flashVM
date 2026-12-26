@@ -5,6 +5,7 @@
 #include "proxy.hpp"
 #include "library_values.hpp"
 #include "library_files.hpp"
+#include "library_sound_extract.hpp"
 #include "loader_state.hpp"
 #include "native_library.hpp"
 #include "native_prototypes.hpp"
@@ -172,6 +173,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     if (library_value_id(context, receiver) == NativeFileReference && file_load_member(name))
     {
         present = file_load_supported(context);
+        return FVM_OK;
+    }
+    if (library_value_id(context, receiver) == NativeSound && sound_extract_member(name))
+    {
+        present = sound_extract_supported(context);
         return FVM_OK;
     }
     /* EN: Graphics method presence uses the same version gate as dispatch.

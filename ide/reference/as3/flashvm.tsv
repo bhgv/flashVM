@@ -9,6 +9,7 @@ flash.events.MouseEvent.RIGHT_CLICK	constant	static	RIGHT_CLICK:String = "rightC
 flash.events.SampleDataEvent.SAMPLE_DATA	constant	static	SAMPLE_DATA:String = "sampleData"
 flash.events.SampleDataEvent.clone	method	instance	clone():Event	AVM2_SWF10_SAMPLE_DATA_EVENT
 flash.events.SampleDataEvent.toString	method	instance	toString():String	AVM2_SWF10_SAMPLE_DATA_EVENT
+flash.media.Sound.extract	method	instance	extract(target:ByteArray, length:Number, startPosition:Number = -1):Number	AVM2_SOUND_EXTRACT
 flash.net.FileReference.load	method	instance	load():void	AVM2_FILE_REFERENCE_LOAD
 flashvm.Async.run	method	static	run(entry:Function, ...args):Task	ASINC_RUN
 flashvm.Async.post	method	static	post(callback:Function, ...args):Number	ASINC_RUN

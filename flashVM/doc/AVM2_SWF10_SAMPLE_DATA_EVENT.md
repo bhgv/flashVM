@@ -24,3 +24,5 @@ The native class is admitted from SWF 10; SWF 9 callers cannot obtain it through
 - [ByteArray implementation](../src/avm2/byte_array.cpp), [event tests](../tests/fixtures/avm2/swf10/SampleDataEventMovie.as), [historical admission test](../tests/fixtures/avm2/swf9_spatial_gate/SampleDataEventGateMovie.as), [GC retention test](../tests/fixtures/avm2/swf10/SampleDataEventGCMovie.as), [legacy payload regression](../tests/fixtures/avm2/swf9_spatial_gate/LegacyPayloadEventMovie.as).
 
 The native descriptor is shared by interpreter and JIT; it introduces no new public C function or platform-specific code. This page describes the event object only. Real audio callback scheduling, Sound data generation, device I/O, microphone input and Speex remain separate tasks; see [R08](SWF13_3D_ROADMAP.md).
+
+Related / См. также: [Sound.extract](AVM2_SWF10_SOUND_EXTRACT.md), which reads an already loaded source independently of automatic dynamic generation. / Чтение загруженного источника независимо от динамической генерации.

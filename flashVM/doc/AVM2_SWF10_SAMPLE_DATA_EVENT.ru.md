@@ -24,3 +24,5 @@
 - [Реализация ByteArray](../src/avm2/byte_array.cpp), [проверки события](../tests/fixtures/avm2/swf10/SampleDataEventMovie.as), [проверка исторического допуска](../tests/fixtures/avm2/swf9_spatial_gate/SampleDataEventGateMovie.as), [проверка удержания через GC](../tests/fixtures/avm2/swf10/SampleDataEventGCMovie.as), [регрессия прежних событий](../tests/fixtures/avm2/swf9_spatial_gate/LegacyPayloadEventMovie.as).
 
 Нативный дескриптор общий для интерпретатора и JIT; новые публичные функции C и платформенный код не вводятся. Страница описывает только объект события. Планирование настоящих аудиовызовов, генерация данных Sound, ввод-вывод устройств, микрофон и Speex — отдельные задачи; см. [R08](SWF13_3D_ROADMAP.ru.md).
+
+Related / См. также: [Sound.extract](AVM2_SWF10_SOUND_EXTRACT.ru.md), which reads an already loaded source independently of automatic dynamic generation. / Чтение загруженного источника независимо от динамической генерации.

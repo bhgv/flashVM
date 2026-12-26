@@ -23,7 +23,11 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return raise_error(script_.context, NativeReferenceError, "FileReference member requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
-    if ((graphics_data_object(receiver_type) || receiver_type == NativeFileReference) &&
+    if (receiver_type == NativeSound && sound_extract_member(key) && !sound_extract_supported(script_.context))
+    {
+        return raise_error(script_.context, NativeReferenceError, "Sound.extract requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
+    }
+    if ((graphics_data_object(receiver_type) || receiver_type == NativeFileReference || receiver_type == NativeSound) &&
         object_property_arity(key) != FVM_AVM2_NO_METHOD)
     {
         return ObjectPropertyOperation(*this).call(receiver, key, count, args, out);

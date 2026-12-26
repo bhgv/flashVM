@@ -260,7 +260,7 @@ FVM_Result write_service_data(FVM_Context *context, const FVM_Value &receiver, G
 
 /* EN: Return the declared member arity for a verified native data service.
  * RU: Вернуть заявленную арность члена нативной службы данных. */
-size_t service_data_arity(FVM_Context *, const FVM_Value &, GlobalNative id, const FVM_Value &name)
+size_t service_data_arity(FVM_Context *context, const FVM_Value &, GlobalNative id, const FVM_Value &name)
 {
     if (id == NativeURLLoader || id == NativeURLStream)
     {
@@ -292,7 +292,7 @@ size_t service_data_arity(FVM_Context *, const FVM_Value &, GlobalNative id, con
     {
         return styles_arity(name);
     }
-    return id == NativeSound || id == NativeSoundChannel ? sound_service_arity(id, name) : diagnostic_arity(id, name);
+    return id == NativeSound || id == NativeSoundChannel ? sound_service_arity(context, id, name) : diagnostic_arity(id, name);
 }
 
 

@@ -10,6 +10,7 @@
 #include "host_bindings.hpp"
 #include "library_connections.hpp"
 #include "library_files.hpp"
+#include "library_sound_extract.hpp"
 #include "library_net_options.hpp"
 #include "graphics.hpp"
 #include "library_scene_values.hpp"
@@ -242,6 +243,10 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return raise_error(context, NativeReferenceError, "FileReference member requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
+    if (id == NativeSound && sound_extract_member(name) && !sound_extract_supported(context))
+    {
+        return raise_error(context, NativeReferenceError, "Sound.extract requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
+    }
     const Member *member = find_member(context, id == NoNative ? klass : id, id == NoNative, name);
     if (!member || member->method)
     {
@@ -366,6 +371,11 @@ FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeFileReference && file_load_member(name) && !file_load_supported(context))
     {
         return raise_error(context, NativeReferenceError, "FileReference member requires SWF 10", FVM_AVM2_SEALED_WRITE_ERROR);
+    }
+    if (id == NativeSound && sound_extract_member(name))
+    {
+        return raise_error(context, NativeReferenceError, "Cannot write Sound.extract",
+            sound_extract_supported(context) ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
     }
     const Member *member = find_member(context, id, false, name);
     if (!member)
