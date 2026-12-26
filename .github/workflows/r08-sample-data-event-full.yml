@@ -210,12 +210,12 @@ jobs:
                   cases=flashVM/tests/fixtures/avm2/swf10
                   examples=()
                   for source in flashVM/examples/actionscript/swf10_*/*.as; do
-                      case "$source" in */swf10_spatial_input/*|*/swf10_spatial_render/*|*/swf10_spatial_bitmap_draw/*|*/swf10_spatial_bitmap_mask/*) continue ;; esac
+                      case "$source" in */swf10_spatial_input/*|*/swf10_spatial_render/*|*/swf10_spatial_bitmap_draw/*|*/swf10_spatial_bitmap_mask/*|*/swf10_sample_data_event/*) continue ;; esac
                       examples+=("$source")
                   done
                   fixtures=()
                   for source in "$cases"/*.as; do
-                      case "$source" in */SpatialBitmapDrawMovie.as|*/SpatialBitmapMaskMovie.as) continue ;; esac
+                      case "$source" in */SpatialBitmapDrawMovie.as|*/SpatialBitmapMaskMovie.as|*/SampleDataEventMovie.as|*/SampleDataEventGCMovie.as) continue ;; esac
                       fixtures+=("$source")
                   done
                   python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
