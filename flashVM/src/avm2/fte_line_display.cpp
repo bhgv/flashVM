@@ -119,14 +119,20 @@ FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
         return status;
     }
     data->properties[LineRecord] = object(record);
-    if (fvm_path_count(layout.path))
+    for (size_t i = 0; status == FVM_OK && i < fvm_fte_line_paint_count(&layout); ++i)
     {
-        FVM_Value args[] = {number(layout.color), number(layout.alpha * 100.0)};
+        FVM_FTEPaint paint;
+        status = fvm_fte_line_paint(&layout, i, &paint);
+        if (status != FVM_OK || !fvm_path_count(paint.path))
+        {
+            continue;
+        }
+        FVM_Value args[] = {number(paint.color), number(paint.alpha * 100.0)};
         FVM_Value ignored;
         status = call_native_pen(*created.object, "beginFill", 2, args, ignored);
         if (status == FVM_OK)
         {
-            status = fvm_graphics_clip_append_path(context, created.object, layout.path,
+            status = fvm_graphics_clip_append_path(context, created.object, paint.path,
                 FVM_GRAPHICS_PATH_NONZERO);
         }
         if (status == FVM_OK)

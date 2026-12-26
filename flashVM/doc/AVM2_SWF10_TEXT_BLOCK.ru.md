@@ -65,6 +65,8 @@ TextJustifier — абстрактный класс. Конкретные экз
 
 [Нативные строки TextLine](AVM2_SWF10_TEXT_LINE.ru.md) используют [компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) для явного горизонтального профиля листа или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md). Создание, освобождение, поиск строки и инвалидирование реализованы; [запросы атомов TextLine и границ слов](AVM2_FTE_ATOMS.ru.md) поддержаны для профиля листа или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md); [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; смешанное содержимое, расширенная табуляция и выравнивание пока нет. Более поздние поля AIR/Flash и recreateTextLine не допущены. Исторический порядок ошибок и точная совместимость требуют эталонной проверки.
 
+[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
+
 Сигнатуры: [TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html), [TabStop](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TabStop.html), [TextJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextJustifier.html), [SpaceJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/SpaceJustifier.html), [EastAsianJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/EastAsianJustifier.html).
 
 <!-- source-links:start -->

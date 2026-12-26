@@ -1,8 +1,10 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Validate a homogeneous group before flattening its logical text.
- * RU: Проверить однородную группу перед получением её логического текста.
+ * [GC:] EN: Validate a styled text group before flattening its logical text.
+ * RU: Проверить группу перед получением её логического текста.
  */
 #include "fte_layout_source.h"
+#include "fte_layout_runs.hpp"
+#include <cstring>
 #include "fte_unicode_boundaries.hpp"
 #include "fte_line_style.hpp"
 #include "content_group.hpp"
@@ -37,13 +39,32 @@ bool flat(const FVM_Object &node)
 }
 
 
-/* [GC:] EN: Check nodes and aggregate byte bound before any string allocation.
- * Only nonempty leaves contribute style and text; require the same format
- * identity, so shaping across leaf boundaries is meaningful.
- * RU: Проверить узлы и суммарный предел байтов до выделения строки.
- * Только непустые листья вносят стиль и текст; нужен один и тот же объект
- * формата, чтобы шейпинг через границы листьев был корректным. */
-FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&representative)
+/* EN: Match the common shaping policy. Faces and paints may vary per run.
+ * RU: Проверить общую политику шейпинга. Шрифты и краски могут различаться. */
+bool compatible(const FTELineStyle &a, const FTELineStyle &b)
+{
+    return a.flags == b.flags &&
+        std::strcmp(a.language, b.language) == 0;
+}
+
+
+/* EN: Equal requests may shape across a content edge without an artificial
+ * font switch. RU: Равные запросы формируются через край листа без смены шрифта. */
+bool same_face(const FVM_FTEFaceRequest &a, const FVM_FTEFaceRequest &b)
+{
+    const size_t size = fvm_value_string_size(&a.family);
+    return a.variant == b.variant && a.embedded == b.embedded && a.pixels == b.pixels &&
+        size == fvm_value_string_size(&b.family) &&
+        (!size || std::memcmp(a.family.string, b.family.string, size) == 0);
+}
+
+
+/* [GC:] EN: Check nodes, aggregate bytes and styles before allocating text.
+ * Nonempty leaves contribute runs. Merge adjacent equal face and paint requests.
+ * RU: Проверить узлы, сумму байтов и стили до выделения текста.
+ * Непустые листья вносят участки; соседние равные шрифты и краски сливаются. */
+FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&representative,
+    fvm_detail::vector<FVM_FTELayoutRun> &runs)
 {
     FVM_ExecutionWorkScope work(context);
     fvm_detail::vector<Cursor> stack;
@@ -51,7 +72,7 @@ FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&represe
     stack.push_back(first);
     size_t nodes = 0;
     size_t bytes = 0;
-    FVM_Object *format = 0;
+    size_t units = 0;
     while (!stack.empty())
     {
         Cursor &cursor = stack.back();
@@ -88,21 +109,40 @@ FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&represe
                 bytes += count;
                 if (count)
                 {
-                    const FVM_Value style = content_slot(*node, Format);
-                    if (style.type != FVM_VALUE_OBJECT || (format && style.object != format))
+                    FTELineStyle admitted;
+                    status = fte_line_style(context, *node, admitted);
+                    if (status != FVM_OK)
+                    {
+                        return status;
+                    }
+                    if (!runs.empty() && !compatible(runs.front().style, admitted))
                     {
                         return FVM_UNSUPPORTED;
                     }
+                    size_t length = 0;
+                    status = fvm_value_get_utf16(&text, 0, 0, &length);
+                    if (status != FVM_OK)
+                    {
+                        return status;
+                    }
+                    units += length;
                     if (!representative)
                     {
-                        FTELineStyle admitted;
-                        status = fte_line_style(context, *node, admitted);
-                        if (status != FVM_OK)
-                        {
-                            return status;
-                        }
                         representative = node;
-                        format = style.object;
+                    }
+                    if (!runs.empty() && same_face(runs.back().style.face, admitted.face) &&
+                        runs.back().style.color == admitted.color && runs.back().style.alpha == admitted.alpha)
+                    {
+                        runs.back().last = units;
+                    }
+                    else
+                    {
+                        if (runs.size() >= FVM_FTE_MAX_FACE_RUNS)
+                        {
+                            return FVM_UNSUPPORTED;
+                        }
+                        const FVM_FTELayoutRun run = {units, admitted};
+                        runs.push_back(run);
                     }
                 }
                 stack.pop_back();
@@ -134,6 +174,34 @@ FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&represe
 }
 
 
+/* [GC:] EN/RU: Contract in fte_layout_runs.hpp. / Контракт в fte_layout_runs.hpp. */
+FVM_Result fvm_fte_group_layout_runs(FVM_Context *context, FVM_Object *content,
+    FVM_Value &raw, FVM_Object *&leaf, fvm_detail::vector<FVM_FTELayoutRun> &runs)
+{
+    if (!context || !content || content->owner != context ||
+        library_value_id(context, object(content)) != NativeGroupElement)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *representative = 0;
+    fvm_detail::vector<FVM_FTELayoutRun> staged;
+    FVM_Result status = validate(context, content, representative, staged);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_Value text;
+    status = fvm_fte_group_text(context, content, 0, &text);
+    if (status == FVM_OK)
+    {
+        raw = text;
+        leaf = representative;
+        runs.swap(staged);
+    }
+    return status;
+}
+
+
 /* [GC:] EN/RU: Contract in fte_layout_source.h. / Контракт в fte_layout_source.h. */
 extern "C" FVM_Result fvm_fte_layout_source(FVM_Context *context, FVM_Object *content,
     FVM_Value *raw, FVM_Object **leaf)
@@ -155,20 +223,8 @@ try
     {
         return FVM_UNSUPPORTED;
     }
-    FVM_Object *representative = 0;
-    FVM_Result status = validate(context, content, representative);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    FVM_Value text;
-    status = fvm_fte_group_text(context, content, 0, &text);
-    if (status == FVM_OK)
-    {
-        *raw = text;
-        *leaf = representative;
-    }
-    return status;
+    fvm_detail::vector<FVM_FTELayoutRun> runs;
+    return fvm_fte_group_layout_runs(context, content, *raw, *leaf, runs);
 }
 catch (const std::bad_alloc &)
 {

@@ -25,7 +25,9 @@ package
     // RU: Тестовый хост устанавливает обычное и жирное начертания.
     public final class DeviceMetricsMovie extends MovieClip
     {
+        public var paintSource:GroupElement; // EN: Mixed-paint source. RU: Источник разных красок.
         public var staticScene:TextLine; // EN: Frozen scene sample. RU: Неподвижный образец сцены.
+        public var mixedSource:GroupElement; // EN: Mixed-size shared-paint text. RU: Текст разных размеров с общей краской.
         public var groupSource:GroupElement; // EN: Rooted nested text tree. RU: Удерживаемое вложенное дерево.
         public var lineSource:TextElement; // EN: Host layout input. RU: Вход раскладки хоста.
 
@@ -113,6 +115,8 @@ package
             checkSceneAtoms(first);
             checkStatic();
             checkGroupedSource();
+            checkMixedFaces();
+            checkMixedPaint();
         }
 
 
@@ -300,17 +304,17 @@ package
             last.replaceText(0, 1, "A");
             trace("group invalid", line.validity, block.firstInvalidLine === line);
             var different:ElementFormat = format.clone();
-            different.color = 0xff0000;
+            different.locale = "fr";
             last.elementFormat = different;
-            // EN: A different locked format is not silently painted using the first leaf.
-            // RU: Другой заблокированный формат нельзя молча рисовать стилем первого листа.
+            // EN: A mixed shaping locale is still explicitly rejected.
+            // RU: Различающаяся локаль шейпинга пока явно отклоняется.
             try
             {
                 trace(block.createTextLine());
             }
             catch (mixed:Error)
             {
-                trace("group mixed rejected", block.firstLine === line, line.validity);
+                trace("group policy rejected", block.firstLine === line, line.validity);
             }
             // EN: Restore the shared style and replace the old snapshot, keeping the tree intact.
             // RU: Восстановить общий стиль, заменить снимок, не меняя дерево.
@@ -318,6 +322,110 @@ package
             var next:TextLine = block.createTextLine();
             trace("group restored", next !== line, next.atomCount, next.validity,
                 line.textBlock === null, base.groupElement === inner);
+        }
+
+
+        // EN: Different actual face sizes use one variable-height line and shared word boundaries.
+        // RU: Разные реальные размеры шрифтов используют общую строку переменной высоты и границы слов.
+        private function checkMixedFaces():void
+        {
+            // EN: Clone a locked style and change only font size, keeping shared paint and shaping policy.
+            // RU: Клонировать заблокированный стиль и изменить размер, сохранив краску и шейпинг.
+            var big:ElementFormat = lineSource.elementFormat;
+            var small:ElementFormat = big.clone();
+            small.fontSize = 10;
+            small.fontDescription = new FontDescription("FVM Device", "normal");
+            var items:Vector.<ContentElement> = new Vector.<ContentElement>(2);
+            items[0] = new TextElement("A", big);
+            var smallerLeaf:TextElement = new TextElement("A", small);
+            items[1] = smallerLeaf;
+            mixedSource = new GroupElement(items);
+            var block:TextBlock = new TextBlock(mixedSource);
+            var line:TextLine = block.createTextLine();
+            // EN: At 20 and 10 pixels the logical advances are 12 and 6; the big face sets height.
+            // RU: При 20 и 10 пикселях продвижения 12 и 6; большой шрифт задаёт высоту.
+            trace("mixed faces", line.atomCount, line.textWidth, line.ascent, line.descent,
+                line.getAtomBounds(0).width, line.getAtomBounds(1).x, line.getAtomBounds(1).width,
+                block.findNextWordBoundary(0));
+            // EN: Rewrap into separate lines; the second line must use the small font's own metrics.
+            // RU: Перенести на отдельные строки; вторая должна использовать метрики малого шрифта.
+            var first:TextLine = block.createTextLine(null, 12);
+            var second:TextLine = block.createTextLine(first, 12);
+            trace("mixed wrap", first.rawTextLength, first.textWidth, first.ascent,
+                second.rawTextLength, second.textWidth, second.ascent, block.findNextWordBoundary(0));
+            // EN: A different face inside a combining grapheme is not an allowed span edge.
+            // RU: Другой шрифт внутри составной графемы не является допустимой границей участка.
+            var badItems:Vector.<ContentElement> = new Vector.<ContentElement>(2);
+            badItems[0] = new TextElement("A", big);
+            badItems[1] = new TextElement("\u0301", small);
+            var badBlock:TextBlock = new TextBlock(new GroupElement(badItems));
+            try
+            {
+                trace(badBlock.createTextLine());
+            }
+            catch (bad:Error)
+            {
+                trace("mixed grapheme rejected", badBlock.firstLine === null);
+            }
+            // EN: An unregistered exact face must fail instead of substituting either registered face.
+            // RU: Незарегистрированное начертание должно дать отказ, а не подстановку другого.
+            var missing:ElementFormat = small.clone();
+            missing.fontDescription = new FontDescription("FVM Device", "normal", "italic");
+            smallerLeaf.elementFormat = missing;
+            try
+            {
+                trace(block.createTextLine());
+            }
+            catch (absent:Error)
+            {
+                trace("mixed face missing", block.firstLine === first, first.validity);
+            }
+            smallerLeaf.elementFormat = small;
+            block.createTextLine();
+        }
+
+
+        // EN: Compose distinct colors and opacity, preserving geometry and per-line wrapping.
+        // RU: Скомпоновать разные цвета и прозрачность, сохраняя геометрию и перенос строк.
+        private function checkMixedPaint():void
+        {
+            var red:ElementFormat = lineSource.elementFormat.clone();
+            red.color = 0xff0000;
+            red.alpha = 1;
+            var green:ElementFormat = red.clone();
+            green.color = 0x00ff00;
+            green.alpha = 0.5;
+            var items:Vector.<ContentElement> = new Vector.<ContentElement>(2);
+            items[0] = new TextElement("A", red);
+            items[1] = new TextElement("A", green);
+            paintSource = new GroupElement(items);
+            var block:TextBlock = new TextBlock(paintSource);
+            var line:TextLine = block.createTextLine();
+            trace("paint atoms", line.atomCount, line.textWidth, line.getAtomBounds(1).x,
+                block.findNextWordBoundary(0));
+            // EN: Retain the scene snapshot even after replacement of the block's line chain.
+            // RU: Сохранить снимок сцены даже после замены цепочки строк блока.
+            line.x = 10;
+            line.y = 56;
+            addChild(line);
+            var first:TextLine = block.createTextLine(null, 12);
+            var second:TextLine = block.createTextLine(first, 12);
+            trace("paint wrap", first.rawTextLength, second.textBlockBeginIndex, second.textWidth,
+                line.textBlock === null);
+            // EN: Reject a color transition within one combining grapheme.
+            // RU: Отклонить смену цвета внутри одной комбинируемой графемы.
+            var badItems:Vector.<ContentElement> = new Vector.<ContentElement>(2);
+            badItems[0] = new TextElement("A", red);
+            badItems[1] = new TextElement("\u0301", green);
+            var badBlock:TextBlock = new TextBlock(new GroupElement(badItems));
+            try
+            {
+                trace(badBlock.createTextLine());
+            }
+            catch (bad:Error)
+            {
+                trace("paint grapheme rejected", badBlock.firstLine === null);
+            }
         }
 
 

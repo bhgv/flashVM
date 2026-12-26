@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2577 — R08 · FTE paint runs
+
+[Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md): new independent paint paths use the shared shaped layout, preserve logical metrics and copy into the ordinary Graphics scene. C90 ownership now uses [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L101) to release aggregate and separate paint paths; atoms remain independent. Tests check suffix paint, grapheme-edge rejection, isolated paths and post-GC RGBA8 samples. R08 remains open.
+
+[CI 51977756970](https://github.com/bhgv/flashVM/actions/runs/51977756970) for candidate 0.2576: all four compile jobs passed 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled), 216/216 text on each x86-64/ARM64 text-jit; both ASC variants recorded 27 native JIT entries and zero in interpreter. Publication stopped at the expected-head check because of the independent [IDE commit b827b1f0a](https://github.com/bhgv/flashVM/commit/b827b1f0a6c1e37d04756f8fd5498cbca29d2818). Combine 0.2576 and 0.2577 on that commit and retest the exact tree.
+
+## 0.2576 — R08 · Actual FTE font spans
+
+[Mixed faces and sizes](AVM2_FTE_MIXED_FACES.md) extend nested group composition: adjacent equal requests merge while distinct exact face spans use the existing variable-height layout engine. Original UTF-16 positions, full word boundaries and chain validity are preserved. Different sizes and faces with shared paint/locale/flags are admitted; a face change inside a grapheme or a missing font rejects without substitution. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) checks 20/10 px metrics, width 18 and wrapping, grapheme rejection and missing exact face. Mixed paints, complex bidi and other per-run parameters remain open.
+
+[CI 51976698381](https://github.com/bhgv/flashVM/actions/runs/51976698381) verified the exact 0.2575 tree: 3/3 focused, 18/18 executed AVM2 with five Flex-dependent tests disabled in each Linux x86-64/ARM64 minimal-jit/text-jit job; 216/216 text per text-jit. Both ASC DeviceMetricsMovie variants: 24 native JIT entries, zero in interpreter, no fallback. [Commit 0.2575](https://github.com/bhgv/flashVM/commit/3952e4e67106077d614aae7a046f699596602ac0) verified in master. [L093–L095](SWF_HOST_LIMITS.md) record limits. R08 remains open.
+
 ## 0.2575 — R08 · Homogeneous nested GroupElement composition
 
 [Group layout](AVM2_FTE_GROUP_LAYOUT.md) validates the tree and assembles logical text without altering live records, original parents or TextBlock links. Leaves sharing one locked ElementFormat shape as one sequence, so a grapheme can cross leaf boundaries. The same C90 helper serves the compositor, line chain and navigation without guest callbacks. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) checks nesting, UTF-16, atoms after GC, descendant invalidation, mixed-format rejection and recomposition. Mixed runs, inline graphics, independent group formatting, complex bidi and mirrors remain open.
@@ -1668,6 +1680,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |

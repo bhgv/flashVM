@@ -170,7 +170,7 @@ struct Layout
     /* EN: Destroy the owned path on return. RU: Освободить свой контур при выходе. */
     ~Layout()
     {
-        fvm_path_destroy(value.path);
+        fvm_fte_line_layout_dispose(&value);
         fvm_fte_atom_table_destroy(atoms);
     }
 

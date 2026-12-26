@@ -26,10 +26,10 @@ typedef struct FVM_FTEAtom
 typedef struct FVM_FTEAtomTable FVM_FTEAtomTable; /* Detached immutable table / Независимая таблица. */
 
 /* [GC:] EN: Same contract as compose_line; additionally transfer an owned atom
- * table on SUCCESS (even if empty). Destroy path and table independently.
+ * table on SUCCESS (even if empty). Dispose line layout and atom table independently.
  * COMPLETE/INSUFFICIENT_WIDTH return null table; both outputs unchanged on error.
  * RU: Контракт compose_line; при SUCCESS также передать собственную таблицу атомов
- * (даже пустую). Контур и таблицу освобождать отдельно. COMPLETE/INSUFFICIENT_WIDTH
+ * (даже пустую). Раскладку строки и таблицу освобождать отдельно. COMPLETE/INSUFFICIENT_WIDTH
  * возвращают null; при ошибке оба выхода неизменны. */
 FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const struct FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out,

@@ -42,6 +42,13 @@ static atom rejected
 static immutable static
 group layout 3 3 2 2 2 3 true true
 group invalid invalid true
-group mixed rejected true invalid
+group policy rejected true invalid
 group restored true 2 valid true true
+mixed faces 2 18 16 4 12 12 6 2
+mixed wrap 1 12 16 1 6 8 2
+mixed grapheme rejected true
+mixed face missing true invalid
+paint atoms 2 24 12 2
+paint wrap 1 1 12 true
+paint grapheme rejected true
 style absent 0

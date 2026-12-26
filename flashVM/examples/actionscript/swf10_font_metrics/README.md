@@ -48,4 +48,8 @@ Continue with the tutorial SWF: call getAtomBounds(1) for the second atom's logi
 
 The checkBoundaries procedure then walks stored atom edges and Unicode word boundaries. Compose all four narrow AAAA lines before searching to the end of the word; incomplete or invalid coverage raises Error. The trace verifies strict UTF-16 navigation, preservation of surrogate/CRLF and combining clusters, RangeError, temporary invalidation and restoration. See [TextBlock navigation](../../../doc/AVM2_FTE_BOUNDARY.md).
 
-The checkGroupedSource procedure creates nested groups with the same locked format and a combining sequence spanning two leaves. Verify the two atoms, full-text word boundary and the original ownership. A descendant edit invalidates the line; mixed formats reject atomically, and restoring the original format permits a new line. See [homogeneous group layout](../../../doc/AVM2_FTE_GROUP_LAYOUT.md).
+The checkGroupedSource procedure creates nested groups with the same locked format and a combining sequence spanning two leaves. Verify the two atoms, full-text word boundary and the original ownership. A descendant edit invalidates the line; mixed shaping locales reject atomically, and restoring the original format permits a new line. See [homogeneous group layout](../../../doc/AVM2_FTE_GROUP_LAYOUT.md).
+
+The checkMixedFaces procedure composes real 20/10 px faces with advances 12/6, checks proportional metrics across a wrap and refuses a font switch inside the combining cluster. See [FTE mixed faces](../../../doc/AVM2_FTE_MIXED_FACES.md).
+
+The checkMixedPaint procedure uses two A leaves, red alpha 1 and green alpha 0.5, width 24 px; wrapping at 12 px preserves green on the second line. The C host checks distinct outlines and actual scene pixels after GC. See [paint paths](../../../doc/AVM2_FTE_MIXED_PAINT.md).

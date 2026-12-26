@@ -12,6 +12,7 @@ extern "C" {
 #endif
 
 struct FVM_AVM2Movie;
+typedef struct FVM_FTEPaintTable FVM_FTEPaintTable; /* Owned styled paths / Свои цветовые контуры. */
 
 
 /* EN: Success outcomes, distinct from native failures.
@@ -39,35 +40,65 @@ typedef struct FVM_FTELineLayout
     unsigned long color;      /* 24-bit RGB / 24-битный RGB. */
     double alpha;             /* Opacity in [0,1] / Непрозрачность в [0,1]. */
     int has_tabs;             /* A consumed U+0009 / В строке присутствует U+0009. */
-    FVM_Path *path;           /* Owned outlines at y=0 baseline / Свой контур с базовой линией y=0. */
+    FVM_Path *path;           /* Owned aggregate outlines, baseline y=0 / Свой общий контур, y=0. */
+    FVM_FTEPaintTable *paints; /* Optional owned paint runs / Свои цветовые участки, если нужны. */
 } FVM_FTELineLayout;
 
 
 /* [GC:] EN: Compose one line starting at a UTF-16 scalar boundary of the rooted
- * TextElement or homogeneous GroupElement in movie's context, on its owner
- * thread. Shared explicit locked format
+ * TextElement or styled GroupElement in movie's context, on its owner
+ * thread. Explicit locked formats with common shaping policy
  * required. Horizontal roman baseline, LTR simple levels, common/none optional
  * ligatures, kerning on/off, zero tracking/shifts, default 36 px tab interval.
  * Width in [0,1000000], fit=1 permits first oversized grapheme; fit=0 rejects it.
  * No graph mutations or guest callbacks. Success publishes out; SUCCESS owns
- * path (even if empty), caller destroys with fvm_path_destroy; COMPLETE or
- * INSUFFICIENT_WIDTH have null path. Supply unused output storage, no existing
- * owned path. Nonempty unsupported style, unpaired surrogate, missing face,
+ * path (even if empty) and optional paints. Release both with
+ * fvm_fte_line_layout_dispose. COMPLETE or INSUFFICIENT_WIDTH have null handles.
+ * Supply unused output storage, no existing owned handles. Nonempty unsupported style, unpaired surrogate, missing face,
  * resource/work limits propagate as native failures, out unchanged.
  * RU: Скомпоновать строку от границы скаляра UTF-16 удерживаемого TextElement
- * или однородного GroupElement в контексте movie и потоке владельца. Нужен
- * общий явный заблокированный формат.
+ * или стилизованного GroupElement в контексте movie и потоке владельца. Нужен
+ * явные заблокированные форматы с общей политикой шейпинга.
  * Горизонтальная латинская базовая линия, простые уровни LTR, common/none
  * лигатуры, кернинг on/off, нулевые трекинг/смещение, шаг табуляции 36 px.
  * Ширина [0,1000000], fit=1 допускает первый слишком широкий графемный
  * кластер; fit=0 отклоняет. Без изменений графа и гостевых вызовов.
- * При успехе записать out; SUCCESS владеет path (даже пустым), освобождать
- * fvm_path_destroy; COMPLETE/INSUFFICIENT_WIDTH имеют null path. Передавать
- * свободную выходную память без существующего владельца контура.
+ * При успехе SUCCESS владеет path (даже пустым) и возможным paints.
+ * Освобождать оба через fvm_fte_line_layout_dispose; COMPLETE/INSUFFICIENT_WIDTH
+ * имеют null-дескрипторы. Передавать свободную выходную память.
  * Ошибки неподдержанного стиля, одиночного суррогата, отсутствия шрифта,
  * лимитов работы/ресурсов передаются, out неизменен. */
 FVM_Result fvm_fte_compose_line(FVM_Context *context, const struct FVM_AVM2Movie *movie,
     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out);
+
+
+/* EN: Borrow one paint run in scene order. The path is valid until disposal;
+ * color is RGB, alpha [0,1]. A single-paint layout exposes its aggregate path.
+ * RU: Заимствовать цветовой участок в порядке сцены. Контур действителен до
+ * освобождения; color — RGB, alpha [0,1]. Один цвет использует общий контур. */
+typedef struct FVM_FTEPaint
+{
+    const FVM_Path *path; /* Borrowed outlines / Заимствованные контуры. */
+    unsigned long color; /* 24-bit RGB / 24-битный RGB. */
+    double alpha;        /* Opacity / Непрозрачность. */
+} FVM_FTEPaint;
+
+
+/* EN: Count paint runs in a successful snapshot, or zero for null/no line.
+ * RU: Число цветовых участков снимка или ноль при null/отсутствии строки. */
+size_t fvm_fte_line_paint_count(const FVM_FTELineLayout *line);
+
+
+/* EN: Copy borrowed paint view at index; bad input leaves out unchanged.
+ * RU: Скопировать заимствованный участок index; при ошибке out неизменен. */
+FVM_Result fvm_fte_line_paint(const FVM_FTELineLayout *line, size_t index, FVM_FTEPaint *out);
+
+
+/* EN: Destroy owned path/table and clear handles; null and repeated calls allowed.
+ * No context required, no concurrent readers during disposal.
+ * RU: Освободить контур/таблицу и обнулить дескрипторы; разрешены null и повторный
+ * вызов. Контекст не нужен, при освобождении не должно быть читателей. */
+void fvm_fte_line_layout_dispose(FVM_FTELineLayout *line);
 
 #ifdef __cplusplus
 }

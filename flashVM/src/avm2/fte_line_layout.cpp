@@ -7,6 +7,8 @@
 #include "fte_line_layout.h"
 #include "fte_atoms_snapshot.hpp"
 #include "fte_layout_source.h"
+#include "fte_layout_runs.hpp"
+#include "fte_line_paints.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "fte_line_style.hpp"
 #include "font_lookup.h"
@@ -146,7 +148,8 @@ FVM_Result verify_levels(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &w
  * length — число потреблённых единиц UTF-16. */
 FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
     const char *language, double width, int fit, FVM_ExecutionWorkScope &work,
-    FVM_FTELineLayout &line, FVM_FTEAtomTable *atoms)
+    FVM_FTELineLayout &line, FVM_FTEAtomTable *atoms,
+    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends)
 {
     const char *source = text.string + offset;
     const size_t size = fvm_value_string_size(&text) - offset;
@@ -191,14 +194,9 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
         }
     }
     status = fvm_path_create(&resources.path);
-    for (size_t i = 0; status == FVM_OK && i < first.glyph_count; ++i)
+    if (status == FVM_OK)
     {
-        status = work.step();
-        if (status == FVM_OK)
-        {
-            status = fvm_text_layout_append_glyph(resources.layout, first.glyph_start + i,
-                -first.x, -first.baseline, 0, resources.path);
-        }
+        status = fvm_fte_snapshot_ink(resources.layout, first, runs, ends, offset, work, resources.path, line);
     }
     if (status == FVM_OK)
     {
@@ -225,7 +223,11 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     fvm_detail::vector<FVM_Value> values(1);
     FVM_ValueVectorRootScope roots(context, values);
     FVM_Object *leaf = 0;
-    FVM_Result status = fvm_fte_layout_source(context, &element, &values[0], &leaf);
+    fvm_detail::vector<FVM_FTELayoutRun> runs;
+    fvm_detail::vector<size_t> ends;
+    FVM_Result status = library_value_id(context, object(&element)) == NativeGroupElement ?
+        fvm_fte_group_layout_runs(context, &element, values[0], leaf, runs) :
+        fvm_fte_layout_source(context, &element, &values[0], &leaf);
     if (status != FVM_OK)
     {
         return status;
@@ -250,26 +252,40 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    status = fte_line_style(context, *leaf, style);
-    if (status != FVM_OK)
+    if (runs.empty())
     {
-        return status;
+        status = fte_line_style(context, *leaf, style);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    else
+    {
+        style = runs[0].style;
     }
     Resources resources;
-    status = fvm_avm2_open_fte_font(context, movie, &style.face.family, style.face.variant,
-        style.face.embedded, style.face.pixels, &resources.font);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
     FVM_TextLayoutOptions options;
     options.max_width = width > 0 ? width : FVM_TEXT_LAYOUT_MIN_WIDTH;
     options.line_height = 0;
     options.direction = FVM_TEXT_LTR;
     options.alignment = FVM_TEXT_ALIGN_LEFT;
     options.language = style.language;
-    status = fvm_text_layout_create_periodic(resources.font, text.string + byte, size, &options,
-        style.flags, 0, 0, DefaultTabPeriod, &resources.layout);
+    if (runs.size() > 1)
+    {
+        status = fvm_fte_layout_mixed_faces(context, movie, text, byte, runs, options,
+            DefaultTabPeriod, work, &resources.layout, ends);
+    }
+    else
+    {
+        status = fvm_avm2_open_fte_font(context, movie, &style.face.family, style.face.variant,
+            style.face.embedded, style.face.pixels, &resources.font);
+        if (status == FVM_OK)
+        {
+            status = fvm_text_layout_create_periodic(resources.font, text.string + byte, size, &options,
+                style.flags, 0, 0, DefaultTabPeriod, &resources.layout);
+        }
+    }
     if (status == FVM_OK)
     {
         status = verify_levels(resources.layout, work);
@@ -278,7 +294,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     {
         line.color = style.color;
         line.alpha = style.alpha;
-        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms);
+        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends);
     }
     return status;
 }

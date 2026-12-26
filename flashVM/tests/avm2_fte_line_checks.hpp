@@ -22,6 +22,7 @@
 #include "../src/avm2/element_format.hpp"
 #include "../src/avm2/font_lookup.h"
 #include "flashvm/gc.h"
+#include "avm2_fte_paint_checks.hpp"
 #include <cmath>
 #include <cstdio>
 
@@ -45,7 +46,7 @@ struct Line
     /* EN: Release transferred outlines. RU: Освободить переданные контуры. */
     ~Line()
     {
-        fvm_path_destroy(value.path);
+        fvm_fte_line_layout_dispose(&value);
     }
 
 private:
@@ -356,6 +357,22 @@ inline bool check(FVM_Context *context, FVM_Object *root)
         std::fprintf(stderr, "FTE grouped source snapshot failed\n");
         return false;
     }
+    // EN: Read both actual font sizes from the grouped text after GC.
+    // RU: Прочитать оба реальных размера шрифта из группы после GC.
+    FVM_Value mixed;
+    AtomSnapshot faces;
+    if (fvm_avm2::debug_declared_field(*root, "mixedSource", sizeof("mixedSource") - 1, mixed) != FVM_OK ||
+        mixed.type != FVM_VALUE_OBJECT ||
+        fvm_fte_compose_line_atoms(context, movie, mixed.object, 0, 100, 0,
+            &faces.line.value, &faces.atoms) != FVM_OK ||
+        !near(faces.line.value.advance, 18) || !near(faces.line.value.ascent, 16) ||
+        fvm_fte_atom_table_count(faces.atoms) != 2 ||
+        fvm_fte_atom_table_get(faces.atoms, 1, &atom) != FVM_OK ||
+        atom.begin != 1 || atom.end != 2 || !near(atom.x, 12) || !near(atom.width, 6))
+    {
+        std::fprintf(stderr, "FTE mixed-face snapshot failed\n");
+        return false;
+    }
     // EN: Separate detached table and outline lifetimes, plus unchanged failed output.
     // RU: Независимые времена жизни таблицы и контура, неизменный выход при отказе.
     AtomSnapshot snapshot;
@@ -377,9 +394,12 @@ inline bool check(FVM_Context *context, FVM_Object *root)
     {
         return false;
     }
-    fvm_path_destroy(snapshot.line.value.path);
-    snapshot.line.value.path = 0;
+    fvm_fte_line_layout_dispose(&snapshot.line.value);
     if (fvm_fte_atom_table_get(snapshot.atoms, 1, &atom) != FVM_OK || !near(atom.width, 24))
+    {
+        return false;
+    }
+    if (!mixed_paint(context, movie, root))
     {
         return false;
     }
@@ -389,7 +409,7 @@ inline bool check(FVM_Context *context, FVM_Object *root)
         pixels[(22 * 64 + 15) * 4 + 3] < 180 ||
         pixels[(22 * 64 + 10) * 4 + 3] != 0 ||
         pixels[(25 * 64 + 27) * 4 + 3] < 180 ||
-        pixels[(22 * 64 + 45) * 4 + 3] < 180)
+        pixels[(22 * 64 + 45) * 4 + 3] < 180 || !paint_pixels(pixels, 64 * 4))
     {
         std::fprintf(stderr, "FTE scene pixels failed: %u %u %u\n",
             pixels[(22 * 64 + 15) * 4 + 3], pixels[(22 * 64 + 10) * 4 + 3],

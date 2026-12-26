@@ -4,6 +4,8 @@
 
 A document's logical UTF-16 content and its painted outline are different things. A supplementary scalar consumes two UTF-16 units, a CRLF consumes two units without a glyph, an ASCII tab advances to a stop without ink, and a glyph's outline is typically narrower than its advance. The native line compositor preserves all of these distinctions. It consumes an explicitly formatted TextElement or [homogeneous nested group](AVM2_FTE_GROUP_LAYOUT.md) and emits one independent, baseline-local geometric snapshot. The current [TextBlock adapter](AVM2_SWF10_TEXT_LINE.md) can commit that snapshot to a scene node only after successful composition.
 
+[Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
+
 This is an **internal C90-compatible interface**, not a new export in the stable embedding SDK, and not itself the ActionScript TextLine object. The prototype shares the real native font lookup, font shaping, wrapping, tab layout and path code. The interpreter and native JIT create the same managed TextElement and ElementFormat records; the host can read both through the same C interface without a guest callback.
 
 ## Interfaces
@@ -39,11 +41,11 @@ Header: [fte_line_layout.h](../src/avm2/fte_line_layout.h).
 
 | Outcome | Meaning |
 | --- | --- |
-| [`FVM_FTE_LINE_SUCCESS`](../src/avm2/fte_line_layout.h#L21) | One line; `begin` and `length` count consumed UTF-16, including any hard break. The path is owned (possibly empty). |
-| [`FVM_FTE_LINE_COMPLETE`](../src/avm2/fte_line_layout.h#L22) | No remaining text; no path. |
-| [`FVM_FTE_LINE_INSUFFICIENT_WIDTH`](../src/avm2/fte_line_layout.h#L23) | No first line fits; no path, no consumed units. |
+| [`FVM_FTE_LINE_SUCCESS`](../src/avm2/fte_line_layout.h#L22) | One line; `begin` and `length` count consumed UTF-16, including any hard break. The path is owned (possibly empty). |
+| [`FVM_FTE_LINE_COMPLETE`](../src/avm2/fte_line_layout.h#L23) | No remaining text; no path. |
+| [`FVM_FTE_LINE_INSUFFICIENT_WIDTH`](../src/avm2/fte_line_layout.h#L24) | No first line fits; no path, no consumed units. |
 
-The success record has logical advance (including whitespace), requested width, ascent, descent, leading, RGB, alpha and a tab-presence flag. Its outline's y=0 is the roman baseline; x=0 is the left logical origin. It has no reference to the VM, layout or opened font. Destroy it using [`fvm_path_destroy`](../include/flashvm/path.h#L64) even if it is empty; never overwrite a still-owned path with a second result. The composer itself never mutates the leaf, attaches a display object, or calls guest code.
+The success record has logical advance (including whitespace), requested width, ascent, descent, leading, RGB, alpha and a tab-presence flag. Its outline's y=0 is the roman baseline; x=0 is the left logical origin. It has no reference to the VM, layout or opened font. Release all owned paths using [`fvm_fte_line_layout_dispose`](AVM2_FTE_MIXED_PAINT.md#native-c90-api), even for an empty path; never overwrite an owning result. The composer itself never mutates the leaf, attaches a display object, or calls guest code.
 
 Native failures leave the output unchanged, including [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) (foreign owner, invalid offset or width), [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) (profile, text or style not admitted), [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) (exact face missing), [`FVM_ERROR`](../include/flashvm/flashvm.h#L45) (work exhausted), and [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46). The complete source scan and output glyph traversal charge the shared execution budget; the underlying Unicode/shaping engine has its own scalar, glyph and trial-shaping limits.
 
@@ -60,7 +62,7 @@ FVM_Result status = fvm_fte_compose_line(context, movie,
 if (status == FVM_OK && line.outcome == FVM_FTE_LINE_SUCCESS)
 {
     /* Use line.path relative to baseline; retain/copy as needed. */
-    fvm_path_destroy(line.path);
+    fvm_fte_line_layout_dispose(&line);
 }
 ```
 
@@ -86,17 +88,17 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_Font` | struct | [src/capi/font_face.hpp:17](../src/capi/font_face.hpp#L17) |
 | `fvm_font_destroy` | function | [include/flashvm/font.h:69](../include/flashvm/font.h#L69) |
-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:331](../src/avm2/fte_line_layout.cpp#L331) |
+| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
 | `fvm_fte_font_request` | function | [src/avm2/fte_font_request.cpp:14](../src/avm2/fte_font_request.cpp#L14) |
-| `FVM_FTE_LINE_COMPLETE` | enum constant | [src/avm2/fte_line_layout.h:22](../src/avm2/fte_line_layout.h#L22) |
-| `FVM_FTE_LINE_INSUFFICIENT_WIDTH` | enum constant | [src/avm2/fte_line_layout.h:23](../src/avm2/fte_line_layout.h#L23) |
-| `FVM_FTE_LINE_SUCCESS` | enum constant | [src/avm2/fte_line_layout.h:21](../src/avm2/fte_line_layout.h#L21) |
-| `FVM_FTELineLayout` | struct | [src/avm2/fte_line_layout.h:29](../src/avm2/fte_line_layout.h#L29) |
+| `FVM_FTE_LINE_COMPLETE` | enum constant | [src/avm2/fte_line_layout.h:23](../src/avm2/fte_line_layout.h#L23) |
+| `FVM_FTE_LINE_INSUFFICIENT_WIDTH` | enum constant | [src/avm2/fte_line_layout.h:24](../src/avm2/fte_line_layout.h#L24) |
+| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
+| `FVM_FTE_LINE_SUCCESS` | enum constant | [src/avm2/fte_line_layout.h:22](../src/avm2/fte_line_layout.h#L22) |
+| `FVM_FTELineLayout` | struct | [src/avm2/fte_line_layout.h:30](../src/avm2/fte_line_layout.h#L30) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_TEXT_FONT_BOLD` | macro / define | [include/flashvm/standard_text.h:11](../include/flashvm/standard_text.h#L11) |
 | `FVM_TEXT_FONT_ITALIC` | macro / define | [include/flashvm/standard_text.h:12](../include/flashvm/standard_text.h#L12) |

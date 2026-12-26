@@ -19,6 +19,8 @@ In FlashVM's admitted profile the input is in the inclusive interval 0..content.
 
 These operations do not create or alter lines. Runtime invalidation, application validity labels, released lines and frozen lines interrupt contiguous valid coverage. On a valid layout, a CRLF consumed outside a shaped span has an edge before and after the pair, but not between its characters. Soft wrapping does not introduce a word boundary. Current support is the horizontal explicitly formatted LTR TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) profile, maximum 16,384 UTF-8 bytes / 4,096 scalars, with existing font support. Historical Flash Player endpoint/error details still need an independent oracle; the stated rules are the implemented profile, not a claim of exact historical parity.
 
+[Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
+
 ## Internal C90 entry
 
 Declare the internal API with [fte_boundary.h](../src/avm2/fte_boundary.h). It is not a stable host ABI.

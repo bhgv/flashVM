@@ -40,6 +40,8 @@ GroupElement(elements:Vector.<ContentElement> = null,
 
 [Нативная строка TextLine](AVM2_SWF10_TEXT_LINE.ru.md) поддерживает один лист и [однородную вложенную группу](AVM2_FTE_GROUP_LAYOUT.ru.md); межэлементное форматирование, смешанные стили и зеркальные события пока не реализованы. Границы split, пустая группа, перенос поворота/формата, userData, точные коды ArgumentError и исторический порядок проверок описывают контракт FlashVM, а не результат сверки с историческим Player. Сигнатуры сопоставлены с [открытым справочником GroupElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GroupElement.html).
 
+[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
