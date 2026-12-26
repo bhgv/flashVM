@@ -2,6 +2,21 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2526 — R07 · Reference UV/UVT triangle raster
+
+[Mesh raster C ABI](FVM_GRAPHICS_MESH_DRAW.md) uses pixel-center top-left coverage for both orientations and the existing texture sampler and straight RGBA compositor. Optional normalized UV/UVT, wrapping, edge extension, nearest and alpha-aware bilinear filtering, channel multiply/add. Preflight bounded clipped work; publish only active bytes after the complete draw, preserving stride padding and aliasing semantics.
+
+[Pixel regression](../tests/avm2_graphics_mesh_draw.cpp), [C89 texture tutorial](../examples/embedding/graphics_mesh_draw/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_mesh_draw flashvm_examples_embedding_graphics_mesh_draw_main
+ctest --test-dir build-r04 -R '^(flashvm_tests_avm2_graphics_mesh_draw|flashvm_examples_embedding_graphics_mesh_draw_main)$' -V
+```
+
+Acceptance: [GitHub Actions 51892654992](https://github.com/bhgv/flashVM/actions/runs/51892654992) and [graphics/minimal gates 51892363046](https://github.com/bhgv/flashVM/actions/runs/51892363046), Linux x86-64 and ARM64. Per architecture, player-images: 10 early numeric/C ABI, 43 focused AVM2, 6 legacy Transform/color/C, 449 broad SWF/AVM2/worker (430 passed, 19 explicitly skipped, 0 failed), 274 raster/path/mask/viewport (273 passed, one source-built runner skipped in CTest and executed separately) and 16 C ABI/tutorial checks. 95 interpreter/JIT pairs (83 timeline, 6 input, 4 spatial raster, 2 GraphicsPath raster); two SWF 13 admission rejection pairs, not playback. Analytic mesh checks: two opposite-winding triangles with shared diagonal, overlap alpha, atomic work limit, padding, affine UV quadrants, UVT, aliased texture, negative clipping, repeat, alpha-aware filtering and invalid style/UV. C89 tutorial prints quad red green blue yellow; budget 31 preserves 16 pixels. Separate minimal profile passes no-graphics validation and unchanged surface check. Relative links and line anchors checked in 12 changed reference/tutorial pages. Skips are not counted as passes.
+
+This is a device-space reference C ABI, not retained AS3 drawTriangles or Stage3D; no world projection, gradient, stroke, mask integration or edge AA. No-graphics returns UNSUPPORTED after validation. Near-degenerate coverage and historical error behavior are not certified. Earlier open R06 and R07 gates remain open.
+
 ## 0.2525 — R07 · Numeric triangle mesh and UVT
 
 [Mesh C ABI](FVM_GRAPHICS_MESH_BUILD.md) copies bounded indexed or consecutive triangles with optional normalized UV/UVT, validates every input before publication and preserves order of surviving source triangles. [Sample C ABI](FVM_GRAPHICS_MESH_SAMPLE.md) checks inclusive coverage and calculates affine UV or perspective-correct UVT; [outline C ABI](FVM_GRAPHICS_MESH_OUTLINE.md) returns equally oriented contours for a nonzero solid union. These functions are context/backend independent and intended for the shared native bridge.

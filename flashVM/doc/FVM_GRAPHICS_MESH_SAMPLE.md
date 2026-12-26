@@ -1,6 +1,6 @@
 # fvm_graphics_mesh_sample
 
-[Русский](FVM_GRAPHICS_MESH_SAMPLE.ru.md) · [Mesh ownership](FVM_GRAPHICS_MESH_BUILD.md) · [C89 tutorial](../examples/embedding/graphics_mesh/README.md)
+[Русский](FVM_GRAPHICS_MESH_SAMPLE.ru.md) · [Mesh ownership](FVM_GRAPHICS_MESH_BUILD.md) · [C89 tutorial](../examples/embedding/graphics_mesh/README.md) · [Draw API](FVM_GRAPHICS_MESH_DRAW.md)
 
 ## Query
 
@@ -10,7 +10,7 @@ FVM_Result fvm_graphics_mesh_sample(
     double x, double y, FVM_GraphicsMeshSample *out);
 ```
 
-[Declaration](../include/flashvm/graphics_mesh.h#L77) · [Implementation](../src/capi/graphics_mesh.cpp#L206)
+[Declaration](../include/flashvm/graphics_mesh.h#L79) · [Implementation](../src/capi/graphics_mesh.cpp#L206)
 
 mesh is a borrowed valid mesh, triangle is a surviving index, x and y are bounded finite local pixel coordinates, out is a non-null sample slot. Return [FVM_OK](../include/flashvm/flashvm.h#L44) with inside=0 and all other fields zero for a point outside. For a covered point, return inside=1, weights in original vertex order, u,v,t. Edges count as inside; this is a geometric query, not a top-left rasterization rule.
 
@@ -29,9 +29,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_mesh_sample` | function | [include/flashvm/graphics_mesh.h:77](../include/flashvm/graphics_mesh.h#L77) |
+| `fvm_graphics_mesh_sample` | function | [include/flashvm/graphics_mesh.h:79](../include/flashvm/graphics_mesh.h#L79) |
 | `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh.cpp:11](../src/capi/graphics_mesh.cpp#L11) |
-| `FVM_GraphicsMeshSample` | struct | [include/flashvm/graphics_mesh.h:43](../include/flashvm/graphics_mesh.h#L43) |
+| `FVM_GraphicsMeshSample` | struct | [include/flashvm/graphics_mesh.h:45](../include/flashvm/graphics_mesh.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

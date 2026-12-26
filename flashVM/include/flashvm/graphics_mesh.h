@@ -5,6 +5,7 @@
 #ifndef FLASHVM_GRAPHICS_MESH_H
 #define FLASHVM_GRAPHICS_MESH_H
 #include "flashvm/path.h"
+#include "flashvm/bitmap_paint.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -16,6 +17,7 @@ extern "C"
 #define FVM_GRAPHICS_MESH_CULL_NONE 0U
 #define FVM_GRAPHICS_MESH_CULL_POSITIVE 1U
 #define FVM_GRAPHICS_MESH_CULL_NEGATIVE 2U
+#define FVM_GRAPHICS_MESH_MAX_RASTER_WORK 33554432UL
 
 typedef struct FVM_GraphicsMesh FVM_GraphicsMesh;
 
@@ -82,6 +84,18 @@ FVM_API FVM_Result fvm_graphics_mesh_sample(const FVM_GraphicsMesh *mesh, size_t
  * RU: Вернуть собственный контур положительного обхода для каждого треугольника.
  * Для одноцветного объединения/маски, не покомпонентной альфа-композиции. */
 FVM_API FVM_Result fvm_graphics_mesh_outline(const FVM_GraphicsMesh *mesh, FVM_Path **out);
+
+/* EN: Draw in device pixels, clipped to dst. If bitmap is non-null, use
+ * normalized UV/UVT and its sampling/color parameters (not its matrix).
+ * Single pixel-center top-left coverage; source order, straight-alpha over.
+ * Stage all writes and enforce max_work candidate pixels before rendering.
+ * RU: Рисовать в пикселях устройства с отсечением по dst. При bitmap
+ * использовать UV/UVT и его семплирование/цвет (не матрицу).
+ * Покрытие по центру пикселя с правилом top-left; порядок источника, RGBA over.
+ * Запись транзакционная, max_work ограничивает число проверяемых пикселей. */
+FVM_API FVM_Result fvm_graphics_mesh_draw(const FVM_GraphicsMesh *mesh, FVM_RasterSurface *dst,
+                                         FVM_RasterColor solid, const FVM_BitmapPaint *bitmap,
+                                         unsigned long max_work);
 
 #ifdef __cplusplus
 }
