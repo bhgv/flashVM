@@ -333,7 +333,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
                     "PASS paused the guest from the retained debugger controls", expected[-1]]
     if reopen_brush:
         expected = ["PASS the saved brush appeared in a fresh desktop session",
-                    "PASS the reopened brush editor contained the exact saved AS2 script", expected[-1]]
+                    "PASS the reopened brush editor contained the exact saved AS2 script",
+                    "PASS Test Movie ran the restored brush's saved AS2 script", expected[-1]]
     elif scenario == "object-editor" and object_canvas:
         expected = ["PASS the bound source closed using the title button",
                     "PASS the SVG arrow selected a figure while its source editor stayed open",
@@ -431,7 +432,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
     if reopen_brush:
         if (work / filename).read_bytes() != saved_svg or list(work.glob("*.as2")):
             raise RuntimeError(f"{mode} reopened brush source changed the saved SVG or wrote a standalone file")
-        print(f"PASS {mode} AS3 reopened the restored brush and read its original AS2 script", flush=True)
+        print(f"PASS {mode} AS3 reopened the restored brush and ran its saved AS2 script in Test Movie",
+              flush=True)
         return
     if scenario == "chrome":
         if (work / filename).read_bytes() != SCENE.encode():

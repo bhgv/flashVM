@@ -315,10 +315,10 @@ static int replay_object_canvas(SDL_Renderer *renderer, int phase, BrushReplayHi
 }
 
 
-/* EN: Open the restored brush's AS2 editor from the canvas in a fresh session.
- * Renderer supplies the actual scene and editor pixels. Return the next phase.
- * RU: Открыть редактор AS2 восстановленного мазка с холста в новом сеансе.
- * Renderer даёт пиксели сцены и редактора. Вернуть следующий этап. */
+/* EN: Open the restored brush's AS2 editor and run Test Movie in a fresh session.
+ * Renderer supplies the scene, editor and Output pixels. Return the next phase.
+ * RU: Открыть редактор AS2 восстановленного мазка и запустить Test Movie в новом сеансе.
+ * Renderer даёт пиксели сцены, редактора и Output. Вернуть следующий этап. */
 static int replay_reopened_brush(SDL_Renderer *renderer, int phase)
 {
     const SDL_Rect brush = {278, 207, 32, 19};
@@ -350,10 +350,36 @@ static int replay_reopened_brush(SDL_Renderer *renderer, int phase)
         SDL_free(text);
         if (matched)
         {
-            phase = 17;
+            phase = 4;
             puts("PASS the reopened brush editor contained the exact saved AS2 script");
             fflush(stdout);
+            click(968, 346);
+        }
+    }
+    else if (phase == 4 && pixel(renderer, 970, 356) == 0xffca6d &&
+             pixel(renderer, 915, 339) == 0x4e5355)
+    {
+        phase = 5;
+        SDL_SetClipboardText("");
+        click(894, 346);
+    }
+    else if (phase == 5)
+    {
+        static Uint32 copied_at;
+        const Uint32 now = SDL_GetTicks();
+        char *output = SDL_GetClipboardText();
+        const int matched = output && !strcmp(output, "fresh brush\n");
+        SDL_free(output);
+        if (matched)
+        {
+            phase = 17;
+            puts("PASS Test Movie ran the restored brush's saved AS2 script");
+            fflush(stdout);
             close_native_window(renderer);
+        }
+        else if (now - copied_at >= 180 && copy_movie_output(renderer))
+        {
+            copied_at = now;
         }
     }
     return phase;
