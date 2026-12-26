@@ -302,3 +302,49 @@ catch (const std::bad_alloc &)
 {
     return FVM_OUT_OF_MEMORY;
 }
+
+
+/* EN/RU: See graphics_mesh.h. / См. graphics_mesh.h. */
+extern "C" FVM_Result fvm_graphics_mesh_copy_affine(const FVM_GraphicsMesh *mesh,
+                                                      const FVM_Affine *matrix,
+                                                      FVM_GraphicsMesh **out)
+try
+{
+    if (!mesh || !matrix || !out || !bounded(matrix->xx) || !bounded(matrix->xy) ||
+        !bounded(matrix->yx) || !bounded(matrix->yy) || !bounded(matrix->x0) || !bounded(matrix->y0))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    OwnedMesh copy;
+    copy.value = new FVM_GraphicsMesh;
+    copy.value->triangles.reserve(mesh->triangles.size());
+    for (size_t i = 0; i < mesh->triangles.size(); ++i)
+    {
+        FVM_GraphicsMeshTriangle triangle = mesh->triangles[i];
+        for (unsigned int j = 0; j < 3; ++j)
+        {
+            FVM_GraphicsMeshVertex &v = triangle.vertices[j];
+            const double x = matrix->xx * v.x + matrix->xy * v.y + matrix->x0;
+            const double y = matrix->yx * v.x + matrix->yy * v.y + matrix->y0;
+            if (!bounded(x) || !bounded(y))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            v.x = x;
+            v.y = y;
+        }
+        const FVM_GraphicsMeshVertex &last = triangle.vertices[2];
+        triangle.area2 = area(triangle.vertices[0], triangle.vertices[1], last.x, last.y);
+        if (triangle.area2)
+        {
+            copy.value->triangles.push_back(triangle);
+        }
+    }
+    *out = copy.value;
+    copy.value = 0;
+    return FVM_OK;
+}
+catch (const std::bad_alloc &)
+{
+    return FVM_OUT_OF_MEMORY;
+}

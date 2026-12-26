@@ -2,7 +2,7 @@
  * EN: Deterministic reference triangle raster, shared texture and RGBA helpers.
  * RU: Детерминированный эталонный растр треугольников, общие texture и RGBA.
  */
-#include "flashvm/graphics_mesh.h"
+#include "graphics_mesh_internal.hpp"
 #include "../details/vector.hpp"
 #include "../render/raster_blit.h"
 #include <cmath>
@@ -104,13 +104,35 @@ bool inside(const FVM_GraphicsMeshTriangle &triangle, double x, double y)
 }
 
 
+/* EN/RU: See graphics_mesh_internal.hpp. / См. graphics_mesh_internal.hpp. */
+FVM_Result fvm_graphics_mesh_validate_style(const FVM_GraphicsMesh *mesh, const FVM_BitmapPaint *bitmap)
+{
+    if (!mesh || !paint_valid(bitmap))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (bitmap)
+    {
+        for (size_t i = 0; i < fvm_graphics_mesh_count(mesh); ++i)
+        {
+            FVM_GraphicsMeshTriangle triangle;
+            if (fvm_graphics_mesh_get(mesh, i, &triangle) != FVM_OK || !triangle.uv_components)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* EN/RU: See graphics_mesh.h. / См. graphics_mesh.h. */
 extern "C" FVM_Result fvm_graphics_mesh_draw(const FVM_GraphicsMesh *mesh, FVM_RasterSurface *dst,
                                               FVM_RasterColor solid, const FVM_BitmapPaint *bitmap,
                                               unsigned long max_work)
 try
 {
-    if (!mesh || !surface(dst) || !paint_valid(bitmap) ||
+    if (!surface(dst) || fvm_graphics_mesh_validate_style(mesh, bitmap) != FVM_OK ||
         !max_work || max_work > FVM_GRAPHICS_MESH_MAX_RASTER_WORK)
     {
         return FVM_INVALID_ARGUMENT;
@@ -120,7 +142,7 @@ try
     for (size_t i = 0; i < count; ++i)
     {
         FVM_GraphicsMeshTriangle triangle;
-        if (fvm_graphics_mesh_get(mesh, i, &triangle) != FVM_OK || (bitmap && !triangle.uv_components))
+        if (fvm_graphics_mesh_get(mesh, i, &triangle) != FVM_OK)
         {
             return FVM_INVALID_ARGUMENT;
         }
