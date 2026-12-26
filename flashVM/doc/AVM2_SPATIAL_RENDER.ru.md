@@ -6,7 +6,7 @@
 
 При наличии Matrix3D на узле или предке числовой снимок world/camera получают через [fvm_scene3d_clip_projection_state](../include/flashvm/scene3d.h#L348). Обычные 2D цепочки сохраняют прежний affine-путь. Преобразование хоста входит в числители до деления и отсечения. Общий [C ABI](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.ru.md) формирует путь заливки в координатах устройства; обход контуров и правило заливки сохраняются.
 
-[Снимок и проекция](../src/standard/movieclip_spatial_render.inc#L22) · [Передача пути растру](../src/standard/movieclip_spatial_render.inc#L65) · [Общий render](../src/standard/movieclip.cpp#L3557) · [Контуры](../src/standard/movieclip_vector_paints.inc) · [Viewport](../src/standard/movieclip_viewport_render.inc).
+[Снимок и проекция](../src/standard/movieclip_spatial_render.inc#L22) · [Передача пути растру](../src/standard/movieclip_spatial_render.inc#L65) · [Общий render](../src/standard/movieclip.cpp#L3545) · [Контуры](../src/standard/movieclip_vector_paints.inc) · [Viewport](../src/standard/movieclip_viewport_render.inc).
 
 Поддерживаются одноцветные заливки путей, геометрические маски, scrollRect и непрозрачный прямоугольный фон узла; порядок отрисовки прежний. Прямой растр и detached recording используют тот же контур, не требуют отдельного рендерера JIT. Допуск 0.125 в единицах устройства; порог глубины 1e-6 выбран реализацией, не является доказанным near plane Flash Player.
 

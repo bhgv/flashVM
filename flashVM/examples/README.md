@@ -16,6 +16,7 @@
     - [sprite_resources.as](#example-actionscript-sprite_resources-as) — <small><em>Экземпляры спрайта из ресурсов SWF</em></small>
   - [swf10](#group-actionscript-swf10)
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
+    - [swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data) — <small><em>Пакет путей и заливок / Ordered paths and fills</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
     - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
     - [swf10_graphics_options](#example-actionscript-swf10_graphics_options) — <small><em>Именованные селекторы Graphics / Named Graphics selectors</em></small>
@@ -377,6 +378,18 @@ link demonstrated API functions to public headers and feature guides.
 Раздельные камеры Stage/корня, копия источника и две живые обёртки. Separate Stage/root cameras, copied assignment and two live proxies.
 
 [ProjectionTutorial.as](actionscript/swf10_attached_projection/ProjectionTutorial.as), [Transform.perspectiveProjection](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) / [RU](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md).
+
+<a id="example-actionscript-swf10_draw_graphics_data"></a>
+#### swf10_draw_graphics_data
+
+**Тип / Type:** AS3, SWF 10, запускаемый через ASC и FlashVM / runnable with ASC and FlashVM.
+**README:** [EN](actionscript/swf10_draw_graphics_data/README.md) / [RU](actionscript/swf10_draw_graphics_data/README.ru.md).
+
+Пакетное рисование пути и mesh с независимыми заливками. Batch drawing a path and mesh with independent fills.
+
+[DrawGraphicsDataTutorial.as](actionscript/swf10_draw_graphics_data/DrawGraphicsDataTutorial.as), [API](../doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) / [RU](../doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md).
+
+[К оглавлению](#оглавление).
 
 <a id="example-actionscript-swf10_geometry"></a>
 #### swf10_geometry
@@ -2745,6 +2758,7 @@ Source line links describe the current checkout, including in historical notes.
 - [string.as — actionscript/string.as](#example-actionscript-string-as)
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
+- [swf10_draw_graphics_data — actionscript/swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data)
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
 - [swf10_graphics_data — actionscript/swf10_graphics_data](#example-actionscript-swf10_graphics_data)
 - [swf10_graphics_path — actionscript/swf10_graphics_path](#example-actionscript-swf10_graphics_path)
