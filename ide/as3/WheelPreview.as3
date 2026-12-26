@@ -22,22 +22,15 @@ package desktop {
         private var scrolling:* = null; // EN/RU: Retained table while awaiting receipt / стол до подтверждения.
         private var targetY:Number = 0; // EN/RU: Latest local scroll / последняя местная позиция.
         private var moved:Boolean = false; // EN/RU: Unsent local movement / неотправленный локальный сдвиг.
-        private var due:Number = 0; // EN/RU: Last wheel step plus 90 ms / 90 мс после последнего шага.
+        private var due:Number = 0; // EN/RU: Quiet deadline after input or a preview / пауза после ввода либо предпросмотра.
         private var issuedY:Number = 0; // EN/RU: Outstanding position / отправленная позиция.
 
 
         private var lanes:* = []; // EN/RU: Table, task rail and menu rail / стол и две полки.
 
 
-        // EN: Prepare the table worker for the first burst. Shelf workers wait for scroll input.
-        // RU: Подготовить поток стола для первой серии. Потоки полок ждут прокрутку.
-        public function WheelPreview() {
-            this.laneAt(0);
-        }
-
-
-        // EN: Create each desktop lane on its first wheel batch and retain it across layouts.
-        // RU: Создать поток при первом пакете колеса и сохранить его при смене раскладки.
+        // EN: Open the indexed wheel lane on demand and retain it across layouts.
+        // RU: Запустить поток прокрутки по индексу при обращении и сохранить при смене раскладки.
         private function laneAt(index:Number):* {
             var lanes:* = this.lanes;
             var lane:* = lanes[index];
@@ -125,6 +118,7 @@ package desktop {
             var output:* = null;
             var value:Number = 0;
             var camera:* = null;
+            var port:* = StyxTerminal;
             var changed:Boolean = false;
             for (var i:Number = 0; i < lanes.length; i = i + 1) {
                 lane = lanes[i];
@@ -140,6 +134,11 @@ package desktop {
                         if (i == 0 && owner == this.scrolling) {
                             camera = owner.tableCamera();
                             this.targetY = value;
+                            if (value != camera[0]) {
+                                // EN: Let the worker's preview present before adopting the camera.
+                                // RU: Дать показать предпросмотр потока перед принятием сдвига.
+                                this.due = Math.max(this.due, port.moviePreviewClock() + 90);
+                            }
                             owner.translate(value, camera[1], camera[2]);
                         } else if (i > 0 && owner.railLimit() == lane[7]) {
                             owner.moveRail(value);
@@ -176,8 +175,7 @@ package desktop {
             }
             var camera:* = layout.tableCamera();
             var atlas:* = layout.atlas;
-            var lanes:* = this.lanes;
-            var lane:* = lanes[0];
+            var lane:* = this.laneAt(0);
             var limit:Number = atlas.limit(camera[1]);
             var step:Number = -Math.round(delta * 40 / 3);
             var port:* = StyxTerminal;
@@ -234,7 +232,8 @@ package desktop {
         // RU: Принять сдвиг и отправить одну позицию после паузы колеса как в AS2.
         public function flush(port:*, ticket:String, layout:*):String {
             var lanes:* = this.lanes;
-            if (lanes[0][4] || port.moviePreviewClock() < this.due) {
+            var lane:* = lanes[0];
+            if ((lane != null && lane[4]) || port.moviePreviewClock() < this.due) {
                 return "camera";
             }
             if (this.due > 0) {
