@@ -1,0 +1,2 @@
+evenOdd true false
+nonZero true true

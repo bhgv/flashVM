@@ -12,6 +12,11 @@ package
         public function GraphicsPathMovie()
         {
             super();
+            // EN: Opaque backdrop for the pixel oracle.
+            // RU: Непрозрачный фон для проверки пикселей.
+            graphics.beginFill(0x112233);
+            graphics.drawRect(0, 0, 320, 240);
+            graphics.endFill();
             var a:Shape = new Shape();
             var b:Shape = new Shape();
             addChild(a);
