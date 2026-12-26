@@ -12,7 +12,7 @@
 int main(void)
 {
     FVM_Path *line = NULL, *outline = NULL, *projected = NULL;
-    FVM_Path *axis = NULL, *screen = NULL; /* EN: Owned screen paths. / RU: Собственные экранные пути. */
+    FVM_Path *screen = NULL; /* EN: Owned screen outline. / RU: Собственное экранное покрытие. */
     FVM_PathCommand cmd;
     FVM_Scene3DMatrix world = {{1,0,1,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}};
     FVM_Scene3DCamera camera = {0, 0, 100};
@@ -60,14 +60,9 @@ int main(void)
      * RU: В отличие от локальной ширины, для экранного пера сначала проецировать ось. */
     if (result == FVM_OK)
     {
-        result = fvm_scene3d_project_centerline_device(&world, &camera, &device,
-            line, &viewport, 1e-6, 0.125, FVM_SCENE3D_PROJECTED_PATH_MAX_WORK, &axis);
-    }
-    if (result == FVM_OK)
-    {
-        result = fvm_path_stroke_outline(axis, 12, FVM_PATH_STROKE_CAP_BUTT,
-            FVM_PATH_STROKE_CAP_SQUARE, FVM_PATH_STROKE_JOIN_MITER, 3,
-            0.03125, FVM_PATH_STROKE_OUTLINE_MAX_WORK, &screen);
+        result = fvm_scene3d_screen_stroke_outline_device(&world, &camera, &device,
+            line, &viewport, 12, FVM_PATH_STROKE_CAP_BUTT,
+            FVM_PATH_STROKE_CAP_SQUARE, FVM_PATH_STROKE_JOIN_MITER, 3, &screen);
     }
     /* EN: At (80,35) the projected local half-width is 3.6, screen half-width 6.
      * RU: В (80,35) локальная полуширина в проекции 3.6, экранная 6. */
@@ -83,10 +78,9 @@ int main(void)
     {
         printf("normal/screen edge: %d/%d\n", normal_edge, screen_edge);
     }
-    /* EN: Free both extra paths after the comparisons, even on failure.
-     * RU: Освободить оба дополнительных пути после сравнения даже при ошибке. */
+    /* EN: Free the extra path after the comparisons, even on failure.
+     * RU: Освободить дополнительный путь после сравнения даже при ошибке. */
     fvm_path_destroy(screen);
-    fvm_path_destroy(axis);
     fvm_path_destroy(projected);
     fvm_path_destroy(outline);
     fvm_path_destroy(line);

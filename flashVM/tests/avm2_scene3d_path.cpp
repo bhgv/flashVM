@@ -364,10 +364,44 @@ bool centerline()
         "analytic endpoints and transactional work limit");
 }
 
+
+/* EN: Full viewport and query window generate identical point coverage for
+ * straight screen strokes. Verify hidden geometry and unchanged error out.
+ * RU: Полный viewport и окно запроса дают одинаковое покрытие прямых
+ * экранных линий. Проверить скрытую геометрию и неизменный out при ошибке. */
+bool screen_outline()
+{
+    const FVM_Scene3DMatrix world = {{
+        1,0,1,0, 0,1,0,0, 0,0,1,0, 0,0,0,1
+    }};
+    const FVM_Affine view = {1,0,0,1,40,30};
+    const FVM_PathBounds viewport = {0,0,128,80};
+    const FVM_PathBounds query = {79,34,81,36};
+    Path local, full, small, hair;
+    if (!check(fvm_path_create(&local.value) == FVM_OK &&
+        add(local.value,FVM_PATH_MOVE,0,0) && add(local.value,FVM_PATH_LINE,100,0) &&
+        fvm_scene3d_screen_stroke_outline_device(&world,&Camera,&view,local.value,&viewport,
+            12,1,1,0,3,&full.value) == FVM_OK &&
+        fvm_scene3d_screen_stroke_outline_device(&world,&Camera,&view,local.value,&query,
+            12,1,1,0,3,&small.value) == FVM_OK &&
+        fvm_scene3d_screen_stroke_outline_device(&world,&Camera,&view,local.value,&viewport,
+            1,1,1,0,3,&hair.value) == FVM_OK, "shared full and point outline"))
+    {
+        return false;
+    }
+    FVM_Path *sentinel = full.value;
+    return check(hit(full.value,80,35,0,1) && hit(small.value,80,35,0,1) &&
+        hit(full.value,80,37,0,0) && hit(small.value,80,37,0,0) &&
+        hit(hair.value,80,30.2,0,1) && hit(hair.value,80,30.8,0,0) &&
+        fvm_scene3d_screen_stroke_outline_device(&world,&Camera,&view,local.value,&viewport,
+            -1,1,1,0,3,&sentinel) == FVM_INVALID_ARGUMENT && sentinel == full.value,
+        "constant thickness, hairline and atomic failure");
+}
+
 }
 
 
 int main()
 {
-    return rectangle() && curves() && device() && limits() && centerline() ? 0 : 1;
+    return rectangle() && curves() && device() && limits() && centerline() && screen_outline() ? 0 : 1;
 }

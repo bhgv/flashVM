@@ -37,7 +37,9 @@ The operation shares curve subdivision and the five homogeneous halfspaces with 
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) returns an owned path (possibly empty); destroy with [fvm_path_destroy](../include/flashvm/path.h#L64). [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) covers invalid input or numerically unsafe intersection, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) exhausted work/precision and [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) allocation failure. No context, callbacks, managed references or graphics SDK. The caller must not modify the borrowed inputs concurrently.
 
-For screen-width rendering, widen the clipping rectangle by the maximum cap/join extent before calling this function, then fill the result of [fvm_path_stroke_outline](FVM_PATH_STROKE_OUTLINE.md). This prevents synthetic caps at visible viewport edges. A near-depth cut still terminates the chain. FlashVM uses this path for positive-width none and hairline (one device pixel) without pixelHinting, reusing local inverse sampling for bitmap and gradient paint. Near-plane cap behavior, exact AA, partial axis modes, hinted lines and spatial hit testing of screen-width strokes are not certified against Flash Player.
+For screen-width rendering, widen the clipping rectangle by the maximum cap/join extent before calling this function, then fill the result of [fvm_path_stroke_outline](FVM_PATH_STROKE_OUTLINE.md). This prevents synthetic caps at visible viewport edges. A near-depth cut still terminates the chain. FlashVM uses this path for positive-width none and hairline (one device pixel) without pixelHinting, reusing local inverse sampling for bitmap and gradient paint. Near-plane cap behavior, exact AA, partial axis modes, hinted lines and spatial screen-width hit test precision are not certified against Flash Player.
+
+Use the shared coverage and hit test constructor [fvm_scene3d_screen_stroke_outline_device](FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md).
 
 [Implementation](../src/avm2/scene3d_centerline.cpp) · [Shared subdivision](../src/avm2/scene3d_path_common.hpp) · [Numeric test](../tests/avm2_scene3d_path.cpp) · [Pixel fixture](../tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as).
 
@@ -61,6 +63,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_scene3d_project_centerline_device` | function | [include/flashvm/scene3d.h:601](../include/flashvm/scene3d.h#L601) |
 | `FVM_SCENE3D_PROJECTED_PATH_MAX_WORK` | macro / define | [include/flashvm/scene3d.h:542](../include/flashvm/scene3d.h#L542) |
+| `fvm_scene3d_screen_stroke_outline_device` | function | [include/flashvm/scene3d.h:620](../include/flashvm/scene3d.h#L620) |
 | `FVM_Scene3DCamera` | struct | [include/flashvm/scene3d.h:29](../include/flashvm/scene3d.h#L29) |
 | `FVM_Scene3DMatrix` | struct | [include/flashvm/scene3d.h:21](../include/flashvm/scene3d.h#L21) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

@@ -37,7 +37,9 @@ FVM_Result fvm_scene3d_project_centerline_device(
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) возвращает собственный путь (возможно, пустой), освободить [fvm_path_destroy](../include/flashvm/path.h#L64). [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) — неверный вход или численно ненадёжное пересечение, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — исчерпание работы/точности, [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — ошибка выделения. Нет контекста, callback, управляемых ссылок и графического SDK. Вызывающий не должен менять заимствованные входы одновременно.
 
-Для экранной обводки расширьте область отсечения на максимальный вылет торца/стыка, затем залейте результат [fvm_path_stroke_outline](FVM_PATH_STROKE_OUTLINE.ru.md). Это не создаёт искусственные концы у видимых краёв viewport. Отсечение по глубине по-прежнему завершает цепочку. FlashVM использует этот путь для none положительной ширины и hairline (один пиксель устройства) без pixelHinting, переиспользуя обратную локальную выборку bitmap и градиента. Торец на near plane, точное AA, одноосевые режимы, hinted-линии и пространственный hit test экранной обводки не сертифицированы относительно Flash Player.
+Для экранной обводки расширьте область отсечения на максимальный вылет торца/стыка, затем залейте результат [fvm_path_stroke_outline](FVM_PATH_STROKE_OUTLINE.ru.md). Это не создаёт искусственные концы у видимых краёв viewport. Отсечение по глубине по-прежнему завершает цепочку. FlashVM использует этот путь для none положительной ширины и hairline (один пиксель устройства) без pixelHinting, переиспользуя обратную локальную выборку bitmap и градиента. Торец на near plane, точное AA, одноосевые режимы, hinted-линии и точность пространственного hit test экранной обводки не сертифицированы относительно Flash Player.
+
+Готовый общий построитель покрытия и hit test: [fvm_scene3d_screen_stroke_outline_device](FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md).
 
 [Реализация](../src/avm2/scene3d_centerline.cpp) · [Общее разбиение](../src/avm2/scene3d_path_common.hpp) · [Численный тест](../tests/avm2_scene3d_path.cpp) · [Пиксельная фикстура](../tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as).
 
@@ -61,6 +63,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_scene3d_project_centerline_device` | function | [include/flashvm/scene3d.h:601](../include/flashvm/scene3d.h#L601) |
 | `FVM_SCENE3D_PROJECTED_PATH_MAX_WORK` | macro / define | [include/flashvm/scene3d.h:542](../include/flashvm/scene3d.h#L542) |
+| `fvm_scene3d_screen_stroke_outline_device` | function | [include/flashvm/scene3d.h:620](../include/flashvm/scene3d.h#L620) |
 | `FVM_Scene3DCamera` | struct | [include/flashvm/scene3d.h:29](../include/flashvm/scene3d.h#L29) |
 | `FVM_Scene3DMatrix` | struct | [include/flashvm/scene3d.h:21](../include/flashvm/scene3d.h#L21) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
