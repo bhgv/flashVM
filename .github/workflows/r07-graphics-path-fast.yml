@@ -1,0 +1,42 @@
+# Copyright (c) 2026 bhgv
+# EN: Branch-only SWF10 path commands and SWF9 gate.
+# RU: Проверить команды пути SWF10 и допуск SWF9 только на ветке.
+name: R07 GraphicsPath gate
+on:
+    push:
+        branches: [r07-graphics-path-draft]
+permissions:
+    contents: read
+jobs:
+    native:
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  submodules: false
+            - name: Configure and run numeric API tests
+              run: |
+                  git grep -n 'graphics_arity(' -- flashVM/src
+                  cmake -S flashVM -B build-r04 -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_graphics_path flashvm_tests_avm2_timeline
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_graphics_path$' -V
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Actual SWF10 and SWF9 Graphics methods both engines
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline "$cases/graphics_path/GraphicsPathMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_path_gate/GraphicsPathGateMovie.as"
