@@ -160,12 +160,21 @@ static Uint32 SDLCALL open_build(Uint32 delay, void *unused)
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
     static void (SDLCALL *present)(SDL_Renderer *);
-    static int phase;
-    static int before_height;
-    static int placed_input;
-    static unsigned old_end, reading, new_end;
+    static int phase;        /* EN/RU: Replayed action / шаг сценария. */
+    static int placed_input; /* EN/RU: Entry row after moving / строка ввода после переноса. */
+    static unsigned old_end; /* EN/RU: Initial tail raster / начальный растр конца журнала. */
+    static unsigned reading; /* EN/RU: Reader's raster / растр читаемой области. */
+    static unsigned new_end; /* EN/RU: Tail after the first reply / конец после первого ответа. */
     const unsigned thumb = 0x86a0a8;
+    /* EN: Thumb heights in the fixed viewport for Scroll.b's initial transcript
+     * and after each complete 16-row reply. Enter can render its echo separately.
+     * RU: Высота бегунка в фиксированном окне для начального журнала Scroll.b
+     * и после каждого полного ответа из 16 строк. Эхо Enter может появиться отдельно. */
+    const int initial_height = 40;
+    const int first_reply_height = 29;
+    const int second_reply_height = 23;
     const int input = entry(renderer);
+    const int previous = phase;
     int height = 0;
     if (!present)
     {
@@ -207,10 +216,9 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 3:
-        if (height > 0 && pixel(renderer, 451, input - 4) == thumb)
+        if (height == initial_height && pixel(renderer, 451, input - 4) == thumb)
         {
             ++phase;
-            before_height = height;
             old_end = body(renderer, input);
             placed_input = input;
             if (!SDL_AddTimer(450, read_scrollback, &placed_input))
@@ -220,7 +228,8 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 4:
-        if (height == before_height && pixel(renderer, 451, input - 4) != thumb && body(renderer, input) != old_end)
+        if (height == initial_height && pixel(renderer, 451, input - 4) != thumb &&
+            body(renderer, input) != old_end)
         {
             ++phase;
             reading = body(renderer, input);
@@ -229,22 +238,22 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 5:
-        if (height == before_height && entry_text(renderer, input))
+        if (height == initial_height && entry_text(renderer, input))
         {
             ++phase;
             chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         }
         break;
     case 6:
-        if (height > 0 && height < before_height && body(renderer, input) == reading)
+        if (height == first_reply_height && body(renderer, input) == reading)
         {
             ++phase;
-            before_height = height;
             click(451, input - 4);
         }
         break;
     case 7:
-        if (height == before_height && pixel(renderer, 451, input - 4) == thumb && body(renderer, input) != reading)
+        if (height == first_reply_height && pixel(renderer, 451, input - 4) == thumb &&
+            body(renderer, input) != reading)
         {
             ++phase;
             new_end = body(renderer, input);
@@ -253,14 +262,15 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 8:
-        if (height == before_height && entry_text(renderer, input))
+        if (height == first_reply_height && entry_text(renderer, input))
         {
             ++phase;
             chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
         }
         break;
     case 9:
-        if (height > 0 && height < before_height && pixel(renderer, 451, input - 4) == thumb && body(renderer, input) != new_end)
+        if (height == second_reply_height && pixel(renderer, 451, input - 4) == thumb &&
+            body(renderer, input) != new_end)
         {
             ++phase;
             puts("PASS AS3 terminal kept scrollback and followed new output only from the end");
@@ -268,6 +278,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             close_native_window(renderer);
         }
         break;
+    }
+    if (phase != previous)
+    {
+        fprintf(stderr, "AS3 terminal scroll phase %d, thumb height %d\n", phase, height);
     }
     present(renderer);
 }
