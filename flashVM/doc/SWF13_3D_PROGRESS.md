@@ -20,10 +20,11 @@ readback. The [SWF fixture](../tests/fixtures/avm2/swf10/SpatialTranslationMovie
 [AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md) and
 [C89 tutorial](../examples/embedding/scene3d_clip/README.md) demonstrate the
 scalar and matrix paths. The numeric method of the pinned external displayobject_z is verified with a
-[separate runner](../tests/fixtures/avm2/swf10/run_displayobject_z_trace.py) without its image setup;
-the original full movie returned FVM_UNSUPPORTED in both engines. The runner
-keeps the original numeric method and complete reference text; the Sprite
-document wrapper is probed separately.
+[separate runner](../tests/fixtures/avm2/swf10/run_displayobject_z_trace.py) without its image and Stage.scaleMode setup;
+the original full movie returned FVM_NOT_FOUND (-5) in both engines. The runner
+keeps the original numeric method and complete reference text; both document
+wrappers (Sprite and MovieClip) passed the [preliminary x64/ARM64 run](https://github.com/bhgv/flashVM/actions/runs/51871362243).
+The complete movie is not accepted.
 
 Reproduce from repository root with the player-images profile used by the
 [AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md):

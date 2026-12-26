@@ -21,9 +21,10 @@
 [урок C89](../examples/embedding/scene3d_clip/README.ru.md) показывают
 скалярный и матричный пути. Числовая часть внешнего эталона displayobject_z проверяется
 [отдельным сценарием](../tests/fixtures/avm2/swf10/run_displayobject_z_trace.py) без графической
-сцены; исходный полный ролик вернул FVM_UNSUPPORTED в обоих движках.
-Сценарий сохраняет исходный числовой метод и весь эталонный trace;
-отдельно проверяется оболочка документа Sprite.
+сцены и настройки Stage.scaleMode. Исходный полный ролик вернул
+FVM_NOT_FOUND (-5) в обоих движках. Сценарий сохраняет исходный числовой
+метод и весь эталонный trace; в предварительном [прогоне на x64 и ARM64](https://github.com/bhgv/flashVM/actions/runs/51871362243)
+прошли обе оболочки документа (Sprite и MovieClip). Полный ролик не принят.
 
 Повторить из корня репозитория после настройки профиля player-images
 из [урока AS3](../examples/actionscript/swf10_spatial_tree/README.ru.md):

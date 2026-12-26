@@ -103,8 +103,7 @@ jobs:
               run: |
                   python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
                       --runner build-r04/flashvm_tests_avm2_timeline --movieclip-wrapper
-            - name: Probe original Sprite document wrapper (separate integration diagnostic)
-              continue-on-error: true
+            - name: Verify original Sprite document wrapper in the numeric oracle
               shell: bash
               run: |
                   python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
@@ -115,7 +114,7 @@ jobs:
                   mapfile -t targets < <(ninja -C build-r04 -t targets all | grep -E '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*).*: C' | cut -d: -f1 | sort -u)
                   printf '%s test executables\n' "${#targets[@]}"
                   test "${#targets[@]}" -ge 435
-                  cmake --build build-r04 --parallel 4 --target "${targets[@]}"
+                  cmake --build build-r04 --parallel 4 --target "${targets[@]}" -- -k 0
                   ctest --test-dir build-r04 -R '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*)' -j4 --output-on-failure
             - name: Build and verify C spatial ABI and tutorial
               shell: bash

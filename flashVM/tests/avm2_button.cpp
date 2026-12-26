@@ -7,6 +7,7 @@
 #include "../src/avm1/display_property_ids.h"
 #include "../src/avm2/host_bindings.hpp"
 #include "../src/core/execution_work_scope.hpp"
+#include "../src/swf/format_constants.h"
 #include "flashvm/standard.h"
 #include "flashvm/swf.h"
 #include "../src/standard/movieclip_state.hpp"
@@ -225,20 +226,20 @@ void verify_states(FVM_Context *context, FVM_Object *root, FVM_Object *button)
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         fvm_value_string(&name, names[i]);
-        expect(fvm_avm2::has_display_property(button, name, false) &&
-            fvm_avm2::get_display_property(context, button, name, false, work, slots[i]) == FVM_OK &&
+        expect(fvm_avm2::has_display_property(button, name, false, FVM_SWF_VERSION_9) &&
+            fvm_avm2::get_display_property(context, button, name, false, work, slots[i], FVM_SWF_VERSION_9) == FVM_OK &&
             slots[i].type == FVM_VALUE_OBJECT, "expose each authored state as a DisplayObject");
     }
     expect(fvm_gc_collect(context, 0) == FVM_OK, "collect with inactive states");
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         fvm_value_string(&name, names[i]);
-        expect(fvm_avm2::get_display_property(context, button, name, false, work, value) == FVM_OK &&
+        expect(fvm_avm2::get_display_property(context, button, name, false, work, value, FVM_SWF_VERSION_9) == FVM_OK &&
             value.type == FVM_VALUE_OBJECT && value.object == slots[i].object, "retain state identity across collection");
     }
     fvm_value_string(&name, "overState");
-    expect(fvm_avm2::set_display_property(context, button, name, false, slots[0]) == FVM_OK &&
-        fvm_avm2::get_display_property(context, button, name, false, work, value) == FVM_OK &&
+    expect(fvm_avm2::set_display_property(context, button, name, false, slots[0], FVM_SWF_VERSION_9) == FVM_OK &&
+        fvm_avm2::get_display_property(context, button, name, false, work, value, FVM_SWF_VERSION_9) == FVM_OK &&
         value.type == FVM_VALUE_OBJECT && value.object == slots[0].object &&
         fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 8, 8) == FVM_OK,
         "display the replacement on hover");
@@ -259,8 +260,8 @@ void verify_states(FVM_Context *context, FVM_Object *root, FVM_Object *button)
     fvm_value_string(&name, "hitTestState");
     fvm_value_undefined(&value);
     value.type = FVM_VALUE_NULL;
-    expect(fvm_avm2::set_display_property(context, button, name, false, value) == FVM_OK &&
-        fvm_avm2::get_display_property(context, button, name, false, work, value) == FVM_OK &&
+    expect(fvm_avm2::set_display_property(context, button, name, false, value, FVM_SWF_VERSION_9) == FVM_OK &&
+        fvm_avm2::get_display_property(context, button, name, false, work, value, FVM_SWF_VERSION_9) == FVM_OK &&
         value.type == FVM_VALUE_NULL &&
         fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 8, 8) == FVM_OK,
         "clear authored hit geometry");
