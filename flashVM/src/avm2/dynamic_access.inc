@@ -133,6 +133,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
         if (!assigned)
         {
             const FVM_Result read = read_core_property(receiver, name, out);
+            if (read == FVM_NOT_FOUND && graphics_owner(context, receiver))
+            {
+                return read_object_property(script_, receiver, name, out);
+            }
             return read == FVM_NOT_FOUND && timer ? read_display_member(script_, receiver, name, true, out) : read;
         }
         if (date)

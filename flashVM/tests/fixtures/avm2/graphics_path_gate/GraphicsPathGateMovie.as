@@ -13,7 +13,8 @@ package
             var pen:Object = graphics;
             trace("path gate", "drawPath" in pen, pen.hasOwnProperty("drawPath"));
             trace("cubic gate", "cubicCurveTo" in pen, pen.hasOwnProperty("cubicCurveTo"));
-            trace("legacy", "drawRect" in pen);
+            trace("legacy", "drawRect" in pen, pen.hasOwnProperty("drawRect"),
+                pen.propertyIsEnumerable("drawRect"));
         }
     }
 }

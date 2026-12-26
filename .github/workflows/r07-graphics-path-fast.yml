@@ -35,8 +35,9 @@ jobs:
                   sparse-checkout: |
                       tools/asc
                       core/src/avm2/globals
-            - name: Actual SWF10 and SWF9 Graphics methods both engines
+            - name: Actual SWF9, SWF10 and SWF13 Graphics methods both engines
               run: |
                   cases=flashVM/tests/fixtures/avm2
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline "$cases/graphics_path/GraphicsPathMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_path_gate/GraphicsPathGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 13 "$cases/graphics_path_cubic/GraphicsPathCubicMovie.as"

@@ -19,6 +19,9 @@ package
             b.x = 120;
 
             // EN: Both contours have equal winding. / RU: Обход обоих контуров одинаков.
+            var pen:Object = a.graphics;
+            trace("path reflection", "drawPath" in pen, pen.hasOwnProperty("drawPath"),
+                pen.propertyIsEnumerable("drawPath"), "cubicCurveTo" in pen);
             var commands:Vector.<int> = Vector.<int>([1, 2, 2, 2, 2, 1, 2, 2, 2, 2]);
             var coords:Vector.<Number> = Vector.<Number>([0, 0, 100, 0, 100, 100, 0, 100, 0, 0,
                 25, 25, 75, 25, 75, 75, 25, 75, 25, 25]);
