@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
+from global_help_formats import is_document, read_document
+from global_help_locales import bilingual_sections, digest, translations, structurally_valid
 
 ROOT = Path(__file__).resolve().parents[1]
 # EN/RU: Stable component IDs and localized section titles / устойчивые ID и названия разделов.
@@ -42,8 +44,7 @@ REPOSITORY = "https://github.com/bhgv/flashVM/blob/master/"
 # EN: Enumerate source Markdown; do not traverse fetched external submodules or build products.
 # RU: Перечислить исходные Markdown, не обходя загруженные подмодули и результаты сборки.
 def source_documents(root=ROOT):
-    suffixes = {".md", ".markdown", ".rst"}
-    files = [path for path in root.iterdir() if path.is_file() and path.suffix.lower() in suffixes]
+    files = [path for path in root.iterdir() if path.is_file() and is_document(path)]
     for component in COMPONENTS:
         if component == "workspace":
             continue
@@ -51,10 +52,11 @@ def source_documents(root=ROOT):
         if directory.is_dir():
             for current, dirs, names in os.walk(directory):
                 dirs[:] = sorted(name for name in dirs if name not in SKIP and not name.startswith(".")
-                                 and not (component == "external" and name == "upstream"))
+                                 and not (component == "external" and name == "upstream")
+                                 and name not in {"help-projections", "localizations"})
                 for name in names:
                     path = Path(current) / name
-                    if not path.is_symlink() and path.suffix.lower() in suffixes:
+                    if not path.is_symlink() and is_document(path):
                         files.append(path)
     return sorted(set(files))
 
@@ -97,7 +99,7 @@ def inventory(root=ROOT):
     paths = {}
     for path in source_documents(root):
         relative = path.relative_to(root).as_posix()
-        body = path.read_text(encoding="utf-8-sig", errors="replace")
+        body = read_document(root, path)
         key, locale = identity(relative, body)
         if locale in pairs.get(key, {}):
             # A second source with the same locale must remain reachable independently.
@@ -205,7 +207,7 @@ def component_for(key):
 # EN: Encode one TSV row in the same format as the installed search indexes.
 # RU: Закодировать строку TSV в формате штатных индексов.
 def row(*fields):
-    return "\t".join(re.sub(r"[\r\n\t]", " ", str(field)) for field in fields) + "\n"
+    return "\t".join(re.sub(r"[\r\n\t\v\f\x1c-\x1e\x85\u2028\u2029]", " ", str(field)) for field in fields) + "\n"
 
 
 # EN: Prefer the already packaged API/lesson page when it owns this exact source.
@@ -267,6 +269,8 @@ def write_component(write, group, items, locale):
 # RU: Собрать автономные статьи, двуязычные оглавления и ограниченные по размеру индексы.
 def write_global(write, write_figure, known=(), root=ROOT):
     pairs, paths = inventory(root)
+    localized = translations(root)
+    identical = {(locale, sha): text for (_, locale, sha), text in localized.items()}
     figures = {}
 
     # EN: Package a supported diagram once; retain a source URL for unsupported formats.
@@ -289,13 +293,25 @@ def write_global(write, write_figure, known=(), root=ROOT):
             alternate = "ru" if locale == "en" else "en"
             original = locale if locale in sources else alternate
             relative, body = sources[original]
+            provenance = ""
+            if original != locale:
+                translated = localized.get((relative, locale, digest(body)), identical.get((locale, digest(body))))
+                if translated is not None and structurally_valid(body, translated):
+                    body = translated
+                    original = locale
+                    provenance = ("Machine translation; verify technical wording against source." if locale == "en" else
+                                  "Машинный перевод; технические формулировки сверяйте с оригиналом.")
+                elif bilingual_sections(body):
+                    original = locale
+                    provenance = ("Bilingual original; both authored sections are retained." if locale == "en" else
+                                  "Двуязычный оригинал; сохранены оба авторских раздела.")
             title = title_for(relative, body)
             titles[locale] = title
             path = reader_path(key, locale)
             intro = ("[Contents](global/en/index.md)" if locale == "en" else "[Оглавление](global/ru/index.md)")
             intro += " · " + ("[English](global/en/" if locale == "ru" else "[Русский](global/ru/") + slug_id(key) + ".md)"
             intro += " · [" + COMPONENTS[group][locale == "ru"] + "](global/" + locale + "/index-" + group + ".md)"
-            notice = ""
+            notice = provenance
             if original != locale:
                 notice = ("Translation unavailable; original Russian follows." if locale == "en" else
                           "Перевод отсутствует; ниже английский оригинал.")
@@ -304,7 +320,7 @@ def write_global(write, write_figure, known=(), root=ROOT):
             article += rewrite(root, relative, body, figure_link)
             write(path, article, volume)
             description = relative + " " + " ".join(HEADER.findall(body))
-            search_path = search_target(relative, locale, path, known) if original == locale else path
+            search_path = search_target(relative, locale, path, known) if original == locale and not provenance else path
             searches[locale].append(row(title, search_path, description, body.lower()))
             # The legacy AVM1 live suggestions are intentionally compact; AS3 searches every byte.
             compact[locale].append(row(title, path, 3, (description + " " + body[:768]).lower()))
@@ -356,6 +372,12 @@ def main():
     parser.parse_args()
     for path in source_documents():
         print(path)
+    for directory in ("localizations", "help-projections"):
+        for path in sorted((ROOT / "ide" / directory).glob("*")):
+            if path.is_file():
+                print(path)
+    for name in ("global_help_formats.py", "global_help_locales.py"):
+        print(ROOT / "ide" / name)
 
 
 if __name__ == "__main__":

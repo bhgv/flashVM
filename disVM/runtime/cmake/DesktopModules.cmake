@@ -73,10 +73,17 @@ if(DVM_DESKTOP_BYTECODE)
         foreach(global_component docs flashVM disVM ide compiler fir linker lib common examples remote_phy toolchains tools external)
             file(GLOB_RECURSE global_component_docs CONFIGURE_DEPENDS
                 "${root}/${global_component}/*.md" "${root}/${global_component}/*.markdown"
-                "${root}/${global_component}/*.rst" "${root}/${global_component}/*.svg")
+                "${root}/${global_component}/*.rst" "${root}/${global_component}/*.svg"
+                "${root}/${global_component}/*.html" "${root}/${global_component}/*.htm"
+                "${root}/${global_component}/*.pdf" "${root}/${global_component}/*.chm"
+                "${root}/${global_component}/*.txt" "${root}/${global_component}/*.1"
+                "${root}/${global_component}/*.3" "${root}/${global_component}/*.csv"
+                "${root}/${global_component}/docs/inventory/*.jsonl")
             list(APPEND global_discovered ${global_component_docs})
         endforeach()
-        list(APPEND global_discovered ${global_root_docs})
+        file(GLOB global_sidecars CONFIGURE_DEPENDS
+            "${root}/ide/localizations/*.jsonl" "${root}/ide/help-projections/*.json")
+        list(APPEND global_discovered ${global_root_docs} ${global_sidecars})
     endif()
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env PYTHONDONTWRITEBYTECODE=1
         "${PYTHON_EXECUTABLE}" "${global_packager}" --dependencies

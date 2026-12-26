@@ -41,7 +41,7 @@ submitDesktopReferenceQuery = function(note, query) {
         var remembered = _root.rememberDesktopReferenceQuery(query);
         var heading = ["Search results", "Результаты поиска"][ru];
         var page = ["# " + heading + "\n\n"];
-        var matches = _root.desktopReferenceMatches(state.language, ru, query, 80);
+        var matches = _root.desktopReferenceFullMatches(state.language, ru, query, 80);
         var at = 0;
         while (Math.max(0, matches.length - at)) {
             var row = matches[at];

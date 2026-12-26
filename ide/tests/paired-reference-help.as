@@ -177,8 +177,9 @@ onTerminalEvent = function() {
         var textField = _root.referenceTestTextField(editor);
         var bitmap = _root.referenceTestBitmapData(editor);
         var filters = _root.referenceTestRasterFilters(editor);
+        var fullText = _root.referenceTestFullText(note);
         if (valid * copied * linked * searched * catalogued * extensions * synchronized * files *
-            collections * movieClip * textField * bitmap * filters) {
+            collections * movieClip * textField * bitmap * filters * fullText) {
             var passed = trace("PASS reference article, copy, search, history and canonical names");
         }
         desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";

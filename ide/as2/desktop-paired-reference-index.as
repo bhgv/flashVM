@@ -73,6 +73,46 @@ desktopReferenceMatches = function(language, ru, query, limit) {
 };
 
 
+// EN: Scan the full installed index on explicit submission. Read one bounded shard
+// at a time, skip nonmatching rows with native string search and deduplicate paths.
+// RU: При отправке искать во всём индексе, читая по одной ограниченной части,
+// пропуская строки без совпадений нативным поиском и устраняя дубликаты адресов.
+desktopReferenceFullMatches = function(language, ru, query, limit) {
+    var matches = _root.desktopReferenceMatches(language, ru, query, limit);
+    var seen = [];
+    var at = 0;
+    while (Math.max(0, matches.length - at)) {
+        seen["@" + matches[at][1]] = true;
+        at = at + 1;
+    }
+    var needle = query.toLowerCase();
+    var names = _root.desktopHelpText("search/global-" + ["en", "ru"][ru] + ".tsv").split("\n");
+    var part = 0;
+    while (needle.length * Math.max(0, names.length - part) * Math.max(0, limit - matches.length)) {
+        if (names[part]) {
+            var shard = _root.desktopHelpText(names[part]);
+            var folded = shard.toLowerCase();
+            var place = folded.indexOf(needle);
+            while ((place + 1) * Math.max(0, limit - matches.length)) {
+                var left = shard.lastIndexOf("\n", place) + 1;
+                var right = shard.indexOf("\n", place);
+                if (!(right + 1)) {
+                    right = shard.length;
+                }
+                var row = shard.substring(left, right).split("\t");
+                if (!(row.length - 4) * !seen["@" + row[1]]) {
+                    seen["@" + row[1]] = true;
+                    var added = matches.push([row[0], row[1], 3]);
+                }
+                place = folded.indexOf(needle, right + 1);
+            }
+        }
+        part = part + 1;
+    }
+    return matches;
+};
+
+
 // EN: Load the SQLite list once and add a committed query to recent local suggestions.
 // RU: Один раз прочитать SQLite и добавить отправленный запрос к недавним подсказкам.
 rememberDesktopReferenceQuery = function(query) {

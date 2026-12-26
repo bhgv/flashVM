@@ -33,8 +33,8 @@ def verify(args, package, directory, history, mode, previous, marker):
 
     paired_exchange(directory, player, desktop, "PASS MovieClip desktop", (
         "PASS reference article, copy, search, history and canonical names", f"REFERENCE history={previous}",
-        f"REFERENCE external={marker}",
-    ), timeout=25)
+        f"REFERENCE external={marker}", "PASS AS2 full-text PDF search and article navigation",
+    ), timeout=100)
     with sqlite3.connect(history) as db:
         queries = db.execute("SELECT key, query FROM help_search ORDER BY rank DESC").fetchall()
     if queries != [("geturl", "getUrl")]:
@@ -167,7 +167,8 @@ def main():
         verify_as3_reference(package)
         probe = Path(__file__).with_name("paired-reference-help.as")
         probes = (probe.with_name("paired-reference-files.as"),
-                  probe.with_name("paired-reference-volumes.as"), probe)
+                  probe.with_name("paired-reference-volumes.as"),
+                  probe.with_name("paired-reference-full-text.as"), probe)
         movie = build_movie(package / "desktop-view.swf", args.as2, args.fir, args.swl, probes)
         article = "reference/avm1/ru/TextFormat.md"
         text_zip = package / "help/text.zip"

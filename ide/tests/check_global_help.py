@@ -15,7 +15,7 @@ from build_global_help import ROOT, MAX_SHARD, inventory, reader_path, source_do
 
 # EN: Read each logical asset using the same volume map as the IDE; fail on a missing member.
 # RU: Читать логические ресурсы через карту томов IDE; сообщить об отсутствующем файле.
-def check(directory):
+def check(directory, require_translations=False):
     with ZipFile(directory / "catalog.zip") as archive:
         locations = dict(row.split("\t") for row in archive.read("locations.tsv").decode().splitlines())
         sections = archive.read("tutorials/sections.tsv").decode()
@@ -41,11 +41,17 @@ def check(directory):
         if {row[4] for row in rows} != expected_pages or len(rows) != len(expected_pages):
             raise RuntimeError("lost or duplicated document/language pair")
         missing = Counter()
+        machine = Counter()
+        bilingual = Counter()
         for source, key, locale, original, path in rows:
             text = read(path)
             counterpart = reader_path(key, "ru" if locale == "en" else "en")
             if counterpart not in text or source not in text:
                 raise RuntimeError(f"source provenance or language link missing: {path}")
+            if ("Machine translation; verify" in text or "Машинный перевод; технические" in text):
+                machine[locale] += 1
+            if ("Bilingual original; both authored" in text or "Двуязычный оригинал; сохранены" in text):
+                bilingual[locale] += 1
             if locale != original:
                 missing[locale] += 1
                 notice = "Translation unavailable" if locale == "en" else "Перевод отсутствует"
@@ -83,7 +89,11 @@ def check(directory):
             if covered != expected_sources:
                 raise RuntimeError(f"incomplete {locale} project search")
         print(f"PASS {len(expected)} original documents; {len(expected_pages)} language views; "
-              f"{len(visited)} reachable pages; untranslated EN={missing['en']}, RU={missing['ru']}")
+              f"{len(visited)} reachable pages; machine EN={machine['en']}, RU={machine['ru']}; "
+              f"authored bilingual EN={bilingual['en']}, RU={bilingual['ru']}; "
+              f"untranslated EN={missing['en']}, RU={missing['ru']}")
+        if require_translations and missing:
+            raise RuntimeError("untranslated articles remain")
     finally:
         for volume in volumes.values():
             volume.close()
@@ -92,4 +102,6 @@ def check(directory):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("help", type=Path)
-    check(parser.parse_args().help)
+    parser.add_argument("--require-translations", action="store_true")
+    args = parser.parse_args()
+    check(args.help, args.require_translations)

@@ -44,7 +44,7 @@ followDesktopReference = function(note, link) {
             if (target.indexOf("/en/") + 1) {
                 russian = 0;
             }
-            if (target.indexOf("global/") == 0) {
+            if ( !target.indexOf("global/") + !target.indexOf("reference/") + !target.indexOf("tutorials/") + !target.indexOf("guides/")) {
                 var globalPage = _root.desktopHelpText(target);
                 if (globalPage) {
                     var title = globalPage.substring(2, globalPage.indexOf("\n"));
