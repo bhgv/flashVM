@@ -1,7 +1,9 @@
 objects true false
 panel 40 40 100 100
+mouse 40 40
 viewport false
 back 100 100 100 100
 mask true false
 panel 10 10 85 85
+mouse 10 10
 back 85 85 85 85

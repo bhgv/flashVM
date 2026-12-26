@@ -31,13 +31,13 @@ package
             fill(panel, 40, 40);
             panel.addEventListener(MouseEvent.MOUSE_DOWN, panelDown);
             back.addEventListener(MouseEvent.MOUSE_DOWN, backDown);
-            trace("objects", contains(getObjectsUnderPoint(new Point(100, 100))),
-                contains(getObjectsUnderPoint(new Point(160, 160))));
+            trace("objects", hasPanel(getObjectsUnderPoint(new Point(100, 100))),
+                hasPanel(getObjectsUnderPoint(new Point(160, 160))));
         }
 
         // EN: Search the actual native object list by identity.
         // RU: Найти объект по идентичности в нативном списке.
-        private function contains(hits:Array):Boolean
+        private function hasPanel(hits:Array):Boolean
         {
             for each (var hit:Object in hits)
             {
@@ -52,11 +52,12 @@ package
         private function panelDown(event:MouseEvent):void
         {
             report("panel", event);
+            trace("mouse", Math.round(panel.mouseX), Math.round(panel.mouseY));
             ++panelClicks;
             if (panelClicks == 1)
             {
                 container.scrollRect = new Rectangle(0, 0, 15, 15);
-                trace("viewport", contains(getObjectsUnderPoint(new Point(100, 100))));
+                trace("viewport", hasPanel(getObjectsUnderPoint(new Point(100, 100))));
             }
             else
             {
@@ -82,8 +83,8 @@ package
 
                 fill(maskClip, 20, 20);
                 panel.mask = maskClip;
-                trace("mask", contains(getObjectsUnderPoint(new Point(85, 85))),
-                    contains(getObjectsUnderPoint(new Point(100, 100))));
+                trace("mask", hasPanel(getObjectsUnderPoint(new Point(85, 85))),
+                    hasPanel(getObjectsUnderPoint(new Point(100, 100))));
             }
         }
 
