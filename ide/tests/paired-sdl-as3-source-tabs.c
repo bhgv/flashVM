@@ -207,6 +207,9 @@ static void project(SDL_Renderer *renderer)
     static SDL_Point tab;
     const SDL_Rect table = {85, 24, 850, 575};
     const int dialog = pixel(renderer, 660, 283) == 0x293d53;
+    const char *entry = "package { import flash.display.Sprite; import tools.scale; public class Entry "
+                        "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }";
+    const char *scale = "package tools { public function scale(x:Number):Number { return x * 2; } }";
     switch (phase)
     {
     case 0:
@@ -246,12 +249,106 @@ static void project(SDL_Renderer *renderer)
         copy_editor();
         break;
     case 5:
-        if (!copied("package { import flash.display.Sprite; import tools.scale; public class Entry "
-                    "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }"))
+        if (!copied(entry))
         {
             return;
         }
         puts("PASS standalone SWF grouped its imported source");
+        click(896, 59);
+        break;
+    case 6:
+        if (pixel(renderer, 705, 114) != 0xdce5ee || pixel(renderer, 923, 153) != 0xf6f9fc)
+        {
+            return;
+        }
+        click(790, 92);
+        break;
+    case 7:
+        if (pixel(renderer, 923, 176) != 0xf6f9fc)
+        {
+            return;
+        }
+        puts("PASS AS3 project shelf listed the two compiler-selected files");
+        click(846, 92);
+        break;
+    case 8:
+        if (pixel(renderer, 920, 121) != 0xffffff)
+        {
+            return;
+        }
+        click(744, 121);
+        type_text("return x");
+        chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
+        break;
+    case 9:
+        if (pixel(renderer, 923, 161) != 0xf6f9fc)
+        {
+            return;
+        }
+        click(794, 153);
+        break;
+    case 10:
+        if (pixel(renderer, 432, 50) != 0xb7d9e7 || !source_visible(renderer, 300, 65))
+        {
+            return;
+        }
+        click(365, 113);
+        copy_editor();
+        break;
+    case 11:
+        if (!copied(scale))
+        {
+            copy_editor();
+            return;
+        }
+        puts("PASS AS3 project search opened the matching sibling editor");
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_CTRL);
+        type_text("\n// edited");
+        click(905, 93);
+        break;
+    case 12:
+        if (pixel(renderer, 923, 153) != 0xf6f9fc)
+        {
+            return;
+        }
+        click(794, 153);
+        chord(SDLK_END, SDL_SCANCODE_END, KMOD_SHIFT);
+        SDL_SetClipboardText("");
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        break;
+    case 13:
+        if (!copied("// edited"))
+        {
+            return;
+        }
+        puts("PASS AS3 project edits opened the changed line");
+        SDL_SetClipboardText(scale);
+        select_all();
+        chord(SDLK_v, SDL_SCANCODE_V, KMOD_CTRL);
+        click(465, 51);
+        break;
+    case 14:
+        if (pixel(renderer, 466, 107) != 0xf6f9fc)
+        {
+            return;
+        }
+        click(400, 107);
+        break;
+    case 15:
+        if (pixel(renderer, 250, 50) != 0xb7d9e7)
+        {
+            return;
+        }
+        click(365, 113);
+        copy_editor();
+        break;
+    case 16:
+        if (!copied(entry))
+        {
+            copy_editor();
+            return;
+        }
+        puts("PASS AS3 recent source menu restored the previously viewed tab");
         close_native_window(renderer);
         break;
     default:

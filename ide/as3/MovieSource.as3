@@ -44,6 +44,7 @@ package desktop {
             var field:* = this.textField(26, 312, 0x212f3d);
             field.mouseWheelEnabled = false;
             this.sourceField = field;
+            var keys:* = new SourceEditorKeys(field, null);
             this.pointNote = this.textField(338, 23, 0x26374a);
             var gutter:* = new SourceGutter();
             gutter.localMenu(this.menuPoint);

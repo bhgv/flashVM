@@ -23,6 +23,7 @@ SourceColors, SourceComplete: con iota + 6; # Read-only analysis operations on t
 SourceReadAttached: con 8; # Read one embedded source range from the mounted debugger.
 SourceFolder: con 10; # EN/RU: Search directory / каталог поиска.
 SourceLinked: con 9; # EN/RU: Search input / текст для поиска.
+SourceProject: con 11; # EN/RU: Compiler-selected paths / пути, выбранные компилятором.
 
 
 # EN: Receive one immutable string value on the borrowed blocking port.
@@ -52,7 +53,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
 {
     if (len header != 49 || (header[0] != 's' && header[0] != 'r' &&
         header[0] != 'p' && header[0] != 'e' && header[0] != 'a' && header[0] != 'm' &&
-        header[0] != 'y' && header[0] != 'c' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd')) {
+        header[0] != 'y' && header[0] != 'c' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd' && header[0] != 'g')) {
         return nil;
     }
     words := array[6] of int;
@@ -115,6 +116,8 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
         operation = SourceFolder;
     'q' =>
         operation = SourceLinked;
+    'g' =>
+        operation = SourceProject;
     'j' =>
         operation = SourceReadAttached;
     }
@@ -357,6 +360,8 @@ textcommand(job: ref PairedText, desktop: ref DesktopState)
             # EN/RU: The port owner does the I/O / чтение выполняет владелец порта.
         } else if (job.apply == SourceLinked && loaded[slot] == job.instance) {
             result = linkedsource(desktop, job.source);
+        } else if (job.apply == SourceProject && loaded[slot] == job.instance) {
+            result = sourceprojectpaths(desktop, slot+1);
         } else if (job.apply == SourceApply && loaded[slot] == job.instance) {
             if (desktop.debugrebuilding) {
                 result.diagnostic = "Wait for the current rebuild before applying another edit.";

@@ -66,6 +66,22 @@ package desktop {
         }
 
 
+        // EN: Return one-based logical lines changed since save or opening, excluding bookmarks.
+        // RU: Вернуть логические строки с правками после сохранения или открытия, без закладок.
+        public function changedRows():* {
+            var lines:* = this.lines;
+            var dirty:* = this.dirty;
+            var committed:* = this.committed;
+            var changed:* = [];
+            for (var index:Number = 0; index < lines.length; index = index + 1) {
+                if (dirty[index] || committed[index]) {
+                    changed.push([index + 1, lines[index]]);
+                }
+            }
+            return changed;
+        }
+
+
         // EN: Toggle the bookmark in a live draft.
         // RU: Переключить закладку в открытом черновике.
         public function bookmark(line:Number):void {

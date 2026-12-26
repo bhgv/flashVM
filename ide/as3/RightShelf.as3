@@ -8,6 +8,7 @@ package desktop {
 
     public final class RightShelf extends Sprite {
         public var generalHelp:*; // EN/RU: Hide duplicate Help on desktop / скрывать повтор справки на столе.
+        public var project:* = null; // EN/RU: Lazily constructed source project panel / создаваемая по требованию полка проекта.
         private var span:Number = 60; // EN/RU: Rail width in stage pixels / ширина полки в пикселях сцены.
         private var parser:*;               // EN/RU: Reusable descriptor reader / постоянный декодер дескрипторов.
         private var xml:String = "";         // EN/RU: Last committed descriptor / последний принятый дескриптор.
@@ -103,6 +104,21 @@ package desktop {
             this.theme(this.currentTheme);
             if (panel.visible) {
                 this.open(this.panelRows);
+            }
+        }
+
+
+        // EN: Allocate project controls only for a named editable source view.
+        // RU: Создать контролы проекта только для редактора именованного исходника.
+        public function bindProject(source:*, buffers:*, russian:Boolean):void {
+            var project:* = this.project;
+            if (project == null && source != null && source.documentPath != "") {
+                project = new ProjectShelf();
+                this.project = project;
+                this.addChild(project);
+            }
+            if (project != null) {
+                project.bind(source, buffers, russian);
             }
         }
 

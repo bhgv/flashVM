@@ -124,7 +124,11 @@ package desktop {
         public function helpTurn():Number {
             var reader:* = this.tutorial;
             var search:* = reader.search;
-            return search.turn();
+            var shelf:* = this.shelf;
+            var project:* = shelf.project;
+            var help:Number = search.turn();
+            var scan:Number = project == null ? -1 : project.turn();
+            return help < 0 ? scan : scan < 0 ? help : Math.min(help, scan);
         }
 
 
@@ -321,6 +325,8 @@ package desktop {
                 profile = sources.hasTerminal(slot) || tools.canAttach() ? "terminal" : "inspector";
             }
             shelf.show(profile);
+            var project:* = sources.projectBuffers(slot);
+            shelf.bindProject(project[0], project[1], this.russian);
             shelf.camera(layout.tableCamera()[1]);
             if (this.visible) {
                 this.showActions(this.section, enabled, slot > 0, source || vector, source || slot == 2,
@@ -413,6 +419,9 @@ package desktop {
             }
             if (name.indexOf("object-") == 0) {
                 return objects.request(name, ticket, slot);
+            }
+            if (name.indexOf("project-open:") == 0) {
+                return "fvd1:00000001000000010001002e" + ticket + "0000000700000000" + name.substr(13);
             }
             if (name.indexOf("restore:") == 0) {
                 this.shelfDesktop(false);
@@ -521,7 +530,11 @@ package desktop {
         public function command(target:*, port:*, layout:*, sources:*, slot:Number):String {
             var shelf:* = this.shelf;
             var vectors:* = sources.vectors;
-            var action:String = shelf.choose(target, layout, vectors, slot);
+            var project:* = shelf.project;
+            var action:String = project == null ? "" : project.choose(target);
+            if (action == "") {
+                action = shelf.choose(target, layout, vectors, slot);
+            }
             if (action != "") {
                 this.dismissLeft();
             }

@@ -48,11 +48,15 @@ def replay(out, native_events, work, mode, timeout, project=False):
     required = ("PASS switched between independent drafts", "PASS object tab returned",
                 "PASS frame tab returned", "independent panes and acknowledged shutdown")
     if project:
-        required = ("PASS standalone SWF grouped its imported source", required[-1])
+        required = ("PASS standalone SWF grouped its imported source",
+                    "PASS AS3 project shelf listed the two compiler-selected files",
+                    "PASS AS3 project search opened the matching sibling editor",
+                    "PASS AS3 project edits opened the changed line",
+                    "PASS AS3 recent source menu restored the previously viewed tab", required[-1])
     if process.returncode or any(marker not in report for marker in required):
         raise RuntimeError(report)
     if project:
-        print(f"PASS {mode} standalone SWF grouped its imported source", flush=True)
+        print(f"PASS {mode} project files, search, edits and recent source tabs", flush=True)
     else:
         if (work / "Scene.svg").read_bytes() != original:
             raise RuntimeError("Source navigation wrote the scene SVG")

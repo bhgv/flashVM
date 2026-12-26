@@ -1,0 +1,294 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Keep multiline caret movement and indentation on the source view owner.
+ * RU: Обрабатывать многострочный курсор и отступы во владельце исходника.
+ */
+package desktop {
+    public final class SourceEditorKeys {
+        private var field:*; // EN/RU: Retained text field / живое поле текста.
+        private var completion:*; // EN/RU: Optional source completion / автодополнение исходника.
+        private var column:Number = -1; // EN/RU: Preferred Unicode column / выбранный столбец Unicode.
+        private var previous:Number = -1; // EN/RU: Last vertical target / последняя вертикальная позиция.
+        private var selection:* = null; // EN/RU: Line selection after the native default / выделение после штатного действия.
+        private var enter:Boolean = false; // EN/RU: Native newline to indent / ожидаемый перенос строки.
+        private var tab:Boolean = false; // EN/RU: Keep focus during a consumed Tab / удержание фокуса на Tab.
+
+
+        // EN: Attach only to this editor's actual text field. Prompts keep their native keys.
+        // RU: Подключиться к полю этого редактора. Диалоги сохраняют штатные клавиши.
+        public function SourceEditorKeys(field:*, completion:*) {
+            this.field = field;
+            this.completion = completion;
+            field.addEventListener("keyDown", this.key);
+            field.addEventListener("keyUp", this.release);
+            field.addEventListener("textInput", this.textInput);
+            field.addEventListener("keyFocusChange", this.focusChange);
+            field.addEventListener("mouseDown", this.reset);
+            field.addEventListener("change", this.reset);
+        }
+
+
+        // EN: Discard the vertical column after a pointer selection or an edit.
+        // RU: Сбросить вертикальный столбец после выделения указателем или правки.
+        private function reset(event:*):void {
+            this.column = -1;
+            this.selection = null;
+        }
+
+
+        // EN: Give the active completion list priority, then consume editor-only keys.
+        // RU: Сначала передать клавишу списку дополнений, затем обработать ввод редактора.
+        private function key(event:*):void {
+            var field:* = this.field;
+            var completion:* = this.completion;
+            var code:Number = event.keyCode;
+            var vertical:Boolean = code == 38 || code == 40;
+            var edge:Boolean = code == 35 || code == 36;
+            var editing:Boolean = !event.ctrlKey && field.type == "input" && (code == 9 || code == 13);
+            this.finishSelection();
+            this.tab = editing && code == 9;
+            this.enter = false;
+            if (!vertical) {
+                this.column = -1;
+            }
+            if (event.altKey || !(vertical || edge || editing)) {
+                return;
+            }
+            if (completion != null && !(code == 9 && event.shiftKey) && completion.key(field, code, event.ctrlKey)) {
+                this.column = -1;
+            } else if (editing) {
+                if (code == 13) {
+                    this.enter = true;
+                } else {
+                    this.tabEdit(event.shiftKey);
+                }
+            } else {
+                this.move(code, event.ctrlKey, event.shiftKey);
+            }
+            event.preventDefault();
+            event.stopPropagation();
+        }
+
+
+        // EN: Admit line boundaries after the stock TextField key handler has run.
+        // RU: Применить границы строки после штатного обработчика TextField.
+        private function release(event:*):void {
+            this.finishSelection();
+            if (event.keyCode == 9) {
+                this.tab = false;
+            }
+        }
+
+
+        // EN: Keep the focus on an editor when Tab was used for indentation or completion.
+        // RU: Оставить фокус в редакторе при отступе или дополнении клавишей Tab.
+        private function focusChange(event:*):void {
+            if (this.tab) {
+                event.preventDefault();
+            }
+        }
+
+
+        // EN: Replace the pending native newline with a single indented edit.
+        // RU: Заменить штатный перенос строки одной правкой с отступом.
+        private function textInput(event:*):void {
+            this.finishSelection();
+            var field:* = this.field;
+            if (!this.enter || event.text != "\n") {
+                return;
+            }
+            this.enter = false;
+            event.preventDefault();
+            var text:* = field.text;
+            var first:Number = field.selectionBeginIndex;
+            var begin:Number = SourceEditorKeys.start(text, first);
+            var newline:Number = text.indexOf("\n");
+            var separator:String = newline > 0 && text.charAt(newline - 1) == "\r" ? "\r\n" : "\n";
+            field.replaceSelectedText(separator + SourceEditorKeys.spaces(SourceEditorKeys.indentWidth(text, begin, first)));
+        }
+
+
+        // EN: Return the UTF-16 start of the logical line at caret.
+        // RU: Вернуть начало логической строки у курсора в единицах UTF-16.
+        private static function start(text:*, caret:Number):Number {
+            return caret <= 0 ? 0 : text.lastIndexOf("\n", caret - 1) + 1;
+        }
+
+
+        // EN: Locate the end before the LF or CRLF delimiter.
+        // RU: Найти конец строки перед разделителем LF или CRLF.
+        private static function end(text:*, start:Number):Number {
+            var newline:Number = text.indexOf("\n", start);
+            if (newline < 0) {
+                return text.length;
+            }
+            return newline > 0 && text.charAt(newline - 1) == "\r" ? newline - 1 : newline;
+        }
+
+
+        // EN: Preserve the selection anchor and the preferred column across short lines.
+        // RU: Сохранять якорь выделения и выбранный столбец при проходе коротких строк.
+        private function move(code:Number, ctrl:Boolean, extend:Boolean):void {
+            var field:* = this.field;
+            var text:* = field.text;
+            var caret:Number = field.caretIndex;
+            var first:Number = SourceEditorKeys.start(text, caret);
+            var last:Number = SourceEditorKeys.end(text, first);
+            var anchor:Number = caret == field.selectionBeginIndex ? field.selectionEndIndex : field.selectionBeginIndex;
+            var target:Number = caret;
+            var newline:Number = 0;
+            var row:* = null;
+            if (code == 35 || code == 36) {
+                target = code == 35 ? (ctrl ? text.length : last) : (ctrl ? 0 : first);
+            } else {
+                if (this.column < 0 || this.previous != caret) {
+                    this.column = text.scalarCount(first, caret);
+                }
+                newline = text.indexOf("\n", first);
+                if (code == 38 && first > 0) {
+                    first = SourceEditorKeys.start(text, first - 1);
+                } else if (code == 40 && newline >= 0) {
+                    first = newline + 1;
+                } else {
+                    return;
+                }
+                last = SourceEditorKeys.end(text, first);
+                row = text.substring(first, last);
+                target = first + row.scalarOffset(Math.min(this.column, row.scalarCount(0, row.length)));
+            }
+            this.previous = target;
+            anchor = extend ? anchor : target;
+            if ((code == 35 || code == 36) && !ctrl && field.type == "input") {
+                this.selection = [text, anchor, target];
+            } else {
+                this.select(anchor, target);
+            }
+        }
+
+
+        // EN: Apply only an exact range for the still-focused and unchanged draft.
+        // RU: Применить диапазон только к тому же черновику с фокусом.
+        public function finishSelection():void {
+            var selection:* = this.selection;
+            var field:* = this.field;
+            var screen:* = field.stage;
+            this.selection = null;
+            if (selection != null && screen != null && screen.focus == field && field.text == selection[0]) {
+                this.select(selection[1], selection[2]);
+            }
+        }
+
+
+        // EN: Reveal the caret by the minimum vertical shift in the retained field.
+        // RU: Показать каретку минимальным вертикальным сдвигом поля.
+        private function select(anchor:Number, target:Number):void {
+            var field:* = this.field;
+            field.setSelection(anchor, target);
+            var line:Number = (target < field.length ? field.getLineIndexOfChar(target) : field.numLines - 1) + 1;
+            if (line > 0 && line < field.scrollV) {
+                field.scrollV = line;
+            } else if (line > field.bottomScrollV) {
+                field.scrollV = field.scrollV + line - field.bottomScrollV;
+            }
+        }
+
+
+        // EN: Measure visual indentation with four-column tab stops.
+        // RU: Измерить отступ с позициями табуляции через четыре столбца.
+        private static function indentWidth(text:*, first:Number, last:Number):Number {
+            var width:Number = 0;
+            var ch:String = "";
+            for (var at:Number = first; at < last; at = at + 1) {
+                ch = text.charAt(at);
+                if (ch != " " && ch != "\t") {
+                    break;
+                }
+                width = width + (ch == "\t" ? 4 - width % 4 : 1);
+            }
+            return width;
+        }
+
+
+        // EN: Expand indentation into spaces for a newly inserted line.
+        // RU: Развернуть отступ новой строки в пробелы.
+        private static function spaces(width:Number):String {
+            var result:String = "";
+            var block:String = " ";
+            while (width > 0) {
+                if (width % 2 == 1) {
+                    result = result + block;
+                }
+                width = Math.floor(width / 2);
+                if (width > 0) {
+                    block = block + block;
+                }
+            }
+            return result;
+        }
+
+
+        // EN: Insert spaces at the caret or shift the selected lines as one edit.
+        // RU: Вставить пробелы у курсора или сдвинуть выделенные строки одной правкой.
+        private function tabEdit(reverse:Boolean):void {
+            var field:* = this.field;
+            var text:* = field.text;
+            var first:Number = field.selectionBeginIndex;
+            var last:Number = field.selectionEndIndex;
+            var begin:Number = SourceEditorKeys.start(text, first);
+            var column:Number = 0;
+            var segment:* = null;
+            var run:* = null;
+            var part:Number = 0;
+            if (first == last && !reverse) {
+                segment = text.substring(begin, first).split("\t");
+                for (part = 0; part < segment.length; part = part + 1) {
+                    run = segment[part];
+                    if (part > 0) {
+                        column = column + 4 - column % 4;
+                    }
+                    column = column + run.scalarCount(0, run.length);
+                }
+                field.replaceSelectedText(SourceEditorKeys.spaces(4 - column % 4));
+            } else {
+                this.indentLines(text, begin, first, last, reverse);
+            }
+        }
+
+
+        // EN: Shift selected lines without changing their separators or selection direction.
+        // RU: Сдвинуть выделенные строки, сохраняя разделители и направление выделения.
+        private function indentLines(text:*, begin:Number, first:Number, last:Number, reverse:Boolean):void {
+            var field:* = this.field;
+            var end:Number = SourceEditorKeys.end(text, last > first && SourceEditorKeys.start(text, last) == last ? last - 1 : last);
+            var lines:* = text.substring(begin, end).split("\n");
+            var line:* = null;
+            var removed:Number = 0;
+            var forward:Boolean = field.caretIndex == last;
+            var edge:Number = 0;
+            for (var index:Number = 0; index < lines.length; index = index + 1) {
+                line = lines[index];
+                removed = 0;
+                if (reverse) {
+                    if (line.charAt(0) == "\t") {
+                        removed = 1;
+                    } else {
+                        while (removed < 4 && line.charAt(removed) == " ") {
+                            removed = removed + 1;
+                        }
+                    }
+                    lines[index] = line.substr(removed);
+                } else {
+                    lines[index] = "    " + line;
+                }
+            }
+            var replacement:String = lines.join("\n");
+            field.replaceText(begin, end, replacement);
+            if (first == last) {
+                edge = Math.max(begin, first - removed);
+                field.setSelection(edge, edge);
+            } else {
+                edge = begin + replacement.length;
+                field.setSelection(forward ? begin : edge, forward ? edge : begin);
+            }
+        }
+    }
+}

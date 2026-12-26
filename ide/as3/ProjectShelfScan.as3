@@ -1,0 +1,112 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Read compiler-selected project files and produce bounded shelf rows off the view owner.
+ * RU: Читать выбранные компилятором файлы и собирать строки полки вне потока интерфейса.
+ */
+package desktop {
+    public final class ProjectShelfScan {
+        // EN: Decode the owner-copied open drafts so search includes unsaved edits.
+        // RU: Разобрать копии открытых черновиков, чтобы поиск учитывал несохранённые правки.
+        private static function drafts(wire:*):* {
+            var result:* = {};
+            var at:Number = 0;
+            var nameSize:Number = 0;
+            var textSize:Number = 0;
+            while (at + 16 <= wire.length) {
+                nameSize = Number("0x" + wire.substr(at, 8));
+                textSize = Number("0x" + wire.substr(at + 8, 8));
+                at = at + 16;
+                result[wire.substr(at, nameSize)] = wire.substr(at + nameSize, textSize);
+                at = at + nameSize + textSize;
+            }
+            return result;
+        }
+
+
+        // EN: Append symbol results using the same lexical index as the active source outline.
+        // RU: Дописать объявления, используя тот же разбор, что и панель тегов исходника.
+        private static function symbols(rows:*, path:String, text:String, filter:String):void {
+            var index:* = new SourceSymbols();
+            var profile:String = path.substr(-2) == ".b" ? "1" : path.substr(-4) == ".as3" ? "2" : "1";
+            var job:String = "o" + profile + "0" + SourceExchange.word(0) + SourceExchange.word(1024 - rows.length) +
+                SourceExchange.word(filter.length) + filter + SourceExchange.word(0) + "+" + text;
+            var result:* = index.outline(job).split("\n");
+            var cells:* = null;
+            for (var at:Number = 1; at < result.length; at = at + 1) {
+                cells = result[at].split("\t");
+                rows.push("t\t" + path + "\t" + Number("0x" + result[at].substr(16, 8)) + "\t" + cells[1]);
+            }
+        }
+
+
+        // EN: List matching logical rows and retain their original file and line numbers.
+        // RU: Перечислить строки с совпадениями и сохранить путь и номер каждой строки.
+        private static function matches(rows:*, path:String, text:*, filter:String):void {
+            var lines:* = text.split("\n");
+            var line:* = null;
+            var match:Number = 0;
+            for (var at:Number = 0; at < lines.length && rows.length < 1024; at = at + 1) {
+                line = lines[at];
+                match = line.toLowerCase().indexOf(filter);
+                if (match >= 0) {
+                    rows.push("s\t" + path + "\t" + (at + 1) + "\t" +
+                        line.substr(Math.max(0, match - 32), 120).split("\t").join(" ").split("\r").join(""));
+                }
+            }
+        }
+
+
+        // EN: Exchange copied data with Dis and return one bounded batch to the shelf.
+        // RU: Обменяться копиями с Dis и вернуть одну ограниченную порцию строк полке.
+        public static asinc function run(reply:*, identity:String, mode:Number, filter:String, wire:String):void {
+            var base:String = identity + "000000000000000000000000";
+            var response:* = SourceExchange.exchange("g" + base, "", "/ide-source");
+            if (response.charAt(0) != "k") {
+                reply.send("!");
+                reply.close();
+                return;
+            }
+            var files:* = response.substr(41).split("\n");
+            var edits:* = ProjectShelfScan.drafts(wire);
+            var rows:* = [];
+            var path:String = "";
+            var text:* = null;
+            var partial:Boolean = false;
+            var scanned:Number = 0;
+            filter = filter.toLowerCase();
+            for (var at:Number = 0; at < files.length; at = at + 1) {
+                path = files[at];
+                if (path == "" || path.indexOf("\t") >= 0) {
+                    continue;
+                }
+                if (mode == 1 || mode == 3) {
+                    rows.push("f\t" + path + "\t0\t" + path);
+                    continue;
+                }
+                if (mode == 2 && filter == "") {
+                    break;
+                }
+                if (rows.length >= 1024 || scanned >= 16777216) {
+                    partial = true;
+                    break;
+                }
+                text = edits[path];
+                if (text == null) {
+                    response = SourceExchange.exchange("q" + base, path, "/ide-source");
+                    if (response.charAt(0) != "k") {
+                        partial = true;
+                        continue;
+                    }
+                    text = response.substr(41);
+                }
+                scanned = scanned + text.length;
+                if (mode == 0) {
+                    ProjectShelfScan.symbols(rows, path, text, filter);
+                } else {
+                    ProjectShelfScan.matches(rows, path, text, filter);
+                }
+            }
+            reply.send((partial ? "+" : "=") + rows.join("\n"));
+            reply.close();
+        }
+    }
+}

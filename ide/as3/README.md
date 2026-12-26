@@ -108,6 +108,22 @@ Ctrl+H opens the replacement prompts. Enter the text to find, then enter the
 replacement to change all matches in the current document. An empty
 replacement deletes the matches. Escape dismisses the prompt. Limbo searches
 the current draft and returns the selected range or the updated editor buffer.
+
+Up and Down keep the preferred column across short lines. Home and End go to
+the ends of a line. Ctrl+Home and Ctrl+End go to the ends of the file. Hold
+Shift to extend the selection. Tab inserts spaces to the next four-column
+stop. Tab and Shift+Tab indent or outdent selected lines. Enter carries the
+leading indentation to the next line, expanding tabs to spaces.
+
+The arrow on the right of a source tab group lists its open files in most
+recently viewed order. To browse a compiled AS3 project, open **Project**
+on the right shelf. **Files** lists the compiler-selected sources. **Tags**
+indexes declarations in those files. **Find** finds matching lines,
+including unsaved text from open editors. Press Enter to apply the query.
+**Edits** lists the marked lines of open project files. Select any row to
+open the file or move the editor to the listed line. Use the wheel to scroll
+the list.
+
 The source editor colors Limbo and ActionScript with the toolchain's generated
 scanners. A background worker reads a copy of the active draft for highlighting
 and completion. The editor can save or close while the worker scans that copy.

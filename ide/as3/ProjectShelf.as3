@@ -1,0 +1,395 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Present the active compiler project beside the current source editor.
+ * RU: Показывать активный проект компилятора рядом с текущим редактором.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+    import flashvm.Channel;
+
+
+    public final class ProjectShelf extends Sprite {
+        private var trigger:*; // EN/RU: Right-rail project button / кнопка проекта на правой полке.
+        private var surface:*; // EN/RU: Local panel / локальная панель.
+        private var query:*; // EN/RU: Tag filter or search text / фильтр тегов или строка поиска.
+        private var status:*; // EN/RU: Search progress and paging / ход поиска и страницы.
+        private var tabs:* = []; // EN/RU: Query and history views / вкладки поиска и изменений.
+        private var buttons:* = []; // EN/RU: Visible rows / видимые строки.
+        private var rows:* = []; // EN/RU: Accepted current results / принятые результаты.
+        private var files:* = {}; // EN/RU: Project membership on Changes / файлы вкладки правок.
+        private var mode:Number = 0; // EN/RU: Tags, files, search, changes / теги, файлы, поиск, правки.
+        private var offset:Number = 0; // EN/RU: First displayed row / первая видимая строка.
+        private var source:*; // EN/RU: Active source generation / поколение активного исходника.
+        private var sources:*; // EN/RU: Open source buffers on the display owner / открытые буферы владельца.
+        private var mailbox:*; // EN/RU: Copied scan replies / копии ответов поиска.
+        private var task:*; // EN/RU: In-flight project scan / текущий обход проекта.
+        private var queued:Boolean = false; // EN/RU: A newer selection or query awaits scanning / ждёт новый запрос.
+        private var epoch:Number = 0; // EN/RU: Current result generation / поколение результата.
+        private var running:Number = -1; // EN/RU: In-flight result generation / поколение текущего обхода.
+        private var russian:Boolean = false; // EN/RU: Confirmed locale / подтверждённый язык.
+        private var destination:* = null; // EN/RU: Awaited live file and line / ожидаемый файл и строка.
+        private var stamp:String = ""; // EN/RU: Displayed draft revisions / ревизии показанных черновиков.
+        private var note:String = ""; // EN/RU: Current scan status / статус обхода.
+
+
+        // EN: Add a compact trigger and reusable controls without starting a worker.
+        // RU: Добавить кнопку и постоянные контролы без запуска потока.
+        public function ProjectShelf() {
+            super();
+            this.x = -236;
+            this.y = 5;
+            this.mouseEnabled = false;
+            this.visible = false;
+            this.trigger = this.button("Project", 154, 0, 76);
+            var surface:* = new Sprite();
+            surface.y = 30;
+            surface.visible = false;
+            this.surface = surface;
+            this.addChild(surface);
+            DesktopSkin.box(surface.graphics, 0, 0, 232, 377, 0xdce5ee, 1);
+            var names:* = ["Tags", "Files", "Find", "Edits"];
+            var button:* = null;
+            var tabs:* = this.tabs;
+            var buttons:* = this.buttons;
+            for (var index:Number = 0; index < names.length; index = index + 1) {
+                button = this.button(names[index], 4 + index * 56, 4, 55);
+                surface.addChild(button);
+                tabs.push(button);
+            }
+            var input:* = new TextField();
+            input.type = "input";
+            input.background = true;
+            input.backgroundColor = 0xffffff;
+            input.textColor = 0x182b3b;
+            input.x = 5;
+            input.y = 36;
+            input.width = 222;
+            input.height = 23;
+            input.maxChars = 256;
+            input.addEventListener("keyDown", this.queryKey);
+            surface.addChild(input);
+            this.query = input;
+            for (index = 0; index < 10; index = index + 1) {
+                button = this.button("", 4, 62 + index * 28, 224);
+                surface.addChild(button);
+                buttons.push(button);
+            }
+            var status:* = new TextField();
+            status.x = 5;
+            status.y = 347;
+            status.width = 221;
+            status.height = 25;
+            status.textColor = 0x182b3b;
+            status.selectable = false;
+            surface.addChild(status);
+            this.status = status;
+            surface.addEventListener("mouseWheel", this.scroll);
+        }
+
+
+        // EN: Use the desktop's standard light action button.
+        // RU: Использовать штатную светлую кнопку рабочего стола.
+        private function button(label:String, x:Number, y:Number, width:Number):* {
+            var item:* = new ToolbarButton(label, y);
+            item.x = x;
+            item.paper();
+            item.setWidth(width);
+            this.addChild(item);
+            return item;
+        }
+
+
+        // EN: Bind the current editor and admit a deferred jump only after its file is visible.
+        // RU: Привязать текущий редактор и принять переход после показа нужного файла.
+        public function bind(active:*, sources:*, russian:Boolean):void {
+            var surface:* = this.surface;
+            var trigger:* = this.trigger;
+            var tabs:* = this.tabs;
+            var tab:* = null;
+            var labels:* = null;
+            var index:Number = 0;
+            this.sources = sources;
+            this.visible = active != null && active.documentPath != "";
+            if (russian != this.russian) {
+                this.russian = russian;
+                labels = russian ? ["Теги", "Файлы", "Поиск", "Правки"] : ["Tags", "Files", "Find", "Edits"];
+                trigger.setCaption(russian ? "Проект" : "Project");
+                for (index = 0; index < labels.length; index = index + 1) {
+                    tab = tabs[index];
+                    tab.setCaption(labels[index]);
+                }
+            }
+            if (active != this.source) {
+                this.source = active;
+                this.schedule();
+            }
+            if (!this.visible) {
+                surface.visible = false;
+            }
+            this.jump();
+        }
+
+
+        // EN: Return a normalized file path to the ordinary desktop open command.
+        // RU: Передать нормализованный путь обычной команде открытия IDE.
+        public function choose(target:*):String {
+            var surface:* = this.surface;
+            var query:* = this.query;
+            if (!this.visible) {
+                return "";
+            }
+            if (target == this.trigger) {
+                surface.visible = !surface.visible;
+                this.schedule();
+                return "handled";
+            }
+            if (!surface.visible) {
+                return "";
+            }
+            var tabs:* = this.tabs;
+            var buttons:* = this.buttons;
+            var rows:* = this.rows;
+            var row:* = null;
+            var source:* = this.source;
+            var index:Number = tabs.indexOf(target);
+            if (index >= 0) {
+                this.mode = index;
+                query.text = "";
+                this.schedule();
+                return "handled";
+            }
+            index = buttons.indexOf(target);
+            if (index >= 0 && this.offset + index < rows.length) {
+                row = rows[this.offset + index];
+                this.destination = [row[1], Number(row[2])];
+                if (source != null && source.documentPath == row[1]) {
+                    this.jump();
+                    return "handled";
+                }
+                return "project-open:" + row[1];
+            }
+            return target == query ? "handled" : "";
+        }
+
+
+        // EN: Use the retained native source field once the selected file is installed.
+        // RU: Использовать нативное поле исходника после установки выбранного файла.
+        private function jump():void {
+            var destination:* = this.destination;
+            var source:* = this.source;
+            var field:* = source == null ? null : source.field;
+            var line:Number = 0;
+            var position:Number = 0;
+            var screen:* = field == null ? null : field.stage;
+            if (destination == null || source == null || source.documentPath != destination[0] || field == null ||
+                field.type != "input" || screen == null) {
+                return;
+            }
+            this.destination = null;
+            if (destination[1] > 0) {
+                line = Math.max(0, Math.min(field.numLines - 1, destination[1] - 1));
+                position = Math.max(0, field.getLineOffset(line));
+                field.setSelection(position, position);
+                field.scrollV = Math.max(1, line - 2);
+                screen.focus = field;
+            }
+        }
+
+
+        // EN: Keep query keystrokes inside the shelf and start a search on Enter.
+        // RU: Оставлять ввод запроса на полке и запускать поиск по Enter.
+        private function queryKey(event:*):void {
+            event.stopPropagation();
+            if (event.keyCode == 13) {
+                event.preventDefault();
+                this.schedule();
+            }
+        }
+
+
+        // EN: Change the visible slice without moving the editor underneath it.
+        // RU: Менять видимую часть списка без прокрутки редактора под ним.
+        private function scroll(event:*):void {
+            event.stopPropagation();
+            var rows:* = this.rows;
+            this.offset = Math.max(0, Math.min(Math.max(0, rows.length - 10), this.offset - event.delta));
+            this.paint();
+        }
+
+
+        // EN: Supersede an old reply without blocking the owner or keeping extra workers alive.
+        // RU: Устаревший ответ заменяется без блокировки владельца и дополнительных потоков.
+        private function schedule():void {
+            var surface:* = this.surface;
+            this.epoch = this.epoch + 1;
+            this.queued = surface.visible && this.visible && this.source != null;
+            this.offset = 0;
+            this.stamp = "";
+            this.rows = [];
+            this.note = this.queued ? (this.russian ? "Чтение проекта…" : "Reading project…") : "";
+            this.paint();
+        }
+
+
+        // EN: Copy unsaved drafts into a counted message for an isolated project scan.
+        // RU: Скопировать несохранённые черновики в сообщение с длинами для отдельного обхода.
+        private function drafts():String {
+            var sources:* = this.sources;
+            var wire:String = "";
+            var buffer:* = null;
+            var path:String = "";
+            var field:* = null;
+            var text:* = null;
+            for (var index:Number = 0; index < sources.length; index = index + 1) {
+                buffer = sources[index];
+                path = buffer.documentPath;
+                field = buffer.field;
+                if (path != "" && field != null && buffer.dirty()) {
+                    text = field.text;
+                    wire = wire + SourceExchange.word(path.length) + SourceExchange.word(text.length) + path + text;
+                }
+            }
+            return wire;
+        }
+
+
+        // EN: Drain at most one isolated scan and ask for another owner turn only while needed.
+        // RU: Принять не более одного ответа и просить следующий такт только по необходимости.
+        public function turn():Number {
+            var task:* = this.task;
+            var mailbox:* = this.mailbox;
+            var surface:* = this.surface;
+            var state:* = null;
+            var source:* = this.source;
+            var query:* = this.query;
+            this.jump();
+            if (task != null) {
+                state = task.poll();
+                if (!state.done) {
+                    return 35;
+                }
+                if (this.running == this.epoch) {
+                    this.accept(mailbox.pending() == 0 ? "!" : mailbox.recv(1));
+                }
+                this.task = null;
+                this.mailbox = null;
+                return 0;
+            }
+            if (this.queued) {
+                this.queued = false;
+                mailbox = new Channel("local", 1);
+                this.mailbox = mailbox;
+                this.running = this.epoch;
+                this.task = ProjectShelfScan.run(mailbox, source.identity, this.mode, query.text, this.drafts());
+                return 35;
+            }
+            if (surface.visible && this.mode == 3 && this.updateChanges()) {
+                return 0;
+            }
+            return -1;
+        }
+
+
+        // EN: Use only results from the current scan generation and file set.
+        // RU: Принять только результаты текущего обхода и набора файлов.
+        private function accept(reply:*):void {
+            var lines:* = reply.substr(1).split("\n");
+            var rows:* = [];
+            var files:* = {};
+            var row:* = null;
+            this.note = reply.charAt(0) == "!" ? (this.russian ? "Сначала соберите проект" : "Build the project first") :
+                reply.charAt(0) == "+" ? (this.russian ? "Частичный результат" : "Partial results") : "";
+            for (var index:Number = 0; index < lines.length; index = index + 1) {
+                row = lines[index].split("\t");
+                if (row.length == 4) {
+                    rows.push(row);
+                    files[row[1]] = true;
+                }
+            }
+            this.files = files;
+            this.rows = this.mode == 3 ? [] : rows;
+            this.paint();
+        }
+
+
+        // EN: Show the changed rows of open project buffers using the editor's existing line marks.
+        // RU: Показать правки открытых файлов проекта по существующим меткам строк.
+        private function updateChanges():Boolean {
+            var sources:* = this.sources;
+            var files:* = this.files;
+            var stamp:String = "";
+            var buffer:* = null;
+            var marks:* = null;
+            var path:String = "";
+            var changed:* = null;
+            var row:* = null;
+            var content:* = null;
+            var line:Number = 0;
+            for (var index:Number = 0; index < sources.length; index = index + 1) {
+                buffer = sources[index];
+                path = buffer.documentPath;
+                if (files[path]) {
+                    marks = buffer.lineMarks;
+                    stamp = stamp + buffer.identity + "/" + marks.revision + "/";
+                }
+            }
+            if (stamp == this.stamp) {
+                return false;
+            }
+            this.stamp = stamp;
+            var rows:* = [];
+            for (index = 0; index < sources.length; index = index + 1) {
+                buffer = sources[index];
+                path = buffer.documentPath;
+                if (files[path] && buffer.field != null) {
+                    marks = buffer.lineMarks;
+                    changed = marks.changedRows();
+                    for (line = 0; line < changed.length; line = line + 1) {
+                        row = changed[line];
+                        content = row[1];
+                        rows.push(["e", path, row[0], content.split("\t").join(" ")]);
+                    }
+                }
+            }
+            this.rows = rows;
+            this.offset = Math.min(this.offset, Math.max(0, rows.length - 10));
+            this.paint();
+            return true;
+        }
+
+
+        // EN: Reuse the same row controls for all four project views.
+        // RU: Использовать одни контролы строк для всех четырёх видов проекта.
+        private function paint():void {
+            var rows:* = this.rows;
+            var tabs:* = this.tabs;
+            var buttons:* = this.buttons;
+            var query:* = this.query;
+            var status:* = this.status;
+            var tab:* = null;
+            var button:* = null;
+            var row:* = null;
+            var path:* = null;
+            var name:String = "";
+            query.visible = this.mode == 0 || this.mode == 2;
+            for (var index:Number = 0; index < tabs.length; index = index + 1) {
+                tab = tabs[index];
+                tab.showSelection(this.mode == index);
+            }
+            for (index = 0; index < buttons.length; index = index + 1) {
+                button = buttons[index];
+                row = rows[this.offset + index];
+                button.visible = row != null;
+                if (row != null) {
+                    path = row[1];
+                    name = path.substr(path.lastIndexOf("/") + 1);
+                    button.setCaption(row[0] == "f" ? path : name + ":" + row[2] + "  " + row[3]);
+                }
+            }
+            status.text = this.note != "" ? this.note : rows.length == 0 ?
+                (this.mode == 2 ? (this.russian ? "Введите запрос и нажмите Enter" : "Enter a project search term") :
+                    (this.russian ? "Нет строк" : "No rows")) :
+                (this.offset + 1) + "–" + Math.min(this.offset + 10, rows.length) + " / " + rows.length;
+        }
+    }
+}

@@ -15,6 +15,7 @@ package desktop {
         public var field:* = null; // EN/RU: Movie owner's editable source field / поле исходника владельца фильма.
         public var gutter:* = new SourceGutter(); // EN/RU: Resident gutter / колонка строк.
         public var lineMarks:* = new SourceLineMarks(); // EN/RU: Local row history / локальная история строк.
+        private var keys:*; // EN/RU: Retained field's caret controller / управление курсором живого поля.
         private var base:String = ""; // EN/RU: Accepted source revision / принятая ревизия.
         private var contents:String = ""; // EN/RU: Text at the accepted revision / текст принятой ревизии.
         private var attempted:String = ""; // EN/RU: Last attempted read revision / ревизия последнего запроса чтения.
@@ -203,12 +204,14 @@ package desktop {
         // подсветку и подсказки сразу при изменении черновика, до следующего ответа.
         public function paintAnalysis():Boolean {
             var input:* = this.field;
+            var keys:* = this.keys;
             var pending:* = this.ranges;
             var wire:* = null;
             var style:* = null;
             var colors:* = [0, 0, 0x165ca4, 0xa94410, 0x753a91, 0x526275];
             var offset:Number = 0;
             var middle:Number = 0;
+            keys.finishSelection();
             if (input.text != this.paintedText) {
                 this.clearColors(input, input.text);
                 return true;
@@ -381,6 +384,7 @@ package desktop {
                 field.selectable = true;
                 field.addEventListener("textInput", completion.textInput);
                 field.addEventListener("change", this.editedSource);
+                this.keys = new SourceEditorKeys(field, completion);
                 this.field = field;
             }
             this.base = revision;

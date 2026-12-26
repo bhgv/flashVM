@@ -520,6 +520,21 @@ package desktop {
             return buffers[slot] is WorkspaceSource;
         }
 
+
+        // EN: Lend current source buffers to the project shelf on the display owner.
+        // RU: Передать текущие буферы полке проекта только в потоке интерфейса.
+        public function projectBuffers(slot:Number):* {
+            var buffers:* = this.buffers;
+            var active:* = buffers[slot];
+            var open:* = [];
+            for (var index:Number = 1; index <= 8; index = index + 1) {
+                if (buffers[index] is WorkspaceSource) {
+                    open.push(buffers[index]);
+                }
+            }
+            return [active is WorkspaceSource ? active : null, open];
+        }
+
         // EN: Report the committed terminal kind independently of its pane title.
         // RU: Сообщить тип опубликованного терминала независимо от заголовка.
         public function hasTerminal(slot:Number):Boolean {

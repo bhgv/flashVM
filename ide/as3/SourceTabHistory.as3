@@ -1,0 +1,178 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Expose the source group's open tabs in most recently viewed order.
+ * RU: Показывать открытые вкладки группы в порядке последних просмотров.
+ */
+package desktop {
+    import flash.display.Sprite;
+
+
+    // EN: Retain names across scene snapshots. All actionable controls belong to the current snapshot.
+    // RU: Хранить имена между снимками сцены. Все цели действий относятся к текущему снимку.
+    public final class SourceTabHistory extends Sprite {
+        private static var groups:* = {}; // EN/RU: Bounded by MDI group slots / ограничено слотами групп MDI.
+        private var labels:* = []; // EN/RU: Most recently viewed captions / последние просмотренные имена.
+        private var tabs:*; // EN/RU: Current admitted tab controls / подтверждённые цели вкладок.
+        private var menu:* = null; // EN/RU: Open list on this group / список этой группы.
+        private var widthPixels:Number = 0; // EN/RU: Group width / ширина группы.
+
+
+        // EN: Rebind the group's history only when its Limbo slot and source caption still match.
+        // RU: Подключить историю только при совпадении слота Limbo и заголовка исходников.
+        public function SourceTabHistory(key:Number, caption:String, tabs:*) {
+            super();
+            var histories:* = SourceTabHistory.groups;
+            var history:* = histories[key];
+            if (history == null || history[0] != caption) {
+                history = [caption, []];
+                histories[key] = history;
+            }
+            this.labels = history[1];
+            this.tabs = tabs;
+            var arrow:* = new ToolbarButton("▼", 0);
+            arrow.paper();
+            arrow.x = 0;
+            arrow.setWidth(24);
+            arrow.addEventListener("click", this.toggle);
+            arrow.addEventListener("keyDown", this.key);
+            this.addChild(arrow);
+            this.mouseEnabled = false;
+        }
+
+
+        // EN: Promote the selected tab certified by the incoming layout.
+        // RU: Поднять выбранную вкладку, подтверждённую входящей раскладкой.
+        public function viewed(caption:String):void {
+            var labels:* = this.labels;
+            var index:Number = labels.indexOf(caption);
+            if (index >= 0) {
+                labels.splice(index, 1);
+            }
+            labels.unshift(caption);
+            if (labels.length > 8) {
+                labels.pop();
+            }
+        }
+
+
+        // EN: Anchor the picker at the right edge of the strip or dismiss it on resize.
+        // RU: Привязать список к правому краю полосы или закрыть его при смене размера.
+        public function place(width:Number, top:Number, enabled:Boolean):void {
+            if (this.widthPixels != width || !enabled) {
+                this.dismiss();
+            }
+            this.widthPixels = width;
+            this.x = width - 32;
+            this.y = top;
+            this.visible = enabled;
+        }
+
+
+        // EN: Consume the arrow locally without sending a window-focus command.
+        // RU: Обработать стрелку локально без отправки команды фокуса окна.
+        private function toggle(event:*):void {
+            event.stopPropagation();
+            if (this.menu == null) {
+                this.open();
+            } else {
+                this.dismiss();
+            }
+        }
+
+
+        // EN: Let the focused arrow open the list or dismiss it with Escape.
+        // RU: Открыть список клавишей на стрелке или закрыть его по Escape.
+        private function key(event:*):void {
+            if (event.keyCode == 13 || event.keyCode == 32 || event.keyCode == 40) {
+                this.toggle(event);
+            } else if (event.keyCode == 27 && this.menu != null) {
+                this.dismiss();
+                event.stopPropagation();
+            } else {
+                return;
+            }
+            event.preventDefault();
+        }
+
+
+        // EN: Draw visited tabs first, then current tabs with no recorded visit.
+        // RU: Показать сначала просмотренные вкладки, затем ещё не просмотренные.
+        private function open():void {
+            var tabs:* = this.tabs;
+            var history:* = this.labels;
+            var listed:* = [];
+            var order:* = [];
+            var index:Number = 0;
+            var width:Number = Math.min(256, this.widthPixels - 16);
+            var button:* = null;
+            for (var visit:Number = 0; visit < history.length; visit = visit + 1) {
+                for (index = 0; index < tabs.length; index = index + 1) {
+                    if (!listed[index] && tabs[index][1].text == history[visit]) {
+                        listed[index] = true;
+                        order.push(index);
+                    }
+                }
+            }
+            for (index = 0; index < tabs.length; index = index + 1) {
+                if (!listed[index]) {
+                    order.push(index);
+                }
+            }
+            var panel:* = new Sprite();
+            panel.x = 24 - width;
+            panel.y = 25;
+            for (var row:Number = 0; row < order.length; row = row + 1) {
+                index = order[row];
+                button = new ToolbarButton(tabs[index][1].text, 28 * row);
+                button.x = 0;
+                button.name = String(index);
+                button.paper();
+                button.setWidth(width);
+                button.showSelection(tabs[index][4]);
+                button.addEventListener("keyDown", this.chooseKey);
+                panel.addChild(button);
+            }
+            this.menu = panel;
+            this.addChild(panel);
+        }
+
+
+        // EN: Resolve a live recent row to the admitted tab before the regular activation.
+        // RU: Перед штатной активацией найти подтверждённую вкладку для строки списка.
+        public function tabTarget(target:*):* {
+            var panel:* = target == null ? null : target.parent;
+            if (panel == null || panel != this.menu) {
+                return target;
+            }
+            var tabs:* = this.tabs;
+            var tab:* = tabs[Number(target.name)][0];
+            this.dismiss();
+            return tab;
+        }
+
+
+        // EN: Close the list on Escape while letting the desktop activate Enter or Space.
+        // RU: Закрыть список по Escape, оставив активацию Enter или пробелом рабочему столу.
+        private function chooseKey(event:*):void {
+            var screen:* = this.stage;
+            if (event.keyCode == 27) {
+                this.dismiss();
+                if (screen != null) {
+                    screen.focus = this.getChildAt(0);
+                }
+                event.stopPropagation();
+                event.preventDefault();
+            }
+        }
+
+
+        // EN: Drop only these transient controls, retaining the current group's visit order.
+        // RU: Удалить только временные контролы, сохранив порядок просмотров группы.
+        private function dismiss():void {
+            var panel:* = this.menu;
+            if (panel != null) {
+                this.removeChild(panel);
+                this.menu = null;
+            }
+        }
+    }
+}

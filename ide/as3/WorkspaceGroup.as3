@@ -18,6 +18,7 @@ package desktop {
         private var body:* = null; // EN/RU: Selected pane / выбранное окно.
         private var tabs:*; // EN/RU: Tab geometry and controls / геометрия и кнопки вкладок.
         private var sourceClose:Boolean = false; // EN/RU: Selected tab is code / выбрана вкладка кода.
+        private var sourceHistory:* = null; // EN/RU: Source tab picker / выбор вкладок исходников.
 
 
         // EN: Position a container and draw the shared title and background.
@@ -86,7 +87,31 @@ package desktop {
         // RU: Разрешить закрытие выбранной вкладки исходника из общего заголовка.
         public function enableSourceClose():void {
             this.sourceClose = true;
+            var tabs:* = this.tabs;
+            var history:* = this.sourceHistory;
+            var heading:* = this.heading;
+            var label:* = null;
+            var index:Number = 0;
+            if (history == null) {
+                history = new SourceTabHistory(this.rootKey, heading.text, tabs);
+                this.sourceHistory = history;
+                this.addChild(history);
+                for (index = 0; index < tabs.length; index = index + 1) {
+                    if (tabs[index][4]) {
+                        label = tabs[index][1];
+                        history.viewed(label.text);
+                    }
+                }
+            }
             this.previewSize(this.wide, this.high);
+        }
+
+
+        // EN: Map a live recent row to its regular tab control.
+        // RU: Сопоставить строку списка недавних с обычной вкладкой.
+        public function recentTarget(target:*):* {
+            var history:* = this.sourceHistory;
+            return history == null ? target : history.tabTarget(target);
         }
 
 
@@ -100,7 +125,9 @@ package desktop {
             var record:* = null;
             var button:* = null;
             var label:* = null;
-            var cell:Number = tabs.length == 0 ? 0 : Math.floor((wide - 16) / tabs.length);
+            var history:* = this.sourceHistory;
+            var picker:Boolean = history != null && tabs.length > 1 && wide >= 160;
+            var cell:Number = tabs.length == 0 ? 0 : Math.floor((wide - 16 - (picker ? 26 : 0)) / tabs.length);
             this.wide = wide;
             this.high = high;
             WorkspaceLayout.mark(this, this.rootKey, wide, high);
@@ -120,6 +147,10 @@ package desktop {
                 button.x = 8 + record[2] * cell;
                 label.width = Math.max(0, cell - 12);
                 this.paintTab(button, cell - 2, record[3], record[4]);
+            }
+            if (history != null) {
+                button = tabs.length == 0 ? null : tabs[0][0];
+                history.place(wide, button == null ? 0 : button.y, picker);
             }
         }
 

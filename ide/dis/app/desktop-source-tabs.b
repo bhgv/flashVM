@@ -271,6 +271,28 @@ sourceopenpath(desktop: ref DesktopState, slot: int, path: string): string
 }
 
 
+# EN: Return only paths of the live compiler-selected project for this editor.
+# RU: Вернуть только пути живого проекта, выбранного компилятором для этого редактора.
+sourceprojectpaths(desktop: ref DesktopState, slot: int): Idedeskpane->Reply
+{
+    entry := sourcetabentry(desktop, slot);
+    result: Idedeskpane->Reply;
+    result.status = Idecore->NotFound;
+    project := desktop.projecttabs[entry-1];
+    if (project == nil || project.owner != desktop.windows[entry-1] || project.entry != sourcetabpath(desktop, entry)) {
+        return result;
+    }
+    result.status = Idecore->Ok;
+    for (paths := project.paths; paths != nil; paths = tl paths) {
+        path := hd paths;
+        if (len path > 0) {
+            result.transfer += path + "\n";
+        }
+    }
+    return result;
+}
+
+
 # EN: Group the currently opened source files that resolve to this SWF entry.
 # RU: Собрать открытые исходники, относящиеся к этой точке входа SWF.
 groupprojecttabs(desktop: ref DesktopState, entry: int)
