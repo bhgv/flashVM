@@ -84,6 +84,14 @@ class LibraryOperation
     /* [GC:] EN: Create the sealed request or match a face in this movie.
      * RU: Создать закрытую запись или найти начертание в текущем фильме. */
     FVM_Result construct_description(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Validate all inputs and create a rooted FTE style; default font
+     * descriptions are made in the current script's class scope.
+     * RU: Проверить входные данные и создать стиль FTE; описание шрифта
+     * по умолчанию относится к области классов текущего скрипта. */
+    FVM_Result construct_element_format(const FVM_Value &klass, size_t count,
+                                        const FVM_Value *args, FVM_Value &out);
     FVM_Result compatible_description(size_t count, const FVM_Value *args, FVM_Value &out);
 
     /* [GC:] EN: Construct a retained GraphicsPath; append through the common C ABI.

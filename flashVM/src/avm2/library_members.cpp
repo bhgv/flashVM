@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "font_description.hpp"
+#include "element_format.hpp"
 #include "xml_settings.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
@@ -156,6 +157,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
     {
         return read_description(*receiver.object, name, out);
     }
+    if (id == NativeElementFormat)
+    {
+        return read_element_format(*receiver.object, name, out);
+    }
     if (id == NativeGraphicsPath)
     {
         return read_graphics_path_field(*receiver.object, name, out);
@@ -203,6 +208,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     if (id == NativeFontDescription)
     {
         return write_description(*receiver.object, name, value);
+    }
+    if (id == NativeElementFormat)
+    {
+        return write_element_format(*receiver.object, name, value);
     }
     if (id == NativeGraphicsPath)
     {
@@ -287,7 +296,7 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
-    if (id == NativeFontDescription)
+    if (id == NativeFontDescription || id == NativeElementFormat)
     {
         return core_name(name, "clone") ? 0 : FVM_AVM2_NO_METHOD;
     }
