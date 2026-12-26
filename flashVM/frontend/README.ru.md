@@ -1,5 +1,7 @@
 # Десктопный проигрыватель SWF
 
+При `FLASHVM_FILE_CHOOSER=gtk3` в Linux вызов [FileReference.save](../doc/LINUX_FILE_REFERENCE_SAVE.ru.md) после жеста открывает диалог записи нового файла. Существующее имя не заменяется.
+
 Локальный импорт файлов SWF 10 через включаемый явно GTK не зависит от HTTP. [Нативный контракт](../doc/LINUX_FILE_REFERENCE_LOAD.ru.md).
 
 Mixed --stats раздельно считает accepted/dequeued BASE и event-only TAIL с bounded origin-журналом. [Контракт и границы A/V](../doc/MIX_ORIGIN_CLOCK.ru.md).
