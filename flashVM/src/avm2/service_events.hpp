@@ -36,9 +36,11 @@ class ServiceEventFrame
 
 /* [GC:] EN: Deliver a nonbubbling event of klass and type to rooted target on its
  * owner. first and second are optional, rooted subclass constructor payloads.
+ * final_data, when supplied, reads the final typed data field after dispatch.
  * RU: Доставить невсплывающее событие klass с типом type удерживаемой цели
- * в её потоке. first и second — необязательные удерживаемые аргументы подкласса. */
+ * в её потоке. first и second — необязательные удерживаемые аргументы подкласса.
+ * final_data при наличии получает поле data после доставки. */
 FVM_Result service_event(FVM_Object &target, GlobalNative klass, const char *type,
-                        const FVM_Value *first = 0, const FVM_Value *second = 0);
+                        const FVM_Value *first = 0, const FVM_Value *second = 0, FVM_Value *final_data = 0);
 }
 #endif

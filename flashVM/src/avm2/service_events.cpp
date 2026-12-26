@@ -31,7 +31,7 @@ ServiceEventFrame::~ServiceEventFrame()
 
 /* [GC:] EN/RU: See service_events.hpp. / См. service_events.hpp. */
 FVM_Result service_event(FVM_Object &target, GlobalNative klass, const char *type,
-                        const FVM_Value *first, const FVM_Value *second)
+                        const FVM_Value *first, const FVM_Value *second, FVM_Value *final_data)
 {
     FVM_ObjectRootScope target_root(target.owner, &target);
     FVM_Value args[5] = {};
@@ -73,6 +73,12 @@ FVM_Result service_event(FVM_Object &target, GlobalNative klass, const char *typ
         result = event_phase(target, *event, FVM_AVM2_EVENT_AT_TARGET, work,
                              frame ? frame->available : 0, frame ? frame->depth : 0);
         event->indexed[EventCurrent] = object(0);
+        if (result == FVM_OK && final_data)
+        {
+            FVM_Value key;
+            fvm_value_string(&key, "data");
+            result = read_payload_event(*event, key, *final_data);
+        }
     }
     return result;
 }

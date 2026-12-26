@@ -9,6 +9,7 @@
 #include "library_services.hpp"
 #include "library_sound_id3.hpp"
 #include "library_sound_extract.hpp"
+#include "library_sound_dynamic.hpp"
 #include "service_events.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
@@ -275,6 +276,7 @@ FVM_Result ServiceOperation::call_sound(const FVM_Value &receiver, GlobalNative 
     }
     if (id == NativeSoundChannel && core_name(name, "stop") && !count)
     {
+        cancel_dynamic_sound(*receiver.object);
         FVM_ScriptSoundRequest request = {};
         request.operation = FVM_SCRIPT_SOUND_STOP;
         request.instance = static_cast<unsigned long>(load_slot(fvm_linked_sound::sound_state(native), fvm_linked_sound::INSTANCE).number);
@@ -316,13 +318,23 @@ FVM_Result ServiceOperation::call_sound(const FVM_Value &receiver, GlobalNative 
     }
     FVM_ScriptSoundRequest request = {};
     out = object(0);
-    if (!context->script_sound_callback || !fvm_linked_sound::external_pcm(native, request))
+    bool dynamic = false;
+    FVM_Result result = FVM_OK;
+    if (!context->script_sound_callback)
     {
         return FVM_OK;
     }
+    if (!fvm_linked_sound::external_pcm(native, request))
+    {
+        result = dynamic_sound_available(context, *receiver.object, dynamic);
+        if (result != FVM_OK || !dynamic)
+        {
+            return result;
+        }
+    }
     FVM_Value start = count ? args[0] : number(0);
     FVM_Value repeat = count > 1 ? args[1] : number(0);
-    FVM_Result result = frame_.coerce_operand(start, NumberType, FVM_AVM2_NO_CLASS);
+    result = frame_.coerce_operand(start, NumberType, FVM_AVM2_NO_CLASS);
     if (result == FVM_OK)
     {
         result = frame_.coerce_operand(repeat, IntType, FVM_AVM2_NO_CLASS);
@@ -355,6 +367,10 @@ FVM_Result ServiceOperation::call_sound(const FVM_Value &receiver, GlobalNative 
     if (result == FVM_OK)
     {
         result = fvm_object_define_method_rooted(context, voice, "onSoundComplete", sound_event<true>, &channel, &channel);
+    }
+    if (result == FVM_OK && dynamic)
+    {
+        return queue_dynamic_sound(context, *receiver.object, channel, out);
     }
     if (result == FVM_OK && !fvm_linked_sound::external_pcm(native, request))
     {
