@@ -41,7 +41,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_mesh_build` | function | [include/flashvm/graphics_mesh.h:64](../../../include/flashvm/graphics_mesh.h#L64) |
-| `fvm_graphics_mesh_copy_affine` | function | [include/flashvm/graphics_mesh.h:106](../../../include/flashvm/graphics_mesh.h#L106) |
-| `fvm_graphics_mesh_sample` | function | [include/flashvm/graphics_mesh.h:79](../../../include/flashvm/graphics_mesh.h#L79) |
+| `fvm_graphics_mesh_build` | function | [include/flashvm/graphics_mesh.h:66](../../../include/flashvm/graphics_mesh.h#L66) |
+| `fvm_graphics_mesh_copy_affine` | function | [include/flashvm/graphics_mesh.h:108](../../../include/flashvm/graphics_mesh.h#L108) |
+| `fvm_graphics_mesh_sample` | function | [include/flashvm/graphics_mesh.h:81](../../../include/flashvm/graphics_mesh.h#L81) |
 <!-- source-links:end -->

@@ -2,7 +2,7 @@
  * EN: Reuse the spatial numeric layer through a C89-compatible embedding ABI.
  * RU: Использовать общий пространственный числовой слой через ABI встраивания C89.
  */
-#include "flashvm/scene3d.h"
+#include "scene3d_device_plane.hpp"
 #include "../avm2/scene3d_math.hpp"
 #include <cmath>
 #include <limits>
@@ -250,17 +250,12 @@ extern "C" FVM_Result fvm_scene3d_project_fill_path(const FVM_Scene3DMatrix *wor
     return scene3d_project_fill_path(plane, *local, *viewport, near_depth, tolerance, max_work, out);
 }
 
-/* EN/RU: See scene3d.h. / См. scene3d.h. */
-extern "C" FVM_Result fvm_scene3d_project_fill_path_device(const FVM_Scene3DMatrix *world,
-                                                           const FVM_Scene3DCamera *camera,
-                                                           const FVM_Affine *stage_to_device,
-                                                           const FVM_Path *local,
-                                                           const FVM_PathBounds *viewport,
-                                                           double near_depth, double tolerance,
-                                                           unsigned long max_work, FVM_Path **out)
+/* EN/RU: See scene3d_device_plane.hpp. / См. scene3d_device_plane.hpp. */
+FVM_Result fvm_scene3d_device_plane(const FVM_Scene3DMatrix *world,
+    const FVM_Scene3DCamera *camera, const FVM_Affine *stage_to_device, FVM_Scene3DPlane &out)
 {
     Matrix3DData matrix;
-    if (!camera || !stage_to_device || !local || !viewport || !out || !import_matrix(world, matrix))
+    if (!camera || !stage_to_device || !import_matrix(world, matrix))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -280,6 +275,28 @@ extern "C" FVM_Result fvm_scene3d_project_fill_path_device(const FVM_Scene3DMatr
             stage_to_device->x0 * depth;
         plane.y_numerator[i] = stage_to_device->yx * x + stage_to_device->yy * y +
             stage_to_device->y0 * depth;
+        if (!finite_value(plane.x_numerator[i]) || !finite_value(plane.y_numerator[i]))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
     }
-    return scene3d_project_fill_path(plane, *local, *viewport, near_depth, tolerance, max_work, out);
+    out = plane;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_project_fill_path_device(const FVM_Scene3DMatrix *world,
+    const FVM_Scene3DCamera *camera, const FVM_Affine *stage_to_device,
+    const FVM_Path *local, const FVM_PathBounds *viewport, double near_depth,
+    double tolerance, unsigned long max_work, FVM_Path **out)
+{
+    if (!local || !viewport || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Scene3DPlane plane;
+    const FVM_Result status = fvm_scene3d_device_plane(world, camera, stage_to_device, plane);
+    return status == FVM_OK ? scene3d_project_fill_path(plane, *local, *viewport,
+        near_depth, tolerance, max_work, out) : status;
 }

@@ -2,6 +2,20 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2537 — R07 · Проекция явных bitmap mesh, общее покрытие и UVT
+
+[Нативная проекция устройства](FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md) отсекает сохранённые локальные треугольники по положительной однородной глубине и четырём плоскостям viewport. Веер хранит ID исходных треугольников, объединяет локальные UV/UVT с обратной мировой глубиной и сохраняет локальный culling/порядок рисования. Штатный вывод и независимая запись используют общий C ABI. Одно каноническое вычисление ребра обслуживает top-left покрытие и интерполяцию; ранее падающий на x86-64 near-plane растр проверяется численной регрессией каждого внутреннего пикселя с половинной альфой.
+
+[Численная и растровая регрессия](../tests/graphics_mesh_project.cpp), [реальный SWF](../tests/fixtures/avm2/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as), [пиксельный runner](../tests/avm2_graphics_projective_mesh_render.cpp), [урок AS3](../examples/actionscript/swf10_projective_mesh/README.ru.md), [урок C89](../examples/embedding/graphics_mesh_project/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_mesh_render flashVM/tests/fixtures/avm2/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as
+```
+
+Приёмка: ожидается полный прогон рабочей ветки.
+
+Пределы вывода, положительный нормированный near depth, численная политика пересечения — решения FlashVM. Пока нет мировой перспективы обычной bitmap/gradient-заливки и обводок, явных UV/UVT градиента, Stage3D и допуска SWF 13.
+
 ## 0.2536 — R07 · Нативный GraphicsStroke и общие стили bitmap-обводки
 
 [GraphicsStroke](AVM2_SWF10_GRAPHICS_STROKE.ru.md) удерживает семь типизированных полей и точную живую идентичность IGraphicsFill. IGraphicsStroke и точная специализация Vector используют добавленные нативные токены; ID существующих трёх векторов маркеров сохранены. Общий модуль исходного состояния линии публикует толщину, торцы/стыки, масштаб и привязку к пикселям для прежнего lineStyle, AS3 lineStyle и транзакционного drawGraphicsData. Сплошная, градиентная и bitmap-обводки используют существующие сохраняемые дескрипторы; [Graphics.lineBitmapStyle](AVM2_GRAPHICS_LINEBITMAPSTYLE.ru.md) также использует общий издатель bitmap. Готовые пути сохраняют независимый стиль, дубликат удерживает живой bitmap без общей редактируемой таблицы путей.

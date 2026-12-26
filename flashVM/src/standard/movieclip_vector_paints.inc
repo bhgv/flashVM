@@ -23,7 +23,13 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
         FVM_Path *p = 0;
         /* EN: Keep the solid/silhouette fill in local coordinates until clipping.
          * RU: Сохранить заливку/силуэт локальными до перспективного отсечения. */
-        const bool spatial_fill = projection && (silhouette ||
+        /* EN: A textured triangle snapshot now projects in the same Stage
+         * basis as the projected silhouette; non-mesh bitmap paths remain affine.
+         * RU: Снимок текстурированных треугольников проецируется в том же базисе
+         * Stage, что силуэт; bitmap-контуры без mesh пока остаются affine. */
+        const bool textured_mesh = part->properties.find("bitmap") != part->properties.end() &&
+            part->properties.find("mesh") != part->properties.end();
+        const bool spatial_fill = projection && (silhouette || textured_mesh ||
             (part->properties.find("bitmap") == part->properties.end() &&
              part->properties.find("gradient") == part->properties.end()));
         r = path(c, part, spatial_fill ? identity() : world, &p);
@@ -83,16 +89,12 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
                     field(part, "even_odd", rule) == FVM_OK && rule.type == FVM_VALUE_NUMBER && rule.number != 0;
                 const bool textured = part->properties.find("bitmap") != part->properties.end();
                 const bool mesh_paint = part->properties.find("mesh") != part->properties.end();
-                if (mesh_paint && textured && projection)
-                {
-                    /* EN: Do not silently flatten explicit UVT world projection.
-                     * RU: Не заменять мировую проекцию явного UVT плоской. */
-                    return FVM_UNSUPPORTED;
-                }
-                if (mesh_paint && !projection && !sink)
+                if (mesh_paint && (!projection || textured_mesh) && !sink)
                 {
                     FVM_GraphicsMesh *mesh = 0;
-                    r = fvm_movieclip_mesh_device(c, part, world, &mesh);
+                    r = projection ? fvm_movieclip_mesh_project_device(c, part, projection->world,
+                        projection->camera, projection->device, projection->viewport, &mesh) :
+                        fvm_movieclip_mesh_device(c, part, world, &mesh);
                     if (r == FVM_OK)
                     {
                         const FVM_RasterColor solid = color(rgb, a, transform);

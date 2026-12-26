@@ -2,16 +2,11 @@
  * EN: Bounded Graphics triangle geometry and UV/UVT math, shared across VMs.
  * RU: Ограниченная геометрия Graphics и математика UV/UVT, общая для VM.
  */
-#include "flashvm/graphics_mesh.h"
+#include "graphics_mesh_storage.hpp"
+#include "graphics_mesh_internal.hpp"
 #include "path_geometry_constants.h"
-#include "../details/vector.hpp"
 #include <new>
 #include <cmath>
-
-struct FVM_GraphicsMesh
-{
-    fvm_detail::vector<FVM_GraphicsMeshTriangle> triangles;
-};
 
 namespace
 {
@@ -40,20 +35,6 @@ private:
 bool bounded(double x)
 {
     return std::fabs(x) <= FVM_PATH_GEOMETRY_MAX_COORDINATE;
-}
-
-
-/* EN: Positive for clockwise screen-space coordinates (y down).
- * RU: Положительно для обхода по часовой стрелке (ось y вниз). */
-double edge(double ax, double ay, double bx, double by, double x, double y)
-{
-    return (bx - ax) * (y - ay) - (by - ay) * (x - ax);
-}
-
-double area(const FVM_GraphicsMeshVertex &a, const FVM_GraphicsMeshVertex &b,
-            double x, double y)
-{
-    return edge(a.x, a.y, b.x, b.y, x, y);
 }
 
 
@@ -158,7 +139,7 @@ try
             triangle.vertices[j] = vertex(vertices, uvt, components, k);
         }
         const FVM_GraphicsMeshVertex &end = triangle.vertices[2];
-        triangle.area2 = area(triangle.vertices[0], triangle.vertices[1], end.x, end.y);
+        triangle.area2 = fvm_graphics_mesh_edge(triangle.vertices[0], triangle.vertices[1], end.x, end.y);
         if (!triangle.area2 ||
             (culling == FVM_GRAPHICS_MESH_CULL_POSITIVE && triangle.area2 > 0) ||
             (culling == FVM_GRAPHICS_MESH_CULL_NEGATIVE && triangle.area2 < 0))
@@ -210,17 +191,47 @@ extern "C" FVM_Result fvm_graphics_mesh_sample(const FVM_GraphicsMesh *mesh, siz
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const FVM_GraphicsMeshTriangle &shape = mesh->triangles[triangle];
+    return fvm_graphics_mesh_evaluate_triangle(mesh->triangles[triangle], x, y, false, true, *out);
+}
+
+
+/* EN/RU: See graphics_mesh_internal.hpp. / См. graphics_mesh_internal.hpp. */
+FVM_Result fvm_graphics_mesh_evaluate_triangle(const FVM_GraphicsMeshTriangle &shape,
+    double x, double y, bool top_left, bool interpolate, FVM_GraphicsMeshSample &out)
+{
     const FVM_GraphicsMeshVertex *v = shape.vertices;
-    const double edges[] = {area(v[1], v[2], x, y), area(v[2], v[0], x, y), area(v[0], v[1], x, y)};
+    double edges[3];
     FVM_GraphicsMeshSample sample = {};
     for (unsigned int i = 0; i < 3; ++i)
     {
-        if ((shape.area2 > 0 && edges[i] < 0) || (shape.area2 < 0 && edges[i] > 0))
+        const FVM_GraphicsMeshVertex &a = v[(i + 1) % 3];
+        const FVM_GraphicsMeshVertex &b = v[(i + 2) % 3];
+        const bool reversed = shape.area2 < 0;
+        const double edge = fvm_graphics_mesh_edge(a, b, x, y);
+        edges[i] = reversed ? -edge : edge;
+        if (edges[i] < 0)
         {
-            *out = sample;
+            out = sample;
             return FVM_OK;
         }
+        if (top_left && edges[i] == 0)
+        {
+            /* EN: For negative winding reverse only the edge direction.
+             * RU: Для отрицательного обхода развернуть лишь направление ребра. */
+            const FVM_GraphicsMeshVertex &first = reversed ? b : a;
+            const FVM_GraphicsMeshVertex &last = reversed ? a : b;
+            if (!(last.y < first.y || (last.y == first.y && last.x > first.x)))
+            {
+                out = sample;
+                return FVM_OK;
+            }
+        }
+    }
+    if (!interpolate)
+    {
+        sample.inside = 1;
+        out = sample;
+        return FVM_OK;
     }
     /* EN: Normalize edge magnitudes by their sum, avoiding division by a
      * tiny or rounded signed area; preserve positive weights for both windings.
@@ -252,7 +263,7 @@ extern "C" FVM_Result fvm_graphics_mesh_sample(const FVM_GraphicsMesh *mesh, siz
         return FVM_INVALID_ARGUMENT;
     }
     sample.inside = 1;
-    *out = sample;
+    out = sample;
     return FVM_OK;
 }
 
@@ -334,7 +345,7 @@ try
             v.y = y;
         }
         const FVM_GraphicsMeshVertex &last = triangle.vertices[2];
-        triangle.area2 = area(triangle.vertices[0], triangle.vertices[1], last.x, last.y);
+        triangle.area2 = fvm_graphics_mesh_edge(triangle.vertices[0], triangle.vertices[1], last.x, last.y);
         if (triangle.area2)
         {
             copy.value->triangles.push_back(triangle);

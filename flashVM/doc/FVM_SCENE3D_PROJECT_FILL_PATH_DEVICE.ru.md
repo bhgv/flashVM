@@ -16,7 +16,7 @@ FVM_Result fvm_scene3d_project_fill_path_device(
     double tolerance, unsigned long max_work, FVM_Path **out);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L580) · [C-реализация](../src/capi/scene3d.cpp#L254) · [Регрессия](../tests/avm2_scene3d_path.cpp)
+[Объявление](../include/flashvm/scene3d.h#L580) · [C-реализация](../src/capi/scene3d.cpp#L289) · [Регрессия](../tests/avm2_scene3d_path.cpp)
 
 ## Параметры и результат
 
