@@ -42,19 +42,18 @@ typedef struct FVM_QueuedFile
 struct FVM_DesktopFiles
 {
     FVM_Context *context;                 /* Borrowed owner context. */
-    FVM_DesktopWindow *window;            /* Borrowed view that grants the gesture. */
+    FVM_DesktopWindow *window;            /* Borrowed owner window / Заимствованное окно владельца. */
     FVM_Object *receiver;                 /* Native pin for one outstanding request. */
     int use_movie;                       /* Isolated SWF instead of GTK / Отдельный SWF вместо GTK. */
     FVM_FileWindow *movie;               /* Owned SWF dialog / Диалог SWF во владении хоста. */
     FVM_GtkNativeDialog *dialog;          /* Owned native chooser until delivery. */
-    FVM_GtkUploadDialog *prompt;           /* Owned upload confirmation, or null. */
     unsigned long serial;                 /* Core request ordinal for the receiver. */
     unsigned long token;                  /* Last opaque selection ordinal issued in the context. */
     unsigned int operation;               /* Single or multiple selection. */
     unsigned int filter_count;            /* Initialized copied filter entries. */
     int completed;                        /* The GTK callback staged a final response. */
     int accepted;                         /* That response represented explicit user approval. */
-    char browse_source[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Copied source that obtained the file grants. */
+    char browse_source[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Informational source at selection / Источник при выборе. */
     FVM_FileGrant grants[FVM_DESKTOP_FILE_CHOICES]; /* Bounded live descriptors with opaque identities. */
     FVM_DesktopTransferFetch fetch;       /* The installed asset provider's corresponding HTTP worker. */
     FVM_DesktopHTTPPolicy policy;         /* Copied native limits; CA path is borrowed through playback. */
@@ -217,8 +216,6 @@ static void poll_dialog(FVM_DesktopFiles *files)
 static void discard(FVM_DesktopFiles *files)
 {
     close_dialog(files);
-    fvm_gtk_files_close_upload(files->prompt);
-    files->prompt = 0;
     if (files->active)
     {
         fvm_file_transfer_close(&files->active->job);
@@ -313,7 +310,7 @@ static void capture_grant(FVM_DesktopFiles *files, const char *path, const FVM_A
                           const struct stat *observed)
 {
     unsigned int i;
-    if (!files->browse_source[0] || entry->size > FVM_FILE_TRANSFER_LIMIT)
+    if (entry->size > FVM_FILE_TRANSFER_LIMIT)
     {
         return;
     }
@@ -397,19 +394,25 @@ static FVM_Result deliver(FVM_DesktopFiles *files)
 FVM_Result fvm_desktop_files_install(FVM_Context *context, FVM_DesktopWindow *window, FVM_DesktopTransferFetch fetch,
                                     const FVM_DesktopHTTPPolicy *policy, FVM_DesktopFiles **out)
 {
-    const char *setting = getenv("FLASHVM_FILE_CHOOSER");
+    /* EN: Prefer the bundled movie. GTK is only an explicit adapter.
+     * RU: Предпочитать встроенный фильм. GTK — только явно выбранный адаптер. */
+    const char *configured = getenv("FLASHVM_FILE_CHOOSER");
+    const char *setting = configured ? configured : "swf";
     const char *driver = SDL_GetCurrentVideoDriver();
     FVM_DesktopFiles *files;
     FVM_Result result;
     *out = 0;
-    if (!setting || !driver || (strcmp(driver, "x11") && strcmp(driver, "wayland")))
+    if (!driver || (strcmp(driver, "x11") && strcmp(driver, "wayland")))
     {
         return FVM_OK;
     }
     if (!strcmp(setting, "swf"))
     {
 #ifndef FVM_HAS_FONTS
-        fprintf(stderr, "FlashVM: SWF chooser requires FONTS / Для диалога SWF нужен FONTS\n");
+        if (configured)
+        {
+            fprintf(stderr, "FlashVM: SWF chooser requires FONTS / Для диалога SWF нужен FONTS\n");
+        }
         return FVM_OK;
 #endif
     }

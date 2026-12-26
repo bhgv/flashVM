@@ -57,12 +57,6 @@ typedef struct FVM_DesktopInput
 } FVM_DesktopInput;
 typedef struct FVM_DesktopWindow FVM_DesktopWindow;
 
-#ifdef FVM_DESKTOP_FILE_CHOOSER
-/* EN: Consume the current native input event's one file-chooser permission.
- * RU: Использовать одно разрешение диалога файлов текущего нативного события. */
-int fvm_desktop_window_file_gesture(FVM_DesktopWindow *);
-#endif
-
 /* EN: Copy counted UTF-8 bytes to the system clipboard on the SDL owner.
  * RU: Скопировать строку UTF-8 заданной длины в системный буфер из потока SDL. */
 int fvm_desktop_window_copy_text(FVM_DesktopWindow *, const char *, size_t);

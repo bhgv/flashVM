@@ -246,7 +246,7 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
     {
         return result;
     }
-    check_origin = data && remote_movie(base);
+    check_origin = data && !data->standalone_file && remote_movie(base);
     if (check_origin && fvm_socket_url_resolve(base, 0, &source) != FVM_OK)
     {
         return FVM_UNSUPPORTED;

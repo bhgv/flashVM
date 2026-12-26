@@ -22,12 +22,13 @@ FVM_Result fvm_file_transfer_save(FVM_FileTransfer *job, const char *source,
 {
     size_t length;
     unsigned char *copy = 0;
-    if (!job || !source || !*source || (count && !data) ||
-        job->operation != FVM_AVM1_FILE_SAVE || job->source[0] || job->fd >= 0 ||
+    if (!job || (count && !data) ||
+        job->operation != FVM_AVM1_FILE_SAVE || job->target[0] || job->fd >= 0 ||
         job->directory >= 0 || count > FVM_FILE_TRANSFER_LIMIT)
     {
         return FVM_INVALID_ARGUMENT;
     }
+    source = source ? source : "";
     length = strlen(source);
     if (length >= sizeof(job->source))
     {

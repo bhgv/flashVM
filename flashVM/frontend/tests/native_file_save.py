@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from native_file_chooser import Display
+from native_file_chooser import Display, chooser_env, is_swf_chooser, check_no_gtk
 from native_file_load import check_dialog, wait_color
 
 COMPONENT = Path(__file__).resolve().parents[2]  # FlashVM component / Компонент.
@@ -25,11 +25,19 @@ GREEN = (24, 196, 109)  # Completed / Завершено.
 AMBER = (226, 168, 70)  # Cancelled / Отменено.
 
 
-def compile_movie(compiler, folder, optimized):
+def compile_movie(compiler, folder, optimized, automatic=False):
     """Build the exact 32x32 movie. / Собрать точный SWF 32x32."""
     folder.mkdir()
     source = folder / SOURCE.name
-    shutil.copyfile(SOURCE, source)
+    if automatic:
+        # EN: Invoke the same application method from initialization, with no XTest input.
+        # RU: Вызвать тот же метод при инициализации без ввода XTest.
+        marker = "            addEventListener(Event.EXIT_FRAME, settle);"
+        content = SOURCE.read_text()
+        assert content.count(marker) == 1
+        source.write_text(content.replace(marker, marker + "\n            beginSave(false, 4);"))
+    else:
+        shutil.copyfile(SOURCE, source)
     jar, imports = compiler
     command = ["java", "-cp", jar, "macromedia.asc.embedding.Main", "-AS3", "-md", "-import", imports]
     if optimized:
@@ -49,28 +57,33 @@ def run_case(player, swf, mode, display, profile, kind):
     destination = profile / "snapshot.bin"
     env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
                GSETTINGS_BACKEND="memory", FLASHVM_DIALOG_STATS="1",
-               FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), HOME=str(profile),
+               HOME=str(profile),
                XDG_DATA_HOME=str(profile / ".data"), XDG_CONFIG_HOME=str(profile / ".config"))
+    chooser_env(env)
     process = subprocess.Popen([player, mode, "--mute", "--fps", "30", "--frames", "300", "--stats", swf],
                                cwd=profile, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
-        window = display.find(swf.name.encode(), process.pid)
-        # EN: X11 can map SDL before the SWF has drawn its first interactive frame.
-        # RU: SDL может показать окно X11 до первого интерактивного кадра SWF.
-        if not wait_color(process, (36, 72, 106), 6):
-            raise RuntimeError("SWF did not display the initial blue panel")
-        time.sleep(0.15)
-        display.click(window, 24 if kind == "open-cancel" else 12, 24 if kind == "empty" else 12)
+        if kind != "auto":
+            window = display.find(swf.name.encode(), process.pid)
+            # EN: X11 can map SDL before the SWF has drawn its first interactive frame.
+            # RU: SDL может показать окно X11 до первого интерактивного кадра SWF.
+            if not wait_color(process, (36, 72, 106), 6):
+                raise RuntimeError("SWF did not display the initial blue panel")
+            time.sleep(0.15)
+            display.click(window, 24 if kind == "open-cancel" else 12, 24 if kind == "empty" else 12)
         chooser = display.find(b"FlashVM: Save a file")
+        check_no_gtk(process)
         if kind == "chooser-cancel":
             display.choose(chooser, None)
-        elif kind == "empty" and env["FLASHVM_FILE_CHOOSER"] == "swf":
-            # EN/RU: Exercise the AS button itself. / Нажать на саму кнопку AS.
+        elif kind == "empty" and is_swf_chooser():
+            # EN: Wait for the mapped dialog's initial widget frame before clicking.
+            # RU: Дождаться первого кадра виджета в показанном окне до щелчка.
+            time.sleep(0.85)
             display.click(chooser, 50, 120)
         else:
             display.confirm(chooser)
         color = AMBER if kind.endswith("cancel") else GREEN
-        if env["FLASHVM_FILE_CHOOSER"] == "gtk3" and not wait_color(process, color, 1.5) and display.visible(chooser, False):
+        if env.get("FLASHVM_FILE_CHOOSER") == "gtk3" and not wait_color(process, color, 1.5) and display.visible(chooser, False):
             display.finish(kind == "chooser-cancel")
         if not wait_color(process, color, 5):
             raise RuntimeError("Expected color not rendered after local save")
@@ -118,12 +131,14 @@ def main():
             compiler = build_imports(args.ruffle.resolve(), imports)
             for optimized in (False, True):
                 swf = compile_movie(compiler, folder / ("opt" + str(int(optimized))), optimized)
+                auto = compile_movie(compiler, folder / ("auto" + str(int(optimized))), optimized, automatic=True)
                 for mode in ("--no-jit", "--jit"):
+                    run_case(player, auto, mode, display, folder / (str(int(optimized)) + mode + "auto"), "auto")
                     for kind in ("binary", "empty", "chooser-cancel", "open-cancel"):
                         run_case(player, swf, mode, display, folder / (str(int(optimized)) + mode + kind), kind)
     finally:
         display.x.XCloseDisplay(display.handle)
-    print("Native SWF10 local SAVE: 16 runs with both compiler variants and engines")
+    print("Native SWF10 local SAVE: 20 runs with both compiler variants and engines")
 
 
 if __name__ == "__main__":

@@ -77,9 +77,9 @@ static int save_case(const char *path, size_t count, int discard, int collision)
     FVM_DesktopTransferView view;
     int success = 0;
     init(&job);
-    if (fvm_file_transfer_save(&job, "", input, count) != FVM_INVALID_ARGUMENT ||
-        fvm_file_transfer_save(&job, TEST_SOURCE, input, FVM_FILE_TRANSFER_LIMIT + 1U) != FVM_INVALID_ARGUMENT ||
-        fvm_file_transfer_save(&job, TEST_SOURCE, count ? input : 0, count) != FVM_OK ||
+    if (fvm_file_transfer_save(&job, TEST_SOURCE, input, FVM_FILE_TRANSFER_LIMIT + 1U) != FVM_INVALID_ARGUMENT ||
+        fvm_file_transfer_save(&job, count ? "" : 0, count ? input : 0, count) != FVM_OK ||
+        fvm_file_transfer_save(&job, TEST_SOURCE, input, count) != FVM_INVALID_ARGUMENT ||
         !fvm_file_transfer_download(&job, path))
     {
         goto done;
