@@ -1,521 +1,66 @@
-diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index 61ab456e3..a73a0687f 100644
---- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
-+++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -76,10 +76,10 @@
- | L053 / 0.2564 | В локальной среде всё ещё не было CMake, заголовков SDL2 и ASC; использовать закреплённый SDK в CI. | Локально проверены Python и объединённая справка. Нативные Linux x86-64/ARM64 сборки, настоящий JIT, файловые и сетевые проверки и явное отключение выполняются в GitHub CI. Сертификаты не обходились. Физические Wayland, Windows, Android, RISC-V требуют отдельных испытаний. |
- | L054 / 0.2564 | Дополнение L045: спаренные проверки 0.2563 [51944841285](https://github.com/bhgv/flashVM/actions/runs/51944841285) прошли на обеих архитектурах Linux. | Изменение файлового адаптера по умолчанию не реализует файловую систему поверх Dis и не меняет проект Dis. Владельцы файловой подсистемы в автономном и спаренном режиме различаются. |
- 
--| L055 / 0.2565 | 26.12.2026. Первая CI 51947096983 не собрала ElementFormat: отсутствовал fvm_value_null. Следующая 51947660706 вернула сырой FVM_ERROR для несовместимого FontDescription. | Использовать существующее представление null и перехватываемый TypeError 1034 при несовместимом типе. ARM64 Debug 51947888893 после исправления прошёл. |
-+| L055 / 0.2565 | 26.12.2026. Первая CI 51947096983 не собрала ElementFormat: отсутствовал fvm_value_null. Следующая 51947660706 вернула сырой [FVM_ERROR](../include/flashvm/flashvm.h#L45) для несовместимого FontDescription. | Использовать существующее представление null и перехватываемый TypeError 1034 при несовместимом типе. ARM64 Debug 51947888893 после исправления прошёл. |
- | L056 / 0.2565 | Первая полная Release-проверка 51949172762 не завершила матрицу: подстановка в shell-шаблоне изменила regex с долларом и кавычкой. | Исправлена буквальная подстановка; все четыре задания прошли в 51949361655. Сохранены оба варианта компилятора, SWF 9, GC и текстовая регрессия. |
- | L057 / 0.2565 | Нет исторического Adobe Player для сверки точного порядка исключений, NaN/бесконечности и идентичности копии. Полного TextBlock и раскладки глифов ещё нет. | Документировать реализованное состояние формата и проверять контракт текущего runtime. Сравнить с историческим Player при доступности; продолжить R08 без заявления полной раскладки FTE. |
--| L058 / 0.2566 | Начальный ARM64-прогон 51951750106 не прошёл: ASC превратил литеральный escape несимвола в обычный текст, а несовместимое присвоение в Vector.<ContentElement> вернуло сырой FVM_ERROR вместо перехватываемого TypeError. | Получать зарезервированный маркер из GraphicElement.rawText и возвращать TypeError 1034 при неверном присвоении в вектор содержимого. Повторить все четыре Release-сборки в [51952078263](https://github.com/bhgv/flashVM/actions/runs/51952078263). |
-+| L058 / 0.2566 | Начальный ARM64-прогон 51951750106 не прошёл: ASC превратил литеральный escape несимвола в обычный текст, а несовместимое присвоение в Vector.<ContentElement> вернуло сырой [FVM_ERROR](../include/flashvm/flashvm.h#L45) вместо перехватываемого TypeError. | Получать зарезервированный маркер из GraphicElement.rawText и возвращать TypeError 1034 при неверном присвоении в вектор содержимого. Повторить все четыре Release-сборки в [51952078263](https://github.com/bhgv/flashVM/actions/runs/51952078263). |
- | L059 / 0.2566 | В локальной среде отсутствовали CMake, заголовки SDL2 и ASC. | Локально прошли проверки синтаксиса C++98 изменённых модулей и C90-теста; закреплённый ASC/SWF и настоящий JIT проверяются на обеих архитектурах в GitHub CI. Физические Windows, Android, Wayland и RISC-V не испытаны в этой серии. |
- | L060 / 0.2566 | Только листья без композиции групп/строк. Нет исторического Player для сверки буквального U+FDEF, null, допустимости размеров графики и точного порядка ошибок. | Выполнить оба варианта ASC из [урока](AVM2_SWF10_CONTENT_ELEMENT.ru.md), прямой тест C90 UTF-16 и двухкадровый GC-ролик. Отдельно продолжать GroupElement, FontMetrics, TextBlock/TextLine и сравнить историческое поведение при доступности. |
- | L061 / 0.2566 | Глобальная проверка ссылок на исходники после целевого обновления всё ещё находит 372 устаревших файла (375 в базовом дереве). | Новые страницы API и урок обновлены; сохранить историю прогресса, отдельно проверить посторонние устаревшие ссылки. |
-@@ -91,7 +91,7 @@
- | L066 / 0.2567 | Общая проверка ссылок на исходники по-прежнему находит 372 устаревших файла (как в базовом дереве), несмотря на целевое обновление ссылок. | Новые RU/EN API и уроки, 22 сгенерированные страницы справки IDE проверены; сохранить прежнюю историю, отдельно проверить посторонние ссылки. Объединённая справка прошла проверку; остаются унаследованные непереведённые страницы RU. |
- 
- | L067 / 0.2568 | 26.12.2026. Локально недоступны CMake/Ninja/Java; нативные сборки и ASC выполняются в закреплённой Linux GitHub CI. | Локально проверены заголовок C90, синтаксис затронутых C++98 исходников, Python и глобальная справка. Четыре профиля Linux x86-64/ARM64 прошли; физические Windows/Android/Wayland и RISC-V здесь не проверялись. |
--| L068 / 0.2568 | Первый кандидат 51959020907 прошёл все четыре задания. Дополнительное ревью обнаружило возможность сырого FVM_ERROR при несовместимых динамических аргументах конструктора. | Преобразовать несовместимые ссылочные аргументы конструктора в перехватываемый TypeError 1034; добавить фикстуры неверного вектора и отказа присоединения/блокировки формата. Проверить расширенную приёмку [51959772430](https://github.com/bhgv/flashVM/actions/runs/51959772430), а не только первый кандидат. |
-+| L068 / 0.2568 | Первый кандидат 51959020907 прошёл все четыре задания. Дополнительное ревью обнаружило возможность сырого [FVM_ERROR](../include/flashvm/flashvm.h#L45) при несовместимых динамических аргументах конструктора. | Преобразовать несовместимые ссылочные аргументы конструктора в перехватываемый TypeError 1034; добавить фикстуры неверного вектора и отказа присоединения/блокировки формата. Проверить расширенную приёмку [51959772430](https://github.com/bhgv/flashVM/actions/runs/51959772430), а не только первый кандидат. |
- | L069 / 0.2568 | Нет исторического Player для сверки пустых диапазонов, split в конце, null-текста, вложенного поворота, переноса диспетчера/стиля/userData и точных кодов ArgumentError. Нет TextBlock и событий строк. Проверка повторов выполняет попарный обход с бюджетом работы. | [Реализованный контракт](AVM2_SWF10_GROUP_ELEMENT.ru.md) описывает фактические решения. Продолжить композицию блоков и строк, историческую сверку и профилирование/оптимизацию крупных групп отдельно. |
- | L070 / 0.2568 | Общая проверка ссылок на исходники по-прежнему находит 372 устаревших файла, как в прежнем базовом дереве. | Проверены относительные ссылки 22 новых страниц API/урока RU/EN и 22 сгенерированные страницы справки IDE GroupElement; объединённая справка прошла проверку. Посторонние устаревшие файлы и унаследованные непереведённые RU-страницы проверять отдельно. |
- 
-@@ -109,6 +109,23 @@
- | L081 / 0.2571 | Первый CI 51966778156 прошёл; усилены прямые проверки поиска/отказа C-входов и SWF без шрифта в 51967347163. | Повторять проверку реальных пикселей сцены и владения после GC в обоих вариантах ASC с интерпретатором и настоящим нативным JIT; сохранять фикстуры в приёмке. |
- | L082 / 0.2571 | Аудит ссылок: 371 устаревший Markdown против 372 прежних; 1086 унаследованных непереведённых RU-страниц. | Обновлены затронутые ссылки, двуязычные API/урок и записи справки IDE; общая справка: 7909 исходных документов, 9548 языковых представлений, 10782 достижимых, 4993 редактируемых, 123 проекта/434 члена/18 контрактов. Старые несвязанные пробелы остаются видимыми. |
- 
-+| L083 / 0.2573 | Локально нет CMake/Ninja; требование 0.2572 хранить только исходники убрало сгенерированные шрифты/ролики и необязательный готовый Flex SDK. | Генерировать фикстуры рецептами сборки; не возвращать бинарники и не загружать артефакты. ASC использует закреплённые объявления; тесты только для Flex требуют отдельно предоставленный совместимый SDK и без него не считаются пройденными. |
-+| L084 / 0.2573 | Кандидат атомов/validity 51970131166 прошёл все четыре задания Linux на предшествующей базе 0.2571. Нет физических Windows/Android и эталонного исторического Player. | Повторить проверку точного дерева после переноса на исходную базу. Счётчики JIT различают нативный вход, откат и интерпретатор. |
-+| L085 / 0.2573 | Профиль атомов: один явно форматированный LTR-лист с одним шрифтом, логические прямоугольники, без подтверждения совпадения исторических контурных границ. Нет смешанных участков, встроенной графики, сложного bidi, навигации всего блока, зеркал и полного инкрементального переиспользования. | Отклонять неподдержанные непустые профили; сохранять атомарность владения static и границ. См. [Атомы и validity](AVM2_FTE_ATOMS.ru.md). |
-+| L086 / 0.2573 | Общая справка собрана вне дерева Git; полный аудит ссылок до итогового целевого обновления показывает 371 унаследованную устаревшую страницу Markdown. | Обновить затронутые двуязычные урок, индекс API, ссылки на исходники и каталог IDE; сохранить видимость несвязанного старого долга документации. |
-+
- ## Добавление записи
- 
- Указывайте устойчивый ID, серию/коммит или CI, дату, точную предпринятую операцию, наблюдаемую ошибку или отсутствующую возможность, категорию (инфраструктура, разрешение хоста, версия профиля, реализация, физическое устройство, тест, предлагаемое исключение), статус (открыто/восстановлено/проверено/согласовано пользователем), способ продолжить и воспроизводимый следующий шаг. Не указывайте пароли, учётные данные или чувствительные пути. Пропущенный тест отмечайте пропущенным с причиной. При наличии давайте ссылки на реальные CI-доказательства или исходники. Сохраняйте историю и синхронно обновляйте русский и английский тексты.
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+<!-- source-links:end -->
-diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
-index b949c1917..c6b361693 100644
---- a/flashVM/examples/README.md
-+++ b/flashVM/examples/README.md
-@@ -464,7 +464,7 @@ link demonstrated API functions to public headers and feature guides.
- 
- Измерение проектных метрик встроенных и зарегистрированных шрифтов; независимые снимки. Measure embedded and host-registered font design metrics; independent snapshots.
- 
--[FontMetricsMovie.as](actionscript/swf10_font_metrics/FontMetricsMovie.as) · [DeviceMetricsMovie.as](actionscript/swf10_font_metrics/DeviceMetricsMovie.as) · [FontMetrics](../doc/AVM2_SWF10_FONT_METRICS.md) / [RU](../doc/AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) / [RU](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md) · [Native line composition](../doc/AVM2_FTE_LINE_LAYOUT.md) / [RU](../doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [TextLine display](../doc/AVM2_SWF10_TEXT_LINE.md) / [RU](../doc/AVM2_SWF10_TEXT_LINE.ru.md).
-+[FontMetricsMovie.as](actionscript/swf10_font_metrics/FontMetricsMovie.as) · [DeviceMetricsMovie.as](actionscript/swf10_font_metrics/DeviceMetricsMovie.as) · [FontMetrics](../doc/AVM2_SWF10_FONT_METRICS.md) / [RU](../doc/AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) / [RU](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md) · [Native line composition](../doc/AVM2_FTE_LINE_LAYOUT.md) / [RU](../doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [TextLine display](../doc/AVM2_SWF10_TEXT_LINE.md) / [RU](../doc/AVM2_SWF10_TEXT_LINE.ru.md) · [FTE atoms and validity](../doc/AVM2_FTE_ATOMS.md) / [RU](../doc/AVM2_FTE_ATOMS.ru.md).
- 
- <a id="example-actionscript-swf10_geometry"></a>
- #### swf10_geometry
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
-index 5c2b4d02e..440f32851 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
-@@ -11,6 +11,10 @@ package
-     import flash.text.engine.TextBlock;
-     import flash.text.engine.TextLine;
-     import flash.display.DisplayObjectContainer;
-+    import flash.display.Sprite;
-+    import flash.geom.Point;
-+    import flash.geom.Rectangle;
-+    import flash.text.engine.TextLineValidity;
-     import flash.utils.getQualifiedClassName;
-     import flash.utils.getQualifiedSuperclassName;
- 
-@@ -19,6 +23,7 @@ package
-     // RU: Тестовый хост устанавливает обычное и жирное начертания.
-     public final class DeviceMetricsMovie extends MovieClip
-     {
-+        public var staticScene:TextLine; // EN: Frozen scene sample. RU: Неподвижный образец сцены.
-         public var lineSource:TextElement; // EN: Host layout input. RU: Вход раскладки хоста.
- 
-         // EN: Read exact style/size and check no fallback to another style.
-@@ -66,6 +71,8 @@ package
-             trace("chain", block.firstLine === first, block.lastLine === second, first.nextLine === second,
-                 second.previousLine === first, first.textBlock === block, block.getTextLineAtCharIndex(2) === first,
-                 block.getTextLineAtCharIndex(7) === second, block.firstInvalidLine === null);
-+            checkAtoms(first, second);
-+            checkValidity(block, first, second);
-             trace("narrow", block.createTextLine(null, 5) === null, block.textLineCreationResult,
-                 block.firstLine === first, first.validity);
-             try { block.createTextLine(null, 100, 1); }
-@@ -75,10 +82,20 @@ package
-             block.releaseLines(second, second);
-             trace("release", block.lastLine === first, first.nextLine === null,
-                 second.textBlock === null, second.previousLine === null, second.validity);
-+            second.validity = TextLineValidity.STATIC;
-+            trace("detached static", second.validity, second.textBlock === null);
-             second = block.createTextLine(first, 100);
-             lineSource.replaceText(0, 1, "A");
-             trace("invalid", first.validity, second.validity, block.firstInvalidLine === first,
-                 block.getTextLineAtCharIndex(0) === null);
-+            try
-+            {
-+                first.validity = TextLineValidity.VALID;
-+            }
-+            catch (restore:ArgumentError)
-+            {
-+                trace("runtime invalid", first.validity);
-+            }
-             var forced:TextLine = block.createTextLine(null, 5, 0, true);
-             trace("forced", forced.rawTextLength, forced.textWidth, block.textLineCreationResult,
-                 first.textBlock === null, second.textBlock === null);
-@@ -90,6 +107,138 @@ package
-             first.x = 10;
-             first.y = 30;
-             addChild(first);
-+            checkSceneAtoms(first);
-+            checkStatic();
-+        }
-+
-+
-+        // EN: Inspect logical advances, UTF-16 clusters, word boundaries and range errors.
-+        // RU: Проверить логическое продвижение, кластеры UTF-16, границы слов и ошибки диапазона.
-+        private function checkAtoms(first:TextLine, second:TextLine):void
-+        {
-+            var box:Rectangle = first.getAtomBounds(1);
-+            var tab:Rectangle = second.getAtomBounds(1);
-+            trace("atoms", first.atomCount, second.atomCount, box.x, box.y, box.width, box.height,
-+                tab.x, tab.width, first.getAtomCenter(1));
-+            trace("indices", first.getAtomTextBlockBeginIndex(0), first.getAtomTextBlockEndIndex(0),
-+                first.getAtomTextBlockBeginIndex(1), first.getAtomTextBlockEndIndex(1),
-+                first.getAtomIndexAtCharIndex(0), first.getAtomIndexAtCharIndex(1),
-+                first.getAtomIndexAtCharIndex(2), first.getAtomIndexAtCharIndex(3),
-+                first.getAtomIndexAtCharIndex(4), second.getAtomIndexAtCharIndex(6));
-+            trace("cluster", second.getAtomTextBlockBeginIndex(1), second.getAtomTextBlockEndIndex(1),
-+                first.getAtomBidiLevel(0), first.getAtomTextRotation(0), first.getAtomGraphic(0) === null,
-+                first.getAtomWordBoundaryOnLeft(0), second.getAtomWordBoundaryOnLeft(2));
-+            try
-+            {
-+                first.getAtomBounds(first.atomCount);
-+            }
-+            catch (bad:RangeError)
-+            {
-+                trace("atom range", first.atomCount);
-+            }
-+            var wrapped:TextBlock = new TextBlock(new TextElement("AAAA", lineSource.elementFormat));
-+            var a:TextLine = wrapped.createTextLine(null, 12);
-+            var b:TextLine = wrapped.createTextLine(a, 12);
-+            trace("word context", a.getAtomWordBoundaryOnLeft(0), b.getAtomWordBoundaryOnLeft(0),
-+                b.getAtomTextBlockBeginIndex(0));
-+            var combining:TextBlock = new TextBlock(new TextElement("A\u0301A", lineSource.elementFormat));
-+            var c:TextLine = combining.createTextLine();
-+            trace("grapheme", c.atomCount, c.getAtomTextBlockBeginIndex(0), c.getAtomTextBlockEndIndex(0),
-+                c.getAtomIndexAtCharIndex(1));
-+            var blank:TextBlock = new TextBlock(new TextElement("\nA", lineSource.elementFormat));
-+            var empty:TextLine = blank.createTextLine();
-+            var nonempty:TextLine = blank.createTextLine(empty);
-+            trace("blank", empty.atomCount, empty.rawTextLength, empty.getAtomIndexAtCharIndex(0),
-+                nonempty.atomCount, nonempty.getAtomTextBlockBeginIndex(0));
-+        }
-+
-+
-+        // EN: An application label is reversible; runtime invalidation is not.
-+        // RU: Пользовательская метка обратима; нативная инвалидизация — нет.
-+        private function checkValidity(block:TextBlock, first:TextLine, second:TextLine):void
-+        {
-+            first.validity = "layout-pending";
-+            trace("pending", first.validity, block.firstInvalidLine === first, first.atomCount,
-+                second.validity);
-+            try
-+            {
-+                block.createTextLine(second);
-+            }
-+            catch (bad:ArgumentError)
-+            {
-+                trace("prefix", block.lastLine === second);
-+            }
-+            first.validity = TextLineValidity.VALID;
-+            trace("restored", block.firstInvalidLine === null);
-+            try
-+            {
-+                first.validity = TextLineValidity.POSSIBLY_INVALID;
-+            }
-+            catch (forbidden:ArgumentError)
-+            {
-+                trace("cannot set possible", first.validity);
-+            }
-+        }
-+
-+
-+        // EN: Query the real Stage point through flat, scaled and spatial transforms.
-+        // RU: Запросить реальную точку сцены через плоское, масштабное и пространственное преобразования.
-+        private function checkSceneAtoms(first:TextLine):void
-+        {
-+            trace("point", first.getAtomIndexAtPoint(15, 22), first.getAtomIndexAtPoint(27, 25),
-+                first.getAtomIndexAtPoint(34, 22), first.getAtomIndexAtPoint(15, 50));
-+            first.scaleX = 2;
-+            trace("scaled", first.getAtomIndexAtPoint(35, 22));
-+            first.scaleX = 1;
-+            var marker:Sprite = new Sprite();
-+            first.addChild(marker);
-+            trace("child", first.numChildren, first.getChildAt(0) === marker,
-+                first.removeChild(marker) === marker, first.numChildren);
-+            first.rotationY = 25;
-+            var point:Point = first.localToGlobal(new Point(18, -8));
-+            trace("projected", first.getAtomIndexAtPoint(point.x, point.y));
-+            first.rotationY = 0;
-+        }
-+
-+
-+        // EN: Freeze a real outline, not only a label; scene ownership survives GC.
-+        // RU: Зафиксировать реальный контур, не только метку; владение сцены переживает GC.
-+        private function checkStatic():void
-+        {
-+            var block:TextBlock = new TextBlock(new TextElement("AA", lineSource.elementFormat));
-+            staticScene = block.createTextLine(null, 12);
-+            var next:TextLine = block.createTextLine(staticScene, 12);
-+            staticScene.validity = TextLineValidity.STATIC;
-+            trace("static", staticScene.validity, staticScene.textBlock === null,
-+                staticScene.nextLine === null, block.firstLine === next,
-+                next.previousLine === null, next.validity, block.firstInvalidLine === next);
-+            try
-+            {
-+                trace(staticScene.atomCount);
-+            }
-+            catch (noData:Error)
-+            {
-+                trace("static count rejected");
-+            }
-+            try
-+            {
-+                staticScene.getAtomBounds(0);
-+            }
-+            catch (noAtom:Error)
-+            {
-+                trace("static atom rejected");
-+            }
-+            try
-+            {
-+                staticScene.validity = TextLineValidity.VALID;
-+            }
-+            catch (immutable:ArgumentError)
-+            {
-+                trace("static immutable", staticScene.validity);
-+            }
-+            staticScene.x = 40;
-+            staticScene.y = 30;
-+            addChild(staticScene);
-         }
-     }
- }
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
-index 43e0cdb3a..9bfd7f8d6 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
-@@ -5,11 +5,32 @@ type flash.text.engine::TextLine flash.display::DisplayObjectContainer true 1000
- first 0 5 100 24 16 4 20 false
- second 5 3 48 true false true complete
- chain true true true true true true true true
-+atoms 2 3 12 -16 12 20 12 24 18
-+indices 0 1 1 3 0 1 1 -1 -1 1
-+cluster 6 7 0 rotate0 true true true
-+atom range 2
-+word context true false 1
-+grapheme 2 0 2 0
-+blank 0 1 -1 1 1
-+pending layout-pending true 2 valid
-+prefix true
-+restored true
-+cannot set possible valid
- narrow true insufficientWidth true valid
- offset true
- range true
- release true true true true invalid
-+detached static static true
- invalid invalid invalid true true
-+runtime invalid invalid
- forced 1 12 emergency true true
- recreated valid valid 73 true
-+point 0 1 -1 -1
-+scaled 1
-+child 1 true true 0
-+projected 1
-+static static true true true true invalid true
-+static count rejected
-+static atom rejected
-+static immutable static
- style absent 0
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashVM/examples/actionscript/swf10_font_metrics/README.md
-index 1cc9220d5..64c4fdec6 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/README.md
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/README.md
-@@ -41,3 +41,7 @@ All ASC runs use optimized and unoptimized ABC, interpreted and real native JIT.
- Try changing the DeviceMetricsMovie font name or its weight to an unregistered style. Catch Error instead of silently substituting another font. Restore the authored input when comparing the exact trace.
- 
- The FontMetrics examples measure the em box, not text width. DeviceMetricsMovie creates a locked TextElement and a TextBlock. Call createTextLine with width 100, then pass the first line to continue: UTF-16 lengths are 5 and 3. Inspect the chain, character lookup, insufficient width and fitSomething. Release the second line, edit the text, observe invalidation, and recompose. Place the first with addChild, x=10 and y=30 (baseline). After GC the C host checks the chain and actual scene glyph pixels, then separately checks [detached composition](../../../doc/AVM2_FTE_LINE_LAYOUT.md). [TextLine API](../../../doc/AVM2_SWF10_TEXT_LINE.md) describes the admitted settings and errors. Keep the fixture text unchanged when comparing the exact trace.
-+
-+### Atoms and frozen lines
-+
-+Continue with the tutorial SWF: call getAtomBounds(1) for the second atom's logical baseline-relative rectangle. Both UTF-16 indices of the supplementary scalar identify one atom, while CRLF outside the shaped span yields −1. The second line's tab starts at x=12 and occupies 24 pixels. Force AAAA to wrap; the first atom of the next line is not a new word boundary. Check the combined A with a combining mark. checkAtoms and checkSceneAtoms compare logical geometry, scale and spatial projection; a Sprite can also be added and removed as a highlight. checkValidity assigns a temporary label and restores valid. Content edits create irreversible runtime invalidation. checkStatic freezes the line: block links and the atom table disappear, but its contours remain on Stage. After GC the C host verifies these properties, frozen-line pixels, table ownership and retention of a custom label from C memory. [Atoms and validity reference](../../../doc/AVM2_FTE_ATOMS.md).
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-index c26309dfe..b84cd2999 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-@@ -41,3 +41,7 @@ python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
- Попробуйте изменить имя шрифта DeviceMetricsMovie или запросить незарегистрированное начертание. Перехватите Error вместо неявной подстановки. Перед сравнением точной трассы восстановите авторский исходник.
- 
- Примеры FontMetrics измеряют квадрат em, а не ширину текста. DeviceMetricsMovie создаёт заблокированный TextElement и TextBlock. Вызовите createTextLine с шириной 100, затем передайте первую строку для продолжения: длины UTF-16 равны 5 и 3. Проверьте связи, поиск индекса, недостаток ширины и fitSomething. Освободите вторую строку, измените текст, убедитесь в инвалидировании и пересоздайте строки. Добавьте первую через addChild, установите x=10, y=30 (базовая линия). C-хост после GC проверяет связи и пиксели глифов сцены, затем отдельно проверяет [независимую компоновку](../../../doc/AVM2_FTE_LINE_LAYOUT.ru.md). [API TextLine](../../../doc/AVM2_SWF10_TEXT_LINE.ru.md) описывает все поддержанные настройки и ошибки. Не меняйте тестовую строку при сверке эталонной трассы.
-+
-+### Атомы и неизменяемые строки
-+
-+Продолжите учебный SWF: вызовите getAtomBounds(1) и получите логический прямоугольник второго атома относительно базовой линии. Два UTF-16-индекса дополнительного скаляра указывают на один атом, а CRLF за сформированным диапазоном — на −1. Во второй строке табуляция начинается с x=12 и занимает 24 пикселя. Слово AAAA принудительно переносится; первый атом следующей строки не начинает новое слово. Проверьте объединённую графему A с комбинируемым знаком. Функции checkAtoms и checkSceneAtoms сверяют геометрию, масштаб и пространственное преобразование; к строке также можно добавить и снять Sprite для выделения. checkValidity помечает строку временной меткой и восстанавливает valid. Правка содержимого создаёт необратимую нативную инвалидизацию. checkStatic фиксирует строку: связи с блоком и таблица атомов исчезают, но она продолжает рисоваться на сцене. C-хост после GC проверяет эти свойства, точные пиксели статической строки, владение таблицей и сохранение пользовательской метки из памяти C. [Справочник атомов и validity](../../../doc/AVM2_FTE_ATOMS.ru.md).
-diff --git a/flashVM/src/avm2/display_list.cpp b/flashVM/src/avm2/display_list.cpp
-index 3aea78c46..58577254c 100644
---- a/flashVM/src/avm2/display_list.cpp
-+++ b/flashVM/src/avm2/display_list.cpp
++ * words/graphemes получают классы по байтам. Векторы принадлежат вызывающему,
++ * использовать их только при успехе. Без гостевых вызовов. */
++FVM_Result fvm_fte_classify_boundaries(const FVM_Value &text, const char *language,
++    FVM_ExecutionWorkScope &work, fvm_detail::vector<size_t> &units,
++    fvm_detail::vector<char> &words, fvm_detail::vector<char> &graphemes);
++#endif
+diff --git a/flashVM/tests/avm2_fte_line_checks.hpp b/flashVM/tests/avm2_fte_line_checks.hpp
+index fbe8018c2..aa4dc71e0 100644
+--- a/flashVM/tests/avm2_fte_line_checks.hpp
++++ b/flashVM/tests/avm2_fte_line_checks.hpp
 @@ -7,6 +7,7 @@
- #include "abc_ids.h"
- #include "core_members.hpp"
- #include "display_list.hpp"
-+#include "display_method_table.hpp"
- #include "movie_security.hpp"
- #include "../core/keyboard_state.hpp"
- #include "display_events.hpp"
-@@ -32,69 +33,7 @@ namespace
- {
- using namespace fvm_movieclip_storage;
- using fvm_scene_order::Order;
--
--
--/* EN: Classify known DisplayObjectContainer methods.
-- * RU: Различать поддерживаемые методы DisplayObjectContainer. */
--enum Operation
--{
--    GetAt,       /* Return a child by its current index. */
--    GetIndex,    /* Return the index of a direct child. */
--    GetNamed,    /* Find the bottommost direct child with a name. */
--    Contains,    /* Test ancestry including the receiver itself. */
--    GetHits,     /* Collect accessible objects below a stage point. */
--    RestrictedHits, /* Test whether a hit is omitted for its origin. */
--    Remove,      /* Detach a direct child. */
--    RemoveAt,    /* Detach a child selected by index. */
--    AppendChild,         /* Attach or move to the front of the list. */
--    AddAt,       /* Attach or move to a chosen index. */
--    SetIndex,    /* Move one current direct child. */
--    Swap,        /* Exchange two current direct children. */
--    SwapAt       /* Exchange children at two indices. */
--};
--
--
--/* EN: Describe positional operand types and whether the operation mutates the scene.
-- * RU: Задать типы позиционных аргументов и признак изменения сцены. */
--struct DisplayMethod
--{
--    const char *name; /* Counted public lookup against this spelling. */
--    Operation op;   /* Native implementation. */
--    Type first;     /* Coercion for the first required operand. */
--    Type second;    /* Coercion for the second operand, or VoidType if absent. */
--    bool mutation;  /* Loader owns placement and disallows this method. */
--};
--
--const DisplayMethod Methods[] = {
--    {"getChildAt", GetAt, IntType, VoidType, false},
--    {"getChildIndex", GetIndex, DisplayObjectType, VoidType, false},
--    {"getChildByName", GetNamed, StringType, VoidType, false},
--    {"contains", Contains, DisplayObjectType, VoidType, false},
--    {"getObjectsUnderPoint", GetHits, PointType, VoidType, false},
--    {"areInaccessibleObjectsUnderPoint", RestrictedHits, PointType, VoidType, false},
--    {"removeChild", Remove, DisplayObjectType, VoidType, true},
--    {"removeChildAt", RemoveAt, IntType, VoidType, true},
--    {"addChild", AppendChild, DisplayObjectType, VoidType, true},
--    {"addChildAt", AddAt, DisplayObjectType, IntType, true},
--    {"setChildIndex", SetIndex, DisplayObjectType, IntType, true},
--    {"swapChildren", Swap, DisplayObjectType, DisplayObjectType, true},
--    {"swapChildrenAt", SwapAt, IntType, IntType, true}
--}; /* Standard Flash Player 9 containers and their declared arguments. */
--
--
--/* EN: Find a display method by exact counted key.
-- * RU: Найти метод списка по точному ключу с известной длиной. */
--const DisplayMethod *find_method(const FVM_Value &name)
--{
--    for (size_t i = 0; i < sizeof(Methods) / sizeof(*Methods); ++i)
--    {
--        if (core_name(name, Methods[i].name))
--        {
--            return Methods + i;
--        }
--    }
--    return 0;
--}
-+using namespace display_method_detail;
- 
- 
- /* EN: Checked conversion of a previously coerced int into a native ordinal.
-@@ -288,41 +227,11 @@ FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object
- }
- 
- 
--/* EN/RU: See display_list.hpp. / См. display_list.hpp. */
--size_t display_arity(FVM_Object *clip, const FVM_Value &name, unsigned int version)
--{
--    if (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
--        (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible")))
--    {
--        return 0;
--    }
--    const DisplayMethod *method = find_method(name);
--    if (method && clip && loader_instance(clip->owner, DisplayContainerType, fvm_movieclip_storage::object(clip)))
--    {
--        return method->second == VoidType ? 1 : 2;
--    }
--    const size_t geometry = display_geometry_arity(name, clip, version);
--    const size_t field = clip ? text_arity(clip, name) : FVM_AVM2_NO_METHOD;
--    return geometry != FVM_AVM2_NO_METHOD ? geometry :
--        field != FVM_AVM2_NO_METHOD ? field : timeline_arity(name, display_matches(clip, MovieClipType));
--}
--
--
--/* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
--bool has_display_method(FVM_Object *clip, const FVM_Value &name, unsigned int version)
--{
--    return find_method(name) != 0 || display_geometry_arity(name, clip, version) != FVM_AVM2_NO_METHOD ||
--        timeline_arity(name, true) != FVM_AVM2_NO_METHOD || dispatcher_method_name(name) ||
--        (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
--            (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible"))) ||
--        (clip && text_arity(clip, name) != FVM_AVM2_NO_METHOD);
--}
--
--
- /* [GC:] EN/RU: See display_list.hpp. / См. display_list.hpp. */
- FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_t count,
-                                  const FVM_Value *args, FVM_Value &out)
- {
-+    using namespace display_method_detail;
-     FVM_Context *context = clip.owner;
-     const bool focus = core_name(name, "isFocusInaccessible");
-     if (clip.resource_kind == FVM_RESOURCE_AVM2_STAGE && (focus || core_name(name, "invalidate")))
-@@ -335,6 +244,10 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
-         fvm_value_undefined(&out);
-         return focus ? stage_focus_inaccessible(clip, frame_.script_.root, out) : invalidate_stage(clip);
+ #include "../src/avm2/fte_line_layout.h"
+ #include "../src/avm2/fte_line_display.hpp"
+ #include "../src/avm2/fte_atoms.h"
++#include "../src/avm2/fte_boundary.h"
+ #include "../src/avm2/core_members.hpp"
+ #include "../src/avm2/fte_config.hpp"
+ #include "../src/avm2/content_storage.hpp"
+@@ -300,6 +301,19 @@ inline bool check(FVM_Context *context, FVM_Object *root)
+         std::fprintf(stderr, "FTE atom table or static GC contract failed\n");
+         return false;
      }
-+    if (fte_atom_arity(&clip, name) != FVM_AVM2_NO_METHOD)
++    // EN: Shared C navigation reads valid composed lines and leaves the sentinel on error.
++    // RU: Общая навигация C читает действительные строки, при отказе сохраняет sentinel.
++    long adjacent = 999;
++    if (fvm_fte_block_boundary(context, block, 2, FVM_FTE_NEXT_ATOM, &adjacent) != FVM_OK ||
++        adjacent != 3 ||
++        fvm_fte_block_boundary(context, block, 3, FVM_FTE_NEXT_ATOM, &adjacent) != FVM_OK ||
++        adjacent != 5 ||
++        fvm_fte_block_boundary(context, block, 9, FVM_FTE_PREVIOUS_WORD, &adjacent) != FVM_INVALID_ARGUMENT ||
++        adjacent != 5)
 +    {
-+        return fte_atom_method(clip, name, count, args, out);
++        std::fprintf(stderr, "FTE native boundary query failed\n");
++        return false;
 +    }
-     const DisplayMethod *method = find_method(name);
-     if (!method)
+     // EN: The C setter must retain custom strings from foreign counted storage.
+     // RU: C-setter должен сохранить пользовательскую строку из чужой памяти с длиной.
+     char label[] = "native-pending";
+@@ -309,6 +323,12 @@ inline bool check(FVM_Context *context, FVM_Object *root)
      {
-@@ -357,10 +270,6 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
-     {
-         return raise_error(context, NativeArgumentError, "Wrong number of display-list arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+         return false;
      }
--    if (method->mutation && display_role(&clip) == NativeTextLine)
--    {
--        return raise_error(context, NativeIllegalOperationError, "TextLine owns its display list", 2181);
--    }
-     if (method->mutation && loader_info(&clip))
-     {
-         return raise_error(context, NativeError, "The Loader owns its display list", FVM_AVM2_DISPLAY_LOADER_MUTATION);
-diff --git a/flashVM/src/avm2/display_list.hpp b/flashVM/src/avm2/display_list.hpp
-index dcbce5141..221dbe034 100644
---- a/flashVM/src/avm2/display_list.hpp
-+++ b/flashVM/src/avm2/display_list.hpp
-@@ -22,6 +22,12 @@ class DisplayOperation
- {
-     Activation &frame_; /* Live AS3 stack, conversion and instruction budget. */
- 
-+
-+    /* [GC:] EN: Coerce rooted atom method arguments and use common C queries.
-+     * RU: Привести удерживаемые аргументы метода атомов и использовать общие C-запросы. */
-+    FVM_Result fte_atom_method(FVM_Object &clip, const FVM_Value &name, size_t count,
-+        const FVM_Value *args, FVM_Value &out);
-+
-   public:
- 
- 
-diff --git a/flashVM/src/avm2/display_method_table.cpp b/flashVM/src/avm2/display_method_table.cpp
-new file mode 100644
-index 000000000..3296adf5a
---- /dev/null
-+++ b/flashVM/src/avm2/display_method_table.cpp
-@@ -0,0 +1,91 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Fixed method table and common AVM2 display method admission.
-+ * RU: Фиксированная таблица и общий допуск методов сцены AVM2.
-+ */
-+#include "display_method_table.hpp"
-+#include "activation.hpp"
-+#include "core_members.hpp"
-+#include "display_list.hpp"
-+#include "display_geometry.hpp"
-+#include "fte_line_display.hpp"
-+#include "host_bindings.hpp"
-+#include "graphics.hpp"
-+#include "events.hpp"
-+#include "text_field.hpp"
-+#include "timeline.hpp"
-+#include "loader.hpp"
-+#include "../standard/movieclip_storage.hpp"
-+
-+namespace fvm_avm2
-+{
-+namespace display_method_detail
-+{
-+const DisplayMethod Methods[] = {
-+    {"getChildAt", GetAt, IntType, VoidType, false},
-+    {"getChildIndex", GetIndex, DisplayObjectType, VoidType, false},
-+    {"getChildByName", GetNamed, StringType, VoidType, false},
-+    {"contains", Contains, DisplayObjectType, VoidType, false},
-+    {"getObjectsUnderPoint", GetHits, PointType, VoidType, false},
-+    {"areInaccessibleObjectsUnderPoint", RestrictedHits, PointType, VoidType, false},
-+    {"removeChild", Remove, DisplayObjectType, VoidType, true},
-+    {"removeChildAt", RemoveAt, IntType, VoidType, true},
-+    {"addChild", AppendChild, DisplayObjectType, VoidType, true},
-+    {"addChildAt", AddAt, DisplayObjectType, IntType, true},
-+    {"setChildIndex", SetIndex, DisplayObjectType, IntType, true},
++    if (fvm_fte_block_boundary(context, block, 2, FVM_FTE_NEXT_ATOM, &adjacent) != FVM_NOT_FOUND ||
++        adjacent != 5)
++    {
++        std::fprintf(stderr, "FTE invalid boundary query changed output\n");
++        return false;
++    }
+     label[0] = 'x';
+     if (fvm_gc_collect(context, 0) != FVM_OK ||
+         !fvm_avm2::core_name(fvm_avm2::line_load(display, fvm_avm2::LineValidity), "native-pending"))
+diff --git a/ide/reference/as3/flashvm.tsv b/ide/reference/as3/flashvm.tsv
+index 98ba64ef8..31565ff41 100644
+--- a/ide/reference/as3/flashvm.tsv
++++ b/ide/reference/as3/flashvm.tsv
+@@ -225,6 +225,10 @@ flash.text.engine.TextJustifier.locale	property	instance	locale:String	AVM2_SWF1
+ flash.text.engine.TextBlock.createTextLine	method	instance	createTextLine(previousLine:TextLine = null, width:Number = 1000000, lineOffset:Number = 0, fitSomething:Boolean = false):TextLine	AVM2_SWF10_TEXT_LINE
+ flash.text.engine.TextBlock.releaseLines	method	instance	releaseLines(firstLine:TextLine, lastLine:TextLine):void	AVM2_SWF10_TEXT_LINE
+ flash.text.engine.TextBlock.getTextLineAtCharIndex	method	instance	getTextLineAtCharIndex(charIndex:int):TextLine	AVM2_SWF10_TEXT_LINE
++flash.text.engine.TextBlock.findNextAtomBoundary	method	instance	findNextAtomBoundary(afterCharIndex:int):int	AVM2_FTE_BOUNDARY
++flash.text.engine.TextBlock.findNextWordBoundary	method	instance	findNextWordBoundary(afterCharIndex:int):int	AVM2_FTE_BOUNDARY
++flash.text.engine.TextBlock.findPreviousAtomBoundary	method	instance	findPreviousAtomBoundary(beforeCharIndex:int):int	AVM2_FTE_BOUNDARY
++flash.text.engine.TextBlock.findPreviousWordBoundary	method	instance	findPreviousWordBoundary(beforeCharIndex:int):int	AVM2_FTE_BOUNDARY
+ flash.text.engine.TextBlock.releaseLineCreationData	method	instance	releaseLineCreationData():void	AVM2_SWF10_TEXT_LINE
+ flash.text.engine.TextLine.textBlock	property	instance	textBlock:TextBlock	AVM2_SWF10_TEXT_LINE
+ flash.text.engine.TextLine.previousLine	property	instance	previousLine:TextLine	AVM2_SWF10_TEXT_LINE

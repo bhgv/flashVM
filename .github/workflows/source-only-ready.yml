@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Reuse the current CI branch; publish the verified exact source-only tree.
 # RU: Использовать существующую ветку CI; публиковать проверенное дерево исходников.
-name: SWF 10 source-only FTE acceptance
+name: SWF 10 TextBlock boundary acceptance
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -23,10 +23,10 @@ jobs:
               run: |
                   set -eu
                   cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 668c047a36c60392176d815351a9609cd7eadbfd
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 3d43d4081bdfa0eb625a775f473460659a1aad83
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/fte.patch"
-                  test "$(git write-tree)" = 6eb1625ae3363311ec8ea6cb2881fe2e5ec52796
+                  test "$(git write-tree)" = 307a4a45767a6a91dd2e27ab8e6a1ebf8d63ca54
                   git diff --cached --check
                   python3 tools/check_source_only.py
                   sudo apt-get update
@@ -47,6 +47,7 @@ jobs:
                   cmake -S flashVM -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/${{ matrix.profile }}.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
                   cmake --build build --parallel 4 --target fvm_test_fonts fvm_player_movies
                   cmake --build build --parallel 4 --target flashvm_tests_avm2_group_tree flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device flashvm_tests_avm2_content_text flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_abc flashvm_tests_avm2_arguments flashvm_tests_avm2_array_members flashvm_tests_avm2_closures flashvm_tests_avm2_container_versions flashvm_tests_avm2_document_class flashvm_tests_avm2_dynamic flashvm_tests_avm2_enumeration flashvm_tests_avm2_exceptions flashvm_tests_avm2_generic_names flashvm_tests_avm2_inheritance flashvm_tests_avm2_interfaces flashvm_tests_avm2_movie_domains flashvm_tests_avm2_primitives flashvm_tests_avm2_protected_names flashvm_tests_avm2_script_traits flashvm_tests_avm2_statics flashvm_tests_avm2_timeline flashvm_tests_avm2_vector flashvm_tests_avm2_vector3d flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_nested
+                  printf '#include "avm2/fte_boundary.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
                   ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_(avm2_group_tree|font_fte_metrics|avm2_font_metrics_device)$'
                   printf '#include "avm2/content_group.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_group_element/GroupElementMovie.as
@@ -77,7 +78,7 @@ jobs:
                   python3 - <<'PY'
                   import pathlib, re, subprocess
                   targets = re.findall(r'^add_test\((flashvm_tests_(?:text_|textfield_|font_|swf_text|swf_font|avm2_timeline|jit_textfield|swf_shape4)[a-zA-Z0-9_]*) ', pathlib.Path('build/CTestTestfile.cmake').read_text(), re.M)
-                  if len(targets) < 209:
+                  if len(targets) < 216:
                       raise SystemExit("too few text tests: %s" % len(targets))
                   subprocess.run(['cmake','--build','build','--parallel','4','--target'] + targets, check=True)
                   subprocess.run(['ctest','--test-dir','build','--output-on-failure','--parallel','4','-R','^('+('|'.join(targets))+')$'], check=True)
@@ -95,16 +96,16 @@ jobs:
               run: |
                   set -eu
                   cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 668c047a36c60392176d815351a9609cd7eadbfd
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 3d43d4081bdfa0eb625a775f473460659a1aad83
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/fte.patch"
                   git diff --cached --check
                   python3 tools/check_source_only.py
-                  test "$(git write-tree)" = 6eb1625ae3363311ec8ea6cb2881fe2e5ec52796
-                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2573 Add shaped FTE atoms and line validity' -m 'Share native atom and validity entry points between interpreter and JIT; retain static contours, test bounds, word navigation and state transitions.' -m 'Document bilingual contracts and keep remote CI branches tidy.'
-                  test "$(git show -s --format=%T HEAD)" = 6eb1625ae3363311ec8ea6cb2881fe2e5ec52796
-                  test "$(git show -s --format=%P HEAD)" = 668c047a36c60392176d815351a9609cd7eadbfd
+                  test "$(git write-tree)" = 307a4a45767a6a91dd2e27ab8e6a1ebf8d63ca54
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2574 Navigate TextBlock atom and word boundaries' -m 'Share bounded UTF-16 navigation and Unicode classification across interpreter and JIT, with native coverage and bilingual tutorial.'
+                  test "$(git show -s --format=%T HEAD)" = 307a4a45767a6a91dd2e27ab8e6a1ebf8d63ca54
+                  test "$(git show -s --format=%P HEAD)" = 3d43d4081bdfa0eb625a775f473460659a1aad83
                   echo "Verified source candidate $(git rev-parse HEAD)"
-                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 668c047a36c60392176d815351a9609cd7eadbfd
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 3d43d4081bdfa0eb625a775f473460659a1aad83
                   git push https://github.com/bhgv/flashVM.git HEAD:refs/heads/master
                   echo "Published master $(git rev-parse HEAD)"
