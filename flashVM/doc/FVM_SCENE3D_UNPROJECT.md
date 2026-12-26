@@ -46,6 +46,8 @@ See the [complete C89 tutorial](../examples/embedding/scene3d_pick/README.md) fo
 
 [from_affine](FVM_SCENE3D_FROM_AFFINE.md) · [compose](FVM_SCENE3D_COMPOSE.md) · [relative](FVM_SCENE3D_RELATIVE.md) · [project](FVM_SCENE3D_PROJECT.md)
 
+Since 0.2516 [DisplayObject coordinate queries](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.md) use the [shared world/camera snapshot](FVM_SCENE3D_CLIP_PROJECTION_STATE.md) with the numeric projection/inverse C APIs. An ordinary affine chain retains the original double path. See the [AS3 tutorial](../examples/actionscript/swf10_spatial_points/README.md) and [C89 tutorial](../examples/embedding/scene3d_points/README.md). Perspective rasterization, bounds and hit testing are not yet enabled.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -58,7 +60,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:84](../include/flashvm/scene3d.h#L84) |
+| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../include/flashvm/scene3d.h#L111) |
 | `FVM_Scene3DCamera` | struct | [include/flashvm/scene3d.h:29](../include/flashvm/scene3d.h#L29) |
 | `FVM_Scene3DMatrix` | struct | [include/flashvm/scene3d.h:21](../include/flashvm/scene3d.h#L21) |
 <!-- source-links:end -->

@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_resolve_projection(FVM_Context *context, FVM_Object 
                                                        FVM_Scene3DProjection *out, double *width);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L311) · [Implementation](../src/capi/scene3d_projection.cpp#L258)
+[Declaration](../include/flashvm/scene3d.h#L311) · [Implementation](../src/capi/scene3d_projection.cpp#L270)
 
 FlashVM library, since 0.2514, C89 ABI; no graphics backend.
 
@@ -40,6 +40,8 @@ Caller retains the initial clip; ancestor traversal uses native managed links an
 
 [projection_to_camera](FVM_SCENE3D_PROJECTION_TO_CAMERA.md) · [projection_from_focal](FVM_SCENE3D_PROJECTION_FROM_FOCAL.md) · [clip_get_projection](FVM_SCENE3D_CLIP_GET_PROJECTION.md) · [clip_set_projection](FVM_SCENE3D_CLIP_SET_PROJECTION.md) · [point projection](FVM_SCENE3D_PROJECT.md).
 
+Since 0.2516 [DisplayObject coordinate queries](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.md) use the [shared world/camera snapshot](FVM_SCENE3D_CLIP_PROJECTION_STATE.md) with the numeric projection/inverse C APIs. An ordinary affine chain retains the original double path. See the [AS3 tutorial](../examples/actionscript/swf10_spatial_points/README.md) and [C89 tutorial](../examples/embedding/scene3d_points/README.md). Perspective rasterization, bounds and hit testing are not yet enabled.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -56,6 +58,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_scene3d_clip_resolve_projection` | function | [include/flashvm/scene3d.h:311](../include/flashvm/scene3d.h#L311) |
+| `fvm_scene3d_clip_resolve_projection` | function | [include/flashvm/scene3d.h:327](../include/flashvm/scene3d.h#L327) |
 | `FVM_Scene3DProjection` | struct | [include/flashvm/scene3d.h:39](../include/flashvm/scene3d.h#L39) |
 <!-- source-links:end -->

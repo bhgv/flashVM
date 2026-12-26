@@ -330,7 +330,7 @@ FVM_Result access_foreign_member(Script &caller, const FVM_Value &receiver, cons
         if (loader_instance(caller.context, DisplayObjectType, receiver) &&
             (has_display_property(receiver.object, key, display_matches(receiver.object, MovieClipType),
                                   caller.movie.swf_version) ||
-             (!assigned && has_display_method(receiver.object, key))))
+             (!assigned && has_display_method(receiver.object, key, caller.movie.swf_version))))
         {
             return FVM_NOT_FOUND;
         }

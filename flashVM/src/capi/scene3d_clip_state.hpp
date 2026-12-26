@@ -19,5 +19,8 @@ FVM_Result clip_state(FVM_Context *context, FVM_Object *clip, FVM_Object *&data)
 /* [GC:] EN: Copy finite spatial coefficients from data into out; absent pose is NOT_FOUND.
  * RU: Копировать конечные пространственные коэффициенты из data в out; нет позы — NOT_FOUND. */
 FVM_Result read_pose(FVM_Context *context, FVM_Object *data, FVM_Scene3DMatrix &out);
+/* EN: Camera default for a detached chain without any authored projection.
+ * RU: Камера по умолчанию для отдельной цепочки без заданной проекции. */
+FVM_Result default_camera(FVM_Context *context, FVM_Scene3DCamera &out);
 }
 #endif

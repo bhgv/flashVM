@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_projection_to_camera(const FVM_Scene3DProjection *project
                                                      double width, FVM_Scene3DCamera *out);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L53) · [Implementation](../src/capi/scene3d_projection.cpp#L136)
+[Declaration](../include/flashvm/scene3d.h#L53) · [Implementation](../src/capi/scene3d_projection.cpp#L148)
 
 FlashVM library, since 0.2514, C89 ABI; no graphics backend.
 

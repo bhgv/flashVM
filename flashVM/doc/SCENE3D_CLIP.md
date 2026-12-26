@@ -94,3 +94,5 @@ complete.
 Since 0.2514 [attached cameras](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) store local settings and support [nearest camera lookup](FVM_SCENE3D_CLIP_RESOLVE_PROJECTION.md). This does not yet modify world-pose composition or rendering.
 
 Since 0.2515 [whole Transform assignment](AVM2_DISPLAYOBJECT_TRANSFORM.md) atomically copies the local pose and color via the [C API](FVM_SCENE3D_CLIP_COPY_TRANSFORM.md), independently of the source and preserving the destination camera.
+
+Since 0.2516 [DisplayObject coordinate queries](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.md) use the [shared world/camera snapshot](FVM_SCENE3D_CLIP_PROJECTION_STATE.md) with the numeric projection/inverse C APIs. An ordinary affine chain retains the original double path. See the [AS3 tutorial](../examples/actionscript/swf10_spatial_points/README.md) and [C89 tutorial](../examples/embedding/scene3d_points/README.md). Perspective rasterization, bounds and hit testing are not yet enabled.

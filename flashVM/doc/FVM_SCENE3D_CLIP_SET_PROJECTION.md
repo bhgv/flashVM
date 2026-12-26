@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_set_projection(FVM_Context *context, FVM_Object *cli
                                                    const FVM_Scene3DProjection *projection);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L299) · [Implementation](../src/capi/scene3d_projection.cpp#L208)
+[Declaration](../include/flashvm/scene3d.h#L299) · [Implementation](../src/capi/scene3d_projection.cpp#L220)
 
 FlashVM library, since 0.2514, C89 ABI; no graphics backend.
 
@@ -54,6 +54,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_scene3d_clip_set_projection` | function | [include/flashvm/scene3d.h:299](../include/flashvm/scene3d.h#L299) |
+| `fvm_scene3d_clip_set_projection` | function | [include/flashvm/scene3d.h:315](../include/flashvm/scene3d.h#L315) |
 | `FVM_Scene3DProjection` | struct | [include/flashvm/scene3d.h:39](../include/flashvm/scene3d.h#L39) |
 <!-- source-links:end -->

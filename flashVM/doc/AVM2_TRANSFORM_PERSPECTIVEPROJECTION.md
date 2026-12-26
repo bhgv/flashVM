@@ -49,6 +49,8 @@ Both engines invoke the same native path; no duplicated camera arithmetic. A pro
 - [fvm_scene3d_clip_resolve_projection](FVM_SCENE3D_CLIP_RESOLVE_PROJECTION.md)
 Since 0.2515 see [local Transform copying](AVM2_DISPLAYOBJECT_TRANSFORM.md): spatial matrix and color are copied without shared ownership, preserving the destination's local camera.
 
+Since 0.2516 [DisplayObject coordinate queries](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.md) use the [shared world/camera snapshot](FVM_SCENE3D_CLIP_PROJECTION_STATE.md) with the numeric projection/inverse C APIs. An ordinary affine chain retains the original double path. See the [AS3 tutorial](../examples/actionscript/swf10_spatial_points/README.md) and [C89 tutorial](../examples/embedding/scene3d_points/README.md). Perspective rasterization, bounds and hit testing are not yet enabled.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

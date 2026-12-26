@@ -328,6 +328,27 @@ FVM_API FVM_Result fvm_scene3d_clip_resolve_projection(FVM_Context *context, FVM
                                                        FVM_Scene3DProjection *out, double *width);
 
 
+
+/* [GC:] EN: Snapshot a clip's visual world matrix and nearest camera in stage
+ * pixel coordinates. With require_pose=1, NOT_FOUND denotes a wholly affine
+ * chain (no guest getters are called on that path). With require_pose=0, also
+ * prepare an affine chain for an explicitly three-dimensional point. A detached
+ * chain without camera uses the default authored extent and field of view.
+ * Both outputs are caller-owned, nonoverlapping and unchanged on failure.
+ * No pose promotion, clipping or allocation of a script-visible object.
+ * Owner thread; affine coercions may execute guest code during traversal.
+ * RU: Скопировать мировую матрицу вывода клипа и ближайшую камеру в пикселях
+ * сцены. require_pose=1: NOT_FOUND означает полностью 2D-цепочку (без вызова
+ * гостевых геттеров на этом пути). require_pose=0: подготовить также 2D-цепочку
+ * для явно трёхмерной точки. Отдельная цепочка без камеры получает значения
+ * по умолчанию для заданного размера сцены и угла обзора.
+ * Выходы принадлежат вызывающему, не пересекаются и неизменны при отказе.
+ * Нет перевода позы в 3D, отсечения или создания видимого скрипту объекта.
+ * Поток-владелец; при обходе приведение affine может вызвать гостевой код. */
+FVM_API FVM_Result fvm_scene3d_clip_projection_state(FVM_Context *context, FVM_Object *clip,
+                                                   int require_pose, FVM_Scene3DMatrix *world,
+                                                   FVM_Scene3DCamera *camera);
+
 /* [GC:] EN: Compute the visual source-to-target transform using both live world
  * poses, including scrollRect origins. Write out and source_has_pose (0 or 1)
  * only on success. A singular target, invalid graph or foreign clip fails.

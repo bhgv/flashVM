@@ -135,7 +135,7 @@ FVM_Result Activation::remove_property(const FVM_Value &receiver, const FVM_Valu
         {
             const bool clip = display_matches(receiver.object, MovieClipType);
             if (loader_instance(script_.context, DisplayObjectType, receiver) &&
-                (has_display_property(receiver.object, name, clip, script_.movie.swf_version) || has_display_method(receiver.object, name)))
+                (has_display_property(receiver.object, name, clip, script_.movie.swf_version) || has_display_method(receiver.object, name, script_.movie.swf_version)))
             {
                 fvm_value_boolean(&out, false);
                 return FVM_OK;
@@ -208,7 +208,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         present = inherited_public_member(movie, target.index, public_key, AnyMember) ||
             (array_receiver(context, receiver) && array_member_arity(name) != FVM_AVM2_NO_METHOD) ||
             event_native_member(event_native_receiver(context, receiver), name) ||
-            (display && (has_display_property(receiver.object, name, clip, script_.movie.swf_version) || display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD));
+            (display && (has_display_property(receiver.object, name, clip, script_.movie.swf_version) || display_arity(receiver.object, name, script_.movie.swf_version) != FVM_AVM2_NO_METHOD));
         if (!present)
         {
             bool own = false;
@@ -274,7 +274,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     else if (loader_instance(context, DisplayObjectType, receiver))
     {
         present = has_display_property(receiver.object, name, display_matches(receiver.object, MovieClipType), script_.movie.swf_version) ||
-            display_arity(receiver.object, name) != FVM_AVM2_NO_METHOD;
+            display_arity(receiver.object, name, script_.movie.swf_version) != FVM_AVM2_NO_METHOD;
     }
     if (result == FVM_OK && !present && (public_data(*receiver.object) || extension_table_instance(context, receiver.object)))
     {

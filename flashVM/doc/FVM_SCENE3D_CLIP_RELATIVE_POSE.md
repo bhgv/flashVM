@@ -19,7 +19,7 @@ FVM_Result fvm_scene3d_clip_relative_pose(FVM_Context *context, FVM_Object *sour
                                         int *source_has_pose);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L266) · [Implementation](../src/capi/scene3d_clip.cpp#L227)
+[Declaration](../include/flashvm/scene3d.h#L266) · [Implementation](../src/capi/scene3d_clip.cpp#L344)
 
 FlashVM library, C89 ABI since 0.2509.
 
@@ -71,6 +71,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:266](../include/flashvm/scene3d.h#L266) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
 | `FVM_Scene3DMatrix` | struct | [include/flashvm/scene3d.h:21](../include/flashvm/scene3d.h#L21) |
 <!-- source-links:end -->

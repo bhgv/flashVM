@@ -288,7 +288,7 @@ FVM_Result add(FVM_Object &clip, FVM_Object &children, Order &order, FVM_Object 
 
 
 /* EN/RU: See display_list.hpp. / См. display_list.hpp. */
-size_t display_arity(FVM_Object *clip, const FVM_Value &name)
+size_t display_arity(FVM_Object *clip, const FVM_Value &name, unsigned int version)
 {
     if (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
         (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible")))
@@ -300,7 +300,7 @@ size_t display_arity(FVM_Object *clip, const FVM_Value &name)
     {
         return method->second == VoidType ? 1 : 2;
     }
-    const size_t geometry = display_geometry_arity(name, clip);
+    const size_t geometry = display_geometry_arity(name, clip, version);
     const size_t field = clip ? text_arity(clip, name) : FVM_AVM2_NO_METHOD;
     return geometry != FVM_AVM2_NO_METHOD ? geometry :
         field != FVM_AVM2_NO_METHOD ? field : timeline_arity(name, display_matches(clip, MovieClipType));
@@ -308,9 +308,9 @@ size_t display_arity(FVM_Object *clip, const FVM_Value &name)
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-bool has_display_method(FVM_Object *clip, const FVM_Value &name)
+bool has_display_method(FVM_Object *clip, const FVM_Value &name, unsigned int version)
 {
-    return find_method(name) != 0 || display_geometry_arity(name, clip) != FVM_AVM2_NO_METHOD ||
+    return find_method(name) != 0 || display_geometry_arity(name, clip, version) != FVM_AVM2_NO_METHOD ||
         timeline_arity(name, true) != FVM_AVM2_NO_METHOD || dispatcher_method_name(name) ||
         (clip && clip->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
             (core_name(name, "invalidate") || core_name(name, "isFocusInaccessible"))) ||
@@ -337,7 +337,7 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
     const DisplayMethod *method = find_method(name);
     if (!method)
     {
-        if (display_geometry_arity(name, &clip) != FVM_AVM2_NO_METHOD)
+        if (display_geometry_arity(name, &clip, frame_.script_.movie.swf_version) != FVM_AVM2_NO_METHOD)
         {
             return DisplayGeometry(frame_).call(clip, name, count, args, out);
         }

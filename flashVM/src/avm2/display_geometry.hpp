@@ -15,7 +15,7 @@ class Activation; /* Coercion and rooted arguments for the active invocation. */
  * restrict Sprite drag methods to Sprite or MovieClip.
  * RU: Распознать метод геометрии и вернуть число параметров. С получателем
  * ограничить методы перетаскивания классами Sprite и MovieClip. */
-size_t display_geometry_arity(const FVM_Value &name, FVM_Object *clip);
+size_t display_geometry_arity(const FVM_Value &name, FVM_Object *clip, unsigned int version);
 
 
 /* [GC:] EN: Adapt typed point and bounds queries to the shared display geometry.
