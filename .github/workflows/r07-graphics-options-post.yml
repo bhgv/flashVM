@@ -1,0 +1,32 @@
+# Copyright (c) 2026 bhgv
+# EN: Confirm the published master ref using the full public repository URL.
+# RU: Проверить опубликованный master по полному URL репозитория.
+name: FlashVM 0.2529 master fetch
+on:
+    push:
+        branches: [r07-graphics-options-backup-rebased]
+permissions:
+    contents: read
+jobs:
+    verify:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 1
+                  persist-credentials: false
+            - name: Fetch and verify exact published master tree
+              shell: bash
+              run: |
+                  set -eu
+                  expected=cdc14f4dd2908d625de153385bc2c9e39c683d28
+                  tree=a9b08a840ab45e278a439b6a5d77b808fc131df7
+                  parent=fc368d8c0940e4e458acc60c6156fa4cace11ad6
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = "$expected"
+                  git fetch --depth=2 https://github.com/bhgv/flashVM.git refs/heads/master
+                  test "$(git rev-parse FETCH_HEAD)" = "$expected"
+                  test "$(git rev-parse FETCH_HEAD^{tree})" = "$tree"
+                  test "$(git rev-parse FETCH_HEAD^)" = "$parent"
+                  test "$(git show FETCH_HEAD:flashVM/VERSION.txt)" = "0.2529"
+                  test "$(git log -1 --format='%an <%ae>%n%cn <%ce>' FETCH_HEAD)" = "$(printf '%s\n%s' 'bhgv <bhgv@bhgv.bhgv>' 'bhgv <bhgv@bhgv.bhgv>')"
+                  echo "Verified published master $expected tree $tree"
