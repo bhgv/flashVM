@@ -3,6 +3,7 @@
  * RU: Воспроизвести управляемый численный снимок mesh без скриптовых вызовов.
  */
 #include "movieclip_mesh.hpp"
+#include "../core/runtime.hpp"
 #include "movieclip_storage.hpp"
 #include "../details/vector.hpp"
 #include <new>
