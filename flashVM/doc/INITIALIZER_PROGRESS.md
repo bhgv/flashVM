@@ -10,7 +10,7 @@ not start initialization. Full Player preload/sprite-ID timing remains open.
 Previously every later tick charged and copied the entire initializer table even
 when its progress cursor had already reached the end. A completed library could
 therefore make an otherwise empty stopped/single-frame tick fail under its normal
-two-unit budget. The private [`run_initializers`](../src/standard/movieclip.cpp#L2483) helper now prepares only the pending
+two-unit budget. The private [`run_initializers`](../src/standard/movieclip.cpp#L3922) helper now prepares only the pending
 ordinal suffix; a completed table contributes no copy/entry work or code-snapshot allocation.
 The ordinary node/optional-handler costs and later scene/frame/input work remain.
 

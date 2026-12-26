@@ -43,6 +43,9 @@ The returned point is on the infinite plane; a finite rectangle or shape require
 
 [fvm_scene3d_plane_prepare](FVM_SCENE3D_PLANE_PREPARE.md) · [fvm_scene3d_plane_project](FVM_SCENE3D_PLANE_PROJECT.md) · [fvm_scene3d_plane_bounds](FVM_SCENE3D_PLANE_BOUNDS.md) · [fvm_scene3d_project](FVM_SCENE3D_PROJECT.md) · [fvm_scene3d_unproject](FVM_SCENE3D_UNPROJECT.md).
 
+
+Since 0.2518 [spatial shape hits](AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) use the [shared C ABI](FVM_SCENE3D_CLIP_HIT_SHAPE.md) and prepared plane. Fill paths, ordinary strokes, mask admission and scrollRect queries are supported. Exact projected object bounds, screen-dependent strokes, perspective rasterization and actual input remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -50,5 +50,5 @@ inline bool rectangle(FVM_Object &data, double *out)
 
 /* [GC:] EN: Test a world-space point against a clip's private presentation area.
  * RU: Проверить мировую точку по внутренней области показа клипа. */
-FVM_Result fvm_movieclip_viewport_hit(FVM_Context *, FVM_Object *, FVM_Object *, double, double, bool &);
+FVM_Result fvm_movieclip_viewport_hit(FVM_Context *, FVM_Object *, FVM_Object *, double, double, bool &, bool spatial = false);
 #endif

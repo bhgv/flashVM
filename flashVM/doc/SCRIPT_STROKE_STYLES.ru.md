@@ -4,7 +4,7 @@
 
 Текущая поправка round/hairline: [контракт](ROUND_STROKE_BOUNDS.ru.md). Прежняя отдельная round-only политика ниже является исторической.
 
-[MovieClip.lineStyle](../src/standard/movieclip.cpp#L1438) связывает поддержанные строки параметров Flash Player 8 с
+[MovieClip.lineStyle](../src/standard/movieclip.cpp#L2052) связывает поддержанные строки параметров Flash Player 8 с
 той же геометрией штриха, которая используется восстановленными LINESTYLE2.
 Поддержаны round, none (butt), square и соединения round, bevel, miter для сплошных, линейных,
 радиальных и внутренних focal-градиентных линий. Исходная сигнатура описана в
@@ -36,14 +36,14 @@ NUL не считается частью корректного ключевог
 
 ## Состояние, снимки и память
 
-[line_options](../src/standard/movieclip.cpp#L1392) обрабатывает Boolean hinting и строки scale/cap/join после
-числовых аргументов, в порядке параметров. Числа читает [line_number](../src/standard/movieclip.cpp#L1379), полные
-строки сравнивает [line_option](../src/standard/movieclip.cpp#L1371). После преобразования строки соединения miterLimit читается только для miter.
+[line_options](../src/standard/movieclip.cpp#L1958) обрабатывает Boolean hinting и строки scale/cap/join после
+числовых аргументов, в порядке параметров. Числа читает [line_number](../src/standard/movieclip.cpp#L1945), полные
+строки сравнивает [line_option](../src/standard/movieclip.cpp#L1936). После преобразования строки соединения miterLimit читается только для miter.
 Пользовательские callbacks могут исполнить код и изменить состояние; эти явные
 побочные эффекты не откатываются. Копия текущего состояния создаётся после
 преобразований, сохраняя их изменения заливки и drawing state.
 
-[line_style](../src/standard/movieclip.cpp#L1438) готовит временную карту свойств, возвращает отсутствующие cap/join
+[line_style](../src/standard/movieclip.cpp#L2052) готовит временную карту свойств, возвращает отсутствующие cap/join
 к round, удаляет только текущий lineGradient и сбрасывает active. Одна swap
 публикует стиль после успешных выделений. Нативный отказ памяти, неподдержанная
 опция или ошибка преобразования не заменяют стиль частично, кроме явных

@@ -33,4 +33,6 @@ screen_y = (Y + center_y * Z / f) / depth
 
 ## Ограничения
 
-Реализация использует документированный [интерфейс DisplayObject](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html) и [систему координат центра проекции](https://airsdk.dev/reference/actionscript/3.0/flash/geom/PerspectiveProjection.html). Независимые числовые трассы Flash для произвольных 3D-запросов, отдельных камер и неопределённых пересечений ещё нужны. Поддерживается геометрия запросов; перспективная отрисовка, отсечение, границы, маски и hit testing — отдельная работа.
+Реализация использует документированный [интерфейс DisplayObject](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html) и [систему координат центра проекции](https://airsdk.dev/reference/actionscript/3.0/flash/geom/PerspectiveProjection.html). Независимые числовые трассы Flash для произвольных 3D-запросов, отдельных камер и неопределённых пересечений ещё нужны. Поддерживается геометрия запросов; перспективная отрисовка, отсечение многоугольником и пространственные границы объектов — отдельная работа.
+
+С 0.2518 [пространственное попадание в форму](AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md) использует [общий C ABI](FVM_SCENE3D_CLIP_HIT_SHAPE.ru.md) и подготовленную плоскость. Поддержаны заливки, обычная обводка, проверки масок и scrollRect. Точные пространственные границы, экранозависимые обводки, перспектива растра и реальный ввод остаются открытыми.

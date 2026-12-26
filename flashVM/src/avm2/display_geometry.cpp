@@ -220,7 +220,8 @@ FVM_Result rectangle(FVM_Object &clip, FVM_Object &target, bool stroke, FVM_Valu
 
 /* [GC:] EN: Test a world-space point or target against the bounds of rooted clip.
  * RU: Проверить мировую точку или другой объект относительно границ удерживаемого clip. */
-FVM_Result hit(FVM_Object &clip, FVM_Object *target, double x, double y, bool shape, FVM_Value &out)
+FVM_Result hit(FVM_Object &clip, FVM_Object *target, double x, double y, bool shape,
+               unsigned int version, FVM_Value &out)
 {
     FVM_Context *context = clip.owner;
     FVM_Object *display = visual(clip);
@@ -228,7 +229,22 @@ FVM_Result hit(FVM_Object &clip, FVM_Object *target, double x, double y, bool sh
     bool inside = false;
     if (display && shape)
     {
-        result = fvm_movieclip_masked_shape_hit(context, display, x, y, inside);
+        if (version >= FVM_SWF_VERSION_10)
+        {
+            /* EN: New SWF10 shape queries share the C ABI with native hosts.
+             * RU: Запросы формы SWF10 используют тот же C ABI, что и хосты. */
+            const double finite = std::numeric_limits<double>::max();
+            int found = 0;
+            if (x >= -finite && x <= finite && y >= -finite && y <= finite)
+            {
+                result = fvm_scene3d_clip_hit_shape(context, display, x, y, &found);
+            }
+            inside = found != 0;
+        }
+        else
+        {
+            result = fvm_movieclip_masked_shape_hit(context, display, x, y, inside);
+        }
     }
     else if (display)
     {
@@ -375,7 +391,7 @@ FVM_Result DisplayGeometry::call(FVM_Object &clip, const FVM_Value &name, size_t
             result = frame_.coerce_operand(shape, BooleanType, FVM_AVM2_NO_CLASS);
         }
         FVM_NativeCallGuard native(clip.owner);
-        return result == FVM_OK ? hit(clip, 0, value.number, y.number, shape.boolean != 0, out) : result;
+        return result == FVM_OK ? hit(clip, 0, value.number, y.number, shape.boolean != 0, version, out) : result;
     }
     FVM_NativeCallGuard native(clip.owner);
     if (query <= ToLocal || query == ToGlobal3D || query == ToLocal3D)
@@ -384,7 +400,7 @@ FVM_Result DisplayGeometry::call(FVM_Object &clip, const FVM_Value &name, size_t
     }
     if (query == HitObject)
     {
-        return hit(clip, value.object, 0, 0, false, out);
+        return hit(clip, value.object, 0, 0, false, version, out);
     }
     return rectangle(clip, own_space ? clip : *value.object, query == Bounds, out);
 }

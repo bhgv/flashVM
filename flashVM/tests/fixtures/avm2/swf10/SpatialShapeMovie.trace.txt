@@ -1,0 +1,12 @@
+fill true false false true
+bounds-deferred true false
+closure true
+viewport true false false
+mask true false false
+mask-depth true false
+tilt true false
+stroke true false
+eye false
+flat true false true true
+invalid false
+descendant true true
