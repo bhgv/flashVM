@@ -45,7 +45,7 @@ FVM_Result fvm_fte_compose_line_aligned_tabs(
 [`FVM_OK`](../include/flashvm/flashvm.h#L44) передаёт независимый контур, возможные участки краски и таблицу атомов
 при успешной компоновке строки. COMPLETE и INSUFFICIENT_WIDTH не передают
 собственных дескрипторов. Освобождать строку через [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L102),
-таблицу через [`fvm_fte_atom_table_destroy`](../src/avm2/fte_atoms.h#L119), независимо. Ошибка не меняет оба
+таблицу через [`fvm_fte_atom_table_destroy`](../src/avm2/fte_atoms.h#L123), независимо. Ошибка не меняет оба
 выходных места. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) — неверные дескрипторы, сетка, привязка
 или токен. [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) — неподдержанный стиль/кластер, предел
 преобразованной позиции или работы; [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) — отсутствует точный шрифт,
@@ -86,7 +86,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM2Movie` | struct | [src/avm2/initializer.hpp:374](../src/avm2/initializer.hpp#L374) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:374](../src/core/runtime.hpp#L374) |
-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:119](../src/avm2/fte_atoms.h#L119) |
+| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:123](../src/avm2/fte_atoms.h#L123) |
 | `fvm_fte_compose_line_aligned_tabs` | function | [src/avm2/fte_atoms.h:81](../src/avm2/fte_atoms.h#L81) |
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |

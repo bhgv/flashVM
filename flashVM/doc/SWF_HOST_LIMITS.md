@@ -137,6 +137,8 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L105 / 0.2581 | SpaceJustifier currently only admits one-style LTR paragraph without tabs, mandatory breaks or letter expansion. | Historical spacing limits, EastAsianJustifier, mixed styles and complex bidi open. [Contract](AVM2_FTE_SPACE_JUSTIFIER.md). |
 | L106 / 0.2581 | CI 51983209632: four profiles and publication succeeded; five Flex tests disabled. | 5/5, 18/18, 217/217 per text-jit; nine native SpaceJustifier entries. [Commit](https://github.com/bhgv/flashVM/commit/a899b07c48991f4df70837e7aad394ef5a7774bc) verified. |
 | L107 / 0.2582 | CENTER/END/DECIMAL now horizontal LTR; token up to 64 UTF-8 bytes, ambiguous cluster start rejected. Historical collision, empty/missing token and continuation rules not compared. | Test real ASC on x86-64/ARM64 and separately compare historical Flash Player/complex bidi. [Contract](FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md). |
+| L108 / 0.2582 | CI 51985295635: all four profiles, publication and exact tree verification succeeded; five Flex tests disabled. | 5/5, 18/18, 217/217 text-jit, 29 native JIT entries for each DeviceMetricsMovie variant. [Commit](https://github.com/bhgv/flashVM/commit/e4dea9ca044d67ca8a77a809abdc070a0deccd5d) verified. |
+| L109 / 0.2583 | SpaceJustifier admits mixed runs and hard breaks in LTR, but not justified tabs, letter expansion or complex policies. | Compare historical allButLast terminal break rules and test additional modes/settings separately. [Contract](AVM2_FTE_SPACE_JUSTIFIER.md). |
 
 ## Add an entry
 

@@ -76,7 +76,8 @@ FVM_Result add_face(FVM_Context *context, const FVM_AVM2Movie *movie,
 FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie *movie,
     const FVM_Value &text, size_t offset, const fvm_detail::vector<FVM_FTELayoutRun> &runs,
     const FVM_TextLayoutOptions &options, const double *stops, size_t count,
-    double tab_period, const FVM_TextTabAlignment *alignments, FVM_ExecutionWorkScope &work,
+    double tab_period, const FVM_TextTabAlignment *alignments, bool justify_block,
+    FVM_ExecutionWorkScope &work,
     FVM_TextLayout **out, fvm_detail::vector<size_t> &ends)
 {
 #ifdef FVM_HAS_FONTS
@@ -135,13 +136,13 @@ FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie 
     if (faces.spans.size() == 1)
     {
         status = fvm_text_layout_create_grid(faces.spans[0].font, text.string + offset,
-            bytes - offset, &options, runs[0].style.flags, stops, count, tab_period, out, alignments);
+            bytes - offset, &options, runs[0].style.flags, stops, count, tab_period, out, alignments, justify_block);
     }
     else
     {
         status = fvm_text_layout_create_spans(faces.spans.begin(), faces.spans.size(),
             text.string + offset, bytes - offset, &options, runs[0].style.flags,
-            0, leading, 0, stops, count, tab_period, out, 0, alignments);
+            0, leading, 0, stops, count, tab_period, out, 0, alignments, justify_block);
     }
     if (status == FVM_OK)
     {
@@ -159,6 +160,7 @@ FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie 
     (void)count;
     (void)tab_period;
     (void)alignments;
+    (void)justify_block;
     (void)work;
     (void)out;
     (void)ends;

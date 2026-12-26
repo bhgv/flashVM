@@ -77,27 +77,32 @@ const fvm_detail::vector<FVM_TextLayoutImage> &fvm_text_layout_images(const FVM_
 
 /* EN: Lay out size UTF-8 bytes using count borrowed spans in logical order.
  * Options, shaping flags, tracking, indent, stops, stop count and periodic
- * tab behavior match the single-font layout. Leading separates variable
+ * tab behavior match the single-font layout. justify_block makes JUSTIFY
+ * expand all nonfinal block lines, even before an explicit separator.
+ * Leading separates variable
  * line heights. On success out owns glyphs and retains no spans or fonts.
  * RU: Разложить size байтов UTF-8 по count заимствованным диапазонам в
  * логическом порядке. Options, flags, интервалы, отступ и табуляция
- * имеют смысл обычной раскладки. Leading разделяет строки разной высоты.
+ * имеют смысл обычной раскладки. justify_block растягивает все непоследние
+ * строки JUSTIFY, даже перед явным разделителем. Leading разделяет строки разной высоты.
  * При успехе out владеет глифами без ссылок на диапазоны и шрифты. */
 FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, size_t count, const char *text,
     size_t size, const FVM_TextLayoutOptions *options, unsigned int flags, double spacing, double leading,
     double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out,
     const fvm_detail::vector<FVM_TextLayoutImage> *images = 0,
-    const FVM_TextTabAlignment *alignments = 0);
+    const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
 
 
 /* EN: Create single-face layout with explicit START stops followed by a
  * repeating period. Borrow font, text, options, flags and sorted count stops
- * until return; out owns the result and is null on failure.
+ * until return; justify_block distinguishes the final block line from the
+ * last line before a hard separator. out owns the result and is null on failure.
  * RU: Создать одношрифтовую раскладку с явными START-позициями и последующим
  * периодом. Заимствовать шрифт, текст, настройки, флаги и count отсортированных
- * позиций до возврата; out владеет результатом, null при ошибке. */
+ * позиций до возврата; justify_block различает конец блока и строку перед
+ * обязательным разрывом. out владеет результатом, null при ошибке. */
 FVM_Result fvm_text_layout_create_grid(FVM_Font *font, const char *text, size_t size,
     const FVM_TextLayoutOptions *options, unsigned int flags, const double *stops,
-    size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments = 0);
+    size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
 
 #endif

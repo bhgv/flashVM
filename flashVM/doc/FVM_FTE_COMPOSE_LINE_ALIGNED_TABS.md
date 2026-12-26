@@ -45,7 +45,7 @@ not retained in the output.
 [`FVM_OK`](../include/flashvm/flashvm.h#L44) transfers the independent path, optional paint runs and atom table
 on the successful-line outcome. COMPLETE and INSUFFICIENT_WIDTH transfer
 no owned handles. Free the line using [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L102) and table
-using [`fvm_fte_atom_table_destroy`](../src/avm2/fte_atoms.h#L119), independently. Failure leaves both output
+using [`fvm_fte_atom_table_destroy`](../src/avm2/fte_atoms.h#L123), independently. Failure leaves both output
 locations untouched. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) covers malformed handles, grid,
 anchor and token. [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) covers unsupported style or shaping
 cluster, translated extent and work limits; [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) covers a missing
@@ -87,7 +87,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM2Movie` | struct | [src/avm2/initializer.hpp:374](../src/avm2/initializer.hpp#L374) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:374](../src/core/runtime.hpp#L374) |
-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:119](../src/avm2/fte_atoms.h#L119) |
+| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:123](../src/avm2/fte_atoms.h#L123) |
 | `fvm_fte_compose_line_aligned_tabs` | function | [src/avm2/fte_atoms.h:81](../src/avm2/fte_atoms.h#L81) |
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |

@@ -160,7 +160,11 @@ static FVM_Result choose_line(FVM_Font *font,
 
 
 /* EN: Append one measured line and its glyphs to the owned layout.
- * RU: Добавить измеренную строку и глифы во владеющую раскладку. */
+ * more_block_text enables interword expansion at a nonfinal hard break in
+ * the FTE block profile; false preserves public paragraph-relative behavior.
+ * RU: Добавить измеренную строку и глифы во владеющую раскладку.
+ * more_block_text растягивает непоследнюю строку с обязательным разрывом
+ * в профиле блока FTE; false сохраняет публичное поведение по абзацам. */
 static FVM_Result append_line(FVM_TextLayout &layout,
                               FVM_Font *font,
                               const char *text,
@@ -178,7 +182,7 @@ static FVM_Result append_line(FVM_TextLayout &layout,
                               size_t stop_count,
                               double period,
                               double &natural,
-                              const FVM_TextTabAlignment *alignments)
+                              const FVM_TextTabAlignment *alignments, bool more_block_text)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -208,7 +212,8 @@ static FVM_Result append_line(FVM_TextLayout &layout,
     natural = advance;
     if (options.alignment == FVM_TEXT_ALIGN_JUSTIFY || options.alignment == FVM_TEXT_ALIGN_JUSTIFY_ALL)
     {
-        const bool expand = end < p.chars.size() || options.alignment == FVM_TEXT_ALIGN_JUSTIFY_ALL;
+        const bool expand = end < p.chars.size() || more_block_text ||
+            options.alignment == FVM_TEXT_ALIGN_JUSTIFY_ALL;
         result = justify_line(p, start, end, glyphs, options.max_width, expand, advance, &natural);
         if (result != FVM_OK)
         {

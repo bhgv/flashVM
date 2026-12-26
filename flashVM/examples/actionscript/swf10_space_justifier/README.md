@@ -37,7 +37,7 @@ and movies are generated in build/temporary directories, never committed.
    space of width 42 and V at x=66. Its trailing atom has width zero.
 4. Compose the next line from the preceding line. Its natural and actual
    widths are 60. With allIncludingLast, the last line also fills 90.
-5. The ordinary and no-gap controls stay natural. Invalid tab, newline and
+5. The ordinary and no-gap controls stay natural. Invalid tab and
    letter-spacing profiles throw an Error without attaching a line.
 6. Add the first native TextLine to the display list. The [C host](../../../tests/avm2_fte_justify.cpp)
    checks independent detached geometry and the retained scene atom after GC.
@@ -48,3 +48,8 @@ For a simple experiment, change the requested width and compare the actual
 and natural width, but restore the source before running the exact trace test.
 No full Adobe typography equivalence is asserted. Other formatting profiles
 are enumerated in the [reference](../../../doc/AVM2_FTE_SPACE_JUSTIFIER.md).
+
+### Additional checks
+
+- CRLF: first A V\r\n consumes five UTF-16 units and expands to 90 before the following 60-wide line. A terminal LF stays 60 under allButLast; allIncludingLast gives 90.
+- Mixed sizes and paints: A and space at 40 px, V at 20 px. Natural width 48, placed width 90, gap 54, V begins at 78. The native host checks the same snapshot after GC and the two paints; ordinary C JUSTIFY still leaves every paragraph end natural.

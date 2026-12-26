@@ -47,7 +47,8 @@ static FVM_Result create_tabs(FVM_Font *font,
                               size_t face_count = 0,
                               double leading = 0,
                               const fvm_detail::vector<FVM_TextLayoutImage> *images = 0,
-                              const FVM_TextTabAlignment *alignments = 0)
+                              const FVM_TextTabAlignment *alignments = 0,
+                              bool justify_block = false)
 {
     if (!out)
     {
@@ -281,7 +282,8 @@ static FVM_Result create_tabs(FVM_Font *font,
                                      stop_count,
                                      period,
                                      box.unjustified_advance,
-                                     alignments);
+                                     alignments,
+                                     justify_block && next < chars.size());
                 if (result != FVM_OK)
                 {
                     return result;

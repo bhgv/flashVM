@@ -216,10 +216,10 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
 }
 
 
-/* EN: Admit one paragraph for the current SpaceJustifier profile. No
- * tabs or mandatory breaks; charge each decoded source scalar.
- * RU: Допустить один абзац для текущего SpaceJustifier. Без табуляции и
- * обязательных разрывов; учесть каждый декодированный символ. */
+/* EN: Admit source for SpaceJustifier with its current no-tabs policy.
+ * Hard separators are allowed; charge each decoded source scalar.
+ * RU: Допустить источник SpaceJustifier с нынешним запретом табуляции.
+ * Разделители разрешены; учесть каждый декодированный символ. */
 FVM_Result justify_source(const FVM_Value &text, FVM_ExecutionWorkScope &work)
 {
     const size_t size = fvm_value_string_size(&text);
@@ -237,7 +237,7 @@ FVM_Result justify_source(const FVM_Value &text, FVM_ExecutionWorkScope &work)
         {
             return status;
         }
-        if (cp == 9 || fvm_text_layout_separator(cp))
+        if (cp == FVM_TEXT_LAYOUT_TAB)
         {
             return FVM_UNSUPPORTED;
         }
@@ -275,10 +275,6 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     }
     if (mode != FVM_FTE_JUSTIFY_NONE)
     {
-        if (runs.size() > 1)
-        {
-            return FVM_UNSUPPORTED;
-        }
         status = justify_source(text, work);
         if (status != FVM_OK)
         {
@@ -321,7 +317,8 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     if (runs.size() > 1)
     {
         status = fvm_fte_layout_mixed_faces(context, movie, text, byte, runs, options,
-            stops, count, DefaultTabPeriod, alignments, work, &resources.layout, ends);
+            stops, count, DefaultTabPeriod, alignments, mode == FVM_FTE_JUSTIFY_NONFINAL,
+            work, &resources.layout, ends);
     }
     else
     {
@@ -330,7 +327,8 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
         if (status == FVM_OK)
         {
             status = fvm_text_layout_create_grid(resources.font, text.string + byte, size, &options,
-                style.flags, stops, count, DefaultTabPeriod, &resources.layout, alignments);
+                style.flags, stops, count, DefaultTabPeriod, &resources.layout, alignments,
+                mode == FVM_FTE_JUSTIFY_NONFINAL);
         }
     }
     if (status == FVM_OK)

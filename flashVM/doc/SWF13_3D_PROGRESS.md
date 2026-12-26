@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2583 — R08 · Mixed-face and hard-break SpaceJustifier
+
+[Interword composition](AVM2_FTE_SPACE_JUSTIFIER.md) uses actual advances of mixed fonts and separate paints with a common shaping policy. allButLast distinguishes the final block line from a hard break before more text; CRLF consumes two UTF-16 units. Public C JUSTIFY preserves the old natural width of each paragraph end. Probes: 90/60 widths for CRLF, 60 for terminal LF, 90 for ALL, mixed sizes/paints 90/48 and positions 24/78. Justified tabs, letter expansion, other settings and historical Player remain open.
+
+[CI 51985295635](https://github.com/bhgv/flashVM/actions/runs/51985295635) verified 0.2582: four profiles, 5/5, 18/18 AVM2 (five Flex disabled), 217/217 text tests per text-jit; both SDL checks on both architectures. 29 native JIT entries and zero in interpreter for both DeviceMetricsMovie variants. [Commit e4dea9ca](https://github.com/bhgv/flashVM/commit/e4dea9ca044d67ca8a77a809abdc070a0deccd5d) verified in master. Global help: 7,933 source documents, 9,572 language views, 10,808 reachable pages.
+
 ## 0.2582 — R08 · Aligned tab fields
 
 [START/CENTER/END/DECIMAL](FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md) use actual shaped field advances in each trial and final line. C90 takes parallel anchor descriptors and the existing offset. A multi-byte UTF-8 token is matched at scalar boundaries and must start on a shaping cluster; empty or absent token uses the field end. Probes: AS positions 19/50 and 13/50, native collisions, tokens, wrapping, periodic tail, offset and unchanged outputs. Historical geometry, complex bidi and other profiles remain open.

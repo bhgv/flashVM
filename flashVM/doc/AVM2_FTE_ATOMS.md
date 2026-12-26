@@ -62,14 +62,14 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:117](../src/avm2/fte_atoms.h#L117) |
-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:119](../src/avm2/fte_atoms.h#L119) |
-| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:118](../src/avm2/fte_atoms.h#L118) |
+| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:121](../src/avm2/fte_atoms.h#L121) |
+| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:123](../src/avm2/fte_atoms.h#L123) |
+| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:122](../src/avm2/fte_atoms.h#L122) |
 | `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:35](../src/avm2/fte_atoms.h#L35) |
-| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:130](../src/avm2/fte_atoms.h#L130) |
-| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:131](../src/avm2/fte_atoms.h#L131) |
-| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:132](../src/avm2/fte_atoms.h#L132) |
-| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:129](../src/avm2/fte_atoms.h#L129) |
+| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:134](../src/avm2/fte_atoms.h#L134) |
+| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:135](../src/avm2/fte_atoms.h#L135) |
+| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:136](../src/avm2/fte_atoms.h#L136) |
+| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:133](../src/avm2/fte_atoms.h#L133) |
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:402](../src/avm2/fte_line_chain.cpp#L402) |
 | `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:16](../src/avm2/fte_atoms.h#L16) |

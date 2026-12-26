@@ -40,6 +40,26 @@ static int check_lines(FVM_Font *font, FVM_TextAlignment mode, double last)
     fvm_text_layout_destroy(layout);
     return passed;
 }
+
+
+/* EN: Public JUSTIFY still leaves every paragraph-final line natural,
+ * unlike FTE's block-scoped allButLast. Borrow font; own/release layout.
+ * RU: Публичный JUSTIFY сохраняет естественную ширину конца каждого абзаца,
+ * в отличие от allButLast блока FTE. Заимствует font; владеет раскладкой. */
+static int check_paragraphs(FVM_Font *font)
+{
+    FVM_TextLayoutOptions options = {90, 0, FVM_TEXT_LTR, FVM_TEXT_ALIGN_JUSTIFY, "en"};
+    FVM_TextLayout *layout = 0;
+    FVM_TextLayoutLine first, last;
+    int passed = fvm_text_layout_create_configured(font, "A V\nA V", 7, &options,
+        FVM_FONT_SHAPE_NO_KERNING, &layout) == FVM_OK &&
+        fvm_text_layout_line(layout, 0, &first) == FVM_OK &&
+        first.byte_next == 4 && first.advance == 60 &&
+        fvm_text_layout_line(layout, 1, &last) == FVM_OK && last.advance == 60;
+    fvm_text_layout_destroy(layout);
+    return passed;
+}
+
 #endif
 
 
@@ -64,7 +84,7 @@ int main(void)
             return 1;
         }
         passed = check_lines(font, FVM_TEXT_ALIGN_JUSTIFY, 60) &&
-            check_lines(font, FVM_TEXT_ALIGN_JUSTIFY_ALL, 90);
+            check_lines(font, FVM_TEXT_ALIGN_JUSTIFY_ALL, 90) && check_paragraphs(font);
         fvm_font_destroy(font);
         if (!passed)
         {

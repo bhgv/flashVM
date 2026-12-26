@@ -16,11 +16,11 @@ FVM_Result fvm_fte_compose_line_justified(FVM_Context *context,
 | Аргумент | Контракт |
 |---|---|
 | context, movie | Живые соответствующие контекст и фильм в потоке владельца. |
-| element | Удерживаемый TextElement либо однородный GroupElement того же контекста с явным заблокированным форматом и доступным точным шрифтом. |
+| element | Удерживаемый TextElement либо стилизованный GroupElement того же контекста с явным заблокированным форматом и доступным точным шрифтом. |
 | start | Включительная начальная граница скаляра UTF-16 остатка текста. |
 | width | Конечное число пикселей в [0, 1000000]. |
 | fit | 0: отказ, если первый графемный кластер слишком широк; 1: допустить его для продвижения. |
-| mode | [FVM_FTE_JUSTIFY_NONE](../src/avm2/fte_atoms.h#L91) (0), [FVM_FTE_JUSTIFY_NONFINAL](../src/avm2/fte_atoms.h#L92) (1), [FVM_FTE_JUSTIFY_ALL](../src/avm2/fte_atoms.h#L93) (2). Выравнивание допускает один абзац LTR и стиль, без табуляции и обязательных разрывов. |
+| mode | [FVM_FTE_JUSTIFY_NONE](../src/avm2/fte_atoms.h#L91) (0), [FVM_FTE_JUSTIFY_NONFINAL](../src/avm2/fte_atoms.h#L92) (1), [FVM_FTE_JUSTIFY_ALL](../src/avm2/fte_atoms.h#L93) (2). Допустим горизонтальный LTR с точными шрифтами, участками шрифта/краски и общей политикой шейпинга, без табуляции. NONFINAL растягивает также строку перед разрывом, если далее есть текст. |
 | out, atoms | Не-null свободная память выхода; при успешной замене не передавать существующие собственные дескрипторы. |
 
 При [FVM_OK](../include/flashvm/flashvm.h#L44) проверить outcome: SUCCESS передаёт собственный снимок контура и
@@ -34,7 +34,7 @@ FVM_Result fvm_fte_compose_line_justified(FVM_Context *context,
 Без гостевого кода, изменения цепочки или управляемых ссылок в снимке.
 В потоке владельца заимствовать ввод до возврата; независимые контуры и атомы
 затем можно читать отдельно. Освобождать [fvm_fte_line_layout_dispose](../src/avm2/fte_line_layout.h#L102) и
-[fvm_fte_atom_table_destroy](../src/avm2/fte_atoms.h#L119) после завершения чтения.
+[fvm_fte_atom_table_destroy](../src/avm2/fte_atoms.h#L123) после завершения чтения.
 
 В [реальном C-вызове](../tests/avm2_fte_justify.cpp) показано удержание и
 освобождение. [Туториал AS3](../examples/actionscript/swf10_space_justifier/README.ru.md)
@@ -52,8 +52,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM2Movie` | struct | [src/avm2/initializer.hpp:374](../src/avm2/initializer.hpp#L374) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:374](../src/core/runtime.hpp#L374) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:119](../src/avm2/fte_atoms.h#L119) |
-| `fvm_fte_compose_line_justified` | function | [src/avm2/fte_atoms.h:108](../src/avm2/fte_atoms.h#L108) |
+| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:123](../src/avm2/fte_atoms.h#L123) |
+| `fvm_fte_compose_line_justified` | function | [src/avm2/fte_atoms.h:112](../src/avm2/fte_atoms.h#L112) |
 | `FVM_FTE_JUSTIFY_ALL` | enum constant | [src/avm2/fte_atoms.h:93](../src/avm2/fte_atoms.h#L93) |
 | `FVM_FTE_JUSTIFY_NONE` | enum constant | [src/avm2/fte_atoms.h:91](../src/avm2/fte_atoms.h#L91) |
 | `FVM_FTE_JUSTIFY_NONFINAL` | enum constant | [src/avm2/fte_atoms.h:92](../src/avm2/fte_atoms.h#L92) |

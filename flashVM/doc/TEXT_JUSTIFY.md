@@ -70,6 +70,8 @@ reports natural width after trailing-space trimming and before expansion.
 Public C structure sizes and previous enum values are unchanged.
 [FTE SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md) uses the same policy.
 
+Since 0.2583 the internal FTE profile distinguishes the end of the entire TextBlock from a paragraph end. Public JUSTIFY is unchanged: each paragraph-final line stays natural. See [SpaceJustifier](AVM2_FTE_SPACE_JUSTIFIER.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

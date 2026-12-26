@@ -50,6 +50,33 @@ private:
 };
 
 
+/* [GC:] EN: Check real mixed-size and paint runs retained by the AS root.
+ * The detached C result must share the same logical positions and paint order.
+ * RU: Проверить настоящие участки размера и краски, удерживаемые корнем AS.
+ * Независимый результат C должен иметь те же позиции и порядок краски. */
+bool verify_mixed(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *root)
+{
+    FVM_Value source;
+    if (fvm_avm2::debug_declared_field(*root, "mixedSource", 11, source) != FVM_OK ||
+        source.type != FVM_VALUE_OBJECT)
+    {
+        return false;
+    }
+    FVM_ObjectRootScope retained(context, source.object);
+    Snapshot snapshot;
+    FVM_FTEAtom gap, letter;
+    FVM_FTEPaint first, second;
+    return fvm_fte_compose_line_justified(context, movie, source.object, 0, 90, 0,
+        FVM_FTE_JUSTIFY_ALL, &snapshot.line, &snapshot.atoms) == FVM_OK &&
+        snapshot.line.advance == 90 && snapshot.line.unjustified_advance == 48 &&
+        fvm_fte_atom_table_get(snapshot.atoms, 1, &gap) == FVM_OK && gap.width == 54 &&
+        fvm_fte_atom_table_get(snapshot.atoms, 2, &letter) == FVM_OK && letter.x == 78 && letter.width == 12 &&
+        fvm_fte_line_paint_count(&snapshot.line) == 2 &&
+        fvm_fte_line_paint(&snapshot.line, 0, &first) == FVM_OK && first.color == 0 &&
+        fvm_fte_line_paint(&snapshot.line, 1, &second) == FVM_OK && second.color == 0x008800UL;
+}
+
+
 /* [GC:] EN: Compose one owned C snapshot from the real rooted AS source after GC.
  * RU: Скомпоновать собственный C-снимок из реального удерживаемого AS-источника после GC. */
 bool verify_native(FVM_Context *context, FVM_Object *root)
@@ -92,7 +119,8 @@ bool verify_native(FVM_Context *context, FVM_Object *root)
     FVM_FTEAtomTable *table = first.atoms;
     return fvm_fte_compose_line_justified(context, movie, source.object, 0, 90, 0, 99,
         &first.line, &first.atoms) == FVM_INVALID_ARGUMENT &&
-        first.line.path == path && first.atoms == table && first.line.advance == 90;
+        first.line.path == path && first.atoms == table && first.line.advance == 90 &&
+        verify_mixed(context, movie, root);
 }
 
 

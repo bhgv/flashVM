@@ -95,14 +95,18 @@ typedef enum FVM_FTEJustification
 
 
 /* [GC:] EN: Compose like compose_line_atoms, with mode NONFINAL or ALL.
- * Admit a single LTR paragraph in one style, with ASCII interword spaces
- * and no tabs or mandatory breaks; mode NONE uses the existing profile.
+ * Admit horizontal LTR with common shaping policy, mixed admitted font/
+ * paint runs, independent ASCII interword spaces and no tabs. NONFINAL
+ * expands all nonfinal block lines, including a hard break before more text;
+ * mode NONE uses the existing profile.
  * mode outside the enum or null output is invalid. No script callback.
  * Widths (including natural width before expansion) and atoms share one
  * shaped snapshot; unsupported input leaves both outputs unchanged.
  * RU: Как compose_line_atoms, с режимом NONFINAL или ALL. Допускается
- * один абзац LTR в одном стиле, пробелы ASCII, без табуляции и обязательных
- * разрывов; NONE использует прежний профиль. Неверный режим или null-выход
+ * горизонтальный LTR с общей политикой шейпинга, допустимыми участками
+ * шрифта/краски, самостоятельными пробелами ASCII и без табуляции. NONFINAL
+ * растягивает все строки, кроме последней в блоке, в том числе перед
+ * обязательным разрывом, если далее есть текст; NONE — прежний профиль. Неверный режим или null-выход
  * недопустим. Без гостевых вызовов. Ширина до/после растяжения и атомы из
  * одного снимка шейпинга; при неподдержанном вводе оба выхода неизменны. */
 FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const struct FVM_AVM2Movie *movie,

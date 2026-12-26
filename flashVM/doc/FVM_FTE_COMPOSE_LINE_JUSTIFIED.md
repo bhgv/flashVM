@@ -16,11 +16,11 @@ FVM_Result fvm_fte_compose_line_justified(FVM_Context *context,
 | Argument | Contract |
 |---|---|
 | context, movie | Live matching owner context and movie on its owner thread. |
-| element | Rooted, same-context TextElement or homogeneous GroupElement with explicit locked format and resolvable exact font. |
+| element | Rooted, same-context TextElement or styled GroupElement with explicit locked format and resolvable exact font. |
 | start | UTF-16 scalar boundary, inclusive start of the remaining text. |
 | width | Finite pixels in [0, 1000000]. |
 | fit | 0: reject oversized first grapheme; 1: allow it for progress. |
-| mode | [FVM_FTE_JUSTIFY_NONE](../src/avm2/fte_atoms.h#L91) (0), [FVM_FTE_JUSTIFY_NONFINAL](../src/avm2/fte_atoms.h#L92) (1), [FVM_FTE_JUSTIFY_ALL](../src/avm2/fte_atoms.h#L93) (2). The justified modes require one LTR paragraph and one style, with no tabs/mandatory breaks. |
+| mode | [FVM_FTE_JUSTIFY_NONE](../src/avm2/fte_atoms.h#L91) (0), [FVM_FTE_JUSTIFY_NONFINAL](../src/avm2/fte_atoms.h#L92) (1), [FVM_FTE_JUSTIFY_ALL](../src/avm2/fte_atoms.h#L93) (2). The justified modes admit horizontal LTR with exact mixed faces/paints and common shaping policy, without tabs. NONFINAL expands a hard-break line if more text follows. |
 | out, atoms | Non-null unused output storage; no owned handles supplied on successful replacement. |
 
 On [FVM_OK](../include/flashvm/flashvm.h#L44), inspect outcome: SUCCESS transfers the owned outline/paint snapshot
@@ -34,7 +34,7 @@ as [FVM_ERROR](../include/flashvm/flashvm.h#L45) / [FVM_OUT_OF_MEMORY](../includ
 No guest code, chain mutation or retained managed pointers in the snapshot.
 On owner thread, borrow input until return; immutable detached ink/atom data
 may then be inspected independently. Destroy with [fvm_fte_line_layout_dispose](../src/avm2/fte_line_layout.h#L102)
-and [fvm_fte_atom_table_destroy](../src/avm2/fte_atoms.h#L119) after readers finish.
+and [fvm_fte_atom_table_destroy](../src/avm2/fte_atoms.h#L123) after readers finish.
 
 See the [real C caller](../tests/avm2_fte_justify.cpp) for rooting and cleanup.
 The companion [AS3 tutorial](../examples/actionscript/swf10_space_justifier/README.md)
@@ -52,8 +52,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM2Movie` | struct | [src/avm2/initializer.hpp:374](../src/avm2/initializer.hpp#L374) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:374](../src/core/runtime.hpp#L374) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:119](../src/avm2/fte_atoms.h#L119) |
-| `fvm_fte_compose_line_justified` | function | [src/avm2/fte_atoms.h:108](../src/avm2/fte_atoms.h#L108) |
+| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:123](../src/avm2/fte_atoms.h#L123) |
+| `fvm_fte_compose_line_justified` | function | [src/avm2/fte_atoms.h:112](../src/avm2/fte_atoms.h#L112) |
 | `FVM_FTE_JUSTIFY_ALL` | enum constant | [src/avm2/fte_atoms.h:93](../src/avm2/fte_atoms.h#L93) |
 | `FVM_FTE_JUSTIFY_NONE` | enum constant | [src/avm2/fte_atoms.h:91](../src/avm2/fte_atoms.h#L91) |
 | `FVM_FTE_JUSTIFY_NONFINAL` | enum constant | [src/avm2/fte_atoms.h:92](../src/avm2/fte_atoms.h#L92) |

@@ -22,7 +22,7 @@
 - `stops`: заимствованный массив строго возрастающих конечных позиций в пикселях; null разрешён только при нулевом размере. `count`: от 0 до 64. Массив нужен только на время вызова; заимствование не выходит за его пределы.
 - `out`: свободная память независимого снимка строки. `atoms`: указатель свободной выходной памяти дескриптора независимой таблицы атомов.
 
-[FVM_OK](../include/flashvm/flashvm.h#L44) публикует оба выхода по существующим результатам success/complete/insufficientWidth. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отклоняет неправильный массив или дескрипторы до компоновки; прочие ошибки шейпинга, работы и ресурсов соответствуют базовому API, оба выхода неизменны. Освобождайте строку через [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L102), таблицу через [`fvm_fte_atom_table_destroy`](../src/avm2/fte_atoms.h#L119). Без гостевых вызовов и изменений графа содержимого.
+[FVM_OK](../include/flashvm/flashvm.h#L44) публикует оба выхода по существующим результатам success/complete/insufficientWidth. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отклоняет неправильный массив или дескрипторы до компоновки; прочие ошибки шейпинга, работы и ресурсов соответствуют базовому API, оба выхода неизменны. Освобождайте строку через [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L102), таблицу через [`fvm_fte_atom_table_destroy`](../src/avm2/fte_atoms.h#L123). Без гостевых вызовов и изменений графа содержимого.
 
 ## Вход со смещением и геометрия
 
@@ -43,8 +43,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:119](../src/avm2/fte_atoms.h#L119) |
-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:430](../src/avm2/fte_line_layout.cpp#L430) |
+| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:123](../src/avm2/fte_atoms.h#L123) |
+| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:428](../src/avm2/fte_line_layout.cpp#L428) |
 | `fvm_fte_compose_line_start_tabs` | function | [src/avm2/fte_atoms.h:49](../src/avm2/fte_atoms.h#L49) |
 | `fvm_fte_compose_line_tab_offset` | function | [src/avm2/fte_atoms.h:61](../src/avm2/fte_atoms.h#L61) |
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
