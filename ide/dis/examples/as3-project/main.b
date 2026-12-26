@@ -31,6 +31,16 @@ readsource(sys: Sys, name: string): array of byte
 }
 
 
+# EN: Release builds carry the selected paths, never source bodies. Check
+# the header before export. The host checks every path byte and its order.
+# RU: Обычная сборка возвращает выбранные пути без исходного текста.
+# Проверить заголовок перед экспортом. Хост сверяет все байты путей и порядок.
+pathsonly(index: array of byte): int
+{
+    return len index > 7 && string index[:7] == "PATHS1\n";
+}
+
+
 # EN/RU: Export the complete admitted image to a new file. / Экспортировать допущенный образ целиком.
 emit(sys: Sys, name: string, data: array of byte)
 {
@@ -148,9 +158,10 @@ documents(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecom
     job.optimize = 1;
     entry.path = "/project/Document-release.as3";
     (result, image) = documentjob(owner, worker, job, entry, body);
-    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug != 0) {
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || !pathsonly(result.debug)) {
         raise "fail: AS3 document class optimized build " + result.diagnostic;
     }
+    emit(sys, "Document.paths", result.debug);
     emit(sys, "Document.swf", image.artifact);
 
     job.id++;
@@ -223,9 +234,10 @@ members(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecompi
     job.optimize = 1;
     entry.path = "/project/StatefulRelease.as3";
     (result, image) = documentjob(owner, worker, job, entry, body);
-    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug != 0) {
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || !pathsonly(result.debug)) {
         raise "fail: AS3 stateful document release build " + result.diagnostic;
     }
+    emit(sys, "StatefulDocument.paths", result.debug);
     emit(sys, "StatefulDocument.swf", image.artifact);
 
     job.id++;
@@ -313,9 +325,10 @@ libraries(sys: Sys, owner: chan of Ideworkspace->Request, worker: chan of Idecom
     entry.path = "/project/LibraryRelease.as3";
     job.includes = array[] of {quote, ("/project/Price.swc", bytes)};
     (result, image) = documentjob(owner, worker, job, entry, body);
-    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || len result.debug != 0) {
+    if (result.compiler != Fircompiler->Ok || result.status != Ideworkspace->Ok || !pathsonly(result.debug)) {
         raise "fail: explicit SWC optimized build " + result.diagnostic;
     }
+    emit(sys, "Library.paths", result.debug);
     emit(sys, "Library.swf", image.artifact);
 
     job.id++;
@@ -477,9 +490,10 @@ init()
     result = build(worker, job);
     image = work(owner, entry);
     if (result.status != Ideworkspace->Ok || result.compiler != Fircompiler->Ok ||
-        len result.debug != 0 || image.status != Ideworkspace->Ok) {
+        !pathsonly(result.debug) || image.status != Ideworkspace->Ok) {
         raise "fail: AS3 project optimized build " + result.diagnostic;
     }
+    emit(sys, "Project.paths", result.debug);
     emit(sys, "Project.swf", image.artifact);
 
     documents(sys, owner, worker, job, entry);

@@ -1,0 +1,22 @@
+class true true false
+face true true true false
+immutable 1074 embeddedCFF
+later false
+BreakOpportunity all any auto none
+CFFHinting horizontalStem none
+DigitCase default lining oldStyle
+DigitWidth default proportional tabular
+FontLookup device embeddedCFF
+FontPosture italic normal
+FontWeight bold normal
+JustificationStyle prioritizeLeastAdjustment pushInKinsoku pushOutOnly
+Kerning auto off on
+LigatureLevel common exotic minimum none uncommon
+LineJustification allButLast allIncludingLast unjustified
+RenderingMode cff normal
+TabAlignment center decimal end start
+TextBaseline ascent descent ideographicBottom ideographicCenter ideographicTop roman useDominantBaseline
+TextLineCreationResult complete emergency insufficientWidth success
+TextLineValidity invalid possiblyInvalid static valid
+TextRotation auto rotate0 rotate180 rotate270 rotate90
+TypographicCase caps capsAndSmallCaps default lowercase smallCaps title uppercase

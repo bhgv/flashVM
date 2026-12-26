@@ -94,6 +94,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         {
             return TextPackage;
         }
+        if (matches(uri, "flash.text.engine", sizeof("flash.text.engine") - 1))
+        {
+            return TextEnginePackage;
+        }
         if (matches(uri, "flash.filters", sizeof("flash.filters") - 1))
         {
             return FiltersPackage;
