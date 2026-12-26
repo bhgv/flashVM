@@ -201,7 +201,8 @@ bool matches(const char *value, size_t size, const fvm_detail::string &name)
 bool matches_variant(const FVM_Object *face, unsigned int variant)
 {
     const Values::const_iterator style = face->properties.find("variant");
-    return style != face->properties.end() && style->second.type == FVM_VALUE_NUMBER && style->second.number == variant;
+    return face->properties.find(FVM_TEXT_FACE_CFF_KEY) == face->properties.end() &&
+        style != face->properties.end() && style->second.type == FVM_VALUE_NUMBER && style->second.number == variant;
 }
 
 

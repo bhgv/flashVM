@@ -5,6 +5,8 @@
 #include "timeline.hpp"
 #include "shape_graph.hpp"
 #include "font.hpp"
+#include "flashvm/swf_font4.h"
+#include "flashvm/property.h"
 #include "../avm2/initializer.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/bitmap_state.hpp"
@@ -61,6 +63,75 @@ static FVM_Result publish_font_export(FVM_Context *context, FVM_Object *library,
         library->properties[FVM_TEXT_LIBRARY_FONT_EXPORTS_KEY] = managed(fonts);
     }
     fonts->properties[name] = face;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Open each borrowed CFF body once on the VM owner and store a private
+ * copy in library. No native handle survives. Failure aborts the unpublished import.
+ * RU: Открыть каждое тело CFF в потоке VM, сохранить копию в library и закрыть
+ * нативный шрифт. Ошибка прерывает импорт до публикации словаря. */
+static FVM_Result build_cff(FVM_Context *context, FVM_Object *library, const FVM_SWFTextResources &text)
+{
+    FVM_Object *catalog = 0;
+    size_t budget = FVM_TEXT_FONT_MAX_BYTES;
+    size_t slots = FVM_TEXT_FONT_MAX_FACES;
+    typedef fvm_detail::map<unsigned long, FVM_SWFTextWire> Records;
+    for (Records::const_iterator i = text.font_records.begin(); i != text.font_records.end(); ++i)
+    {
+        const FVM_SWFTextWire &wire = i->second;
+        if (wire.tag != FVM_SWF_TAG_DEFINE_FONT4)
+        {
+            continue;
+        }
+        if (!slots || wire.size > budget)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        --slots;
+        budget -= wire.size;
+        FVM_SWFFont4 info;
+        FVM_Result result = fvm_swf_font4_open(wire.bytes, wire.size, 12, &info);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        fvm_font_destroy(info.font);
+        if (!catalog)
+        {
+            result = fvm_object_create(context, &catalog);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            library->properties[FVM_TEXT_LIBRARY_CFF_KEY] = managed(catalog);
+        }
+        FVM_Object *face = 0;
+        result = fvm_object_create(context, &face);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        catalog->indexed[info.id] = managed(face);
+        FVM_Value value;
+        fvm_value_boolean(&value, true);
+        face->properties[FVM_TEXT_FACE_CFF_KEY] = value;
+        fvm_value_number(&value, info.bold | (info.italic << 1));
+        face->properties["variant"] = value;
+        result = fvm_value_string(&value, info.name);
+        if (result == FVM_OK)
+        {
+            result = fvm_object_set(context, face, "name", &value);
+        }
+        if (result == FVM_OK)
+        {
+            result = store_block(context, face, 0, wire.bytes, wire.size);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
     return FVM_OK;
 }
 
@@ -194,6 +265,11 @@ FVM_Result build_library(FVM_Context *c,
         }
         /* [GC:] The dictionary owns the managed solid vector resource. */
         definitions->indexed[shapes[i].id] = managed(definition);
+    }
+    r = build_cff(c, library, text);
+    if (r != FVM_OK)
+    {
+        return r;
     }
     FVM_Object *outline_faces = 0;
     r = fvm_swf_build_font_catalog(c, text, imports, &outline_faces);
