@@ -47,7 +47,7 @@ FVM_Result stroke_hit(FVM_Path *geometry, const FVM_Affine &world, double width,
                       FVM_StrokeCaps cap, unsigned join, double miter_limit, unsigned scale_mode,
                       unsigned pixel_hinting, double x, double y, int &hit)
 {
-    const double effective = stroke_width(width, world, scale_mode);
+    double effective = stroke_width(width, world, scale_mode);
     if (width < 0)
     {
         return FVM_INVALID_ARGUMENT;
