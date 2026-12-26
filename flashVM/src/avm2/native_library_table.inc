@@ -75,7 +75,9 @@ const LibraryClass LibraryClasses[] = {
     {NativeIGraphicsPath, IGraphicsPathType, DisplayPackage, "flash.display::IGraphicsPath"},
     {NativeIGraphicsFill, IGraphicsFillType, DisplayPackage, "flash.display::IGraphicsFill"},
     {NativeGraphicsBitmapFill, GraphicsBitmapFillType, DisplayPackage, "flash.display::GraphicsBitmapFill"},
-    {NativeGraphicsGradientFill, GraphicsGradientFillType, DisplayPackage, "flash.display::GraphicsGradientFill"}
+    {NativeGraphicsGradientFill, GraphicsGradientFillType, DisplayPackage, "flash.display::GraphicsGradientFill"},
+    {NativeGraphicsStroke, GraphicsStrokeType, DisplayPackage, "flash.display::GraphicsStroke"},
+    {NativeIGraphicsStroke, IGraphicsStrokeType, DisplayPackage, "flash.display::IGraphicsStroke"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

@@ -1,0 +1,9 @@
+defaults true false normal none round 3 true
+markers true true false true
+identity true true true
+edits 12 true none square bevel 5 true
+bitmap identity true true
+rollback error 2004
+rollback false
+selector 2008 none
+disabled false

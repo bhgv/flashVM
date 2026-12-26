@@ -99,10 +99,7 @@ FVM_Result fvm_movieclip_publish_gradient(FVM_Object &data, const FVM_ClipGradie
     /* [GC:] The clip owns the copied ramp independently of the caller's arrays and matrix. */
     next[stroke ? "lineGradient" : "gradient"] = object(record);
     /* [GC:] A new gradient replaces the current bitmap style, not completed path descriptors. */
-    if (!stroke)
-    {
-        next.erase("bitmap");
-    }
+    next.erase(stroke ? "lineBitmap" : "bitmap");
     /* [GC:] A fresh path adopts this descriptor when the next geometry command is issued. */
     next["active"] = object(0);
     if (!stroke)

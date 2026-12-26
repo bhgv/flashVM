@@ -18,7 +18,7 @@ inline bool swf10_native(GlobalNative id)
         id == NativeVector3D || id == NativeMatrix3D || id == NativeOrientation3D ||
         id == NativeGraphicsPathCommand || id == NativeGraphicsPathWinding ||
         id == NativeTriangleCulling || (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) ||
-        (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
+        (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
 
 

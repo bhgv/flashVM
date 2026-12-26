@@ -16,7 +16,7 @@ FVM_Result fvm_movieclip_bitmap_begin(FVM_Context *, FVM_Object *, unsigned, con
  * RU: Опубликовать копию стиля bitmap в подготовленное состояние рисования,
  * удерживая живой bitmap. Null завершает заливку. Скрипт не выполняется. */
 FVM_Result fvm_movieclip_bitmap_style(FVM_Context *context, FVM_Object *data,
-    FVM_Object *image, const FVM_Affine &matrix, bool repeat, bool smoothing);
+    FVM_Object *image, const FVM_Affine &matrix, bool repeat, bool smoothing, bool stroke = false);
 
 
 /* [GC:] Resolve retained bitmap pixels under the caller's native barrier and paint their current

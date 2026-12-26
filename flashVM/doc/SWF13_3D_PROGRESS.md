@@ -2,6 +2,20 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2536 — R07 · Native GraphicsStroke and shared bitmap line styles
+
+[GraphicsStroke](AVM2_SWF10_GRAPHICS_STROKE.md) retains seven typed fields and exact live IGraphicsFill identity. IGraphicsStroke and its exact Vector specialization use appended native tokens; the three existing marker vectors retain their IDs. The shared raw line-state helper publishes the width, caps/joins, scale and hint settings for legacy lineStyle, AS3 lineStyle and transactional drawGraphicsData. Solid, gradient and bitmap stroke paint reuse the existing retained descriptors; [Graphics.lineBitmapStyle](AVM2_GRAPHICS_LINEBITMAPSTYLE.md) also uses that bitmap publisher. Completed paths retain independent paint, and a duplicate retains live bitmap identity without sharing the editable path table.
+
+[Headless C++98 regression](../tests/avm2_graphics_stroke_data.cpp), [real SWF](../tests/fixtures/avm2/graphics_stroke_data/GraphicsStrokeDataMovie.as), [dynamic SWF 9 gate](../tests/fixtures/avm2/graphics_stroke_data_gate/GraphicsStrokeDataGateMovie.as), [pixel regression](../tests/avm2_graphics_stroke_data_render.cpp), [bitmap duplicate/GC regression](../tests/movieclip_script_bitmap_stroke.cpp), [AS3 tutorial](../examples/actionscript/swf10_graphics_stroke/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_stroke_data_render flashVM/tests/fixtures/avm2/graphics_stroke_data/GraphicsStrokeDataMovie.as
+```
+
+Acceptance: [targeted CI](https://github.com/bhgv/flashVM/actions/runs/51903893697) and [full CI](https://github.com/bhgv/flashVM/actions/runs/51904627903) passed on Linux x86-64 and ARM64. Per architecture: 14 early numeric/C ABI, 43 focused AVM2, 6 legacy Transform, 459 broad (434 passed, 25 skipped), nine legacy stroke/duplicate checks, 278 raster/geometry (276 passed, two SWF runners separately exercised), 20 C ABI/tutorial and six minimal checks. 163 successful real SWF interpreter/JIT pairs (141 timeline, 6 input, 4 spatial raster, 12 Graphics raster), twelve SWF 9 static and two SWF 13 admission pairs explicitly rejected. The new fixture compares 15 independent RGB/alpha probes in two host views, including direct/detached output after GC; both compiler variants used five native JIT entries with no fallback. Skips are not counted as passes.
+
+Null/NaN disable semantics, bounded callback-free batch and invalid selector checks are FlashVM policies. readGraphicsData, graphics shader records, explicit world-perspective sampling and full mask/filter compatibility remain open; SWF 13 admission remains disabled.
+
 ## 0.2535 — R07 · Native GraphicsGradientFill and shared gradient snapshots
 
 [GraphicsGradientFill](AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) retains all eight typed fields, including exact Array/Matrix identities, without overlapping the earlier constructor slot or renumbering native tokens. The [transactional batch](FVM_GRAPHICS_CLIP_DRAW_DATA.md) copies own numeric entries from the three arrays and checked matrix/option values. The ordinary pen and batch share the same numeric stop encoder, configuration and retained gradient publisher; callbacks remain confined to the ordinary script-argument path. Path and batch publication now have separate source modules with a common retained-geometry helper.
