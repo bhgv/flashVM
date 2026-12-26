@@ -51,7 +51,7 @@ fallback in the native run. Class admission is separately checked at SWF 9.
 
 This layer provides descriptor access. See the [synchronous ShaderJob adapter](AVM2_SWF10_SHADER_JOB.md); it does not itself execute
 ShaderFilter, BitmapData, graphics fills or any rendering backend.
-No renderer precision behavior, shader input validation for sampling,
+Texture input validation and snapshots belong to the [ShaderJob adapter](AVM2_SWF10_SHADER_JOB.md#texture-inputs). No renderer precision behavior,
 nonfinite AS metadata, texture-owned metadata or complete historical
 reflection/prototype compatibility is claimed. C inspection preserves
 nonfinite raw bits. See the [roadmap](SWF13_3D_ROADMAP.md) and

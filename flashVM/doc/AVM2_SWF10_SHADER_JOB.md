@@ -14,7 +14,7 @@ and event delivery are not implemented in this slice.
 
 The original private ShaderData bytes feed the same C record decoder,
 [finite float plan](PBJ_FLOAT_PLAN.md) and
-[fvm_pbj_float_grid_run](FVM_PBJ_FLOAT_GRID_RUN.md) used by C hosts.
+[fvm_pbj_float_grid_run](FVM_PBJ_FLOAT_GRID_RUN.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
 The job verifies parameter identity and packs input cells in declaration
 order. A float1–4 input expects a dense Array of finite numeric values
 with exact arity. Null value uses the original defaultValue metadata or
@@ -37,8 +37,12 @@ called from interpreted and JIT-compiled ABC.
   A fixed Vector must already have exactly the required length.
 - BitmapData: output float3/4 only (other arity raises ArgumentError #2162), dimensions from the raster rather than job fields. Convert to straight RGBA8 via [fvm_pbj_float_rgba8](FVM_PBJ_FLOAT_RGBA8.md), alpha 255 for RGB/opaque targets, then use the existing BitmapData alpha-rounding and presentation helper. Disposed target fails with #2015; other incompatible targets with #2004. Lock/unlock semantics are inherited. See [bitmap tutorial](../examples/actionscript/swf10_shader_bitmap/README.md).
 
-No implicit resizing of fixed Vector, no texture sampling, no int/bool,
-matrix, control flow, nonfinite results, GPU submission, general historical color/alpha/rounding parity,
+## Texture inputs
+
+A ShaderInput may bind BitmapData, little-endian ByteArray or Vector.<Number>. Each declared input is snapshotted as finite packed float cells before execution. BitmapData supplies its own size and first 1–4 normalized straight RGBA channels. Raw inputs use the ShaderInput width/height and require at least the declared number of cells; ByteArray words start at offset zero independently of its cursor. Invalid raw dimensions or insufficient data raise #2165; nonfinite cells are rejected. A source may be its own target. All snapshots and target staging share the native bound. ShaderJob uses the common nearest/linear sampler with edge-clamp policy.
+
+No implicit resizing of fixed Vector, no int/bool,
+matrix, control flow, nonfinite results, GPU submission, general historical texture-edge/color/alpha/rounding parity,
 asynchronous progress/events or full historical compatibility
 claim. Unsupported execution is explicit.
 
@@ -46,6 +50,8 @@ claim. Unsupported execution is explicit.
 generates a coordinate-add shader, tests both raw targets and checks
 preservation on invalid inputs, fixed-size target, rejected async mode
 and original defaults.
+
+[Texture tutorial](../examples/actionscript/swf10_shader_texture/README.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

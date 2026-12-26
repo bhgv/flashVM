@@ -35,6 +35,7 @@
     - [swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap) — <small><em>ShaderJob в BitmapData / ShaderJob into BitmapData</em></small>
     - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
     - [swf10_shader_job](#example-actionscript-swf10_shader_job) — <small><em>Синхронная сетка PBJ / Synchronous PBJ grid</em></small>
+    - [swf10_shader_texture](#example-actionscript-swf10_shader_texture) — <small><em>Текстуры ShaderJob / ShaderJob textures</em></small>
     - [swf10_space_justifier](#example-actionscript-swf10_space_justifier) — <small><em>Межсловное выравнивание / Interword justification</em></small>
     - [swf10_text_block](#example-actionscript-swf10_text_block) — <small><em>Владение абзацем и независимые настройки / Paragraph ownership and isolated settings</em></small>
     - [swf10_file_load](#example-actionscript-swf10_file_load) — <small><em>Локальная загрузка FileReference / Approved local file loading</em></small>
@@ -622,6 +623,18 @@ link demonstrated API functions to public headers and feature guides.
 Формирует PBJ и выполняет ShaderJob в ByteArray и Vector чисел. Builds PBJ and runs ShaderJob into ByteArray and numeric Vector.
 
 [ShaderJobMovie.as](actionscript/swf10_shader_job/ShaderJobMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_texture"></a>
+#### swf10_shader_texture
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_texture/README.md) / [RU](actionscript/swf10_shader_texture/README.ru.md).
+
+Выбирает текстуры из BitmapData, ByteArray и Vector, в том числе на месте. Samples BitmapData, ByteArray and Vector textures, including in-place output.
+
+[ShaderTextureMovie.as](actionscript/swf10_shader_texture/ShaderTextureMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3231,6 +3244,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_shader_bitmap — actionscript/swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap)
 - [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
 - [swf10_shader_job — actionscript/swf10_shader_job](#example-actionscript-swf10_shader_job)
+- [swf10_shader_texture — actionscript/swf10_shader_texture](#example-actionscript-swf10_shader_texture)
 - [swf10_space_justifier — actionscript/swf10_space_justifier](#example-actionscript-swf10_space_justifier)
 - [swf10_text_block — actionscript/swf10_text_block](#example-actionscript-swf10_text_block)
 - [swf10_file_load — actionscript/swf10_file_load](#example-actionscript-swf10_file_load)

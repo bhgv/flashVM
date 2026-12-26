@@ -6,6 +6,8 @@
  */
 #include "shader_job.hpp"
 #include "shader_job_bitmap.hpp"
+#include "shader_job_uniforms.hpp"
+#include "shader_job_texture.hpp"
 #include "bitmap.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
@@ -18,7 +20,7 @@
 #include "loader_state.hpp"
 #include "vector_value.hpp"
 #include "../standard/array_generic.hpp"
-#include "flashvm/pbj_grid.h"
+#include "flashvm/pbj_sample_plan.h"
 #include "flashvm/pbj_info.h"
 #include <algorithm>
 #include <cfloat>
@@ -87,180 +89,6 @@ FVM_Result poll(void *opaque, size_t, size_t)
         }
     }
     return FVM_OK;
-}
-
-
-/* EN: Convert a finite Number to a finite float without invoking user code.
- * RU: Преобразовать конечный Number в конечный float без пользовательского кода. */
-bool finite_cell(const FVM_Value &value, float &out)
-{
-    if (value.type != FVM_VALUE_NUMBER || !(value.number >= -FLT_MAX && value.number <= FLT_MAX))
-    {
-        return false;
-    }
-    out = static_cast<float>(value.number);
-    return true;
-}
-
-
-/* EN: Recover the original default metadata when value is null, otherwise
- * default to zero. The plan has already admitted only float1..4 declarations.
- * RU: При null в value извлечь исходное defaultValue, иначе нули.
- * План уже допустил только объявления float1..4. */
-FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &param,
-                         FVM_ExecutionWorkScope &work, float *cells, size_t count)
-{
-    for (size_t i = 0; i < count; ++i)
-    {
-        cells[i] = 0.0f;
-    }
-    const size_t records = fvm_pbj_record_count(program);
-    for (size_t i = param.record_index + 1; i < records; ++i)
-    {
-        FVM_Result status = work.step();
-        FVM_PbjRecord record;
-        if (status == FVM_OK)
-        {
-            status = fvm_pbj_record(program, i, &record);
-        }
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        if (record.opcode == FVM_PBJ_OP_PARAMETER || record.opcode == FVM_PBJ_OP_TEXTURE)
-        {
-            break;
-        }
-        if (record.owner_record != param.record_index || record.name_size != 12U ||
-            std::memcmp(record.name, "defaultValue", 12U) != 0)
-        {
-            continue;
-        }
-        FVM_PbjMetadataInfo info;
-        status = fvm_pbj_metadata_info(program, i, &info);
-        if (status != FVM_OK || info.type != param.type || info.cell_count != count)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        for (size_t j = 0; j < count; ++j)
-        {
-            double number = 0;
-            status = fvm_pbj_binary32_number(info.value.float_bits[j], &number);
-            if (status != FVM_OK || !finite_cell(fvm_movieclip_storage::number(number), cells[j]))
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-        }
-    }
-    return FVM_OK;
-}
-
-
-/* EN: Read a dense numeric parameter array from the current managed data.
- * RU: Прочитать плотный числовой массив параметра из текущих управляемых данных. */
-FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
-                           const FVM_PbjParameterInfo &param, FVM_ExecutionWorkScope &work,
-                           float *cells, size_t count)
-{
-    FVM_Value key;
-    FVM_Result status = fvm_value_string_bytes(&key,
-        reinterpret_cast<const char *>(param.name), param.name_size);
-    FVM_Value descriptor;
-    if (status == FVM_OK)
-    {
-        status = read_dynamic(&data, key, descriptor);
-    }
-    if (status != FVM_OK || library_value_id(data.owner, descriptor) != NativeShaderParameter)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    const FVM_Value value = load_slot(descriptor.object, LibraryThird);
-    if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
-    {
-        return default_cells(program, param, work, cells, count);
-    }
-    if (value.type != FVM_VALUE_OBJECT || !value.object ||
-        value.object->resource_kind != FVM_RESOURCE_ARRAY)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    long length = 0;
-    status = fvm_array_legacy_length(data.owner, value.object, &length);
-    if (status != FVM_OK || length < 0 || static_cast<size_t>(length) != count)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    for (size_t i = 0; i < count; ++i)
-    {
-        if (!finite_cell(load_slot(value.object, static_cast<unsigned long>(i)), cells[i]))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
-    return FVM_OK;
-}
-
-
-/* EN: Flatten declared inputs in the exact order used by the shared plan.
- * RU: Развернуть входные объявления в точном порядке общего плана. */
-FVM_Result gather(FVM_Object &data, const Plan &plan, FVM_ExecutionWorkScope &work,
-                  FVM_PbjFloatGrid &grid, float *cells)
-{
-    size_t offset = 0;
-    const size_t records = fvm_pbj_record_count(plan.program);
-    for (size_t i = 0; i < records; ++i)
-    {
-        FVM_Result status = work.step();
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        FVM_PbjParameterInfo param;
-        status = fvm_pbj_parameter_info(plan.program, i, &param);
-        if (status == FVM_NOT_FOUND)
-        {
-            continue;
-        }
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        if (param.kind == FVM_PBJ_PARAMETER_OUTPUT)
-        {
-            continue;
-        }
-        if (param.kind != FVM_PBJ_PARAMETER_INPUT || param.type < FVM_PBJ_TYPE_FLOAT ||
-            param.type > FVM_PBJ_TYPE_FLOAT4)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        const size_t count = static_cast<size_t>(param.type);
-        if (offset > plan.info.input_count || count > plan.info.input_count - offset)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        const bool coordinate = param.name_size == 9U && std::memcmp(param.name, "_OutCoord", 9U) == 0;
-        if (coordinate)
-        {
-            if (count != 2 || grid.coordinate != FVM_PBJ_GRID_NO_COORDINATE)
-            {
-                return FVM_UNSUPPORTED;
-            }
-            grid.coordinate = offset;
-            cells[offset] = 0.0f;
-            cells[offset + 1] = 0.0f;
-        }
-        else
-        {
-            status = parameter_cells(data, plan.program, param, work, cells + offset, count);
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-        }
-        offset += count;
-    }
-    return offset == plan.info.input_count ? FVM_OK : FVM_INVALID_ARGUMENT;
 }
 
 
@@ -408,7 +236,7 @@ FVM_Result run_shader_job(FVM_Object &job)
     }
     if (status == FVM_OK)
     {
-        status = fvm_pbj_float_plan_create(plan.program, &plan.value, &plan.info);
+        status = fvm_pbj_float_plan_create_sampled(plan.program, &plan.value, &plan.info);
     }
     if (status != FVM_OK)
     {
@@ -451,7 +279,18 @@ FVM_Result run_shader_job(FVM_Object &job)
         return FVM_OUT_OF_MEMORY;
     }
     float inputs[FVM_PBJ_FLOAT_INPUTS];
-    status = gather(*data.object, plan, work, grid, inputs);
+    status = gather_shader_uniforms(*data.object, plan.program, plan.info, work, grid, inputs);
+    if (status != FVM_OK)
+    {
+        return invalid(context, status);
+    }
+    /* EN: Share the staging cap between target and all texture snapshots.
+     * RU: Разделить бюджет подготовки между целью и снимками всех текстур. */
+    const size_t target_bytes = bytes ? std::max(count * sizeof(float), bytes->data.size()) :
+        bitmap ? bitmap->pixels.size() : count * sizeof(FVM_Value);
+    ShaderTextures textures;
+    status = textures.prepare(*data.object, plan.program, plan.value, work,
+        limit - count * sizeof(float) - target_bytes);
     if (status != FVM_OK)
     {
         return invalid(context, status);
@@ -463,8 +302,8 @@ FVM_Result run_shader_job(FVM_Object &job)
     }
     fvm_detail::vector<float> output(count);
     Poll state(work, plan.info.operation_count);
-    status = fvm_pbj_float_grid_run(plan.value, &grid, inputs, plan.info.input_count,
-        output.begin(), output.size(), poll, &state, 0);
+    status = fvm_pbj_float_grid_run_sampled(plan.value, &grid, inputs, plan.info.input_count,
+        ShaderTextures::sample, &textures, output.begin(), output.size(), poll, &state, 0);
     if (status == FVM_ERROR && !state.stopped)
     {
         return invalid(context, FVM_INVALID_ARGUMENT);

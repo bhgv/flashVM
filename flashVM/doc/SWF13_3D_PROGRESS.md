@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2591 — R08 · Synchronous ShaderInput texture snapshots
+
+[ShaderJob](AVM2_SWF10_SHADER_JOB.md) now snapshots declared ShaderInput BitmapData, little-endian ByteArray and Vector.<Number> sources, including in-place target use, before executing the common sampled C plan/grid. Raw dimensions and finite cells are validated, ByteArray cursor unchanged, memory staging budget shared, nearest/linear with edge clamp. The uniform reader is split from the job runner; no second executor. [Source tutorial](../examples/actionscript/swf10_shader_texture/README.md). Historical premultiplied-alpha/rounding comparisons, async/events and filter/fill remain open.
+
+[CI 52002914073](https://github.com/bhgv/flashVM/actions/runs/52002914073) passed 0.2590: four profiles and publication; 13/13 native PBJ tests/tutorials, all previous native SWF/JIT traces, 5/5 FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Help 8,003 documents, 9,642 language views, 10,896 reachable pages, zero stale links; 27 unchanged legacy exceptions. Commit [9c5d6c1](https://github.com/bhgv/flashVM/commit/9c5d6c118f209934af683e63b0755c089fb3ad0e) verified in master.
+
 ## 0.2590 — R08 · Common sampled PBJ plan and finite texture lookup
 
 [Sampled plan](PBJ_SAMPLE_PLAN.md) admits texture declarations, sampleNearest/sampleLinear and two initialized coordinates, requiring the destination arity to match declared channels. The original constructor and runner remain texture-free. The same IR executor calls a host sampling function; the C texture view provides nearest/linear and explicit clamp/zero policies. Grid sampling propagates errors before the failing sample is published. AS ShaderInput execution remains a separate integration step.

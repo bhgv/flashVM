@@ -11,7 +11,7 @@ The extension uses the original verified immutable plan and private register scr
 
 The texture-free create/run/grid calls retain their prior admission rules. The sampling callback can use [fvm_pbj_texture_sample](FVM_PBJ_TEXTURE_SAMPLE.md) for a finite packed float view. The C helper uses nearest/four-tap linear filtering and explicit clamp or zero-outside-center policies. [Texture guide](PBJ_TEXTURE.md).
 
-No AS ShaderInput execution, filter/fill, GPU, integer registers, matrix or general historical texture-edge/alpha/rounding compatibility is claimed in this slice. See [source-built tests](../tests/pbj_sample_plan.c) and [texture tests](../tests/pbj_texture.c).
+See [synchronous ShaderJob texture inputs](AVM2_SWF10_SHADER_JOB.md). No filter/fill, GPU, integer registers, matrix or general historical texture-edge/alpha/rounding compatibility is claimed in this slice. See [source-built tests](../tests/pbj_sample_plan.c) and [texture tests](../tests/pbj_texture.c).
 
 Wire sample layout and differing border policies were checked against the pinned Ruffle [parser](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs) and [renderer notes](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/wgpu/src/pixel_bender.rs); the implementation is native FlashVM C90.
 

@@ -11,7 +11,7 @@
 
 Вызовы create/run/grid без текстур сохраняют прежние правила допуска. Функция выборки может использовать [fvm_pbj_texture_sample](FVM_PBJ_TEXTURE_SAMPLE.ru.md) для конечного упакованного float-представления. C-помощник использует ближайшую/четырёхточечную линейную фильтрацию и явные политики прижатия к краю либо нуля вне центра. [Руководство текстур](PBJ_TEXTURE.ru.md).
 
-Исполнение AS ShaderInput, filter/fill, GPU, целые регистры, матрицы и общая историческая точность краёв/альфы/округления здесь не заявляются. См. [тесты из исходника](../tests/pbj_sample_plan.c) и [тесты текстуры](../tests/pbj_texture.c).
+См. [текстурные входы синхронного ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md). Filter/fill, GPU, целые регистры, матрицы и общая историческая точность краёв/альфы/округления здесь не заявляются. См. [тесты из исходника](../tests/pbj_sample_plan.c) и [тесты текстуры](../tests/pbj_texture.c).
 
 Разметка команд выборки и различия правил границ сверены с закреплёнными [парсером Ruffle](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs) и [заметками рендерера](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/wgpu/src/pixel_bender.rs); реализация — нативный C90 FlashVM.
 
