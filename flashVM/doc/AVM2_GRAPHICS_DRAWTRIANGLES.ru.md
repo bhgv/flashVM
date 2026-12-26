@@ -1,0 +1,27 @@
+# Graphics.drawTriangles
+
+[English](AVM2_GRAPHICS_DRAWTRIANGLES.md) · [Урок AS3](../examples/actionscript/swf10_graphics_triangles/README.ru.md) · [Общий C ABI](FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.ru.md)
+
+```actionscript
+drawTriangles(vertices:Vector.<Number>, indices:Vector.<int> = null,
+              uvtData:Vector.<Number> = null, culling:String = "none"):void
+```
+
+Минимум SWF 10. Общая [таблица методов](../src/avm2/graphics.cpp#L36) обслуживает привязку, рефлексию и вызов. [Нативный мост](../src/avm2/graphics.cpp#L285) проверяет типы и учитывает работу VM за каждый копируемый элемент. Интерпретатор и нативный JIT входят в один мост.
+
+| Аргумент | Назначение |
+|---|---|
+| vertices | Обязательные пары x/y локальных пикселей. |
+| indices | Необязательные тройки индексов. Null — последовательные тройки вершин; пустой Vector ничего не рисует. |
+| uvtData | Необязательные UV или UVT на вершину; UV — нормализованное пространство bitmap, T — вес интерполяции. |
+| culling | none, positive (по часовой при y вниз), negative (против часовой при y вниз); исключает заданную ориентацию до экранного преобразования. |
+
+Начните заливку, вызовите drawTriangles, завершите заливку. Численные векторы копируются. Bitmap остаётся живым до отрисовки, а независимая запись копирует его пиксели. Обычная аффинная одноцветная/явная bitmap UV/UVT-заливка использует [общий растр mesh](FVM_GRAPHICS_MESH_DRAW.ru.md). Контур положительного обхода служит для геометрии и hit test. Вырожденные треугольники пропускаются. Ошибка не добавляет частичного рисования.
+
+Некорректные селекторы и геометрия дают ArgumentError #2004; null vertices — TypeError #2007; неверные типы векторов — TypeError #1034. Это текущий контракт реализации, а не исчерпывающий исторический эталон. SWF 9 исключает метод. Потолок допуска проигрывателя пока SWF 10.
+
+### Оставшаяся совместимость
+
+Нет явных UV градиента, мировой перспективы текстурных треугольников, Stage3D, гарантии AA, классов TriangleCulling и GraphicsTrianglePath, IGraphicsData или drawGraphicsData. Одноцветная проекция/векторный sink используют контур; обычная bitmap/gradient без UV — обычную заливку пути. Обводка и покрытие наследуют реализацию путей. Реальные ролики тестируются отдельно от ворот допуска.
+
+[Ролик SWF 10](../tests/fixtures/avm2/graphics_triangles/GraphicsTrianglesMovie.as) · [Ворота SWF 9](../tests/fixtures/avm2/graphics_triangles_gate/GraphicsTrianglesGateMovie.as) · [Пиксельный тест](../tests/avm2_graphics_triangles_render.cpp)

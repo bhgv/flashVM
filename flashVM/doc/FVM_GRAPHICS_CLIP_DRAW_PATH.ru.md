@@ -22,8 +22,8 @@ FVM_Result fvm_graphics_clip_draw_path(
 
 | Функция | Объявление | Реализация |
 |---|---|---|
-| append_path | [заголовок](../include/flashvm/graphics_path.h#L46) | [исходник](../src/capi/graphics_path_clip.cpp#L91) |
-| draw_path | [заголовок](../include/flashvm/graphics_path.h#L51) | [исходник](../src/capi/graphics_path_clip.cpp#L189) |
+| append_path | [заголовок](../include/flashvm/graphics_path.h#L46) | [исходник](../src/capi/graphics_path_clip.cpp#L287) |
+| draw_path | [заголовок](../include/flashvm/graphics_path.h#L51) | [исходник](../src/capi/graphics_path_clip.cpp#L321) |
 
 ## Параметры
 
@@ -40,7 +40,9 @@ FVM_Result fvm_graphics_clip_draw_path(
 
 ## Ограничения
 
-Каждый вызов публикует отдельную сохраняемую часть. Объединение заливки между разными вызовами, объекты GraphicsPath, drawGraphicsData, drawTriangles, UVT и все исторические варианты ошибок аргументов — отдельная работа по совместимости. Действуют прежние ограничения рендерера для градиента, bitmap и пространственных обводок.
+Каждый вызов публикует отдельную сохраняемую часть. Объединение заливки между разными вызовами, объекты GraphicsPath, drawGraphicsData и все исторические варианты ошибок аргументов — отдельная работа по совместимости. Действуют прежние ограничения рендерера для градиента, bitmap и пространственных обводок.
+
+[Общий API треугольников](FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

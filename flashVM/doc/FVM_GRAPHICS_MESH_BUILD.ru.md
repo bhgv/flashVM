@@ -1,10 +1,10 @@
 # fvm_graphics_mesh_build
 
-[English](FVM_GRAPHICS_MESH_BUILD.md) · [Выборка UVT](FVM_GRAPHICS_MESH_SAMPLE.ru.md) · [Контур](FVM_GRAPHICS_MESH_OUTLINE.ru.md) · [Draw API](FVM_GRAPHICS_MESH_DRAW.ru.md) · [Урок C89](../examples/embedding/graphics_mesh/README.ru.md)
+[English](FVM_GRAPHICS_MESH_BUILD.md) · [Выборка UVT](FVM_GRAPHICS_MESH_SAMPLE.ru.md) · [Контур](FVM_GRAPHICS_MESH_OUTLINE.ru.md) · [Affine-копия](FVM_GRAPHICS_MESH_COPY_AFFINE.ru.md) · [Draw API](FVM_GRAPHICS_MESH_DRAW.ru.md) · [Урок C89](../examples/embedding/graphics_mesh/README.ru.md)
 
 ## Назначение
 
-Скопировать и проверить численный вход будущего моста AS3 Graphics.drawTriangles. Mesh содержит только оставшиеся невырожденные треугольники с собственным хранилищем вершин и текстурных координат. Координаты — локальные пиксели, y направлена вниз; положительная знаковая площадь означает обход по часовой стрелке. Графическое устройство, контекст и AVM не нужны.
+Скопировать и проверить численный вход моста AS3 Graphics.drawTriangles. Mesh содержит только оставшиеся невырожденные треугольники с собственным хранилищем вершин и текстурных координат. Координаты — локальные пиксели, y направлена вниз; положительная знаковая площадь означает обход по часовой стрелке. Графическое устройство, контекст и AVM не нужны.
 
 ```c
 #include <flashvm/graphics_mesh.h>
@@ -39,10 +39,32 @@ FVM_Result fvm_graphics_mesh_get(
 
 ## Результат и владение
 
-FVM_OK возвращает новый собственный mesh. Вызывать fvm_graphics_mesh_destroy даже для пустого. fvm_graphics_mesh_count возвращает число сохранившихся (0 для null); fvm_graphics_mesh_get копирует треугольник по индексу оставшегося списка. В нём порядковый номер исходного треугольника, три исходных индекса, удвоенная знаковая площадь и uv_components (0, 2 или 3). Без UV u=v=0, t=1; с двумя компонентами UV t=1.
+[FVM_OK](../include/flashvm/flashvm.h#L44) возвращает новый собственный mesh. Вызывать [fvm_graphics_mesh_destroy](../include/flashvm/graphics_mesh.h#L70) даже для пустого. [fvm_graphics_mesh_count](../include/flashvm/graphics_mesh.h#L71) возвращает число сохранившихся (0 для null); [fvm_graphics_mesh_get](../include/flashvm/graphics_mesh.h#L72) копирует треугольник по индексу оставшегося списка. В нём порядковый номер исходного треугольника, три исходных индекса, удвоенная знаковая площадь и uv_components (0, 2 или 3). Без UV u=v=0, t=1; с двумя компонентами UV t=1.
 
-Ошибки: FVM_INVALID_ARGUMENT при неверном входе/индексе/размере/лимите, FVM_UNSUPPORTED при SWF ниже 10, FVM_OUT_OF_MEMORY при выделении памяти. Ошибки build/get сохраняют выход. Заимствованные входы нужны только на время build.
+Ошибки: [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) при неверном входе/индексе/размере/лимите, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) при SWF ниже 10, [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) при выделении памяти. Ошибки build/get сохраняют выход. Заимствованные входы нужны только на время build.
 
-Положительный T, диапазоны, точная длина и нулевая площадь — политика безопасности численного API FlashVM; поведение исторического Player на неверных данных требует отдельного эталона. Это не mesh Stage3D, standalone API построения пока не открывает AS3 drawTriangles. Отдельный [эталонный растр](FVM_GRAPHICS_MESH_DRAW.ru.md) рисует в пикселях устройства.
+Положительный T, диапазоны, точная длина и нулевая площадь — политика безопасности численного API FlashVM; поведение исторического Player на неверных данных требует отдельного эталона. Это не mesh Stage3D, standalone API построения не исполняет AS3; метод [drawTriangles](AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) вызывает его через [C API клипа](FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.ru.md). Отдельный [эталонный растр](FVM_GRAPHICS_MESH_DRAW.ru.md) рисует в пикселях устройства.
 
 Исторический контракт обхода: [Adobe AS3 Developer's Guide, Using triangles for 3D effects](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf#page=383).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_mesh_build` | function | [include/flashvm/graphics_mesh.h:64](../include/flashvm/graphics_mesh.h#L64) |
+| `fvm_graphics_mesh_count` | function | [include/flashvm/graphics_mesh.h:71](../include/flashvm/graphics_mesh.h#L71) |
+| `fvm_graphics_mesh_destroy` | function | [include/flashvm/graphics_mesh.h:70](../include/flashvm/graphics_mesh.h#L70) |
+| `fvm_graphics_mesh_get` | function | [include/flashvm/graphics_mesh.h:72](../include/flashvm/graphics_mesh.h#L72) |
+| `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh.cpp:11](../src/capi/graphics_mesh.cpp#L11) |
+| `FVM_GraphicsMeshTriangle` | struct | [include/flashvm/graphics_mesh.h:35](../include/flashvm/graphics_mesh.h#L35) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+<!-- source-links:end -->
