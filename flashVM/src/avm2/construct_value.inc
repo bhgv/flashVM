@@ -74,6 +74,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return LibraryOperation(*this).construct_description(value, count, args, out);
         }
+        if (builtin == NativeFontMetrics)
+        {
+            return LibraryOperation(*this).construct_font_metrics(value, count, args, out);
+        }
         if (builtin == NativeElementFormat)
         {
             return LibraryOperation(*this).construct_element_format(value, count, args, out);
