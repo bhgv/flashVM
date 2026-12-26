@@ -46,7 +46,7 @@ Preparation returns [FVM_OK](../include/flashvm/flashvm.h#L44) for a finite nonc
 
 Raster calls preserve existing affine style validation, premultiplication/filtering and coverage rules. An inverse point outside the visible domain is transparent; the center of the pixel is sampled before mask composition. Preparation failures preserve the target; headless builds return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) for raster calls but support the numeric API. The bitmap sampler stages source samples before target writes, preserving aliasing. Detached recording copies the map, style and pixels (or deferred source reference); affine-only cache shortcuts decline projective paints.
 
-This implements ordinary SWF10 normal Stage path fills, not perspective strokes, BitmapData.draw's local basis, explicit UVT gradients or Stage3D. A projection policy and pixel-center sampling are not claims of complete physical Flash Player AA/near-plane equivalence.
+This implements ordinary SWF10 normal Stage path fills, including local normal-stroke coverage via [stroke outline](FVM_PATH_STROKE_OUTLINE.md), not screen-dependent strokes, BitmapData.draw's local basis, explicit UVT gradients or Stage3D. A projection policy and pixel-center sampling are not claims of complete physical Flash Player AA/near-plane equivalence.
 
 DisplayObject.filters and cacheAsBitmap use the shared native effect state,
 not an AVM1-prototype-dependent shadow property. Filter lists are copied

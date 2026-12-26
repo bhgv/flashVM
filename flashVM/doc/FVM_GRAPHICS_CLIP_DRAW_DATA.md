@@ -28,7 +28,7 @@ The C ABI snapshots commands, mesh numbers and gradient stops rather than keepin
 
 See [declaration](../include/flashvm/graphics_data.h#L29), [implementation](../src/capi/graphics_data_clip.cpp#L233), [path decoder](../src/capi/graphics_data_clip.cpp#L90), [mesh decoder](../src/capi/graphics_data_clip.cpp#L129), and [AS3 method dispatcher](../src/avm2/graphics.cpp#L129). Both interpreter and JIT use that dispatcher and the same C ABI. [Native regression](../tests/avm2_graphics_path_vector.cpp) tests the C boundary; [SWF fixture](../tests/fixtures/avm2/graphics_data_draw/GraphicsDataDrawMovie.as) tests AS3 publication and error rollback.
 
-The all-or-nothing malformed-input policy is a FlashVM guarantee, not a physical Flash Player behavior claim. Explicit bitmap meshes now use [bounded device projection](FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) under Matrix3D. Other record classes, readGraphicsData, perspective strokes and Stage3D remain open. Ordinary world-perspective bitmap/gradient contours use [inverse paint mapping](FVM_PROJECTIVE_PAINT.md).
+The all-or-nothing malformed-input policy is a FlashVM guarantee, not a physical Flash Player behavior claim. Explicit bitmap meshes now use [bounded device projection](FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) under Matrix3D. Other record classes, readGraphicsData, screen-dependent perspective strokes and Stage3D remain open. Normal-width stroke coverage is [projected before drawing](FVM_PATH_STROKE_OUTLINE.md). Ordinary world-perspective bitmap/gradient contours use [inverse paint mapping](FVM_PROJECTIVE_PAINT.md).
 
 [Direct and detached raster regression](../tests/avm2_graphics_data_render.cpp) compares ten RGB and alpha probes in two host views, including the original paint after a failed batch.
 

@@ -1,5 +1,7 @@
 # Bitmap-обводки SWF 8 LINESTYLE2
 
+Перспективная AS3-обводка normal использует [C ABI покрытия](FVM_PATH_STROKE_OUTLINE.ru.md) и явно выбирает lineBitmap даже при нулевой толщине растеризации.
+
 Текущее расширение v0.1253+: [симметричные butt/square концы и bevel](STROKE_CAPS.ru.md). Прежние ограничения только round ниже исторические; miter и разные концы остаются неподдержанными.
 
 FillType в DefineShape4 LINESTYLE2 принимает bitmap-режимы 0x40–0x43. Сохранены

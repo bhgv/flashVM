@@ -28,4 +28,4 @@ graphics.lineTo(100, 20);
 
 [Диспетчер](../src/avm2/graphics.cpp) · [Публикация стиля](../src/standard/bitmap_fill.cpp) · [Регрессия живых пикселей](../tests/fixtures/avm2/graphics_stroke_data/GraphicsStrokeDataMovie.as) · [Урок](../examples/actionscript/swf10_graphics_stroke/README.ru.md).
 
-Поведение null, пределы и публикация без callback — политика FlashVM. Совместимость с физическим Flash Player, выборка в перспективе и загрузчики смешанных версий не сертифицированы.
+Поведение null, пределы и публикация без callback — политика FlashVM. [Перспективные обводки normal положительной ширины](FVM_PATH_STROKE_OUTLINE.ru.md) используют обратную локальную выборку bitmap. Совместимость с физическим Flash Player, экранозависимые перспективные режимы и загрузчики смешанных версий не сертифицированы.

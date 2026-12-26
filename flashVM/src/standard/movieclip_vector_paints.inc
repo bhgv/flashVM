@@ -3,6 +3,67 @@
  * RU: Рисовать собственные контуры клипа в исходном порядке.
  */
 
+/* [GC:] EN: Project the local coverage union, then use the same fill
+ * compositor for solid, bitmap and gradient strokes. No clipping-generated
+ * edge is stroked and no managed edge escapes the render barrier.
+ * RU: Спроецировать локальное объединение покрытия, применить тот же
+ * compositor заливок для сплошных, bitmap и gradient-обводок. Искусственные
+ * рёбра отсечения не обводятся; ссылки остаются под барьером отрисовки. */
+FVM_Result render_projective_stroke(FVM_Context *c, FVM_Object *part, const FVM_Path *local,
+    const SpatialRender &projection, double width, FVM_StrokeCaps cap, unsigned join,
+    double limit, double rgb, double alpha, const ColorAffine &transform,
+    FVM_RasterSurface *surface, FVM_RasterSurface *coverage, FVM_MoviePathSink sink,
+    void *sink_data, FVM_MovieRaster *recording)
+{
+    OwnedPath outline(0), projected(0);
+    FVM_Result r = fvm_path_stroke_outline(local, width, cap.start, cap.end, join, limit,
+        0.03125, FVM_PATH_STROKE_OUTLINE_MAX_WORK, &outline.path);
+    if (r == FVM_OK)
+    {
+        r = spatial_fill_path(projection, outline.path, &projected.path);
+    }
+    if (r != FVM_OK || !fvm_path_count(projected.path))
+    {
+        return r;
+    }
+
+    const bool bitmap = part->properties.find("lineBitmap") != part->properties.end();
+    const bool gradient = part->properties.find("lineGradient") != part->properties.end();
+    const bool antialias = c->stage_quality != FVM_STAGE_QUALITY_LOW;
+    if (bitmap || gradient)
+    {
+        FVM_ProjectivePaintMap map;
+        r = fvm_projective_paint_map_prepare(&projection.world, &projection.camera,
+            &projection.device, 1e-6, &map);
+        if (r == FVM_NOT_FOUND)
+        {
+            return FVM_OK;
+        }
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+        r = bitmap ? fvm_movieclip_bitmap_draw(c, part, identity(), projected.path, surface,
+            transform.multiply, transform.add, 0, 0, cap, join, recording, limit, &map, true) :
+            fvm_movieclip_gradient_draw(c, part, identity(), projected.path, surface,
+            transform.multiply, transform.add, 0, 0, cap, join, recording, limit, &map, true);
+    }
+    else
+    {
+        const FVM_RasterColor solid = color(rgb, alpha, transform);
+        r = sink ? sink(sink_data, projected.path, solid, 0, 0) :
+            recording ? fvm_movie_raster_path(recording, projected.path, solid, 0, 0, antialias) :
+            fvm_path_draw_quality(projected.path, surface, solid, 0, 0, antialias);
+    }
+    if (r == FVM_OK && coverage)
+    {
+        const FVM_RasterColor opaque = {255, 255, 255, 255};
+        r = fvm_path_draw_quality(projected.path, coverage, opaque, 0, 0, antialias);
+    }
+    return r;
+}
+
+
 /* [GC:] EN: Replay paths through the selected surface, recording or sink. The caller
  * roots paths through its existing render barrier. World and color are copied inputs.
  * RU: Передать контуры в растр, запись или sink. Вызывающий удерживает paths
@@ -21,10 +82,10 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
         }
         FVM_Object *part = i->second.object;
         FVM_Path *p = 0;
-        /* EN: Clip every fill in local coordinates; strokes retain the
-         * affine fallback and do not follow artificial clip edges.
-         * RU: Отсекать все заливки в локальных координатах; обводки сохраняют
-         * affine и не следуют искусственным рёбрам отсечения. */
+        /* EN: Clip fills and normal-stroke coverage in their local plane.
+         * Screen-dependent widths retain their existing affine fallback.
+         * RU: Отсекать заливки и покрытие normal в их локальной плоскости.
+         * Экранозависимые ширины пока сохраняют прежний affine-путь. */
         const bool textured_mesh = part->properties.find("bitmap") != part->properties.end() &&
             part->properties.find("mesh") != part->properties.end();
         const bool spatial_fill = projection != 0;
@@ -165,14 +226,6 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
                 }
             }
         }
-        if (r == FVM_OK && stroke && spatial_fill)
-        {
-            /* EN: Strokes still use the legacy affine fallback. Do not
-             * stroke the artificial clipping edges of the projected fill.
-             * RU: Обводка пока использует прежний affine. Не обводить
-             * искусственные рёбра отсечения проекции заливки. */
-            r = fvm_path_transform(p, &world);
-        }
         if (r == FVM_OK && stroke)
         {
             FVM_StrokeCaps cap;
@@ -197,6 +250,23 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
             if (r == FVM_OK && width < 0)
             {
                 return FVM_INVALID_ARGUMENT;
+            }
+            if (r == FVM_OK && projection && width > 0 &&
+                scale_mode == FVM_STROKE_SCALE_NORMAL && !pixel_hinting)
+            {
+                r = render_projective_stroke(c, part, p, *projection, width, cap, join,
+                    miter_limit, rgb, a, transform, surface, coverage, sink, sink_data, recording);
+                if (r != FVM_OK)
+                {
+                    return r;
+                }
+                continue;
+            }
+            if (r == FVM_OK && spatial_fill)
+            {
+                /* EN: Only screen-dependent strokes use the legacy affine path.
+                 * RU: Только экранозависимые обводки используют прежний affine-путь. */
+                r = fvm_path_transform(p, &world);
             }
             double effective = r == FVM_OK ? stroke_width(width, world, scale_mode) : 0;
             if (pixel_hinting && effective > 0)

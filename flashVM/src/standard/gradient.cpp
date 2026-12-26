@@ -66,7 +66,7 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *c,
                                        double stroke_width,
                                        FVM_StrokeCaps cap,
                                        unsigned join, FVM_MovieRaster *recording,
-                                     double miter_limit, const FVM_ProjectivePaintMap *projection)
+                                     double miter_limit, const FVM_ProjectivePaintMap *projection, bool outline_stroke)
 {
     if (!c || !paint || paint->owner != c || !surface || !multiply || !add)
     {
@@ -74,7 +74,7 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *c,
     }
     /* [GC:] The scene owns these immutable descriptors throughout the native render call. */
     FVM_Object *record = 0, *stops = 0;
-    FVM_Result r = object(c, paint, stroke_width > 0 ? "lineGradient" : "gradient", record);
+    FVM_Result r = object(c, paint, (outline_stroke || stroke_width > 0) ? "lineGradient" : "gradient", record);
     if (r == FVM_OK)
     {
         r = object(c, record, "stops", stops);
