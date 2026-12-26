@@ -208,10 +208,17 @@ bool numeric_pose(FVM_Context *context, FVM_Object *clip, const FVM_Affine &flat
         return false;
     }
     const fvm_detail::string key(fvm_scene3d_detail::PoseKey);
-    FVM_Object *snapshot = data->properties.find(key)->second.object;
+    const fvm_movieclip_storage::Properties::const_iterator field = data->properties.find(key);
+    if (!check(field != data->properties.end() && field->second.type == FVM_VALUE_OBJECT,
+        "private snapshot edge"))
+    {
+        return false;
+    }
+    FVM_Object *snapshot = field->second.object;
     pose.values[14] = -70;
     if (!check(snapshot && !snapshot->resource_result_valid &&
         fvm_scene3d_clip_set_translation(context, clip, FVM_SCENE3D_AXIS_Z, -70) == FVM_OK &&
+        data->properties.find(key) != data->properties.end() &&
         data->properties.find(key)->second.object == snapshot && !snapshot->resource_result_valid &&
         pose_matches(context, clip, pose), "private snapshot updates without silently acquiring a reverse edge"))
     {

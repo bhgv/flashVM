@@ -12,6 +12,7 @@
 #include "transform_spatial.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
+#include "loader.hpp"
 #include "external_classes.hpp"
 #include "native_prototypes.hpp"
 #include "flashvm/property.h"
