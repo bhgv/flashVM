@@ -1,4 +1,8 @@
 z gate false false
+scaleZ false false
+rotationX false false
+rotationY false false
+rotationZ false false
 affine 4.5 7 4.5
 members false false true
 reflection false false true

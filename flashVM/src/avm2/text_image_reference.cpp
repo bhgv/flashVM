@@ -166,7 +166,7 @@ FVM_Result TextOperation::write_display(FVM_Object &clip, const FVM_Value &name,
     const unsigned int version = frame_.script_.movie.swf_version;
     FVM_Value converted = value;
     if (converted.type == FVM_VALUE_OBJECT &&
-        display_translation_axis(name, version) != FVM_SCENE3D_AXIS_COUNT)
+        display_spatial_scalar(name, version))
     {
         /* EN: Guest valueOf may change or detach the pose. Commit after coercion.
          * RU: valueOf может заменить или отвязать позу. Запись после приведения. */

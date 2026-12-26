@@ -24,6 +24,11 @@ package
             var legacy:Object = shape;
             var zname:String = "z";
             trace("z gate", zname in legacy, legacy.hasOwnProperty(zname));
+            var newer:Array = ["scaleZ", "rotationX", "rotationY", "rotationZ"];
+            for each (var property:String in newer)
+            {
+                trace(property, property in legacy, legacy.hasOwnProperty(property));
+            }
             shape.x = 4.5;
             shape.y = 7;
             trace("affine", shape.x, shape.y, shape.transform.matrix.tx);
