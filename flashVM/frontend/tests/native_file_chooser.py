@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-"""EN: Drive the real opt-in GTK chooser with X11 input on an isolated test display.
-RU: Проверить настоящий диалог GTK через события X11 на отдельном тестовом дисплее.
+"""EN: Drive the real SWF or GTK chooser with X11 input on an isolated test display.
+RU: Проверить настоящий диалог SWF или GTK через события X11 на отдельном тестовом дисплее.
 """
 import ctypes as c
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +16,34 @@ from async_loading import get, when
 from child_loading import push, require, swf
 from data_object_loading import make
 from movie_loader_class import fail, handler, invoke, store
+
+
+def chooser_env(env):
+    """Select the adapter; default really removes the variable.
+    Выбрать адаптер; default действительно удаляет переменную.
+    """
+    mode = os.environ.get("FLASHVM_TEST_CHOOSER", "default")
+    if mode == "default":
+        env.pop("FLASHVM_FILE_CHOOSER", None)
+    else:
+        env["FLASHVM_FILE_CHOOSER"] = mode
+    return env
+
+
+def is_swf_chooser():
+    """Identify both default and explicit SWF tests. / Распознать оба режима SWF."""
+    return os.environ.get("FLASHVM_TEST_CHOOSER", "default") in ("default", "swf")
+
+
+def check_no_gtk(process):
+    """Inspect loaded libraries in the running process, not merely its link command.
+    Проверить загруженные библиотеки работающего процесса, а не только линковку.
+    """
+    if is_swf_chooser():
+        maps = Path("/proc") / str(process.pid) / "maps"
+        loaded = maps.read_text()
+        if "libgtk-3.so" in loaded or "libgdk-3.so" in loaded:
+            raise RuntimeError("SWF dialog loaded GTK/GDK")
 
 
 def movie(multiple, cancel):
@@ -260,11 +288,12 @@ def run(player, mode, display, path, multiple, cancel):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
                    GSETTINGS_BACKEND="memory", FLASHVM_DIALOG_STATS="1",
-                   FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), NO_PROXY="127.0.0.1")
+                   NO_PROXY="127.0.0.1")
         profile = path.parent / (mode.strip("-") + str(int(multiple)) + str(int(cancel)))
         profile.mkdir()
         env.update(XDG_DATA_HOME=str(profile), XDG_CONFIG_HOME=str(profile))
         url = "http://127.0.0.1:%d/movie.swf" % server.server_port
+        chooser_env(env)
         player = subprocess.Popen([player, mode, "--loads", "2", "--mute", url], env=env,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
@@ -272,6 +301,7 @@ def run(player, mode, display, path, multiple, cancel):
             time.sleep(0.75)
             display.click(window)
             chooser = display.find(b"FlashVM: Select")
+            check_no_gtk(player)
             display.choose(chooser, None if cancel else path)
             if not received.wait(1.5) and display.visible(chooser, False):
                 # The native chooser may validate a typed filename before enabling its Open response.

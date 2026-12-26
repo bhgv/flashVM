@@ -482,7 +482,7 @@ void fvm_desktop_help(const char *program)
 #endif
     puts("  --stats                 Print interpreter/JIT and presentation counters after playback");
 #ifdef FVM_DESKTOP_FILE_CHOOSER
-    puts("  FLASHVM_FILE_CHOOSER=swf  Built-in AS3 file dialog (FONTS), gtk3 for GTK, unset disables access");
+    puts("  FLASHVM_FILE_CHOOSER=swf  Built-in AS3 file dialog (default, FONTS), gtk3 for GTK, off disables access");
 #endif
     puts("  --                      Treat remaining arguments as filenames");
     puts(

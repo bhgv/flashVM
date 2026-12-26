@@ -17,7 +17,7 @@ from async_loading import equal, get, when
 from child_loading import push, require, swf
 from data_object_loading import make
 from movie_loader_class import fail, handler, invoke, store
-from native_file_chooser import Display
+from native_file_chooser import Display, chooser_env, check_no_gtk
 
 
 def require_call(expression):
@@ -127,7 +127,7 @@ def run(player, mode, display, folder, kind):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
                    GSETTINGS_BACKEND="memory", FLASHVM_DIALOG_STATS="1",
-                   FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), NO_PROXY="127.0.0.1",
+                   NO_PROXY="127.0.0.1",
                    HOME=str(folder), XDG_DATA_HOME=str(folder / ".data"), XDG_CONFIG_HOME=str(folder / ".config"))
         if kind == "list":
             settings = folder / ".config" / "glib-2.0" / "settings" / "keyfile"
@@ -135,6 +135,7 @@ def run(player, mode, display, folder, kind):
             settings.write_text("[org/gtk/settings/file-chooser]\nstartup-mode='cwd'\n")
             env["GSETTINGS_BACKEND"] = "keyfile"
         url = "http://127.0.0.1:%d/movie.swf" % server.server_port
+        chooser_env(env)
         child = subprocess.Popen([player, mode, "--loads", "2", "--mute", url], env=env, cwd=folder,
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
@@ -143,6 +144,7 @@ def run(player, mode, display, folder, kind):
             display.click(window)
             if kind in ("single", "list"):
                 chooser = display.find(b"FlashVM: Select")
+                check_no_gtk(child)
                 if kind == "list":
                     time.sleep(0.85)
                     display.click(chooser, 260, 100)
@@ -157,6 +159,7 @@ def run(player, mode, display, folder, kind):
                     display.shortcut(prompt, "Alt_L", "u")
             else:
                 chooser = display.find(b"FlashVM: Save a download")
+                check_no_gtk(child)
                 display.confirm(chooser)
                 if not received.wait(1.5) and display.visible(chooser, False):
                     display.finish(False)

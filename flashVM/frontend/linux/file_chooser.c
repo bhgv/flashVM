@@ -397,19 +397,25 @@ static FVM_Result deliver(FVM_DesktopFiles *files)
 FVM_Result fvm_desktop_files_install(FVM_Context *context, FVM_DesktopWindow *window, FVM_DesktopTransferFetch fetch,
                                     const FVM_DesktopHTTPPolicy *policy, FVM_DesktopFiles **out)
 {
-    const char *setting = getenv("FLASHVM_FILE_CHOOSER");
+    /* EN: Prefer the bundled movie. GTK is only an explicit adapter.
+     * RU: Предпочитать встроенный фильм. GTK — только явно выбранный адаптер. */
+    const char *configured = getenv("FLASHVM_FILE_CHOOSER");
+    const char *setting = configured ? configured : "swf";
     const char *driver = SDL_GetCurrentVideoDriver();
     FVM_DesktopFiles *files;
     FVM_Result result;
     *out = 0;
-    if (!setting || !driver || (strcmp(driver, "x11") && strcmp(driver, "wayland")))
+    if (!driver || (strcmp(driver, "x11") && strcmp(driver, "wayland")))
     {
         return FVM_OK;
     }
     if (!strcmp(setting, "swf"))
     {
 #ifndef FVM_HAS_FONTS
-        fprintf(stderr, "FlashVM: SWF chooser requires FONTS / Для диалога SWF нужен FONTS\n");
+        if (configured)
+        {
+            fprintf(stderr, "FlashVM: SWF chooser requires FONTS / Для диалога SWF нужен FONTS\n");
+        }
         return FVM_OK;
 #endif
     }

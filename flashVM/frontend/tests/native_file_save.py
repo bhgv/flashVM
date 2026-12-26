@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from native_file_chooser import Display
+from native_file_chooser import Display, chooser_env, is_swf_chooser, check_no_gtk
 from native_file_load import check_dialog, wait_color
 
 COMPONENT = Path(__file__).resolve().parents[2]  # FlashVM component / Компонент.
@@ -49,8 +49,9 @@ def run_case(player, swf, mode, display, profile, kind):
     destination = profile / "snapshot.bin"
     env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
                GSETTINGS_BACKEND="memory", FLASHVM_DIALOG_STATS="1",
-               FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), HOME=str(profile),
+               HOME=str(profile),
                XDG_DATA_HOME=str(profile / ".data"), XDG_CONFIG_HOME=str(profile / ".config"))
+    chooser_env(env)
     process = subprocess.Popen([player, mode, "--mute", "--fps", "30", "--frames", "300", "--stats", swf],
                                cwd=profile, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
@@ -62,15 +63,16 @@ def run_case(player, swf, mode, display, profile, kind):
         time.sleep(0.15)
         display.click(window, 24 if kind == "open-cancel" else 12, 24 if kind == "empty" else 12)
         chooser = display.find(b"FlashVM: Save a file")
+        check_no_gtk(process)
         if kind == "chooser-cancel":
             display.choose(chooser, None)
-        elif kind == "empty" and env["FLASHVM_FILE_CHOOSER"] == "swf":
+        elif kind == "empty" and is_swf_chooser():
             # EN/RU: Exercise the AS button itself. / Нажать на саму кнопку AS.
             display.click(chooser, 50, 120)
         else:
             display.confirm(chooser)
         color = AMBER if kind.endswith("cancel") else GREEN
-        if env["FLASHVM_FILE_CHOOSER"] == "gtk3" and not wait_color(process, color, 1.5) and display.visible(chooser, False):
+        if env.get("FLASHVM_FILE_CHOOSER") == "gtk3" and not wait_color(process, color, 1.5) and display.visible(chooser, False):
             display.finish(kind == "chooser-cancel")
         if not wait_color(process, color, 5):
             raise RuntimeError("Expected color not rendered after local save")
