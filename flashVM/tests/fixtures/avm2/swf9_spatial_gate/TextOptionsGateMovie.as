@@ -19,7 +19,8 @@ package
             super();
             var domain:ApplicationDomain = ApplicationDomain.currentDomain;
             trace("gate", domain.hasDefinition("flash.text.engine.BreakOpportunity"),
-                domain.hasDefinition("flash.text.engine.TypographicCase"));
+                domain.hasDefinition("flash.text.engine.TypographicCase"),
+                domain.hasDefinition("flash.text.engine.FontDescription"));
             try
             {
                 getDefinitionByName("flash.text.engine::FontLookup");

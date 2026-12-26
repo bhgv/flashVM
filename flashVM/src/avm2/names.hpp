@@ -341,7 +341,8 @@ enum GlobalNative
     NativeTextLineCreationResult,
     NativeTextLineValidity,
     NativeTextRotation,
-    NativeTypographicCase
+    NativeTypographicCase,
+    NativeFontDescription /* flash.text.engine::FontDescription. */
 };
 
 

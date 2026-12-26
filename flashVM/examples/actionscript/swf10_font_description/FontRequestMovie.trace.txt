@@ -1,0 +1,14 @@
+defaults _serif normal normal device cff horizontalStem false
+type flash.text.engine::FontDescription true true
+locked normal
+still true
+copy true false Заголовок embeddedCFF bold italic normal none
+source normal cff horizontalStem
+absent false
+explicit Body bold italic embeddedCFF normal none false
+own true false
+invalid 2008 bold
+hint 2008 none
+render 2008 normal
+lookup 2008
+posture 2008

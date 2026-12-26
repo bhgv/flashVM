@@ -16,7 +16,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2561**. [English](README.md).
+Версия разработки **0.2562**. [English](README.md).
 
 [Роадмап SWF 10–51 / Flash Player 32 + AIR (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.ru.md)
 

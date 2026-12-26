@@ -12,6 +12,15 @@ flash.events.SampleDataEvent.toString	method	instance	toString():String	AVM2_SWF
 flash.media.Sound.extract	method	instance	extract(target:ByteArray, length:Number, startPosition:Number = -1):Number	AVM2_SOUND_EXTRACT
 flash.net.FileReference.load	method	instance	load():void	AVM2_FILE_REFERENCE_LOAD
 flash.net.FileReference.save	method	instance	save(data:*, defaultFileName:String = null):void	AVM2_FILE_REFERENCE_SAVE
+flash.text.engine.FontDescription.fontName	property	instance	fontName:String	AVM2_SWF10_FONT_DESCRIPTION
+flash.text.engine.FontDescription.fontWeight	property	instance	fontWeight:String	AVM2_SWF10_FONT_DESCRIPTION
+flash.text.engine.FontDescription.fontPosture	property	instance	fontPosture:String	AVM2_SWF10_FONT_DESCRIPTION
+flash.text.engine.FontDescription.fontLookup	property	instance	fontLookup:String	AVM2_SWF10_FONT_DESCRIPTION
+flash.text.engine.FontDescription.renderingMode	property	instance	renderingMode:String	AVM2_SWF10_FONT_DESCRIPTION
+flash.text.engine.FontDescription.cffHinting	property	instance	cffHinting:String	AVM2_SWF10_FONT_DESCRIPTION
+flash.text.engine.FontDescription.locked	property	instance	locked:Boolean	AVM2_SWF10_FONT_DESCRIPTION
+flash.text.engine.FontDescription.clone	method	instance	clone():FontDescription	AVM2_SWF10_FONT_DESCRIPTION
+flash.text.engine.FontDescription.isFontCompatible	method	static	isFontCompatible(fontName:String, fontWeight:String, fontPosture:String):Boolean	AVM2_SWF10_FONT_DESCRIPTION
 flash.text.FontType.EMBEDDED_CFF	constant	static	EMBEDDED_CFF:String = "embeddedCFF"	AVM2_SWF10_FONT4
 flash.text.engine.BreakOpportunity.ALL	constant	static	ALL:String = "all"	AVM2_SWF10_TEXT_OPTIONS
 flash.text.engine.BreakOpportunity.ANY	constant	static	ANY:String = "any"	AVM2_SWF10_TEXT_OPTIONS

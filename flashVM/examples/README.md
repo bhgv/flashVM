@@ -18,6 +18,7 @@
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
     - [swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data) — <small><em>Пакет путей и заливок / Ordered paths and fills</em></small>
     - [swf10_font4](#example-actionscript-swf10_font4) — <small><em>Встроенный CFF и покрытие Unicode / Embedded CFF and Unicode coverage</em></small>
+    - [swf10_font_description](#example-actionscript-swf10_font_description) — <small><em>Независимые начертания / Independent font requests</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
     - [swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill) — <small><em>Живая bitmap-заливка / Live bitmap fill</em></small>
     - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
@@ -421,6 +422,15 @@ link demonstrated API functions to public headers and feature guides.
 Проверка надписи после GC и привязка шрифта через SymbolClass. Bind a CFF face with SymbolClass and test a caption after GC.
 
 [Font4Movie.as](actionscript/swf10_font4/Font4Movie.as) · [Font.registerFont, enumerateFonts, hasGlyphs, FontType.EMBEDDED_CFF](../doc/AVM2_SWF10_FONT4.md) / [RU](../doc/AVM2_SWF10_FONT4.ru.md) · [fvm_swf_font4_open](../doc/FVM_SWF_FONT4_OPEN.md) / [RU](../doc/FVM_SWF_FONT4_OPEN.ru.md).
+
+<a id="example-actionscript-swf10_font_description"></a>
+#### swf10_font_description
+
+**README:** [EN](actionscript/swf10_font_description/README.md) / [RU](actionscript/swf10_font_description/README.ru.md).
+
+Настройка и блокировка шаблона, изменение отдельной копии. Lock a template and edit a separate copy.
+
+[FontRequestMovie.as](actionscript/swf10_font_description/FontRequestMovie.as) · [FontDescription, locked, clone, isFontCompatible](../doc/AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](../doc/AVM2_SWF10_FONT_DESCRIPTION.ru.md).
 
 <a id="example-actionscript-swf10_geometry"></a>
 #### swf10_geometry
@@ -3018,6 +3028,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
 - [swf10_draw_graphics_data — actionscript/swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data)
 - [swf10_font4 — actionscript/swf10_font4](#example-actionscript-swf10_font4)
+- [swf10_font_description — actionscript/swf10_font_description](#example-actionscript-swf10_font_description)
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
 - [swf10_graphics_bitmap_fill — actionscript/swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill)
 - [swf10_graphics_data — actionscript/swf10_graphics_data](#example-actionscript-swf10_graphics_data)

@@ -106,7 +106,7 @@ CONSTANT_FAMILIES = {  # Purpose shared across options of one concrete AS3 type.
 class Declaration:
     """One public API declaration. / Одно публичное объявление API."""
 
-    kind: str  # Callable or constant / вызов или константа.
+    kind: str  # Callable, property or constant / вызов, свойство или константа.
     scope: str  # Global, class-side or on an instance / глобальная, статическая или экземплярная.
     syntax: str  # Verified declaration without the owner name / проверенная сигнатура без имени владельца.
     guide: str = ""  # Optional mounted FlashVM guide / необязательное руководство FlashVM.
@@ -122,8 +122,13 @@ def declarations():
             if not line or line.startswith("#"):
                 continue
             name, kind, scope, signature, *guide = line.split("\t")
-            if name in result or kind not in {"function", "method", "constant"} or scope not in {
-                    "global", "static", "instance"} or not signature:
+            valid_kind = kind in {"function", "method", "constant", "property"}
+            valid_scope = scope in {"global", "static", "instance"}
+            if kind == "property":
+                member, separator, value_type = signature.partition(":")
+                valid_scope = scope == "instance" and bool(name.rpartition(".")[0])
+                valid_kind = member == name.rsplit(".", 1)[-1] and bool(separator and value_type)
+            if name in result or not valid_kind or not valid_scope or not signature:
                 raise ValueError(f"{filename}: duplicate or invalid declaration {name}")
             result[name] = Declaration(kind, scope, signature, guide[0] if guide else "")
     return result
@@ -238,6 +243,8 @@ def article_sections(name, declaration, ru, types):
     short_name = name.rsplit(".", 1)[-1]
     if declaration.kind == "constant":
         return constant_sections(name, declaration, ru, syntax, value_heading, example_heading)
+    if declaration.kind == "property":
+        return property_sections(name, declaration, ru, syntax, value_heading, example_heading, guide_heading)
     parameters = declaration_parameters(declaration.syntax, "as3")
     result = declaration.syntax.rsplit("):", 1)[-1]
     if operation:
@@ -253,6 +260,39 @@ def article_sections(name, declaration, ru, types):
     sections = [intro, block(syntax, qualifier + declaration.syntax),
                 "## " + parameters_heading + "\n\n" + parameter_lines(name, parameters, ru),
                 "## " + result_heading + "\n\n" + result_note, block(example_heading, example)]
+    if declaration.guide:
+        leaf = declaration.guide + (".ru" if ru else "") + ".md"
+        sections.append(f"[{guide_heading}]({leaf})")
+    return sections
+
+
+# EN: Show a typed instance property as accessors. Use an unlocked request to
+# demonstrate one valid edit, including the irreversible lock transition.
+# RU: Показать типизированное свойство экземпляра через методы доступа.
+# Изменить ещё не заблокированный запрос, в том числе показать саму блокировку.
+def property_sections(name, declaration, ru, heading, value_heading, example_heading, guide_heading):
+    owner, _, member = name.rpartition(".")
+    short = owner.rsplit(".", 1)[-1]
+    value_type = declaration.syntax.partition(":")[2]
+    syntax = (f"public function get {member}():{value_type}\n"
+              f"public function set {member}(value:{value_type}):void")
+    intro = (f"Свойство экземпляра `{short}` для чтения и записи." if ru else
+             f"Readable and writable instance property of `{short}`.")
+    if owner == "flash.text.engine.FontDescription":
+        values = {
+            "fontName": '"Title"', "fontWeight": '"bold"', "fontPosture": '"italic"',
+            "fontLookup": '"embeddedCFF"', "renderingMode": '"normal"',
+            "cffHinting": '"none"', "locked": "true",
+        }
+        note = ("Измените свойство до блокировки. После блокировки редактируйте копию из `clone()`."
+                if ru else "Edit before locking. Once locked, edit the copy returned by `clone()`.")
+        example = (f"import {owner};\nvar face:{short} = new {short}();\n"
+                   f"trace(face.{member});\nface.{member} = {values[member]};\ntrace(face.{member});")
+    else:
+        note = f"Тип значения — `{value_type}`." if ru else f"Value type is `{value_type}`."
+        example = (f"import {owner};\nfunction update(item:{short}, value:{value_type}):void {{\n"
+                   f"    item.{member} = value;\n    trace(item.{member});\n}}")
+    sections = [intro, block(heading, syntax), f"## {value_heading}\n\n{note}", block(example_heading, example)]
     if declaration.guide:
         leaf = declaration.guide + (".ru" if ru else "") + ".md"
         sections.append(f"[{guide_heading}]({leaf})")
