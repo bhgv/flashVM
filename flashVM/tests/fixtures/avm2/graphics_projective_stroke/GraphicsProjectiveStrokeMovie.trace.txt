@@ -1,1 +1,2 @@
+screen hits|true|false|true|false|false
 projective stroke ready

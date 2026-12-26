@@ -15,28 +15,13 @@ FVM_Result render_projective_stroke(FVM_Context *c, FVM_Object *part, const FVM_
     FVM_RasterSurface *surface, FVM_RasterSurface *coverage, FVM_MoviePathSink sink,
     void *sink_data, FVM_MovieRaster *recording)
 {
-    OwnedPath outline(0), projected(0), centerline(0);
+    OwnedPath outline(0), projected(0);
     FVM_Result r = FVM_OK;
     if (screen_space)
     {
-        /* EN: Pad before clipping so visible viewport edges cannot manufacture
-         * a cap. Near-depth cuts still terminate the visible centerline.
-         * RU: Расширить viewport до отсечения: его видимые края не создают
-         * торец. Отсечение по глубине завершает видимую ось. */
-        const double pad = width * (limit / 2 + 1) + 2;
-        FVM_PathBounds expanded = projection.viewport;
-        expanded.x_min -= pad;
-        expanded.y_min -= pad;
-        expanded.x_max += pad;
-        expanded.y_max += pad;
-        r = fvm_scene3d_project_centerline_device(&projection.world, &projection.camera,
-            &projection.device, local, &expanded, 1e-6, 0.125,
-            FVM_SCENE3D_PROJECTED_PATH_MAX_WORK, &centerline.path);
-        if (r == FVM_OK)
-        {
-            r = fvm_path_stroke_outline(centerline.path, width, cap.start, cap.end, join, limit,
-                0.03125, FVM_PATH_STROKE_OUTLINE_MAX_WORK, &projected.path);
-        }
+        r = fvm_scene3d_screen_stroke_outline_device(&projection.world, &projection.camera,
+            &projection.device, local, &projection.viewport, width, cap.start, cap.end, join,
+            limit, &projected.path);
     }
     else
     {
