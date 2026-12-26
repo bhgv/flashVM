@@ -1,0 +1,303 @@
+520899b87d92d07..47f3b78a5a64a6fa3b227e0d970609990e4ddd81 100644
+--- a/flashVM/examples/player/playback_mailbox/README.ru.md
++++ b/flashVM/examples/player/playback_mailbox/README.ru.md
+@@ -1,5 +1,8 @@
+ # Контроллер плеера в отдельном потоке C89
+ 
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
++
++
+ [English](README.md) · [Каталог](../../README.md#example-player-playback_mailbox) ·
+ [Контракт ящика](../../../doc/PLAYBACK_MAILBOX.ru.md).
+ 
+@@ -11,7 +14,7 @@ UI-поток запускает плеер, отдельный OS-поток п
+ счётчиком команд. Библиотека не разбирает argv: это делает только тонкий main.
+ 
+ [make_movie.py](make_movie.py) независимо кодирует настоящий двухкадровый
+-[start.swf](start.swf) и тот же immutable [movie.inc](movie.inc), используя только
++`start.swf` и тот же immutable `movie.inc`, используя только
+ Python stdlib. На кадрах синий квадрат слева сменяется оранжевым справа.
+ [start.as](start.as) — поясняющий AS2-эскиз, не проверка AS/FIR-компилятора.
+ Все непустые строки C/AS/linked-байтов прокомментированы.
+diff --git a/flashVM/examples/player/playback_mailbox/main.c b/flashVM/examples/player/playback_mailbox/main.c
+index d2262fd85e646d419f3a3ad8b643dad920bdda9f..3c853569dbfb52fcc055fd3193b24553cc0b543b 100644
+--- a/flashVM/examples/player/playback_mailbox/main.c
++++ b/flashVM/examples/player/playback_mailbox/main.c
+@@ -9,7 +9,7 @@
+ #include <SDL.h>                                  /* This example uses SDL only as its replaceable OS-thread/atomic/clock adapter. */
+ #include <stdio.h>                                /* Report diagnostics and copied scalars after the worker joins. */
+ #include <string.h>                               /* Parse the console adapter's limited vocabulary. */
+-#include "movie.inc"                              /* Immutable linked SWF bytes, never treated as a C string. */
++#include "playback_mailbox/movie.inc"                              /* Immutable linked SWF bytes, never treated as a C string. */
+ #define EXAMPLE_MAILBOX_MAX_STEPS 1000UL          /* Bound the tutorial command count and numeric parser. */
+ #define EXAMPLE_MAILBOX_DEFAULT_STEPS 5UL         /* Default number of individually confirmed host advances. */
+ #define EXAMPLE_MAILBOX_IDLE_MS 5000U             /* Fail a stalled controller without a permanently paused runner. */
+diff --git a/flashVM/examples/player/unload_loading/README.md b/flashVM/examples/player/unload_loading/README.md
+index cd2a8ce3774e018e2f69c2888eb013554660c891..5c73d00881f88fe53f992222e2ba7bbf63e3bbf9 100644
+--- a/flashVM/examples/player/unload_loading/README.md
++++ b/flashVM/examples/player/unload_loading/README.md
+@@ -1,5 +1,8 @@
+ # Deferred child unload, cancellation and reload
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
+ [Русский](README.ru.md) · [Catalog](../../README.md#example-player-unload_loading) ·
+ [Exact lifecycle contract](../../../doc/MOVIE_UNLOAD.md).
+ 
+@@ -12,7 +15,7 @@ of the cancelled poison field and successful unrelated/fresh data delivery.
+ 
+ Files: fully annotated [main.c](main.c), annotated timeline [start.as](start.as),
+ standalone standard-library [bytecode generator](make_movies.py), executable
+-[start.swf](start.swf), [slow](slow.txt)/[never](never.txt)/[peer](peer.txt)/
++`start.swf`, [slow](slow.txt)/[never](never.txt)/[peer](peer.txt)/
+ [fresh](fresh.txt) form files and delayed loopback [server](serve.py).
+ The AS file is an explanatory sketch; the executable SWF is emitted directly by
+ this generator. No test imports or unfinished compiler backend are required.
+@@ -93,7 +96,7 @@ The same executable can skip fetching its startup SWF:
+ ./build-unload/frontend/flashvm_example_unload_loading --embedded http://127.0.0.1:8000/start.swf
+ ```
+ 
+-The generator also emits [movie.inc](movie.inc): immutable counted SWF bytes linked
++The generator also emits `movie.inc`: immutable counted SWF bytes linked
+ into the C program. `source.kind` selects [FVM_DESKTOP_SOURCE_MEMORY](../../../frontend/common/source.h#L6), `source.bytes`
+ borrows that array, and `source.size` uses sizeof rather than strlen. The supplied
+ URL is provenance, not a fetched startup resource. Relative slow/peer/fresh URLs
+@@ -105,7 +108,7 @@ that memory startup performs no `/start.swf` HTTP request.
+ 
+ ## Root and audio variant since v0.697
+ 
+-The same generator emits [root_start.swf](root_start.swf), [root_movie.inc](root_movie.inc)
++The same generator emits `root_start.swf`, `root_movie.inc`
+ and the matching explanatory [root AS](root_start.as). A retained onEnterFrame handler
+ clears `_level0`, verifies its own property and empty timeline, then receives a fresh
+ relative form response. The root variant drops both child and root pending loads;
+@@ -130,8 +133,8 @@ Since v0.699 the child slow-form and root fresh-form scripts pass direct MovieCl
+ objects to global loadVariables. These destinations retain exact identity without
+ calling target.toString; URL and receiver forms share the same bounded owner queue.
+ 
+-The generator also emits [numbered_start.swf](numbered_start.swf) and
+-[numbered_next.swf](numbered_next.swf), explained by [numbered.as](numbered.as).
++The generator also emits `numbered_start.swf` and
++`numbered_next.swf`, explained by [numbered.as](numbered.as).
+ Run the same C host with `http://127.0.0.1:8000/numbered_start.swf` (URL mode).
+ It cancels earlier child/root requests through unloadMovieNum(0), loads the new
+ root with loadMovieNum(..., "0", "GET"), and waits for relative fresh.txt data.
+diff --git a/flashVM/examples/player/unload_loading/README.ru.md b/flashVM/examples/player/unload_loading/README.ru.md
+index 126ed21b94b3a377033cca428e3535d12c8cfff7..8803bea8e780a69e1d43a29e034eceda78f6994b 100644
+--- a/flashVM/examples/player/unload_loading/README.ru.md
++++ b/flashVM/examples/player/unload_loading/README.ru.md
+@@ -1,5 +1,8 @@
+ # Очистка клипа, отмена загрузок и новая загрузка
+ 
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
++
++
+ [English](README.md) · [Каталог](../../README.md#example-player-unload_loading) ·
+ [Точный контракт](../../../doc/MOVIE_UNLOAD.ru.md).
+ 
+@@ -10,7 +13,7 @@ grandchild и новая загрузка формы в прежний экзе
+ удаление имени ребёнка, отсутствие poison из отменённого ответа и новые значения.
+ 
+ Файлы: построчно прокомментированный [C](main.c), [AS-эскиз](start.as),
+-самостоятельный [генератор](make_movies.py), готовый [SWF](start.swf),
++самостоятельный [генератор](make_movies.py), готовый `SWF`,
+ формы [slow](slow.txt)/[never](never.txt)/[peer](peer.txt)/[fresh](fresh.txt),
+ локальный [сервер с задержкой](serve.py). AS — пояснение кадров; SWF непосредственно
+ создаётся генератором без импорта тестов и без незавершённого backend компилятора.
+@@ -73,7 +76,7 @@ close/error выполняется join, принудительного унич
+ ./build-unload/frontend/flashvm_example_unload_loading --embedded http://127.0.0.1:8000/start.swf
+ ```
+ 
+-Генератор также создаёт [movie.inc](movie.inc), неизменяемый массив SWF, линкуемый
++Генератор также создаёт `movie.inc`, неизменяемый массив SWF, линкуемый
+ с C-программой. Источник [FVM_DESKTOP_SOURCE_MEMORY](../../../frontend/common/source.h#L6) заимствует массив; размер берётся
+ через sizeof, не strlen. URL задаёт происхождение, стартовый ресурс не скачивается.
+ Относительные slow/peer/fresh используют его сетевой каталог, в том числе после
+@@ -83,7 +86,7 @@ close/error выполняется join, принудительного унич
+ 
+ ## Корневой вариант и звук с v0.697
+ 
+-Генератор создаёт [root_start.swf](root_start.swf), [root_movie.inc](root_movie.inc)
++Генератор создаёт `root_start.swf`, `root_movie.inc`
+ и пояснительный [AS](root_start.as). Сохранённый onEnterFrame очищает `_level0`,
+ проверяет собственное свойство/пустой timeline и ждёт относительную форму fresh.
+ Отменяются child и root запросы; peer здесь не сохраняется, поскольку всё дерево
+@@ -102,8 +105,8 @@ child/root × URL/embedded. `--root` выбирает встроенный root
+ в глобальную loadVariables. Цель сохраняет точную идентичность без target.toString;
+ объектная, строковая и method формы используют общую ограниченную owner-очередь.
+ 
+-Генератор также создаёт [numbered_start.swf](numbered_start.swf) и
+-[numbered_next.swf](numbered_next.swf); пояснение — [numbered.as](numbered.as).
++Генератор также создаёт `numbered_start.swf` и
++`numbered_next.swf`; пояснение — [numbered.as](numbered.as).
+ Тот же C-хост запускается с `http://127.0.0.1:8000/numbered_start.swf` (URL mode).
+ Он отменяет старые child/root запросы через unloadMovieNum(0), загружает новый
+ корень через loadMovieNum(..., "0", "GET") и ждёт относительный fresh.txt.
+diff --git a/flashVM/examples/player/unload_loading/main.c b/flashVM/examples/player/unload_loading/main.c
+index 7ce354afb8c93099ff701ea3bf0c594ccfcae2dd..264d7f2b8d328baba426832c571d0e999472a2f5 100644
+--- a/flashVM/examples/player/unload_loading/main.c
++++ b/flashVM/examples/player/unload_loading/main.c
+@@ -6,8 +6,8 @@
+ #include "../../../frontend/common/http.h"        /* Requires libcurl reporting thread-safe global APIs. */
+ #endif                                            /* Neither backend is silently substituted for a custom host callback. */
+ #include <string.h>                               /* Compare this host example's own optional embedded-source selector. */
+-#include "movie.inc"                              /* Immutable child-unload SWF linked into the C executable. */
+-#include "root_movie.inc"                         /* Optional immutable root-unload SWF with looping PCM controls. */
++#include "unload_loading/movie.inc"                              /* Immutable child-unload SWF linked into the C executable. */
++#include "unload_loading/root_movie.inc"                         /* Optional immutable root-unload SWF with looping PCM controls. */
+ #include <stdio.h>                                /* Report a static player error without taking ownership. */
+ #define EXAMPLE_UNLOAD_LOADS 8UL                  /* Startup and all child/form requests share this budget. */
+ #define EXAMPLE_UNLOAD_FPS 1000.0                 /* Fast loopback demonstration tick frequency. */
+diff --git a/flashVM/examples/player/wheel_cursor/README.md b/flashVM/examples/player/wheel_cursor/README.md
+index 7ac540bc09a4542e4a72723b20b6a94b4eb28a67..a9735e9e078d69aae374dbffb3b52c8461a45c87 100644
+--- a/flashVM/examples/player/wheel_cursor/README.md
++++ b/flashVM/examples/player/wheel_cursor/README.md
+@@ -1,6 +1,9 @@
+ # Wheel and native cursor tutorial
+ 
+-Run the supplied [SWF8](wheel-cursor.swf) in the optional SDL player. Its stopped
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
++Run the supplied `SWF8` in the optional SDL player. Its stopped
+ 320×200 blue-grey scene stays responsive: scrolling traces signed vertical lines;
+ pressing the primary button hides the cursor; releasing shows it. This demonstrates
+ input on a stopped timeline and native presentation without extra script frames.
+diff --git a/flashVM/examples/player/wheel_cursor/README.ru.md b/flashVM/examples/player/wheel_cursor/README.ru.md
+index fb7c0e506329be7581c61e1baf8fe7dc33f7108d..971e8d18adc44fa040f151bd5e0b2f75a333cf47 100644
+--- a/flashVM/examples/player/wheel_cursor/README.ru.md
++++ b/flashVM/examples/player/wheel_cursor/README.ru.md
+@@ -1,6 +1,9 @@
+ # Учебный фильм: колесо и нативный курсор
+ 
+-Запустите готовый [SWF8](wheel-cursor.swf) в SDL-проигрывателе. Остановленная
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
++
++
++Запустите готовый `SWF8` в SDL-проигрывателе. Остановленная
+ сине-серая сцена 320×200 продолжает принимать ввод: колесо печатает строки со
+ знаком, основная кнопка скрывает курсор при нажатии и показывает при отпускании.
+ Это пример ввода на остановленном timeline без дополнительных скриптовых кадров.
+diff --git a/flashVM/frontend/CMakeLists.txt b/flashVM/frontend/CMakeLists.txt
+index 99a5cd20b2b67d8c2501416e7c6dbe8e14f69916..c8d0dcb40d19b7eb67e95eca3187b846981c24eb 100644
+--- a/flashVM/frontend/CMakeLists.txt
++++ b/flashVM/frontend/CMakeLists.txt
+@@ -2,7 +2,7 @@
+ fvm_add_sdl2()
+ configure_file(common/build_version.h.in generated/desktop_build_version.h @ONLY)
+ # Player.c is also compiled by protocol fixtures; share the generated metadata with each host.
+-include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated")
++include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated" "${FVM_PLAYER_FIXTURES}")
+ if(ANDROID)
+   set(frontend_os android)
+ elseif(WIN32)
+@@ -123,6 +123,29 @@ endif()
+ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
+   target_sources(flashvm_player_host PRIVATE linux/camera.c)
+   target_compile_definitions(flashvm_player_host PRIVATE FVM_DESKTOP_V4L2_CAMERA)
++  # EN/RU: Compile the trusted AS3 chooser at build time; never track its bytes.
++  # Собрать AS3-диалог при сборке, не сохранять байты в Git.
++  find_package(PythonInterp 3 REQUIRED)
++  set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
++  set(chooser_asc_args)
++  if(FVM_RUFFLE_ASC_ROOT)
++    list(APPEND chooser_asc_args --ruffle "${FVM_RUFFLE_ASC_ROOT}")
++  endif()
++  set(chooser_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/chooser")
++  set(chooser_root "${PROJECT_SOURCE_DIR}/../ide/as3")
++  if(NOT EXISTS "${chooser_root}/WorkspaceDialog.as3")
++    message(FATAL_ERROR "Linux chooser requires the IDE AS3 control sources from the workspace")
++  endif()
++  add_custom_command(OUTPUT "${chooser_dir}/file_window.inc" "${chooser_dir}/FileWindow.swf"
++    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/linux/chooser/build.py"
++      ${chooser_asc_args} --output "${chooser_dir}"
++    DEPENDS linux/chooser/build.py linux/chooser/FileWindow.as
++      "${chooser_root}/WorkspaceDialog.as3" "${chooser_root}/ToolbarButton.as3"
++      "${chooser_root}/DesktopSkin.as3"
++      "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/prepare_asc.py"
++      "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py" VERBATIM)
++  add_custom_target(fvm_file_window DEPENDS "${chooser_dir}/file_window.inc" "${chooser_dir}/FileWindow.swf")
++  add_dependencies(flashvm_player_host fvm_file_window)
+   target_sources(flashvm_player_host PRIVATE linux/file_chooser.c linux/file_chooser_gtk.c linux/file_chooser_swf.c linux/file_transfer.c linux/file_save_worker.c)
+   target_compile_definitions(flashvm_player_host PRIVATE FVM_DESKTOP_FILE_CHOOSER)
+ endif()
+@@ -233,7 +256,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
+     target_compile_options(flashvm_frontend_keyboard_movie PRIVATE -UNDEBUG)
+   endif()
+   add_test(NAME flashvm_frontend_keyboard_movie COMMAND flashvm_frontend_keyboard_movie
+-    ${CMAKE_CURRENT_SOURCE_DIR}/../examples/player/animation_audio/02-input-audio.swf)
++    ${FVM_PLAYER_FIXTURES}/animation_audio/02-input-audio.swf)
+   add_test(NAME flashvm_frontend_keyboard COMMAND flashvm_frontend_keyboard)
+   add_test(NAME flashvm_frontend_options COMMAND flashvm_frontend_options)
+   add_test(NAME flashvm_player_help COMMAND flashvm_player --help)
+@@ -301,7 +324,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
+     foreach(mode interpreter jit)
+       add_test(NAME flashvm_player_muted_${mode} COMMAND ${Python3_EXECUTABLE}
+         ${CMAKE_CURRENT_SOURCE_DIR}/tests/muted_movies.py $<TARGET_FILE:flashvm_player>
+-        ${CMAKE_CURRENT_SOURCE_DIR}/../examples/player/animation_audio --${mode})
++        ${FVM_PLAYER_FIXTURES}/animation_audio --${mode})
+       set_tests_properties(flashvm_player_muted_${mode} PROPERTIES TIMEOUT 60)
+     endforeach()
+     foreach(mode interpreter jit)
+@@ -361,7 +384,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
+     set_tests_properties(flashvm_player_muted_jit PROPERTIES SKIP_RETURN_CODE 77)
+   endif()
+   add_test(NAME flashvm_player_audio_assets COMMAND ${Python3_EXECUTABLE}
+-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_assets.py)
++    ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_assets.py "${FVM_PLAYER_FIXTURES}/animation_audio")
+ endif()
+ 
+ # Native display tests are opt-in: CI without a display must not silently count dummy-video runs.
+@@ -417,14 +440,14 @@ if(FVM_BUILD_TESTS AND FVM_DESKTOP_DEMO_TESTS AND NOT CMAKE_CROSSCOMPILING AND N
+     message(FATAL_ERROR "FVM_DESKTOP_DEMO_TESTS requires xdotool (or set FVM_XDOTOOL)")
+   endif()
+   add_test(NAME flashvm_player_demo_movies COMMAND ${Python3_EXECUTABLE}
+-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/demo_movies.py $<TARGET_FILE:flashvm_player> ${FVM_XDOTOOL})
++    ${CMAKE_CURRENT_SOURCE_DIR}/tests/demo_movies.py $<TARGET_FILE:flashvm_player> ${FVM_XDOTOOL} "${FVM_PLAYER_FIXTURES}/animation_audio")
+   set_tests_properties(flashvm_player_demo_movies PROPERTIES TIMEOUT 60)
+ endif()
+ 
+ # Root events and actual AVM1 StopSounds share the real SDL output, with no hardware claim.
+ if(FVM_BUILD_TESTS AND FVM_DESKTOP_WINDOW_TESTS AND FVM_ENABLE_SDL_AUDIO AND NOT CMAKE_CROSSCOMPILING AND NOT ANDROID)
+   add_test(NAME flashvm_player_stop_sounds COMMAND ${Python3_EXECUTABLE}
+-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stop_sounds.py $<TARGET_FILE:flashvm_player>)
++    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stop_sounds.py $<TARGET_FILE:flashvm_player> "${FVM_PLAYER_FIXTURES}/animation_audio/03-stop-sounds.swf")
+   set_tests_properties(flashvm_player_stop_sounds PROPERTIES TIMEOUT 30)
+ endif()
+ 
+@@ -582,7 +605,7 @@ endif()
+ # Capture actual accepted SDL PCM, preserving source amplitude and StopSounds evidence in both modes.
+ if(FVM_BUILD_TESTS AND FVM_DESKTOP_WINDOW_TESTS AND FVM_ENABLE_SDL_AUDIO AND NOT CMAKE_CROSSCOMPILING AND NOT ANDROID)
+   add_test(NAME flashvm_player_audio_trace COMMAND ${Python3_EXECUTABLE}
+-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_trace.py $<TARGET_FILE:flashvm_player>)
++    ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_trace.py $<TARGET_FILE:flashvm_player> "${FVM_PLAYER_FIXTURES}/animation_audio")
+   set_tests_properties(flashvm_player_audio_trace PROPERTIES TIMEOUT 90)
+ endif()
+ 
+@@ -703,10 +726,10 @@ if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
+     ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_adpcm_inferred.py $<TARGET_FILE:flashvm_player>)
+   set_tests_properties(flashvm_player_stream_adpcm_inferred PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
+   add_test(NAME flashvm_player_stream_segments COMMAND ${Python3_EXECUTABLE}
+-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_segments.py $<TARGET_FILE:flashvm_player>)
++    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_segments.py $<TARGET_FILE:flashvm_player> "${FVM_PLAYER_FIXTURES}/pcm_stream")
+   set_tests_properties(flashvm_player_stream_segments PROPERTIES TIMEOUT 30)
+   add_test(NAME flashvm_player_stream_audio COMMAND ${Python3_EXECUTABLE}
+-    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_audio.py $<TARGET_FILE:flashvm_player>)
++    ${CMAKE_CURRENT_SOURCE_DIR}/tests/stream_audio.py $<TARGET_FILE:flashvm_player> "${FVM_PLAYER_FIXTURES}/pcm_stream")
+   set_tests_properties(flashvm_player_stream_audio PROPERTIES TIMEOUT 30)
+   if(FVM_ENABLE_SDL_AUDIO AND FVM_SWF9_FIXTURES)
+     foreach(mode interpreter jit)
+@@ -817,7 +840,7 @@ if(FVM_BUILD_EXAMPLES AND NOT ANDROID)
+   set_target_properties(flashvm_example_configured_host PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
+   if(FVM_BUILD_TESTS)
+     add_test(NAME flashvm_example_configured_host COMMAND flashvm_example_configured_host
+-      ${PROJECT_SOURCE_DIR}/examples/player/muted_stream/muted-stream.swf)
++      ${FVM_PLAYER_FIXTURES}/muted_stream/muted-stream.swf)
+     set_tests_properties(flashvm_example_configured_host PROPERTIES TIMEOUT 15
+       ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIODRIVER=flashvm-no-audio-driver")
+   endif()
+@@ -917,7 +940,7 @@ if(FVM_BUILD_EXAMPLES AND NOT ANDROID)
+   target_link_libraries(flashvm_example_loading PRIVATE flashvm_player_host)
+   if(FVM_BUILD_TESTS)
+     add_test(NAME flashvm_

@@ -1,0 +1,328 @@
+ly-legacy.tsv` содержит точные
++хеши неизменённых оригинальных сторонних документов/лицензий, старых снимков
++экрана, исторического эталона сериализации и исходных текстов не в UTF-8.
++Это не скомпилированные SWF или Dis. Новые исключения без согласования
++запрещены. Предшествующая история Git не переписывается.
++
++## Откуда берутся исполняемые примеры и ресурсы
++
++| Исходник | Команда и результат |
++|---|---|
++| [Примеры AVM1](../flashVM/examples/README.md) | `cmake --build build/vm --target fvm_player_movies`, если включены примеры, тесты или desktop. Выход: `build/vm/generated-player/`. Отдельно: `python3 flashVM/scripts/build_player_movies.py --output build/player --ffmpeg ffmpeg`. FFmpeg нужен только для ADPCM. |
++| [Регрессионные фильмы AVM2](../flashVM/tests/fixtures/avm2/README.ru.md) | Apache Flex 4.16.1, Player 9 `playerglobal.swc`, параметры `FLEX_HOME` / `PLAYERGLOBAL_HOME` или CMake `FVM_SWF9_MXMLC`. `cmake --build build/vm --target fvm_document_movies`. Выход: `build/vm/generated-avm2/`. Без SDK соответствующие независимые тесты отмечены выключенными, а не пройденными. |
++| [Виджеты AS3](../ide/widgets/README.ru.md) | `python3 ide/widgets/build.py --output build/widgets`. Сборка DesktopIDE создаёт все шесть. Linux-диалог компилируется в SWF и C-заголовок в каталоге сборки. Java и ASC нужны только при сборке. `FVM_RUFFLE_ASC_ROOT` указывает готовую локальную копию SDK; иначе используется закреплённая разрежённая копия во внешнем кэше. |
++| [Первые примеры AS2](../examples/firststeps/README.md) | `bash examples/firststeps/build.sh` — полный маршрут AS2→FIR→SWO→SWF. Пакет одной VM использует маленький сборщик `examples/firststeps/build-demo.py`, который компилирует только целочисленные выражения trace, а не весь AS2. |
++| [Синтетическое видео](../examples/firststeps/video/README.md) | `bash examples/firststeps/video/build.sh build/video` (FFmpeg). |
++| [Парный терминал](../ide/examples/paired-terminal/README.ru.md) | Имеющийся `build.sh` компилирует terminal.as и terminal.b инструментами проекта в заданный каталог. Профиль DesktopIDE собирает пару автоматически. |
++| [CellMovie](../lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md) | `FLEX_HOME=/sdk/flex sh lib/styxrpc/tests/flashvm/fixtures/avm2/build-cell.sh build/cells`. Генерируется для интерфейсных тестов StyxRPC с Flex; иначе нужен собранный из исходника фильм или тесты выключены. |
++| [Тестовые шрифты](../flashVM/tests/fixtures/README.md) | `python3 flashVM/scripts/generate_test_font.py --output build/fonts` (Python fontTools). Сборка тестов VM генерирует шрифты и заголовки; обычная библиотека VM не требует fontTools. |
++| [Шрифт IDE](../ide/assets/fonts/README.md) | `python3 ide/assets/fonts/prepare.py build/fonts/default.ttf`. Оригинальный шрифт OFL — сторонний ресурс, не исходник проекта. Закреплены точная версия и SHA-256; файл скачивается в кэш один раз или предоставляется локально через `FVM_NOTO_FONT`. Только локальный установочный пакет содержит TTF. |
++| [Примеры линкера](../linker/examples/README.ru.md) | `python3 linker/examples/build-assets.py build/linker-assets` (Pillow). Генерирует исходное синтетическое изображение JPEG и PCM WAV 440 Гц; тесты линкера вызывают рецепт во временном каталоге. |
++
++Java, Flex, Python и fontTools не нужны при запуске готовой VM: это инструменты
++сборки и тестирования. Базовая библиотека по-прежнему может собираться без
++профилей тестов и графических примеров.
+diff --git a/examples/firststeps/README.md b/examples/firststeps/README.md
+index a565db33a01f49e3c2ddb8761fcfe7be2afddc40..ad3f5f4f758416a6ff386edbd6ee8189d9bf5acd 100644
+--- a/examples/firststeps/README.md
++++ b/examples/firststeps/README.md
+@@ -1,5 +1,8 @@
+ # Первые исполняемые SWF / First executable SWF examples
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../docs/SOURCE-ONLY.md).
++
++
+ Эти два небольших примера проходят настоящий путь **AS2 → FIR → SWO → SWF** через
+ собственные инструменты репозитория. Это числовое подмножество языка: пример не
+ доказывает поддержку произвольного AS2, AS3/ABC, окон или полного Flash Player.
+diff --git a/examples/firststeps/build-demo.py b/examples/firststeps/build-demo.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..fbb3b15ffd7f44b6c1b853311bcc45321cb22961
+--- /dev/null
++++ b/examples/firststeps/build-demo.py
+@@ -0,0 +1,63 @@
++#!/usr/bin/env python3
++# Copyright (c) 2026 bhgv
++"""Compile the two numeric first-step AS exercises for VM-only installations.
++Скомпилировать два числовых упражнения AS для установки только VM.
++The full FIR/compiler/linker pipeline remains in build.sh.
++Полный маршрут FIR/компилятор/линкер остаётся в build.sh.
++"""
++import argparse
++import ast
++from pathlib import Path
++import re
++import struct
++
++# EN/RU: AVM1 arithmetic opcodes / коды арифметики AVM1.
++OPERATORS = {ast.Add: 0x0A, ast.Sub: 0x0B, ast.Mult: 0x0C, ast.Div: 0x0D}
++
++
++def actions(node):
++    """Emit only numeric literals and four binary operators, reject other syntax.
++    Выдать только числа и четыре бинарных операции, отклонить прочий синтаксис.
++    """
++    if isinstance(node, ast.Constant) and type(node.value) is int:
++        return b"\x96\x05\x00\x07" + struct.pack("<i", node.value)
++    if isinstance(node, ast.BinOp) and type(node.op) in OPERATORS:
++        return actions(node.left) + actions(node.right) + bytes([OPERATORS[type(node.op)]])
++    raise ValueError(f"Unsupported first-step expression: {ast.dump(node)}")
++
++
++def compile_demo(source):
++    """Compile one trace statement into a one-frame SWF8.
++    Скомпилировать один оператор trace в однофреймовый SWF8.
++    """
++    source = re.sub(r"//[^\n]*", "", source)
++    match = re.fullmatch(r"\s*trace\((.*)\);\s*", source, re.S)
++    if not match:
++        raise ValueError("Expected one numeric trace statement")
++    code = actions(ast.parse(match[1], mode="eval").body) + b"\x26\x00"
++    # EN/RU: RECT in twips; 12 fps, one frame / RECT в твипах, 12 кадров/с, один кадр.
++    bits = 14
++    rectangle = bits
++    for value in (0, 320 * 20, 0, 240 * 20):
++        rectangle = (rectangle << bits) | value
++    shift = (-(5 + bits * 4)) % 8
++    body = (rectangle << shift).to_bytes((5 + bits * 4 + shift) // 8, "big")
++    body += struct.pack("<HH", 12 << 8, 1)
++    body += struct.pack("<H", (12 << 6) | len(code)) + code
++    body += b"\x40\x00\x00\x00"
++    return b"FWS\x08" + struct.pack("<I", len(body) + 8) + body
++
++
++def main():
++    """Generate the two specified source files. / Собрать два указанных исходника."""
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("output", type=Path)
++    args = parser.parse_args()
++    args.output.mkdir(parents=True, exist_ok=True)
++    for name in ("constant", "arithmetic"):
++        source = Path(__file__).with_name(name + ".as").read_text(encoding="utf-8")
++        (args.output / (name + ".swf")).write_bytes(compile_demo(source))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/examples/firststeps/build.sh b/examples/firststeps/build.sh
+index 03e29e52f6bf7c920a3228c125c83b02cdd223dc..12b2244534a5a70c1dbb89a8d260c467dde962e4 100755
+--- a/examples/firststeps/build.sh
++++ b/examples/firststeps/build.sh
+@@ -24,4 +24,4 @@ do # Begin one real source/FIR/object/movie pipeline.
+     "$FIR_TOOL" check "$OUTPUT/$example.fir" # Verify the generated intermediate representation.
+     "$FIR_TOOL" object "$OUTPUT/$example.fir" "$OUTPUT/$example.swo" # Emit the actual relocatable object.
+     "$SWL_TOOL" link "$OUTPUT/$example.swf" "$OUTPUT/$example.swo" # Link the matching executable movie.
+-done # Leave both original checked-in SWFs unchanged.
++done # Keep the source tree free of compiled SWFs.
+diff --git a/examples/firststeps/video/README.md b/examples/firststeps/video/README.md
+index d15d40e629dc4b8de02dcec9727d75a848a8283c..3d0cbb728cab982efebc2b0d7671360e0cbed150 100644
+--- a/examples/firststeps/video/README.md
++++ b/examples/firststeps/video/README.md
+@@ -1,5 +1,8 @@
+ # Embedded video SWF6 / Встроенное видео SWF6
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../docs/SOURCE-ONLY.md).
++
++
+ `video-only.swf` contains a two-second Sorenson Spark movie at 160×120 and 12 fps.
+ `video-audio.swf` adds a 440 Hz, 22,050 Hz mono MP3 stream. Both fixtures are
+ uncompressed SWF6 files generated from synthetic sources.
+diff --git a/examples/firststeps/video/build.sh b/examples/firststeps/video/build.sh
+index 5b21e34e4083079927a90533cd0a3b240a122390..4c6c0b1da6ee8fdb6728416c273b95f07a8db6f4 100755
+--- a/examples/firststeps/video/build.sh
++++ b/examples/firststeps/video/build.sh
+@@ -2,6 +2,8 @@
+ # Reproduce real SWF6 video fixtures from synthetic, redistributable content.
+ set -euo pipefail # Preserve encoder failure instead of packaging an empty movie.
+ HERE=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd) # Resolve this example directory.
++OUTPUT=${1:-"$HERE/../../../build/firststeps-video"}
++mkdir -p "$OUTPUT"
+ ENCODER=${FFMPEG:-ffmpeg} # Explicit FFmpeg executable; not needed to run ordinary workspace builds.
+-"$ENCODER" -hide_banner -loglevel error -f lavfi -i 'testsrc2=size=160x120:rate=12' -t 2 -an -c:v flv -pix_fmt yuv420p -f swf -y "$HERE/video-only.swf" # Encode 24 Sorenson Spark frames into embedded SWF video tags.
+-"$ENCODER" -hide_banner -loglevel error -f lavfi -i 'testsrc2=size=160x120:rate=12' -f lavfi -i 'sine=frequency=440:sample_rate=22050' -t 2 -c:v flv -pix_fmt yuv420p -c:a libmp3lame -ar 22050 -ac 1 -b:a 32k -f swf -y "$HERE/video-audio.swf" # Add a synthetic 440 Hz mono MP3 stream to the same video scene.
++"$ENCODER" -hide_banner -loglevel error -f lavfi -i 'testsrc2=size=160x120:rate=12' -t 2 -an -c:v flv -pix_fmt yuv420p -f swf -y "$OUTPUT/video-only.swf" # Encode 24 Sorenson Spark frames into embedded SWF video tags.
++"$ENCODER" -hide_banner -loglevel error -f lavfi -i 'testsrc2=size=160x120:rate=12' -f lavfi -i 'sine=frequency=440:sample_rate=22050' -t 2 -c:v flv -pix_fmt yuv420p -c:a libmp3lame -ar 22050 -ac 1 -b:a 32k -f swf -y "$OUTPUT/video-audio.swf" # Add a synthetic 440 Hz mono MP3 stream to the same video scene.
+diff --git a/flashVM/CMakeLists.txt b/flashVM/CMakeLists.txt
+index 726fed142156b0f2d994dbb93ac66623b75959d3..b8c871c64f119c899c4b2ce913dee21f378172f8 100644
+--- a/flashVM/CMakeLists.txt
++++ b/flashVM/CMakeLists.txt
+@@ -228,6 +228,7 @@ endforeach()
+ if(FVM_BUILD_TESTS)
+     enable_testing()
+ endif()
++include(cmake/GeneratedMovies.cmake)
+ include(cmake/StyxRpc.cmake)
+ include(cmake/tests/Programs.cmake)
+ include(cmake/tests/Processes.cmake)
+diff --git a/flashVM/README.md b/flashVM/README.md
+index cd04ad1e53b0442f9f3d2ef98b4a316053cfeeb5..43328f4055cba65af3a1d838ddaeedaacc173021 100644
+--- a/flashVM/README.md
++++ b/flashVM/README.md
+@@ -14,7 +14,9 @@
+ 
+ [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
+ 
+-Development version **0.2571** (see [VERSION.txt](VERSION.txt)). New commit subjects
++[Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
++
++Development version **0.2572** (see [VERSION.txt](VERSION.txt)). New commit subjects
+ start with `v<version> ` and an English description. Increase the subversion before each
+ commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
+ 
+diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
+index 108686c93f732bee45456627c34082e62e83f3eb..5f4b8fbf7b47cd2d064586564d8bcc274e165ca8 100644
+--- a/flashVM/README.ru.md
++++ b/flashVM/README.ru.md
+@@ -14,7 +14,9 @@
+ 
+ [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
+ 
+-Версия разработки **0.2571** ([VERSION.txt](VERSION.txt)). Текущие этапы
++[Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
++
++Версия разработки **0.2572** ([VERSION.txt](VERSION.txt)). Текущие этапы
+ [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
+ ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
+ 
+diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
+index c589a6207ce9cbc5d4d5672adf0ceccc01340ceb..1e3a3b264142e7af2fcf86ea622801bf92ea7495 100644
+--- a/flashVM/VERSION.txt
++++ b/flashVM/VERSION.txt
+@@ -1 +1 @@
+-0.2571
++0.2572
+diff --git a/flashVM/cmake/GeneratedMovies.cmake b/flashVM/cmake/GeneratedMovies.cmake
+new file mode 100644
+index 0000000000000000000000000000000000000000..50b4f6911bc7fc2dc2e729afa76e36b90af5143b
+--- /dev/null
++++ b/flashVM/cmake/GeneratedMovies.cmake
+@@ -0,0 +1,52 @@
++# Copyright (c) 2026 bhgv
++# EN: Build tutorial and independent compiler fixtures from sources.
++# RU: Собирать учебные и независимые компиляторные тесты из исходников.
++
++# EN: A library-only configuration does not require the fixture tools.
++# RU: Сборка одной библиотеки не требует инструментов для тестовых фильмов.
++set(FVM_PLAYER_FIXTURES "${CMAKE_CURRENT_BINARY_DIR}/generated-player")
++set(FVM_DOCUMENT_FIXTURES "${CMAKE_CURRENT_BINARY_DIR}/generated-avm2")
++if(FVM_BUILD_TESTS OR FVM_BUILD_EXAMPLES OR FVM_BUILD_DESKTOP_FRONTEND)
++    find_package(PythonInterp 3 REQUIRED)
++    find_program(FVM_FIXTURE_FFMPEG ffmpeg)
++    set(player_args)
++    if(FVM_FIXTURE_FFMPEG)
++        list(APPEND player_args --ffmpeg "${FVM_FIXTURE_FFMPEG}")
++    endif()
++    file(GLOB_RECURSE player_inputs "${PROJECT_SOURCE_DIR}/examples/player/*.py"
++        "${PROJECT_SOURCE_DIR}/examples/player/*.as" "${PROJECT_SOURCE_DIR}/examples/player/*.txt")
++    add_custom_target(fvm_player_movies ALL
++        COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/build_player_movies.py"
++            --output "${FVM_PLAYER_FIXTURES}" ${player_args}
++        DEPENDS "${PROJECT_SOURCE_DIR}/scripts/build_player_movies.py" ${player_inputs}
++        VERBATIM)
++endif()
++
++if(FVM_BUILD_TESTS)
++    find_program(FVM_SWF9_MXMLC NAMES mxmlc mxmlc.exe mxmlc.bat HINTS "$ENV{FLEX_HOME}/bin")
++    if(FVM_SWF9_MXMLC)
++        file(GLOB document_sources "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo/*.as")
++        add_custom_target(fvm_document_movies ALL
++            COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/build-document-movies.py"
++                --mxmlc "${FVM_SWF9_MXMLC}" --output "${FVM_DOCUMENT_FIXTURES}"
++            DEPENDS ${document_sources}
++                "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/build-document-movies.py"
++            VERBATIM)
++    else()
++        message(STATUS "Flex mxmlc not configured: independent SWF9 document tests are explicitly disabled; set FLEX_HOME or FVM_SWF9_MXMLC")
++    endif()
++endif()
++
++if(FVM_BUILD_TESTS)
++    set(FVM_TEST_FONT_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-fonts/fixtures")
++    execute_process(COMMAND "${PYTHON_EXECUTABLE}" -c "import fontTools"
++        RESULT_VARIABLE fonttools_status)
++    if(NOT fonttools_status EQUAL 0)
++        message(FATAL_ERROR "FlashVM test font sources require Python fontTools. Install fontTools or configure FVM_BUILD_TESTS=OFF.")
++    endif()
++    add_custom_target(fvm_test_fonts ALL
++        COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/generate_test_font.py"
++            --output "${FVM_TEST_FONT_DIR}"
++        DEPENDS "${PROJECT_SOURCE_DIR}/scripts/generate_test_font.py" VERBATIM)
++    include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated-fonts")
++endif()
+diff --git a/flashVM/cmake/StyxRpc.cmake b/flashVM/cmake/StyxRpc.cmake
+index 530858e30b9fe7d49812ee205d2f4bc5484f9c4e..5ab91d4d386bff2878d636e3517257db9754e60d 100644
+--- a/flashVM/cmake/StyxRpc.cmake
++++ b/flashVM/cmake/StyxRpc.cmake
+@@ -116,11 +116,17 @@ if(FVM_ENABLE_STYXRPC)
+                 endif()
+             endif()
+             add_test(NAME flashvm_tests_styxrpc_avm2_movies COMMAND flashvm_tests_styxrpc_avm2_movies
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainMain.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainSeparate.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadMain.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadChild.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf)
++                ${FVM_DOCUMENT_FIXTURES}/DomainMain.swf
++                ${FVM_DOCUMENT_FIXTURES}/DomainSeparate.swf
++                ${FVM_DOCUMENT_FIXTURES}/LoadMain.swf
++                ${FVM_DOCUMENT_FIXTURES}/LoadChild.swf
++                ${FVM_DOCUMENT_FIXTURES}/Main.swf)
++            if(TARGET fvm_document_movies)
++                add_dependencies(flashvm_tests_styxrpc_avm2_movies fvm_document_movies)
++            else()
++                set_tests_properties(flashvm_tests_styxrpc_avm2_movies PROPERTIES DISABLED TRUE)
++            endif()
++
+             set_tests_properties(flashvm_tests_styxrpc_avm2_movies PROPERTIES TIMEOUT 30)
+             if(FVM_SWF9_FIXTURES AND EXISTS "${FVM_SWF9_FIXTURES}/URLStreamStyx-false.swf")
+                 add_executable(flashvm_tests_styxrpc_avm2_url_stream tests/styxrpc/avm2-url-stream.c
+diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
+index 4288085c6ad0f8feee53ab4115193f2b1311e187..fd1d22dc8ba06bd5f65bb6f73111e223e4c76c48 100644
+--- a/flashVM/cmake/tests/Programs.cmake
++++ b/flashVM/cmake/tests/Programs.cmake
+@@ -52,6 +52,9 @@ function(fvm_add_program source)
+     endif()
+     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
+     target_link_libraries(${target} PRIVATE flashvm)
++    if(TARGET fvm_test_fonts)
++        add_dependencies(${target} fvm_test_fonts)
++    endif()
+     if(target MATCHES "^flashvm_tests_avm2_(async|worker_values)$" AND FVM_HAS_LOCAL_STYX_CHANNELS)
+         target_compile_definitions(${target} PRIVATE FVM_TEST_ASYNC_STYX)
+     endif()
+@@ -68,39 +71,48 @@ function(fvm_add_program source)
+     if(FVM_BUILD_TESTS)
+         if(target STREQUAL "flashvm_examples_player_muted_stream_main")
+             add_test(NAME ${target} COMMAND ${target}
+-                ${PROJECT_SOURCE_DIR}/examples/player/muted_stream/muted-stream.swf)
++                ${FVM_PLAYER_FIXTURES}/muted_stream/muted-stream.swf)
+         elseif(target STREQUAL "flashvm_tests_avm2_document_class")
+             add_test(NAME ${target} COMMAND ${target}
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Fails.swf)
++                ${FVM_DOCUMENT_FIXTURES}/Main.swf
++                ${FVM_DOCUMENT_FIXTURES}/Fails.swf)
+         elseif(target STREQUAL "flashvm_tests_avm2_movie_domains")
+             add_test(NAME ${target} COMMAND ${target}
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainMain.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/DomainSeparate.swf)
++                ${FVM_DOCUMENT_FIXTURES}/DomainMain.swf
++                ${FVM_DOCUMENT_FIXTURES}/DomainSeparate.swf)
+         elseif(target STREQUAL "flashvm_tests_avm2_linked_symbols")
+             add_test(NAME ${target} COMMAND ${target}
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/SymbolMovie.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/SymbolMovieSeparate.swf)
++                ${FVM_DOCUMENT_FIXTURES}/SymbolMovie.swf
++                ${FVM_DOCUMENT_FIXTURES}/SymbolMovieSeparate.swf)
+         elseif(target STREQUAL "flashvm_tests_avm2_loader")
+             add_test(NAME ${target} COMMAND ${target}
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadMain.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/LoadChild.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/Main.swf)
++                ${FVM_DOCUMENT_FIXTURES}/LoadMain.swf
++                ${FVM_DOCUMENT_FIXTURES}/LoadChild.swf
++                ${FVM_DOCUMENT_FIXTURES}/Main.swf)
+         elseif(target STREQUAL "flashvm_tests_avm2_exceptions")
+             add_test(NAME ${target} COMMAND ${target}
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/ExceptionsMovie.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/ExceptionsSeparate.swf

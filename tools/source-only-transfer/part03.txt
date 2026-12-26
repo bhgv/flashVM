@@ -1,0 +1,312 @@
+LY.ru.md).
++
++
+ [English](README.md), [контракт](../../../doc/PLAYER_FRAME_PARTS.ru.md),
+ [каталог](../../README.md#example-player-frame_parts).
+-[main.c](main.c), [limits.h](limits.h). Общие [linked SWF bytes](../frame_capture/movie.inc)
++[main.c](main.c), [limits.h](limits.h). Общие `linked SWF bytes`
+ генерируются [make_movie.py](../frame_capture/make_movie.py); это реальный SWF8,
+ не подмена renderer. Нечётные ticks рисуют синий квадрат слева, чётные — оранжевый
+ справа. Исполняются три кадра в настоящем offscreen-плеере.
+diff --git a/flashVM/examples/player/frame_parts/main.c b/flashVM/examples/player/frame_parts/main.c
+index 4b7452ad6253885c991d475410e5e10168264e43..798425e01a225f098eaf8499dc5f2e64977464bc 100644
+--- a/flashVM/examples/player/frame_parts/main.c
++++ b/flashVM/examples/player/frame_parts/main.c
+@@ -5,7 +5,7 @@
+ #include "flashvm/sbindings.h"                         /* Separate direction-local tag-zero type declarations. */
+ #include "flashvm/sadapt.h"                            /* Allocation-free policy; host supplies trusted measurement windows. */
+ #include "limits.h"                                    /* Explicit tutorial geometry, identities and profile choices. */
+-#include "../frame_capture/movie.inc"                  /* Same documented deterministic linked SWF8 fixture. */
++#include "frame_capture/movie.inc"                  /* Same documented deterministic linked SWF8 fixture. */
+ #include <stdio.h>                                     /* Replaceable file adapter; the library itself performs no output I/O. */
+ #include <string.h>                                    /* Initialize native state and parse this executable's single path argument. */
+ 
+diff --git a/flashVM/examples/player/image_loading/README.md b/flashVM/examples/player/image_loading/README.md
+index 494b06599bd816e33aac6ad4da199a7b15bb7319..8d7f4580c60898b5ecb27ac95ce32b53c724d312 100644
+--- a/flashVM/examples/player/image_loading/README.md
++++ b/flashVM/examples/player/image_loading/README.md
+@@ -1,17 +1,20 @@
+ # Child PNG, GIF and JPEG loading
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
+ [Русский](README.ru.md) · [Catalog](../../README.md#example-player-image_loading) ·
+ [Image contract](../../../doc/IMAGE_LOADING.md).
+ 
+-The annotated [C89 host](main.c) runs executable [PNG](png-start.swf),
+-[GIF](gif-start.swf) or [JPEG](jpeg-start.swf) startup movies. They keep one clip
+-identity through image arrival, unload and [SWF reload](after.swf). Assertions
++The annotated [C89 host](main.c) runs executable `PNG`,
++`GIF` or `JPEG` startup movies. They keep one clip
++identity through image arrival, unload and `SWF reload`. Assertions
+ check dimensions through ActionGetProperty, removed old child, retained own data,
+ identity and actual replacement frame execution. A wrong/missing result fails a
+ bounded wait. The host uses one joined native-byte queue and owner-thread decode.
+ 
+-[make_movies.py](make_movies.py) emits deterministic bytecode, [PNG](picture.png),
+-[GIF](picture.gif), [JPEG](picture.jpg) and annotated [linked startup](movie.inc).
++[make_movies.py](make_movies.py) emits deterministic bytecode, `PNG`,
++`GIF`, `JPEG` and annotated `linked startup`.
+ It needs only Python stdlib; the JPEG is an explicit fixed 8×8 color fixture,
+ not a runtime Pillow dependency. [PNG AS](png-start.as) and [replacement AS](after.as)
+ explain the timeline; they are sketches, not compiler/backend acceptance evidence.
+diff --git a/flashVM/examples/player/image_loading/README.ru.md b/flashVM/examples/player/image_loading/README.ru.md
+index 776f85d4656e77bbb63f0538458a778f67c37e30..9f697fec17191c000767fbad02616e107330c2a4 100644
+--- a/flashVM/examples/player/image_loading/README.ru.md
++++ b/flashVM/examples/player/image_loading/README.ru.md
+@@ -1,16 +1,19 @@
+ # PNG, GIF и JPEG в дочернем клипе
+ 
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
++
++
+ [English](README.md) · [Каталог](../../README.md#example-player-image_loading) ·
+ [Контракт](../../../doc/IMAGE_LOADING.ru.md).
+ 
+ Построчно прокомментированный [C89](main.c) запускает готовые
+-[PNG](png-start.swf)/[GIF](gif-start.swf)/[JPEG](jpeg-start.swf) сценарии.
++`PNG`/`GIF`/`JPEG` сценарии.
+ Проверяются размеры через ActionGetProperty, удаление старого ребёнка,
+-идентичность, собственные данные, unload и реальное исполнение [SWF](after.swf).
++идентичность, собственные данные, unload и реальное исполнение `SWF`.
+ Неверный/пропавший результат даёт ошибку ограниченного ожидания.
+ 
+ [Генератор](make_movies.py) самодостаточен: stdlib, точные AVM1 bytes, PNG/GIF/JPEG,
+-[linked input](movie.inc). JPEG — фиксированная цветовая fixture 8×8;
++`linked input`. JPEG — фиксированная цветовая fixture 8×8;
+ Pillow при запуске не нужен. [AS](png-start.as)/[after AS](after.as) поясняют кадры,
+ не выдаются за проверку незавершённого backend компилятора.
+ 
+diff --git a/flashVM/examples/player/image_loading/main.c b/flashVM/examples/player/image_loading/main.c
+index dfcda658422c09b343575d69ec9e9f1167fff00e..82be25a7bb556352a5084f66729ad83bbe5ff5ce 100644
+--- a/flashVM/examples/player/image_loading/main.c
++++ b/flashVM/examples/player/image_loading/main.c
+@@ -6,7 +6,7 @@
+ #include "../../../frontend/common/http.h"        /* Requires libcurl reporting thread-safe global APIs. */
+ #endif                                            /* Neither backend is silently substituted for a custom host callback. */
+ #include <string.h>                               /* Compare this host example's own optional embedded-source selector. */
+-#include "movie.inc"                              /* Immutable child-unload SWF linked into the C executable. */
++#include "image_loading/movie.inc"                              /* Immutable child-unload SWF linked into the C executable. */
+ #include <stdio.h>                                /* Report a static player error without taking ownership. */
+ #define EXAMPLE_IMAGE_LOADS 8UL                   /* Startup and all child/form requests share this budget. */
+ #define EXAMPLE_IMAGE_FPS 1000.0                  /* Fast loopback demonstration tick frequency. */
+diff --git a/flashVM/examples/player/loading/README.md b/flashVM/examples/player/loading/README.md
+index 666fbc32c1408380da485fb50c56d7b0bdf6d76c..b53ce8d47d66ee424f5b14d1e59ce07c2fc30202 100644
+--- a/flashVM/examples/player/loading/README.md
++++ b/flashVM/examples/player/loading/README.md
+@@ -1,5 +1,8 @@
+ # Embedded startup, child movie and loadVariables
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
+ [Русский](README.ru.md) · [Catalog](../../README.md#example-player-loading) ·
+ [Source/loading contract](../../../doc/PLAYER_SOURCES.md).
+ 
+diff --git a/flashVM/examples/player/loading/README.ru.md b/flashVM/examples/player/loading/README.ru.md
+index 4406f7ad7f8e7237729589fc6a08043291114101..f18eea58d940966f9862b293558e749b63cdf51f 100644
+--- a/flashVM/examples/player/loading/README.ru.md
++++ b/flashVM/examples/player/loading/README.ru.md
+@@ -1,5 +1,8 @@
+ # Встроенный старт, дочерний фильм и loadVariables
+ 
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
++
++
+ [English](README.md) · [Каталог](../../README.md#example-player-loading) ·
+ [Контракт загрузки](../../../doc/PLAYER_SOURCES.ru.md).
+ 
+diff --git a/flashVM/examples/player/loading/main.c b/flashVM/examples/player/loading/main.c
+index 935b2b30f7342a92a23784642c1833e55130994f..529374e210c6e2a7cedf2813f4b0ca10f3543e38 100644
+--- a/flashVM/examples/player/loading/main.c
++++ b/flashVM/examples/player/loading/main.c
+@@ -1,6 +1,6 @@
+ /* Embedded startup with child/form loading; see README.md / README.ru.md. */
+ #include "../../../frontend/common/player.h" /* Shared C89 runner and scalar options. */
+-#include "startup.h"                         /* Startup movie is linked, not opened as a file. */
++#include "loading/startup.h"                         /* Startup movie is linked, not opened as a file. */
+ #define EXAMPLE_LOADING_REQUESTS 8UL         /* Include startup, child and both variable requests. */
+ #define EXAMPLE_LOADING_FRAMES 3UL           /* The last frame asserts the loaded values. */
+ #define EXAMPLE_LOADING_FPS 30.0             /* Keep the preview visible at a normal cadence. */
+diff --git a/flashVM/examples/player/muted_stream/README.md b/flashVM/examples/player/muted_stream/README.md
+index db5ed7a7e56bb5a8dd430e903658cb381ad6d12d..0c86ff968758465f264e4d6bfd790f635ae17f60 100644
+--- a/flashVM/examples/player/muted_stream/README.md
++++ b/flashVM/examples/player/muted_stream/README.md
+@@ -1,8 +1,11 @@
+ Current player policy / Текущая политика: [single root PCM playback](../../../doc/PLAYER_PCM_STREAMS.md). The standalone C89 example below remains explicitly muted.
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
+ # Explicitly muted root streaming movie
+ 
+-The supplied [SWF8](muted-stream.swf) contains one 320×200 blue-grey frame and
++The supplied `SWF8` contains one 320×200 blue-grey frame and
+ three mono 16-bit PCM samples in SoundStreamHead2/SoundStreamBlock. It is a small
+ format/import example, not an audible timing demonstration. The standalone
+ [Python generator](make_movie.py) reproduces its bytes without compilers or test
+diff --git a/flashVM/examples/player/muted_stream/README.ru.md b/flashVM/examples/player/muted_stream/README.ru.md
+index 1cb2b028238e1ee6d1b6e7e5dff0fea6f520ea74..53b63bf855a7002ebd8a45608c270b0ec554c376 100644
+--- a/flashVM/examples/player/muted_stream/README.ru.md
++++ b/flashVM/examples/player/muted_stream/README.ru.md
+@@ -1,8 +1,11 @@
+ Текущая политика плеера: [воспроизведение одного root PCM](../../../doc/PLAYER_PCM_STREAMS.ru.md). Отдельный C89-хост ниже по-прежнему явно отключает звук.
+ 
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
++
++
+ # Явно отключённый корневой звуковой поток
+ 
+-Готовый [SWF8](muted-stream.swf) содержит сине-серый кадр 320×200 и три mono PCM
++Готовый `SWF8` содержит сине-серый кадр 320×200 и три mono PCM
+ 16-bit отсчёта в SoundStreamHead2/SoundStreamBlock. Это маленький пример формата
+ и импорта, не демонстрация слышимого звука или синхронизации. Автономный
+ [Python-генератор](make_movie.py) воспроизводит байты без компиляторов/тестов.
+diff --git a/flashVM/examples/player/pcm_stream/README.md b/flashVM/examples/player/pcm_stream/README.md
+index 414b95a942f57c2547f0668afed97ea5d07ddf27..136f20ecbc97c4a885247e245a16a2bcc7f976de 100644
+--- a/flashVM/examples/player/pcm_stream/README.md
++++ b/flashVM/examples/player/pcm_stream/README.md
+@@ -1,12 +1,15 @@
+ # Root PCM stream: color and tone
+ 
+-Bundled [pcm-stream.swf](pcm-stream.swf), standalone [Python3 generator](make_movie.py), [complete contract](../../../doc/PLAYER_PCM_STREAMS.md). This two-second SWF8 is 320×200 at 10 fps, one mono S16
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
++Bundled `pcm-stream.swf`, standalone [Python3 generator](make_movie.py), [complete contract](../../../doc/PLAYER_PCM_STREAMS.md). This two-second SWF8 is 320×200 at 10 fps, one mono S16
+ LE/44100 stream with twenty blocks of 4410 samples. The first second has a blue background
+ and 441 Hz triangle tone, the second orange and 882 Hz. Integer-only generation is
+ deterministic and requires no compiler or third-party package. The movie is runnable;
+ physical output has not been verified in this environment.
+ 
+-The additional [pcm-segments.swf](pcm-segments.swf) changes its source at one second:
++The additional `pcm-segments.swf` changes its source at one second:
+ 44100 Hz mono becomes 22050 Hz stereo, with an empty intermediate header in the
+ same frame. After the switch the left triangle is 882 Hz, the right 441 Hz.
+ The player retains one 48000 Hz stereo SDL queue and re-primes all headers on loop.
+@@ -41,7 +44,7 @@ stream codecs remain open. Since v0.765 finite stream playback waits for authori
+ 
+ ## Whole-packet ADPCM variant (v0.764)
+ 
+-Bundled [adpcm-stream.swf](adpcm-stream.swf) is a standalone 320×200 SWF8, eight
++Bundled `adpcm-stream.swf` is a standalone 320×200 SWF8, eight
+ frames at 5 fps. Each frame contains one four-bit mono ADPCM packet: 4096 source
+ samples at 22050 Hz, a modest approximately 441 Hz triangle, blue then orange.
+ The 1.6-second timeline and 32768-sample source duration intentionally differ;
+diff --git a/flashVM/examples/player/pcm_stream/README.ru.md b/flashVM/examples/player/pcm_stream/README.ru.md
+index ef90b34d6bac6a48a89a3ccd6f56834cd78ec570..29723b015922f77fd1e163331408f37e71b436d0 100644
+--- a/flashVM/examples/player/pcm_stream/README.ru.md
++++ b/flashVM/examples/player/pcm_stream/README.ru.md
+@@ -1,12 +1,15 @@
+ # Корневой PCM stream: цвет и звук
+ 
+-Готовый [pcm-stream.swf](pcm-stream.swf), автономный [Python3-генератор](make_movie.py), [полный контракт](../../../doc/PLAYER_PCM_STREAMS.ru.md). Двухсекундный SWF8: 320×200, 10 fps, один mono S16
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
++
++
++Готовый `pcm-stream.swf`, автономный [Python3-генератор](make_movie.py), [полный контракт](../../../doc/PLAYER_PCM_STREAMS.ru.md). Двухсекундный SWF8: 320×200, 10 fps, один mono S16
+ LE/44100 stream, двадцать блоков по 4410 samples. Первая секунда: синий фон и 441 Гц;
+ вторая: оранжевый и 882 Гц. Все целочисленные вычисления генератора детерминированы;
+ библиотеки/компиляторы не нужны. Файл воспроизводится, но реальное устройство в этой среде
+ не проверено.
+ 
+-Дополнительный [pcm-segments.swf](pcm-segments.swf) через секунду меняет источник:
++Дополнительный `pcm-segments.swf` через секунду меняет источник:
+ 44100 Hz mono → 22050 Hz stereo, с промежуточным пустым header в том же кадре.
+ После смены слева 882 Hz, справа 441 Hz. Одна SDL queue остаётся 48000 Hz stereo,
+ а loop заново подготавливает все headers. Генерация:
+@@ -41,7 +44,7 @@ stream+event mixing, сжатые stream codecs остаются открыты
+ 
+ ## Потоковый ADPCM из целых пакетов (v0.764)
+ 
+-[adpcm-stream.swf](adpcm-stream.swf) — самостоятельный SWF8 320×200, восемь кадров
++`adpcm-stream.swf` — самостоятельный SWF8 320×200, восемь кадров
+ при 5 fps. В каждом кадре полный четырёхбитный моно ADPCM-пакет: 4096 сэмплов
+ 22050 Hz, негромкая треугольная волна около 441 Hz; фон синий, затем оранжевый.
+ Длина таймлайна 1,6 с и 32768 исходных сэмплов намеренно различаются: автоматическая
+diff --git a/flashVM/examples/player/playback_control/README.md b/flashVM/examples/player/playback_control/README.md
+index c5006d113059d32935eecc3056efebb9f08dbec7..cb97bfffb5b34f26d2b2b75c241860a325407e08 100644
+--- a/flashVM/examples/player/playback_control/README.md
++++ b/flashVM/examples/player/playback_control/README.md
+@@ -1,5 +1,8 @@
+ # Pause and single-step playback from C89
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
+ [Русский](README.ru.md) · [Catalog](../../README.md#example-player-playback_control) ·
+ [Control contract](../../../doc/PLAYBACK_CONTROL.md).
+ 
+@@ -10,8 +13,8 @@ C/linked-byte/AS line is annotated. This controls the timeline, not individual
+ VM instructions. The thin CLI only fills descriptors; the library does not parse argv.
+ 
+ [make_movie.py](make_movie.py) uses Python stdlib and independently emits a real
+-two-frame [SWF8](start.swf): a blue square on the left, then an orange square on
+-the right. [movie.inc](movie.inc) contains identical immutable linked bytes.
++two-frame `SWF8`: a blue square on the left, then an orange square on
++the right. `movie.inc` contains identical immutable linked bytes.
+ [start.as](start.as) is an explanatory AS2 sketch, not AS/FIR compiler acceptance.
+ 
+ ## Build and run
+diff --git a/flashVM/examples/player/playback_control/README.ru.md b/flashVM/examples/player/playback_control/README.ru.md
+index bc4c4a02e20407a19dff21f05311e7f78cd3e861..fc59462b9b316bd6a432044d02ac3553e3d13b44 100644
+--- a/flashVM/examples/player/playback_control/README.ru.md
++++ b/flashVM/examples/player/playback_control/README.ru.md
+@@ -1,5 +1,8 @@
+ # Пауза и шаги плеера из C89
+ 
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
++
++
+ [English](README.md) · [Каталог](../../README.md#example-player-playback_control) ·
+ [Контракт управления](../../../doc/PLAYBACK_CONTROL.ru.md).
+ 
+@@ -10,8 +13,8 @@ STOP после пяти тактов. `--step N` вместо этого вып
+ инструкций. Тонкий CLI лишь заполняет дескрипторы; библиотека не разбирает argv.
+ 
+ [make_movie.py](make_movie.py) использует только Python stdlib и независимо
+-кодирует настоящий двухкадровый [SWF8](start.swf): синий квадрат слева, оранжевый
+-справа. [movie.inc](movie.inc) содержит те же неизменяемые байты для линковки.
++кодирует настоящий двухкадровый `SWF8`: синий квадрат слева, оранжевый
++справа. `movie.inc` содержит те же неизменяемые байты для линковки.
+ [start.as](start.as) — поясняющий AS2-эскиз, не проверка компилятора AS/FIR.
+ 
+ ## Сборка и запуск
+diff --git a/flashVM/examples/player/playback_control/main.c b/flashVM/examples/player/playback_control/main.c
+index 6a2a696408d3815a677e8cf4c6f07d28b5c6b769..d1eb45dadb805defe589ea073f3254ac3c983fc1 100644
+--- a/flashVM/examples/player/playback_control/main.c
++++ b/flashVM/examples/player/playback_control/main.c
+@@ -7,7 +7,7 @@
+ #endif                                            /* No transport is required for local or embedded movies. */
+ #include <stdio.h>                                /* Report copied counters and borrowed errors. */
+ #include <string.h>                               /* Compare this executable's small command-line vocabulary. */
+-#include "movie.inc"                              /* Immutable SWF bytes whose lifetime covers the complete run. */
++#include "playback_control/movie.inc"                              /* Immutable SWF bytes whose lifetime covers the complete run. */
+ #define EXAMPLE_CONTROL_MAX_STEPS 10000UL         /* Bound the tutorial's decimal argument and frame count. */
+ #define EXAMPLE_CONTROL_PAUSE_MS 150.0            /* Demonstrate owner services during a brief timeline pause. */
+ #define EXAMPLE_CONTROL_RUN_TICKS 5UL             /* Default sequence ends after five completed host advances. */
+diff --git a/flashVM/examples/player/playback_mailbox/README.md b/flashVM/examples/player/playback_mailbox/README.md
+index 74e03cbd2086b80e878b8c938cf6e5de1f063249..71951005a299a4e4118f48846bac8f263543a9cc 100644
+--- a/flashVM/examples/player/playback_mailbox/README.md
++++ b/flashVM/examples/player/playback_mailbox/README.md
+@@ -1,5 +1,8 @@
+ # A separate C89 player controller thread
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
+ [Русский](README.ru.md) · [Catalog](../../README.md#example-player-playback_mailbox) ·
+ [Mailbox contract](../../../doc/PLAYBACK_MAILBOX.md).
+ 
+@@ -11,7 +14,7 @@ before posting the next STEP. Rapid duplicate STEP requests coalesce, rather tha
+ count commands. The library never parses argv; only the thin main adapter does.
+ 
+ [make_movie.py](make_movie.py) independently encodes real two-frame
+-[start.swf](start.swf) and identical immutable [movie.inc](movie.inc) using Python
++`start.swf` and identical immutable `movie.inc` using Python
+ stdlib. Frames alternate a blue square on the left and orange on the right.
+ [start.as](start.as) is an explanatory AS2 sketch, not AS/FIR compiler acceptance.
+ Every nonempty C/AS/linked-byte line is commented.
+diff --git a/flashVM/examples/player/playback_mailbox/README.ru.md b/flashVM/examples/player/playback_mailbox/README.ru.md
+index 9316190655f2368bf7a5ebda9

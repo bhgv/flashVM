@@ -1,0 +1,225 @@
+wave.open(str(root / "tone.wav"), "rb") as f:
++    with wave.open(str(p / "tone.wav"), "rb") as f:
+         samples = f.readframes(f.getnframes())
+         count = f.getnframes()
+     sound = records[3][1]
+@@ -396,7 +398,7 @@ with tempfile.TemporaryDirectory() as tmp:
+     bounds, pos = rect(shape, 2)
+     if bounds != [0, 40, 0, 20] or shape[pos:pos + 6] != b"\x01\x00\xcc\x55\xaa\x80":
+         raise AssertionError("SVG size, fill, or alpha differs in DefineShape3")
+-    for kind, source in [("jpeg", root / "tile.jpg"), ("wav", root / "tone.wav")]:
++    for kind, source in [("jpeg", p / "tile.jpg"), ("wav", p / "tone.wav")]:
+         data = source.read_bytes()
+         for cut in [0, 1, 4, 12, len(data) // 2, len(data) - 1]:
+             wav.write_bytes(data[:cut])
+diff --git a/tools/check_source_only.py b/tools/check_source_only.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c1161955f9fc27f31f9d5ef4c635ae1968d33fa1
+--- /dev/null
++++ b/tools/check_source_only.py
+@@ -0,0 +1,102 @@
++#!/usr/bin/env python3
++# Copyright (c) 2026 bhgv
++"""Reject binary products in the actual Git index, including forced additions.
++Отклонять бинарные результаты в действительном индексе, включая git add -f.
++"""
++import hashlib
++from pathlib import Path
++import subprocess
++import sys
++
++# EN/RU: Compiled files are never accepted, even when text / запрещённые расширения.
++PRODUCTS = {".swf", ".abc", ".dis", ".swo", ".swc", ".swd", ".sbl", ".o",
++            ".obj", ".a", ".so", ".dll", ".dylib", ".exe", ".class", ".jar",
++            ".apk", ".aab", ".zip", ".tar", ".gz", ".xz", ".7z", ".rar",
++            ".ttf", ".otf", ".woff", ".woff2", ".png", ".jpg", ".jpeg", ".gif",
++            ".wav", ".mp3", ".mp4", ".pdf", ".chm", ".ico", ".pyc", ".fvg"}
++
++
++def exceptions(root):
++    """Read immutable legacy resource hashes; no directory-wide exceptions.
++    Прочитать неизменяемые хеши прежних ресурсов без исключений каталогов.
++    """
++    lines = (root / "tools/source-only-legacy.tsv").read_text(encoding="utf-8").splitlines()
++    return {path: digest for digest, path in (line.split("\t", 1) for line in lines if line and not line.startswith("#"))}
++
++
++def binary(path, data):
++    """Recognize binaries by suffix, common signatures and text encoding.
++    Распознать бинарные файлы по расширению, сигнатурам и кодировке.
++    """
++    lower = path.lower()
++    if Path(lower).suffix in PRODUCTS or ".so." in Path(lower).name:
++        return True
++    if data.startswith((b"FWS", b"CWS", b"ZWS", b"\x7fELF", b"PK\x03\x04")) and (
++            data[:3] not in (b"FWS", b"CWS", b"ZWS") or len(data) >= 8 and data[3] < 64):
++        return True
++    if b"\0" in data:
++        return True
++    try:
++        data.decode("utf-8")
++    except UnicodeDecodeError:
++        return True
++    return False
++
++
++def main():
++    """Inspect staged blobs instead of possibly different working copies.
++    Проверить blobs индекса вместо потенциально отличающихся рабочих копий.
++    """
++    root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
++    allow = exceptions(root)
++    entries = subprocess.check_output(["git", "-C", str(root), "ls-files", "-s", "-z"]).split(b"\0")
++    process = subprocess.Popen(["git", "-C", str(root), "cat-file", "--batch"],
++                               stdin=subprocess.PIPE, stdout=subprocess.PIPE)
++    failures = []
++    skipped = 0
++    try:
++        for entry in entries:
++            if not entry:
++                continue
++            meta, name = entry.split(b"\t", 1)
++            mode, oid, stage = meta.split()
++            path = name.decode("utf-8", "surrogateescape")
++            if stage != b"0":
++                failures.append(path + " (unmerged)")
++                continue
++            if mode == b"160000":
++                continue  # Submodule reference is not a binary blob.
++            process.stdin.write(oid + b"\n")
++            process.stdin.flush()
++            _, kind, size = process.stdout.readline().split()
++            if kind != b"blob":
++                raise ValueError(f"Unexpected Git object for {path}")
++            data = process.stdout.read(int(size))
++            process.stdout.read(1)
++            if binary(path, data):
++                # EN/RU: Never exempt generated programs / никогда не исключать программы.
++                if Path(path.lower()).suffix in {".swf", ".abc", ".dis", ".swo", ".swc", ".swd", ".sbl"}:
++                    failures.append(path)
++                elif allow.get(path) == hashlib.sha256(data).hexdigest():
++                    skipped += 1
++                else:
++                    failures.append(path)
++            if (path == "flashVM/frontend/linux/chooser/file_window.inc" or
++                    path.startswith("flashVM/examples/player/") and Path(path).name in
++                    {"movie.inc", "root_movie.inc", "startup.h"} or
++                    path.startswith("flashVM/tests/fixtures/font") and path.endswith("_data.h")):
++                failures.append(path + " (generated byte array)")
++    finally:
++        process.stdin.close()
++        process.stdout.close()
++        process.wait()
++    if failures:
++        for path in failures:
++            print("REJECT:", path, file=sys.stderr)
++        return 1
++    print(f"PASS source-only index; {skipped} unchanged legacy resource/text exceptions")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tools/git-hooks/pre-commit b/tools/git-hooks/pre-commit
+new file mode 100755
+index 0000000000000000000000000000000000000000..e44b8ee060091faed90500f1febb6d9e29e92311
+--- /dev/null
++++ b/tools/git-hooks/pre-commit
+@@ -0,0 +1,6 @@
++#!/bin/sh
++# Copyright (c) 2026 bhgv
++# EN/RU: Verify index / проверить индекс.
++set -eu
++root=$(git rev-parse --show-toplevel)
++exec python3 "$root/tools/check_source_only.py"
+diff --git a/tools/install/desktop-ide.sh b/tools/install/desktop-ide.sh
+index 41803f8069b303e1a00611d53bcacebc23c2cf7b..411b2ad4b22b6f83c0748a335349693fd0f32f6a 100644
+--- a/tools/install/desktop-ide.sh
++++ b/tools/install/desktop-ide.sh
+@@ -14,7 +14,12 @@ install_desktop_ide() {
+         copy_file "$module" "$destination/$(basename -- "$module")"
+     done
+     copy_tree "$base/shell" "$destination/shell"
+-    copy_file "$ROOT/ide/assets/fonts/NotoSansMono-Regular.ttf" "$destination/fonts/default.ttf"
++    if [[ -d "$base/widgets" ]]; then
++        for module in "$base/widgets"/*.swf; do
++            copy_file "$module" "$destination/widgets/$(basename -- "$module")"
++        done
++    fi
++    copy_file "$base/fonts/default.ttf" "$destination/fonts/default.ttf"
+     copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/fonts/OFL.txt"
+     copy_file "$ROOT/ide/assets/fonts/SOURCE.json" "$destination/fonts/SOURCE.json"
+     copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/LICENSES/Noto-OFL.txt"
+@@ -26,6 +31,9 @@ install_desktop_ide() {
+     copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/assets/desktop-v0.1719.png"
+     copy_file "$ROOT/ide/assets/desktop-v0.1677.png" "$destination/DESKTOP-CLIPBOARD.png"
+     copy_tree "$ROOT/ide/dis/app" "$destination/source/app"
++    if [[ -d "$base/paired-terminal" ]]; then
++        copy_tree "$base/paired-terminal" "$destination/examples/paired-terminal"
++    fi
+     copy_tree "$ROOT/ide/dis/examples/graphical-editor" "$destination/examples/graphical-editor"
+     copy_file "$ROOT/compiler/as2/view/README.md" "$destination/docs/as2/VIEW.md"
+     copy_file "$ROOT/compiler/as2/view/README.ru.md" "$destination/docs/as2/VIEW.ru.md"
+diff --git a/tools/install/vm.sh b/tools/install/vm.sh
+index 11d0a5c31655a45019ec7e357c99a9cfb3cea875..d5c5d8619fb53e59b98100fa6a127fd7713a87c2 100644
+--- a/tools/install/vm.sh
++++ b/tools/install/vm.sh
+@@ -102,14 +102,20 @@ install_vm() {
+     fi
+     copy_tree "$ROOT/flashVM/include/flashvm" "$destination/include/flashvm"
+     copy_file "$profile" "$destination/configured.defs"
++    "${PYTHON:-python3}" "$ROOT/examples/firststeps/build-demo.py" "$destination"
+     for example in constant arithmetic; do
+-        copy_file "$ROOT/examples/firststeps/$example.swf" "$destination/$example.swf"
+         copy_file "$ROOT/examples/firststeps/$example.as" "$destination/$example.as"
+     done
+-    copy_tree "$ROOT/flashVM/examples/player/animation_audio" "$destination/examples/player/animation_audio"
+-    copy_tree "$ROOT/flashVM/examples/player/wheel_cursor" "$destination/examples/player/wheel_cursor"
+-    copy_tree "$ROOT/flashVM/examples/player/frame_capture" "$destination/examples/player/frame_capture"
++    "${PYTHON:-python3}" "$ROOT/flashVM/scripts/build_player_movies.py" --output "$base/generated-player"
++    for example in animation_audio wheel_cursor frame_capture; do
++        copy_tree "$base/generated-player/$example" "$destination/examples/player/$example"
++    done
+     copy_tree "$ROOT/examples/firststeps/video" "$destination/examples/video"
++    if command -v "${FFMPEG:-ffmpeg}" >/dev/null 2>&1; then
++        bash "$ROOT/examples/firststeps/video/build.sh" "$destination/examples/video"
++    else
++        printf '%s\n' 'FFmpeg absent: video examples are supplied as source recipes.' >&2
++    fi
+     cat >"$destination/README-FIRSTSTEPS.md" <<EOF
+ # FlashVM: $graphics / $display
+ 
+diff --git a/tools/source-only-legacy.tsv b/tools/source-only-legacy.tsv
+new file mode 100644
+index 0000000000000000000000000000000000000000..4daf9450e782d6d28f6a36ba341b583dc81db263
+--- /dev/null
++++ b/tools/source-only-legacy.tsv
+@@ -0,0 +1,28 @@
++# SHA-256	path — unchanged legacy resources or non-UTF8 original source; no new exceptions
++16514a4d9ea6426b85a9c4baea883dce2d71e5342eea0ebb6a32a40efc7035e3	disVM/native/src/lib/legal/calderalic.pdf
++023854c43fc4b25b795ee4951c8019e3de0593ffeb6f918b5d1f2a9b47a57cfe	flashVM/external/freetype/upstream/docs/reference/assets/images/favicon.png
++053dedae91f13fc9cb22f32e338a2aca6f09c509faabb00cafdd5baaf4aba21f	flashVM/external/freetype/upstream/docs/reference/images/favico.ico
++42482367972a05db955232ac2c9f721a09b0f53291d6ddc255814cf706df951a	flashVM/external/freetype/upstream/docs/reference/sitemap.xml.gz
++5f5c262c545574a5c221132d5ef832478d222d70b015341795b3860204140d7c	flashVM/external/zlib/upstream/contrib/blast/test.pk
++20d0e3edd57f849143255a7f0df1cd59d41db464a72c0d5ab42846438a729579	flashVM/external/zlib/upstream/contrib/dotzlib/DotZLib.chm
++871fc7b34a095dde13cf4505800d4edc9f40b033d5e840c597ad8ada599d26ed	flashVM/external/zlib/upstream/contrib/dotzlib/DotZLib/ChecksumImpl.cs
++be84c9736fe7bdc2bfae70466d8fff582504e928d5b5e110fd758090090c8cb7	flashVM/external/zlib/upstream/contrib/dotzlib/DotZLib/CircularBuffer.cs
++b373f1f0c08565bf362c41969881a2f25be449eb894a477659231d6d3b86c07a	flashVM/external/zlib/upstream/contrib/dotzlib/DotZLib/CodecBase.cs
++06ba6696a3c15c53ba5fd5a1c2bf50b51f217010228fc1e4c8495ee578f480de	flashVM/external/zlib/upstream/contrib/dotzlib/DotZLib/Deflater.cs
++9837fe993fd631233cc5e53ff084d86754b97f05ec77c54b0764c2706f186134	flashVM/external/zlib/upstream/contrib/dotzlib/DotZLib/DotZLib.cs
++7c4e8bf7e0b51f04bd3f457bead842aee133388d18ec8e210295899ad2327cbf	flashVM/external/zlib/upstream/contrib/dotzlib/DotZLib/GZipStream.cs
++9016ca73818f5b6a28791abc3af6da7c4d2773b6a3804f593f6d5737a62b99ad	flashVM/external/zlib/upstream/contrib/dotzlib/DotZLib/Inflater.cs
++b7b0887089f7af1f6d1e0b4c0a1e8eddd10223b23554299455c6c9be71b653a3	flashVM/external/zlib/upstream/contrib/puff/zeros.raw
++064f9252d6e2e15ea56c2bd18e160e5c9c84bcd137c11a7af497aaa511ace998	flashVM/external/zlib/upstream/doc/crc-doc.1.0.pdf
++434e8d80e43ed24ed58a7dad0867a1136035864ad3e5fd4cc2c69e0715628c66	flashVM/external/zlib/upstream/zlib.3.pdf
++ad035adeba0e2af5433ccbcf2589e8c3cf2b3ff6bf1e85e8287e69475e998194	flashVM/tests/avm1_object_string.cpp
++1481fdd50bc11f0bd2cd47985cec9aeccc690d1099b313db5e618c1a809554de	flashVM/tests/fixtures/movieclip-v026.fvg
++02abacca81eacb34185704e601a0d85cbfae369a67dc329e281f9cd04ce9d7ec	ide/assets/desktop-v0.1673.png
++e0adbf88421f1758765819b695be6d9a96a465f0ec5743ac3a6396308c668f04	ide/assets/desktop-v0.1674.png
++ef0af803509c801532dfc2828541f3d2bcfd5e5fc97d8eb96597c932162afa1e	ide/assets/desktop-v0.1675.png
++f874638e63a53032eb785eec67a9099decff9b7cdd1ca0646d5e2a46f74dd50b	ide/assets/desktop-v0.1677.png
++a9c9e0036cf3712aac614365e4254b248a3fbaa91f37d2870e2dbb2c907430fe	ide/assets/desktop-v0.1719.png
++6f4ce2d5e450ce6ec0e5f4718b3bb09857b930b627cd9787aa53acf9da22cbf9	ide/assets/vector-v0.1696.png
++c752d936ea0155aa2e0250f6bf9a7e8bfa824683954c1225992c72c252039507	ide/assets/vector-v0.1697.png
++f94216ca040c31e4db38bf51443632c3d531c604907aab776a987e6ddc885b25	ide/assets/vector-v0.1718.png
++16514a4d9ea6426b85a9c4baea883dce2d71e5342eea0ebb6a32a40efc7035e3	lib/styx/vendor/inferno/lib/legal/calderalic.pdf

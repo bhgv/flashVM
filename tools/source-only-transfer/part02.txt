@@ -1,0 +1,287 @@
+)
++                ${FVM_DOCUMENT_FIXTURES}/ExceptionsMovie.swf
++                ${FVM_DOCUMENT_FIXTURES}/ExceptionsSeparate.swf)
+         elseif(target STREQUAL "flashvm_tests_avm2_interfaces")
+             add_test(NAME ${target} COMMAND ${target}
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InterfaceMovie.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InterfaceSeparate.swf)
++                ${FVM_DOCUMENT_FIXTURES}/InterfaceMovie.swf
++                ${FVM_DOCUMENT_FIXTURES}/InterfaceSeparate.swf)
+         elseif(target STREQUAL "flashvm_tests_avm2_inheritance")
+             add_test(NAME ${target} COMMAND ${target}
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InheritedMovie.swf
+-                ${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/InheritedSeparate.swf)
++                ${FVM_DOCUMENT_FIXTURES}/InheritedMovie.swf
++                ${FVM_DOCUMENT_FIXTURES}/InheritedSeparate.swf)
+         else()
+             add_test(NAME ${target} COMMAND ${target})
+         endif()
++        if(target MATCHES "^flashvm_tests_avm2_(document_class|movie_domains|linked_symbols|loader|exceptions|interfaces|inheritance)$")
++            if(TARGET fvm_document_movies)
++                add_dependencies(${target} fvm_document_movies)
++            else()
++                set_tests_properties(${target} PROPERTIES DISABLED TRUE)
++            endif()
++        elseif(target STREQUAL "flashvm_examples_player_muted_stream_main")
++            add_dependencies(${target} fvm_player_movies)
++        endif()
+         set_tests_properties(${target} PROPERTIES TIMEOUT 30)
+         if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
+               target STREQUAL "flashvm_tests_avm2_timers" OR
+diff --git a/flashVM/cmake/tests/Swf9Corpus.cmake b/flashVM/cmake/tests/Swf9Corpus.cmake
+index 0208013fe03810cb5422be61a083ebc3c0d0269e..9e62483291341683218249772628c64db19c7e17 100644
+--- a/flashVM/cmake/tests/Swf9Corpus.cmake
++++ b/flashVM/cmake/tests/Swf9Corpus.cmake
+@@ -81,7 +81,7 @@ foreach(optimized IN ITEMS false true)
+         if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
+             add_test(NAME "flashvm_swf9_MarkupLayout_${optimized}" COMMAND flashvm_test_avm2_player9_sources
+                 --markup-layout "${FVM_SWF9_FIXTURES}/MarkupLayout-${optimized}.swf"
+-                "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf")
++                "${FVM_TEST_FONT_DIR}/geometry.ttf")
+             set_tests_properties("flashvm_swf9_MarkupLayout_${optimized}" PROPERTIES LABELS "swf9-corpus;swf9-pixels" TIMEOUT 30)
+         endif()
+     endif()
+@@ -181,40 +181,40 @@ if(FVM_ENABLE_FONTS AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
+         target_link_libraries(flashvm_test_avm2_text_composition PRIVATE flashvm_player_host)
+     endif()
+     add_test(NAME flashvm_swf9_Text COMMAND flashvm_tests_avm2_text
+-        "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
++        "${FVM_TEST_FONT_DIR}/geometry.ttf"
+         "${FVM_SWF9_FIXTURES}/Text-true.swf" "${FVM_SWF9_FIXTURES}/Text-false.swf")
+     set_tests_properties(flashvm_swf9_Text PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+     add_test(NAME flashvm_swf9_TextSelection COMMAND flashvm_tests_avm2_text --selection
+-        "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
++        "${FVM_TEST_FONT_DIR}/geometry.ttf"
+         "${FVM_SWF9_FIXTURES}/TextSelection-false.swf" "${FVM_SWF9_FIXTURES}/TextSelection-true.swf")
+     set_tests_properties(flashvm_swf9_TextSelection PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+     foreach(optimized IN ITEMS false true)
+         if(EXISTS "${FVM_SWF9_FIXTURES}/Font-${optimized}.swf" AND
+            EXISTS "${FVM_SWF9_FIXTURES}/FontLibrary-${optimized}.swf")
+             add_test(NAME "flashvm_swf9_Player9FontLibrary_${optimized}" COMMAND flashvm_tests_avm2_text --registered-fonts
+-                "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
++                "${FVM_TEST_FONT_DIR}/geometry.ttf"
+                 "${FVM_SWF9_FIXTURES}/Font-${optimized}.swf" "${FVM_SWF9_FIXTURES}/FontLibrary-${optimized}.swf")
+             set_tests_properties("flashvm_swf9_Player9FontLibrary_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+         endif()
+         add_test(NAME "flashvm_swf9_TextCharacters_${optimized}" COMMAND flashvm_tests_avm2_text --reference
+-            "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
++            "${FVM_TEST_FONT_DIR}/geometry.ttf"
+             "${FVM_SWF9_FIXTURES}/TextCharacters-${optimized}.swf" "${swf9_traces}/text-characters.txt")
+         set_tests_properties("flashvm_swf9_TextCharacters_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+         add_test(NAME "flashvm_swf9_TextComposition_${optimized}" COMMAND flashvm_test_avm2_text_composition
+-            "${FVM_SWF9_FIXTURES}/TextComposition-${optimized}.swf" "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf")
++            "${FVM_SWF9_FIXTURES}/TextComposition-${optimized}.swf" "${FVM_TEST_FONT_DIR}/geometry.ttf")
+         set_tests_properties("flashvm_swf9_TextComposition_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+         if(TARGET flashvm_player_host AND NOT ANDROID)
+             add_test(NAME "flashvm_swf9_SDLTextComposition_${optimized}" COMMAND flashvm_test_avm2_text_composition
+-                "${FVM_SWF9_FIXTURES}/TextComposition-${optimized}.swf" "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf" --sdl)
++                "${FVM_SWF9_FIXTURES}/TextComposition-${optimized}.swf" "${FVM_TEST_FONT_DIR}/geometry.ttf" --sdl)
+             set_tests_properties("flashvm_swf9_SDLTextComposition_${optimized}" PROPERTIES TIMEOUT 30
+                 ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
+         endif()
+         add_test(NAME "flashvm_swf9_Player9TextField_${optimized}" COMMAND flashvm_tests_avm2_text --wheel
+-            "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
++            "${FVM_TEST_FONT_DIR}/geometry.ttf"
+             "${FVM_SWF9_FIXTURES}/Player9TextField-${optimized}.swf" "${swf9_traces}/player9-text-field.txt")
+         set_tests_properties("flashvm_swf9_Player9TextField_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+         add_test(NAME "flashvm_swf9_Player9TextOptions_${optimized}" COMMAND flashvm_tests_avm2_text --reference
+-            "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
++            "${FVM_TEST_FONT_DIR}/geometry.ttf"
+             "${FVM_SWF9_FIXTURES}/Player9TextOptions-${optimized}.swf" "${swf9_traces}/player9-text-options.txt")
+         set_tests_properties("flashvm_swf9_Player9TextOptions_${optimized}" PROPERTIES LABELS swf9-corpus TIMEOUT 30)
+     endforeach()
+diff --git a/flashVM/cmake/tests/Swf9Reference.cmake b/flashVM/cmake/tests/Swf9Reference.cmake
+index a9488262cdf42032ee473ecd18ca2791246a2f53..263fb5b48bd6744610dd4b00321e390352bcf28f 100644
+--- a/flashVM/cmake/tests/Swf9Reference.cmake
++++ b/flashVM/cmake/tests/Swf9Reference.cmake
+@@ -119,7 +119,7 @@ if(FVM_BUILD_TESTS AND FVM_SWF9_SOURCE_REFERENCE_FIXTURES)
+         foreach(fixture IN LISTS swf9_source_text_movies)
+             set(folder "${FVM_SWF9_SOURCE_REFERENCE_FIXTURES}/${fixture}")
+             add_test(NAME "flashvm_swf9_reference_${fixture}"
+-                COMMAND flashvm_tests_avm2_text --reference "${PROJECT_SOURCE_DIR}/tests/fixtures/geometry.ttf"
++                COMMAND flashvm_tests_avm2_text --reference "${FVM_TEST_FONT_DIR}/geometry.ttf"
+                     "${folder}/Test-v9.swf" "${folder}/output.txt")
+             set_tests_properties("flashvm_swf9_reference_${fixture}"
+                 PROPERTIES LABELS "swf9-reference;swf9-source-reference" TIMEOUT 30)
+diff --git a/flashVM/doc/LINUX_SWF_FILE_WINDOW.md b/flashVM/doc/LINUX_SWF_FILE_WINDOW.md
+index 9b0cb4362b3ae1339070d336adb5b4114d83e9bf..fa3e9a5767188c08f7a23098613cd474d766ab1c 100644
+--- a/flashVM/doc/LINUX_SWF_FILE_WINDOW.md
++++ b/flashVM/doc/LINUX_SWF_FILE_WINDOW.md
+@@ -8,7 +8,7 @@ By default the FONTS-enabled Linux desktop player shows its own file window usin
+ 
+ ## Build and run
+ 
+-Enable the desktop frontend and use the normal FONTS-enabled profile, or the test profile below with a system SDL2 SDK. The supplied movie is a C byte array, so Java and ASC are needed only to rebuild the widget itself.
++With the desktop profile, the trusted movie and C include are compiled from the AS3 source in the build directory. Java/ASC are build-time tools and are not linked to the runtime.
+ 
+ From the repository root:
+ 
+@@ -54,7 +54,7 @@ Use the same pinned ASC checkout as the [SWF10 fixtures](../tests/fixtures/avm2/
+ 
+ ```sh
+ python3 flashVM/frontend/linux/chooser/build.py --ruffle ruffle-asc --output generated
+-cmp generated/file_window.inc flashVM/frontend/linux/chooser/file_window.inc
++sha256sum generated/FileWindow.swf
+ export FLASHVM_TEST_CHOOSER=default FLASHVM_DIALOG_STATS=1
+ xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 flashVM/frontend/tests/native_file_save.py --player build-desktop/frontend/flashvm_player --ruffle ruffle-asc'
+ ```
+diff --git a/flashVM/doc/LINUX_SWF_FILE_WINDOW.ru.md b/flashVM/doc/LINUX_SWF_FILE_WINDOW.ru.md
+index ac0db901063f848345b8526a0ee9af93c750af3c..3b33eeae4f2096697bd2f1b56ff3380c8098d000 100644
+--- a/flashVM/doc/LINUX_SWF_FILE_WINDOW.ru.md
++++ b/flashVM/doc/LINUX_SWF_FILE_WINDOW.ru.md
+@@ -8,7 +8,7 @@
+ 
+ ## Сборка и запуск
+ 
+-Включите десктопный frontend и используйте обычный профиль с FONTS либо тестовый профиль ниже с системным SDK SDL2. Фильм поставляется массивом байтов C, поэтому Java и ASC нужны только для пересборки самого виджета.
++Доверенный фильм и C-заголовок компилируются из AS3 при desktop-сборке; Java/ASC нужны только при сборке, а не во время выполнения.
+ 
+ Из корня репозитория:
+ 
+@@ -54,7 +54,7 @@ build-desktop/frontend/flashvm_player --jit movie.swf
+ 
+ ```sh
+ python3 flashVM/frontend/linux/chooser/build.py --ruffle ruffle-asc --output generated
+-cmp generated/file_window.inc flashVM/frontend/linux/chooser/file_window.inc
++sha256sum generated/FileWindow.swf
+ export FLASHVM_TEST_CHOOSER=default FLASHVM_DIALOG_STATS=1
+ xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 flashVM/frontend/tests/native_file_save.py --player build-desktop/frontend/flashvm_player --ruffle ruffle-asc'
+ ```
+diff --git a/flashVM/examples/player/animation_audio/README.md b/flashVM/examples/player/animation_audio/README.md
+index afdf051b68883cfd5ad1b4c828248bbded16b68c..3b03d5a25faf0e55c4565bf4b059d45f6dd1dc79 100644
+--- a/flashVM/examples/player/animation_audio/README.md
++++ b/flashVM/examples/player/animation_audio/README.md
+@@ -1,5 +1,8 @@
+ # Animation, input and event audio / Анимация, ввод и событийный звук
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
+ Три готовых SWF8 для ручной проверки настоящего плеера, без внешнего AS-компилятора.
+ **Это исполняемые SWF, не эскизы.** [make_movies.py](make_movies.py) подробно
+ показывает самостоятельную запись RECT, MATRIX, Shape3/Sprite, PCM/ADPCM и AVM1.
+@@ -52,9 +55,9 @@ counters through [ordered listeners](../../../doc/KEYBOARD_LISTENERS.md) /
+ 
+ | File | What to check / Что проверять |
+ | --- | --- |
+-| [01-animation-audio.swf](01-animation-audio.swf) | Оранжевый квадрат движется вправо и по синусоиде; синий движется навстречу. Раз в пять секунд начинается новая последовательность трёх тонов. Не требует ввода. |
+-| [02-input-audio.swf](02-input-audio.swf) | Оранжевая анимация продолжается. Стрелки двигают синий квадрат; Space увеличивает его по X, отпускание восстанавливает размер. Розовый квадрат следует мыши/основному касанию и расширяется при удержании кнопки. Зелёный индикатор меняет X по коду последней клавиши. Жёлтый с каждым кликом смещается на 20 px. |
+-| [03-stop-sounds.swf](03-stop-sounds.swf) | Начальный 440 Hz тон отменяется в том же кадре; loop начинается на кадре 24 и обрывается на 30. Поздние stereo/ADPCM звучат как в 01; анимация продолжается. Проверяет StopSounds в interpreter/JIT. |
++| `01-animation-audio.swf` | Оранжевый квадрат движется вправо и по синусоиде; синий движется навстречу. Раз в пять секунд начинается новая последовательность трёх тонов. Не требует ввода. |
++| `02-input-audio.swf` | Оранжевая анимация продолжается. Стрелки двигают синий квадрат; Space увеличивает его по X, отпускание восстанавливает размер. Розовый квадрат следует мыши/основному касанию и расширяется при удержании кнопки. Зелёный индикатор меняет X по коду последней клавиши. Жёлтый с каждым кликом смещается на 20 px. |
++| `03-stop-sounds.swf` | Начальный 440 Hz тон отменяется в том же кадре; loop начинается на кадре 24 и обрывается на 30. Поздние stereo/ADPCM звучат как в 01; анимация продолжается. Проверяет StopSounds в interpreter/JIT. |
+ 
+ Кликните окно для фокуса клавиатуры. Зажмите стрелку примерно на полсекунды.
+ Короткие нажатия между кадрами сохраняются в счётчиках, но held-флаг может уже
+diff --git a/flashVM/examples/player/async_loading/README.md b/flashVM/examples/player/async_loading/README.md
+index 117b56dcac8264508c0c7e3305383061e571a35e..7064aff0dec4114711023eb77b85081f6a0eddbd 100644
+--- a/flashVM/examples/player/async_loading/README.md
++++ b/flashVM/examples/player/async_loading/README.md
+@@ -1,5 +1,8 @@
+ # Asynchronous child movies and form variables
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
+ [Русский](README.ru.md) · [Catalog](../../README.md#example-player-async_loading) ·
+ [Contracts](../../../doc/BACKGROUND_TRANSFER.md) · [Sources](../../../doc/PLAYER_SOURCES.md).
+ 
+diff --git a/flashVM/examples/player/async_loading/README.ru.md b/flashVM/examples/player/async_loading/README.ru.md
+index cf45e1aaa2811d9d3f5988b7d2c41b19f90a54aa..251e0f7f4d653bee9fb5cac90a7a3e2565ae0d71 100644
+--- a/flashVM/examples/player/async_loading/README.ru.md
++++ b/flashVM/examples/player/async_loading/README.ru.md
+@@ -1,5 +1,8 @@
+ # Асинхронные дочерние фильмы и переменные форм
+ 
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
++
++
+ [English](README.md) · [Каталог](../../README.md#example-player-async_loading) ·
+ [Контракты](../../../doc/BACKGROUND_TRANSFER.ru.md) · [Источники](../../../doc/PLAYER_SOURCES.ru.md).
+ 
+diff --git a/flashVM/examples/player/frame_capture/README.md b/flashVM/examples/player/frame_capture/README.md
+index 33e030a6046432e0bb69424b70064c060dfd8e45..a7bb6c145fe6b662d17decd0cc6fa7e01ce0143c 100644
+--- a/flashVM/examples/player/frame_capture/README.md
++++ b/flashVM/examples/player/frame_capture/README.md
+@@ -1,5 +1,8 @@
+ # Capture a player frame into C89 host memory
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
+ [Русский](README.ru.md) · [Catalog](../../README.md#example-player-frame_capture) ·
+ [Frame contract](../../../doc/FRAME_CAPTURE.md).
+ 
+@@ -9,8 +12,8 @@ stops successfully and writes PPM only after VM/window/transfers and SDK cleanup
+ The library does not bind captures to files or console argv; arguments and output
+ policy belong to this small executable adapter.
+ 
+-[make_movie.py](make_movie.py) encodes a real two-frame [SWF8](start.swf) and
+-identical immutable [linked bytes](movie.inc) using Python stdlib only. Odd ticks
++[make_movie.py](make_movie.py) encodes a real two-frame `SWF8` and
++identical immutable `linked bytes` using Python stdlib only. Odd ticks
+ draw a blue square on the left, even ticks an orange square on the right, erasing
+ old geometry. [start.as](start.as) is an explanatory AS2 sketch, not AS/FIR compiler
+ acceptance. Every nonempty C/AS/linked-byte line is commented.
+diff --git a/flashVM/examples/player/frame_capture/README.ru.md b/flashVM/examples/player/frame_capture/README.ru.md
+index a0febd13e05cc84f577e749e7af77de91f304d68..f4816f576a60a1ff3569e0d740630fa179f18ea6 100644
+--- a/flashVM/examples/player/frame_capture/README.ru.md
++++ b/flashVM/examples/player/frame_capture/README.ru.md
+@@ -1,5 +1,8 @@
+ # Захват кадра плеера в память C89-хоста
+ 
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ONLY.ru.md).
++
++
+ [English](README.md) · [Каталог](../../README.md#example-player-frame_capture) ·
+ [Контракт кадров](../../../doc/FRAME_CAPTURE.ru.md).
+ 
+@@ -9,8 +12,8 @@ IDE, собственного encoder или копии в другом C/C++-п
+ VM/окна/загрузок и SDK. В библиотеке нет привязки к файлу или console argv:
+ аргументы и output adapter принадлежат этому маленькому исполняемому примеру.
+ 
+-[make_movie.py](make_movie.py) кодирует настоящий двухкадровый [SWF8](start.swf) и
+-идентичные immutable [linked-байты](movie.inc) только через Python stdlib.
++[make_movie.py](make_movie.py) кодирует настоящий двухкадровый `SWF8` и
++идентичные immutable `linked-байты` только через Python stdlib.
+ Нечётный такт рисует синий квадрат слева, чётный — оранжевый справа; старый рисунок
+ стирается. [start.as](start.as) — поясняющий AS2-эскиз, не тест AS/FIR-компилятора.
+ Все непустые строки C/AS/linked-байтов пояснены комментариями.
+diff --git a/flashVM/examples/player/frame_capture/main.c b/flashVM/examples/player/frame_capture/main.c
+index 2382ee81b18ccabcafd906b612ed9d7b24c06512..dba92a0a36de5f228d3244d63218b931e1f84819 100644
+--- a/flashVM/examples/player/frame_capture/main.c
++++ b/flashVM/examples/player/frame_capture/main.c
+@@ -12,7 +12,7 @@
+ #include <stdio.h>                                     /* The example's output adapter writes ordinary binary PPM, independently of the library. */
+ #include <stdlib.h>                                    /* Own and explicitly release a native pixel allocation. */
+ #include <string.h>                                    /* Parse only this executable's small argument vocabulary. */
+-#include "movie.inc"                                   /* Immutable linked SWF8 bytes, kept through the synchronous run. */
++#include "frame_capture/movie.inc"                                   /* Immutable linked SWF8 bytes, kept through the synchronous run. */
+ #define EXAMPLE_CAPTURE_MAX_TICK 1000UL                /* Bound decimal input and the fallback per-root frame count. */
+ #define EXAMPLE_CAPTURE_LOADS 8UL                      /* Bound startup and child/form requests under the same provider policy. */
+ #define EXAMPLE_CAPTURE_TIMEOUT_MS 4000UL              /* Cooperative total deadline per network resource. */
+diff --git a/flashVM/examples/player/frame_parts/README.md b/flashVM/examples/player/frame_parts/README.md
+index 2826d9dd78515ec72f327dfaba1abbd2de225632..02eb0c6dcd342e2f8f4e543f627075bfe06591a1 100644
+--- a/flashVM/examples/player/frame_parts/README.md
++++ b/flashVM/examples/player/frame_parts/README.md
+@@ -1,8 +1,11 @@
+ # Real player frames as negotiated S parts
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../../../docs/SOURCE-ONLY.md).
++
++
+ [Русский](README.ru.md), [contract](../../../doc/PLAYER_FRAME_PARTS.md),
+ [catalog](../../README.md#example-player-frame_parts).
+-[main.c](main.c), [limits.h](limits.h). Shared [linked SWF bytes](../frame_capture/movie.inc)
++[main.c](main.c), [limits.h](limits.h). Shared `linked SWF bytes`
+ are produced by [make_movie.py](../frame_capture/make_movie.py); this is actual
+ SWF8 execution, not a replacement renderer. Odd ticks draw a blue left square,
+ even ticks an orange right square. The actual offscreen player executes three frames.
+diff --git a/flashVM/examples/player/frame_parts/README.ru.md b/flashVM/examples/player/frame_parts/README.ru.md
+index a794e84d53557e51320384e745788b8ccbbfd41f..53977b51bac57983ae3372a9f9e8d1a415410f4b 100644
+--- a/flashVM/examples/player/frame_parts/README.ru.md
++++ b/flashVM/examples/player/frame_parts/README.ru.md
+@@ -1,8 +1,11 @@
+ # Настоящие кадры в согласованные S-части
+ 
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../../../docs/SOURCE-ON

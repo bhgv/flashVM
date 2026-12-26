@@ -1,0 +1,332 @@
+irectory, movie, mode):
+     for module in args.assets.glob("*.dis"):
+         copy2(module, directory / module.name)
+     copy2(movie, directory / "desktop-view.swf")
+-    font = (args.assets / "fonts/default.ttf" if getattr(args, "installed", False)
+-            else ROOT / "ide/assets/fonts/NotoSansMono-Regular.ttf")
++    font = args.assets / "fonts/default.ttf"
++    if not font.is_file():
++        subprocess.run([sys.executable, ROOT / "ide/assets/fonts/prepare.py", font], check=True)
+     (directory / "fonts").mkdir()
+     copy2(font, directory / "fonts")
+     if args.shell:
+@@ -320,7 +321,8 @@ def check_vector_worker(args, root):
+     workspace.mkdir()
+     for module in ("desktop-paired.dis", "uibridge.dis", "idebulk.dis"):
+         copy2(args.disvm / module, package)
+-    copy2(ROOT / "ide/assets/fonts/NotoSansMono-Regular.ttf", package / "fonts")
++    subprocess.run([sys.executable, ROOT / "ide/assets/fonts/prepare.py",
++                    package / "fonts/default.ttf"], check=True)
+     source = ROOT / "ide/dis/tests/paired-vector-worker.b"
+     includes = ("disVM/upstream/module", "disVM/module", "ide/dis/bridge", "ide/dis/app")
+     flags = [arg for directory in includes for arg in ("-I", ROOT / directory)]
+diff --git a/ide/widgets/README.md b/ide/widgets/README.md
+index 22c53412c67b1d9a9214340f1f0b443144ea0812..dc53a3d55a6c0804a05e60e85e2daca60ac6928d 100644
+--- a/ide/widgets/README.md
++++ b/ide/widgets/README.md
+@@ -17,14 +17,14 @@ Each movie has its own SWF 9 document class and includes the required ActionScri
+ 
+ ## Building and starting
+ 
+-The repository includes [ready SWF files](movies) and their [SHA-256 manifest](movies/SHA256SUMS). Launch a standalone example directly, or rebuild it using the steps below. FileWindow.swf is the trusted movie supplied to the Linux host and requires that adapter.
++The six SWF outputs are generated during the IDE build (or by the commands below); no SWF is tracked in Git. FileWindow requires the Linux player adapter.
+ 
+ Build the FONTS-enabled desktop player as described in the [file window guide](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.md). Use the pinned ASC checkout from the existing SWF10 tests (ruffle-rs/ruffle at 02ba23c03a2c777d05ccc74af0cd5d733a23aebd). From the repository root:
+ 
+ ```sh
+-python3 ide/widgets/build.py --ruffle ruffle-asc --output build-widgets
+-build-desktop/frontend/flashvm_player --jit build-widgets/MarkdownView.swf
+-build-desktop/frontend/flashvm_player --no-jit build-widgets/VectorEditor.swf
++python3 ide/widgets/build.py --ruffle ruffle-asc --output build/widgets
++build-desktop/frontend/flashvm_player --jit build/widgets/MarkdownView.swf
++build-desktop/frontend/flashvm_player --no-jit build/widgets/VectorEditor.swf
+ ```
+ 
+ The [builder](build.py) accepts --only to select a document class, --markdown, --svg, --image-key (the matching Markdown image reference), --listing and --code to package local example data. The SVG converter accepts its documented absolute M/L/Q/C/Z paths and flat text/paint subset, with bounded dimensions and rows. It is not a general SVG parser. Markdown uses its existing article subset, no external URL navigation or implicit file access.
+@@ -43,5 +43,5 @@ The [builder](build.py) accepts --only to select a document class, --markdown, -
+ Run the paired player modes with a dedicated X11 display. The test script checks raster colors, actual pointer and keyboard input, frames and native execution counts. The standalone widgets are first-stage ports; binary embedding and reuse inside the running paired IDE, full SVG import, the full DisVM analysis and geometry services, mobile and Wayland remain separate acceptance tasks.
+ 
+ ```sh
+-xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 ide/widgets/check.py --player build-desktop/frontend/flashvm_player --movies build-widgets'
++xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 ide/widgets/check.py --player build-desktop/frontend/flashvm_player --movies build/widgets'
+ ```
+diff --git a/ide/widgets/README.ru.md b/ide/widgets/README.ru.md
+index dbf40d0eca41ba7032c7abe6b7aeafe23adca35a..b60ced7ee5f29601d27618a9618aa0de9335c440 100644
+--- a/ide/widgets/README.ru.md
++++ b/ide/widgets/README.ru.md
+@@ -17,14 +17,14 @@
+ 
+ ## Сборка и запуск
+ 
+-В репозитории есть [готовые SWF](movies) и [контрольные суммы SHA-256](movies/SHA256SUMS). Запустите отдельный пример непосредственно или пересоберите его по инструкции ниже. FileWindow.swf — доверенный фильм для хоста Linux, ему необходим этот адаптер.
++Все шесть SWF генерируются при сборке IDE (или командами ниже); в Git только исходники. FileWindow требует Linux-адаптер плеера.
+ 
+ Соберите десктопный плеер с FONTS по [руководству файлового окна](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.ru.md). Используйте закреплённый ASC из тестов SWF10 (ruffle-rs/ruffle, коммит 02ba23c03a2c777d05ccc74af0cd5d733a23aebd). Из корня репозитория:
+ 
+ ```sh
+-python3 ide/widgets/build.py --ruffle ruffle-asc --output build-widgets
+-build-desktop/frontend/flashvm_player --jit build-widgets/MarkdownView.swf
+-build-desktop/frontend/flashvm_player --no-jit build-widgets/VectorEditor.swf
++python3 ide/widgets/build.py --ruffle ruffle-asc --output build/widgets
++build-desktop/frontend/flashvm_player --jit build/widgets/MarkdownView.swf
++build-desktop/frontend/flashvm_player --no-jit build/widgets/VectorEditor.swf
+ ```
+ 
+ [Сборщик](build.py) принимает --only для выбора класса документа, --markdown, --svg, --image-key (соответствующая ссылка на рисунок в Markdown), --listing и --code для упаковки локальных данных примера. Преобразователь SVG принимает поддерживаемые абсолютные команды M/L/Q/C/Z, простой текст и цвета с ограниченными размерами и числом строк. Общий SVG ещё не поддерживается. Markdown использует подмножество существующей справки. Переходов по внешним адресам и неявного доступа к файлам нет.
+@@ -43,5 +43,5 @@ build-desktop/frontend/flashvm_player --no-jit build-widgets/VectorEditor.swf
+ Запускайте оба режима плеера на выделенном дисплее X11. Тест проверяет цвета растра, действительные события мыши и клавиатуры, кадры и входы в машинный код. Это первый этап выделения виджетов. Бинарная загрузка и повторное использование внутри парной IDE, полный импорт SVG, полные службы анализа и геометрии DisVM, мобильные платформы и Wayland требуют отдельной приёмки.
+ 
+ ```sh
+-xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 ide/widgets/check.py --player build-desktop/frontend/flashvm_player --movies build-widgets'
++xvfb-run -a bash -c 'export FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY="$DISPLAY"; python3 ide/widgets/check.py --player build-desktop/frontend/flashvm_player --movies build/widgets'
+ ```
+diff --git a/ide/widgets/build.py b/ide/widgets/build.py
+index 5dbdf4ef429019075b950500a053329a0e476b5f..983c01863b8ab7bed6d6e3e63ce5fe2e9097502e 100644
+--- a/ide/widgets/build.py
++++ b/ide/widgets/build.py
+@@ -17,6 +17,7 @@ sys.path.insert(0, str(IDE))
+ sys.path.insert(0, str(IDE.parent / "flashVM/tests/fixtures/avm2/swf10"))
+ from build_tutorials import illustration
+ from run_asc_trace import build_imports, movie
++from prepare_asc import prepare
+ 
+ # EN/RU: Exact per-movie dependencies / точные зависимости каждого фильма.
+ PARTS = {
+@@ -79,20 +80,27 @@ def assemble(name, data):
+ def main():
+     """Compile each document independently. / Собрать каждый документ отдельно."""
+     parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument("--ruffle", type=Path, required=True)
++    parser.add_argument("--ruffle", type=Path, help="existing pinned ASC checkout (offline)")
+     parser.add_argument("--output", type=Path, required=True)
+     parser.add_argument("--markdown", type=Path, default=IDE / "tutorials/add-layer.md")
+     parser.add_argument("--svg", type=Path, default=IDE / "tutorials/images/add-layer.svg")
+     parser.add_argument("--image-key", default="images/add-layer.svg")
+     parser.add_argument("--listing", type=Path, default=HERE / "rows.txt")
+     parser.add_argument("--code", type=Path, default=HERE / "sample.as")
+-    parser.add_argument("--only", choices=PARTS)
++    parser.add_argument("--only", choices=(*PARTS, "FileWindow"))
+     args = parser.parse_args()
+     args.output.mkdir(parents=True, exist_ok=True)
++    ruffle = prepare(args.ruffle)
++    if not args.only or args.only == "FileWindow":
++        chooser = IDE.parent / "flashVM/frontend/linux/chooser/build.py"
++        subprocess.run([sys.executable, chooser, "--ruffle", ruffle,
++                        "--output", args.output.resolve()], check=True)
++    if args.only == "FileWindow":
++        return
+     data = project(args)
+     with tempfile.TemporaryDirectory() as work:
+         root = Path(work)
+-        jar, imports = build_imports(args.ruffle.resolve(), root)
++        jar, imports = build_imports(ruffle, root)
+         for name in PARTS:
+             if args.only and args.only != name:
+                 continue
+diff --git a/lib/styxrpc/cmake/DisvmTests.cmake b/lib/styxrpc/cmake/DisvmTests.cmake
+index 465b1962a63fa1ccf1eacda0e46b2b7323d8276b..88d5e58219ec1d75f9e96f2399812ff88bc46de6 100644
+--- a/lib/styxrpc/cmake/DisvmTests.cmake
++++ b/lib/styxrpc/cmake/DisvmTests.cmake
+@@ -34,7 +34,20 @@ if(STYXRPC_FLASHVM_TOOLS)
+         endif()
+         list(APPEND tool_args "--${flag}" "${path}")
+     endforeach()
+-    foreach(mode IN ITEMS interpreter jit)
++    # EN/RU: Independent Flex input, generated only when that SDK is supplied.
++# Независимый тест Flex генерируется при наличии соответствующего SDK.
++set(STYXRPC_FLASHVM_INTERFACE_MOVIE "" CACHE FILEPATH "Externally source-built CellMovie.swf")
++if(STYXRPC_FLASHVM_PLAYER AND NOT STYXRPC_FLASHVM_INTERFACE_MOVIE AND DEFINED ENV{FLEX_HOME})
++    set(STYXRPC_FLASHVM_INTERFACE_MOVIE "${CMAKE_CURRENT_BINARY_DIR}/generated-cells/CellMovie.swf")
++    add_custom_target(styxrpc_cell_movie ALL
++        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/fixtures/avm2/build-cell.sh"
++            "${CMAKE_CURRENT_BINARY_DIR}/generated-cells" VERBATIM)
++endif()
++if(STYXRPC_FLASHVM_PLAYER AND NOT STYXRPC_FLASHVM_INTERFACE_MOVIE)
++    message(STATUS "CellMovie interface tests disabled: configure FLEX_HOME or STYXRPC_FLASHVM_INTERFACE_MOVIE")
++endif()
++
++foreach(mode IN ITEMS interpreter jit)
+         set(mode_args)
+         if(mode STREQUAL "jit")
+             list(APPEND mode_args --jit)
+@@ -89,9 +102,13 @@ foreach(mode IN ITEMS interpreter jit)
+             add_test(NAME "${test_name}"
+                 COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/avm2_cells.py"
+                     ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}" --player "${STYXRPC_FLASHVM_PLAYER}"
+-                    --interface-movie "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/fixtures/avm2/CellMovie.swf"
++                    --interface-movie "${STYXRPC_FLASHVM_INTERFACE_MOVIE}"
+                     ${mode_args} ${transport_args})
+             set_tests_properties("${test_name}" PROPERTIES TIMEOUT 60)
++            if(NOT STYXRPC_FLASHVM_INTERFACE_MOVIE)
++                set_tests_properties("${test_name}" PROPERTIES DISABLED TRUE)
++            endif()
++
+             if(STYXRPC_FLASHVM_STATIC_CELL_MOVIE)
+                 set(test_name "styxrpc-avm2-class-cells-${mode}-${transport}")
+                 add_test(NAME "${test_name}"
+diff --git a/lib/styxrpc/tests/flashvm/fixtures/avm2/README.md b/lib/styxrpc/tests/flashvm/fixtures/avm2/README.md
+index 8f352cded9d8707c0a3cda4048300d91245a099f..76e61253377fd8b98eaa0e67e1ddd2981b1014a1 100644
+--- a/lib/styxrpc/tests/flashvm/fixtures/avm2/README.md
++++ b/lib/styxrpc/tests/flashvm/fixtures/avm2/README.md
+@@ -1,5 +1,7 @@
+ # SWF 9 interface calls over StyxRPC
+ 
++**Important:** SWF outputs are not tracked in Git. Use the source build recipe and output directory; see [source-only](../../../../../../docs/SOURCE-ONLY.md).
++
+ [Русский](README.ru.md) · [AVM2 interfaces](../../../../../../flashVM/doc/AVM2_INHERITANCE.md#interfaces)
+ 
+ [CellMovie.as](bridge/CellMovie.as) opens `/avm2-cells` and exchanges live
+diff --git a/lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md b/lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md
+index 13a0a6c7a03f38aa765042e33d75009d930c03d4..e5659f40af0f07331b23b204baa9d8ed948f7f81 100644
+--- a/lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md
++++ b/lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md
+@@ -1,5 +1,7 @@
+ # Вызовы через интерфейс SWF 9 и StyxRPC
+ 
++**Важно:** готовые SWF отсутствуют в Git. Используйте сборочный рецепт и каталог вывода; см. [source-only](../../../../../../docs/SOURCE-ONLY.ru.md).
++
+ [English](README.md) · [Интерфейсы AVM2](../../../../../../flashVM/doc/AVM2_INHERITANCE.ru.md#интерфейсы)
+ 
+ [CellMovie.as](bridge/CellMovie.as) открывает `/avm2-cells` и обменивается
+diff --git a/lib/styxrpc/tests/flashvm/fixtures/avm2/build-cell.sh b/lib/styxrpc/tests/flashvm/fixtures/avm2/build-cell.sh
+new file mode 100755
+index 0000000000000000000000000000000000000000..4211525b3db525656a3ce4c3ff62c1451ab32682
+--- /dev/null
++++ b/lib/styxrpc/tests/flashvm/fixtures/avm2/build-cell.sh
+@@ -0,0 +1,16 @@
++#!/bin/sh
++# Copyright (c) 2026 bhgv
++# EN: Compile interface tests from AS3 with the independent Flex SDK.
++# RU: Скомпилировать интерфейсные тесты из AS3 независимым Flex SDK.
++set -eu
++[ "$#" -eq 1 ] || { echo "usage: $0 OUTPUT" >&2; exit 2; }
++source=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
++mkdir -p "$1"
++output=$(CDPATH='' cd -- "$1" && pwd)
++cd "$source"
++: "${FLEX_HOME:?Set FLEX_HOME to the Apache Flex SDK}"
++"$FLEX_HOME/bin/compc" -compiler.source-path=stubs -target-player=9.0.0 \
++    -swf-version=9 -include-classes flashvm.Channel flashvm.Ref -output="$output/flashvm-types.swc"
++"$FLEX_HOME/bin/mxmlc" -compiler.source-path=. -compiler.external-library-path+="$output/flashvm-types.swc" \
++    -target-player=9.0.0 -swf-version=9 -compiler.debug=false -compiler.omit-trace-statements=false \
++    -compiler.compress=false -static-link-runtime-shared-libraries=true -output="$output/CellMovie.swf" bridge/CellMovie.as
+diff --git a/linker/examples/README.md b/linker/examples/README.md
+index af734bbc1fe28f947814cf4d9d37dd99fe7d81a8..a9ae5baa5d2285ee8316b5089b58c8fba58b0702 100644
+--- a/linker/examples/README.md
++++ b/linker/examples/README.md
+@@ -1,5 +1,8 @@
+ # SWL example catalog
+ 
++**Build:** executable files are generated from source; see [source-only builds](../../docs/SOURCE-ONLY.md).
++
++
+ All examples use the public API or documented command interface. They do not
+ require implicit sibling implementation includes. [Linker guide](../README.md),
+ [build and cross-build guide](../../BUILDING.md).
+@@ -9,7 +12,7 @@ require implicit sibling implementation includes. [Linker guide](../README.md),
+ | [IDE pipeline](ide/README.md) | Explicitly supplies four language parser SDKs, FIR and SWL to a C application; in-memory source/FIR/SWO/library/movie path, ownership and writer callbacks. Numeric subset only. |
+ | [Inspect](inspect/README.md) | Standalone C99 host, SWL SDK only; validates a SWO/SWA before reporting ordered module metadata. Detailed callback and input lifetimes. |
+ 
+-Resource fixtures [panel.svg](panel.svg), [tile.jpg](tile.jpg), [tone.wav](tone.wav)
++Resource fixtures [panel.svg](panel.svg), `tile.jpg`, `tone.wav`
+ are used by [resource instructions](../ASSETS.md) and format tests: one filled
+ rectangle, an 8×8 JPEG and PCM WAV. They are assets, not source compilers or full
+ SVG/MPEG support. See that guide for exact resource/placement/play commands.
+diff --git a/linker/examples/README.ru.md b/linker/examples/README.ru.md
+index b4b0c72400c9f3b1045514d02381a2379ee04c2b..e5ad257374a57b1bfe714f7a88c87c907152d771 100644
+--- a/linker/examples/README.ru.md
++++ b/linker/examples/README.ru.md
+@@ -1,5 +1,8 @@
+ # Каталог примеров SWL
+ 
++**Сборка:** готовые файлы создаются из исходников; см. [сборку без бинарей в Git](../../docs/SOURCE-ONLY.ru.md).
++
++
+ Все примеры используют публичный API или документированную консоль. Не нужны
+ неявные подключения реализации соседних проектов. [Руководство](../README.ru.md),
+ [обычная и cross-сборка](../../BUILDING.ru.md).
+@@ -9,7 +12,7 @@
+ | [Тракт IDE](ide/README.ru.md) | Явные SDK четырёх парсеров, FIR и SWL для C-программы; путь исходник/FIR/SWO/библиотека/фильм в памяти, владение и запись через callback. Только числовой профиль. |
+ | [Просмотр](inspect/README.ru.md) | Автономный C99-хост, только SDK SWL; проверка SWO/SWA до выдачи упорядоченных метаданных. Подробно описаны сроки жизни входа и данных обработчика. |
+ 
+-Ресурсы [panel.svg](panel.svg), [tile.jpg](tile.jpg), [tone.wav](tone.wav) служат
++Ресурсы [panel.svg](panel.svg), `tile.jpg`, `tone.wav` служат
+ [инструкциям ресурсов](../ASSETS.md) и тестам: залитый прямоугольник, JPEG 8×8 и
+ PCM WAV. Это ресурсы, не компиляторы исходников и не полная поддержка SVG/MPEG.
+ Команды импорта, размещения и проигрывания приведены в указанном руководстве.
+diff --git a/linker/examples/build-assets.py b/linker/examples/build-assets.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..5af438dc31a4f35627403187b058682809103d45
+--- /dev/null
++++ b/linker/examples/build-assets.py
+@@ -0,0 +1,30 @@
++#!/usr/bin/env python3
++# Copyright (c) 2026 bhgv
++"""Generate the original synthetic tile and PCM test assets.
++Сгенерировать исходную синтетическую плитку и PCM-ресурс теста.
++"""
++import argparse
++import math
++from pathlib import Path
++import struct
++import wave
++from PIL import Image
++
++
++def main():
++    """Write a solid 8x8 JPEG and 100ms mono sine wave to output.
++    Записать одноцветный JPEG 8x8 и монофоническую синусоиду 100 мс в output.
++    """
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("output", type=Path)
++    args = parser.parse_args()
++    args.output.mkdir(parents=True, exist_ok=True)
++    Image.new("RGB", (8, 8), (32, 128, 224)).save(args.output / "tile.jpg", quality=85)
++    with wave.open(str(args.output / "tone.wav"), "wb") as file:
++        file.setparams((1, 2, 11025, 1102, "NONE", "not compressed"))
++        file.writeframes(b"".join(struct.pack("<h", int(3000 * math.sin(2 * math.pi * 440 * i / 11025)))
++                                  for i in range(1102)))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/linker/tests/check.py b/linker/tests/check.py
+index dc96bb58bc46558b59369704bc5121ae9f40c5e9..d861d8a9a6005c397e00477813cd55307c1fa605 100644
+--- a/linker/tests/check.py
++++ b/linker/tests/check.py
+@@ -238,6 +238,8 @@ with tempfile.TemporaryDirectory() as tmp:
+     svg = p / "shape.svg"
+     wav = p / "tone.wav"
+     root = Path(__file__).resolve().parents[1] / "examples"
++    subprocess.run([sys.executable, root / "build-assets.py", p], check=True)
++
+     call(
+         "link",
+         out,
+@@ -246,10 +248,10 @@ with tempfile.TemporaryDirectory() as tmp:
+         root / "panel.svg",
+         "--jpeg",
+         "tile",
+-        root / "tile.jpg",
++        p / "tile.jpg",
+         "--wav",
+         "tone",
+-        root / "tone.wav",
++        p / "tone.wav",
+         "--place",
+         "panel",
+         "20",
+@@ -294,7 +296,7 @@ with tempfile.TemporaryDirectory() as tmp:
+     if not (edges == [(0, 2400), (1, 1600), (0, -2400), (1, -1600)] and b.read(6) == 0):
+         raise AssertionError("condition check failed: linker/tests/check.py:214")
+     # JPEG is preserved byte-for-byte; its generated display shape has another ID.
+-    if not (records[1][1][2:] == (root / "tile.jpg").read_bytes()):
++    if not (records[1][1][2:] == (p / "tile.jpg").read_bytes()):
+         raise AssertionError("condition check failed: linker/tests/check.py:216")
+     if not (
+         struct.unpack_from("<H", records[2][1])[0] != struct.unpack_from("<H", records[1][1])[0]
+@@ -319,7 +321,7 @@ with tempfile.TemporaryDirectory() as tmp:
+         raise AssertionError("condition check failed: linker/tests/check.py:227")
+     import wave
+ 
+-    with 

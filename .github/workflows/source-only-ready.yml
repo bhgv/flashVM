@@ -1,0 +1,49 @@
+# Copyright (c) 2026 bhgv
+name: Source-only publication preparation
+on:
+    push:
+        branches: [source-only-v02572-prep]
+permissions:
+    contents: write
+jobs:
+    verify:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 12
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 2
+            - name: Apply source changes and deletion list
+              shell: bash
+              run: |
+                  set -eu
+                  cat tools/source-only-transfer/part*.txt > "$RUNNER_TEMP/source.patch"
+                  cp tools/source-only-transfer/remove.txt "$RUNNER_TEMP/remove.txt"
+                  git checkout --detach 21f6402e2c5f0ed0c8b10458df2f4b4b4eac8d43
+                  git apply --index "$RUNNER_TEMP/source.patch"
+                  while IFS= read -r path; do
+                      git rm -q -- "$path"
+                  done < "$RUNNER_TEMP/remove.txt"
+                  test "$(git write-tree)" = 05fb06b3f86a24935dbcabff3b376ccf51a6423e
+                  git diff --cached --check
+                  python3 tools/check_source_only.py
+                  test -z "$(git ls-files '*.swf' '*.SWF' '*.dis' '*.abc' '*.ttf')"
+            - name: Validate clean-source generation
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y python3-fonttools python3-pil
+                  cmake -S flashVM -B build/source-only -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/minimal-jit.defs" -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_BUILD_DESKTOP_FRONTEND=OFF
+                  cmake --build build/source-only --target fvm_player_movies fvm_test_fonts
+                  python3 examples/firststeps/build-demo.py build/source-only/firststeps
+                  python3 linker/examples/build-assets.py build/source-only/linker
+                  python3 tools/check_source_only.py
+                  test "$(git write-tree)" = 05fb06b3f86a24935dbcabff3b376ccf51a6423e
+            - name: Create exact ready commit without artifacts
+              run: |
+                  set -eu
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2572 Build executable examples and resources from sources' -m 'Remove all tracked SWF and Dis bytecode and generated movie/font arrays; wire source recipes into builds, tests and packaging.' -m 'Enforce source-only Git/GitHub publication with an index guard and bilingual instructions.'
+                  test "$(git show -s --format=%T HEAD)" = 05fb06b3f86a24935dbcabff3b376ccf51a6423e
+                  test "$(git show -s --format=%P HEAD)" = 21f6402e2c5f0ed0c8b10458df2f4b4b4eac8d43
+                  git push origin HEAD:refs/heads/source-only-v02572-ready
+                  echo "Verified ready ref $(git rev-parse HEAD)"
+                  echo "Verified patch tree $(git show -s --format=%T HEAD)"

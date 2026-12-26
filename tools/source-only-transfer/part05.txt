@@ -1,0 +1,370 @@
+example_loading COMMAND flashvm_example_loading
+-      ${PROJECT_SOURCE_DIR}/examples/player/loading/embedded.swf)
++      ${FVM_PLAYER_FIXTURES}/loading/embedded.swf)
+     set_tests_properties(flashvm_example_loading PROPERTIES TIMEOUT 15
+       ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
+   endif()
+@@ -1090,7 +1113,7 @@ if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_EXAMPLES AND NOT AN
+   if(FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
+     add_test(NAME flashvm_example_async_loading COMMAND ${Python3_EXECUTABLE}
+       ${CMAKE_CURRENT_SOURCE_DIR}/tests/async_example.py $<TARGET_FILE:flashvm_example_async_loading>
+-      ${PROJECT_SOURCE_DIR}/examples/player/async_loading)
++      ${FVM_PLAYER_FIXTURES}/async_loading)
+     set_tests_properties(flashvm_example_async_loading PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
+   endif()
+ endif()
+@@ -1101,16 +1124,16 @@ if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_TESTS AND NOT ANDRO
+   if(NOT CMAKE_CROSSCOMPILING)
+     add_test(NAME flashvm_load_monitor COMMAND ${Python3_EXECUTABLE}
+       ${CMAKE_CURRENT_SOURCE_DIR}/tests/load_monitor.py $<TARGET_FILE:flashvm_load_monitor>
+-      ${PROJECT_SOURCE_DIR}/examples/player/async_loading)
++      ${FVM_PLAYER_FIXTURES}/async_loading)
+     set_tests_properties(flashvm_load_monitor PROPERTIES TIMEOUT 35 SKIP_RETURN_CODE 77)
+     add_test(NAME flashvm_load_control_cli COMMAND ${Python3_EXECUTABLE}
+       ${CMAKE_CURRENT_SOURCE_DIR}/tests/load_control_cli.py $<TARGET_FILE:flashvm_player>
+-      ${PROJECT_SOURCE_DIR}/examples/player/async_loading)
++      ${FVM_PLAYER_FIXTURES}/async_loading)
+     set_tests_properties(flashvm_load_control_cli PROPERTIES TIMEOUT 35 SKIP_RETURN_CODE 77)
+     if(FVM_PLAYER_SOCKET_TLS AND FVM_OPENSSL_PROGRAM)
+       add_test(NAME flashvm_load_monitor_tls COMMAND ${Python3_EXECUTABLE}
+         ${CMAKE_CURRENT_SOURCE_DIR}/tests/load_monitor.py $<TARGET_FILE:flashvm_load_monitor>
+-        ${PROJECT_SOURCE_DIR}/examples/player/async_loading ${FVM_OPENSSL_PROGRAM})
++        ${FVM_PLAYER_FIXTURES}/async_loading ${FVM_OPENSSL_PROGRAM})
+       set_tests_properties(flashvm_load_monitor_tls PROPERTIES TIMEOUT 40 SKIP_RETURN_CODE 77)
+     endif()
+   endif()
+@@ -1122,7 +1145,7 @@ if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_EXAMPLES AND NOT AN
+   if(FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
+     add_test(NAME flashvm_example_monitored_loading COMMAND ${Python3_EXECUTABLE}
+       ${CMAKE_CURRENT_SOURCE_DIR}/tests/async_example.py $<TARGET_FILE:flashvm_example_monitored_loading>
+-      ${PROJECT_SOURCE_DIR}/examples/player/async_loading)
++      ${FVM_PLAYER_FIXTURES}/async_loading)
+     set_tests_properties(flashvm_example_monitored_loading PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
+   endif()
+ endif()
+@@ -1200,7 +1223,7 @@ if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_EXAMPLES AND NOT AN
+   if(FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
+     add_test(NAME flashvm_example_unload_loading COMMAND ${Python3_EXECUTABLE}
+       ${CMAKE_CURRENT_SOURCE_DIR}/tests/unload_example.py $<TARGET_FILE:flashvm_example_unload_loading>
+-      ${PROJECT_SOURCE_DIR}/examples/player/unload_loading)
++      ${FVM_PLAYER_FIXTURES}/unload_loading)
+     set_tests_properties(flashvm_example_unload_loading PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
+   endif()
+ endif()
+@@ -1268,7 +1291,7 @@ endif()
+ if(TARGET flashvm_example_unload_loading AND FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
+   add_test(NAME flashvm_example_numbered_loading COMMAND ${Python3_EXECUTABLE}
+     ${CMAKE_CURRENT_SOURCE_DIR}/tests/numbered_example.py $<TARGET_FILE:flashvm_example_unload_loading>
+-    ${PROJECT_SOURCE_DIR}/examples/player/unload_loading)
++    ${FVM_PLAYER_FIXTURES}/unload_loading)
+   set_tests_properties(flashvm_example_numbered_loading PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
+ endif()
+ 
+@@ -1302,7 +1325,7 @@ endif()
+ if(TARGET flashvm_example_image_loading AND FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
+   add_test(NAME flashvm_example_image_loading COMMAND ${Python3_EXECUTABLE}
+     ${CMAKE_CURRENT_SOURCE_DIR}/tests/image_example.py $<TARGET_FILE:flashvm_example_image_loading>
+-    ${PROJECT_SOURCE_DIR}/examples/player/image_loading)
++    ${FVM_PLAYER_FIXTURES}/image_loading)
+   set_tests_properties(flashvm_example_image_loading PROPERTIES TIMEOUT 25 SKIP_RETURN_CODE 77)
+ endif()
+ 
+@@ -1327,7 +1350,7 @@ endif()
+ if(TARGET flashvm_example_playback_control AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+   add_test(NAME flashvm_example_playback_control COMMAND ${Python3_EXECUTABLE}
+     ${CMAKE_CURRENT_SOURCE_DIR}/tests/playback_example.py $<TARGET_FILE:flashvm_example_playback_control>
+-    ${PROJECT_SOURCE_DIR}/examples/player/playback_control)
++    ${FVM_PLAYER_FIXTURES}/playback_control)
+   set_tests_properties(flashvm_example_playback_control PROPERTIES TIMEOUT 25)
+   if(UNIX AND NOT APPLE)
+     set_property(TEST flashvm_example_playback_control APPEND PROPERTY ENVIRONMENT
+@@ -1381,7 +1404,7 @@ endif()
+ if(TARGET flashvm_example_playback_mailbox AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+   add_test(NAME flashvm_example_playback_mailbox COMMAND ${Python3_EXECUTABLE}
+     ${CMAKE_CURRENT_SOURCE_DIR}/tests/playback_mailbox_example.py $<TARGET_FILE:flashvm_example_playback_mailbox>
+-    ${PROJECT_SOURCE_DIR}/examples/player/playback_mailbox)
++    ${FVM_PLAYER_FIXTURES}/playback_mailbox)
+   set_tests_properties(flashvm_example_playback_mailbox PROPERTIES TIMEOUT 25)
+   if(UNIX AND NOT APPLE)
+     set_property(TEST flashvm_example_playback_mailbox APPEND PROPERTY ENVIRONMENT
+@@ -1422,7 +1445,7 @@ endif()
+ if(TARGET flashvm_example_frame_capture AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+   add_test(NAME flashvm_example_frame_capture COMMAND ${Python3_EXECUTABLE}
+     ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_example.py $<TARGET_FILE:flashvm_example_frame_capture>
+-    ${PROJECT_SOURCE_DIR}/examples/player/frame_capture)
++    ${FVM_PLAYER_FIXTURES}/frame_capture)
+   set_tests_properties(flashvm_example_frame_capture PROPERTIES TIMEOUT 30)
+   if(UNIX AND NOT APPLE)
+     set_property(TEST flashvm_example_frame_capture APPEND PROPERTY ENVIRONMENT
+@@ -1458,7 +1481,7 @@ endif()
+ if(TARGET flashvm_example_frame_capture AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+   add_test(NAME flashvm_example_offscreen_capture COMMAND ${Python3_EXECUTABLE}
+     ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_example.py $<TARGET_FILE:flashvm_example_frame_capture>
+-    ${PROJECT_SOURCE_DIR}/examples/player/frame_capture --offscreen)
++    ${FVM_PLAYER_FIXTURES}/frame_capture --offscreen)
+   set_tests_properties(flashvm_example_offscreen_capture PROPERTIES TIMEOUT 30)
+ endif()
+ 
+@@ -1485,7 +1508,7 @@ endif()
+ if(TARGET flashvm_example_frame_capture AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+   add_test(NAME flashvm_resource_capture_example COMMAND ${Python3_EXECUTABLE}
+     ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_example.py $<TARGET_FILE:flashvm_example_frame_capture>
+-    ${PROJECT_SOURCE_DIR}/examples/player/frame_capture --offscreen --resource-control)
++    ${FVM_PLAYER_FIXTURES}/frame_capture --offscreen --resource-control)
+   set_tests_properties(flashvm_resource_capture_example PROPERTIES TIMEOUT 30)
+ endif()
+ 
+@@ -1520,7 +1543,7 @@ endif()
+ if(TARGET flashvm_example_frame_capture AND FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+   add_test(NAME flashvm_resource_frames_example COMMAND ${Python3_EXECUTABLE}
+     ${CMAKE_CURRENT_SOURCE_DIR}/tests/frame_example.py $<TARGET_FILE:flashvm_example_frame_capture>
+-    ${PROJECT_SOURCE_DIR}/examples/player/frame_capture --offscreen --resource-frames)
++    ${FVM_PLAYER_FIXTURES}/frame_capture --offscreen --resource-frames)
+   set_tests_properties(flashvm_resource_frames_example PROPERTIES TIMEOUT 30)
+ endif()
+ if(FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+@@ -1608,3 +1631,14 @@ if(FVM_BUILD_TESTS AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+     endif()
+   endforeach()
+ endif()
++
++# EN/RU: All desktop example/test targets consume build-local movies.
++# Все цели тестов/примеров desktop используют фильмы из каталога сборки.
++if(TARGET fvm_player_movies)
++    add_dependencies(flashvm_player_host fvm_player_movies)
++    foreach(example loading image_loading unload_loading playback_control playback_mailbox frame_capture frame_parts)
++        if(TARGET flashvm_example_${example})
++            add_dependencies(flashvm_example_${example} fvm_player_movies)
++        endif()
++    endforeach()
++endif()
+diff --git a/flashVM/frontend/android/build_apk.py b/flashVM/frontend/android/build_apk.py
+index 01dedecfcc00c5baafbf0f545fa22adb78298b40..82e45ada4f21ae506159637936abdef697821739 100644
+--- a/flashVM/frontend/android/build_apk.py
++++ b/flashVM/frontend/android/build_apk.py
+@@ -6,6 +6,7 @@ from pathlib import Path
+ import shutil
+ import struct
+ import subprocess
++import sys
+ import zipfile
+ 
+ 
+@@ -168,7 +169,10 @@ def main():
+         + classes,
+         environment,
+     )
+-    for movie in (component / "examples/player/animation_audio").glob("*.swf"):
++    movies = work / "generated-player"
++    subprocess.run([sys.executable, str(component / "scripts/build_player_movies.py"),
++                    "--output", str(movies)], check=True)
++    for movie in (movies / "animation_audio").glob("*.swf"):
+         shutil.copy2(movie, work / "assets" / movie.name)
+     add_course_movie(args.course_movie, work / "assets")
+     licenses = work / "assets/licenses"
+diff --git a/flashVM/frontend/linux/chooser/build.py b/flashVM/frontend/linux/chooser/build.py
+index 43e19ad220c10af19a75dfb57f3e3d3bc8826a3e..ea3d05290ec8aa79e3089c1f8a556f09789e1be4 100644
+--- a/flashVM/frontend/linux/chooser/build.py
++++ b/flashVM/frontend/linux/chooser/build.py
+@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
+ IDE = HERE.parents[3] / "ide/as3"
+ sys.path.insert(0, str(HERE.parents[2] / "tests/fixtures/avm2/swf10"))
+ from run_asc_trace import build_imports, movie
++from prepare_asc import prepare
+ 
+ 
+ def source():
+@@ -33,12 +34,12 @@ def source():
+ def main():
+     """Emit the SWF and its portable C array. / Создать SWF и переносимый массив C."""
+     parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument("--ruffle", type=Path, required=True)
++    parser.add_argument("--ruffle", type=Path, help="existing pinned ASC checkout (offline)")
+     parser.add_argument("--output", type=Path, required=True)
+     args = parser.parse_args()
+     with tempfile.TemporaryDirectory() as work:
+         path = Path(work)
+-        jar, imports = build_imports(args.ruffle.resolve(), path)
++        jar, imports = build_imports(prepare(args.ruffle), path)
+         script = path / "FileWindow.as"
+         script.write_text(source(), encoding="utf-8")
+         subprocess.run(["java", "-cp", jar, "macromedia.asc.embedding.Main",
+diff --git a/flashVM/frontend/tests/audio_assets.py b/flashVM/frontend/tests/audio_assets.py
+index b4bb43a15c059ba3ed8dbdc538403801082b975f..7f9a35975d70d23abd04d1801e95d1b9a92e4954 100644
+--- a/flashVM/frontend/tests/audio_assets.py
++++ b/flashVM/frontend/tests/audio_assets.py
+@@ -7,6 +7,7 @@ would otherwise agree on the same audible defect.
+ 
+ import math
+ from pathlib import Path
++import sys
+ import struct
+ 
+ 
+@@ -187,7 +188,7 @@ def decode(payload):
+ 
+ def main():
+     """Catch full-level restart overload in all three shipped playback fixtures."""
+-    folder = Path(__file__).resolve().parents[2] / "examples/player/animation_audio"
++    folder = Path(sys.argv[1])
+     paths = sorted(folder.glob("*.swf"))
+     if not (len(paths) == 3):
+         raise AssertionError(paths)
+diff --git a/flashVM/frontend/tests/audio_trace.py b/flashVM/frontend/tests/audio_trace.py
+index 4ab9e46bba3320d584e8f712416526b05ad39485..8537d16dcc914b097dbb39be6ecd0016c40f3289 100644
+--- a/flashVM/frontend/tests/audio_trace.py
++++ b/flashVM/frontend/tests/audio_trace.py
+@@ -34,7 +34,7 @@ def main():
+     parser.add_argument("executable", type=Path)
+     parser.add_argument("--audio-driver", default="dummy", help="SDL playback driver (default: dummy)")
+     args = parser.parse_args()
+-    movies = Path(__file__).resolve().parents[2] / "examples/player/animation_audio"
++    movies = Path(sys.argv[2])
+     levels = {}
+     with tempfile.TemporaryDirectory(prefix="flashvm-audio-evidence-") as directory:
+         for movie in ("01-animation-audio", "02-input-audio", "03-stop-sounds"):
+diff --git a/flashVM/frontend/tests/demo_movies.py b/flashVM/frontend/tests/demo_movies.py
+index 6791e12c159a160a984dd1ffc1477564af04b232..15cce1a5ab1ede01272adb2bc04717ccc3f70cc5 100644
+--- a/flashVM/frontend/tests/demo_movies.py
++++ b/flashVM/frontend/tests/demo_movies.py
+@@ -13,7 +13,7 @@ def main():
+     """Require an existing X11 display/xdotool; never replace a native window with dummy video."""
+     executable, xdotool = map(str, map(Path.resolve, map(Path, sys.argv[1:3])))
+     component = Path(__file__).resolve().parents[2]
+-    folder = component / "examples/player/animation_audio"
++    folder = Path(sys.argv[3])
+     environment = dict(
+         os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", SDL_AUDIODRIVER="dummy"
+     )
+diff --git a/flashVM/frontend/tests/stop_sounds.py b/flashVM/frontend/tests/stop_sounds.py
+index e26f2a2d5ea7f7756eec85c645831841e96e692e..8eae4cabf958751734d0b8287aa98a8d5f6ea416 100644
+--- a/flashVM/frontend/tests/stop_sounds.py
++++ b/flashVM/frontend/tests/stop_sounds.py
+@@ -9,7 +9,7 @@ import sys
+ 
+ def main():
+     executable = sys.argv[1]
+-    swf = Path(__file__).resolve().parents[2] / "examples/player/animation_audio/03-stop-sounds.swf"
++    swf = Path(sys.argv[2])
+     for mode in ("--no-jit", "--jit"):
+         result = subprocess.run(
+             [executable, mode, "--frames", "120", "--stats", str(swf)],
+diff --git a/flashVM/frontend/tests/stream_adpcm.py b/flashVM/frontend/tests/stream_adpcm.py
+index 992286ba3331f56aa4f1bbc190e6c1c064416d5d..0a996121358caf9e4f97b8ea4718d65379145b83 100644
+--- a/flashVM/frontend/tests/stream_adpcm.py
++++ b/flashVM/frontend/tests/stream_adpcm.py
+@@ -151,9 +151,10 @@ def main():
+         # Decode the bundled encoder-generated resource independently, one FLV audio tag per block.
+         with tempfile.TemporaryDirectory(prefix="flashvm-adpcm-tutorial-oracle-") as directory:
+             root = Path(directory)
+-            source = (
+-                Path(__file__).resolve().parents[2] / "examples/player/pcm_stream/adpcm-stream.swf"
+-            )
++            generated = root / "generated-player"
++            generator = Path(__file__).resolve().parents[2] / "scripts/build_player_movies.py"
++            subprocess.run([sys.executable, generator, "--output", generated, "--ffmpeg", "ffmpeg"], check=True)
++            source = generated / "pcm_stream/adpcm-stream.swf"
+             wire = source.read_bytes()
+             cursor = 8 + (5 + (wire[8] >> 3) * 4 + 7) // 8 + 4
+             blocks = []
+diff --git a/flashVM/frontend/tests/stream_audio.py b/flashVM/frontend/tests/stream_audio.py
+index 3f679f3cd69a9ac6a58faa2fb9a79370f7517bb1..638e5f5cc70633e6415348198105e6e9cc743af3 100644
+--- a/flashVM/frontend/tests/stream_audio.py
++++ b/flashVM/frontend/tests/stream_audio.py
+@@ -87,7 +87,7 @@ def main():
+                 if not ("stream_seek" not in report):
+                     raise AssertionError(report)
+         # Validate the runnable tutorial as well, independently parsing its actual SWF blocks.
+-        example = Path(__file__).resolve().parents[2] / "examples/player/pcm_stream"
++        example = Path(sys.argv[2])
+         import importlib.util
+ 
+         spec = importlib.util.spec_from_file_location("pcm_tutorial", example / "make_movie.py")
+diff --git a/flashVM/frontend/tests/stream_segments.py b/flashVM/frontend/tests/stream_segments.py
+index 546a99ebc8cfc4dd6170f39444f304b5c5171a0b..a1d30786bb14c3a6fb4360d1fb92353c40decc50 100644
+--- a/flashVM/frontend/tests/stream_segments.py
++++ b/flashVM/frontend/tests/stream_segments.py
+@@ -122,7 +122,7 @@ def main():
+                         "condition check failed: flashVM/frontend/tests/stream_segments.py:117"
+                     )
+         # Independently decode the bundled format-changing tutorial into per-header source frames.
+-        example = Path(__file__).resolve().parents[2] / "examples/player/pcm_stream"
++        example = Path(sys.argv[2])
+         import importlib.util
+ 
+         spec = importlib.util.spec_from_file_location(
+diff --git a/flashVM/scripts/build_player_movies.py b/flashVM/scripts/build_player_movies.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..067b954b73ab9ce173da2fdd74a86af6e55390c3
+--- /dev/null
++++ b/flashVM/scripts/build_player_movies.py
+@@ -0,0 +1,63 @@
++#!/usr/bin/env python3
++# Copyright (c) 2026 bhgv
++"""Generate player tutorial movies in the build tree, never in the checkout.
++Создать фильмы учебных примеров в каталоге сборки, не в исходном дереве.
++"""
++import argparse
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++
++# EN/RU: Film generators and their arguments / генераторы фильмов и аргументы.
++MOVIES = {
++    "animation_audio": [("make_movies.py",)],
++    "async_loading": [("make_movies.py",)],
++    "frame_capture": [("make_movie.py",)],
++    "image_loading": [("make_movies.py",)],
++    "loading": [("make_movies.py",)],
++    "muted_stream": [("make_movie.py",)],
++    "pcm_stream": [("make_movie.py",), ("make_movie.py", "--segments")],
++    "playback_control": [("make_movie.py",)],
++    "playback_mailbox": [("make_movie.py",)],
++    "unload_loading": [("make_movies.py",)],
++    "wheel_cursor": [("make_movie.py",)],
++}
++
++
++def build(source, output, ffmpeg):
++    """Compile each tutorial from its source and copy local runtime text.
++    Собрать каждый пример из исходника и скопировать локальные текстовые ресурсы.
++    source: player examples; output: generated directory; ffmpeg: optional encoder.
++    source: примеры плеера; output: каталог сборки; ffmpeg: необязательный кодировщик.
++    """
++    for name, commands in MOVIES.items():
++        target = output / name
++        target.mkdir(parents=True, exist_ok=True)
++        for file in (source / name).rglob("*"):
++            if file.is_file() and file.suffix in (".py", ".txt", ".as", ".md"):
++                destination = target / file.relative_to(source / name)
++                destination.parent.mkdir(parents=True, exist_ok=True)
++                shutil.copyfile(file, destination)
++        for command in commands:
++            subprocess.run([sys.executable, str(target / command[0]), *command[1:]], check=True)
++    if ffmpeg:
++        subprocess.run([sys.executable, str(output / "pcm_stream/make_adpcm.py"),
++                        "--ffmpeg", ffmpeg], check=True)
++
++
++def main():
++    """Require a separate output directory. / Требовать отдельный каталог сборки."""
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--ffmpeg", help="optional ADPCM encoder")
++    args = parser.parse_args()
++    source = Path(__file__).resolve().parents[1] / "examples/player"
++    output = args.output.resolve()
++    if output == source or source in output.parents:
++        parser.error("output must be outside the player source tree")
++    build(source, output, args.ffmpeg)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/flashVM/scripts/generate_test_font.py b/flashVM/scripts/generate_test_font.py
+index 8e543c7c8b5e59e9025e9c3b8b864e096dfc3339..9c28d619a1d9ba34806e2aa725fa153e8a7e720c 100644
+--- a/flashVM/scripts/generate_test_font.py
++++ b/flashVM/scripts/generate_test_font.py
+@@ -1,14 +1,19 @@
+ #!/usr/bin/env

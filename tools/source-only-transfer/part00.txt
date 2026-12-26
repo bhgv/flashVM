@@ -1,0 +1,365 @@
+diff --git a/.github/workflows/bundled-dependencies.yml b/.github/workflows/bundled-dependencies.yml
+index 441a943b687f17b4f3a1e9530e8cf246e1bbc53a..73c0617b348f27a1490eab35aabd3fc22b75b9ba 100644
+--- a/.github/workflows/bundled-dependencies.yml
++++ b/.github/workflows/bundled-dependencies.yml
+@@ -36,6 +36,9 @@ jobs:
+               with:
+                   persist-credentials: false
+                   submodules: recursive
++            - name: Install source compiler for Linux chooser
++              if: runner.os == 'Linux'
++              run: sudo apt-get update && sudo apt-get install -y default-jre-headless git
+             - name: Configure and build the player
+               run: >-
+                   cmake -S flashVM -B build-player -DCMAKE_BUILD_TYPE=Release
+diff --git a/.github/workflows/desktop-packages.yml b/.github/workflows/desktop-packages.yml
+index 98493a3f17cb66f0dd3ae275941d31e1231752f7..8236347b6d3f7418151a24ddefb571b27a36d225 100644
+--- a/.github/workflows/desktop-packages.yml
++++ b/.github/workflows/desktop-packages.yml
+@@ -117,7 +117,7 @@ jobs:
+                   persist-credentials: false
+                   submodules: recursive
+             - name: Install Linux build tools and shared SDL2
+-              run: sudo apt-get update && sudo apt-get install -y build-essential cmake python3 libsdl2-dev
++              run: sudo apt-get update && sudo apt-get install -y build-essential cmake python3 python3-fonttools python3-pil default-jre-headless git ca-certificates ffmpeg libsdl2-dev
+             - name: Build, install, zoom and close both views
+               run: bash ide/tests/check_desktop_packages.sh "${{ matrix.arch }}"
+ 
+@@ -150,6 +150,6 @@ jobs:
+                   docker run --rm --platform linux/riscv64 -v "$PWD:/src:ro" -w /src \
+                       -e DEBIAN_FRONTEND=noninteractive ubuntu:24.04 bash -eu -c '
+                           apt-get update
+-                          apt-get install -y --no-install-recommends build-essential cmake python3 libsdl2-dev
++                          apt-get install -y --no-install-recommends build-essential cmake python3 python3-fonttools python3-pil default-jre-headless git ca-certificates ffmpeg libsdl2-dev
+                           bash ide/tests/check_desktop_packages.sh riscv64 /tmp/build /tmp/out 600
+                       '
+diff --git a/.github/workflows/native-disvm.yml b/.github/workflows/native-disvm.yml
+index 206393e63b99134dde963ed5212c652be2577a21..2331aa3068de763f18c13779f42a20c0b30533a8 100644
+--- a/.github/workflows/native-disvm.yml
++++ b/.github/workflows/native-disvm.yml
+@@ -54,7 +54,7 @@ jobs:
+                   persist-credentials: false
+                   submodules: recursive
+             - name: Install build tools
+-              run: sudo apt-get update && sudo apt-get install -y build-essential cmake python3
++              run: sudo apt-get update && sudo apt-get install -y build-essential cmake python3 python3-fonttools python3-pil
+             - name: Reserve a compatible TSan shadow address layout
+               if: matrix.instrumentation == 'tsan'
+               run: sudo sysctl -w vm.mmap_rnd_bits=28
+@@ -69,14 +69,6 @@ jobs:
+                   --expected ${{ matrix.backend }} --profile wide
+             - name: Verify host ABI and native generation without reference execution
+               run: ctest --test-dir build/native --label-regex host-unit --output-on-failure
+-            - name: Preserve complete workload logs and report
+-              if: always()
+-              uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+-              with:
+-                  name: native-${{ matrix.backend }}-${{ matrix.instrumentation }}-wide
+-                  path: build/native/native-acceptance/wide
+-                  if-no-files-found: ignore
+-                  retention-days: 14
+ 
+     rv64:
+         name: RV64 userspace under QEMU
+@@ -93,7 +85,7 @@ jobs:
+             - name: Install RV64 cross toolchain
+               run: >-
+                   sudo apt-get update && sudo apt-get install -y
+-                  gcc-riscv64-linux-gnu libc6-dev-riscv64-cross cmake python3
++                  gcc-riscv64-linux-gnu libc6-dev-riscv64-cross cmake python3 python3-fonttools python3-pil
+             - name: Cross-build actual RV64 executables
+               run: >-
+                   cmake -S disVM/runtime -B build/native-rv64 -DDVM_RUNTIME_TESTS=ON
+@@ -113,14 +105,6 @@ jobs:
+               run: >-
+                   env -u QEMU_LD_PREFIX python3 disVM/runtime/native_arch_suite.py build/native-rv64
+                   --expected riscv64 --emulated --jobs 1 --profile wide
+-            - name: Preserve complete RV64 workload logs and report
+-              if: always()
+-              uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+-              with:
+-                  name: native-riscv64-qemu-wide
+-                  path: build/native-rv64/native-acceptance/wide
+-                  if-no-files-found: ignore
+-                  retention-days: 14
+ 
+     dis64-sys:
+         name: DIS64 Sys producer and owner guards (${{ matrix.backend }})
+diff --git a/.github/workflows/source-only.yml b/.github/workflows/source-only.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..324ba9227e8837f0aabe9756ff5c8729cb0aacb5
+--- /dev/null
++++ b/.github/workflows/source-only.yml
+@@ -0,0 +1,14 @@
++# Copyright (c) 2026 bhgv
++# EN/RU: Reject published build products / отклонить результаты сборки в Git.
++name: Source-only repository
++on: [push, pull_request]
++permissions:
++    contents: read
++jobs:
++    index:
++        runs-on: ubuntu-24.04
++        steps:
++            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
++              with:
++                  persist-credentials: false
++            - run: python3 tools/check_source_only.py
+diff --git a/.gitignore b/.gitignore
+index 972eee8eeae2bc2e0659d45895cc6fc812242a4b..4375f177db627a71727251b17e59a551157d0b7a 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -2,3 +2,57 @@
+ /build/
+ 
+ /out/
++
++# Source-only repository: compiled programs, archives and build-local assets.
++# Только исходники: программы, архивы и ресурсы, полученные при сборке.
++*.swf
++*.SWF
++*.abc
++*.ABC
++*.dis
++*.sbl
++*.swo
++*.swc
++*.swd
++*.o
++*.obj
++*.a
++*.so
++*.so.*
++*.dll
++*.dylib
++*.exe
++*.class
++*.jar
++*.apk
++*.aab
++*.zip
++*.tar
++*.tar.gz
++*.tgz
++*.7z
++*.rar
++*.ttf
++*.otf
++*.woff
++*.woff2
++*.png
++*.jpg
++*.jpeg
++*.gif
++*.wav
++*.mp3
++*.mp4
++*.pdf
++*.pyc
++__pycache__/
++build-*/
++generated-player/
++generated-avm2/
++generated-fonts/
++/ide/widgets/movies/
++/flashVM/frontend/linux/chooser/file_window.inc
++/flashVM/examples/player/*/movie.inc
++/flashVM/examples/player/unload_loading/root_movie.inc
++/flashVM/examples/player/loading/startup.h
++/flashVM/tests/fixtures/font*_data.h
+diff --git a/AGENTS.md b/AGENTS.md
+index 564c12c22d8606c06e72a1330c174096269bd57e..f49e62fb3a0f51b2381119696679288a96de0912 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -169,3 +169,24 @@ retained historical code is not authorization to reactivate those profiles.
+   supports them, including replies, failures and cleanup. Run the DisVM cases
+   in the interpreter and JIT. The existing
+   [integration tests](lib/styxrpc/cmake/DisvmTests.cmake) are the starting point.
++
++# Mandatory source-only Git/GitHub rule (2026-12-26)
++
++- User instruction: **never commit or publish any generated binary**, including
++  SWF/ABC/Dis/SBL/SWO/SWC, objects, executables, libraries, APKs, archives,
++  generated media/fonts or compiled payloads hidden in C arrays, hex or base64.
++  Build them from human-readable source in ignored build/output directories.
++  Do not upload build artifacts to GitHub Actions or GitHub Releases. CI may
++  build and run them transiently, with normal test logs.
++- Before any commit/push run `python3 tools/check_source_only.py` against the
++  actual index; install the hook via `git config core.hooksPath tools/git-hooks`.
++  Do not bypass the guard or extend the legacy exception list without the
++  user's express approval. Existing upstream legal/reference assets and old
++  non-reproducible resources are listed by exact hash, not a path wildcard.
++- RU: Никаких скомпилированных бинарей в Git и GitHub, даже в виде
++  массивов C/base64/hex. Только читаемые исходники и сборочные рецепты;
++  файлы генерируются локально в игнорируемом каталоге. Не загружать
++  бинарные артефакты GitHub Actions/Release. Перед коммитом проверять индекс;
++  исключения для прежних недоступных исходников не расширять самостоятельно.
++- Existing history remains untouched; removing old blobs from history requires
++  a separate explicitly authorized migration.
+diff --git a/README.md b/README.md
+index 59563fc9d10abaf61d4d6cbf9c5378dcc3d37a4e..715d9665ad9f5d28b808046110f24cf6873158c4 100644
+--- a/README.md
++++ b/README.md
+@@ -12,7 +12,9 @@
+ 
+ [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
+ 
+-Development version **0.2571**. [Русская версия](README.ru.md).
++Development version **0.2572**. [Русская версия](README.ru.md).
++[Source-only builds and binary policy](docs/SOURCE-ONLY.md)
++
+ 
+ [FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md).
+ 
+diff --git a/README.ru.md b/README.ru.md
+index 19103c318a223af541525ae29ec933fccd845df5..e083a7be3c6de067c3e3af10098afb4ba2ae03e0 100644
+--- a/README.ru.md
++++ b/README.ru.md
+@@ -16,7 +16,9 @@
+ 
+ [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
+ 
+-Версия разработки **0.2571**. [English](README.md).
++Версия разработки **0.2572**. [English](README.md).
++[Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
++
+ 
+ [Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md).
+ 
+diff --git a/disVM/runtime/cmake/DesktopModules.cmake b/disVM/runtime/cmake/DesktopModules.cmake
+index dcebaad8521f0181addf2aa76ffb494cb83cd6aa..ca649ab5c35171a778a5553d1ffd042982f851ad 100644
+--- a/disVM/runtime/cmake/DesktopModules.cmake
++++ b/disVM/runtime/cmake/DesktopModules.cmake
+@@ -40,8 +40,12 @@ add_custom_target(disvm_desktop_app ALL DEPENDS
+ add_dependencies(disvm_desktop_app disvm_native_modules)
+ 
+ if(DVM_TERMINAL_LAUNCH_SDK)
+-    configure_file("${root}/ide/assets/fonts/NotoSansMono-Regular.ttf"
+-        "${CMAKE_CURRENT_BINARY_DIR}/fonts/default.ttf" COPYONLY)
++    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/fonts/default.ttf"
++        COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/assets/fonts/prepare.py"
++            "${CMAKE_CURRENT_BINARY_DIR}/fonts/default.ttf"
++        DEPENDS "${root}/ide/assets/fonts/prepare.py" "${root}/ide/assets/fonts/SOURCE.json"
++        VERBATIM)
++    add_custom_target(disvm_editor_font DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/fonts/default.ttf")
+     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.dis"
+         "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.sbl"
+         COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -I "${root}/ide/dis/app"
+@@ -50,15 +54,32 @@ if(DVM_TERMINAL_LAUNCH_SDK)
+             "${u}/module/sys.m" "${root}/disVM/module/vfsnative.m" VERBATIM)
+     add_custom_target(disvm_desktop_paired ALL DEPENDS
+         "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.dis" "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.sbl")
+-    add_dependencies(disvm_desktop_paired disvm_desktop_app)
++    add_dependencies(disvm_desktop_paired disvm_desktop_app disvm_editor_font)
+ endif()
+ 
+ option(DVM_DESKTOP_BYTECODE "Build the DesktopIDE SWF and its companion assets" OFF)
+ if(DVM_DESKTOP_BYTECODE)
++    add_custom_target(disvm_widget_movies ALL
++        COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/widgets/build.py"
++            --output "${CMAKE_CURRENT_BINARY_DIR}/widgets" VERBATIM)
+     if(NOT DVM_TERMINAL_LAUNCH_SDK OR NOT DVM_AS_VIEW_COMPILER OR NOT DVM_FIR_COMPILER OR NOT DVM_SWF_LINKER)
+         message(FATAL_ERROR "DesktopIDE needs the terminal SDK and the AS2, FIR and SWL build tools")
+     endif()
+     get_filename_component(paired_fir_directory "${DVM_FIR_COMPILER}" DIRECTORY)
++    set(terminal_demo "${CMAKE_CURRENT_BINARY_DIR}/paired-terminal")
++    add_custom_command(OUTPUT "${terminal_demo}/terminal.swf" "${terminal_demo}/terminal.dis"
++        COMMAND sh "${root}/ide/examples/paired-terminal/build.sh"
++            "${DVM_AS_VIEW_COMPILER}" "${paired_fir_directory}" "${DVM_SWF_LINKER}"
++            - "$<TARGET_FILE:limbo_dis>" "${root}/disVM" "${terminal_demo}"
++        DEPENDS limbo_dis "${DVM_AS_VIEW_COMPILER}" "${DVM_FIR_COMPILER}"
++            "${DVM_FIR_OPTIMIZER}" "${DVM_SWF_LINKER}"
++            "${root}/ide/examples/paired-terminal/build.sh"
++            "${root}/ide/examples/paired-terminal/terminal.as"
++            "${root}/ide/examples/paired-terminal/terminal.b"
++            "${root}/ide/examples/paired-terminal/panel.svg" VERBATIM)
++    add_custom_target(disvm_paired_terminal_demo ALL
++        DEPENDS "${terminal_demo}/terminal.swf" "${terminal_demo}/terminal.dis")
++
+     file(GLOB paired_as_sources "${root}/ide/as2/desktop-paired-*.as" "${root}/ide/as2/chrome/*.as")
+     file(GLOB_RECURSE paired_tutorials "${root}/ide/tutorials/*.md" "${root}/ide/tutorials/*.svg"
+         "${root}/ide/tutorials/catalog.json")
+diff --git a/disVM/runtime/test_as3_project_playback.py b/disVM/runtime/test_as3_project_playback.py
+index bde7031f4160f156b6b698189bdfebfa1d926946..262cfa0fa791611859353cb1d9eaceddf19fd46e 100644
+--- a/disVM/runtime/test_as3_project_playback.py
++++ b/disVM/runtime/test_as3_project_playback.py
+@@ -103,7 +103,8 @@ def verify_desktop(runtime, directory, mode, player):
+         command.append(mode)
+     subprocess.run(command, check=True, timeout=30)
+     if player is not None:
+-        font = ide / "assets/fonts/NotoSansMono-Regular.ttf"
++        font = directory / "fonts/default.ttf"
++        subprocess.run([sys.executable, ide / "assets/fonts/prepare.py", font], check=True)
+         subprocess.run((player, movie, font), check=True, timeout=30)
+ 
+ 
+diff --git a/docs/SOURCE-ONLY.md b/docs/SOURCE-ONLY.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..737edc96ef9a64db3a0ea769834aaf88e3eff2bb
+--- /dev/null
++++ b/docs/SOURCE-ONLY.md
+@@ -0,0 +1,41 @@
++# Source-only builds
++
++[Русский](SOURCE-ONLY.ru.md) · [Workspace build](../BUILDING.md) · [FlashVM](../flashVM/README.md)
++
++Do not add SWF, Dis, ABC, SWC, executables, APKs, archives or generated binary
++assets to Git or GitHub. Do not commit generated C headers containing complete
++compiled movies or fonts. Build results belong in ignored build/output
++directories; GitHub Actions executes tests but does not publish artifacts.
++Install the local index guard once:
++
++```sh
++git config core.hooksPath tools/git-hooks
++python3 tools/check_source_only.py
++```
++
++The check reads staged Git objects, not arbitrary working-tree files; it rejects
++forced additions, binary signatures and known generated payload headers.
++`tools/source-only-legacy.tsv` is a closed inventory of unchanged original
++third-party documentation/license resources, old screenshots and a historical
++serialized format oracle, plus non-UTF8 source text. These are not generated
++SWF or executable outputs. Do not extend the inventory without the user's
++approval. Previous Git history is not rewritten.
++
++## Build the executable examples and resources
++
++| Source | Output and command |
++|---|---|
++| [AVM1 player examples](../flashVM/examples/README.md) | `cmake --build build/vm --target fvm_player_movies` (when configured with examples/tests or desktop). Output: `build/vm/generated-player/`. Direct: `python3 flashVM/scripts/build_player_movies.py --output build/player --ffmpeg ffmpeg`. FFmpeg is optional for ADPCM. |
++| [AVM2 document regression movies](../flashVM/tests/fixtures/avm2/README.md) | Apache Flex 4.16.1 and Player 9 `playerglobal.swc` configured with `FLEX_HOME` / `PLAYERGLOBAL_HOME` (or CMake `FVM_SWF9_MXMLC`). `cmake --build build/vm --target fvm_document_movies`. Output: `build/vm/generated-avm2/`. If not installed, those named independent compiler tests are marked disabled, not passed. |
++| [AS3 standalone widgets](../ide/widgets/README.md) | `python3 ide/widgets/build.py --output build/widgets`. The desktop IDE build also builds all six. The Linux chooser itself is compiled to a build-local SWF/C include. Java and the pinned ASC toolchain are build-time dependencies only. Set `FVM_RUFFLE_ASC_ROOT` to an existing checkout to avoid network access; otherwise the pinned sparse checkout is reused from the external user cache. |
++| [Numeric AS2 first steps](../examples/firststeps/README.md) | `bash examples/firststeps/build.sh` (full AS2→FIR→SWO→SWF toolchain); VM-only packages use the small source compiler `examples/firststeps/build-demo.py`, limited to integer trace expressions. It is not a full AS2 compiler. |
++| [Synthetic video](../examples/firststeps/video/README.md) | `bash examples/firststeps/video/build.sh build/video` (FFmpeg). |
++| [Paired terminal](../ide/examples/paired-terminal/README.md) | Its existing `build.sh` compiles both terminal.as and terminal.b using the project's tools into the requested output directory. The DesktopIDE profile builds the pair automatically. |
++| [CellMovie](../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md) | `FLEX_HOME=/sdk/flex sh lib/styxrpc/tests/flashvm/fixtures/avm2/build-cell.sh build/cells`. Automatically built for configured StyxRPC interface tests with Flex; otherwise supply the source-built file or tests are disabled. |
++| [Test fonts](../flashVM/tests/fixtures/README.md) | `python3 flashVM/scripts/generate_test_font.py --output build/fonts` (Python fontTools). The VM test build invokes this and uses generated headers; production VM library builds do not need fontTools. |
++| [IDE font](../ide/assets/fonts/README.md) | `python3 ide/assets/fonts/prepare.py build/fonts/default.ttf`. The original OFL font is not a project build product or source. Its exact upstream commit and SHA-256 are pinned; download once to the user's cache or provide the verified local TTF via `FVM_NOTO_FONT`. Font is bundled only in local installation. |
++| [Linker samples](../linker/examples/README.md) | `python3 linker/examples/build-assets.py build/linker-assets` (Pillow); generates the original synthetic JPEG and 440 Hz PCM WAV. Linker tests call this recipe in a temporary directory. |
++
++No Java, Flex, Python or fontTools dependency is added to the deployed VM
++runtime. These are build/test tools; the core library can still be built without
++the test/desktop-example profiles.
+diff --git a/docs/SOURCE-ONLY.ru.md b/docs/SOURCE-ONLY.ru.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..904003ccb2285ec4eb4fda6b2c1d1e22fce2fc63
+--- /dev/null
++++ b/docs/SOURCE-ONLY.ru.md
+@@ -0,0 +1,40 @@
++# Сборка только из исходников
++
++[English](SOURCE-ONLY.md) · [Сборка](../BUILDING.ru.md) · [FlashVM](../flashVM/README.ru.md)
++
++SWF, Dis, ABC, SWC, приложения, APK, архивы и сгенерированные бинарные ресурсы
++нельзя помещать в Git или GitHub. Нельзя скрывать готовые фильмы или шрифты
++в заголовках C, base64 и hex. Результаты сборки находятся только в
++игнорируемых каталогах; GitHub Actions выполняет тесты, но не публикует
++артефакты. Подключить локальную проверку индекса один раз:
++
++```sh
++git config core.hooksPath tools/git-hooks
++python3 tools/check_source_only.py
++```
++
++Проверяются именно добавленные в индекс Git объекты, в том числе после
++`git add -f`. Закрытый список `tools/source-on
