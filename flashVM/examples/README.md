@@ -74,6 +74,7 @@
     - [drawing](#example-embedding-drawing) — <small><em>Рисование и host-интеграция — AS-эскиз</em></small>
     - [geometry](#example-embedding-geometry) — <small><em>Point, Matrix и Rectangle — AS-исходник</em></small>
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
+    - [graphics_mesh](#example-embedding-graphics_mesh) — <small><em>C89: индексы, отсечение и UVT треугольников / Triangle indices, culling and UVT</em></small>
     - [graphics_path](#example-embedding-graphics_path) — <small><em>C89: декодирование, хранение и winding графического пути / Decode, retain and apply winding</em></small>
     - [image_codecs](#example-embedding-image_codecs) — <small><em>Разбор SVG, растеризация и PNG</em></small>
     - [image_codecs_loading](#example-embedding-image_codecs_loading) — <small><em>C89: атомарная замена PNG, GC, RGBA и очистка без SDL</em></small>
@@ -943,6 +944,18 @@ AS2-исходник использует Point, Matrix и Rectangle: перен
 **Файлы:** [example_as2.as](embedding/gradients/example_as2.as), [main.c](embedding/gradients/main.c), [stroke.inc](embedding/gradients/stroke.inc), [linear_rgb.inc](embedding/gradients/linear_rgb.inc), [focal.inc](embedding/gradients/focal.inc).
 
 C89 helpers сравнивают spread-обводки, RGB/linearRGB midpoint и signed interior focal по реальным пикселям; путь и буфер сохраняют владение main.
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_mesh"></a>
+#### graphics_mesh
+
+**Тип / Type:** исполняемый C89 / runnable C89.
+**README:** [EN](embedding/graphics_mesh/README.md) / [RU](embedding/graphics_mesh/README.ru.md).
+
+Четырёхугольник из двух треугольников, culling, текстурная координата UVT, объединение контуров. Two-triangle quad, culling, UVT sample and outline union.
+
+[main.c](embedding/graphics_mesh/main.c), [Mesh API](../doc/FVM_GRAPHICS_MESH_BUILD.md) / [RU](../doc/FVM_GRAPHICS_MESH_BUILD.ru.md), [Sample API](../doc/FVM_GRAPHICS_MESH_SAMPLE.md) / [RU](../doc/FVM_GRAPHICS_MESH_SAMPLE.ru.md), [Outline API](../doc/FVM_GRAPHICS_MESH_OUTLINE.md) / [RU](../doc/FVM_GRAPHICS_MESH_OUTLINE.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -2517,6 +2530,7 @@ Source line links describe the current checkout, including in historical notes.
 - [get_timer — embedding/get_timer](#example-embedding-get_timer)
 - [gradients — embedding/gradients](#example-embedding-gradients)
 - [gtk3 — frontends/gtk3](#example-frontends-gtk3)
+- [graphics_mesh — embedding/graphics_mesh](#example-embedding-graphics_mesh)
 - [graphics_path — embedding/graphics_path](#example-embedding-graphics_path)
 - [headless — frontends/headless](#example-frontends-headless)
 - [hybrid_heartbeat — embedding/hybrid_heartbeat](#example-embedding-hybrid_heartbeat)

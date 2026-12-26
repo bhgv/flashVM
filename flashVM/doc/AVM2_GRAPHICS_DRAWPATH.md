@@ -21,6 +21,8 @@ One [version-gated method table](../src/avm2/graphics.cpp#L35) governs binding, 
 
 Equal winding nested rectangles produce a hole for evenOdd and a filled center for nonZero. The original arrays can be changed after drawing without affecting the copied geometry. Invalid selectors or lengths do not publish earlier effective commands.
 
+The [numeric core of future drawTriangles](FVM_GRAPHICS_MESH_BUILD.md) is a shared C ABI for indices, culling, UVT and outline. It is not yet a published AS3 method.
+
 ## Errors and limitations
 
 FlashVM maps malformed and unsupported path command data to ArgumentError #2004, null vectors to TypeError #2007 and wrong typed vectors to TypeError #1034. These are current implementation contracts, not a complete historical error oracle. Invalid winding is rejected. SWF 9 excludes drawPath; SWF 10 excludes cubicCurveTo. The current playback admission ceiling remains SWF 10: the compiled SWF 13 fixture checks explicit rejection, not successful playback. Numeric and retained cubic operations are tested through the C ABI; actual SWF 13 dispatch remains for R11.
