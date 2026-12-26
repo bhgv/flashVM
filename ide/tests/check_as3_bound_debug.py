@@ -18,7 +18,7 @@ from check_as3_desktop_camera import MIXED_KEYS, ONION_SCENE
 # Two separate brush outlines provide an independent paint layer to compare on save.
 # RU: Поместить дочерний клип с кодом внутрь красного клипа в обычной точке редактора.
 # Два контура кисти дают независимый слой для сравнения после сохранения.
-def nested_scene():
+def nested_scene(two_instances=False):
     old = 'trace("NESTED OLD");'.encode().hex()
     parent = (
         "T|4|ChildClip|4|ChildClip|120|120\n"
@@ -32,18 +32,21 @@ def nested_scene():
         "P|brush-a|0|2382532|0|1|~|M 440 361 L 580 361 C 590 361 590 381 580 381 L 440 381 C 430 381 430 361 440 361 Z \n"
         "P|brush-b|0|2267477|0|1|~|M 610 401 L 742 401 C 752 401 752 421 742 421 L 610 421 C 600 421 600 401 610 401 Z \n"
     )
+    rows = "L|Actor|1\nK|1|2\n"
+    if two_instances:
+        rows += "P|left|3|0|0|1|~|M 40 160 L 145 160 L 145 280 L 40 280 Z \n"
     return (ONION_SCENE.replace("L|Backdrop|1", parent + "L|Backdrop|1")
-            .replace("L|Actor|1\nK|1\nP|before|0|14697540", "L|Actor|1\nK|1|2\nP|before|3|0")
+            .replace("L|Actor|1\nK|1\nP|before|0|14697540", rows + "P|before|3|0")
             .replace("L|Guide|0", paint + "L|Guide|0"))
 
 
 # EN: Require an actual stop, step, breakpoint and trace from the installed UI.
 # RU: Проверить остановку, шаг, точку останова и вывод в установленной IDE.
-def replay(args, work, language, mode):
+def replay(args, work, language, mode, saved=None):
     work.mkdir()
     fixture = ONION_SCENE
     if args.nested:
-        fixture = nested_scene()
+        fixture = nested_scene(args.nested_reopen) if saved is None else saved.decode()
     if args.timeline:
         # A later AS3 callback must have its own source unit. / Следующий скрипт AS3 получает отдельную единицу.
         later = 'trace("Later frame");'.encode().hex()
@@ -55,7 +58,7 @@ def replay(args, work, language, mode):
     env.pop("FVM_REPLAY_MOVIE_AS1", None)
     env.pop("FVM_REPLAY_NESTED_CODE", None)
     if args.nested:
-        env["FVM_REPLAY_NESTED_CODE"] = "1"
+        env["FVM_REPLAY_NESTED_CODE"] = "reopen" if saved is not None else "pair" if args.nested_reopen else "1"
     if args.timeline:
         env["FVM_REPLAY_TIMELINE_CODE"] = "1"
     if language == "AS1":
@@ -71,6 +74,17 @@ def replay(args, work, language, mode):
             os.killpg(process.pid, signal.SIGKILL)
             report, _ = process.communicate()
             raise RuntimeError(f"{language} {mode} did not finish\n{report}") from None
+    if saved is not None:
+        markers = ("PASS Debug reopened the right nested source at its exact first line",
+                   "PASS Debug stepped in the restored nested source",
+                   "PASS returned to the right placement without changing the saved SVG",
+                   "independent panes and acknowledged shutdown")
+        if process.returncode or any(marker not in report for marker in markers):
+            raise RuntimeError(report)
+        if (work / "Scene.svg").read_bytes() != saved or list(work.glob("*.as3")):
+            raise RuntimeError(f"{mode} debugging the reloaded SVG changed its source storage")
+        print(report, end="", flush=True)
+        return
     if args.nested:
         first = 'trace("NESTED NEW");'
         code = first + '\ntrace("NESTED END");\ntrace("SAVED WITH SVG");'
@@ -87,7 +101,7 @@ def replay(args, work, language, mode):
         if actual != [new_row if row == old_row else row for row in source] or list(work.glob("*.as3")):
             raise RuntimeError(f"{mode} changed the nested placement, brush shapes or source storage")
         print(report, end="", flush=True)
-        return
+        return (work / "Scene.svg").read_bytes()
     expected = ("opened at the first authored line", "stepped to the second authored line",
                 "honored the source editor breakpoint", "produced the exact guest trace")
     markers = tuple(f"PASS bound Debug {step}" for step in expected)
@@ -116,13 +130,18 @@ def main():
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--timeline", action="store_true", help="edit a root frame through the Frame menu")
     target.add_argument("--nested", action="store_true", help="run and debug an edited nested AS3 MovieClip")
+    target.add_argument("--nested-reopen", action="store_true", help="save and reopen two nested clip placements")
     args = parser.parse_args()
+    args.nested = args.nested or args.nested_reopen
     with TemporaryDirectory(prefix="paired-bound-debug-") as directory:
         root = Path(directory)
         for language in (("AS3",) if args.nested else ("AS1", "AS3")):
             for mode in ("--no-jit", "--jit"):
                 print(f"{language} {mode} bound Debug", flush=True)
-                replay(args, root / f"{language}-{mode[2:]}", language, mode)
+                name = f"{language}-{mode[2:]}"
+                saved = replay(args, root / name, language, mode)
+                if args.nested_reopen:
+                    replay(args, root / (name + "-reopen"), language, mode, saved=saved)
 
 
 if __name__ == "__main__":

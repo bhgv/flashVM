@@ -290,7 +290,7 @@ static int nested_saved(void)
 
 /* EN: Edit the loaded child source, measure its Test output and Debug stop, then save via SVG.
  * RU: Изменить загруженный код дочернего клипа, измерить вывод Test и остановку Debug, затем сохранить SVG. */
-static void advance_nested(SDL_Renderer *renderer)
+static void advance_nested(SDL_Renderer *renderer, int pair)
 {
     static int phase;                /* Next visible receipt / следующее видимое подтверждение. */
     static Uint32 submitted;         /* Command submission, ms / время команды в мс. */
@@ -341,7 +341,8 @@ static void advance_nested(SDL_Renderer *renderer)
         submitted = now;
         click(894, 346);
     }
-    else if (phase == 6 && presented && copied("NESTED NEW\nNESTED END\n"))
+    else if (phase == 6 && presented && copied(pair ? "NESTED NEW\nNESTED END\nNESTED NEW\nNESTED END\n" :
+                                                         "NESTED NEW\nNESTED END\n"))
     {
         printf("PASS Test Movie produced updated child output in %u ms\n", now - submitted);
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
@@ -423,6 +424,9 @@ static void advance_nested(SDL_Renderer *renderer)
 }
 
 
+#include "paired-sdl-as3-nested-debug-reopen.inc"
+
+
 /* EN: Advance the replay on the owning SDL thread before presenting a frame.
  * RU: Выполнить переход сценария на потоке SDL перед показом кадра. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -433,9 +437,14 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
         memcpy(&present, &symbol, sizeof(present));
     }
-    if (getenv("FVM_REPLAY_NESTED_CODE") != NULL)
+    const char *nested = getenv("FVM_REPLAY_NESTED_CODE");
+    if (nested != NULL && !strcmp(nested, "reopen"))
     {
-        advance_nested(renderer);
+        advance_nested_reopen(renderer);
+    }
+    else if (nested != NULL)
+    {
+        advance_nested(renderer, !strcmp(nested, "pair"));
     }
     else
     {
