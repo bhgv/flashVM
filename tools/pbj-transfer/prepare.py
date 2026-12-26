@@ -76,11 +76,13 @@ def main():
     en = """| L110 / 0.2583 | CI 51986197944: all four profiles and publication succeeded; five Flex tests disabled. | 5/5, 18/18, 217/217 per text-jit, 9 JIT entries for SpaceJustifier and 29 for DeviceMetricsMovie; [commit](https://github.com/bhgv/flashVM/commit/9b329fd55c690aebcb6e5a7269308c73c0274f55) verified. |
 | L111 / 0.2584 | Local exec-server disconnected (409 environment_offline), repository/CI available. | Reuse existing source-only CI branch with reproducible candidate; local checkout, patch backup and historical Player checks pending. |
 | L112 / 0.2584 | PBJ record framing only; NOP width differs between public parsers. | Explicit refusal for NOP/unknown types, 1 MiB input, 65536 record and 64 IF limits. Independent compiler corpus, semantic register validation, evaluator and AS/JIT bindings pending. [Contract](PBJ_RECORDS.md). |
+| L113 / 0.2584 | Initial CI 51989330401 prepared the candidate, passed native sanitizer and global help, but a malformed CTest selection in the staging workflow stopped all four builds before regression execution; publication skipped. | Correct the workflow command and rerun all checks; no source compatibility failure inferred. |
 
 """
     ru = """| L110 / 0.2583 | CI 51986197944: четыре профиля и публикация прошли; пять тестов Flex отключены. | 5/5, 18/18, 217/217 на text-jit, 9 входов JIT SpaceJustifier и 29 DeviceMetricsMovie; [коммит](https://github.com/bhgv/flashVM/commit/9b329fd55c690aebcb6e5a7269308c73c0274f55) проверен. |
 | L111 / 0.2584 | Локальный exec-server отключён (409 environment_offline), репозиторий/CI доступны. | Использовать прежнюю ветку CI с воспроизводимым кандидатом; локальная копия, резервный patch и исторический Player ожидают проверки. |
 | L112 / 0.2584 | Только границы записей PBJ; длина NOP различается в публичных парсерах. | Явный отказ NOP/неизвестных типов, предел 1 МиБ, 65 536 записей и 64 IF. Независимый корпус компилятора, семантика регистров, исполнитель и привязки AS/JIT ожидают реализации. [Контракт](PBJ_RECORDS.ru.md). |
+| L113 / 0.2584 | Начальный CI 51989330401 подготовил кандидат, прошёл санитайзеры и глобальную справку, но неверный отбор CTest в сценарии CI остановил четыре сборки до регрессий; публикация пропущена. | Исправить команду сценария и повторить все проверки; сбой совместимости исходников не установлен. |
 
 """
     replace("flashVM/doc/SWF_HOST_LIMITS.md", "## Add an entry", en + "## Add an entry")
