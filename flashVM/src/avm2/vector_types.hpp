@@ -54,7 +54,7 @@ inline bool graphics_vector_type(Type type)
 inline bool vector_instance_type(Type type)
 {
     return (type >= VectorIntType && type <= VectorSpatialType) || nested_vector_type(type) ||
-        graphics_vector_type(type) || type == VectorContentElementType;
+        graphics_vector_type(type) || type == VectorContentElementType || type == VectorTabStopType;
 }
 
 
@@ -63,7 +63,7 @@ inline bool vector_instance_type(Type type)
 inline bool vector_reference_elements(Type type)
 {
     return type == VectorAnyType || type == VectorObjectType || type == VectorSpatialType ||
-        nested_vector_type(type) || graphics_vector_type(type) || type == VectorContentElementType;
+        nested_vector_type(type) || graphics_vector_type(type) || type == VectorContentElementType || type == VectorTabStopType;
 }
 
 

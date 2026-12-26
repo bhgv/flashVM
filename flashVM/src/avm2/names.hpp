@@ -349,7 +349,13 @@ enum GlobalNative
     NativeGraphicElement, /* flash.text.engine::GraphicElement. */
     NativeVectorContentElement, /* Vector.<flash.text.engine.ContentElement>. */
     NativeFontMetrics, /* flash.text.engine::FontMetrics. */
-    NativeGroupElement /* flash.text.engine::GroupElement. */
+    NativeGroupElement, /* flash.text.engine::GroupElement. */
+    NativeTabStop, /* flash.text.engine::TabStop. */
+    NativeTextJustifier, /* Abstract justification configuration / Абстрактная конфигурация. */
+    NativeSpaceJustifier, /* Space-based justification / Выравнивание пробелами. */
+    NativeEastAsianJustifier, /* East Asian justification / Восточноазиатское выравнивание. */
+    NativeTextBlock, /* Text block owner / Владелец текстового блока. */
+    NativeVectorTabStop /* Vector.<flash.text.engine.TabStop>. */
 };
 
 

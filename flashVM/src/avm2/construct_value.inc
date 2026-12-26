@@ -82,6 +82,10 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return LibraryOperation(*this).construct_element_format(value, count, args, out);
         }
+        if (builtin >= NativeTabStop && builtin <= NativeTextBlock)
+        {
+            return LibraryOperation(*this).construct_fte_config(value, builtin, count, args, out);
+        }
         if (builtin == NativeGroupElement || (builtin >= NativeContentElement && builtin <= NativeGraphicElement))
         {
             return LibraryOperation(*this).construct_content_element(value, builtin, count, args, out);

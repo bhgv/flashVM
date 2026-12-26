@@ -1,0 +1,21 @@
+class flash.text.engine::TextBlock true flash.text.engine::TextJustifier true
+settings rotate90 roman 1 false 18 true
+owner true true true 0 3 3 4
+edit 2 2 3
+ungroup true 3 true -1
+snapshot 2 40 . true ru allButLast true
+isolated 40 true
+clone true allButLast ru false
+factory true pushInKinsoku ja-JP true unjustified
+east pushInKinsoku pushOutOnly
+owned other true
+child other true
+order 12 40
+nulltab 2
+tabrange 50
+rotation rotate90
+bidi 1
+members true true false false
+lines true true true true
+move true 73 true 3 true
+detached true -1 true

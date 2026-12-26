@@ -21,7 +21,7 @@ enum ContentSlot
     Rotation,    /* Unit rotation / Поворот элемента. */
     UserData,    /* Managed payload / Управляемые данные. */
     Parent,      /* Owning group / Владелец-группа. */
-    Block,       /* Future text block owner / Будущий владелец-блок. */
+    Block,       /* Root text block owner / Владелец корня — блок. */
     Graphic,     /* Retained display object / Удерживаемый объект сцены. */
     Width,       /* Reserved width / Резервируемая ширина. */
     Height,      /* Reserved height / Резервируемая высота. */
