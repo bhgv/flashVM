@@ -9,6 +9,7 @@
 | GraphicsPath | commands=null, data=null, winding="evenOdd" | IGraphicsData, IGraphicsPath |
 | GraphicsTrianglePath | vertices=null, indices=null, uvtData=null, culling="none" | IGraphicsData, IGraphicsPath |
 | GraphicsSolidFill | color:uint=0, alpha:Number=1 | IGraphicsData, IGraphicsFill |
+| [GraphicsBitmapFill](AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) | bitmapData=null, matrix=null, repeat=true, smooth=false | IGraphicsData, IGraphicsFill |
 | GraphicsEndFill | без аргументов | IGraphicsData, IGraphicsFill |
 
 Нативный GraphicsTrianglePath удерживает точные векторы Number/int/Number; при создании и редактировании не происходит неявного копирования mesh или рисования. Setter culling допускает none, positive, negative; неверный селектор поднимает ArgumentError 2008 (политика проверки FlashVM). SolidFill приводит color к uint, alpha к Number. Маркер завершения заливки не содержит операндов рисования.
@@ -19,7 +20,7 @@
 
 - `Vector.<IGraphicsData>` принимает четыре перечисленные нативные записи.
 - `Vector.<IGraphicsPath>` принимает GraphicsPath и GraphicsTrianglePath.
-- `Vector.<IGraphicsFill>` принимает GraphicsSolidFill и GraphicsEndFill.
+- `Vector.<IGraphicsFill>` принимает GraphicsSolidFill, GraphicsBitmapFill и GraphicsEndFill.
 
 У всех трёх точные отдельные идентичности классов; ссылочные элементы инициализируются null, несовместимые значения отклоняются. [Таблица специализаций](../src/avm2/vector_types.cpp) обслуживает статический TypeName и динамический applytype; общая реализация векторов обслуживает также приведение, GC, fixed и операции над последовательностями.
 
@@ -29,4 +30,4 @@
 
 [Тест позднего кадра после GC](../tests/fixtures/avm2/graphics_data_gc/GraphicsDataGCMovie.as) удерживает весь список полем документа; записи и их внутренние векторы должны пережить сборку хоста.
 
-[Graphics.drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) принимает все четыре нативные записи в ограниченном транзакционном списке.
+[Graphics.drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) принимает все пять нативных записей в ограниченном транзакционном списке.

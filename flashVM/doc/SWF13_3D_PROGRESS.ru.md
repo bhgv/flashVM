@@ -2,6 +2,20 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2534 — R07 · Нативный GraphicsBitmapFill и общий сохраняемый bitmap-стиль
+
+[GraphicsBitmapFill](AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) — типизированная нативная запись SWF 10, реализующая IGraphicsData и IGraphicsFill. Запись хранит точные ссылки на bitmap и матрицу; пакет копирует коэффициенты/флаги при рисовании и удерживает живые пиксели bitmap. Один нативный helper стиля обслуживает beginBitmapFill и drawGraphicsData; явный mesh UV/UVT остаётся в общем растровом mesh. Прежние нативные ID не перенумерованы, конструкции записей используют общий предикат.
+
+[Ролик SWF](../tests/fixtures/avm2/graphics_bitmap_data/GraphicsBitmapDataMovie.as), [динамические ворота SWF 9](../tests/fixtures/avm2/graphics_bitmap_data_gate/GraphicsBitmapDataGateMovie.as), [пиксели прямого/отложенного растра](../tests/avm2_graphics_bitmap_data_render.cpp), [урок AS3](../examples/actionscript/swf10_graphics_bitmap_fill/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_bitmap_data_render flashVM/tests/fixtures/avm2/graphics_bitmap_data/GraphicsBitmapDataMovie.as
+```
+
+Приёмка: ожидается полный прогон рабочей ветки.
+
+Null-источник, неверная/сингулярная матрица и disposed bitmap следуют общему ограниченному нативному контракту стиля. Записи градиента/обводки, дополнительная совместимость bitmap-выборки, мировая перспектива текстурированных путей и допуск SWF 13 остаются открытыми.
+
 ## 0.2533 — R07 · Транзакционный drawGraphicsData через общий C ABI
 
 [Общий C ABI пакета](FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) применяет по порядку четыре допущенных нативных класса записей. Он декодирует текущие типизированные векторы существующими helpers пути/mesh, использует общую с прежним пером смену solid fill и готовит изменения в закрытом управляемом состоянии. Идентичность нативного состояния и таблицы путей сохраняется при итоговом обмене таблиц. Прежняя геометрия и стили сохраняются при каждом отклонённом пакете; вход копируется, его можно менять позже. Диспетчер общий у интерпретатора и JIT.
