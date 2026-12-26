@@ -52,6 +52,25 @@ FVM_API FVM_Result fvm_graphics_clip_draw_path(FVM_Context *context, FVM_Object 
                                                 const long *commands, size_t command_count,
                                                 const double *coordinates, size_t coordinate_count,
                                                 unsigned int winding, unsigned int swf_version);
+/* EN: Validate a single path selector and its exact operand count; wide
+ * commands ignore their first pair just as the stream decoder does.
+ * RU: Проверить один селектор и точное число операндов; wide-команды
+ * игнорируют первую пару так же, как декодер потока. */
+FVM_API FVM_Result fvm_graphics_path_validate_command(long command,
+    const double *coordinates, size_t coordinate_count, unsigned int swf_version);
+
+/* [GC:] EN: Append one validated selector to a same-context Vector.<int>
+ * and its operands to Vector.<Number>, with atomic logical publication.
+ * The caller keeps the vectors rooted. Fixed/gated/capacity/work failures
+ * leave both vector lengths and elements unchanged.
+ * RU: Добавить один проверенный селектор в Vector.<int> того же контекста
+ * и операнды в Vector.<Number>, с атомарной логической публикацией.
+ * Вызывающий удерживает векторы корнями. Ошибки fixed/версии/лимитов/работы
+ * сохраняют длины и значения обоих векторов. */
+FVM_API FVM_Result fvm_graphics_path_vector_append(FVM_Context *context,
+    FVM_Object *commands, FVM_Object *data, long command,
+    const double *coordinates, size_t coordinate_count, unsigned int swf_version);
+
 #ifdef __cplusplus
 }
 #endif

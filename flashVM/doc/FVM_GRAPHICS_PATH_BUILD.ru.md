@@ -2,6 +2,8 @@
 
 [English](FVM_GRAPHICS_PATH_BUILD.md) · [API сохраняемого клипа](FVM_GRAPHICS_CLIP_DRAW_PATH.ru.md) · [Урок C89](../examples/embedding/graphics_path/README.ru.md)
 
+[Добавление в живые векторы](FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md)
+
 ## Назначение
 
 Декодировать поток команд Graphics SWF 10 в новый редактируемый нативный путь без VM и растеризатора. Кубические команды требуют SWF 13 или новее. Координаты — локальные пиксели, не твипы.

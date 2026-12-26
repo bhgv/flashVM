@@ -81,6 +81,7 @@
     - [graphics_mesh_record](#example-embedding-graphics_mesh_record) — <small><em>C++98: независимая запись текстуры и mesh / Detached mesh and texture recording</em></small>
     - [graphics_mesh_transform](#example-embedding-graphics_mesh_transform) — <small><em>C89: affine-снимок mesh / Affine mesh snapshot</em></small>
     - [graphics_path](#example-embedding-graphics_path) — <small><em>C89: декодирование, хранение и winding графического пути / Decode, retain and apply winding</em></small>
+    - [graphics_path_vector](#example-embedding-graphics_path_vector) — <small><em>C++98: живые типизированные векторы пути / Live typed path vectors</em></small>
     - [graphics_triangles](#example-embedding-graphics_triangles) — <small><em>C89: сохраняемые индексированные треугольники / Retained indexed triangles</em></small>
     - [image_codecs](#example-embedding-image_codecs) — <small><em>Разбор SVG, растеризация и PNG</em></small>
     - [image_codecs_loading](#example-embedding-image_codecs_loading) — <small><em>C89: атомарная замена PNG, GC, RGBA и очистка без SDL</em></small>
@@ -1034,6 +1035,18 @@ Affine-копия, отражение и сохранение UV. Affine copy, r
 Декодирование двух контуров, публикация в клипах, GC, winding, ошибки и кубика. Decode two contours, publish to clips, collect garbage, winding, errors and cubic paths.
 
 [main.c](embedding/graphics_path/main.c), [Numeric API](../doc/FVM_GRAPHICS_PATH_BUILD.md) / [RU](../doc/FVM_GRAPHICS_PATH_BUILD.ru.md), [Clip API](../doc/FVM_GRAPHICS_CLIP_DRAW_PATH.md) / [RU](../doc/FVM_GRAPHICS_CLIP_DRAW_PATH.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_path_vector"></a>
+#### graphics_path_vector
+
+**Тип / Type:** C++98, внутренний исполняемый / internal runnable.
+**README:** [EN](embedding/graphics_path_vector/README.md) / [RU](embedding/graphics_path_vector/README.ru.md).
+
+Транзакционное добавление в живые векторы, копирование координат, ошибки и декодирование после GC. Transactional append to live vectors, coordinate copy, errors and decoding after GC.
+
+[main.cpp](embedding/graphics_path_vector/main.cpp), [C ABI](../doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) / [RU](../doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -2613,6 +2626,7 @@ Source line links describe the current checkout, including in historical notes.
 - [graphics_mesh_record — embedding/graphics_mesh_record](#example-embedding-graphics_mesh_record)
 - [graphics_mesh_transform — embedding/graphics_mesh_transform](#example-embedding-graphics_mesh_transform)
 - [graphics_path — embedding/graphics_path](#example-embedding-graphics_path)
+- [graphics_path_vector — embedding/graphics_path_vector](#example-embedding-graphics_path_vector)
 - [headless — frontends/headless](#example-frontends-headless)
 - [hybrid_heartbeat — embedding/hybrid_heartbeat](#example-embedding-hybrid_heartbeat)
 - [image_codecs — embedding/image_codecs](#example-embedding-image_codecs)
