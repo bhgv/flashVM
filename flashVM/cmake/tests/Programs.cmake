@@ -123,6 +123,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_socket_os_ports" OR
               target STREQUAL "flashvm_tests_avm2_player9_host" OR
               target STREQUAL "flashvm_examples_embedding_graphics_mesh_draw_main" OR
+              target STREQUAL "flashvm_examples_embedding_graphics_mesh_record_main" OR
               target STREQUAL "flashvm_examples_frontends_headless_main" OR
               target STREQUAL "flashvm_tests_avm1_local_connection_ipc" OR
               target STREQUAL "flashvm_tests_jit_macos_native" OR

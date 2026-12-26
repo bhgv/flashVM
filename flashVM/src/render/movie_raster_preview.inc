@@ -34,6 +34,12 @@ FVM_Result preview_project(const FVM_MovieRaster &local, const FVM_Affine &basis
     for (size_t i = 0; i < local.paints.size(); ++i)
     {
         const Paint &paint = *local.paints[i];
+        /* EN: A mesh outline alone cannot reproduce per-triangle paint.
+         * RU: Один контур mesh не воспроизводит рисование треугольников. */
+        if (paint.kind != Solid)
+        {
+            return FVM_UNSUPPORTED;
+        }
         PaintPath path;
         FVM_Result result = fvm_path_create(&path.owned);
         if (result == FVM_OK)
