@@ -33,7 +33,7 @@ FVM_Result viewport_path(const FVM_PathBounds &box, const FVM_Affine &matrix, FV
 /* EN: Create one transformed mask group and reuse the caller's recording when present.
  * RU: Создать группу с преобразованной маской и по возможности использовать запись вызывающего. */
 FVM_Result viewport_group(FVM_RasterSurface *surface, const FVM_PathBounds &box, const FVM_Affine &matrix,
-    MaskRecording &temporary, FVM_MovieRaster *&recording, const SpatialRender *projection)
+    MaskRecording &temporary, FVM_MovieRaster *&recording, const SpatialRender *projection = 0)
 {
     if (!recording)
     {

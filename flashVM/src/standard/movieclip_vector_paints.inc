@@ -10,7 +10,7 @@
 FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Affine &world,
     const ColorAffine &transform, FVM_RasterSurface *surface, FVM_RasterSurface *coverage,
     FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording, bool silhouette,
-    const SpatialRender *projection)
+    const SpatialRender *projection = 0)
 {
     FVM_Result r = FVM_OK;
     for (Slots::iterator i = paths->indexed.begin(); i != paths->indexed.end(); ++i)
