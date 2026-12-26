@@ -1,0 +1,7 @@
+copies|true|true|true
+pixel|true|true
+families|true|true|true
+shade|true|true
+kernel|true
+reset|true|true
+preference|true|true

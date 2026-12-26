@@ -1,6 +1,7 @@
 /* FlashVM: backend-independent gradient sampling composed through the existing vector mask API. */
 #include "../render/quality_internal.hpp"
 #include "../render/gradient_constants.h"
+#include "projective_paint_internal.hpp"
 
 #include "flashvm/gradient.h"
 #include "../details/vector.hpp"
@@ -312,7 +313,7 @@ FVM_Result fvm_path_gradient_paint_quality(const FVM_Path *path,
 
 
 /* Validate focal geometry before allocating sampled colors or touching destination pixels. */
-FVM_Result fvm_path_gradient_focal_quality(const FVM_Path *path,
+static FVM_Result gradient_paint(const FVM_Path *path,
                                            FVM_RasterSurface *surface,
                                            const FVM_Gradient *gradient,
                                            double width,
@@ -323,7 +324,8 @@ FVM_Result fvm_path_gradient_focal_quality(const FVM_Path *path,
                                            bool antialias,
                                            FVM_StrokeCaps cap,
                                            unsigned join,
-                                         double miter_limit)
+                                         double miter_limit,
+    const FVM_ProjectivePaintMap *projection, int offset_x, int offset_y)
 {
     if (!cap.valid() || join > FVM_STROKE_JOIN_MITER ||
         !(miter_limit >= FVM_STROKE_MITER_MIN_LIMIT && miter_limit <= FVM_STROKE_MITER_MAX_LIMIT))
@@ -346,13 +348,16 @@ FVM_Result fvm_path_gradient_focal_quality(const FVM_Path *path,
         return FVM_INVALID_ARGUMENT;
     }
     FVM_Affine inverse;
-    if (!validate(path, surface, gradient, even_odd, inverse))
+    if (!validate(path, surface, gradient, even_odd, inverse) ||
+        (projection && (width || !fvm_projective_paint_map_valid(*projection))))
     {
         return FVM_INVALID_ARGUMENT;
     }
 #if !defined(FVM_HAS_AGG) && !defined(FVM_HAS_CAIRO)
     (void)antialias;
     (void)width;
+    (void)offset_x;
+    (void)offset_y;
     return FVM_UNSUPPORTED;
 #else
     try
@@ -374,11 +379,18 @@ FVM_Result fvm_path_gradient_focal_quality(const FVM_Path *path,
         {
             for (unsigned int x = 0; x < surface->width; ++x)
             {
-                double gx = inverse.xx * (x + 0.5) + inverse.xy * (y + 0.5) + inverse.x0;
-                double gy = inverse.yx * (x + 0.5) + inverse.yy * (y + 0.5) + inverse.y0;
+                double lx = x + 0.5, ly = y + 0.5;
+                unsigned char *p = pixels.begin() + y * stride + x * 4;
+                if (projection && !fvm_projective_paint_local(*projection,
+                        lx + offset_x, ly + offset_y, lx, ly))
+                {
+                    std::memset(p, 0, 4);
+                    continue;
+                }
+                const double gx = inverse.xx * lx + inverse.xy * ly + inverse.x0;
+                const double gy = inverse.yx * lx + inverse.yy * ly + inverse.y0;
                 double ratio = gradient->type == FVM_GRADIENT_LINEAR ? (gx + 1) / 2 : focal_ratio(gx, gy, focal);
                 FVM_RasterColor color = sample(*gradient, spread_ratio(ratio, spread), interpolation, linear_colors);
-                unsigned char *p = pixels.begin() + y * stride + x * 4;
                 p[0] = color.r;
                 p[1] = color.g;
                 p[2] = color.b;
@@ -393,6 +405,40 @@ FVM_Result fvm_path_gradient_focal_quality(const FVM_Path *path,
         return FVM_OUT_OF_MEMORY;
     }
 #endif
+}
+
+
+FVM_Result fvm_path_gradient_focal_quality(const FVM_Path *path,
+                                           FVM_RasterSurface *surface,
+                                           const FVM_Gradient *gradient,
+                                           double width,
+                                           int even_odd,
+                                           unsigned int spread,
+                                           unsigned int interpolation,
+                                           double focal,
+                                           bool antialias,
+                                           FVM_StrokeCaps cap,
+                                           unsigned join,
+                                         double miter_limit)
+{
+    return gradient_paint(path, surface, gradient, width, even_odd, spread,
+        interpolation, focal, antialias, cap, join, miter_limit, 0, 0, 0);
+}
+
+
+/* EN/RU: See flashvm/projective_paint.h. / См. flashvm/projective_paint.h. */
+extern "C" FVM_Result fvm_path_draw_projective_gradient(const FVM_Path *path,
+    FVM_RasterSurface *target, const FVM_Gradient *paint,
+    const FVM_ProjectivePaintMap *map, int offset_x, int offset_y,
+    int even_odd, unsigned spread, unsigned interpolation, double focal, int antialias)
+{
+    if (!map || (antialias != 0 && antialias != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return gradient_paint(path, target, paint, 0, even_odd, spread, interpolation,
+        focal, antialias != 0, FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND,
+        FVM_STROKE_MITER_DEFAULT_LIMIT, map, offset_x, offset_y);
 }
 
 

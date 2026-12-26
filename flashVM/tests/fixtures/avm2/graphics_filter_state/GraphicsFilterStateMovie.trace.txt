@@ -1,0 +1,5 @@
+snapshot true
+detach true
+clear true
+preference true
+reset true

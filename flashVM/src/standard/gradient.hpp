@@ -5,6 +5,7 @@
 #include "../render/stroke_caps.hpp"
 #include "../render/movie_raster.h"
 #include "flashvm/gradient.h"
+#include "flashvm/projective_paint.h"
 
 
 /* EN: Validated gradient values before their copy to a clip's private state.
@@ -43,7 +44,7 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *,
                                        double stroke_width = 0,
                                        FVM_StrokeCaps cap = FVM_STROKE_CAP_ROUND,
                                        unsigned join = FVM_STROKE_JOIN_ROUND, FVM_MovieRaster *recording = 0,
-                                     double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
+                                     double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT, const FVM_ProjectivePaintMap *projection = 0);
 /* Copy ActionScript gradient arguments into managed drawing state without borrowing arrays. */
 FVM_Result
 fvm_movieclip_gradient_begin(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);

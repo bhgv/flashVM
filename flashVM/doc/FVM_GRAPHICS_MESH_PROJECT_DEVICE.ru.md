@@ -38,7 +38,7 @@ FVM_Result fvm_graphics_mesh_project_device(
 - [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48): исчерпан бюджет работы/ёмкость отсечения.
 - [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46): ошибка выделения или превышение предела 65 535 треугольников.
 
-Входы можно освободить сразу после успеха. Результат передаётся [fvm_graphics_mesh_draw](FVM_GRAPHICS_MESH_DRAW.ru.md) или в [независимую запись](FVM_MOVIE_RASTER_MESH.ru.md). Это ограниченный путь обычной сцены SWF10 для явных bitmap UV/UVT, не Stage3D: нет z-buffer, шейдеров, перспективной заливки обычных контуров и гарантии точного совпадения near plane/AA исторического плеера.
+Входы можно освободить сразу после успеха. Результат передаётся [fvm_graphics_mesh_draw](FVM_GRAPHICS_MESH_DRAW.ru.md) или в [независимую запись](FVM_MOVIE_RASTER_MESH.ru.md). Это ограниченный путь обычной сцены SWF10 для явных bitmap UV/UVT, не Stage3D (см. отдельно [обычные перспективные заливки](FVM_PROJECTIVE_PAINT.ru.md)): нет z-buffer, шейдеров, гарантии точного совпадения near plane/AA исторического плеера.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

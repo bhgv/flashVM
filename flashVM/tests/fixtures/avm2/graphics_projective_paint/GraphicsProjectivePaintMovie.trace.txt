@@ -1,0 +1,2 @@
+filter snapshot true
+projective paint ready
