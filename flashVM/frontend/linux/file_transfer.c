@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Execute approved same-origin HTTP file transfers using bounded native resources.
- * RU: Выполнять одобренные передачи файлов HTTP в пределах источника и выделенных ресурсов.
+ * EN: Execute file transfers using bounded native resources.
+ * RU: Выполнять передачи файлов в пределах выделенных нативных ресурсов.
  */
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE /* Declare Linux O_TMPFILE and the descriptor-relative filesystem calls. */
@@ -23,27 +23,33 @@
 
 
 /* EN/RU: See file_transfer.h. / См. file_transfer.h. */
-int fvm_file_transfer_route(FVM_FileTransfer *job, const char *source, const char *url, const char *grant)
+int fvm_file_transfer_route(FVM_FileTransfer *job, const char *source, const char *url)
 {
 #if defined(FVM_DESKTOP_SOCKET_HTTP) || defined(FVM_DESKTOP_HTTP)
-    FVM_SocketURL origin, dest, chosen;
-    if (!job->fetch || !source || !*source || !url || !*url ||
-        fvm_socket_url_resolve(source, 0, &origin) != FVM_OK ||
-        fvm_socket_url_resolve(url, origin.canonical, &dest) != FVM_OK || !fvm_http_same_origin(&origin, &dest) ||
-        (grant && (fvm_socket_url_resolve(grant, 0, &chosen) != FVM_OK || !fvm_http_same_origin(&origin, &chosen))))
+    FVM_SocketURL origin, dest;
+    const char *base = 0;
+    if (!job->fetch || !url || !*url)
     {
         return 0;
     }
-    strcpy(job->source, origin.canonical);
+    if (source && *source && fvm_socket_url_resolve(source, 0, &origin) == FVM_OK)
+    {
+        base = origin.canonical;
+    }
+    if (fvm_socket_url_resolve(url, base, &dest) != FVM_OK)
+    {
+        return 0;
+    }
+    strcpy(job->source, base ? base : "");
     strcpy(job->target, dest.canonical);
-    strcpy(job->authority, dest.tls ? "https://" : "http://");
-    strcat(job->authority, dest.authority);
+    /* EN: The standalone file service does not enforce browser origin policy.
+     * RU: Автономная файловая служба не применяет браузерную политику origin. */
+    job->http.standalone_file = 1;
     return 1;
 #else
     (void)job;
     (void)source;
     (void)url;
-    (void)grant;
     return 0;
 #endif
 }
@@ -79,7 +85,6 @@ int fvm_file_grant_open(FVM_FileGrant *grant, const struct stat *observed, const
     grant->fd = fd;
     grant->identity = state;
     grant->token = token;
-    grant->prompted = 0;
     strcpy(grant->name, display);
     strcpy(grant->origin, origin);
     return 1;
@@ -115,12 +120,13 @@ int fvm_file_transfer_upload(FVM_FileTransfer *job, const FVM_FileGrant *grant)
 /* EN/RU: See file_transfer.h. / См. file_transfer.h. */
 int fvm_file_transfer_local(FVM_FileTransfer *job, const FVM_FileGrant *grant, const char *source)
 {
-    if (!job || !grant || !grant->token || grant->fd < 0 || !source || !*source ||
-        strcmp(grant->origin, source) || job->operation != FVM_AVM1_FILE_LOAD || job->fd >= 0 ||
+    if (!job || !grant || !grant->token || grant->fd < 0 ||
+        job->operation != FVM_AVM1_FILE_LOAD || job->fd >= 0 ||
         !fvm_file_transfer_upload(job, grant))
     {
         return 0;
     }
+    (void)source; /* EN/RU: Not an access check. / Не проверка доступа. */
     strcpy(job->source, grant->origin);
     strcpy(job->target, "flashvm:approved-local-read");
     return 1;
@@ -426,7 +432,8 @@ FVM_Result fvm_file_transfer_start(FVM_FileTransfer *job)
     options.max_bytes = FVM_FILE_TRANSFER_LIMIT;
     job->http.policy.max_redirects = 0;
     job->http.curl_default_get = 0;
-    return fvm_desktop_transfer_begin_timed(job->target, job->source, &options, job->http.policy.total_ms, &job->worker);
+    return fvm_desktop_transfer_begin_timed(job->target, job->source[0] ? job->source : 0,
+        &options, job->http.policy.total_ms, &job->worker);
 }
 
 

@@ -20,9 +20,8 @@ typedef struct FVM_FileGrant
     int fd;                              /* Owned descriptor, initialized to -1 until captured. */
     struct stat identity;                 /* Device, inode, length and timestamps at selection. */
     unsigned long token;                  /* Opaque VM selection ordinal, zero for an unused slot. */
-    int prompted;                         /* A repeated request must begin in a fresh input gesture. */
     char name[FVM_FILE_NAME_BYTES + 1U];  /* Display basename only, never the source path. */
-    char origin[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Canonical source URI for same-origin checks. */
+    char origin[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Informational source of the selection. */
 } FVM_FileGrant;
 
 
@@ -39,17 +38,16 @@ typedef struct FVM_FileTransfer
     int fd;                               /* Owned approved input or unnamed download output descriptor. */
     int directory;                        /* Open destination directory for a download. */
     struct stat identity;                 /* Snapshot identity of the selected input. */
-    char source[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Copied authenticated movie URL. */
+    char source[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Copied resolution base, if present. */
     char target[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Canonical HTTP URL or opaque local read marker. */
-    char authority[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Host shown in the confirmation. */
     char field[FVM_FILE_NAME_BYTES + 1U]; /* Optional multipart upload field. */
     char name[FVM_FILE_NAME_BYTES + 1U];  /* Uploaded display name or selected destination basename. */
 } FVM_FileTransfer;
 
 
-/* EN: Resolve an exact same HTTP(S) origin. Optional lease origin must match as well.
- * RU: Проверить точное совпадение источника HTTP(S) с целью и выданным разрешением. */
-int fvm_file_transfer_route(FVM_FileTransfer *, const char *, const char *, const char *);
+/* EN: Resolve an HTTP(S) destination; a valid HTTP(S) base permits relative URLs.
+ * RU: Разрешить адрес HTTP(S); корректный base HTTP(S) позволяет относительные адреса. */
+int fvm_file_transfer_route(FVM_FileTransfer *, const char *, const char *);
 
 
 /* EN: Capture a bounded regular file descriptor; allocate no path storage and read no bytes.
@@ -65,10 +63,10 @@ void fvm_file_grant_close(FVM_FileGrant *);
 int fvm_file_transfer_upload(FVM_FileTransfer *, const FVM_FileGrant *);
 
 
-/* EN: Bind job to the live grant for the exact nonempty source. Duplicate its
+/* EN: Bind job to the live selection regardless of its source. Duplicate its
  * descriptor, snapshot and basename; no path or network provider is required.
  * job owns the descriptor on success (1); 0 leaves it unbound.
- * RU: Связать job с разрешением grant для того же непустого source.
+ * RU: Связать job с выбранным файлом независимо от source.
  * Продублировать дескриптор, снимок и имя; путь и сеть не нужны.
  * При успехе (1) job владеет дескриптором; при отказе (0) не связан. */
 int fvm_file_transfer_local(FVM_FileTransfer *job, const FVM_FileGrant *grant, const char *source);

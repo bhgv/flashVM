@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Present native consent, run background transfers, and deliver AVM1 file events in order.
- * RU: Запросить нативное согласие, запустить фоновые передачи и доставить события AVM1 по порядку.
+ * EN: Present file selection, run background transfers, and deliver AVM1 file events in order.
+ * RU: Показать выбор файла, запустить фоновые передачи и доставить события AVM1 по порядку.
  */
 
 
@@ -166,8 +166,8 @@ static FVM_Result save_selected(FVM_DesktopFiles *files, FVM_FileTransfer *job)
 }
 
 
-/* [GC:] EN: Request native consent, then launch a worker and relay its lifecycle by safe point.
- * RU: Запросить нативное согласие, запустить поток и доставлять события в безопасной точке. */
+/* [GC:] EN: Select the destination when needed, then relay the worker lifecycle at safe points.
+ * RU: Выбрать назначение при необходимости, затем доставлять события в безопасной точке. */
 static FVM_Result poll_transfer(FVM_DesktopFiles *files)
 {
     FVM_FileTransfer *job = &files->active->job;
@@ -175,28 +175,23 @@ static FVM_Result poll_transfer(FVM_DesktopFiles *files)
     {
         return poll_worker(files, job);
     }
-    if (files->ready || job->operation == FVM_AVM1_FILE_LOAD)
+    if (files->ready || job->operation == FVM_AVM1_FILE_LOAD || job->operation == FVM_AVM1_FILE_UPLOAD)
     {
         return fvm_file_transfer_start(job) == FVM_OK ? update_transfer(files, FVM_AVM1_FILE_OPENED, 0, 0) :
             finish_transfer(files, FVM_AVM1_FILE_IO_ERROR, 0, 0);
     }
-    if (!files->dialog && !files->prompt && !files->movie)
+    if (!files->dialog && !files->movie)
     {
         if (files->use_movie)
         {
-            const char *authority = files->operation == FVM_AVM1_FILE_UPLOAD ? job->authority : 0;
             files->movie = fvm_file_window_open(files->window, files->context, 0, job->name,
-                job->operation == FVM_AVM1_FILE_SAVE, authority, 0, 0);
-        }
-        else if (files->operation == FVM_AVM1_FILE_UPLOAD)
-        {
-            files->prompt = fvm_gtk_files_upload(job->name, job->authority, response, files);
+                job->operation == FVM_AVM1_FILE_SAVE, 0, 0, 0);
         }
         else
         {
             files->dialog = fvm_gtk_files_open(0, job->name, job->operation == FVM_AVM1_FILE_SAVE, 0, 0, response, files);
         }
-        if (!files->dialog && !files->prompt && !files->movie)
+        if (!files->dialog && !files->movie)
         {
             return finish_transfer(files, FVM_AVM1_FILE_IO_ERROR, 0, 0);
         }
@@ -210,13 +205,5 @@ static FVM_Result poll_transfer(FVM_DesktopFiles *files)
     {
         return finish_transfer(files, FVM_AVM1_FILE_CANCELLED, 0, 0);
     }
-    if (files->operation == FVM_AVM1_FILE_DOWNLOAD || files->operation == FVM_AVM1_FILE_SAVE)
-    {
-        return save_selected(files, job);
-    }
-    close_dialog(files);
-    fvm_gtk_files_close_upload(files->prompt);
-    files->prompt = 0;
-    files->ready = 1;
-    return FVM_OK;
+    return save_selected(files, job);
 }
