@@ -76,7 +76,7 @@ def build_imports(ruffle, directory):
 
 
 def check_source(source, runner, version, compiler, optimized, oracle=False, eager=False,
-                 width=320, height=240, numeric=False, expect_unsupported=False):
+                 width=320, height=240, numeric=False, expect_unsupported=False, ticks=1):
     """Compile source in isolation. Compare local or external reference lines in both engines.
     Собрать source отдельно и сравнить с локальной или внешней трассой в обоих движках.
     """
@@ -98,7 +98,7 @@ def check_source(source, runner, version, compiler, optimized, oracle=False, eag
         swf = local.with_suffix(".swf")
         swf.write_bytes(movie(abc, None if eager else source.stem, version, width, height))
         mode = "--unsupported-reference" if expect_unsupported else "--numeric-reference" if numeric else "--reference"
-        subprocess.run([runner, mode, swf, trace, "1"], cwd=folder, check=True, timeout=45)
+        subprocess.run([runner, mode, swf, trace, str(ticks)], cwd=folder, check=True, timeout=45)
 
 
 def main():
@@ -109,9 +109,14 @@ def main():
     parser.add_argument("--swf-version", type=int, default=10)
     parser.add_argument("--optimized", choices=("true", "false", "both"), default="both")
     parser.add_argument("--expect-unsupported", action="store_true", help="Assert rejection using a runner supporting --unsupported-reference")
+    # EN: Multi-tick cases keep real managed objects across explicit host GC.
+    # RU: Многотиковые тесты удерживают реальные объекты через явный GC хоста.
+    parser.add_argument("--ticks", type=int, default=1, help="Reference runner ticks (1 to 1000)")
     parser.add_argument("--vector-oracles", action="store_true", help="Include the four pinned Ruffle Vector cases")
     parser.add_argument("sources", type=Path, nargs="+", help="Standalone document classes with matching .trace.txt")
     args = parser.parse_args()
+    if not 1 <= args.ticks <= 1000 or (args.expect_unsupported and args.ticks != 1):
+        parser.error('ticks must be 1..1000; admission checks require one tick')
     with TemporaryDirectory(prefix="flashvm-asc-imports-") as folder:
         compiler = build_imports(args.ruffle.resolve(), Path(folder))
         cases = [(source.resolve(), False, False) for source in args.sources]
@@ -123,7 +128,7 @@ def main():
             for optimized in (False, True):
                 if args.optimized == "both" or args.optimized == str(optimized).lower():
                     check_source(source, args.runner.resolve(), args.swf_version, compiler, optimized, oracle, eager,
-                                 expect_unsupported=args.expect_unsupported)
+                                 expect_unsupported=args.expect_unsupported, ticks=args.ticks)
 
 
 if __name__ == "__main__":

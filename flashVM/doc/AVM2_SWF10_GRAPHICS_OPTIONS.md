@@ -2,6 +2,8 @@
 
 [Русский](AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) · [Graphics.drawPath](AVM2_GRAPHICS_DRAWPATH.md) · [Graphics.drawTriangles](AVM2_GRAPHICS_DRAWTRIANGLES.md)
 
+[GraphicsPath object](AVM2_SWF10_GRAPHICS_PATH_OBJECT.md)
+
 Use the three class tokens from flash.display. Numeric selectors are shared with the C path API; no duplicate command decoder.
 
 | Class | Static constants | Native values |
