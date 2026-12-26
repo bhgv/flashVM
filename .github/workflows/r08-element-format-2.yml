@@ -1,0 +1,33 @@
+name: SWF 10 ElementFormat acceptance
+on:
+    push:
+        branches: [r08-element-format-2]
+permissions:
+    contents: read
+jobs:
+    compile:
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 5
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Build and verify
+              run: |
+                  set -eu
+                  cmake -S flashVM -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/text-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
+                  cmake --build build --parallel 4 --target flashvm_tests_avm2_timeline flashvm_tests_avm2_graphics_options_admission
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_element_format/ElementFormatMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_element_format_gc/ElementFormatGCMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_element_format/ElementFormatMovie.as
