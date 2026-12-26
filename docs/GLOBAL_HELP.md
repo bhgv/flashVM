@@ -9,7 +9,7 @@ components retain their existing README, documentation viewer and API reference.
 ## Contents by component
 
 - [Workspace build and installation](../BUILDING.md), [native build](../BUILD-NATIVE.md), [first steps](../README-FIRSTSTEPS.en.md)
-- [FlashVM player](../flashVM/README.md), [C API index](../flashVM/doc/API_INDEX.md), [SWF and player history](../flashVM/doc/SWF_HISTORY.md)
+- [FlashVM player](../flashVM/README.md), [C API index](../flashVM/doc/API_INDEX.md), [SWF and player history](../flashVM/doc/SWF_HISTORY.md), [R01–R48 roadmap](../flashVM/doc/SWF13_3D_ROADMAP.md)
 - [DisVM](../disVM/README.md), [runtime volumes](../disVM/runtime/VFS-VOLUMES.md)
 - [DesktopIDE](../ide/README.md), [source editor](../ide/CODE-EDITOR.md), [language API reference](../ide/reference/README.md), [AS3 course](../ide/as3/course/README.md), [tutorials](../ide/tutorials/README.md)
 - [Compilers](../compiler/README.md), [AS1](../compiler/as1/README.md), [AS2](../compiler/as2/README.md), [AS3](../compiler/as3/README.md), [Limbo](../compiler/limbo/README.md)

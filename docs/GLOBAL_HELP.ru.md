@@ -9,7 +9,7 @@
 ## Оглавление по компонентам
 
 - [Сборка и установка](../BUILDING.ru.md), [нативная сборка](../BUILD-NATIVE.ru.md), [первые шаги](../README-FIRSTSTEPS.md)
-- [Плеер FlashVM](../flashVM/README.ru.md), [указатель C API](../flashVM/doc/API_INDEX.ru.md), [история SWF и Player](../flashVM/doc/SWF_HISTORY.ru.md)
+- [Плеер FlashVM](../flashVM/README.ru.md), [указатель C API](../flashVM/doc/API_INDEX.ru.md), [история SWF и Player](../flashVM/doc/SWF_HISTORY.ru.md), [роадмап R01–R48](../flashVM/doc/SWF13_3D_ROADMAP.ru.md)
 - [DisVM](../disVM/README.ru.md), [тома среды исполнения](../disVM/runtime/VFS-VOLUMES.ru.md)
 - [DesktopIDE](../ide/README.ru.md), [редактор кода](../ide/CODE-EDITOR.ru.md), [справка языков](../ide/reference/README.ru.md), [курс AS3](../ide/as3/course/README.ru.md), [уроки](../ide/tutorials/README.ru.md)
 - [Компиляторы](../compiler/README.ru.md), [AS1](../compiler/as1/README.ru.md), [AS2](../compiler/as2/README.ru.md), [AS3](../compiler/as3/README.ru.md), [Limbo](../compiler/limbo/README.ru.md)
