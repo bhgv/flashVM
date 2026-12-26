@@ -225,7 +225,10 @@ enum Type
     VectorGraphicsPathType, /* Vector.<IGraphicsPath> or null. */
     VectorGraphicsFillType, /* Vector.<IGraphicsFill> or null. */
     GraphicsBitmapFillType, /* Native GraphicsBitmapFill reference or null. */
-    GraphicsGradientFillType /* Native GraphicsGradientFill reference or null. */
+    GraphicsGradientFillType, /* Native GraphicsGradientFill reference or null. */
+    GraphicsStrokeType, /* Native GraphicsStroke reference or null. */
+    IGraphicsStrokeType, /* Native graphics-stroke marker interface or null. */
+    VectorGraphicsStrokeType /* Vector.<IGraphicsStroke> or null. */
 };
 
 

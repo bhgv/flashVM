@@ -7,6 +7,9 @@
 #include "bitmap.hpp"
 #include "core_members.hpp"
 #include "graphics.hpp"
+#include "matrix.hpp"
+#include "../standard/bitmap_fill.hpp"
+#include "../standard/movieclip_storage.hpp"
 #include "vector_value.hpp"
 #include "flashvm/graphics_path.h"
 #include "flashvm/graphics_mesh.h"
@@ -40,7 +43,7 @@ const PenMethod Methods[] = {
     {"curveTo", 4, 4, false, 9}, {"drawRect", 4, 4, true, 9}, {"drawCircle", 3, 3, true, 9},
     {"drawEllipse", 4, 4, true, 9}, {"drawRoundRect", 5, 6, true, 9}, {"drawRoundRectComplex", 8, 8, true, 9},
     {"beginGradientFill", 4, 8, false, 9}, {"lineGradientStyle", 4, 8, false, 9}, {"beginBitmapFill", 1, 4, false, 9},
-    {"drawPath", 2, 3, false, 10}, {"drawTriangles", 1, 4, false, 10}, {"drawGraphicsData", 1, 1, false, 10}, {"cubicCurveTo", 6, 6, false, 13}
+    {"lineBitmapStyle", 1, 4, false, 10}, {"drawPath", 2, 3, false, 10}, {"drawTriangles", 1, 4, false, 10}, {"drawGraphicsData", 1, 1, false, 10}, {"cubicCurveTo", 6, 6, false, 13}
 }; /* EN: Version-gated pen methods. / RU: Методы пера с версионным допуском. */
 
 
@@ -154,7 +157,8 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
     {
         return gradient(clip, gradient_stroke, count, args, out);
     }
-    if (core_name(key, "beginBitmapFill"))
+    const bool bitmap_stroke = core_name(key, "lineBitmapStyle");
+    if (bitmap_stroke || core_name(key, "beginBitmapFill"))
     {
         fvm_detail::vector<FVM_Value> values(count);
         FVM_ValueVectorRootScope roots(context, values);
@@ -167,6 +171,44 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
             {
                 return result;
             }
+        }
+        if (bitmap_stroke)
+        {
+            /* [GC:] EN: Direct AS3 bitmap stroke uses the same raw style
+             * publisher as GraphicsStroke, after typed argument conversion.
+             * RU: AS3 bitmap-обводка использует тот же издатель стиля, что
+             * GraphicsStroke, после типизированного приведения аргументов. */
+            FVM_Object *data = 0;
+            FVM_Result result = fvm_movieclip_storage::state(&clip, data);
+            FVM_Affine matrix = {1, 0, 0, 1, 0, 0};
+            if (result == FVM_OK && count > 1 && values[1].type != FVM_VALUE_NULL)
+            {
+                const FVM_Object *value = matrix_value(context, values[1]);
+                if (!value)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                matrix = matrix_snapshot(*value);
+            }
+            FVM_Value line;
+            if (result == FVM_OK && fvm_movieclip_storage::field(data, "stroke", line) == FVM_OK &&
+                line.type == FVM_VALUE_NUMBER && line.number != 0)
+            {
+                result = fvm_movieclip_bitmap_style(context, data,
+                    values[0].type == FVM_VALUE_OBJECT ? values[0].object : 0, matrix,
+                    count <= 2 || values[2].boolean != 0,
+                    count > 3 && values[3].boolean != 0, true);
+            }
+            if (result == FVM_INVALID_ARGUMENT)
+            {
+                return raise_error(context, NativeArgumentError, "Invalid bitmap stroke",
+                    FVM_AVM2_GRAPHICS_COORDINATE_ERROR);
+            }
+            if (result == FVM_OK)
+            {
+                fvm_value_undefined(&out);
+            }
+            return result;
         }
         const FVM_Result result = count > 1 ? bitmap_matrix(context, values[1]) : FVM_OK;
         return result == FVM_OK ? call_native_pen(clip, method->name, static_cast<unsigned int>(count),

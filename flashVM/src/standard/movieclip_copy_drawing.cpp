@@ -35,7 +35,8 @@ FVM_Result fvm_movieclip_copy_drawing(FVM_Context *c, FVM_Object *source, FVM_Ob
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (i->second.object->properties.find("bitmap") != i->second.object->properties.end())
+        if (i->second.object->properties.find("bitmap") != i->second.object->properties.end() ||
+            i->second.object->properties.find("lineBitmap") != i->second.object->properties.end())
         {
             bitmap_paths = true;
         }
@@ -67,6 +68,7 @@ FVM_Result fvm_movieclip_copy_drawing(FVM_Context *c, FVM_Object *source, FVM_Ob
             part->properties = i->second.object->properties;
             /* [GC:] Exclude the live texture descriptor from the independent geometry snapshot. */
             part->properties.erase("bitmap");
+            part->properties.erase("lineBitmap");
             /* [GC:] The temporary table owns this stripped paint record. */
             table->indexed[i->first] = object(part);
             if (active.type == FVM_VALUE_OBJECT && active.object == i->second.object)
@@ -129,24 +131,34 @@ FVM_Result fvm_movieclip_copy_drawing(FVM_Context *c, FVM_Object *source, FVM_Ob
     {
         for (Slots::iterator i = original_paths->indexed.begin(); i != original_paths->indexed.end(); ++i)
         {
-            Properties::iterator bitmap = i->second.object->properties.find("bitmap");
-            if (bitmap != i->second.object->properties.end())
+            const char *paints[] = {"bitmap", "lineBitmap"};
+            for (size_t j = 0; j < sizeof(paints) / sizeof(paints[0]); ++j)
             {
-                Slots::iterator copied = paths.object->indexed.find(i->first);
+                const Properties::iterator bitmap = i->second.object->properties.find(paints[j]);
+                if (bitmap == i->second.object->properties.end())
+                {
+                    continue;
+                }
+                const Slots::iterator copied = paths.object->indexed.find(i->first);
                 if (copied == paths.object->indexed.end() || copied->second.type != FVM_VALUE_OBJECT)
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
-                /* [GC:] Both clips retain the original live bitmap through the immutable
-                 * descriptor. */
-                copied->second.object->properties["bitmap"] = bitmap->second;
+                /* [GC:] EN: Both clips keep the same live image through immutable paint.
+                 * RU: Оба клипа держат одно живое изображение через неизменяемый стиль. */
+                copied->second.object->properties[paints[j]] = bitmap->second;
             }
         }
     }
-    Properties::iterator current_bitmap = source->properties.find("bitmap");
-    if (current_bitmap != source->properties.end())
-    { /* [GC:] Future paths in the duplicate retain the same current texture descriptor. */
-        destination->properties["bitmap"] = current_bitmap->second;
+    const char *options[] = {"bitmap", "lineBitmap", "lineCap", "lineJoin",
+        "lineMiterLimit", "lineScaleMode", "linePixelHinting"};
+    for (size_t i = 0; i < sizeof(options) / sizeof(options[0]); ++i)
+    {
+        const Properties::iterator current = source->properties.find(options[i]);
+        if (current != source->properties.end())
+        {
+            destination->properties[options[i]] = current->second;
+        }
     }
     const char *styles[] = {"cx", "cy", "fill", "rgb", "alpha", "stroke", "width", "lineRgb", "lineAlpha"};
     for (size_t i = 0; i < sizeof(styles) / sizeof(styles[0]); ++i)

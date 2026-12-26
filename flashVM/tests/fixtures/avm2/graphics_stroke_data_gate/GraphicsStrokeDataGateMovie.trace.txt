@@ -1,0 +1,3 @@
+stroke gate false false
+method gate false
+rejected 1065

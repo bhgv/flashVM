@@ -317,7 +317,10 @@ enum GlobalNative
     NativeVectorGraphicsPath, /* Vector.<flash.display.IGraphicsPath>. */
     NativeVectorGraphicsFill, /* Vector.<flash.display.IGraphicsFill>. */
     NativeGraphicsBitmapFill, /* flash.display.GraphicsBitmapFill. */
-    NativeGraphicsGradientFill /* flash.display.GraphicsGradientFill. */
+    NativeGraphicsGradientFill, /* flash.display.GraphicsGradientFill. */
+    NativeGraphicsStroke, /* flash.display.GraphicsStroke. */
+    NativeIGraphicsStroke, /* flash.display.IGraphicsStroke. */
+    NativeVectorGraphicsStroke /* Vector.<flash.display.IGraphicsStroke>. */
 };
 
 

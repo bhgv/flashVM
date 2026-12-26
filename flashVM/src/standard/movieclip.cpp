@@ -33,6 +33,7 @@
 #include "movieclip_drag.hpp"
 #include "movieclip_constants.h"
 #include "line_style_constants.h"
+#include "line_style_state.hpp"
 #include "clip_filters.hpp"
 #include "movieclip_effects.hpp"
 #include "movie_loader.hpp"
@@ -1920,15 +1921,6 @@ FVM_Result end_fill(FVM_Context *, FVM_Object *o, unsigned int, const FVM_Value 
 }
 
 
-/* Compare a coerced script option by counted bytes, rejecting embedded-NUL suffixes. */
-bool line_option(const FVM_Value &value, const char *literal)
-{
-    size_t length = std::strlen(literal);
-    return value.type == FVM_VALUE_STRING && fvm_string_size(value) == length &&
-           (!length || std::memcmp(value.string, literal, length) == 0);
-}
-
-
 /* Read an optional line scalar; explicit undefined retains the documented default. */
 FVM_Result line_number(FVM_Context *c, unsigned n, const FVM_Value *a, unsigned index, double fallback, double &out)
 {
@@ -1944,7 +1936,7 @@ FVM_Result line_number(FVM_Context *c, unsigned n, const FVM_Value *a, unsigned 
 /* [GC:] Coerce supported SWF8 line options before publishing any new current style.
  * SWF1-7 ignore extra arguments without invoking their conversion callbacks. */
 FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a,
-    unsigned &cap, unsigned &join, double &miter_limit, unsigned &scale_mode, bool &pixel_hinting)
+    FVM_LineStyle &style)
 {
     if (c->swf_loaded && c->swf_info.version < FVM_LINE_STYLE_EXTRA_MIN_VERSION)
     {
@@ -1958,7 +1950,7 @@ FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a,
         {
             return r;
         }
-        pixel_hinting = hint.boolean != 0;
+        style.hint = hint.boolean != 0;
     }
     const unsigned indices[] = {FVM_LINE_STYLE_SCALE, FVM_LINE_STYLE_CAP, FVM_LINE_STYLE_JOIN};
     for (unsigned i = 0; i < sizeof(indices) / sizeof(indices[0]); ++i)
@@ -1974,60 +1966,17 @@ FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a,
         {
             return r;
         }
-        if (index == FVM_LINE_STYLE_SCALE)
+        r = fvm_line_selector(index, option, style);
+        if (r != FVM_OK)
         {
-            if (line_option(option, "none"))
-            {
-                scale_mode = FVM_STROKE_SCALE_NONE;
-            }
-            else if (line_option(option, "horizontal"))
-            {
-                scale_mode = FVM_STROKE_NO_HORIZONTAL_SCALE;
-            }
-            else if (line_option(option, "vertical"))
-            {
-                scale_mode = FVM_STROKE_NO_VERTICAL_SCALE;
-            }
-            else if (!line_option(option, "normal"))
-            {
-                return FVM_UNSUPPORTED;
-            }
+            return r;
         }
-        else if (index == FVM_LINE_STYLE_CAP)
+        if (index == FVM_LINE_STYLE_JOIN && style.join == FVM_STROKE_JOIN_MITER)
         {
-            if (line_option(option, "none"))
+            r = line_number(c, n, a, FVM_LINE_STYLE_MITER_LIMIT, FVM_STROKE_MITER_DEFAULT_LIMIT, style.miter);
+            if (r != FVM_OK)
             {
-                cap = FVM_STROKE_CAP_BUTT;
-            }
-            else if (line_option(option, "square"))
-            {
-                cap = FVM_STROKE_CAP_SQUARE;
-            }
-            else if (!line_option(option, "round"))
-            {
-                return FVM_UNSUPPORTED;
-            }
-        }
-        else
-        {
-            if (line_option(option, "bevel"))
-            {
-                join = FVM_STROKE_JOIN_BEVEL;
-            }
-            else if (line_option(option, "miter"))
-            {
-                join = FVM_STROKE_JOIN_MITER;
-                r = line_number(c, n, a, FVM_LINE_STYLE_MITER_LIMIT, FVM_STROKE_MITER_DEFAULT_LIMIT, miter_limit);
-                if (r != FVM_OK)
-                {
-                    return r;
-                }
-                miter_limit = miter_limit < FVM_STROKE_MITER_MIN_LIMIT ? FVM_STROKE_MITER_MIN_LIMIT :
-                    miter_limit > FVM_LINE_STYLE_MAX_MITER ? FVM_LINE_STYLE_MAX_MITER : miter_limit;
-            }
-            else if (!line_option(option, "round"))
-            {
-                return FVM_UNSUPPORTED;
+                return r;
             }
         }
     }
@@ -2045,68 +1994,33 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     {
         return r;
     }
-    bool enabled = n && a[FVM_LINE_STYLE_WIDTH].type != FVM_VALUE_UNDEFINED;
-    double width = 0, rgb = 0, alpha = 100;
-    unsigned cap = FVM_STROKE_CAP_ROUND, join = FVM_STROKE_JOIN_ROUND;
-    unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
-    bool pixel_hinting = false;
-    double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
-    if (enabled)
+    FVM_LineStyle style;
+    style.enabled = n && a[FVM_LINE_STYLE_WIDTH].type != FVM_VALUE_UNDEFINED;
+    double rgb = 0;
+    if (style.enabled)
     {
-        r = line_number(c, n, a, FVM_LINE_STYLE_WIDTH, 0, width);
+        r = line_number(c, n, a, FVM_LINE_STYLE_WIDTH, 0, style.width);
         if (r == FVM_OK)
         {
             r = line_number(c, n, a, FVM_LINE_STYLE_RGB, 0, rgb);
         }
         if (r == FVM_OK)
         {
-            r = line_number(c, n, a, FVM_LINE_STYLE_ALPHA, 100, alpha);
+            r = line_number(c, n, a, FVM_LINE_STYLE_ALPHA, 100, style.alpha);
         }
         if (r == FVM_OK)
         {
-            r = line_options(c, n, a, cap, join, miter_limit, scale_mode, pixel_hinting);
+            r = line_options(c, n, a, style);
         }
         if (r != FVM_OK)
         {
             return r;
         }
     }
-    /* [GC:] Coercion side effects have completed; retain their latest state in the staged map.
-     * All following allocations precede the swap, so OOM cannot partially replace a style. */
-    Properties staged = data->properties;
-    staged["stroke"] = number(enabled ? 1 : 0);
-    staged["width"] = number(width < 0 ? 0 : width > FVM_LINE_STYLE_MAX_WIDTH ? FVM_LINE_STYLE_MAX_WIDTH : width);
-    staged["lineRgb"] = number(packed_rgb(rgb));
-    staged["lineAlpha"] = number(alpha < 0 ? 0 : alpha > 100 ? 100 : alpha);
-    staged.erase("lineCap");
-    staged.erase("lineJoin");
-    staged.erase("lineMiterLimit");
-    staged.erase("lineScaleMode");
-    staged.erase("linePixelHinting");
-    if (cap)
-    {
-        staged["lineCap"] = number(cap);
-    }
-    if (join)
-    {
-        staged["lineJoin"] = number(join);
-    }
-    if (join == FVM_STROKE_JOIN_MITER)
-    {
-        staged["lineMiterLimit"] = number(miter_limit);
-    }
-    if (scale_mode != FVM_STROKE_SCALE_NORMAL)
-    {
-        staged["lineScaleMode"] = number(scale_mode);
-    }
-    if (pixel_hinting)
-    {
-        staged["linePixelHinting"] = number(1);
-    }
-    /* [GC:] Release the current gradient only; previous paths retain their own ramp. */
-    staged.erase("lineGradient");
-    staged["active"] = object(0);
-    data->properties.swap(staged);
+    /* [GC:] EN: Publish only after every script coercion has completed.
+     * RU: Публиковать только после завершения всех приведений скрипта. */
+    style.rgb = packed_rgb(rgb);
+    fvm_movieclip_line_style(*data, style);
     fvm_value_undefined(out);
     return FVM_OK;
 }
@@ -2179,6 +2093,12 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
         if (data->properties.find("lineGradient") != data->properties.end())
         { /* [GC:] Keep this path's stroke ramp independent of later style changes. */
             part->properties["lineGradient"] = data->properties["lineGradient"];
+        }
+        /* [GC:] EN: Preserve the live bitmap stroke selected for this path.
+         * RU: Сохранить живую bitmap-обводку, выбранную для пути. */
+        if (data->properties.find("lineBitmap") != data->properties.end())
+        {
+            part->properties["lineBitmap"] = data->properties["lineBitmap"];
         }
         /* Optional selectors preserve legacy round graphs while retaining each new path's style. */
         const char *selectors[] = {"lineCap", "lineJoin", "lineMiterLimit", "lineScaleMode", "linePixelHinting"};
@@ -2327,6 +2247,7 @@ FVM_Result clear(FVM_Context *, FVM_Object *o, unsigned int, const FVM_Value *, 
     data->properties.erase("gradient");
     /* [GC:] Clearing disables strokes and releases their current descriptor as well. */
     data->properties.erase("lineGradient");
+    data->properties.erase("lineBitmap");
     data->properties.erase("lineCap");
     data->properties.erase("lineJoin");
     data->properties.erase("lineMiterLimit");

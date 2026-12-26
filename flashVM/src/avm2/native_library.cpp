@@ -62,7 +62,7 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Новые записи SWF10 следуют за прежним непрерывным диапазоном. */
     // EN: Appended token preserves the already published marker Vector IDs.
     // RU: Добавленный токен сохраняет опубликованные ID векторов маркеров.
-    if (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill)
+    if (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke)
     {
         return LibraryClasses[NativeProductManager - NativeNamespace + 1 +
             NativeIGraphicsFill - NativeGraphicsPath + 1 + id - NativeGraphicsBitmapFill];
@@ -124,7 +124,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 bool library_class(GlobalNative id)
 {
     return (id >= NativeNamespace && id <= NativeProductManager) ||
-        (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
+        (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
 
 
@@ -150,6 +150,7 @@ GlobalNative library_base(GlobalNative id)
     case NativeIGraphicsData:
     case NativeIGraphicsPath:
     case NativeIGraphicsFill:
+    case NativeIGraphicsStroke:
         return NoNative;
     case NativeVideo:
     case NativeStaticText:
@@ -195,7 +196,7 @@ bool library_reference(Type type)
 {
     return (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
-        (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= GraphicsGradientFillType);
+        (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
 }
 
 
@@ -216,6 +217,10 @@ bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type
     if (type == IGraphicsPathType)
     {
         return id == NativeGraphicsPath || id == NativeGraphicsTrianglePath;
+    }
+    if (type == IGraphicsStrokeType)
+    {
+        return id == NativeGraphicsStroke;
     }
     if (type == IGraphicsFillType)
     {

@@ -54,7 +54,9 @@ const Specialization specializations[] = {
     {NativeVectorGraphicsPath, VectorGraphicsPathType, NativeIGraphicsPath, IGraphicsPathType,
         "__AS3__.vec::Vector.<flash.display::IGraphicsPath>"},
     {NativeVectorGraphicsFill, VectorGraphicsFillType, NativeIGraphicsFill, IGraphicsFillType,
-        "__AS3__.vec::Vector.<flash.display::IGraphicsFill>"}
+        "__AS3__.vec::Vector.<flash.display::IGraphicsFill>"},
+    {NativeVectorGraphicsStroke, VectorGraphicsStrokeType, NativeIGraphicsStroke, IGraphicsStrokeType,
+        "__AS3__.vec::Vector.<flash.display::IGraphicsStroke>"}
 };
 const size_t count = sizeof(specializations) / sizeof(*specializations); /* Number of concrete types. */
 
@@ -65,7 +67,7 @@ const Specialization *specialization(GlobalNative id)
 {
     if ((id < NativeVectorInt || id > NativeVectorSpatial) &&
         (id < NativeVectorNestedInt || id > NativeVectorNestedSpatial) &&
-        (id < NativeVectorGraphicsData || id > NativeVectorGraphicsFill))
+        (id < NativeVectorGraphicsData || id > NativeVectorGraphicsFill) && id != NativeVectorGraphicsStroke)
     {
         return 0;
     }
