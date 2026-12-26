@@ -218,6 +218,23 @@ void sample(const FVM_BitmapPaint &paint, double x, double y, unsigned char *out
 } // namespace
 
 
+/* EN: Shared texture sampler; callers validate surface and paint first.
+ * RU: Общий sampler; вызывающие предварительно проверяют поверхность и стиль. */
+FVM_Result fvm_bitmap_sample_rgba(const FVM_BitmapPaint &paint, double x, double y, unsigned char *out)
+{
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    sample(paint, x, y, out);
+    return FVM_OK;
+#else
+    (void)paint;
+    (void)x;
+    (void)y;
+    (void)out;
+    return FVM_UNSUPPORTED;
+#endif
+}
+
+
 /* Initialize the complete sampling description without retaining any source pointer. */
 extern "C" FVM_Result fvm_bitmap_paint_init(FVM_BitmapPaint *paint)
 {

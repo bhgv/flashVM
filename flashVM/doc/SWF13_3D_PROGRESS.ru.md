@@ -2,6 +2,21 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2526 — R07 · Эталонный растр треугольников UV/UVT
+
+[C ABI mesh raster](FVM_GRAPHICS_MESH_DRAW.ru.md) применяет проверку по центру пикселя с правилом top-left для обоих направлений обхода и существующие texture sampler и RGBA-композитор. Необязательные нормализованные UV/UVT, повтор, продолжение края, ближайшая и билинейная фильтрация с учётом альфы, поканальные multiply/add. Предварительный ограниченный отсечённый объём работы; публикация активных байтов после полного рисования, сохраняются padding и семантика совпадения буферов.
+
+[Пиксельный тест](../tests/avm2_graphics_mesh_draw.cpp), [урок текстуры C89](../examples/embedding/graphics_mesh_draw/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_mesh_draw flashvm_examples_embedding_graphics_mesh_draw_main
+ctest --test-dir build-r04 -R '^(flashvm_tests_avm2_graphics_mesh_draw|flashvm_examples_embedding_graphics_mesh_draw_main)$' -V
+```
+
+Приёмка: ожидается полный прогон рабочей ветки.
+
+Это эталонный C ABI устройства, не сохраняемый AS3 drawTriangles и не Stage3D; без проекции world, градиента, обводки, интеграции масок и AA краёв. Без графики после валидации возвращает UNSUPPORTED. Почти вырожденное покрытие и историческое поведение ошибок не сертифицированы. Предыдущие открытые этапы R06 и R07 не закрыты.
+
 ## 0.2525 — R07 · Численный mesh треугольников и UVT
 
 [Mesh C ABI](FVM_GRAPHICS_MESH_BUILD.ru.md) копирует ограниченные индексированные или последовательные треугольники с необязательными UV/UVT, проверяет каждый вход до публикации и сохраняет порядок оставшихся исходных треугольников. [Sample C ABI](FVM_GRAPHICS_MESH_SAMPLE.ru.md) проверяет покрытие с границей и вычисляет аффинный UV либо перспективный UVT; [Outline C ABI](FVM_GRAPHICS_MESH_OUTLINE.ru.md) возвращает контуры одинакового обхода для одноцветного nonzero объединения. Функции независимы от контекста и backend, предназначены для общего нативного моста.

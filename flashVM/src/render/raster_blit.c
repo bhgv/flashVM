@@ -10,7 +10,7 @@
 
 /* EN: Blend one straight-alpha source onto a destination pixel.
  * RU: Наложить один пиксель с прямой альфой на пиксель назначения. */
-static void over_pixel(unsigned char *dst, const unsigned char *src)
+void fvm_raster_over_pixel(unsigned char *dst, const unsigned char *src)
 {
     unsigned alpha = src[3];
     if (alpha == 255)
@@ -48,7 +48,7 @@ void fvm_raster_over(FVM_RasterSurface *dst, const FVM_RasterSurface *src, int x
         const unsigned char *p = src->pixels + (row - y) * src->stride + (left - x) * 4;
         for (column = left; column < right; ++column, d += 4, p += 4)
         {
-            over_pixel(d, p);
+            fvm_raster_over_pixel(d, p);
         }
     }
 }
@@ -77,7 +77,7 @@ void fvm_raster_over_scaled(FVM_RasterSurface *dst, const FVM_RasterSurface *src
         size_t source_x = (size_t)(left - x) * step_x;
         for (column = left; column < right; ++column, d += 4, source_x += step_x)
         {
-            over_pixel(d, p + (source_x >> FVM_BLIT_SCALE_BITS) * 4);
+            fvm_raster_over_pixel(d, p + (source_x >> FVM_BLIT_SCALE_BITS) * 4);
         }
     }
 }

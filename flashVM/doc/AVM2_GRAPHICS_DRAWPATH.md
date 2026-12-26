@@ -21,7 +21,7 @@ One [version-gated method table](../src/avm2/graphics.cpp#L35) governs binding, 
 
 Equal winding nested rectangles produce a hole for evenOdd and a filled center for nonZero. The original arrays can be changed after drawing without affecting the copied geometry. Invalid selectors or lengths do not publish earlier effective commands.
 
-The [numeric core of future drawTriangles](FVM_GRAPHICS_MESH_BUILD.md) is a shared C ABI for indices, culling, UVT and outline. It is not yet a published AS3 method.
+The [numeric core of future drawTriangles](FVM_GRAPHICS_MESH_BUILD.md) is a shared C ABI for indices, culling, UVT and outline. [Mesh raster](FVM_GRAPHICS_MESH_DRAW.md) draws textured triangles in device coordinates; this is still not a published AS3 method.
 
 ## Errors and limitations
 
