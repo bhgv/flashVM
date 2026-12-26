@@ -1,0 +1,48 @@
+# fvm_graphics_mesh_build
+
+[English](FVM_GRAPHICS_MESH_BUILD.md) · [Выборка UVT](FVM_GRAPHICS_MESH_SAMPLE.ru.md) · [Контур](FVM_GRAPHICS_MESH_OUTLINE.ru.md) · [Урок C89](../examples/embedding/graphics_mesh/README.ru.md)
+
+## Назначение
+
+Скопировать и проверить численный вход будущего моста AS3 Graphics.drawTriangles. Mesh содержит только оставшиеся невырожденные треугольники с собственным хранилищем вершин и текстурных координат. Координаты — локальные пиксели, y направлена вниз; положительная знаковая площадь означает обход по часовой стрелке. Графическое устройство, контекст и AVM не нужны.
+
+```c
+#include <flashvm/graphics_mesh.h>
+
+FVM_Result fvm_graphics_mesh_build(
+    const double *vertices, size_t coordinate_count,
+    const long *indices, size_t index_count,
+    const double *uvt, size_t uvt_count,
+    unsigned int culling, unsigned int swf_version,
+    FVM_GraphicsMesh **out);
+void fvm_graphics_mesh_destroy(FVM_GraphicsMesh *mesh);
+size_t fvm_graphics_mesh_count(const FVM_GraphicsMesh *mesh);
+FVM_Result fvm_graphics_mesh_get(
+    const FVM_GraphicsMesh *mesh, size_t triangle,
+    FVM_GraphicsMeshTriangle *out);
+```
+
+[Объявление](../include/flashvm/graphics_mesh.h#L62) · [Реализация](../src/capi/graphics_mesh.cpp#L78) · [Регрессия](../tests/avm2_graphics_mesh.cpp)
+
+## Параметры
+
+| Параметр | Контракт |
+|---|---|
+| vertices, coordinate_count | Непрерывные пары xy, максимум 65 536 вершин. Размер в double, не вершинах. Координаты в ±1 000 000. Null только при нулевом размере. |
+| indices, index_count | Необязательные тройки типа long со знаком, индекс в [0, vertex_count). Null и размер 0 выбирают последовательные тройки; ненулевой указатель и размер 0 — ни одного треугольника. Максимум 65 535 входных треугольников. |
+| uvt, uvt_count | Null и размер 0 означают отсутствие разметки. Иначе ровно 2 или 3 double на вершину (u,v[,t]), конечные в ±1 000 000, t строго положительно. |
+| culling | NONE=0, POSITIVE=1 (убрать обход по часовой стрелке), NEGATIVE=2 (убрать обход против часовой). |
+| swf_version | Не ниже SWF 10. |
+| out | Адрес выходного указателя; сохраняется при ошибке. |
+
+Все координаты и индексы проверяются до отсечения даже вырожденных треугольников. Точно нулевая знаковая площадь пропускается. Сохраняется порядок оставшихся исходных треугольников. UVT не ограничивается диапазоном [0,1], что позволяет будущую повторяемую выборку текстуры.
+
+## Результат и владение
+
+FVM_OK возвращает новый собственный mesh. Вызывать fvm_graphics_mesh_destroy даже для пустого. fvm_graphics_mesh_count возвращает число сохранившихся (0 для null); fvm_graphics_mesh_get копирует треугольник по индексу оставшегося списка. В нём порядковый номер исходного треугольника, три исходных индекса, удвоенная знаковая площадь и uv_components (0, 2 или 3). Без UV u=v=0, t=1; с двумя компонентами UV t=1.
+
+Ошибки: FVM_INVALID_ARGUMENT при неверном входе/индексе/размере/лимите, FVM_UNSUPPORTED при SWF ниже 10, FVM_OUT_OF_MEMORY при выделении памяти. Ошибки build/get сохраняют выход. Заимствованные входы нужны только на время build.
+
+Положительный T, диапазоны, точная длина и нулевая площадь — политика безопасности численного API FlashVM; поведение исторического Player на неверных данных требует отдельного эталона. Это не mesh Stage3D, standalone API пока не открывает AS3 drawTriangles и не растеризует текстуры.
+
+Исторический контракт обхода: [Adobe AS3 Developer's Guide, Using triangles for 3D effects](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf#page=383).
