@@ -158,7 +158,7 @@ FVM_Result fvm_movieclip_mask_link(FVM_Context *context, FVM_Object *clip, bool 
 
 
 /* [GC:] EN/RU: See movieclip_mask.hpp. / См. movieclip_mask.hpp. */
-FVM_Result fvm_movieclip_script_mask_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside)
+FVM_Result fvm_movieclip_script_mask_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside, bool spatial)
 {
     inside = false;
     FVM_Object *partner = 0;
@@ -170,7 +170,7 @@ FVM_Result fvm_movieclip_script_mask_hit(FVM_Context *context, FVM_Object *clip,
     status = fvm_movieclip_mask_link(context, clip, false, partner);
     if (status == FVM_OK && partner)
     {
-        return fvm_movieclip_mask_outline_hit(context, partner, x, y, inside);
+        return fvm_movieclip_mask_outline_hit(context, partner, x, y, inside, spatial);
     }
     inside = status == FVM_OK;
     return status;

@@ -2,6 +2,24 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2518 — R06 · Spatial shape point admission
+
+[hitTestPoint(x,y,true)](AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) in SWF 10+ calls a [shared C ABI](FVM_SCENE3D_CLIP_HIT_SHAPE.md). Each spatial node is tested in its own local plane; keep the former 2D path, SWF9 and AVM1. Fills, ordinary positive-width strokes, mask admission and scrollRect share the projection. A hidden local plane does not preclude independently transformed descendants. The C ABI preserves output on errors. Complex functions are shared by interpreter, JIT and host.
+
+[Native regression](../tests/avm2_scene3d_hit.cpp), [AS3 fixture](../tests/fixtures/avm2/swf10/SpatialShapeMovie.as), [AS3 tutorial](../examples/actionscript/swf10_spatial_hit/README.md), [C89 tutorial](../examples/embedding/scene3d_hit/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_hit flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_hit$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialShapeMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_hit/SpatialHitTutorial.as
+```
+
+ACCEPTANCE_2518
+
+Hairline, pixelHinting and non-normal strokes temporarily retain affine testing. shapeFlag=false, hitTestObject, spatial Scale9, object bounds, raster, special text/bitmap hits and actual input remain open. The analytic trace suite does not certify full Player compatibility.
+
 ## 0.2517 — R06 · Prepared plane projection and bounds
 
 Four new C89 [prepared plane](FVM_SCENE3D_PLANE_PREPARE.md) operations reuse the numeric projection layer: preparation, forward and inverse point mapping, and bounds of a wholly visible rectangle. No world or camera pointer is retained; four independent double rows retain separate W and Z/focal for eye proximity checks. A collapsed Z axis is allowed; a plane through the eye is rejected. All outputs are unchanged on failure. The original xyz point API and its computation order are unchanged.

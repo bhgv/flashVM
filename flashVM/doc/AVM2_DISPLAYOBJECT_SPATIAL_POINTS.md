@@ -33,4 +33,6 @@ A child at (220,270) of a parent with z=250, focal length 250 and camera center 
 
 ## Scope
 
-This implementation follows the documented [DisplayObject query interface](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html) and [projection center convention](https://airsdk.dev/reference/actionscript/3.0/flash/geom/PerspectiveProjection.html). Independent Flash output for arbitrary 3D queries, detached cameras and undefined intersections remains needed. This is query geometry only; perspective rendering, clipping, bounds, masks and hit testing remain separate work.
+This implementation follows the documented [DisplayObject query interface](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html) and [projection center convention](https://airsdk.dev/reference/actionscript/3.0/flash/geom/PerspectiveProjection.html). Independent Flash output for arbitrary 3D queries, detached cameras and undefined intersections remains needed. This is query geometry only; perspective rendering, polygon clipping and projected object bounds remain separate work.
+
+Since 0.2518 [spatial shape hits](AVM2_DISPLAYOBJECT_SPATIAL_HIT.md) use the [shared C ABI](FVM_SCENE3D_CLIP_HIT_SHAPE.md) and prepared plane. Fill paths, ordinary strokes, mask admission and scrollRect queries are supported. Exact projected object bounds, screen-dependent strokes, perspective rasterization and actual input remain open.

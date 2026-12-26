@@ -87,6 +87,7 @@
 #include "flashvm/property.h"
 #include "flashvm/serialization.h"
 #include "flashvm/movieclip.h"
+#include "flashvm/scene3d.h"
 #include "flashvm/function.h"
 #include "flashvm/standard.h"
 #include "flashvm/standard_text.h"
@@ -2943,16 +2944,22 @@ FVM_Result rect_method(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_
 }
 
 
+#include "movieclip_spatial_hit.inc"
+
+
 /* [GC:] EN: Test paint at a world point under the caller's barrier. own_only clips
  * the test to o's paint. silhouette ignores strokes. masked and sibling_masks
  * apply the stored masks to descendants. depth bounds recursion and yes records a hit.
+ * spatial opts into per-node projection; the default is the original affine path.
  * RU: Проверить контуры в мировой точке под барьером. own_only ограничивает
  * проверку контурами o. silhouette исключает обводку. masked и sibling_masks
- * применяют маски к потомкам. depth ограничивает обход, yes отмечает попадание. */
+ * применяют маски к потомкам. depth ограничивает обход, yes отмечает попадание.
+ * spatial включает проекцию каждого узла; по умолчанию прежний affine-путь. */
 FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &yes, unsigned depth,
-    bool silhouette = false, bool masked = false, bool sibling_masks = false, bool own_only = false)
+    bool silhouette = false, bool masked = false, bool sibling_masks = false, bool own_only = false,
+    bool spatial = false)
 {
-    if (depth > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH)
+    if (depth > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH || (spatial && (!o || o->owner != c)))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -2970,6 +2977,10 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
     {
         return r;
     }
+    if (spatial && (data->owner != c || paths->owner != c || (children && children->owner != c)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     if (own_only && paths->indexed.empty())
     {
         return FVM_OK;
@@ -2977,8 +2988,8 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
     if (masked && depth)
     {
         bool allowed = false;
-        r = sibling_masks ? fvm_movieclip_point_in_masks(c, o, x, y, allowed) :
-            fvm_movieclip_script_mask_hit(c, o, x, y, allowed);
+        r = sibling_masks ? fvm_movieclip_point_in_masks(c, o, x, y, allowed, spatial) :
+            fvm_movieclip_script_mask_hit(c, o, x, y, allowed, spatial);
         if (r != FVM_OK || !allowed)
         {
             return r;
@@ -2993,16 +3004,40 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
             return r;
         }
     }
-    bool visible = false;
-    r = fvm_movieclip_viewport_hit(c, o, data, x, y, visible);
-    if (r != FVM_OK || !visible)
+    bool projected = false, point_visible = true;
+    double px = x, py = y;
+    if (spatial)
     {
-        return r;
+        r = spatial_shape_point(c, o, x, y, projected, point_visible, px, py);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
     }
-    r = fvm_movieclip_grid_point(c, o, x, y);
-    if (r != FVM_OK)
+    if (projected)
     {
-        return r;
+        double rect[4];
+        if (fvm_movieclip_viewport::rectangle(*data, rect) &&
+            (!point_visible || !viewport_contains(rect, px, py)))
+        {
+            return FVM_OK;
+        }
+    }
+    else
+    {
+        bool visible = false;
+        r = fvm_movieclip_viewport_hit(c, o, data, x, y, visible);
+        if (r != FVM_OK || !visible)
+        {
+            return r;
+        }
+        r = fvm_movieclip_grid_point(c, o, x, y);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+        px = x;
+        py = y;
     }
     /* [GC:] Native barriers protect the copied geometry edges even if display getters mutate them.
      */
@@ -3012,13 +3047,16 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
     {
         descendants = children->indexed;
     }
-    FVM_Affine world;
-    r = matrix(c, o, world);
-    if (r != FVM_OK)
+    FVM_Affine world = identity();
+    if (!projected)
     {
-        return r;
+        r = matrix(c, o, world);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
     }
-    for (Slots::iterator i = paints.begin(); i != paints.end(); ++i)
+    for (Slots::iterator i = paints.begin(); point_visible && i != paints.end(); ++i)
     {
         if (i->second.type != FVM_VALUE_OBJECT)
         {
@@ -3053,7 +3091,7 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
         int even_odd = field(paint, "even_odd", rule) == FVM_OK && rule.number ? 1 : 0;
         if (fill)
         {
-            r = fvm_path_hit_test(geometry, x, y, 0, even_odd, &hit);
+            r = fvm_path_hit_test(geometry, px, py, 0, even_odd, &hit);
         }
         if (r == FVM_OK && !hit && stroke && !silhouette)
         {
@@ -3069,18 +3107,32 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
             }
             if (r == FVM_OK)
             {
-                double effective = stroke_width(width, world, scale_mode);
-                if (width < 0)
+                /* EN: A normal stroke lives in the same local plane as its fill.
+                 * Keep the former affine stroke path for screen-dependent widths
+                 * and pixel hinting until projective stroke rasterization is added.
+                 * RU: Обычная обводка лежит в той же плоскости, что и заливка.
+                 * Для экранозависимых ширин и pixelHinting пока сохранить
+                 * прежний affine-путь до пространственной растеризации обводок. */
+                if (projected && (scale_mode != FVM_STROKE_SCALE_NORMAL || pixel_hinting || width == 0))
                 {
-                    return FVM_INVALID_ARGUMENT;
+                    FVM_Affine affine;
+                    r = matrix(c, o, affine);
+                    FVM_Path *legacy = 0;
+                    if (r == FVM_OK)
+                    {
+                        r = path(c, paint, affine, &legacy);
+                    }
+                    OwnedPath retained(legacy);
+                    if (r == FVM_OK)
+                    {
+                        r = stroke_hit(legacy, affine, width, even_odd, cap, join, miter_limit,
+                            scale_mode, pixel_hinting, x, y, hit);
+                    }
                 }
-                if (pixel_hinting && effective > 0)
+                else
                 {
-                    r = hint_stroke(geometry, effective);
-                }
-                if (r == FVM_OK && effective > 0)
-                {
-                    r = fvm_path_hit_test_style(geometry, x, y, effective, even_odd, &hit, cap, join, miter_limit);
+                    r = stroke_hit(geometry, world, width, even_odd, cap, join, miter_limit,
+                        scale_mode, pixel_hinting, px, py, hit);
                 }
             }
         }
@@ -3114,7 +3166,7 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
         {
             return FVM_INVALID_ARGUMENT;
         }
-        r = shape_hit(c, i->second.object, x, y, yes, depth + 1, silhouette, masked, authored_masks);
+        r = shape_hit(c, i->second.object, x, y, yes, depth + 1, silhouette, masked, authored_masks, false, spatial);
         if (r != FVM_OK || yes)
         {
             return r;
@@ -4662,9 +4714,9 @@ FVM_Result fvm_movieclip_query_bounds(FVM_Context *context, FVM_Object *clip, co
 
 
 /* Read painted world-space geometry under the caller's collector barrier. */
-FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *c, FVM_Object *clip, double x, double y, bool &yes)
+FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *c, FVM_Object *clip, double x, double y, bool &yes, bool spatial)
 {
-    return shape_hit(c, clip, x, y, yes, 0);
+    return shape_hit(c, clip, x, y, yes, 0, false, false, false, false, spatial);
 }
 
 
@@ -4677,15 +4729,15 @@ FVM_Result fvm_movieclip_own_shape_hit(FVM_Context *context, FVM_Object *clip, d
 
 
 /* [GC:] EN/RU: See movieclip_state.hpp. / См. movieclip_state.hpp. */
-FVM_Result fvm_movieclip_mask_outline_hit(FVM_Context *context, FVM_Object *mask, double x, double y, bool &inside)
+FVM_Result fvm_movieclip_mask_outline_hit(FVM_Context *context, FVM_Object *mask, double x, double y, bool &inside, bool spatial)
 {
     inside = false;
-    return shape_hit(context, mask, x, y, inside, 0, true);
+    return shape_hit(context, mask, x, y, inside, 0, true, false, false, false, spatial);
 }
 
 
 /* [GC:] EN/RU: See movieclip_state.hpp. / См. movieclip_state.hpp. */
-FVM_Result fvm_movieclip_masked_shape_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside)
+FVM_Result fvm_movieclip_masked_shape_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside, bool spatial)
 {
     inside = false;
     unsigned int length = 0;
@@ -4696,13 +4748,13 @@ FVM_Result fvm_movieclip_masked_shape_hit(FVM_Context *context, FVM_Object *clip
             return FVM_INVALID_ARGUMENT;
         }
         bool allowed = false;
-        const FVM_Result result = fvm_movieclip_point_in_masks(context, node, x, y, allowed);
+        const FVM_Result result = fvm_movieclip_point_in_masks(context, node, x, y, allowed, spatial);
         if (result != FVM_OK || !allowed)
         {
             return result;
         }
     }
-    return shape_hit(context, clip, x, y, inside, 0, false, true);
+    return shape_hit(context, clip, x, y, inside, 0, false, true, false, false, spatial);
 }
 
 

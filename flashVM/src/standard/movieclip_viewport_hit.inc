@@ -6,13 +6,24 @@
 
 /* [GC:] EN: Test a world point against the half-open rectangle in content coordinates.
  * RU: Проверить мировую точку по полуоткрытому прямоугольнику в координатах содержимого. */
-FVM_Result fvm_movieclip_viewport_hit(FVM_Context *context, FVM_Object *clip, FVM_Object *data, double x, double y, bool &inside)
+FVM_Result fvm_movieclip_viewport_hit(FVM_Context *context, FVM_Object *clip, FVM_Object *data, double x, double y, bool &inside, bool spatial)
 {
     inside = true;
     double rect[4];
     if (!fvm_movieclip_viewport::rectangle(*data, rect))
     {
         return FVM_OK;
+    }
+    if (spatial)
+    {
+        bool projected = false, visible = false;
+        double lx = x, ly = y;
+        const FVM_Result result = spatial_shape_point(context, clip, x, y, projected, visible, lx, ly);
+        if (result != FVM_OK || projected)
+        {
+            inside = result == FVM_OK && visible && viewport_contains(rect, lx, ly);
+            return result;
+        }
     }
     FVM_Affine world;
     const FVM_Result result = matrix(context, clip, world);
