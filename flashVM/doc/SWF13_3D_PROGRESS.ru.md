@@ -2,6 +2,26 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2514 — R06 · Привязка перспективной камеры
+
+[Transform.perspectiveProjection](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md) использует пять новых функций C89 в обоих движках. Заданные параметры копируются, чтения возвращают отдельные живые обёртки одной цели. У Stage и корня отдельные неявные камеры; у обычного клипа без локального назначения null. Удаление не создаёт камеру через старую обёртку; новая камера видна через неё. Присваивание не переводит affine в 3D. Выходы C API хранятся у вызывающего; атомарная публикация и GC проверяются с инъекцией отказа выделения. Исправлена проверка нативного Stage в общем Transform. Сложное вычисление угла/фокуса и поиск ближайшей камеры выполняются в C API, а не дублируются в JIT.
+
+[Нативный тест](../tests/avm2_scene3d_projection.cpp), [ролик](../tests/fixtures/avm2/swf10/AttachedProjectionMovie.as), [урок AS3](../examples/actionscript/swf10_attached_projection/README.ru.md), [урок C89](../examples/embedding/scene3d_projection/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_projection flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_projection$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/AttachedProjectionMovie.as \
+  flashVM/examples/actionscript/swf10_attached_projection/ProjectionTutorial.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_perspective_projection_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline
+```
+
+ПРИЁМКА_2514
+
+Открыты точные крайние случаи Flash при resize/noScale и неконечных аргументах; конечная валидация также применяется к автономным камерам. Не заявляется полная совместимость Flash. Не выполнены полное копирование Transform, преобразование точки с перспективой, спроецированный вывод, границы, маски, попадания и Stage3D.
+
 ## 0.2513 — R06 · Двусторонние пространственные масштабы и повороты
 
 [Скаляры DisplayObject](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.ru.md)

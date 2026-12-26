@@ -62,3 +62,5 @@
 - [scaleBy](AVM2_VECTOR3D_SCALEBY.ru.md)
 - [subtract](AVM2_VECTOR3D_SUBTRACT.ru.md)
 - [toString](AVM2_VECTOR3D_TOSTRING.ru.md)
+
+С 0.2514 см. также [привязанную перспективную камеру](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md); это настройки и поиск ближайшей камеры, не перспективный вывод.

@@ -87,7 +87,10 @@ pose, only the selected binary32 component changes without replacing the live ma
 
 Since 0.2513 [DisplayObject scale and rotation](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md) share the same transaction. The live Matrix3D retains authored angles, signed scales, shear and the direction of a collapsed column; external linear changes invalidate that state. Exact Flash behavior for singular and sheared matrices remains unverified.
 
-Whole-Transform assignment, attached camera,
+Whole-Transform assignment,
 projected pixels, bounds, masks, input, mixed Stage/Loader
 semantics, pose serialization and full Stage behavior remain open. R06 is not
 complete.
+
+Since 0.2514 [attached cameras](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) store local settings and support [nearest camera lookup](FVM_SCENE3D_CLIP_RESOLVE_PROJECTION.md). This does not yet modify world-pose composition or rendering.
+

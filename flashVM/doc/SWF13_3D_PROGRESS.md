@@ -2,6 +2,26 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2514 — R06 · Attached perspective camera
+
+[Transform.perspectiveProjection](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) uses five new C89 functions in both engines. Assignment copies numeric settings; distinct read proxies share one target. Stage and context document root have separate implicit cameras; ordinary clips without a local assignment return null. An old proxy does not recreate a cleared camera; a new assignment is visible through it. Assignment does not promote the affine matrix. C outputs are caller-owned; atomic publication and GC are exercised with allocation failures. Fix native Stage recognition in the shared Transform adapter. Complex angle/focal arithmetic and nearest-camera search live in the C API, not duplicated in JIT.
+
+[Native regression](../tests/avm2_scene3d_projection.cpp), [source movie](../tests/fixtures/avm2/swf10/AttachedProjectionMovie.as), [AS3 tutorial](../examples/actionscript/swf10_attached_projection/README.md), [C89 tutorial](../examples/embedding/scene3d_projection/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_projection flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_projection$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/AttachedProjectionMovie.as \
+  flashVM/examples/actionscript/swf10_attached_projection/ProjectionTutorial.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_perspective_projection_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline
+```
+
+ACCEPTANCE_2514
+
+Exact Flash resize/noScale and nonfinite edge cases remain open; finite validation is also applied to standalone cameras. This is not a full Flash compatibility claim. Whole-Transform copy, projected coordinate conversion, rasterization, bounds, masks, hit testing and Stage3D remain open.
+
 ## 0.2513 — R06 · Bidirectional spatial scale and rotation
 
 [DisplayObject spatial scalars](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md)

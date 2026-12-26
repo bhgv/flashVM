@@ -12,7 +12,7 @@ toMatrix3D():Matrix3D
 
 Native AS3 API in the tested SWF 10 profile. Interpreter and JIT use the shared implementation.
 
-[Binding](../src/avm2/perspective.cpp#L170) · [Implementation](../src/avm2/perspective.cpp#L54)
+[Binding](../src/avm2/perspective.cpp#L341) · [Implementation](../src/avm2/perspective.cpp#L54)
 
 ## Parameters
 
@@ -50,3 +50,5 @@ Expected trace:
 [Compiler-generated SWF 10 fixture](../tests/fixtures/avm2/swf10/ProjectionMovie.as) · [Numeric and ABC regression](../tests/avm2_projection.cpp). The linked tutorial gives ASC commands, trace comparison and both execution modes. Cases outside the tests are not claimed as accepted.
 
 [All geometry method references](AVM2_SWF10_GEOMETRY_REFERENCE.md)
+
+Since 0.2514 see also [attached perspective cameras](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md): local settings and nearest-camera lookup, not perspective rasterization.

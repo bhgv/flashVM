@@ -40,7 +40,7 @@ typedef struct FVM_Scene3DProjection
 {
     double field_of_view; /* EN: Horizontal degrees in (0,180). / RU: Горизонтальные градусы (0,180). */
     double center_x; /* EN: Center in Stage pixels. / RU: Центр в пикселях сцены. */
-    double center_y;
+    double center_y; /* EN: Center in Stage pixels. / RU: Центр в пикселях сцены. */
 } FVM_Scene3DProjection;
 
 

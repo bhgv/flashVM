@@ -12,7 +12,7 @@ PerspectiveProjection()
 
 Нативный AS3 API в проверяемом профиле SWF 10. Интерпретатор и JIT вызывают общую реализацию.
 
-[Привязка](../src/avm2/perspective.cpp#L83) · [Числовая реализация](../src/avm2/perspective.cpp#L41)
+[Привязка](../src/avm2/perspective.cpp#L230) · [Числовая реализация](../src/avm2/perspective.cpp#L41)
 
 ## Параметры
 
@@ -48,3 +48,5 @@ trace(camera.fieldOfView, camera.projectionCenter.x, camera.projectionCenter.y);
 [Компилируемый SWF 10 пример](../tests/fixtures/avm2/swf10/ProjectionMovie.as) · [Регрессия числовых и ABC-операций](../tests/avm2_projection.cpp). В связанном уроке приведены команды ASC, проверка trace и запуск обеих форм исполнения. Случаи, отсутствующие в тестах, не считаются подтверждёнными.
 
 [Все методы геометрии](AVM2_SWF10_GEOMETRY_REFERENCE.ru.md)
+
+С 0.2514 см. также [привязанную перспективную камеру](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md); это настройки и поиск ближайшей камеры, не перспективный вывод.

@@ -62,3 +62,5 @@ true Vector3D(80, 20, 100)
 ```
 
 [C ABI](FVM_SCENE3D_CLIP_BIND_MATRIX3D.md) · [Adapter](../src/avm2/transform_spatial.cpp#L71)
+
+Since 0.2514 see also [attached perspective cameras](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md): local settings and nearest-camera lookup, not perspective rasterization.

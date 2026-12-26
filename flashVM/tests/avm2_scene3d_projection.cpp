@@ -244,8 +244,12 @@ bool exercise(FVM_Context *context, FVM_Context *foreign)
         return false;
     }
     FVM_Scene3DProjection authored = first;
-    if (!sweep(context, child, 0, authored, 500) ||
-        !check(matches(context, grandchild, true, first, 500), "nearest explicit camera") ||
+    if (!sweep(context, child, 0, authored, 500))
+    {
+        return false;
+    }
+    authored.center_x = -999;
+    if (!check(matches(context, grandchild, true, first, 500), "nearest explicit camera and copied input") ||
         !sweep(context, child, &first, second, 500))
     {
         return false;

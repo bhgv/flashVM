@@ -77,4 +77,6 @@ reset true 0 0
 | [Transform.matrix](../../../doc/AVM2_TRANSFORM_MATRIX.md) | Copy affine and clear the pose; null promotes to 3D. |
 | [trace](../../../src/avm2/core_calls.inc) | Send diagnostics to the test host. |
 
-Owner thread only; no manual destruction. [Spatial scales and angles](../swf10_spatial_basis/README.md) are covered by a separate lesson. Camera binding, projected rendering, bounds and input hit testing remain open.
+Owner thread only; no manual destruction. [Spatial scales and angles](../swf10_spatial_basis/README.md) are covered by a separate lesson. Projected rendering, bounds and input hit testing remain open.
+
+Since 0.2514 the [camera lesson](../swf10_attached_projection/README.md) demonstrates attached numeric settings, not rasterization.

@@ -90,6 +90,26 @@ package
             transform.perspectiveProjection = null;
             trace("defaults restored", rootCamera.fieldOfView, rootCamera.projectionCenter.x,
                   stageCamera.fieldOfView, stageCamera.projectionCenter.x);
+
+            // EN: A coercion callback can replace the camera before a write.
+            // RU: Callback приведения может заменить камеру до записи.
+            var late:Object = a;
+            var updated:PerspectiveProjection = new PerspectiveProjection();
+            updated.projectionCenter = new Point(7, 9);
+            late["fieldOfView"] = {valueOf: function():Number
+            {
+                clip.transform.perspectiveProjection = updated;
+                return 70;
+            }};
+            trace("reentrant", b.fieldOfView, b.projectionCenter.x, b.projectionCenter.y);
+            try
+            {
+                late["fieldOfView"] = {valueOf: function():Number { throw new Error("stop"); }};
+            }
+            catch (err:Error)
+            {
+                trace("coercion failed", b.fieldOfView);
+            }
         }
     }
 }

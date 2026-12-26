@@ -17,3 +17,5 @@ new camera 100 100
 stage separate 100 55
 root separate 100 55
 defaults restored 55 160 55 250
+reentrant 70 7 9
+coercion failed 70
