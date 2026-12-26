@@ -10,4 +10,4 @@ cc -std=c90 -IflashVM/include flashVM/src/capi/pbj_filter.c \
 /tmp/pbj-filter
 ```
 
-Expected: `-5 -6 112 94`. No renderer, Flash or Dis context is required.
+Expected lines: `-5 -6 112 94` and `2 0 0 1 8 5` (source window, destination origin, size). No renderer, Flash or Dis context is required.

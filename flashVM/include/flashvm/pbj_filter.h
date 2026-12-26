@@ -40,6 +40,30 @@ typedef struct FVM_PbjFilterBounds {
 FVM_API FVM_Result fvm_pbj_filter_bounds(uint32_t width, uint32_t height,
     const FVM_PbjFilterExtensions *extensions, FVM_PbjFilterBounds *out);
 
+
+/* EN: Visible source window and matching destination origin; an empty region
+ * has every field zero. RU: Видимое окно источника и совпадающее начало
+ * назначения; пустая область имеет все поля нулевые. */
+typedef struct FVM_PbjFilterRegion {
+    uint32_t source_x; /* EN: Source column; RU: столбец источника. */
+    uint32_t source_y; /* EN: Source row; RU: строка источника. */
+    uint32_t dest_x;   /* EN: Destination column; RU: столбец назначения. */
+    uint32_t dest_y;   /* EN: Destination row; RU: строка назначения. */
+    uint32_t width;    /* EN: Visible columns; RU: видимые столбцы. */
+    uint32_t height;   /* EN: Visible rows; RU: видимые строки. */
+} FVM_PbjFilterRegion;
+
+
+/* EN: Clip the whole source translated by signed pixel offsets against a
+ * nonempty destination. No memory access and no signed overflow. Invalid
+ * dimensions or pointer leave out unchanged.
+ * RU: Обрезать целый источник, сдвинутый на знаковые пиксельные смещения,
+ * по непустому назначению. Без обращения к памяти растра и переполнения.
+ * При неверных размерах или указателе out неизменен.
+ */
+FVM_API FVM_Result fvm_pbj_filter_region(uint32_t source_width, uint32_t source_height,
+    uint32_t dest_width, uint32_t dest_height, int32_t x, int32_t y, FVM_PbjFilterRegion *out);
+
 #ifdef __cplusplus
 }
 #endif

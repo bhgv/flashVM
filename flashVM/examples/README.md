@@ -35,6 +35,7 @@
     - [swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap) — <small><em>ShaderJob в BitmapData / ShaderJob into BitmapData</em></small>
     - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
     - [swf10_shader_filter](#example-actionscript-swf10_shader_filter) — <small><em>Геометрия ShaderFilter / ShaderFilter geometry</em></small>
+    - [swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply) — <small><em>Применение ShaderFilter / ShaderFilter application</em></small>
     - [swf10_shader_job](#example-actionscript-swf10_shader_job) — <small><em>Синхронная сетка PBJ / Synchronous PBJ grid</em></small>
     - [swf10_shader_texture](#example-actionscript-swf10_shader_texture) — <small><em>Текстуры ShaderJob / ShaderJob textures</em></small>
     - [swf10_space_justifier](#example-actionscript-swf10_space_justifier) — <small><em>Межсловное выравнивание / Interword justification</em></small>
@@ -625,6 +626,18 @@ link demonstrated API functions to public headers and feature guides.
 Проверяет свойства и границы ShaderFilter. Checks ShaderFilter properties and bounds.
 
 [ShaderFilterMovie.as](actionscript/swf10_shader_filter/ShaderFilterMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_FILTER.md) / [RU](../doc/AVM2_SWF10_SHADER_FILTER.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_filter_apply"></a>
+#### swf10_shader_filter_apply
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_filter_apply/README.md) / [RU](actionscript/swf10_shader_filter_apply/README.ru.md).
+
+Применяет фильтр PBJ к растру с обрезкой и на месте. Applies PBJ filter with clipping and in-place output.
+
+[ShaderFilterApplyMovie.as](actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_FILTER.md) / [RU](../doc/AVM2_SWF10_SHADER_FILTER.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3271,6 +3284,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_shader_bitmap — actionscript/swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap)
 - [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
 - [swf10_shader_filter — actionscript/swf10_shader_filter](#example-actionscript-swf10_shader_filter)
+- [swf10_shader_filter_apply — actionscript/swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply)
 - [swf10_shader_job — actionscript/swf10_shader_job](#example-actionscript-swf10_shader_job)
 - [swf10_shader_texture — actionscript/swf10_shader_texture](#example-actionscript-swf10_shader_texture)
 - [swf10_space_justifier — actionscript/swf10_space_justifier](#example-actionscript-swf10_space_justifier)

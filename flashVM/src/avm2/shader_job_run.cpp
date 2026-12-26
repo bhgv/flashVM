@@ -6,8 +6,7 @@
  */
 #include "shader_job.hpp"
 #include "shader_job_bitmap.hpp"
-#include "shader_job_uniforms.hpp"
-#include "shader_job_texture.hpp"
+#include "shader_grid.hpp"
 #include "bitmap.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
@@ -20,8 +19,6 @@
 #include "loader_state.hpp"
 #include "vector_value.hpp"
 #include "../standard/array_generic.hpp"
-#include "flashvm/pbj_sample_plan.h"
-#include "flashvm/pbj_info.h"
 #include <algorithm>
 #include <cfloat>
 #include <cstring>
@@ -31,65 +28,6 @@ namespace fvm_avm2
 namespace
 {
 using namespace fvm_movieclip_storage;
-
-
-/* EN: Own both C objects through every early exit.
- * RU: Владеть обоими C-объектами при любом досрочном выходе. */
-struct Plan
-{
-    FVM_Pbj *program;
-    FVM_PbjFloatPlan *value;
-    FVM_PbjFloatInfo info;
-
-
-    Plan() : program(0), value(0)
-    {
-    }
-
-
-    ~Plan()
-    {
-        fvm_pbj_float_plan_destroy(value);
-        fvm_pbj_close(program);
-    }
-
-  private:
-    Plan(const Plan &);
-    Plan &operator=(const Plan &);
-};
-
-
-/* EN: Charge the same active native budget per sample and decoded operation.
- * RU: Учитывать отсчёт и декодированные команды в едином нативном бюджете. */
-struct Poll
-{
-    FVM_ExecutionWorkScope &work;
-    size_t operations;
-    bool stopped;
-
-
-    Poll(FVM_ExecutionWorkScope &scope, size_t count) : work(scope), operations(count), stopped(false)
-    {
-    }
-};
-
-
-/* EN: Report cancellation or budget failure before committing a sample.
- * RU: Сообщить об отмене или исчерпании бюджета до записи отсчёта. */
-FVM_Result poll(void *opaque, size_t, size_t)
-{
-    Poll &state = *static_cast<Poll *>(opaque);
-    for (size_t i = 0; i <= state.operations; ++i)
-    {
-        const FVM_Result status = state.work.step();
-        if (status != FVM_OK)
-        {
-            state.stopped = true;
-            return status;
-        }
-    }
-    return FVM_OK;
-}
 
 
 /* EN: Write raw binary32 little endian from offset zero. Preserve existing
@@ -216,28 +154,9 @@ FVM_Result run_shader_job(FVM_Object &job)
     {
         return invalid(context, FVM_INVALID_ARGUMENT);
     }
-    const FVM_Value data = load_slot(shader.object, LibraryFirst);
-    if (library_value_id(context, data) != NativeShaderData)
-    {
-        return invalid(context, FVM_INVALID_ARGUMENT);
-    }
-    const ByteArray *source = byte_array(context, load_slot(data.object, LibraryFirst));
-    if (!source || source->data.empty())
-    {
-        return invalid(context, FVM_INVALID_ARGUMENT);
-    }
-
     FVM_ExecutionWorkScope work(context);
-    Plan plan;
-    FVM_Result status = charge_byte_array(work, source->data.size());
-    if (status == FVM_OK)
-    {
-        status = fvm_pbj_open(source->data.begin(), source->data.size(), &plan.program, 0);
-    }
-    if (status == FVM_OK)
-    {
-        status = fvm_pbj_float_plan_create_sampled(plan.program, &plan.value, &plan.info);
-    }
+    ShaderGrid plan;
+    FVM_Result status = plan.open(context, shader, work);
     if (status != FVM_OK)
     {
         return invalid(context, status);
@@ -245,7 +164,7 @@ FVM_Result run_shader_job(FVM_Object &job)
     FVM_PbjFloatGrid grid;
     grid.width = bitmap ? bitmap->width : static_cast<size_t>(width.number);
     grid.height = bitmap ? bitmap->height : static_cast<size_t>(height.number);
-    if (bitmap && (plan.info.output_count < 3 || plan.info.output_count > 4))
+    if (bitmap && (plan.info().output_count < 3 || plan.info().output_count > 4))
     {
         return raise_error(context, NativeArgumentError, "Shader output incompatible with BitmapData", 2162);
     }
@@ -255,12 +174,12 @@ FVM_Result run_shader_job(FVM_Object &job)
     grid.step_x = 1.0;
     grid.step_y = 1.0;
     const size_t limit = byte_array_limit(context);
-    if (grid.width > limit / grid.height ||
-        grid.width * grid.height > limit / (sizeof(float) * plan.info.output_count))
+    size_t count = 0;
+    status = plan.cell_count(grid, limit, count);
+    if (status != FVM_OK)
     {
-        return FVM_OUT_OF_MEMORY;
+        return invalid(context, status);
     }
-    const size_t count = grid.width * grid.height * plan.info.output_count;
     if (vector && vector->fixed && vector->elements.size() != count)
     {
         return invalid(context, FVM_INVALID_ARGUMENT);
@@ -278,42 +197,18 @@ FVM_Result run_shader_job(FVM_Object &job)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    float inputs[FVM_PBJ_FLOAT_INPUTS];
-    status = gather_shader_uniforms(*data.object, plan.program, plan.info, work, grid, inputs);
-    if (status != FVM_OK)
-    {
-        return invalid(context, status);
-    }
     /* EN: Share the staging cap between target and all texture snapshots.
      * RU: Разделить бюджет подготовки между целью и снимками всех текстур. */
     const size_t target_bytes = bytes ? std::max(count * sizeof(float), bytes->data.size()) :
         bitmap ? bitmap->pixels.size() : count * sizeof(FVM_Value);
-    ShaderTextures textures;
-    status = textures.prepare(*data.object, plan.program, plan.value, work,
-        limit - count * sizeof(float) - target_bytes);
-    if (status != FVM_OK)
-    {
-        return invalid(context, status);
-    }
-    status = charge_byte_array(work, count * sizeof(float));
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    fvm_detail::vector<float> output(count);
-    Poll state(work, plan.info.operation_count);
-    status = fvm_pbj_float_grid_run_sampled(plan.value, &grid, inputs, plan.info.input_count,
-        ShaderTextures::sample, &textures, output.begin(), output.size(), poll, &state, 0);
-    if (status == FVM_ERROR && !state.stopped)
-    {
-        return invalid(context, FVM_INVALID_ARGUMENT);
-    }
+    fvm_detail::vector<float> output;
+    status = plan.run(work, grid, target_bytes, 0, output);
     if (status != FVM_OK)
     {
         return invalid(context, status);
     }
     status = bitmap ? publish_shader_bitmap(*target.object, *bitmap, work, output,
-        static_cast<unsigned int>(plan.info.output_count)) :
+        static_cast<unsigned int>(plan.info().output_count)) :
         bytes ? publish_bytes(context, work, *bytes, output) : publish_vector(context, work, *vector, output);
     if (status == FVM_OK)
     {

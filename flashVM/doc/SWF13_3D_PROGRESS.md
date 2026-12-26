@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2593 — R08 · Synchronous whole-bitmap ShaderFilter
+
+[ShaderFilter](AVM2_SWF10_SHADER_FILTER.md) now applies a finite sampled PBJ filter to the entire source with zero extensions, integral translation and clipped destination. The first declared texture receives the source snapshot regardless of its managed input, other textures use ShaderData; outside centers return zero. In-place application is staged; common C grid, clip and RGBA functions are shared with ShaderJob where applicable. [Example](../examples/actionscript/swf10_shader_filter_apply/README.md). Subrectangles, fractional destination positions, application extensions, scene/fill and historical alpha/GPU behavior remain open.
+
+[CI 52006296233](https://github.com/bhgv/flashVM/actions/runs/52006296233) passed 0.2592: four profiles and publication; 15/15 PBJ tests/tutorials, SWF 9 denial and SWF 10 trace with 9 real JIT entries per CPU/profile, zero in interpreter. Help 8,013 documents, 9,652 language views, 10,912 reachable, zero stale links and 27 unchanged legacy exceptions. Commit [75dc507](https://github.com/bhgv/flashVM/commit/75dc507f33798579a7ec28d9efe239e772d24f0b) verified in master.
+
 ## 0.2592 — R08 · ShaderFilter descriptor and bounds
 
 [ShaderFilter](AVM2_SWF10_SHADER_FILTER.md) is admitted from SWF 10 with managed Shader references and signed extensions. BitmapData.generateFilterRect uses the whole bitmap and the common [C geometry](PBJ_FILTER_BOUNDS.md). [Example](../examples/actionscript/swf10_shader_filter/README.md). Raster and scene application explicitly reject until actual integration; historical extreme wrap remains unverified.

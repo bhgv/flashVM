@@ -11,6 +11,10 @@ The function is independent of VM, GC and display backend. Pass nonzero source b
 
 This is geometry, not an allocation or image filter. Extreme historical wrapping remains unverified. Interpreter and native JIT call the same AS3 adapter and C function. See [test](../tests/pbj_filter.c).
 
+## Result region clipping
+
+`fvm_pbj_filter_region(source_width, source_height, dest_width, dest_height, x, y, out)` computes a source window offset and corresponding destination origin for a signed int32 translation. Dimensions are uint32; no intersection returns a zero region. Invalid size/pointer leaves out unchanged. It does not access pixels; the caller owns buffers and row publication.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -21,6 +25,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_filter_bounds` | function | [include/flashvm/pbj_filter.h:40](../include/flashvm/pbj_filter.h#L40) |
+| `fvm_pbj_filter_region` | function | [include/flashvm/pbj_filter.h:64](../include/flashvm/pbj_filter.h#L64) |
 | `FVM_PbjFilterBounds` | struct | [include/flashvm/pbj_filter.h:21](../include/flashvm/pbj_filter.h#L21) |
 | `FVM_PbjFilterExtensions` | struct | [include/flashvm/pbj_filter.h:14](../include/flashvm/pbj_filter.h#L14) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

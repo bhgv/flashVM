@@ -3,6 +3,7 @@
  * RU: Управляемые поля ShaderFilter и общая геометрия расширений.
  */
 #include "shader_filter.hpp"
+#include "shader_filter_bitmap.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -180,8 +181,7 @@ FVM_Result shader_filter_bitmap_method(FVM_Object &bitmap, const FVM_Value &name
     }
     if (apply)
     {
-        return raise_error(context, NativeIllegalOperationError, "ShaderFilter raster adapter not implemented",
-            FVM_AVM2_UNIMPLEMENTED_METHOD_ERROR);
+        return apply_shader_filter(bitmap, args, out);
     }
     const FVM_BitmapState *pixels = fvm_bitmap_pixels(&bitmap);
     FVM_PbjFilterExtensions extensions;

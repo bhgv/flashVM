@@ -11,6 +11,10 @@ FVM_Result fvm_pbj_filter_bounds(uint32_t width, uint32_t height,
 
 Это геометрия, а не выделение памяти или фильтрация. Исторический wrap крайних значений ещё не проверен. Интерпретатор и нативный JIT вызывают единый адаптер AS3 и C-функцию. См. [тест](../tests/pbj_filter.c).
 
+## Обрезка области результата
+
+`fvm_pbj_filter_region(source_width, source_height, dest_width, dest_height, x, y, out)` вычисляет смещение окна источника и совпадающее начало назначения со знаковым сдвигом int32. Все измерения uint32; при непересечении возвращает нулевую область, при неверном размере/указателе оставляет out неизменным. Не обращается к пикселям. Вызывающий отвечает за выделение буферов и копирование строк.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -21,6 +25,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_filter_bounds` | function | [include/flashvm/pbj_filter.h:40](../include/flashvm/pbj_filter.h#L40) |
+| `fvm_pbj_filter_region` | function | [include/flashvm/pbj_filter.h:64](../include/flashvm/pbj_filter.h#L64) |
 | `FVM_PbjFilterBounds` | struct | [include/flashvm/pbj_filter.h:21](../include/flashvm/pbj_filter.h#L21) |
 | `FVM_PbjFilterExtensions` | struct | [include/flashvm/pbj_filter.h:14](../include/flashvm/pbj_filter.h#L14) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

@@ -7,6 +7,7 @@
 #include "byte_array.hpp"
 #include "flashvm/pbj_info.h"
 #include "flashvm/pbj_sample_plan.h"
+#include "../standard/bitmap_state.hpp"
 
 namespace fvm_avm2
 {
@@ -27,6 +28,7 @@ class ShaderTextures
     };
 
     fvm_detail::vector<Binding> bindings_;
+    FVM_PbjTextureBorder border_;
     unsigned short indices_[256]; /* EN: 1-based binding or zero; RU: индекс с 1 либо ноль. */
 
     ShaderTextures(const ShaderTextures &);
@@ -36,7 +38,7 @@ class ShaderTextures
     /* [GC:] EN: Prepare one rooted descriptor and consume snapshot budget.
      * RU: Подготовить одно удержанное описание, учесть бюджет снимка. */
     FVM_Result bind(FVM_Object &data, const FVM_PbjParameterInfo &param,
-        FVM_ExecutionWorkScope &work, size_t &remaining, Binding &binding);
+        FVM_ExecutionWorkScope &work, size_t &remaining, Binding &binding, const FVM_BitmapState *override_bitmap);
 
   public:
 
@@ -46,7 +48,8 @@ class ShaderTextures
     /* [GC:] EN: Snapshot every declared texture before running the grid.
      * RU: Сделать снимки всех объявленных текстур до исполнения сетки. */
     FVM_Result prepare(FVM_Object &data, const FVM_Pbj *program,
-        const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t limit);
+        const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t limit,
+        const FVM_BitmapState *first_bitmap = 0);
 
 
     /* EN: C-plan callback; never invokes ActionScript.

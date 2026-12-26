@@ -81,7 +81,7 @@ ShaderTextures::Binding::Binding()
 
 /* EN: Empty mapping for the complete wire index space.
  * RU: Пустая карта всего пространства индексов формата. */
-ShaderTextures::ShaderTextures()
+ShaderTextures::ShaderTextures() : border_(FVM_PBJ_TEXTURE_CLAMP)
 {
     std::memset(indices_, 0, sizeof(indices_));
 }
@@ -89,7 +89,7 @@ ShaderTextures::ShaderTextures()
 
 /* EN/RU: See shader_job_texture.hpp. / См. shader_job_texture.hpp. */
 FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &param,
-    FVM_ExecutionWorkScope &work, size_t &remaining, Binding &binding)
+    FVM_ExecutionWorkScope &work, size_t &remaining, Binding &binding, const FVM_BitmapState *override_bitmap)
 {
     FVM_Context *context = data.owner;
     FVM_Value key;
@@ -110,10 +110,10 @@ FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &pa
     {
         return FVM_INVALID_ARGUMENT;
     }
-    ByteArray *bytes = byte_array(context, source);
-    VectorValue *vector = vector_value(context, source);
-    FVM_BitmapState *bitmap = bitmap_value_type(context, source) == BitmapDataType ?
-        fvm_bitmap_pixels(source.object) : 0;
+    ByteArray *bytes = override_bitmap ? 0 : byte_array(context, source);
+    VectorValue *vector = override_bitmap ? 0 : vector_value(context, source);
+    const FVM_BitmapState *bitmap = override_bitmap ? override_bitmap :
+        bitmap_value_type(context, source) == BitmapDataType ? fvm_bitmap_pixels(source.object) : 0;
     if (bitmap && (bitmap->disposed || bitmap->deferred))
     {
         return raise_error(context, NativeArgumentError, "Invalid ShaderInput BitmapData", 2015);
@@ -198,8 +198,9 @@ FVM_Result ShaderTextures::bind(FVM_Object &data, const FVM_PbjParameterInfo &pa
 
 /* EN/RU: See shader_job_texture.hpp. / См. shader_job_texture.hpp. */
 FVM_Result ShaderTextures::prepare(FVM_Object &data, const FVM_Pbj *program,
-    const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t limit)
+    const FVM_PbjFloatPlan *plan, FVM_ExecutionWorkScope &work, size_t limit, const FVM_BitmapState *first_bitmap)
 {
+    border_ = first_bitmap ? FVM_PBJ_TEXTURE_ZERO : FVM_PBJ_TEXTURE_CLAMP;
     size_t count = 0;
     for (unsigned int index = 0; index < 256; ++index)
     {
@@ -210,7 +211,7 @@ FVM_Result ShaderTextures::prepare(FVM_Object &data, const FVM_Pbj *program,
     }
     if (!count)
     {
-        return FVM_OK;
+        return first_bitmap ? FVM_UNSUPPORTED : FVM_OK;
     }
     if (count > limit / sizeof(Binding))
     {
@@ -246,7 +247,7 @@ FVM_Result ShaderTextures::prepare(FVM_Object &data, const FVM_Pbj *program,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        status = bind(data, param, work, limit, bindings_[offset]);
+        status = bind(data, param, work, limit, bindings_[offset], offset == 0 ? first_bitmap : 0);
         if (status != FVM_OK)
         {
             return status;
@@ -267,6 +268,6 @@ FVM_Result ShaderTextures::sample(void *opaque, unsigned int image_index,
         return FVM_NOT_FOUND;
     }
     return fvm_pbj_texture_sample(&self.bindings_[self.indices_[image_index] - 1].view,
-        x, y, filter, FVM_PBJ_TEXTURE_CLAMP, result, count);
+        x, y, filter, self.border_, result, count);
 }
 }

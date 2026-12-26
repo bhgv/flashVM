@@ -42,8 +42,8 @@ package
             filter.bottomExtension = -80;
             show("signed", bitmap.generateFilterRect(area, filter));
 
-            // EN: Unsupported raster/display paths must not pretend to succeed.
-            // RU: Неподдержанные пути растра/сцены не должны имитировать успех.
+            // EN: Unsupported subrect/extension and display paths must not pretend to succeed.
+            // RU: Неподдержанные подобласть/расширения и сцена не должны имитировать успех.
             try
             {
                 bitmap.applyFilter(bitmap, area, new Point(), filter);

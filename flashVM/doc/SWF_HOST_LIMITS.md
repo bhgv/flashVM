@@ -172,6 +172,9 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L131 / 0.2591 | [CI 52004059458](https://github.com/bhgv/flashVM/actions/runs/52004059458): four profiles and publication passed. | 14 real JIT entries in texture SWF per CPU/profile, zero in interpreter. Master [d96c5c3](https://github.com/bhgv/flashVM/commit/d96c5c39178cf2fa160cf05170f15a8a9eba900f). |
 | L132 / 0.2592 | ShaderFilter descriptor and generateFilterRect geometry. | Raster and scene shader application explicitly unavailable; historical extreme wrapping unverified. [Contract](AVM2_SWF10_SHADER_FILTER.md). |
 
+| L133 / 0.2592 | [CI 52006296233](https://github.com/bhgv/flashVM/actions/runs/52006296233): four profiles and publication passed. | 15/15 PBJ tests/tutorials, 9 real JIT entries per CPU/profile for ShaderFilter SWF. Master [75dc507](https://github.com/bhgv/flashVM/commit/75dc507f33798579a7ec28d9efe239e772d24f0b). |
+| L134 / 0.2593 | Finite full-source ShaderFilter CPU application with clipping and in-place targets. | Subrectangles, actual extension rendering, fractional coordinates, scene/fill and historical alpha/GPU not yet covered. [Contract](AVM2_SWF10_SHADER_FILTER.md). |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.
