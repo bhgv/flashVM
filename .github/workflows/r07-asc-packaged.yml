@@ -38,4 +38,4 @@ jobs:
             - name: Verify the original filter demo with its actual document class
               run: |
                   cases=flashVM/tests/fixtures/avm2
-                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 --ticks 3 --document-class demo.FiltersMovie "$cases/demo/FiltersMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 --ticks 4 --document-class demo.FiltersMovie "$cases/demo/FiltersMovie.as"

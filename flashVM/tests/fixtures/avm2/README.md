@@ -809,6 +809,18 @@ It emits the SWF 9 bytes as hex through the native compiler service.
 Pass the Flex and decoded DisVM movies to
 [`flashvm_tests_avm2_source_debug`](../../avm2_source_debug.cpp).
 
+## ASC named-package document classes
+
+When compiling a single document class from a named package, supply its dotted name explicitly. ASC emits the compiled class as declared; SWF SymbolClass must use the fully qualified name, not merely the source file stem. The existing default is retained for classes in the default package. The argument cannot be used with multiple input sources or with vector oracles.
+
+For the legacy filter movie, from the repository root:
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 --ticks 4 --document-class demo.FiltersMovie flashVM/tests/fixtures/avm2/demo/FiltersMovie.as
+```
+
+Compare the [seven expected trace lines](demo/FiltersMovie.trace.txt), on both native execution engines and both ASC optimization modes. This tests the same source as the Flex fixtures, but does not replace the Flex pipeline and its pixel-level assertions.
+
 ## Filters and numeric functions
 
 The same script builds [FiltersMovie.as](demo/FiltersMovie.as) and
