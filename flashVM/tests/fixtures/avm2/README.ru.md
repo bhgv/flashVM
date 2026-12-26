@@ -751,6 +751,18 @@ AS3 и `--swf9`. FWS без оптимизации и CWS с оптимизац�
 декодированный SWF от DisVM в
 [`flashvm_tests_avm2_source_debug`](../../avm2_source_debug.cpp).
 
+## Классы документов ASC в именованных пакетах
+
+При сборке одного класса документа из именованного пакета явно укажите его полное имя с точками. ASC выдаёт класс с объявленным именем; SWF SymbolClass требует полного имени, а не только основы имени файла. Для класса в пакете по умолчанию прежний режим сохраняется. Аргумент несовместим с несколькими исходниками и набором vector-oracles.
+
+Для старого ролика фильтров, из корня репозитория:
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 --ticks 4 --document-class demo.FiltersMovie flashVM/tests/fixtures/avm2/demo/FiltersMovie.as
+```
+
+Сверьте [семь ожидаемых строк трассы](demo/FiltersMovie.trace.txt) в двух нативных режимах исполнения и двух вариантах оптимизации ASC. Проверяется исходник Flex-фикстур; это не замена Flex-пайплайну и его пиксельным проверкам.
+
 ## Фильтры и числовые функции
 
 [FiltersMovie.as](demo/FiltersMovie.as) и [NumberMovie.as](demo/NumberMovie.as)
