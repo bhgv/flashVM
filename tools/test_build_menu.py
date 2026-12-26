@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import runpy
 from pathlib import Path
 import subprocess
 import tempfile
@@ -49,11 +50,11 @@ class MenuTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("--backend " + name, result.stdout)
 
-    def test_default_builds_all_without_prompting(self):
-        """Both entry points select the same projects as the explicit all option."""
+    def test_explicit_all_builds_without_prompting(self):
+        """Both explicit all spellings select the same projects without a terminal."""
         for script in ("build-menu.py", "build_menu.py"):
             outputs = []
-            for options in ([], ["all"], ["--projects", "all"]):
+            for options in (["all"], ["--projects", "all"]):
                 with self.subTest(script=script, options=options):
                     result = subprocess.run(
                         ["python3", str(ROOT / script), *options, "--dry-run"],
@@ -64,7 +65,37 @@ class MenuTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertIn("--projects " + ",".join(menu.selection("all")), result.stdout)
                     outputs.append(result.stdout)
-            self.assertEqual(outputs, [outputs[0]] * 3)
+            self.assertEqual(outputs, [outputs[0]] * 2)
+
+    # EN: Empty Enter defaults only the selection, preserving every subsequent prompt.
+    # RU: Пустой Enter задаёт только выбор компонентов, остальные вопросы сохраняются.
+    def test_no_arguments_opens_menu_with_all_default(self):
+        for script in ("build-menu.py", "build_menu.py"):
+            with self.subTest(script=script), patch.dict(os.environ, {"EMU_EXECUTABLE": ""}), \
+                    contextlib.redirect_stdout(io.StringIO()) as output, \
+                    patch.object(menu.sys.stdin, "isatty", return_value=True), \
+                    patch.object(menu.sys, "argv", [str(ROOT / script), "--dry-run"]), \
+                    patch("builtins.input", side_effect=["", "", "3", "y", "1", "7", "", "y"]) as read:
+                with self.assertRaises(SystemExit) as result:
+                    runpy.run_path(str(ROOT / script), run_name="__main__")
+                self.assertEqual(result.exception.code, 0)
+                self.assertEqual(read.call_count, 8)
+                self.assertIn("--projects " + ",".join(menu.selection("all")), output.getvalue())
+                self.assertIn("--jobs 7", output.getvalue())
+                self.assertIn("--vm-profiles agg,player", output.getvalue())
+                self.assertIn("--tests", output.getvalue())
+
+    # EN: A non-terminal call needs an explicit unattended selection.
+    # RU: Вызов без терминала требует явного выбора без вопросов.
+    def test_implicit_menu_without_terminal_rejects(self):
+        with contextlib.redirect_stderr(io.StringIO()) as errors, patch.object(
+            menu.sys.stdin, "isatty", return_value=False
+        ), patch.object(menu.subprocess, "call") as run:
+            with self.assertRaises(SystemExit) as result:
+                menu.main([])
+            self.assertEqual(result.exception.code, 2)
+            self.assertIn("--projects all", errors.getvalue())
+            run.assert_not_called()
 
     def test_interactive_choice_and_default(self):
         """Displayed numbering maps mk to 4 and empty input to auto."""

@@ -2,7 +2,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Build-engine/component selection; installed launchers and options are separate modules.
 # RU: Выбор сборщика и компонентов; установленные команды и настройки вынесены отдельно.
-"""Build all workspace products by default; use --menu for interactive selection.
+"""Choose workspace products and build settings interactively by default.
 
 Uses only Python 3's standard library. Default dependencies are source-built from tools/. Explicit SDK overrides use
 COCOR_ROOT/COCOR_EXECUTABLE, LIMBO_EXECUTABLE, EMU_EXECUTABLE and
@@ -209,9 +209,9 @@ def choose_components():
     print("\nСборка FlashVM workspace\n")
     for number, (name, description) in enumerate(COMPONENTS, 1):
         print("  {}. {:10s} {}".format(number, name, description))
-    print("\nВведите номера/имена через пробел или запятую; all — всё, q — выход.")
+    print("\nВведите номера/имена через пробел или запятую; all или Enter — всё, q — выход.")
     while True:
-        value = input("Собирать: ").strip()
+        value = input("Собирать [all]: ").strip() or "all"
         if value.lower() in ("q", "quit", "выход"):
             return None
         try:
@@ -301,13 +301,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     selection_options = parser.add_mutually_exclusive_group()
     selection_options.add_argument(
-        "all", nargs="?", choices=("all",), help="Build the default set of workspace products"
+        "all", nargs="?", choices=("all",), help="Build all products without interactive prompts"
     )
     selection_options.add_argument(
-        "--projects", help="Names/numbers separated by commas (default all)"
+        "--projects", help="Build selected names/numbers without interactive prompts; all for every component"
     )
     selection_options.add_argument(
-        "--menu", action="store_true", help="Choose components and settings interactively"
+        "--menu", action="store_true", help="Choose components and settings interactively (also the default)"
     )
     parser.add_argument("--jobs", type=int, default=2, help="Parallel jobs (default 2)")
     parser.add_argument("--config", default="Release")
@@ -364,10 +364,12 @@ def main(argv=None):
         parser.error("--jobs must be positive")
     if not args.config or args.build_root == "":
         parser.error("Configuration and build root must not be empty")
-    interactive = args.menu
+    # EN: An omitted selection opens the menu. Enter only defaults the component choice.
+    # RU: Без явного выбора открыть меню. Enter задаёт только выбор компонентов.
+    interactive = args.menu or (args.projects is None and args.all is None)
     if interactive:
         if not sys.stdin.isatty():
-            parser.error("--menu requires a terminal")
+            parser.error("Interactive menu requires a terminal; use --projects all for automation")
         projects = choose_components()
         if projects is None:
             return 0

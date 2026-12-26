@@ -17,7 +17,7 @@ MOVIES = {
     "image_loading": [("make_movies.py",)],
     "loading": [("make_movies.py",)],
     "muted_stream": [("make_movie.py",)],
-    "pcm_stream": [("make_movie.py",), ("make_movie.py", "--segments")],
+    "pcm_stream": [("make_movie.py",), ("make_movie.py", "--segments"), ("make_adpcm.py",)],
     "playback_control": [("make_movie.py",)],
     "playback_mailbox": [("make_movie.py",)],
     "unload_loading": [("make_movies.py",)],
@@ -25,11 +25,11 @@ MOVIES = {
 }
 
 
-def build(source, output, ffmpeg):
+def build(source, output, ffmpeg=None):
     """Compile each tutorial from its source and copy local runtime text.
     Собрать каждый пример из исходника и скопировать локальные текстовые ресурсы.
-    source: player examples; output: generated directory; ffmpeg: optional encoder.
-    source: примеры плеера; output: каталог сборки; ffmpeg: необязательный кодировщик.
+    source: player examples; output: generated directory; ffmpeg: legacy compatibility argument, not executed.
+    source: примеры плеера; output: каталог сборки; ffmpeg: прежний совместимый аргумент, не исполняется.
     """
     for name, commands in MOVIES.items():
         target = output / name
@@ -41,16 +41,13 @@ def build(source, output, ffmpeg):
                 shutil.copyfile(file, destination)
         for command in commands:
             subprocess.run([sys.executable, str(target / command[0]), *command[1:]], check=True)
-    if ffmpeg:
-        subprocess.run([sys.executable, str(output / "pcm_stream/make_adpcm.py"),
-                        "--ffmpeg", ffmpeg], check=True)
 
 
 def main():
     """Require a separate output directory. / Требовать отдельный каталог сборки."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--ffmpeg", help="optional ADPCM encoder")
+    parser.add_argument("--ffmpeg", help="legacy compatibility option; ignored; ADPCM is source-generated")
     args = parser.parse_args()
     source = Path(__file__).resolve().parents[1] / "examples/player"
     output = args.output.resolve()

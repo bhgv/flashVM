@@ -3,8 +3,7 @@
 [Русский](README-FIRSTSTEPS.md) · [Build reference](BUILDING.md) ·
 [Source provenance](tools/UPSTREAMS.md)
 
-Run `python3 build_menu.py` to build the `all` selection with default settings.
-Use `python3 build_menu.py --menu` to choose components or settings interactively. Post-build
+Run `python3 build_menu.py` to open the interactive build menu. Press Enter at the component prompt to choose `all`; the backend, FlashVM presentation, advanced settings and test questions still follow. Use `--projects all` (or positional `all`) for unattended builds. Post-build
 choices include the real FlashVM window (2), native Dis example (4), interactive
 Dis editor (5), IDE service demonstration (6), the actual multi-window MovieClip
 IDE (8), the separate older single editor (9), and portable lifecycle/pointer
@@ -24,7 +23,7 @@ Physical Android execution is not accepted by this series.
 
 ```bash
 git submodule update --init --recursive
-python3 build-menu.py --menu
+python3 build-menu.py
 ./build-workspace.sh
 ./build-workspace.sh --projects cocor,cocor-limbo,limbo-bootstrap --tests
 ./build-workspace.sh --projects compilers,fir,linker,symbols,disvm --tests
@@ -254,7 +253,7 @@ SDL2 SDK при необходимости собирается автомати
 
 ## Interactive build and launch
 
-Run `python3 build_menu.py --menu`, enter `all`, then accept the defaults with Enter.
+Run `python3 build_menu.py`, press Enter for `all`, then choose or accept the remaining defaults.
 The menu explicitly selects the real window/input/audio AGG/JIT player and
 installs binaries and examples. It also offers the windowed interpreter, both
 variants, and console-only builds. Advanced menu settings cover jobs,
@@ -266,7 +265,7 @@ other. The full embedded Dis/IDE host remains in development.
 
 ## Native Dis executable and IDE services / Исполняемый Dis и сервисы IDE
 
-`python3 build_menu.py --menu` → `all` → Enter теперь также собирает `disvm-runtime`
+`python3 build_menu.py` → `all` → Enter теперь также собирает `disvm-runtime`
 для Linux AMD64. В конце меню: **4** — программа Dis с каналами, **5** —
 консольные сервисы IDE. Бинарный файл, согласованный компилятор, `.dis`, `.sbl`
 и примеры устанавливаются в `out/disvm-runtime/`.

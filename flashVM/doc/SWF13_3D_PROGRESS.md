@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2598 — Build menu and ADPCM tutorial repair
+
+Empty Enter at the component prompt selects `all`; subsequent questions remain.
+Explicit `--projects all` and positional `all` stay unattended. [Menu test](../../tools/test_build_menu.py).
+The ADPCM generator emits complete packets from source with Python 3 alone; the system FFmpeg
+encoder is no longer a build prerequisite. Legacy `--ffmpeg` is accepted and ignored.
+[Generation regression](../tests/test_player_movie_generation.py) · [Tutorial](../examples/player/pcm_stream/README.md).
+Local verification: 45 menu tests, reproducible SWF without an external encoder, independent FFmpeg 7.1.6
+decoded eight packets of 4096 samples. The user's installed FFmpeg version is not known from the screenshot.
+[Matrix CI 52013482717](https://github.com/bhgv/flashVM/actions/runs/52013482717) passed all four profiles and publication
+[422e146](https://github.com/bhgv/flashVM/commit/422e146db41ca5dab786450f5166350048f87669).
+
 ## 0.2597 — R08 · Finite PBJ matrix inputs and multiplication
 
 The [C90 PBJ float plan](PBJ_FLOAT_PLAN.md) admits matrix2x2/3x3/4x4 inputs, packed column-major, and matrix MOV, MATMAT, MATVEC and VECMAT with explicit shape, register bounds and definite assignment. Private staged operands and finite transactional results preserve overlapping registers. ShaderJob flattens matrix uniforms in the same order. [C regression](../tests/pbj_matrix.c) · [C tutorial](../examples/embedding/pbj_matrix/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Historical bit-exact GPU behavior, additional matrix opcodes, int/bool and control flow remain open.

@@ -51,18 +51,20 @@ stream+event mixing, сжатые stream codecs остаются открыты�
 компенсация drift и вставка тишины не заявлены. Плеер преобразует в 48000 Hz stereo.
 
 ```sh
-python3 flashVM/examples/player/pcm_stream/make_adpcm.py --ffmpeg ffmpeg
+python3 flashVM/examples/player/pcm_stream/make_adpcm.py
 build/player/frontend/flashvm_player --interpreter --once flashVM/examples/player/pcm_stream/adpcm-stream.swf
 build/player/frontend/flashvm_player --jit --once flashVM/examples/player/pcm_stream/adpcm-stream.swf
 python3 flashVM/frontend/tests/stream_adpcm.py build/player/frontend/flashvm_player --ffmpeg
 ```
 
-Отдельный [генератор](make_adpcm.py) требует Python3 и FFmpeg с encoder `adpcm_swf`
-и FLV muxer. Временные raw/FLV-файлы удаляются и при ошибке; указанный SWF заменяется
-только после проверки полученных пакетов. Результат воспроизводится выбранной
-версией encoder; между версиями FFmpeg байты могут отличаться. Прежний генератор
-PCM не меняется и не требует FFmpeg. **Для воспроизведения FFmpeg не нужен**:
-владелец VM заранее декодирует C++98-функцией; worker использует независимый PCM.
+Отдельный [генератор](make_adpcm.py) требует только Python 3 и стандартную библиотеку.
+Он сам формирует четыре бита разности, первый знаковый отсчёт и индекс шага;
+4096 отсчётов занимают ровно 2051 байт с нулевым дополнением. Источник —
+целочисленный треугольный тестовый сигнал, не готовая звукозапись.
+Обычная сборка всегда создаёт ADPCM в каталоге сборки, независимо от установленного FFmpeg.
+Прежний аргумент `--ffmpeg` принимается для совместимости, но не запускает кодировщик.
+FFmpeg остаётся необязательным независимым декодером для проверки. **Для воспроизведения
+FFmpeg не нужен**: владелец VM заранее декодирует C++98-функцией; worker использует независимый PCM.
 Освобождение снимков/SDL — после join. Короткие ADPCM-пакеты, смешивание с корневыми
 StartSound и прочие кодеки пока не поддержаны: [контракт](../../../doc/STREAM_ADPCM.ru.md).
 

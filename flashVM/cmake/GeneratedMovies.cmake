@@ -8,21 +8,20 @@ set(FVM_PLAYER_FIXTURES "${CMAKE_CURRENT_BINARY_DIR}/generated-player")
 set(FVM_DOCUMENT_FIXTURES "${CMAKE_CURRENT_BINARY_DIR}/generated-avm2")
 if(FVM_BUILD_TESTS OR FVM_BUILD_EXAMPLES OR FVM_BUILD_DESKTOP_FRONTEND)
     find_package(PythonInterp 3 REQUIRED)
-    find_program(FVM_FIXTURE_FFMPEG ffmpeg)
-    set(player_args)
-    if(FVM_FIXTURE_FFMPEG)
-        list(APPEND player_args --ffmpeg "${FVM_FIXTURE_FFMPEG}")
-    endif()
+    # EN: All tutorial audio is generated without external encoders.
+    # RU: Все учебные звуки формируются без внешних кодировщиков.
     file(GLOB_RECURSE player_inputs "${PROJECT_SOURCE_DIR}/examples/player/*.py"
         "${PROJECT_SOURCE_DIR}/examples/player/*.as" "${PROJECT_SOURCE_DIR}/examples/player/*.txt")
     add_custom_target(fvm_player_movies ALL
         COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/build_player_movies.py"
-            --output "${FVM_PLAYER_FIXTURES}" ${player_args}
+            --output "${FVM_PLAYER_FIXTURES}"
         DEPENDS "${PROJECT_SOURCE_DIR}/scripts/build_player_movies.py" ${player_inputs}
         VERBATIM)
 endif()
 
 if(FVM_BUILD_TESTS)
+    add_test(NAME flashvm_tests_player_movie_generation
+        COMMAND "${PYTHON_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/test_player_movie_generation.py")
     find_program(FVM_SWF9_MXMLC NAMES mxmlc mxmlc.exe mxmlc.bat HINTS "$ENV{FLEX_HOME}/bin")
     if(FVM_SWF9_MXMLC)
         file(GLOB document_sources "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo/*.as")
