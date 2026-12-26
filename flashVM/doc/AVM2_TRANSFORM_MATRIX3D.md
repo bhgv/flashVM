@@ -40,8 +40,7 @@ edges are collected, including unreachable cycles. Owner thread only; do not
 transfer live references across contexts. A mutation requests a redraw without
 waiting on a device.
 
-PerspectiveProjection, whole-Transform
-copying, projection, bounds and input remain open. The entire external
+Projected rendering, bounds and input remain open. The entire external
 [geom_transform trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/geom_transform/output.txt)
 is not accepted yet.
 
@@ -64,3 +63,5 @@ true Vector3D(80, 20, 100)
 [C ABI](FVM_SCENE3D_CLIP_BIND_MATRIX3D.md) · [Adapter](../src/avm2/transform_spatial.cpp#L71)
 
 Since 0.2514 see also [attached perspective cameras](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md): local settings and nearest-camera lookup, not perspective rasterization.
+
+Since 0.2515 [whole Transform assignment](AVM2_DISPLAYOBJECT_TRANSFORM.md) creates an independent destination Matrix3D and leaves its local camera unchanged.

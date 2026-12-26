@@ -80,3 +80,5 @@ reset true 0 0
 Owner thread only; no manual destruction. [Spatial scales and angles](../swf10_spatial_basis/README.md) are covered by a separate lesson. Projected rendering, bounds and input hit testing remain open.
 
 Since 0.2514 the [camera lesson](../swf10_attached_projection/README.md) demonstrates attached numeric settings, not rasterization.
+
+Since 0.2515 a separate [whole Transform copy tutorial](../swf10_spatial_copy/README.md) demonstrates independent matrix ownership, color and preservation of the destination camera.

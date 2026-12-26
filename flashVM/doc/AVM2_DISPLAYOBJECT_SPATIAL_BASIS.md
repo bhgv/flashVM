@@ -49,3 +49,5 @@ true -2 90
 Only numeric transforms are verified; Stage camera, projected visual bounds, masks and hit tests are not part of this contract.
 
 Since 0.2514 see also [attached perspective cameras](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md): local settings and nearest-camera lookup, not perspective rasterization.
+
+Since 0.2515 see [local Transform copying](AVM2_DISPLAYOBJECT_TRANSFORM.md): spatial matrix and color are copied without shared ownership, preserving the destination's local camera.

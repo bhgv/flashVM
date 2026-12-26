@@ -2,6 +2,26 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2515 — R06 · Atomic whole spatial Transform copy
+
+[DisplayObject.transform](AVM2_DISPLAYOBJECT_TRANSFORM.md) from SWF 10 uses the new [copy C ABI](FVM_SCENE3D_CLIP_COPY_TRANSFORM.md) shared by interpreter and JIT. Retain the old SWF 9/AVM1 route. Matrix (including signed scale and authored angle state), affine and local color are copied into an independent destination; a 2D source clears the previous spatial pose. Destination children, parent and local camera are unchanged. Self-assignment retains the live Matrix3D. The shared transaction restores both maps on allocation failure and detaches the old reverse edge only after the final pose publication succeeds. Source getters may run script before the transaction; explicit side effects are retained.
+
+[Native regression](../tests/avm2_scene3d_copy.cpp) tests both allocation sweeps, GC, independence, context isolation and getter exceptions. [AS3 SWF 10](../tests/fixtures/avm2/swf10/SpatialTransformCopyMovie.as), [shared SWF 9/10 2D movie](../tests/fixtures/avm2/swf9_spatial_gate/FlatTransformCopyMovie.as), [AS3 tutorial](../examples/actionscript/swf10_spatial_copy/README.md), [C89 tutorial](../examples/embedding/scene3d_copy/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_copy flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_copy$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialTransformCopyMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_copy/SpatialCopyTutorial.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_transform_copy_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline
+```
+
+**Acceptance:** [GitHub Actions 51878674863](https://github.com/bhgv/flashVM/actions/runs/51878674863) passed on Linux x86-64 and ARM64, profile `player-images`. On **each** architecture: 37 focused AVM2/spatial tests, 6 legacy Transform/C regressions, 437 broad AVM2/SWF/worker/channel/mutex tests (421 passed, 16 skipped by profile, 0 failed), 5 C ABI and embedding tutorial checks. 66 independent ASC compilations (including optimized/unoptimized), 67 interpreter/JIT pairs with nonzero native entries in every JIT run. Original `geom_transform` Copy2D and Copy3D: 13 trace lines; full `perspective_projection`: 1444 lines, both ASC settings and both engines, finite numerical tolerance 1e-6. Relative links and line anchors checked in 24 changed reference/tutorial pages. Hardware rendering and other build profiles are not certified by this run.
+
+Independent Copy2D/Copy3D reference confirms numeric matrix copying, **not all of geom_transform**. Preserving destination camera is the current chosen policy pending additional Flash evidence. Point projection, inverse conversion, projected rendering, bounds, masks, hit testing and Stage3D remain open.
+
 ## 0.2514 — R06 · Attached perspective camera
 
 [Transform.perspectiveProjection](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) uses five new C89 functions in both engines. Assignment copies numeric settings; distinct read proxies share one target. Stage and context document root have separate implicit cameras; ordinary clips without a local assignment return null. An old proxy does not recreate a cleared camera; a new assignment is visible through it. Assignment does not promote the affine matrix. C outputs are caller-owned; atomic publication and GC are exercised with allocation failures. Fix native Stage recognition in the shared Transform adapter. Complex angle/focal arithmetic and nearest-camera search live in the C API, not duplicated in JIT.
