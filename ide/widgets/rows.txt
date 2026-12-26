@@ -1,0 +1,6 @@
+FileWindow
+ListView
+CodeEditor
+VectorEditor
+SvgView
+MarkdownView
