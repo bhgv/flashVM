@@ -126,6 +126,31 @@ samples, p95 is the slowest sample. SDL dummy measures software response
 without a physical display. The test requires every timing marker without
 applying latency thresholds.
 
+## Memory across repeated SVG opens in one session
+
+The December 26, 2026 run used Linux x86-64, FlashVM 0.2537 and SDL dummy.
+Each configuration and VM mode used one FlashVM process for 12 cycles with
+the same SVG. Each cycle opened the scene, applied 32 alternating Ctrl+wheel
+events and closed the document. The SDL replay waited for visible confirmation
+at each step and reopened the document from recent files. The AS2 control
+requested SDL repaint events while observing each close. Every series
+checked the original SVG bytes and ended with acknowledged shutdown.
+
+The AS3 series compare the [baseline](https://github.com/bhgv/flashVM/commit/a064818a21a71af007f8eea578aa75d8b937d4f6) with the
+[lazy Tags index](https://github.com/bhgv/flashVM/commit/92d67ce0462497553b7895912e2bc51c740d9a0f). Both used identical FlashVM and DisVM binaries.
+AS2 used the same binaries as a control. The `VmRSS` columns are medians
+over cycles 7–12 and the final column is the highest sampled `VmHWM`
+over all 12 cycles. All values are in MiB.
+
+| View | VM mode | `VmRSS` after open | `VmRSS` after 32 events | `VmRSS` after close | Max `VmHWM` |
+| --- | --- | ---: | ---: | ---: | ---: |
+| AS3 baseline | Interpreter | 480.1 | 480.2 | 371.1 | 480.9 |
+| AS3 baseline | JIT | 481.5 | 481.5 | 349.4 | 482.0 |
+| AS3 lazy Tags index | Interpreter | 397.2 | 397.2 | 240.0 | 397.3 |
+| AS3 lazy Tags index | JIT | 400.0 | 399.9 | 242.8 | 400.1 |
+| AS2 control | Interpreter | 184.9 | 184.9 | 169.9 | 185.8 |
+| AS2 control | JIT | 202.6 | 203.0 | 188.4 | 204.6 |
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with
