@@ -1,0 +1,21 @@
+name: R06 projection source audit
+on:
+    push:
+        branches: [r06-projection-audit]
+permissions:
+    contents: read
+jobs:
+    audit:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 1
+                  persist-credentials: false
+            - name: Locate camera operations and transform gates
+              run: |
+                  git grep -n -E 'ProjectionOperation|projection_value\(|ProjectionData|spatial_transform_member\(|transform_property\(' -- flashVM/src flashVM/tests
+                  git grep -n -E 'scene3d_clip_binding\.cpp|avm2_scene3d_translation\.cpp|scene3d_clip\.cpp|perspective\.cpp' -- '*CMakeLists.txt' '*.cmake'
+                  git grep -n -E 'swf_info\.(frame|width|height)|stage_view_width|stageWidth' -- flashVM/src/avm2/stage* flashVM/src/capi flashVM/src/standard/stage* flashVM/src/swf | head -100
+                  git grep -n 'typedef struct FVM_SWFInfo' -- flashVM/include
+                  git grep -n -E 'width|height|SWF\(' -- flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py
