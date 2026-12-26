@@ -3547,6 +3547,7 @@ FVM_Result bitmap_snap(FVM_Object *data, FVM_Affine &world)
 #include "movieclip_render_children.inc"
 #include "movieclip_script_mask_render.inc"
 #include "movieclip_scale_grid.inc"
+#include "movieclip_spatial_render.inc"
 #include "movieclip_viewport_render.inc"
 
 #include "movieclip_vector_paints.inc"
@@ -3679,7 +3680,20 @@ FVM_Result render_clip(FVM_Context *c,
             return r;
         }
     }
-    if (!inside_grid)
+    SpatialRender spatial;
+    bool projected = false;
+    if (!drawing_base && !inside_grid)
+    {
+        r = spatial_render_state(c, o, surface, viewport, recording, spatial, projected);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+    }
+    const SpatialRender *projection = projected ? &spatial : 0;
+    /* EN: No affine Scale9 deformation of projected fill geometry.
+     * RU: Не деформировать перспективную заливку affine Scale9. */
+    if (!inside_grid && !projection)
     {
         bool handled = false;
         r = render_scale_grid(c, o, data, surface, parent_color, depth, drawing_base, coverage, sink,
@@ -3699,7 +3713,7 @@ FVM_Result render_clip(FVM_Context *c,
             return FVM_UNSUPPORTED;
         }
         const FVM_PathBounds box = {scroll[0], scroll[1], scroll[0] + scroll[2], scroll[1] + scroll[3]};
-        r = viewport_group(surface, box, world, temporary, recording);
+        r = viewport_group(surface, box, world, temporary, recording, projection);
         if (r != FVM_OK)
         {
             return r;
@@ -3717,7 +3731,7 @@ FVM_Result render_clip(FVM_Context *c,
     }
     if (!silhouette)
     {
-        r = viewport_background(c, o, data, surface, coverage, sink, sink_data, recording, world, transform);
+        r = viewport_background(c, o, data, surface, coverage, sink, sink_data, recording, world, transform, projection);
         if (r != FVM_OK)
         {
             return r;
@@ -3746,14 +3760,14 @@ FVM_Result render_clip(FVM_Context *c,
         return finish_viewport(temporary, surface, r == FVM_OK ? effects.finish(surface) : r);
     }
     r = FVM_UNSUPPORTED;
-    if (c->preview_layers && viewport && !drawing_base && !inside_mask && !inside_grid &&
+    if (!projection && c->preview_layers && viewport && !drawing_base && !inside_mask && !inside_grid &&
         !recording && !coverage && !sink && !silhouette)
     {
         r = render_preview_vector(c, o, paths, world, transform, surface);
     }
     if (r == FVM_UNSUPPORTED)
     {
-        r = render_vector_paints(c, paths, world, transform, surface, coverage, sink, sink_data, recording, silhouette);
+        r = render_vector_paints(c, paths, world, transform, surface, coverage, sink, sink_data, recording, silhouette, projection);
     }
     if (r != FVM_OK)
     {

@@ -33,7 +33,7 @@ FVM_Result viewport_path(const FVM_PathBounds &box, const FVM_Affine &matrix, FV
 /* EN: Create one transformed mask group and reuse the caller's recording when present.
  * RU: Создать группу с преобразованной маской и по возможности использовать запись вызывающего. */
 FVM_Result viewport_group(FVM_RasterSurface *surface, const FVM_PathBounds &box, const FVM_Affine &matrix,
-    MaskRecording &temporary, FVM_MovieRaster *&recording)
+    MaskRecording &temporary, FVM_MovieRaster *&recording, const SpatialRender *projection = 0)
 {
     if (!recording)
     {
@@ -55,18 +55,36 @@ FVM_Result viewport_group(FVM_RasterSurface *surface, const FVM_PathBounds &box,
     OwnedPath owner(path);
     if (result == FVM_OK)
     {
-        result = viewport_path(box, matrix, path);
+        result = viewport_path(box, projection ? identity() : matrix, path);
     }
+    OwnedPath projected(0);
+    if (result == FVM_OK && projection)
+    {
+        result = spatial_fill_path(*projection, path, &projected.path);
+    }
+    const FVM_Path *mask_path = projected.path ? projected.path : path;
     if (result == FVM_OK)
     {
         const FVM_RasterColor opaque = {255, 255, 255, 255};
-        result = fvm_movie_raster_path(picture, path, opaque, 0, 0, false);
+        result = fvm_movie_raster_path(picture, mask_path, opaque, 0, 0, false);
     }
     if (result != FVM_OK)
     {
         return result;
     }
-    const FVM_PathBounds device = project_box(box, matrix);
+    FVM_PathBounds device;
+    if (projection)
+    {
+        result = fvm_path_bounds(mask_path, &device);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    else
+    {
+        device = project_box(box, matrix);
+    }
     return fvm_movie_raster_masked_region(recording, picture, device, &recording);
 }
 
@@ -75,7 +93,8 @@ FVM_Result viewport_group(FVM_RasterSurface *surface, const FVM_PathBounds &box,
  * RU: Нарисовать фон локальных границ перед содержимым объекта и его потомками. */
 FVM_Result viewport_background(FVM_Context *context, FVM_Object *clip, FVM_Object *data,
     FVM_RasterSurface *surface, FVM_RasterSurface *coverage, FVM_MoviePathSink sink, void *sink_data,
-    FVM_MovieRaster *recording, const FVM_Affine &matrix, const ColorAffine &transform)
+    FVM_MovieRaster *recording, const FVM_Affine &matrix, const ColorAffine &transform,
+    const SpatialRender *projection)
 {
     const FVM_Value rgb = fvm_movieclip_viewport::value(*data, fvm_movieclip_viewport::Background);
     if (rgb.type != FVM_VALUE_NUMBER)
@@ -94,21 +113,27 @@ FVM_Result viewport_background(FVM_Context *context, FVM_Object *clip, FVM_Objec
     OwnedPath owner(path);
     if (result == FVM_OK)
     {
-        result = viewport_path(box, matrix, path);
+        result = viewport_path(box, projection ? identity() : matrix, path);
     }
+    OwnedPath projected(0);
+    if (result == FVM_OK && projection)
+    {
+        result = spatial_fill_path(*projection, path, &projected.path);
+    }
+    const FVM_Path *background_path = projected.path ? projected.path : path;
     if (result != FVM_OK)
     {
         return result;
     }
     const FVM_RasterColor paint = color(rgb.number, FVM_MOVIECLIP_DIMENSION_PERCENT, transform);
     const bool antialias = context->stage_quality != FVM_STAGE_QUALITY_LOW;
-    result = sink ? sink(sink_data, path, paint, 0, 0) : recording ?
-        fvm_movie_raster_path(recording, path, paint, 0, 0, antialias) :
-        fvm_path_draw_quality(path, surface, paint, 0, 0, antialias);
+    result = sink ? sink(sink_data, background_path, paint, 0, 0) : recording ?
+        fvm_movie_raster_path(recording, background_path, paint, 0, 0, antialias) :
+        fvm_path_draw_quality(background_path, surface, paint, 0, 0, antialias);
     if (result == FVM_OK && coverage)
     {
         const FVM_RasterColor opaque = {255, 255, 255, 255};
-        result = fvm_path_draw_quality(path, coverage, opaque, 0, 0, antialias);
+        result = fvm_path_draw_quality(background_path, coverage, opaque, 0, 0, antialias);
     }
     return result;
 }

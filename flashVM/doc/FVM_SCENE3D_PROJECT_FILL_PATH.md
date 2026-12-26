@@ -49,6 +49,8 @@ Adaptive de Casteljau subdivision uses homogeneous numerator and depth variation
 
 This API projects **fill geometry**, not stroking, texture coordinates, gradient sampling, screen-dependent line styles, z buffering or the display-list rendering path. It does not assert Flash Player clipping equivalence. See [rectangle clipping](FVM_SCENE3D_CLIP_RECT.md) and [path ABI](../include/flashvm/path.h).
 
+Since 0.2523 [projective solid-fill rendering](AVM2_SPATIAL_RENDER.md) is integrated into direct raster and detached frame recording using the [device projection C ABI](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.md). Spatial silhouettes and viewport outlines use the same path; strokes, bitmap/gradient, text and BitmapData.draw remain affine.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -15,3 +15,5 @@
 [Выбор цели](../src/avm2/input_target.cpp#L107) · [Локальные координаты](../src/avm2/input_target.cpp#L534) · [C API формы](FVM_SCENE3D_CLIP_HIT_OWN_SHAPE.ru.md) · [C API координат](FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.ru.md)
 
 Поддержка эта относится к геометрическому выбору цели AVM2, а не перспективному выводу. Spatial Scale9, экранные обводки, специальные HitTest состояния кнопок, точные растровые попадания, drag в 3D-пространстве и смешанные Loader-версии требуют продолжения. AVM1 остаётся на прежнем пути.
+
+С 0.2523 [пространственный вывод одноцветных заливок](AVM2_SPATIAL_RENDER.ru.md) подключён к прямому растру и записи кадра через [C ABI проекции в устройство](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.ru.md). Пространственные контуры масок и viewport используют тот же путь; обводки, bitmap/gradient, текст и BitmapData.draw пока остаются affine.

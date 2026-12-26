@@ -9,7 +9,8 @@
  * барьером отрисовки. World и цвет передаются как копии параметров. */
 FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Affine &world,
     const ColorAffine &transform, FVM_RasterSurface *surface, FVM_RasterSurface *coverage,
-    FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording, bool silhouette)
+    FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording, bool silhouette,
+    const SpatialRender *projection = 0)
 {
     FVM_Result r = FVM_OK;
     for (Slots::iterator i = paths->indexed.begin(); i != paths->indexed.end(); ++i)
@@ -20,7 +21,12 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
         }
         FVM_Object *part = i->second.object;
         FVM_Path *p = 0;
-        r = path(c, part, world, &p);
+        /* EN: Keep the solid/silhouette fill in local coordinates until clipping.
+         * RU: Сохранить заливку/силуэт локальными до перспективного отсечения. */
+        const bool spatial_fill = projection && (silhouette ||
+            (part->properties.find("bitmap") == part->properties.end() &&
+             part->properties.find("gradient") == part->properties.end()));
+        r = path(c, part, spatial_fill ? identity() : world, &p);
         if (r != FVM_OK)
         {
             return r;
@@ -37,6 +43,12 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
         }
         double fill = 0, stroke = 0, rgb = 0, a = 0, width = 0;
         r = numeric(c, part, "fill", fill);
+        OwnedPath projected(0);
+        if (r == FVM_OK && fill && spatial_fill)
+        {
+            r = spatial_fill_path(*projection, p, &projected.path);
+        }
+        const FVM_Path *fill_path = projected.path ? projected.path : p;
         if (r == FVM_OK && silhouette)
         {
             if (fill)
@@ -45,7 +57,7 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
                 const int even_odd = field(part, "even_odd", rule) == FVM_OK &&
                     rule.type == FVM_VALUE_NUMBER && rule.number != 0;
                 const FVM_RasterColor opaque = {255, 255, 255, 255};
-                r = fvm_movie_raster_path(recording, p, opaque, 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW);
+                r = fvm_movie_raster_path(recording, fill_path, opaque, 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW);
             }
             if (r != FVM_OK)
             {
@@ -83,10 +95,10 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
                 }
                 else
                 {
-                    r = sink ? sink(sink_data, p, color(rgb, a, transform), 0, even_odd)
-                             : recording ? fvm_movie_raster_path(recording, p, color(rgb, a, transform),
+                    r = sink ? sink(sink_data, fill_path, color(rgb, a, transform), 0, even_odd)
+                             : recording ? fvm_movie_raster_path(recording, fill_path, color(rgb, a, transform),
                                  0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW)
-                             : fvm_path_draw_quality(p,
+                             : fvm_path_draw_quality(fill_path,
                                                      surface,
                                                      color(rgb, a, transform),
                                                      0,
@@ -97,9 +109,17 @@ FVM_Result render_vector_paints(FVM_Context *c, FVM_Object *paths, const FVM_Aff
                 {
                     FVM_RasterColor opaque = {255, 255, 255, 255};
                     r = fvm_path_draw_quality(
-                        p, coverage, opaque, 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW);
+                        fill_path, coverage, opaque, 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW);
                 }
             }
+        }
+        if (r == FVM_OK && stroke && spatial_fill)
+        {
+            /* EN: Strokes still use the legacy affine fallback. Do not
+             * stroke the artificial clipping edges of the projected fill.
+             * RU: Обводка пока использует прежний affine. Не обводить
+             * искусственные рёбра отсечения проекции заливки. */
+            r = fvm_path_transform(p, &world);
         }
         if (r == FVM_OK && stroke)
         {

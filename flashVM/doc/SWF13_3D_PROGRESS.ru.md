@@ -2,6 +2,22 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2523 — R06 · Реальный перспективный растр одноцветной заливки
+
+[C ABI проекции в устройство](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.ru.md) переносит affine хоста в однородные числители до деления. [Рендеринг](AVM2_SPATIAL_RENDER.ru.md) получает world/camera один раз на узел и использует тот же числовой контур для прямого растра, detached recording, геометрической маски, scrollRect и фона. Плоские цепочки сохраняют прежний путь; preview-кэш affine не применяется к пространственной заливке.
+
+[Пиксельный тест](../tests/avm2_scene3d_render.cpp), [SWF10 fixture](../tests/fixtures/avm2/spatial_render/SpatialRenderMovie.as), [урок AS3](../examples/actionscript/swf10_spatial_render/README.ru.md), [урок C89](../examples/embedding/scene3d_path_device/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_render
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_scene3d_render flashVM/tests/fixtures/avm2/spatial_render/SpatialRenderMovie.as
+```
+
+Приёмка [GitHub Actions 51888932145](https://github.com/bhgv/flashVM/actions/runs/51888932145), Linux x86-64 и ARM64, player-images. На каждой архитектуре: 7 ранних геометрических, 43 целевых AVM2, 6 старых Transform/цвет/C тестов, 445 пакетных SWF/AVM2/worker (427 прошли, 18 явно пропущены с кодом 77, 0 ошибок), 272 теста растра/контуров/масок/viewport и 13 тестов C ABI и уроков. 89 пар интерпретатор/JIT (79 timeline, 6 ввод, 4 растр); 14 нативных входов при каждом JIT-прогоне растра без fallback. В 14 контрольных точках для двух viewport хоста оба пути растра совпали полностью по RGBA; проверены наклон, кривая, near-пересечение, скрытая плоскость, маска, scrollRect, фон и 2D-сосед. Урок C89 сверил 6 вершин, границы 10.000 8.000 13.000 14.000 и попадание 1. Проверены 26 страниц справочника и уроков, история и команды. Пропущенные тесты не считаются пройденными.
+
+Не завершены перспективные обводки, текстуры, градиенты, текст, BitmapData.draw, пространственная Scale9, drag, специальные состояния кнопок, смешанный Loader и Stage3D/AGAL. API захвата путей без размеров поверхности пока возвращает UNSUPPORTED для пространственного узла.
+
 ## 0.2522 — R06 · Перспективная геометрия заливок
 
 [C ABI](FVM_SCENE3D_PROJECT_FILL_PATH.ru.md) принимает локальный путь с линиями, квадратичными и кубическими кривыми, отсекает до перспективного деления и возвращает независимый путь сцены. Адаптивное разбиение де Кастельжо ограничено по точности и объёму работы. Правило заливки остаётся у вызывающего; ошибки не изменяют исходный путь и слот результата.
