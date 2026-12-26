@@ -83,6 +83,7 @@
     - [scene3d_copy](#example-embedding-scene3d_copy) — <small><em>C89: атомарное копирование позы и цвета / Atomic pose and color copy</em></small>
     - [scene3d_hit](#example-embedding-scene3d_hit) — <small><em>C89: пространственное попадание в форму / Spatial shape point query</em></small>
     - [scene3d_input](#example-embedding-scene3d_input) — <small><em>C89: пространственные координаты указателя / Spatial pointer coordinates</em></small>
+    - [scene3d_path](#example-embedding-scene3d_path) — <small><em>C89: перспективный путь заливки / Projective filled path</em></small>
     - [scene3d_pick](#example-embedding-scene3d_pick) — <small><em>C89: перспектива и обратный выбор плоскости / Perspective and plane picking</em></small>
     - [scene3d_plane](#example-embedding-scene3d_plane) — <small><em>C89: подготовленная проекция и границы плоскости / Prepared plane projection and bounds</em></small>
     - [scene3d_points](#example-embedding-scene3d_points) — <small><em>C89: проекция точки и обратный луч / Point projection and inverse ray</em></small>
@@ -1027,6 +1028,16 @@ C89: независимые матрицы, цвет и сохранение к�
 Собственные контуры и обратный луч. Own paths and inverse ray.
 
 [main.c](embedding/scene3d_input/main.c), [API](../doc/FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.md) / [RU](../doc/FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.ru.md).
+
+<a id="example-embedding-scene3d_path"></a>
+
+#### scene3d_path
+
+**README:** [EN](embedding/scene3d_path/README.md) / [RU](embedding/scene3d_path/README.ru.md).
+
+Перспективная проекция контуров к сцене и отсечение / Project and clip filled vector contours.
+
+[main.c](embedding/scene3d_path/main.c), [fvm_scene3d_project_fill_path](../doc/FVM_SCENE3D_PROJECT_FILL_PATH.md) / [RU](../doc/FVM_SCENE3D_PROJECT_FILL_PATH.ru.md).
 
 <a id="example-embedding-scene3d_pick"></a>
 #### scene3d_pick
@@ -2519,6 +2530,7 @@ Source line links describe the current checkout, including in historical notes.
 - [scene3d_copy — embedding/scene3d_copy](#example-embedding-scene3d_copy)
 - [scene3d_hit — embedding/scene3d_hit](#example-embedding-scene3d_hit)
 - [scene3d_input — embedding/scene3d_input](#example-embedding-scene3d_input)
+- [scene3d_path — embedding/scene3d_path](#example-embedding-scene3d_path)
 - [scene3d_pick — embedding/scene3d_pick](#example-embedding-scene3d_pick)
 - [scene3d_plane — embedding/scene3d_plane](#example-embedding-scene3d_plane)
 - [scene3d_points — embedding/scene3d_points](#example-embedding-scene3d_points)

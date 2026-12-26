@@ -73,5 +73,10 @@ FVM_Result scene3d_plane_bounds(const FVM_Scene3DPlane &plane, const FVM_PathBou
 FVM_Result scene3d_clip_rect(const FVM_Scene3DPlane &plane, const FVM_PathBounds &local,
                               const FVM_PathBounds &viewport, double near_depth,
                               FVM_Scene3DClippedRect &out);
+/* EN: Build a bounded projected fill path from a forward plane snapshot.
+ * RU: Построить ограниченный путь заливки по снимку прямой проекции. */
+FVM_Result scene3d_project_fill_path(const FVM_Scene3DPlane &plane, const FVM_Path &local,
+                                     const FVM_PathBounds &viewport, double near_depth,
+                                     double tolerance, unsigned long max_work, FVM_Path **out);
 }
 #endif

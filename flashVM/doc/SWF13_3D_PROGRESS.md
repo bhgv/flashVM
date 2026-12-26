@@ -2,6 +2,21 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2522 — R06 · Projective fill geometry
+
+The [C ABI](FVM_SCENE3D_PROJECT_FILL_PATH.md) accepts local paths with straight, quadratic and cubic segments, clips before perspective division and returns an independently owned Stage path. Adaptive de Casteljau subdivision is bounded by tolerance and work. The caller retains the fill rule; errors leave the input path and output slot unchanged.
+
+[Regression](../tests/avm2_scene3d_path.cpp), [C89 tutorial](../examples/embedding/scene3d_path/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_path
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_path$' -V
+```
+
+Acceptance: [GitHub Actions 51887535883](https://github.com/bhgv/flashVM/actions/runs/51887535883), Linux x86-64 and ARM64, player-images profile. Per architecture: independent 851-point rectangle and 2004-sample reflected Bezier oracles plus eye-crossing curves, winding, budget and failure atomicity. 7 early geometry, 43 focused AVM2, 6 legacy Transform/color/C tests, 444 SWF/AVM2/worker tests (427 passed, 17 skipped with code 77, 0 failed), 272 raster/path/mask/viewport and 12 C ABI/tutorial tests. 85 interpreter/JIT pairs (79 timeline, 6 input); checked 13- and 1444-line numeric traces and 6 changed reference/tutorial pages. Tutorial checked 6 vertices, bounds 1.500 -1.000 3.000 1.000 and hit 1.
+
+This is numeric fill geometry, not yet integrated display-list perspective rendering, textures, strokes or Stage3D.
+
 ## 0.2521 — R06 · Actual spatial AVM2 pointer input
 
 The [own shape C ABI](FVM_SCENE3D_CLIP_HIT_OWN_SHAPE.md) and [local pointer C ABI](FVM_SCENE3D_CLIP_STAGE_TO_LOCAL.md) reuse common numeric and geometric operations. [AS3 target selection](AVM2_SPATIAL_INPUT.md) admits spatial paths, masks, ancestor viewports and hitArea in painter order. MouseEvent.localX/Y and SWF10+ mouseX/Y account for camera; getObjectsUnderPoint uses the same geometry. Flat chains, SWF9 old properties and AVM1 route are retained. For flat input, also fix ancestor viewport admission without a sibling mask.

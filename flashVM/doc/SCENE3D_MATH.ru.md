@@ -41,6 +41,7 @@ stageY = (Y + cy * Z/focal) / (W + Z/focal)
 | [fvm_scene3d_plane_bounds](FVM_SCENE3D_PLANE_BOUNDS.ru.md) | Границы целиком видимого прямоугольника. [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) при всех углах за глазом; пересечение глаза или численная неопределённость — [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). |
 | [fvm_scene3d_project_bounds](FVM_SCENE3D_PROJECT_BOUNDS.ru.md) | Прямые границы видимого прямоугольника, в том числе вырожденной/необратимой плоскости. |
 | [fvm_scene3d_clip_rect](FVM_SCENE3D_CLIP_RECT.ru.md) | Отсечь локальный прямоугольник по положительной глубине и четырём краям сцены до деления. |
+| [fvm_scene3d_project_fill_path](FVM_SCENE3D_PROJECT_FILL_PATH.ru.md) | Спроецировать и ограничить контуры заливки с адаптивным разбиением кривых. |
 
 [Урок C89](../examples/embedding/scene3d_plane/README.ru.md) · [Числовая регрессия](../tests/avm2_scene3d_plane.cpp). Существующий API произвольной xyz-точки и его порядок вычислений сохранены. Повторно готовьте плоскость, если изменилась матрица или камера.
 
@@ -50,6 +51,8 @@ stageY = (Y + cy * Z/focal) / (W + Z/focal)
 
 
 С 0.2520 [отсечение локального прямоугольника](FVM_SCENE3D_CLIP_RECT.ru.md) использует пять однородных полуплоскостей и возвращает не более девяти вершин с локальными, экранными координатами и глубиной. API не включён в растеризатор: это подготовка для вывода, а не поддержка 3D-растра.
+
+С 0.2522 [перспективный путь заливки](FVM_SCENE3D_PROJECT_FILL_PATH.ru.md) создаёт ограниченный путь сцены по локальным кривым, сохраняя правило заливки. Подключение к рендерингу display list ещё не закончено.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

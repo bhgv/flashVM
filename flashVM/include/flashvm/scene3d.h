@@ -537,6 +537,38 @@ FVM_API FVM_Result fvm_scene3d_clip_stage_to_local(FVM_Context *context, FVM_Obj
                                                    double x, double y, double *out_x, double *out_y);
 
 
+/* EN: Bound adaptive subdivision and contour clipping work per call.
+ * RU: Ограничить работу адаптивного разбиения и отсечения контуров за вызов. */
+#define FVM_SCENE3D_PROJECTED_PATH_MAX_WORK 262144UL
+
+/* EN: Project and clip a filled vector path to a new device-space path.
+ * Straight edges and clipping use homogeneous inequalities; curves are
+ * adaptively flattened before division. viewport is a finite closed
+ * rectangle within the FVM_Path coordinate limits; near_depth and tolerance
+ * are strictly positive. max_work (1..MAX_WORK) bounds all subdivision and
+ * clipping work. Open contours are implicitly closed; preserve their order
+ * and winding, so the caller still selects the fill rule. Zero visible
+ * area can return an empty path. FVM_UNSUPPORTED on exhausted work or
+ * subdivision precision, invalid arguments/numeric failures are errors.
+ * On success the caller owns *out and must destroy it; errors preserve out.
+ * This is a fill path, not a projected stroke centerline or a texture.
+ * RU: Спроецировать и отсечь контуры заливки в новый путь сцены.
+ * Прямые и отсечение используют однородные неравенства; кривые адаптивно
+ * разбиваются до деления. viewport — конечный замкнутый прямоугольник
+ * в пределах координат FVM_Path; near_depth и tolerance положительны.
+ * max_work (1..MAX_WORK) ограничивает разбиение и отсечение. Открытые
+ * контуры замыкаются; порядок и обход сохраняются для правила заливки.
+ * Нулевая видимая площадь может дать пустой путь. FVM_UNSUPPORTED при
+ * исчерпании работы/точности разбиения; ошибки параметров/чисел — отказ.
+ * При успехе вызывающий владеет *out и освобождает его; при отказе out
+ * прежний. Это заливка, не осевая линия пространственной обводки и не текстура. */
+FVM_API FVM_Result fvm_scene3d_project_fill_path(const FVM_Scene3DMatrix *world,
+                                                 const FVM_Scene3DCamera *camera,
+                                                 const FVM_Path *local, const FVM_PathBounds *viewport,
+                                                 double near_depth, double tolerance,
+                                                 unsigned long max_work, FVM_Path **out);
+
+
 #ifdef __cplusplus
 }
 #endif
