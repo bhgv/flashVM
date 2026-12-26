@@ -1,0 +1,51 @@
+# Copyright (c) 2026 bhgv
+# EN: Actual AS3 triangle raster and SWF9 reflection in both native modes.
+# RU: Реальный растр треугольников AS3 и рефлексия SWF9 в двух режимах.
+name: R07 Graphics triangles gate
+on:
+    push:
+        branches: [r07-graphics-triangles-draft]
+permissions:
+    contents: read
+jobs:
+    native:
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  submodules: false
+            - name: Build native triangle and existing GraphicsPath fixtures
+              run: |
+                  cmake -S flashVM -B build-r04 -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_graphics_triangles_render flashvm_tests_avm2_graphics_mesh_record flashvm_tests_avm2_graphics_path flashvm_tests_avm2_graphics_path_render flashvm_tests_avm2_timeline
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(graphics_mesh_record|graphics_path)$' -V
+            - name: Fetch pinned ASC and reference fixtures
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+                      tests/tests/swfs/avm2/vector_enumeration
+                      tests/tests/swfs/avm2/vector_int_access
+                      tests/tests/swfs/avm2/vector_int_delete
+                      tests/tests/swfs/avm2/array_vector_null_callback
+                      tests/tests/swfs/avm2/displayobject_z
+                      tests/tests/swfs/avm2/geom_transform
+                      tests/tests/swfs/avm2/perspective_projection
+                      tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
+            - name: Actual SWF10 triangles and SWF9 method admission
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_triangles_render "$cases/graphics_triangles/GraphicsTrianglesMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_triangles_gate/GraphicsTrianglesGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_path_render "$cases/graphics_path/GraphicsPathMovie.as"

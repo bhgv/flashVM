@@ -5,6 +5,7 @@
 #include "../render/stroke_caps.hpp"
 #include "../render/movie_raster.h"
 #include "flashvm/bitmap_paint.h"
+#include "movieclip_mesh.hpp"
 
 
 /* [GC:] Capture a live bitmap and copied matrix in an atomically published drawing descriptor. */
@@ -25,4 +26,10 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *,
                                      FVM_StrokeCaps cap = FVM_STROKE_CAP_ROUND,
                                      unsigned join = FVM_STROKE_JOIN_ROUND, FVM_MovieRaster *recording = 0,
                                      double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
+
+/* [GC:] EN: Paint explicit UV/UVT using retained live bitmap sampling options.
+ * RU: Рисовать явные UV/UVT с сохранёнными параметрами живой bitmap. */
+FVM_Result fvm_movieclip_bitmap_draw_mesh(FVM_Context *context, FVM_Object *part,
+    const FVM_GraphicsMesh *mesh, FVM_RasterSurface *destination,
+    const double *multiply_values, const double *add, FVM_MovieRaster *recording);
 #endif
