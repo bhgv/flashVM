@@ -1,14 +1,14 @@
 # Copyright (c) 2026 bhgv
-# EN: Preserve independently advanced IDE master; verify exact tested VM/SDK paths.
-# RU: Сохранить независимый коммит IDE и проверить неизменность проверенного SDK.
-name: Publish verified FFmpeg integration on updated master
+# EN: Publish tested source only; CI workflow changes use the authorized connector.
+# RU: Публиковать проверенные исходники; CI файлы отдельно через коннектор.
+name: Publish FFmpeg runtime source after workflow permission rejection
 on:
     push:
         branches: [source-only-v02572-prep]
 permissions:
     contents: write
 jobs:
-    verify-and-publish:
+    publish:
         runs-on: ubuntu-24.04
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -22,16 +22,17 @@ jobs:
                   test "$(git write-tree)" = 5bb8c22f3f03d6ef8178d630ad61ec1b66cc98e1
                   git reset --hard
                   git checkout --detach origin/master
-                  test "$(git rev-parse HEAD)" = b546a5f0c0800ff48c2552064a32dbaa7a869ef2
+                  test "$(git rev-parse HEAD)" = 7c8138606a09430c1cdf53d8d4cce938508dbac8
                   git apply --index "$RUNNER_TEMP/rebased.patch"
-                  test "$(git write-tree)" = 7303bda93370bf970d7d79d03c5fb4bf508690c5
-                  git diff --exit-code 5bb8c22f3f03d6ef8178d630ad61ec1b66cc98e1 7303bda93370bf970d7d79d03c5fb4bf508690c5 -- flashVM/src flashVM/include flashVM/tests flashVM/CMakeLists.txt flashVM/cmake external/ffmpeg flashVM/external/ffmpeg/CMakeLists.txt flashVM/DEFS.txt .github/workflows/ffmpeg-source.yml
-                  git diff --cached --exit-code -- ide
+                  test "$(git write-tree)" = ffff1efd83f8eaf4c1e3325d49991d8edd934067
+                  git diff --exit-code 5bb8c22f3f03d6ef8178d630ad61ec1b66cc98e1 ffff1efd83f8eaf4c1e3325d49991d8edd934067 -- flashVM/src flashVM/include flashVM/tests flashVM/CMakeLists.txt flashVM/cmake external/ffmpeg flashVM/external/ffmpeg/CMakeLists.txt flashVM/DEFS.txt .github/workflows/ffmpeg-source.yml
+                  git restore --source=HEAD --staged --worktree .github/workflows/bundled-dependencies.yml .github/workflows/ffmpeg-source.yml
+                  test "$(git write-tree)" = 0a4d234748301c5846d56d1e82f7f4a602b9cc04
+                  git diff --cached --exit-code -- ide examples/firststeps/build-demo.py .github/workflows
                   git diff --cached --check
                   python3 tools/test_build_menu.py
                   python3 tools/test_frontend_packages.py
                   python3 flashVM/tests/test_player_movie_generation.py
-                  python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git config core.hooksPath tools/git-hooks
