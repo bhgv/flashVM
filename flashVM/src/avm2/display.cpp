@@ -348,7 +348,7 @@ FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FV
     }
     if (load_name(name, "transform"))
     {
-        return write_display_transform(*clip, value);
+        return write_display_transform(*clip, value, version);
     }
     if (const fvm_detail::string *key = viewport_property(name))
     {

@@ -2,54 +2,11 @@
 #include "support.hpp"
 #include "clip_copy_transform_constants.h"
 #include "../../standard/transform_scene.hpp"
+#include "../../standard/transform_transaction.hpp"
 #include "../../standard/transform_constants.h"
 #include "../../standard/movieclip_storage.hpp"
 #include "flashvm/movieclip.h"
 
-namespace
-{
-/* [GC:] Preserve both destination maps until matrix and color have successfully committed.
- * The caller holds a native barrier; no callbacks execute between publication and rollback. */
-class CopyTransaction
-{
-    FVM_Object *clip_;                             /* Destination whose public numeric properties may be replaced. */
-    FVM_Object *state_;                            /* [GC:] Destination private display state, retained by clip. */
-    fvm_movieclip_storage::Properties properties_; /* [GC:] Original public managed edges. */
-    fvm_movieclip_storage::Properties private_;    /* [GC:] Original private managed edges. */
-    bool committed_;                               /* Successful publication suppresses nonallocating rollback. */
-    /* [GC:] A transaction owns one rollback and cannot be copied. */
-    CopyTransaction(const CopyTransaction &);
-    /* [GC:] A transaction cannot transfer ownership through assignment. */
-    CopyTransaction &operator=(const CopyTransaction &);
-
-  public:
-
-
-    /* [GC:] Finish both allocating snapshots before permitting destination mutation. */
-    CopyTransaction(FVM_Object *clip, FVM_Object *state)
-        : clip_(clip), state_(state), properties_(clip->properties), private_(state->properties), committed_(false)
-    {
-    }
-
-
-    /* Mark both publications as complete without allocating or invoking script. */
-    void commit()
-    {
-        committed_ = true;
-    }
-
-
-    /* [GC:] Restore matching public/private graphs on status errors and allocation exceptions. */
-    ~CopyTransaction()
-    {
-        if (!committed_)
-        {
-            clip_->properties.swap(properties_);
-            state_->properties.swap(private_);
-        }
-    }
-};
-} // namespace
 
 
 /* Snapshot source before opening the destination transaction; callback side effects are retained.
@@ -92,7 +49,7 @@ extern "C" FVM_Result fvm_exec_clip_copy_transform(FVM_Context *c, FVM_Object *d
         }
 
 
-        CopyTransaction transaction(destination, state);
+        fvm_transform_detail::CopyTransaction transaction(*destination, *state);
         status = fvm_movieclip_set_matrix(c, destination, &matrix);
         if (status == FVM_OK)
         {

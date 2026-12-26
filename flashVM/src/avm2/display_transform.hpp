@@ -17,7 +17,7 @@ FVM_Result read_display_transform(FVM_Object &display, FVM_Value &out);
 
 /* [GC:] EN: Copy local matrix and color state from a typed Transform to display.
  * RU: Скопировать локальную матрицу и цвет из типизированного Transform в display. */
-FVM_Result write_display_transform(FVM_Object &display, FVM_Value value);
+FVM_Result write_display_transform(FVM_Object &display, FVM_Value value, unsigned int version);
 
 
 /* [GC:] EN: Bind a new Transform to the required DisplayObject argument.
