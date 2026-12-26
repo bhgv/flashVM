@@ -1,6 +1,6 @@
 # Технический справочник FlashVM: SWF 1–43 / Flash Player 1–32
 
-[English](SWF_HISTORY.md) · [Документация FlashVM](../README.ru.md) · [Указатель API](API_INDEX.ru.md) · [SWF 1–8](SWF8_ROADMAP.ru.md) · [AVM2 / SWF 9](AVM2_ROADMAP.ru.md) · [Роадмап SWF 10–24](SWF13_3D_ROADMAP.ru.md) · [Прогресс](SWF13_3D_PROGRESS.ru.md)
+[English](SWF_HISTORY.md) · [Документация FlashVM](../README.ru.md) · [Указатель API](API_INDEX.ru.md) · [SWF 1–8](SWF8_ROADMAP.ru.md) · [AVM2 / SWF 9](AVM2_ROADMAP.ru.md) · [Роадмап SWF 10–43](SWF13_3D_ROADMAP.ru.md) · [Прогресс](SWF13_3D_PROGRESS.ru.md)
 
 Исторический обзор описывает требования к совместимости; наличие AVM2 и степень реализации следует проверять по текущему роадмапу и прогрессу, а не по историческим рекомендациям.
 
