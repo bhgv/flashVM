@@ -17,6 +17,7 @@
   - [swf10](#group-actionscript-swf10)
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
+    - [swf10_graphics_path](#example-actionscript-swf10_graphics_path) — <small><em>Вложенные контуры и правило заливки / Nested contours and winding</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
@@ -73,6 +74,7 @@
     - [drawing](#example-embedding-drawing) — <small><em>Рисование и host-интеграция — AS-эскиз</em></small>
     - [geometry](#example-embedding-geometry) — <small><em>Point, Matrix и Rectangle — AS-исходник</em></small>
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
+    - [graphics_path](#example-embedding-graphics_path) — <small><em>C89: декодирование, хранение и winding графического пути / Decode, retain and apply winding</em></small>
     - [image_codecs](#example-embedding-image_codecs) — <small><em>Разбор SVG, растеризация и PNG</em></small>
     - [image_codecs_loading](#example-embedding-image_codecs_loading) — <small><em>C89: атомарная замена PNG, GC, RGBA и очистка без SDL</em></small>
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
@@ -374,6 +376,18 @@ link demonstrated API functions to public headers and feature guides.
 
 Композиция, декомпозиция, обратная матрица и проекция дробной точки автономной камерой. Compose, decompose, invert and project a fractional point with a standalone camera.
 [GeometryTutorial.as](actionscript/swf10_geometry/GeometryTutorial.as), [API guide](../doc/AVM2_SWF10_GEOMETRY.md) / [RU](../doc/AVM2_SWF10_GEOMETRY.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_graphics_path"></a>
+#### swf10_graphics_path
+
+**Тип / Type:** AS3, SWF 10, запускаемый через ASC и FlashVM / runnable with ASC and FlashVM.
+**README:** [EN](actionscript/swf10_graphics_path/README.md) / [RU](actionscript/swf10_graphics_path/README.ru.md).
+
+Вложенные контуры с evenOdd и nonZero, точное попадание. Nested contours with evenOdd and nonZero, precise hit testing.
+
+[GraphicsPathTutorial.as](actionscript/swf10_graphics_path/GraphicsPathTutorial.as), [API](../doc/AVM2_GRAPHICS_DRAWPATH.md) / [RU](../doc/AVM2_GRAPHICS_DRAWPATH.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -929,6 +943,18 @@ AS2-исходник использует Point, Matrix и Rectangle: перен
 **Файлы:** [example_as2.as](embedding/gradients/example_as2.as), [main.c](embedding/gradients/main.c), [stroke.inc](embedding/gradients/stroke.inc), [linear_rgb.inc](embedding/gradients/linear_rgb.inc), [focal.inc](embedding/gradients/focal.inc).
 
 C89 helpers сравнивают spread-обводки, RGB/linearRGB midpoint и signed interior focal по реальным пикселям; путь и буфер сохраняют владение main.
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_path"></a>
+#### graphics_path
+
+**Тип / Type:** C89, исполняемый / runnable.
+**README:** [EN](embedding/graphics_path/README.md) / [RU](embedding/graphics_path/README.ru.md).
+
+Декодирование двух контуров, публикация в клипах, GC, winding, ошибки и кубика. Decode two contours, publish to clips, collect garbage, winding, errors and cubic paths.
+
+[main.c](embedding/graphics_path/main.c), [Numeric API](../doc/FVM_GRAPHICS_PATH_BUILD.md) / [RU](../doc/FVM_GRAPHICS_PATH_BUILD.ru.md), [Clip API](../doc/FVM_GRAPHICS_CLIP_DRAW_PATH.md) / [RU](../doc/FVM_GRAPHICS_CLIP_DRAW_PATH.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -2491,6 +2517,7 @@ Source line links describe the current checkout, including in historical notes.
 - [get_timer — embedding/get_timer](#example-embedding-get_timer)
 - [gradients — embedding/gradients](#example-embedding-gradients)
 - [gtk3 — frontends/gtk3](#example-frontends-gtk3)
+- [graphics_path — embedding/graphics_path](#example-embedding-graphics_path)
 - [headless — frontends/headless](#example-frontends-headless)
 - [hybrid_heartbeat — embedding/hybrid_heartbeat](#example-embedding-hybrid_heartbeat)
 - [image_codecs — embedding/image_codecs](#example-embedding-image_codecs)
@@ -2584,6 +2611,7 @@ Source line links describe the current checkout, including in historical notes.
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
+- [swf10_graphics_path — actionscript/swf10_graphics_path](#example-actionscript-swf10_graphics_path)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)
 - [swf10_spatial_bounds — actionscript/swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds)
 - [swf10_spatial_copy — actionscript/swf10_spatial_copy](#example-actionscript-swf10_spatial_copy)

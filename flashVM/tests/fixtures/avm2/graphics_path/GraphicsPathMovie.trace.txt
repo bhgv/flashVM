@@ -1,0 +1,7 @@
+path reflection true true false false
+winding true false true true
+bad command 2004
+short data 2004
+wide true false
+preserved false false
+cubic gated 2004

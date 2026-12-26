@@ -425,7 +425,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         byte_array(script_.context, receiver) ? byte_array_arity(key) :
         fvm_date_calendar::native(script_.context, receiver) ? date_arity(key, false) :
         id == NativeDate ? date_arity(key, true) :
-        graphics_owner(script_.context, receiver) ? graphics_arity(key) :
+        graphics_owner(script_.context, receiver) ? graphics_arity(key, script_.movie.swf_version) :
         camera && core_name(key, "toMatrix3D") ? 0 :
         id == NativeMatrix3D ? matrix3d_arity(key, true) :
         matrix3d ? matrix3d_arity(key) :

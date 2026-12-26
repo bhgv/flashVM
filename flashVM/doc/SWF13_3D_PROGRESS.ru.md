@@ -2,6 +2,26 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2524 — R07 · Типизированный GraphicsPath и winding
+
+[Численный C ABI](FVM_GRAPHICS_PATH_BUILD.ru.md), [сохраняемый C ABI](FVM_GRAPHICS_CLIP_DRAW_PATH.ru.md), [метод AS3 и рефлексия](AVM2_GRAPHICS_DRAWPATH.ru.md). Декодирование и копирование типизированных путей через существующее сохраняемое перо, единая таблица вызова и рефлексии, сохранение курсора при некорректном входе. SWF 10 drawPath использует evenOdd либо nonZero; кубический селектор и перо SWF 13 имеют общий C ABI, но реальное воспроизведение SWF 13 пока за пределом допуска.
+
+[Численный тест](../tests/avm2_graphics_path.cpp), [пиксельный тест](../tests/avm2_graphics_path_render.cpp), [урок AS3](../examples/actionscript/swf10_graphics_path/README.ru.md), [урок C89](../examples/embedding/graphics_path/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_path flashvm_tests_avm2_graphics_path_render
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_graphics_path$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_graphics_path_render flashVM/tests/fixtures/avm2/graphics_path/GraphicsPathMovie.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_graphics_path_render --expect-unsupported --swf-version 13 \
+  flashVM/tests/fixtures/avm2/graphics_path_cubic/GraphicsPathCubicMovie.as
+```
+
+Приёмка: [GitHub Actions 51890691755](https://github.com/bhgv/flashVM/actions/runs/51890691755), Linux x86-64 и ARM64, player-images. На каждой архитектуре: 8 ранних численных/C ABI, 43 целевых AVM2, 6 старых Transform/цвет/C тестов, 447 пакетных SWF/AVM2/worker (428 прошли, 19 явно пропущены, 0 ошибок), 274 теста растра/контуров/масок/viewport (273 прошли, один runner исходных роликов пропущен CTest и выполнен отдельно), 14 проверок C ABI и уроков. 95 пар интерпретатор/JIT (83 timeline, 6 ввод, 4 пространственный растр, 2 растр GraphicsPath); два независимых варианта сборки реального SWF 13 отклонены в обоих режимах с UNSUPPORTED, не воспроизведены. Каждый пиксельный JIT-прогон GraphicsPath дал 6 нативных входов без fallback. 12 аналитических пиксельных точек для двух преобразований устройства, полное совпадение RGBA прямого и независимого растра после GC. Урок C89 проверил commands 10, evenOdd 1 0, nonZero 1 1, preserved 1, cubic 1 0 1 0. Проверены 12 страниц справочника и уроков, ссылки на исходники и исторический хвост. Пропущенные тесты не считаются пройденными.
+
+Раздельные сохраняемые части между вызовами, класс-токены GraphicsPathCommand/GraphicsPathWinding, объекты GraphicsPath и IGraphicsData, drawGraphicsData, drawTriangles, UVT, смешанный Loader и исторический эталон ошибок остаются открытыми. Перспективные обводки/bitmap/gradient/text из R06 и Stage3D не завершены. Тест SWF 13 проверяет отказ допуска до R11; это не воспроизведение.
+
 ## 0.2523 — R06 · Реальный перспективный растр одноцветной заливки
 
 [C ABI проекции в устройство](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.ru.md) переносит affine хоста в однородные числители до деления. [Рендеринг](AVM2_SPATIAL_RENDER.ru.md) получает world/camera один раз на узел и использует тот же числовой контур для прямого растра, detached recording, геометрической маски, scrollRect и фона. Плоские цепочки сохраняют прежний путь; preview-кэш affine не применяется к пространственной заливке.

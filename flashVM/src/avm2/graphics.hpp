@@ -41,7 +41,7 @@ FVM_Object *graphics_owner(FVM_Context *context, const FVM_Value &value);
 
 /* EN: Return the maximum declared arity of a native Graphics method or NO_METHOD.
  * RU: Вернуть максимальное число аргументов метода Graphics либо NO_METHOD. */
-size_t graphics_arity(const FVM_Value &key);
+size_t graphics_arity(const FVM_Value &key, unsigned int version);
 
 
 /* [GC:] EN: Call a drawing entry on the native clip prototype without script lookup.
@@ -59,6 +59,11 @@ FVM_Result draw_graphics_shape(FVM_Object &clip, const FVM_Value &key, const FVM
 class GraphicsOperation
 {
     Activation &frame_; /* Rooted call operands and shared work state. */
+
+
+    /* [GC:] EN: Decode typed GraphicsPath inputs and call the shared C ABI.
+     * RU: Декодировать типизированный GraphicsPath и вызвать общий C ABI. */
+    FVM_Result draw_path(FVM_Object &clip, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* [GC:] EN: Snapshot and publish one gradient argument set.

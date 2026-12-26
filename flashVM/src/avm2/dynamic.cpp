@@ -168,6 +168,14 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
         return FVM_OK;
     }
     const GlobalNative native = builtin_class_id(context, receiver);
+    /* EN: Graphics method presence uses the same version gate as dispatch.
+     * RU: Наличие методов Graphics использует тот же допуск, что и вызов. */
+    if (graphics_owner(context, receiver))
+    {
+        present = graphics_arity(name, script_.movie.swf_version) != FVM_AVM2_NO_METHOD ||
+            object_property_arity(name) != FVM_AVM2_NO_METHOD;
+        return FVM_OK;
+    }
     if (projection_value(context, receiver))
     {
         present = projection_member(name);

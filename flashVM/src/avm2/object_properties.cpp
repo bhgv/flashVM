@@ -8,6 +8,7 @@
 #include "bound_method.hpp"
 #include "core_members.hpp"
 #include "display_transform.hpp"
+#include "graphics.hpp"
 #include "display_spatial.hpp"
 #include "transform_spatial.hpp"
 #include "host_bindings.hpp"
@@ -45,7 +46,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
     if (!target.storage && !array && !native_data_object(script.context, receiver.object) &&
-        !transform_target(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
+        !transform_target(script.context, receiver) && !graphics_owner(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
     {
         return FVM_NOT_FOUND;
     }
@@ -83,6 +84,20 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     if (result != FVM_OK)
     {
         return result;
+    }
+    /* EN: Graphics has sealed, non-enumerable native methods.
+     * RU: Graphics имеет фиксированные неперечисляемые нативные методы. */
+    if (graphics_owner(context, receiver))
+    {
+        const bool fixed = graphics_arity(key, frame_.script_.movie.swf_version) != FVM_AVM2_NO_METHOD;
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
+                "Cannot enumerate a missing Graphics member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
     }
     if (transform_target(context, receiver))
     {
