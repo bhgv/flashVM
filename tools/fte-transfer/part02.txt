@@ -1,670 +1,94 @@
--                trace("center rejected", block.firstLine === line, line.validity);
--            }
-+            line = block.createTextLine();
-+            trace("aligned tabs", line.getAtomBounds(2).x, line.getAtomBounds(4).x, line.textWidth);
-+            tabs[0].alignment = "end";
-+            block.tabStops = tabs;
-+            line = block.createTextLine();
-+            trace("end tabs", line.getAtomBounds(2).x, line.getAtomBounds(4).x, line.textWidth);
+ FVM_Result justify_source(const FVM_Value &text, FVM_ExecutionWorkScope &work)
+ {
+     const size_t size = fvm_value_string_size(&text);
+@@ -237,7 +237,7 @@ FVM_Result justify_source(const FVM_Value &text, FVM_ExecutionWorkScope &work)
+         {
+             return status;
          }
- 
-         // EN: Freeze a real outline, not only a label; scene ownership survives GC.
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
-index 1e6eb3fb9..b0b84acdb 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
-@@ -53,5 +53,6 @@ paint wrap 1 1 12 true
- paint grapheme rejected true
- start tabs 7 98 true 20 50 86
- offset tabs 14 80
--center rejected true invalid
-+aligned tabs 19 50 98
-+end tabs 13 50 98
- style absent 0
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashVM/examples/actionscript/swf10_font_metrics/README.md
-index 753c88023..68fd4bb7a 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/README.md
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/README.md
-@@ -54,6 +54,6 @@ The checkMixedFaces procedure composes real 20/10 px faces with advances 12/6, c
- 
- The checkMixedPaint procedure uses two A leaves, red alpha 1 and green alpha 0.5, width 24 px; wrapping at 12 px preserves green on the second line. The C host checks distinct outlines and actual scene pixels after GC. See [paint paths](../../../doc/AVM2_FTE_MIXED_PAINT.md).
- 
--The checkStartTabs procedure verifies stops at 20, 50 and 86, width 98 px, copied vector isolation and CENTER refusal. See [START tab stops](../../../doc/AVM2_FTE_START_TABS.md).
-+The checkStartTabs procedure verifies stops at 20, 50 and 86, width 98 px, copied vector isolation. CENTER at 25 then aligns the letter midpoint and DECIMAL at 50 the start of token A (positions 19 and 50); END at 25 instead gives position 13. Reassigning the vector invalidates the old line; createTextLine creates a new snapshot. See [tab stops](../../../doc/AVM2_FTE_START_TABS.md) and [C90](../../../doc/FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md).
- 
- With lineOffset 6 verify local START positions 14 and 80 instead of 20 and 86, plus a default-grid line width of 42 px. C tests cover both signs of grid origin.
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-index ad051f41f..949b9e720 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-@@ -54,6 +54,6 @@ python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
- 
- Проверка checkMixedPaint: два листа A, красный alpha 1 и зелёный alpha 0,5, ширина 24 px; после переноса шириной 12 px вторая строка сохраняет зелёную краску. C-хост проверяет отдельные контуры и реальные пиксели после GC. См. [цветовые контуры](../../../doc/AVM2_FTE_MIXED_PAINT.ru.md).
- 
--Проверка checkStartTabs: позиции 20 и 50, затем 86, ширина 98 px; изменение исходного вектора не влияет на блок, CENTER отклоняется. См. [START-табуляции](../../../doc/AVM2_FTE_START_TABS.ru.md).
-+Проверка checkStartTabs: позиции 20 и 50, затем 86, ширина 98 px; изменение исходного вектора не влияет на блок. Затем CENTER в 25 привязывает середину буквы и DECIMAL в 50 — начало токена A (позиции 19 и 50); END в 25 даёт позицию 13. Повторное присваивание вектора инвалидирует прежнюю строку; createTextLine создаёт новый снимок. См. [табуляции](../../../doc/AVM2_FTE_START_TABS.ru.md) и [C90](../../../doc/FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.ru.md).
- 
- При lineOffset 6 проверяются локальные START-позиции 14 и 80 вместо 20 и 86, а также обычная сетка с шириной строки 42 px. C-тесты проверяют отрицательные и положительные начала сетки.
-diff --git a/flashVM/src/avm2/fte_atoms.h b/flashVM/src/avm2/fte_atoms.h
-index f8f6a71a3..35f836cbb 100644
---- a/flashVM/src/avm2/fte_atoms.h
-+++ b/flashVM/src/avm2/fte_atoms.h
-@@ -5,6 +5,7 @@
- #ifndef FVM_AVM2_FTE_ATOMS_H
- #define FVM_AVM2_FTE_ATOMS_H
- #include "fte_line_layout.h"
-+#include "../capi/text_layout_tab_alignment.h"
- 
- #ifdef __cplusplus
- extern "C" {
-@@ -61,6 +62,28 @@ FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, const struct FV
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-     double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
- 
-+/* [GC:] EN: Compose like tab_offset, with count parallel alignment records.
-+ * Null alignments means all START; otherwise borrow count descriptors until
-+ * return. DECIMAL borrows at most 64 bytes of valid scalar UTF-8 token; an
-+ * empty or absent token anchors the end. Non-DECIMAL token fields must be
-+ * empty. No tabs or mandatory separators in tokens. No negative tab advance;
-+ * skip overlapping stops, with periodic START tail. All inputs are read only.
-+ * Malformed descriptors -> INVALID_ARGUMENT; ambiguous token cluster or
-+ * extent/work limits -> UNSUPPORTED. Both outputs unchanged on failure.
-+ * RU: Как tab_offset, с count параллельными записями привязки.
-+ * Null alignments — все START; иначе заимствовать count записей до возврата.
-+ * DECIMAL заимствует до 64 байтов корректного UTF-8; пустой или не найденный
-+ * токен привязывает конец. У иных типов поля токена должны быть пустыми.
-+ * Без табуляции или обязательных разделителей в токенах. Без отрицательного
-+ * продвижения: пропускать перекрывающиеся позиции, хвост START. Входы только
-+ * для чтения. Неверные записи — INVALID_ARGUMENT; неоднозначный кластер
-+ * токена, лимит размера или работы — UNSUPPORTED. При ошибке выходы неизменны. */
-+FVM_Result fvm_fte_compose_line_aligned_tabs(FVM_Context *context, const struct FVM_AVM2Movie *movie,
-+    FVM_Object *element, size_t start, double width, int fit, const double *stops,
-+    const FVM_TextTabAlignment *alignments, size_t count, double offset, FVM_FTELineLayout *out,
-+    FVM_FTEAtomTable **atoms);
-+
-+
- /* EN: First horizontal SpaceJustifier modes, with no letter spacing.
-  * RU: Первые горизонтальные режимы SpaceJustifier без межбуквенного растяжения. */
- typedef enum FVM_FTEJustification
-diff --git a/flashVM/src/avm2/fte_config.hpp b/flashVM/src/avm2/fte_config.hpp
-index 65a1a1b92..bada2e696 100644
---- a/flashVM/src/avm2/fte_config.hpp
-+++ b/flashVM/src/avm2/fte_config.hpp
-@@ -6,6 +6,7 @@
- #define FVM_AVM2_FTE_CONFIG_HPP
- #include "library_values.hpp"
- #include "fte_block.h"
-+#include "../capi/text_layout_tab_alignment.h"
- 
- namespace fvm_avm2
- {
-@@ -43,13 +44,15 @@ FVM_Result clone_fte_config(FVM_Object &record, FVM_Value &out);
- FVM_Result copy_fte_tabs(FVM_Context *context, const FVM_Value &input, FVM_Value &out);
- 
- /* [GC:] EN: Borrow the rooted block's private copied TabStop vector. Fill
-- * positions[0..count) (capacity supplied by caller) with START stops only.
-- * Null/empty returns count zero; non-START or over-limit returns UNSUPPORTED.
-+ * positions and alignments up to capacity, set count on success; token bytes
-+ * remain borrowed from input, which must stay rooted through composition.
-+ * Null/empty returns count zero; over-limit returns UNSUPPORTED.
-  * RU: Заимствовать закрытую копию вектора TabStop удерживаемого блока.
-- * Заполнить positions[0..count) (capacity задаёт вызывающий) позициями START.
-- * Null/пустой вектор даёт ноль; иной тип или лимит — UNSUPPORTED. */
--FVM_Result read_fte_start_tabs(FVM_Context *context, const FVM_Value &input,
--    double *positions, size_t capacity, size_t &count);
-+ * Заполнить positions и alignments до capacity, count только при успехе.
-+ * Байты токена заимствуются из input, который должен оставаться удержанным
-+ * до окончания компоновки. Null/пустой вектор даёт ноль; лимит — UNSUPPORTED. */
-+FVM_Result read_fte_tabs(FVM_Context *context, const FVM_Value &input,
-+    double *positions, FVM_TextTabAlignment *alignments, size_t capacity, size_t &count);
- 
- }
- #endif
-diff --git a/flashVM/src/avm2/fte_layout_runs.hpp b/flashVM/src/avm2/fte_layout_runs.hpp
-index d26f4d3e3..ec92d6ad1 100644
---- a/flashVM/src/avm2/fte_layout_runs.hpp
-+++ b/flashVM/src/avm2/fte_layout_runs.hpp
-@@ -48,6 +48,6 @@ FVM_Result fvm_fte_group_layout_runs(FVM_Context *context, FVM_Object *content,
- FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie *movie,
-     const FVM_Value &text, size_t offset, const fvm_detail::vector<FVM_FTELayoutRun> &runs,
-     const FVM_TextLayoutOptions &options, const double *stops, size_t count,
--    double tab_period, FVM_ExecutionWorkScope &work,
-+    double tab_period, const FVM_TextTabAlignment *alignments, FVM_ExecutionWorkScope &work,
-     FVM_TextLayout **out, fvm_detail::vector<size_t> &ends);
- #endif
-diff --git a/flashVM/src/avm2/fte_line_chain.cpp b/flashVM/src/avm2/fte_line_chain.cpp
-index 14120f49a..b436b72ec 100644
---- a/flashVM/src/avm2/fte_line_chain.cpp
-+++ b/flashVM/src/avm2/fte_line_chain.cpp
-@@ -177,15 +177,16 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
-                 return FVM_UNSUPPORTED;
-             }
-             double stops[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
-+            FVM_TextTabAlignment alignments[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
-             size_t count = 0;
--            status = read_fte_start_tabs(context, field(block, BlockTabs), stops,
-+            status = read_fte_tabs(context, field(block, BlockTabs), stops, alignments,
-                 FVM_TEXT_LAYOUT_MAX_TAB_STOPS, count);
-             if (status == FVM_OK)
-             {
-                 if (mode == FVM_FTE_JUSTIFY_NONE)
-                 {
--                    status = fvm_fte_compose_line_tab_offset(context, movie, element.object, start,
--                        width < 0 ? 0 : width, fit, stops, count, offset, &layout.value, &layout.atoms);
-+                    status = fvm_fte_compose_line_aligned_tabs(context, movie, element.object, start,
-+                        width < 0 ? 0 : width, fit, stops, alignments, count, offset, &layout.value, &layout.atoms);
-                 }
-                 else
-                 {
-diff --git a/flashVM/src/avm2/fte_line_layout.cpp b/flashVM/src/avm2/fte_line_layout.cpp
-index 071aedc76..38d40d1c3 100644
---- a/flashVM/src/avm2/fte_line_layout.cpp
-+++ b/flashVM/src/avm2/fte_line_layout.cpp
-@@ -10,6 +10,7 @@
- #include "fte_layout_runs.hpp"
- #include "fte_line_paints.hpp"
- #include "fte_tab_origin.hpp"
-+#include "fte_tab_validation.hpp"
- #include "../core/value_vector_root_scope.hpp"
- #include "fte_line_style.hpp"
- #include "font_lookup.h"
-@@ -249,7 +250,7 @@ FVM_Result justify_source(const FVM_Value &text, FVM_ExecutionWorkScope &work)
-  * RU: Подготовить независимый результат удерживаемых текста/стиля, без публикации состояния. */
- FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object &element, size_t start, double width, int fit, const double *stops, size_t count,
--    int mode, FVM_FTELineLayout &line,
-+    int mode, const FVM_TextTabAlignment *alignments, FVM_FTELineLayout &line,
-     FVM_FTEAtomTable *atoms)
- {
-     FVM_ExecutionWorkScope work(context);
-@@ -320,7 +321,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
+-        if (cp == 9 || fvm_text_layout_separator(cp))
++        if (cp == FVM_TEXT_LAYOUT_TAB)
+         {
+             return FVM_UNSUPPORTED;
+         }
+@@ -275,10 +275,6 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
+     }
+     if (mode != FVM_FTE_JUSTIFY_NONE)
+     {
+-        if (runs.size() > 1)
+-        {
+-            return FVM_UNSUPPORTED;
+-        }
+         status = justify_source(text, work);
+         if (status != FVM_OK)
+         {
+@@ -321,7 +317,8 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
      if (runs.size() > 1)
      {
          status = fvm_fte_layout_mixed_faces(context, movie, text, byte, runs, options,
--            stops, count, DefaultTabPeriod, work, &resources.layout, ends);
-+            stops, count, DefaultTabPeriod, alignments, work, &resources.layout, ends);
+-            stops, count, DefaultTabPeriod, alignments, work, &resources.layout, ends);
++            stops, count, DefaultTabPeriod, alignments, mode == FVM_FTE_JUSTIFY_NONFINAL,
++            work, &resources.layout, ends);
      }
      else
      {
-@@ -329,7 +330,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
+@@ -330,7 +327,8 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
          if (status == FVM_OK)
          {
              status = fvm_text_layout_create_grid(resources.font, text.string + byte, size, &options,
--                style.flags, stops, count, DefaultTabPeriod, &resources.layout);
-+                style.flags, stops, count, DefaultTabPeriod, &resources.layout, alignments);
+-                style.flags, stops, count, DefaultTabPeriod, &resources.layout, alignments);
++                style.flags, stops, count, DefaultTabPeriod, &resources.layout, alignments,
++                mode == FVM_FTE_JUSTIFY_NONFINAL);
          }
      }
      if (status == FVM_OK)
-@@ -350,7 +351,8 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
-  * RU: Общая транзакция; при запросе подготовить таблицу атомов вместе с контуром. */
- FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
--    double offset, int mode, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
-+    double offset, int mode, const FVM_TextTabAlignment *alignments,
-+    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
-     using namespace fvm_avm2;
-     using namespace fvm_movieclip_storage;
-@@ -375,23 +377,33 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
-             return FVM_INVALID_ARGUMENT;
-         }
-     }
-+    if (alignments && !valid_fte_tab_alignments(alignments, count))
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-     double local[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
-+    FVM_TextTabAlignment local_alignments[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
-     if (offset != 0)
-     {
-         size_t local_count = 0;
--        const FVM_Result grid = fte_local_tab_grid(stops, count, offset, DefaultTabPeriod, local, local_count);
-+        const FVM_Result grid = fte_local_tab_grid(stops, count, offset, DefaultTabPeriod, local, local_count,
-+            alignments, alignments ? local_alignments : 0);
-         if (grid != FVM_OK)
-         {
-             return grid;
-         }
-         stops = local;
-         count = local_count;
-+        if (alignments)
-+        {
-+            alignments = local_alignments;
-+        }
-     }
-     try
-     {
-         FVM_FTELineLayout prepared = FVM_FTELineLayout();
-         std::auto_ptr<FVM_FTEAtomTable> table(atoms ? new FVM_FTEAtomTable : 0);
--        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count, mode, prepared, table.get());
-+        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count, mode, alignments, prepared, table.get());
-         if (status == FVM_OK)
-         {
-             *out = prepared;
-@@ -418,7 +430,7 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
- extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
- {
--    return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, out, 0);
-+    return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, 0, out, 0);
- }
- 
- 
-@@ -426,7 +438,7 @@ extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2M
- extern "C" FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
--    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, out, atoms) : FVM_INVALID_ARGUMENT;
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, 0, out, atoms) : FVM_INVALID_ARGUMENT;
- }
- 
- /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
-@@ -434,7 +446,7 @@ extern "C" FVM_Result fvm_fte_compose_line_start_tabs(FVM_Context *context, cons
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-     FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
--    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, 0, FVM_FTE_JUSTIFY_NONE, out, atoms)
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, 0, FVM_FTE_JUSTIFY_NONE, 0, out, atoms)
-         : FVM_INVALID_ARGUMENT;
- }
- 
-@@ -443,16 +455,27 @@ extern "C" FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, cons
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-     double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
--    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, offset, FVM_FTE_JUSTIFY_NONE, out, atoms)
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, offset, FVM_FTE_JUSTIFY_NONE, 0, out, atoms)
-         : FVM_INVALID_ARGUMENT;
- }
- 
- 
-+/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
-+extern "C" FVM_Result fvm_fte_compose_line_aligned_tabs(FVM_Context *context, const FVM_AVM2Movie *movie,
-+    FVM_Object *element, size_t start, double width, int fit, const double *stops,
-+    const FVM_TextTabAlignment *alignments, size_t count, double offset, FVM_FTELineLayout *out,
-+    FVM_FTEAtomTable **atoms)
-+{
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count,
-+        offset, FVM_FTE_JUSTIFY_NONE, alignments, out, atoms) : FVM_INVALID_ARGUMENT;
-+}
-+
-+
- /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
- extern "C" FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object *element, size_t start, double width, int fit, int mode, FVM_FTELineLayout *out,
-     FVM_FTEAtomTable **atoms)
- {
--    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, mode, out, atoms)
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, mode, 0, out, atoms)
-         : FVM_INVALID_ARGUMENT;
- }
 diff --git a/flashVM/src/avm2/fte_mixed_layout.cpp b/flashVM/src/avm2/fte_mixed_layout.cpp
-index 70b5a720d..ee3cfc7b8 100644
+index ee3cfc7b8..1f78b3901 100644
 --- a/flashVM/src/avm2/fte_mixed_layout.cpp
 +++ b/flashVM/src/avm2/fte_mixed_layout.cpp
-@@ -76,7 +76,7 @@ FVM_Result add_face(FVM_Context *context, const FVM_AVM2Movie *movie,
+@@ -76,7 +76,8 @@ FVM_Result add_face(FVM_Context *context, const FVM_AVM2Movie *movie,
  FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie *movie,
      const FVM_Value &text, size_t offset, const fvm_detail::vector<FVM_FTELayoutRun> &runs,
      const FVM_TextLayoutOptions &options, const double *stops, size_t count,
--    double tab_period, FVM_ExecutionWorkScope &work,
-+    double tab_period, const FVM_TextTabAlignment *alignments, FVM_ExecutionWorkScope &work,
+-    double tab_period, const FVM_TextTabAlignment *alignments, FVM_ExecutionWorkScope &work,
++    double tab_period, const FVM_TextTabAlignment *alignments, bool justify_block,
++    FVM_ExecutionWorkScope &work,
      FVM_TextLayout **out, fvm_detail::vector<size_t> &ends)
  {
  #ifdef FVM_HAS_FONTS
-@@ -135,13 +135,13 @@ FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie
+@@ -135,13 +136,13 @@ FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie
      if (faces.spans.size() == 1)
      {
          status = fvm_text_layout_create_grid(faces.spans[0].font, text.string + offset,
--            bytes - offset, &options, runs[0].style.flags, stops, count, tab_period, out);
-+            bytes - offset, &options, runs[0].style.flags, stops, count, tab_period, out, alignments);
+-            bytes - offset, &options, runs[0].style.flags, stops, count, tab_period, out, alignments);
++            bytes - offset, &options, runs[0].style.flags, stops, count, tab_period, out, alignments, justify_block);
      }
      else
      {
          status = fvm_text_layout_create_spans(faces.spans.begin(), faces.spans.size(),
              text.string + offset, bytes - offset, &options, runs[0].style.flags,
--            0, leading, 0, stops, count, tab_period, out);
-+            0, leading, 0, stops, count, tab_period, out, 0, alignments);
+-            0, leading, 0, stops, count, tab_period, out, 0, alignments);
++            0, leading, 0, stops, count, tab_period, out, 0, alignments, justify_block);
      }
      if (status == FVM_OK)
      {
-@@ -158,6 +158,7 @@ FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie
-     (void)stops;
+@@ -159,6 +160,7 @@ FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie
      (void)count;
      (void)tab_period;
-+    (void)alignments;
+     (void)alignments;
++    (void)justify_block;
      (void)work;
      (void)out;
      (void)ends;
-diff --git a/flashVM/src/avm2/fte_tab_origin.hpp b/flashVM/src/avm2/fte_tab_origin.hpp
-index a8f63d708..8a1356f6a 100644
---- a/flashVM/src/avm2/fte_tab_origin.hpp
-+++ b/flashVM/src/avm2/fte_tab_origin.hpp
-@@ -5,6 +5,7 @@
- #ifndef FVM_AVM2_FTE_TAB_ORIGIN_HPP
- #define FVM_AVM2_FTE_TAB_ORIGIN_HPP
- #include "flashvm/text_layout.h"
-+#include "../capi/text_layout_tab_alignment.h"
- #include "../capi/text_layout_constants.h"
- #include <cmath>
- 
-@@ -17,15 +18,19 @@ namespace fvm_avm2
-  * at or behind origin; if none remain, synthesize the first repeating stop.
-  * A normalized stop beyond the admitted extent cannot be represented and is
-  * rejected. Borrow input for the call, write up to FVM_TEXT_LAYOUT_MAX_TAB_STOPS
-- * to local and set local_count only on success. No allocation or guest calls.
-+ * to local and set local_count only on success. If supplied, alignments and local_alignments
-+ * are parallel input/output arrays; newly synthesized stops are START.
-+ * No allocation or guest calls.
-  * RU: Преобразовать count проверенных строго возрастающих глобальных позиций
-  * START в координаты строки (начало строки = начало сетки + offset).
-  * Убрать позиции в начале или за ним; если не осталось, создать первую
-  * периодическую. Позиция за допустимым пределом отклоняется. Заимствовать
-  * input на вызов, записать до FVM_TEXT_LAYOUT_MAX_TAB_STOPS в local,
-- * local_count — только при успехе. Без выделений и гостевых вызовов. */
-+ * local_count — только при успехе. alignments и local_alignments, если заданы,
-+ * параллельные вход/выход; созданные позиции — START. Без выделений и гостевых вызовов. */
- inline FVM_Result fte_local_tab_grid(const double *input, size_t count,
--    double offset, double period, double *local, size_t &local_count)
-+    double offset, double period, double *local, size_t &local_count,
-+    const FVM_TextTabAlignment *alignments = 0, FVM_TextTabAlignment *local_alignments = 0)
- {
-     size_t written = 0;
-     for (size_t i = 0; i < count; ++i)
-@@ -39,6 +44,10 @@ inline FVM_Result fte_local_tab_grid(const double *input, size_t count,
-         {
-             return FVM_UNSUPPORTED;
-         }
-+        if (local_alignments)
-+        {
-+            local_alignments[written] = alignments[i];
-+        }
-         local[written++] = position;
-     }
-     if (!written)
-@@ -54,6 +63,11 @@ inline FVM_Result fte_local_tab_grid(const double *input, size_t count,
-         {
-             return FVM_UNSUPPORTED;
-         }
-+        if (local_alignments)
-+        {
-+            const FVM_TextTabAlignment implicit = {FVM_TEXT_TAB_START, 0, 0};
-+            local_alignments[written] = implicit;
-+        }
-         local[written++] = first;
-     }
-     local_count = written;
-diff --git a/flashVM/src/avm2/fte_tab_validation.hpp b/flashVM/src/avm2/fte_tab_validation.hpp
-new file mode 100644
-index 000000000..161f3a72b
---- /dev/null
-+++ b/flashVM/src/avm2/fte_tab_validation.hpp
-@@ -0,0 +1,41 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Validate borrowed tab anchor descriptors before native composition.
-+ * RU: Проверить заимствованные описания привязки до нативной компоновки.
-+ */
-+#ifndef FVM_AVM2_FTE_TAB_VALIDATION_HPP
-+#define FVM_AVM2_FTE_TAB_VALIDATION_HPP
-+#include "../capi/text_layout_internal.hpp"
-+#include "flashvm/utf8.h"
-+
-+
-+/* EN: Verify count descriptors from a bounded table. Only DECIMAL may
-+ * have a counted token; reject malformed UTF-8, tab and hard separators.
-+ * No allocations, callbacks or modifications. Return true for a valid table.
-+ * RU: Проверить count записей ограниченной таблицы. Только DECIMAL может
-+ * иметь токен с длиной; отклонить ошибочный UTF-8, табуляцию и разделители.
-+ * Без выделений, вызовов и изменений; true для допустимой таблицы. */
-+inline bool valid_fte_tab_alignments(const FVM_TextTabAlignment *alignments, size_t count)
-+{
-+    for (size_t i = 0; i < count; ++i)
-+    {
-+        const FVM_TextTabAlignment &a = alignments[i];
-+        if (a.anchor < FVM_TEXT_TAB_START || a.anchor > FVM_TEXT_TAB_DECIMAL ||
-+            a.token_size > FVM_TEXT_TAB_MAX_TOKEN_BYTES || (!a.token && a.token_size) ||
-+            (a.anchor != FVM_TEXT_TAB_DECIMAL && (a.token_size || a.token)))
-+        {
-+            return false;
-+        }
-+        size_t byte = 0;
-+        while (byte < a.token_size)
-+        {
-+            unsigned long cp = 0;
-+            if (fvm_utf8_read(a.token, a.token_size, &byte, &cp) != FVM_UTF8_OK ||
-+                cp == 9 || !cp || fvm_text_layout_separator(cp))
-+            {
-+                return false;
-+            }
-+        }
-+    }
-+    return true;
-+}
-+#endif
-diff --git a/flashVM/src/avm2/fte_tabs.cpp b/flashVM/src/avm2/fte_tabs.cpp
-index 5b037e75b..b414e2383 100644
---- a/flashVM/src/avm2/fte_tabs.cpp
-+++ b/flashVM/src/avm2/fte_tabs.cpp
-@@ -74,8 +74,8 @@ FVM_Result copy_fte_tabs(FVM_Context *context, const FVM_Value &input, FVM_Value
- }
- 
- /* [GC:] EN/RU: Contract in fte_config.hpp. / Контракт в fte_config.hpp. */
--FVM_Result read_fte_start_tabs(FVM_Context *context, const FVM_Value &input,
--    double *positions, size_t capacity, size_t &count)
-+FVM_Result read_fte_tabs(FVM_Context *context, const FVM_Value &input,
-+    double *positions, FVM_TextTabAlignment *alignments, size_t capacity, size_t &count)
- {
-     if (input.type == FVM_VALUE_NULL)
-     {
-@@ -83,7 +83,7 @@ FVM_Result read_fte_start_tabs(FVM_Context *context, const FVM_Value &input,
-         return FVM_OK;
-     }
-     const VectorValue *source = vector_value(context, input);
--    if (!source || source->type != VectorTabStopType || !positions)
-+    if (!source || source->type != VectorTabStopType || !positions || !alignments)
-     {
-         return FVM_INVALID_ARGUMENT;
-     }
-@@ -107,12 +107,41 @@ FVM_Result read_fte_start_tabs(FVM_Context *context, const FVM_Value &input,
-         }
-         const FVM_Value alignment = load_slot(tab.object, LibraryFirst);
-         const FVM_Value position = load_slot(tab.object, LibrarySecond);
--        if (!core_name(alignment, "start") || position.type != FVM_VALUE_NUMBER ||
-+        if (position.type != FVM_VALUE_NUMBER ||
-             !(position.number >= 0 && position.number <= FVM_TEXT_LAYOUT_MAX_EXTENT &&
-               position.number > previous))
-         {
-             return FVM_UNSUPPORTED;
-         }
-+        FVM_TextTabAlignment descriptor = {FVM_TEXT_TAB_START, 0, 0};
-+        if (core_name(alignment, "center"))
-+        {
-+            descriptor.anchor = FVM_TEXT_TAB_CENTER;
-+        }
-+        else if (core_name(alignment, "end"))
-+        {
-+            descriptor.anchor = FVM_TEXT_TAB_END;
-+        }
-+        else if (core_name(alignment, "decimal"))
-+        {
-+            const FVM_Value token = load_slot(tab.object, LibraryFirst + 2);
-+            if (token.type != FVM_VALUE_STRING || !token.string)
-+            {
-+                return FVM_INVALID_ARGUMENT;
-+            }
-+            descriptor.anchor = FVM_TEXT_TAB_DECIMAL;
-+            descriptor.token = token.string;
-+            descriptor.token_size = fvm_value_string_size(&token);
-+            if (descriptor.token_size > FVM_TEXT_TAB_MAX_TOKEN_BYTES)
-+            {
-+                return FVM_UNSUPPORTED;
-+            }
-+        }
-+        else if (!core_name(alignment, "start"))
-+        {
-+            return FVM_INVALID_ARGUMENT;
-+        }
-+        alignments[i] = descriptor;
-         positions[i] = position.number;
-         previous = position.number;
-     }
-diff --git a/flashVM/src/capi/text_layout_aligned_tabs.inc b/flashVM/src/capi/text_layout_aligned_tabs.inc
-new file mode 100644
-index 000000000..2a5e221e6
---- /dev/null
-+++ b/flashVM/src/capi/text_layout_aligned_tabs.inc
-@@ -0,0 +1,142 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Position shaped LTR tab fields using their actual glyph advances.
-+ * RU: Разместить сформированные поля LTR по продвижениям настоящих глифов.
-+ */
-+
-+
-+/* EN: Measure one field's anchor. glyphs[first,last) are unshifted,
-+ * scalar/limit delimit its complete source in this trial line.
-+ * Charge token comparisons and cluster lookup to budget; reject a matching
-+ * token inside an inseparable cluster rather than interpolate geometry.
-+ * RU: Измерить привязку поля. glyphs[first,last) ещё не сдвинуты,
-+ * scalar/limit ограничивают его источник в пробной строке.
-+ * Учесть сравнения токена и поиск кластера в budget; совпадение внутри
-+ * неделимого кластера отклонить, а не угадывать геометрию. */
-+static FVM_Result tab_anchor(const char *text, const Paragraph &p,
-+    size_t scalar, size_t limit, const fvm_detail::vector<FVM_TextLayoutGlyph> &glyphs,
-+    size_t first, size_t last, double field_width, const FVM_TextTabAlignment &alignment,
-+    size_t &budget, double &anchor)
-+{
-+    if (alignment.anchor == FVM_TEXT_TAB_START)
-+    {
-+        anchor = 0;
-+        return FVM_OK;
-+    }
-+    if (alignment.anchor == FVM_TEXT_TAB_CENTER)
-+    {
-+        anchor = field_width / 2;
-+        return FVM_OK;
-+    }
-+    anchor = field_width;
-+    if (alignment.anchor != FVM_TEXT_TAB_DECIMAL || !alignment.token_size)
-+    {
-+        return FVM_OK;
-+    }
-+    for (size_t s = scalar; s < limit; ++s)
-+    {
-+        if (budget < alignment.token_size)
-+        {
-+            return FVM_UNSUPPORTED;
-+        }
-+        budget -= alignment.token_size;
-+        const size_t byte = p.bytes[s];
-+        if (alignment.token_size > p.bytes[limit] - byte ||
-+            std::memcmp(text + byte, alignment.token, alignment.token_size) != 0)
-+        {
-+            continue;
-+        }
-+        double pen = 0;
-+        for (size_t i = first; i < last; ++i)
-+        {
-+            if (!budget)
-+            {
-+                return FVM_UNSUPPORTED;
-+            }
-+            --budget;
-+            if (glyphs[i].shaped.cluster == byte)
-+            {
-+                anchor = pen;
-+                return FVM_OK;
-+            }
-+            pen += glyphs[i].shaped.x_advance;
-+        }
-+        return FVM_UNSUPPORTED;
-+    }
-+    return FVM_OK;
-+}
-+
-+
-+/* EN: Resolve one tab against explicit anchors and the periodic START tail.
-+ * pen includes indent; field scalars/glyphs end at next tab or trial end.
-+ * Skip stops that place the field start at or behind pen. Never place
-+ * negative tab advances. exhausted is set only for a recoverable grid miss.
-+ * RU: Разрешить табуляцию по явным привязкам и периодическому хвосту START.
-+ * pen включает отступ; поле заканчивается следующей табуляцией или концом
-+ * пробной строки. Пропустить позиции, ставящие начало поля не впереди pen.
-+ * Не допускать отрицательных продвижений. exhausted — только при промахе сетки. */
-+static FVM_Result aligned_tab_target(const char *text, const Paragraph &p,
-+    size_t scalar, size_t end, const fvm_detail::vector<FVM_TextLayoutGlyph> &glyphs,
-+    size_t index, double pen, const double *stops, size_t count, double period,
-+    const FVM_TextTabAlignment *alignments, size_t &budget, double &target, bool *exhausted)
-+{
-+    size_t candidate = 0;
-+    while (candidate < count && stops[candidate] <= pen)
-+    {
-+        ++candidate;
-+    }
-+    if (!alignments || candidate == count || alignments[candidate].anchor == FVM_TEXT_TAB_START)
-+    {
-+        if (fvm_text_next_tab(pen, stops, count, period, target))
-+        {
-+            return FVM_OK;
-+        }
-+    }
-+    else
-+    {
-+        size_t limit = scalar + 1;
-+        while (limit < end && p.chars[limit] != FVM_TEXT_LAYOUT_TAB)
-+        {
-+            ++limit;
-+        }
-+        size_t last = index + 1;
-+        double field_width = 0;
-+        while (last < glyphs.size() && glyphs[last].shaped.cluster < p.bytes[limit])
-+        {
-+            field_width += glyphs[last].shaped.x_advance;
-+            ++last;
-+        }
-+        for (; candidate < count; ++candidate)
-+        {
-+            if (!budget)
-+            {
-+                return FVM_UNSUPPORTED;
-+            }
-+            --budget;
-+            double anchor = 0;
-+            const FVM_Result result = tab_anchor(text, p, scalar + 1, limit, glyphs,
-+                index + 1, last, field_width, alignments[candidate], budget, anchor);
-+            if (result != FVM_OK)
-+            {
-+                return result;
-+            }
-+            const double start = stops[candidate] - anchor;
-+            if (start > pen)
-+            {
-+                target = start;
-+                return FVM_OK;
-+            }
-+        }
-+        /* The tail always uses START, even after an aligned explicit stop.
-+         * Хвост всегда использует START, в том числе после явной привязки. */
-+        const double tail_pen = count && pen < stops[count - 1] ? stops[count - 1] : pen;
-+        if (fvm_text_next_tab(tail_pen, stops, count, period, target))
-+        {
-+            return FVM_OK;
-+        }
-+    }
-+    if (exhausted)
-+    {
-+        *exhausted = true;
-+    }
-+    return FVM_UNSUPPORTED;
-+}
 diff --git a/flashVM/src/capi/text_layout_c.cpp b/flashVM/src/capi/text_layout_c.cpp
-index 2c550cb92..26d70d9a9 100644
+index 26d70d9a9..7e5152be2 100644
 --- a/flashVM/src/capi/text_layout_c.cpp
 +++ b/flashVM/src/capi/text_layout_c.cpp
 @@ -68,7 +68,7 @@ static FVM_Result create_tabs(FVM_Font *,
  FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, size_t count, const char *text,
      size_t size, const FVM_TextLayoutOptions *options, unsigned int flags, double spacing, double leading,
      double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out,
--    const fvm_detail::vector<FVM_TextLayoutImage> *images)
-+    const fvm_detail::vector<FVM_TextLayoutImage> *images, const FVM_TextTabAlignment *alignments)
+-    const fvm_detail::vector<FVM_TextLayoutImage> *images, const FVM_TextTabAlignment *alignments)
++    const fvm_detail::vector<FVM_TextLayoutImage> *images, const FVM_TextTabAlignment *alignments, bool justify_block)
  {
      if (!out)
      {
@@ -672,195 +96,224 @@ index 2c550cb92..26d70d9a9 100644
          return FVM_INVALID_ARGUMENT;
      }
      return create_tabs(spans[0].font, text, size, options, flags, spacing, indent, stops, stop_count, period,
--        out, spans, count, leading, images);
-+        out, spans, count, leading, images, alignments);
+-        out, spans, count, leading, images, alignments);
++        out, spans, count, leading, images, alignments, justify_block);
  #else
      (void)spans;
      (void)count;
-@@ -96,6 +96,7 @@ FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, siz
-     (void)stop_count;
+@@ -97,6 +97,7 @@ FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, siz
      (void)period;
      (void)images;
-+    (void)alignments;
+     (void)alignments;
++    (void)justify_block;
      return FVM_UNSUPPORTED;
  #endif
  }
-@@ -111,9 +112,15 @@ const fvm_detail::vector<FVM_TextLayoutImage> &fvm_text_layout_images(const FVM_
+@@ -112,13 +113,14 @@ const fvm_detail::vector<FVM_TextLayoutImage> &fvm_text_layout_images(const FVM_
  /* EN/RU: Contract in text_layout_internal.hpp. / Контракт в text_layout_internal.hpp. */
  FVM_Result fvm_text_layout_create_grid(FVM_Font *font, const char *text, size_t size,
      const FVM_TextLayoutOptions *options, unsigned int flags, const double *stops,
--    size_t count, double period, FVM_TextLayout **out)
-+    size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments)
+-    size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments)
++    size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments, bool justify_block)
  {
-+#ifdef FVM_HAS_FONTS
-+    return create_tabs(font, text, size, options, flags, 0, 0, stops, count, period, out,
-+        0, 0, 0, 0, alignments);
-+#else
-+    (void)alignments;
+ #ifdef FVM_HAS_FONTS
+     return create_tabs(font, text, size, options, flags, 0, 0, stops, count, period, out,
+-        0, 0, 0, 0, alignments);
++        0, 0, 0, 0, alignments, justify_block);
+ #else
+     (void)alignments;
++    (void)justify_block;
      return create_tabs(font, text, size, options, flags, 0, 0, stops, count, period, out);
-+#endif
+ #endif
  }
- 
- 
 diff --git a/flashVM/src/capi/text_layout_create.inc b/flashVM/src/capi/text_layout_create.inc
-index 9c303cc58..8ea044d88 100644
+index 8ea044d88..43ca5559d 100644
 --- a/flashVM/src/capi/text_layout_create.inc
 +++ b/flashVM/src/capi/text_layout_create.inc
-@@ -46,7 +46,8 @@ static FVM_Result create_tabs(FVM_Font *font,
-                               const FVM_TextLayoutFaceSpan *faces = 0,
+@@ -47,7 +47,8 @@ static FVM_Result create_tabs(FVM_Font *font,
                                size_t face_count = 0,
                                double leading = 0,
--                              const fvm_detail::vector<FVM_TextLayoutImage> *images = 0)
-+                              const fvm_detail::vector<FVM_TextLayoutImage> *images = 0,
-+                              const FVM_TextTabAlignment *alignments = 0)
+                               const fvm_detail::vector<FVM_TextLayoutImage> *images = 0,
+-                              const FVM_TextTabAlignment *alignments = 0)
++                              const FVM_TextTabAlignment *alignments = 0,
++                              bool justify_block = false)
  {
      if (!out)
      {
-@@ -175,11 +176,11 @@ static FVM_Result create_tabs(FVM_Font *font,
-                     has_tabs = true;
-                 }
-             }
--            if (!faces && has_tabs && justified)
-+            if (has_tabs && justified && (!faces || alignments))
-             {
-                 return FVM_UNSUPPORTED;
-             }
--            if (!faces && (has_tabs || indent != 0 || justified))
-+            if ((!faces || alignments) && (has_tabs || indent != 0 || justified))
-             {
-                 if (FRIBIDI_IS_RTL(p.base))
-                 {
-@@ -239,7 +240,8 @@ static FVM_Result create_tabs(FVM_Font *font,
-                                      stops,
-                                      stop_count,
-                                      offset,
--                                     period);
-+                                     period,
-+                                     alignments);
-                 if (result != FVM_OK)
-                 {
-                     return result;
-@@ -278,7 +280,8 @@ static FVM_Result create_tabs(FVM_Font *font,
-                                      stops,
+@@ -281,7 +282,8 @@ static FVM_Result create_tabs(FVM_Font *font,
                                       stop_count,
                                       period,
--                                     box.unjustified_advance);
-+                                     box.unjustified_advance,
-+                                     alignments);
+                                      box.unjustified_advance,
+-                                     alignments);
++                                     alignments,
++                                     justify_block && next < chars.size());
                  if (result != FVM_OK)
                  {
                      return result;
 diff --git a/flashVM/src/capi/text_layout_internal.hpp b/flashVM/src/capi/text_layout_internal.hpp
-index e0c9e8073..ffb231123 100644
+index ffb231123..08460efb3 100644
 --- a/flashVM/src/capi/text_layout_internal.hpp
 +++ b/flashVM/src/capi/text_layout_internal.hpp
-@@ -6,6 +6,7 @@
- #define FVM_TEXT_LAYOUT_INTERNAL_HPP /* Private shaped-layout operations. */
+@@ -77,27 +77,32 @@ const fvm_detail::vector<FVM_TextLayoutImage> &fvm_text_layout_images(const FVM_
  
- #include "flashvm/text_layout.h"
-+#include "text_layout_tab_alignment.h"
- #include "../details/vector.hpp"
- 
- 
-@@ -85,7 +86,8 @@ const fvm_detail::vector<FVM_TextLayoutImage> &fvm_text_layout_images(const FVM_
+ /* EN: Lay out size UTF-8 bytes using count borrowed spans in logical order.
+  * Options, shaping flags, tracking, indent, stops, stop count and periodic
+- * tab behavior match the single-font layout. Leading separates variable
++ * tab behavior match the single-font layout. justify_block makes JUSTIFY
++ * expand all nonfinal block lines, even before an explicit separator.
++ * Leading separates variable
+  * line heights. On success out owns glyphs and retains no spans or fonts.
+  * RU: Разложить size байтов UTF-8 по count заимствованным диапазонам в
+  * логическом порядке. Options, flags, интервалы, отступ и табуляция
+- * имеют смысл обычной раскладки. Leading разделяет строки разной высоты.
++ * имеют смысл обычной раскладки. justify_block растягивает все непоследние
++ * строки JUSTIFY, даже перед явным разделителем. Leading разделяет строки разной высоты.
+  * При успехе out владеет глифами без ссылок на диапазоны и шрифты. */
  FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, size_t count, const char *text,
      size_t size, const FVM_TextLayoutOptions *options, unsigned int flags, double spacing, double leading,
      double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out,
--    const fvm_detail::vector<FVM_TextLayoutImage> *images = 0);
-+    const fvm_detail::vector<FVM_TextLayoutImage> *images = 0,
-+    const FVM_TextTabAlignment *alignments = 0);
+     const fvm_detail::vector<FVM_TextLayoutImage> *images = 0,
+-    const FVM_TextTabAlignment *alignments = 0);
++    const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
  
  
  /* EN: Create single-face layout with explicit START stops followed by a
-@@ -96,6 +98,6 @@ FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, siz
-  * позиций до возврата; out владеет результатом, null при ошибке. */
+  * repeating period. Borrow font, text, options, flags and sorted count stops
+- * until return; out owns the result and is null on failure.
++ * until return; justify_block distinguishes the final block line from the
++ * last line before a hard separator. out owns the result and is null on failure.
+  * RU: Создать одношрифтовую раскладку с явными START-позициями и последующим
+  * периодом. Заимствовать шрифт, текст, настройки, флаги и count отсортированных
+- * позиций до возврата; out владеет результатом, null при ошибке. */
++ * позиций до возврата; justify_block различает конец блока и строку перед
++ * обязательным разрывом. out владеет результатом, null при ошибке. */
  FVM_Result fvm_text_layout_create_grid(FVM_Font *font, const char *text, size_t size,
      const FVM_TextLayoutOptions *options, unsigned int flags, const double *stops,
--    size_t count, double period, FVM_TextLayout **out);
-+    size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments = 0);
+-    size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments = 0);
++    size_t count, double period, FVM_TextLayout **out, const FVM_TextTabAlignment *alignments = 0, bool justify_block = false);
  
  #endif
 diff --git a/flashVM/src/capi/text_layout_lines.inc b/flashVM/src/capi/text_layout_lines.inc
-index 75816970d..3a05ab98b 100644
+index 3a05ab98b..963b01854 100644
 --- a/flashVM/src/capi/text_layout_lines.inc
 +++ b/flashVM/src/capi/text_layout_lines.inc
-@@ -38,7 +38,8 @@ static FVM_Result choose_line(FVM_Font *font,
-                               const double *stops,
-                               size_t stop_count,
-                               double indent,
--                              double period)
-+                              double period,
-+                              const FVM_TextTabAlignment *alignments)
- {
-     end = p.chars.size();
-     if (!width || start == end)
-@@ -72,7 +73,8 @@ static FVM_Result choose_line(FVM_Font *font,
-                                        stop_count,
-                                        indent,
-                                        period,
--                                       &exhausted);
-+                                       &exhausted,
-+                                       alignments);
-         if (result != FVM_OK && !exhausted)
-         {
-             return result;
-@@ -127,7 +129,8 @@ static FVM_Result choose_line(FVM_Font *font,
-                                        stop_count,
-                                        indent,
-                                        period,
--                                       &exhausted);
-+                                       &exhausted,
-+                                       alignments);
-         if (result != FVM_OK && !exhausted)
-         {
-             return result;
-@@ -174,7 +177,8 @@ static FVM_Result append_line(FVM_TextLayout &layout,
-                               const double *stops,
+@@ -160,7 +160,11 @@ static FVM_Result choose_line(FVM_Font *font,
+ 
+ 
+ /* EN: Append one measured line and its glyphs to the owned layout.
+- * RU: Добавить измеренную строку и глифы во владеющую раскладку. */
++ * more_block_text enables interword expansion at a nonfinal hard break in
++ * the FTE block profile; false preserves public paragraph-relative behavior.
++ * RU: Добавить измеренную строку и глифы во владеющую раскладку.
++ * more_block_text растягивает непоследнюю строку с обязательным разрывом
++ * в профиле блока FTE; false сохраняет публичное поведение по абзацам. */
+ static FVM_Result append_line(FVM_TextLayout &layout,
+                               FVM_Font *font,
+                               const char *text,
+@@ -178,7 +182,7 @@ static FVM_Result append_line(FVM_TextLayout &layout,
                                size_t stop_count,
                                double period,
--                              double &natural)
-+                              double &natural,
-+                              const FVM_TextTabAlignment *alignments)
+                               double &natural,
+-                              const FVM_TextTabAlignment *alignments)
++                              const FVM_TextTabAlignment *alignments, bool more_block_text)
  {
  
      /* Initialization / Инициализация локального состояния. */
-@@ -195,7 +199,8 @@ static FVM_Result append_line(FVM_TextLayout &layout,
-                                    stop_count,
-                                    indent,
-                                    period,
--                                   0);
-+                                   0,
-+                                   alignments);
-     if (result != FVM_OK)
+@@ -208,7 +212,8 @@ static FVM_Result append_line(FVM_TextLayout &layout,
+     natural = advance;
+     if (options.alignment == FVM_TEXT_ALIGN_JUSTIFY || options.alignment == FVM_TEXT_ALIGN_JUSTIFY_ALL)
      {
-         return result;
-diff --git a/flashVM/src/capi/text_layout_shape.inc b/flashVM/src/capi/text_layout_shape.inc
-index 7d121819b..0e3d39333 100644
---- a/flashVM/src/capi/text_layout_shape.inc
-+++ b/flashVM/src/capi/text_layout_shape.inc
-@@ -5,6 +5,9 @@
-  */
+-        const bool expand = end < p.chars.size() || options.alignment == FVM_TEXT_ALIGN_JUSTIFY_ALL;
++        const bool expand = end < p.chars.size() || more_block_text ||
++            options.alignment == FVM_TEXT_ALIGN_JUSTIFY_ALL;
+         result = justify_line(p, start, end, glyphs, options.max_width, expand, advance, &natural);
+         if (result != FVM_OK)
+         {
+diff --git a/flashVM/tests/avm2_fte_justify.cpp b/flashVM/tests/avm2_fte_justify.cpp
+index 273fad399..05a47e08c 100644
+--- a/flashVM/tests/avm2_fte_justify.cpp
++++ b/flashVM/tests/avm2_fte_justify.cpp
+@@ -50,6 +50,33 @@ private:
+ };
  
  
-+#include "text_layout_aligned_tabs.inc"
++/* [GC:] EN: Check real mixed-size and paint runs retained by the AS root.
++ * The detached C result must share the same logical positions and paint order.
++ * RU: Проверить настоящие участки размера и краски, удерживаемые корнем AS.
++ * Независимый результат C должен иметь те же позиции и порядок краски. */
++bool verify_mixed(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *root)
++{
++    FVM_Value source;
++    if (fvm_avm2::debug_declared_field(*root, "mixedSource", 11, source) != FVM_OK ||
++        source.type != FVM_VALUE_OBJECT)
++    {
++        return false;
++    }
++    FVM_ObjectRootScope retained(context, source.object);
++    Snapshot snapshot;
++    FVM_FTEAtom gap, letter;
++    FVM_FTEPaint first, second;
++    return fvm_fte_compose_line_justified(context, movie, source.object, 0, 90, 0,
++        FVM_FTE_JUSTIFY_ALL, &snapshot.line, &snapshot.atoms) == FVM_OK &&
++        snapshot.line.advance == 90 && snapshot.line.unjustified_advance == 48 &&
++        fvm_fte_atom_table_get(snapshot.atoms, 1, &gap) == FVM_OK && gap.width == 54 &&
++        fvm_fte_atom_table_get(snapshot.atoms, 2, &letter) == FVM_OK && letter.x == 78 && letter.width == 12 &&
++        fvm_fte_line_paint_count(&snapshot.line) == 2 &&
++        fvm_fte_line_paint(&snapshot.line, 0, &first) == FVM_OK && first.color == 0 &&
++        fvm_fte_line_paint(&snapshot.line, 1, &second) == FVM_OK && second.color == 0x008800UL;
++}
 +
 +
- /* EN: One contiguous scalar span with common face, script and bidi level.
-  * RU: Непрерывный диапазон скаляров с общими шрифтом, письменностью и bidi. */
- struct Segment
-@@ -49,7 +52,8 @@ static FVM_Result shape_line(FVM_Font *font,
-                              size_t stop_count,
-                              double indent,
-                              double period,
--                             bool *exhausted)
-+                             bool *exhausted,
-+                             const FVM_TextTabAlignment *alignments)
- {
+ /* [GC:] EN: Compose one owned C snapshot from the real rooted AS source after GC.
+  * RU: Скомпоновать собственный C-снимок из реального удерживаемого AS-источника после GC. */
+ bool verify_native(FVM_Context *context, FVM_Object *root)
+@@ -92,7 +119,8 @@ bool verify_native(FVM_Context *context, FVM_Object *root)
+     FVM_FTEAtomTable *table = first.atoms;
+     return fvm_fte_compose_line_justified(context, movie, source.object, 0, 90, 0, 99,
+         &first.line, &first.atoms) == FVM_INVALID_ARGUMENT &&
+-        first.line.path == path && first.atoms == table && first.line.advance == 90;
++        first.line.path == path && first.atoms == table && first.line.advance == 90 &&
++        verify_mixed(context, movie, root);
+ }
  
-     /* Computation / Вычисление и обновление состояния. */
-@@ -256,13 +260,11 @@ static FVM_Result shape_line(FVM_Font *font,
-             {
-                 double pen = g.x + indent;
-                 double target;
--                if (!fvm_text_next_tab(pen, stops, stop_count, period, target))
-+                const FVM_Result result = aligned_tab_target(text, p, scalar, end, glyphs,
+ 
+diff --git a/flashVM/tests/text_layout_justify_all.c b/flashVM/tests/text_layout_justify_all.c
+index 7830c820d..4a8063d92 100644
+--- a/flashVM/tests/text_layout_justify_all.c
++++ b/flashVM/tests/text_layout_justify_all.c
+@@ -40,6 +40,26 @@ static int check_lines(FVM_Font *font, FVM_TextAlignment mode, double last)
+     fvm_text_layout_destroy(layout);
+     return passed;
+ }
++
++
++/* EN: Public JUSTIFY still leaves every paragraph-final line natural,
++ * unlike FTE's block-scoped allButLast. Borrow font; own/release layout.
++ * RU: Публичный JUSTIFY сохраняет естественную ширину конца каждого абзаца,
++ * в отличие от allButLast блока FTE. Заимствует font; владеет раскладкой. */
++static int check_paragraphs(FVM_Font *font)
++{
++    FVM_TextLayoutOptions options = {90, 0, FVM_TEXT_LTR, FVM_TEXT_ALIGN_JUSTIFY, "en"};
++    FVM_TextLayout *layout = 0;
++    FVM_TextLayoutLine first, last;
++    int passed = fvm_text_layout_create_configured(font, "A V\nA V", 7, &options,
++        FVM_FONT_SHAPE_NO_KERNING, &layout) == FVM_OK &&
++        fvm_text_layout_line(layout, 0, &first) == FVM_OK &&
++        first.byte_next == 4 && first.advance == 60 &&
++        fvm_text_layout_line(layout, 1, &last) == FVM_OK && last.advance == 60;
++    fvm_text_layout_destroy(layout);
++    return passed;
++}
++
+ #endif
+ 
+ 
+@@ -64,7 +84,7 @@ int main(void)
+             return 1;
+         }
+         passed = check_lines(font, FVM_TEXT_ALIGN_JUSTIFY, 60) &&
+-            check_lines(font, FVM_TEXT_ALIGN_JUSTIFY_ALL, 90);
++            check_lines(font, FVM_TEXT_ALIGN_JUSTIFY_ALL, 90) && check_paragraphs(font);
+         fvm_font_destroy(font);
+         if (!passed)
+         {

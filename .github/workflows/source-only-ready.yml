@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Reuse the current CI branch; publish the verified exact source-only tree.
 # RU: Использовать существующую ветку CI; публиковать проверенное дерево исходников.
-name: SWF 10 aligned tab field acceptance
+name: SWF 10 mixed and hard-break justification
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -23,12 +23,10 @@ jobs:
               run: |
                   set -eu
                   cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git a899b07c48991f4df70837e7aad394ef5a7774bc
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git e4dea9ca044d67ca8a77a809abdc070a0deccd5d
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/fte.patch"
-                  python3 flashVM/scripts/link_documentation_sources.py
-                  git add -u flashVM
-                  test "$(git write-tree)" = 828906e557e7c0b27b0ec5a7e093afc044f5435f
+                  test "$(git write-tree)" = 41a4836bcadf507da153c70d02d00bfc2446d696
                   git diff --cached --check
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
@@ -111,19 +109,17 @@ jobs:
               run: |
                   set -eu
                   cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git a899b07c48991f4df70837e7aad394ef5a7774bc
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git e4dea9ca044d67ca8a77a809abdc070a0deccd5d
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/fte.patch"
-                  python3 flashVM/scripts/link_documentation_sources.py
-                  git add -u flashVM
                   git diff --cached --check
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
-                  test "$(git write-tree)" = 828906e557e7c0b27b0ec5a7e093afc044f5435f
-                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2582 Shape aligned FTE tab fields' -m 'Use actual shaped field advances for CENTER, END and counted DECIMAL anchors, with common trial and final layout and offset normalization. Add native and AS regression probes, bilingual reference/tutorials and refreshed source links.'
-                  test "$(git show -s --format=%T HEAD)" = 828906e557e7c0b27b0ec5a7e093afc044f5435f
-                  test "$(git show -s --format=%P HEAD)" = a899b07c48991f4df70837e7aad394ef5a7774bc
+                  test "$(git write-tree)" = 41a4836bcadf507da153c70d02d00bfc2446d696
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2583 Justify mixed FTE runs and hard breaks' -m 'Share shaped mixed-face and paint geometry with SpaceJustifier; distinguish final TextBlock lines from mandatory breaks without changing public native paragraph behavior. Add AS and C probes and RU/EN help.'
+                  test "$(git show -s --format=%T HEAD)" = 41a4836bcadf507da153c70d02d00bfc2446d696
+                  test "$(git show -s --format=%P HEAD)" = e4dea9ca044d67ca8a77a809abdc070a0deccd5d
                   echo "Verified source candidate $(git rev-parse HEAD)"
-                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = a899b07c48991f4df70837e7aad394ef5a7774bc
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = e4dea9ca044d67ca8a77a809abdc070a0deccd5d
                   git push https://github.com/bhgv/flashVM.git HEAD:refs/heads/master
                   echo "Published master $(git rev-parse HEAD)"
