@@ -266,14 +266,16 @@ FVM_Result Activation::property(const Instruction &ins)
         }
         else if (!super && is_stage(script_.context, receiver))
         {
-            result = write_stage(*receiver.object, script_.root, binding.member, value, script_.work, available_, depth_ + 1);
+            result = write_stage(*receiver.object, script_.root, binding.member, value, script_.work, available_, depth_ + 1,
+                                 script_.movie.swf_version);
         }
         else if (!super && loader_instance(script_.context, TextFormatType, receiver))
         {
             result = TextOperation(*this).write_format(*receiver.object, binding.member, value);
         }
         else if (loader_instance(script_.context, DisplayObjectType, receiver) &&
-                 has_display_property(receiver.object, binding.member, display_matches(receiver.object, MovieClipType)))
+                 has_display_property(receiver.object, binding.member, display_matches(receiver.object, MovieClipType),
+                                      script_.movie.swf_version))
         {
             result = TextOperation(*this).write_display(*receiver.object, binding.member,
                 display_matches(receiver.object, MovieClipType), value);

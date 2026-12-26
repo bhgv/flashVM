@@ -179,6 +179,43 @@ FVM_API FVM_Result fvm_scene3d_matrix3d_set(FVM_Context *context, FVM_Object *ma
                                            const FVM_Scene3DMatrix *values);
 
 
+/* EN: Select one of the three spatial translation coordinates in pixels.
+ * RU: Выбрать одну из трёх координат пространственного переноса в пикселях. */
+typedef enum FVM_Scene3DAxis
+{
+    FVM_SCENE3D_AXIS_X = 0,
+    FVM_SCENE3D_AXIS_Y = 1,
+    FVM_SCENE3D_AXIS_Z = 2,
+    FVM_SCENE3D_AXIS_COUNT = 3
+} FVM_Scene3DAxis;
+
+
+/* [GC:] EN: Read one authored local translation coordinate (binary32 pixels).
+ * For a wholly affine local clip, X/Y return NOT_FOUND (out unchanged), Z
+ * returns zero without promoting the clip. Owner thread; no script callback.
+ * RU: Прочитать координату локального переноса (binary32, пиксели).
+ * Для локального 2D-клипа X/Y дают NOT_FOUND (out прежний), Z — ноль
+ * без перевода клипа в 3D. Поток-владелец; нет callback скрипта. */
+FVM_API FVM_Result fvm_scene3d_clip_get_translation(FVM_Context *context, FVM_Object *clip,
+                                                   unsigned int axis, double *out);
+
+
+/* [GC:] EN: Update one local translation in the existing pose, preserving
+ * Matrix3D identity and all other coefficients. If no pose, X/Y return
+ * NOT_FOUND to the legacy affine path; Z (including zero) promotes current
+ * affine. Inputs must be finite representable binary32 for spatial writes.
+ * Atomically publish pose and XY fallback, request redraw on success. A
+ * promotion can invoke affine property conversion callbacks before commit.
+ * RU: Изменить локальный перенос в текущей позе, сохранив идентичность
+ * Matrix3D и остальные коэффициенты. Без позы X/Y дают NOT_FOUND для
+ * прежнего affine-пути; Z, в том числе нулевой, переводит текущую affine
+ * в 3D. Для пространственной записи нужны конечные числа binary32.
+ * Атомарно опубликовать позу и XY, при успехе запросить вывод. При переводе
+ * в 3D возможны callback приведения affine до публикации. */
+FVM_API FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM_Object *clip,
+                                                   unsigned int axis, double value);
+
+
 /* [GC:] EN: Compute the visual source-to-target transform using both live world
  * poses, including scrollRect origins. Write out and source_has_pose (0 or 1)
  * only on success. A singular target, invalid graph or foreign clip fails.

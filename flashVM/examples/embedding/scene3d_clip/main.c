@@ -29,7 +29,7 @@ int main(void)
     FVM_Affine readback; /* EN: Caller-owned root affine snapshot. / RU: Копия affine корня вызывающего. */
     FVM_Scene3DMatrix pose, copied, world; /* EN: Independent caller-owned snapshots. / RU: Независимые копии вызывающего. */
     FVM_Scene3DCamera camera = {100, 50, 100}; /* EN: Center and focal distance in pixels. / RU: Центр и фокус в пикселях. */
-    double x, y; /* EN: Independent Stage coordinate outputs. / RU: Разные выходные координаты сцены. */
+    double x, y, z; /* EN: Independent Stage coordinate outputs. / RU: Разные выходные координаты сцены. */
     if (fvm_config_init(&config) != FVM_OK || /* EN: Select normal runtime defaults. / RU: Выбрать обычные настройки. */
         fvm_runtime_create(&config, &runtime) != FVM_OK || /* EN: Allocate runtime. / RU: Создать runtime. */
         fvm_context_create(runtime, &context) != FVM_OK || /* EN: Allocate a context. / RU: Создать контекст. */
@@ -102,6 +102,16 @@ int main(void)
         goto cleanup;
     }
     printf("live %.3f %.3f\n", readback.x0, readback.y0); /* EN: Expect 80,20. / RU: Ожидается 80,20. */
+    /* EN: Scalar writes preserve the live Matrix3D and its other components.
+     * RU: Скалярная запись сохраняет живую Matrix3D и её остальные компоненты. */
+    if (fvm_scene3d_clip_set_translation(context, root, FVM_SCENE3D_AXIS_Z, 125) != FVM_OK ||
+        fvm_scene3d_clip_get_translation(context, root, FVM_SCENE3D_AXIS_Z, &z) != FVM_OK ||
+        z != 125 || fvm_scene3d_clip_get_matrix3d(context, root, &again) != FVM_OK ||
+        again != live)
+    {
+        goto cleanup;
+    }
+    printf("scalar %.3f\n", z);
     /* [GC:] EN: Do not keep borrowed references after detaching. / RU: Не сохранять заимствованные ссылки после отвязки. */
     live = again = 0;
     if (fvm_scene3d_clip_set_transform(context, root, &root2d, 0) != FVM_OK || /* EN: Restore 2D and clear pose in one operation. / RU: Восстановить 2D и удалить позу одной операцией. */
@@ -111,7 +121,8 @@ int main(void)
         goto cleanup; /* EN: Release owners. / RU: Освободить владельцев. */
     } /* EN: End return-to-2D check. / RU: Конец проверки возврата в 2D. */
     printf("reset %.3f %.3f\n", readback.x0, readback.y0); /* EN: Expect 10,20. / RU: Ожидается 10,20. */
-    if (readback.x0 == 10 && readback.y0 == 20) /* EN: Verify unchanged 2D coordinates. / RU: Проверить исходные координаты 2D. */
+    if (readback.x0 == 10 && readback.y0 == 20 &&
+        fvm_scene3d_clip_get_translation(context, root, FVM_SCENE3D_AXIS_Z, &z) == FVM_OK && z == 0) /* EN: Verify unchanged 2D coordinates. / RU: Проверить исходные координаты 2D. */
     { /* EN: All numeric results passed. / RU: Все числовые проверки прошли. */
         status = 0; /* EN: Success. / RU: Успех. */
     } /* EN: End result check. / RU: Конец проверки результата. */

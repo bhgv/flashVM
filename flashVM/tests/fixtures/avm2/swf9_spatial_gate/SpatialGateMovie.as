@@ -4,6 +4,7 @@
 package
 {
     import flash.display.MovieClip;
+    import flash.display.Shape;
 
 
     // EN: Use only dynamically spelled names to avoid accidental SWF 10 type imports.
@@ -17,6 +18,15 @@ package
         public function SpatialGateMovie()
         {
             super();
+            // EN: A legacy Shape must not acquire the new fixed z property.
+            // RU: Старый Shape не должен приобретать новое фиксированное свойство z.
+            var shape:Shape = new Shape();
+            var legacy:Object = shape;
+            var zname:String = "z";
+            trace("z gate", zname in legacy, legacy.hasOwnProperty(zname));
+            shape.x = 4.5;
+            shape.y = 7;
+            trace("affine", shape.x, shape.y, shape.transform.matrix.tx);
             var t:Object = transform;
             var key:String = "matrix3D";
             var method:String = "getRelativeMatrix3D";

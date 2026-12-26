@@ -140,6 +140,30 @@ extern "C" FVM_Result fvm_scene3d_clip_get_pose(FVM_Context *context, FVM_Object
 
 
 /* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_get_translation(FVM_Context *context, FVM_Object *clip,
+                                                       unsigned int axis, double *out)
+{
+    if (!out || axis >= FVM_SCENE3D_AXIS_COUNT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Scene3DMatrix pose;
+    const FVM_Result status = fvm_scene3d_clip_get_pose(context, clip, &pose);
+    if (status == FVM_OK)
+    {
+        const unsigned int column = FVM_MATRIX3D_ORDER * FVM_MATRIX3D_COMPONENTS;
+        *out = pose.values[column + axis];
+    }
+    else if (status == FVM_NOT_FOUND && axis == FVM_SCENE3D_AXIS_Z)
+    {
+        *out = 0;
+        return FVM_OK;
+    }
+    return status;
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
 extern "C" FVM_Result fvm_scene3d_clip_world_pose(FVM_Context *context, FVM_Object *clip,
                                                  FVM_Scene3DMatrix *out, int *has_pose)
 {

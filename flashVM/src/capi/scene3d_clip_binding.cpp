@@ -167,6 +167,30 @@ FVM_Result replace_pose(FVM_Context *context, FVM_Object *clip, FVM_Object &data
 }
 
 
+/* [GC:] EN: Commit staged coefficients to the existing pose after its XY transaction.
+ * Called with validated reciprocal edges and an active barrier. No allocation
+ * after the affine commit; the payload object is never replaced.
+ * RU: Опубликовать подготовленные коэффициенты существующей позы после XY.
+ * Вызывать с проверенными ссылками и барьером. После affine нет выделений;
+ * объект данных не заменяется. */
+FVM_Result publish_attached(FVM_Context *context, FVM_Object *clip,
+                            Matrix3DData &destination, const FVM_Scene3DMatrix &values)
+{
+    if (!finite_matrix(values.values))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_Affine affine = fallback_matrix(values.values);
+    const FVM_Result status = fvm_movieclip_set_matrix(context, clip, &affine);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    std::memcpy(destination.values, values.values, sizeof(values.values));
+    return fvm_stage_request_update(context);
+}
+
+
 /* [GC:] EN: Create independent finite coefficients and replace the clip's pose;
  * caller has validated the clip and owns the native barrier. Optional affine
  * is published with the snapshot, never with the caller's pointer.
@@ -342,22 +366,95 @@ extern "C" FVM_Result fvm_scene3d_matrix3d_set(FVM_Context *context, FVM_Object 
         {
             FVM_Object *data = 0;
             FVM_Object *current = 0;
-            if (!finite_matrix(copy.values) || clip_state(context, clip, data) != FVM_OK ||
+            if (clip_state(context, clip, data) != FVM_OK ||
                 pose_object(context, clip, *data, PoseKey, current) != FVM_OK || current != matrix)
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            const FVM_Affine affine = fallback_matrix(copy.values);
-            const FVM_Result status = fvm_movieclip_set_matrix(context, clip, &affine);
+            return publish_attached(context, clip, *destination, copy);
+        }
+        /* EN: Detached matrices keep the existing IEEE coefficient contract.
+         * RU: Отдельные матрицы сохраняют прежний контракт IEEE. */
+        std::memcpy(destination->values, copy.values, sizeof(copy.values));
+        return FVM_OK;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_set_translation(FVM_Context *context, FVM_Object *clip,
+                                                       unsigned int axis, double value)
+{
+    FVM_Object *data = 0;
+    if (axis >= FVM_SCENE3D_AXIS_COUNT || clip_state(context, clip, data) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        FVM_NativeCallGuard guard(context);
+        const fvm_detail::string key(PoseKey);
+        FVM_Object *matrix = 0;
+        FVM_Result status = pose_object(context, clip, *data, key, matrix);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (!matrix && axis != FVM_SCENE3D_AXIS_Z)
+        {
+            /* EN: Keep the old 2D path, including its rounding and errors.
+             * RU: Сохранить путь 2D, его округление и ошибки. */
+            return FVM_NOT_FOUND;
+        }
+        if (!(std::fabs(value) <= std::numeric_limits<float>::max()))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+
+        const unsigned int index = FVM_MATRIX3D_ORDER * FVM_MATRIX3D_COMPONENTS + axis;
+        FVM_Scene3DMatrix pose;
+        if (!matrix)
+        {
+            FVM_Affine affine;
+            status = fvm_movieclip_get_matrix(context, clip, &affine);
             if (status != FVM_OK)
             {
                 return status;
             }
+            /* [GC:] EN: Affine conversions may run script. Re-read the current
+             * pose rather than overwrite a new attachment from a callback.
+             * RU: Приведение affine может вызвать скрипт. Прочитать текущую
+             * позу заново вместо перезаписи новой привязки из callback. */
+            status = clip_state(context, clip, data);
+            if (status == FVM_OK)
+            {
+                status = pose_object(context, clip, *data, key, matrix);
+            }
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+            if (!matrix)
+            {
+                status = fvm_scene3d_from_affine(&affine, &pose);
+                if (status != FVM_OK)
+                {
+                    return status;
+                }
+                pose.values[index] = static_cast<float>(value);
+                const FVM_Affine fallback = fallback_matrix(pose.values);
+                status = replace_numeric(context, clip, *data, &pose, &fallback);
+                return status == FVM_OK ? fvm_stage_request_update(context) : status;
+            }
         }
-        /* EN: Nothing below allocates; publish coefficients after affine succeeds.
-         * RU: Далее выделений нет; опубликовать коэффициенты после успеха affine. */
-        std::memcpy(destination->values, copy.values, sizeof(copy.values));
-        return clip ? fvm_stage_request_update(context) : FVM_OK;
+        Matrix3DData *destination = coefficients(context, matrix);
+        std::memcpy(pose.values, destination->values, sizeof(pose.values));
+        pose.values[index] = static_cast<float>(value);
+        return publish_attached(context, clip, *destination, pose);
     }
     catch (const std::bad_alloc &)
     {

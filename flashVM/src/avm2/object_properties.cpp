@@ -8,6 +8,7 @@
 #include "bound_method.hpp"
 #include "core_members.hpp"
 #include "display_transform.hpp"
+#include "display_spatial.hpp"
 #include "transform_spatial.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -42,7 +43,8 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const FVM_AVM2Movie *domain = instance_domain(script.context, receiver);
     const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
-    if (!target.storage && !array && !native_data_object(script.context, receiver.object) && !transform_target(script.context, receiver))
+    if (!target.storage && !array && !native_data_object(script.context, receiver.object) &&
+        !transform_target(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
     {
         return FVM_NOT_FOUND;
     }
@@ -102,7 +104,9 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     const bool sealed = target.storage && domain->classes[target.index].sealed;
     const bool index = array && array_index_name(key);
     FVM_Object *storage = target.storage && !array ? target.storage : object;
-    bool fixed = array && core_name(key, "length");
+    bool fixed = (array && core_name(key, "length")) ||
+        (loader_instance(context, DisplayObjectType, receiver) &&
+         spatial_display_property(key, frame_.script_.movie.swf_version));
     if (target.storage)
     {
         const TraitKey trait = {domain->public_namespace, key.string, fvm_value_string_size(&key)};
