@@ -4,6 +4,7 @@
  */
 #include "amf_contracts.hpp"
 #include "native_library.hpp"
+#include "content_element.hpp"
 #include "url_variables.hpp"
 #include "global_functions.hpp"
 #include "slot_records.hpp"
@@ -416,6 +417,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         graphics_data_object(library_value_id(script_.context, receiver)) ||
         library_value_id(script_.context, receiver) == NativeFontDescription ||
         library_value_id(script_.context, receiver) == NativeElementFormat ||
+        content_element_class(library_value_id(script_.context, receiver)) ||
+        content_element_class(builtin_class_id(script_.context, receiver)) ||
         library_value_id(script_.context, receiver) == NativeFileReference ||
         library_value_id(script_.context, receiver) == NativeSound)
     {

@@ -343,7 +343,11 @@ enum GlobalNative
     NativeTextRotation,
     NativeTypographicCase,
     NativeFontDescription, /* flash.text.engine::FontDescription. */
-    NativeElementFormat /* flash.text.engine::ElementFormat. */
+    NativeElementFormat, /* flash.text.engine::ElementFormat. */
+    NativeContentElement, /* flash.text.engine::ContentElement. */
+    NativeTextElement, /* flash.text.engine::TextElement. */
+    NativeGraphicElement, /* flash.text.engine::GraphicElement. */
+    NativeVectorContentElement /* Vector.<flash.text.engine.ContentElement>. */
 };
 
 

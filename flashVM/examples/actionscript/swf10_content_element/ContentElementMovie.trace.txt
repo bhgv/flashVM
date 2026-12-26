@@ -1,0 +1,25 @@
+default true true true true rotate0 true true true -1
+class flash.text.engine::TextElement flash.text.engine::ContentElement true true true
+abstract 2012
+adopted true true true rotate90 6 0
+edit 5 1071 0
+deleteAppend 5 1071 33
+reverse 2006 true
+negative 2006 true
+pastEnd 2006 true
+surrogate 3 55357 66
+emptyInsert новый
+marker 3 ab 65007
+badRotation 2008 false
+unchangedRotation 2008 rotate90
+replacement true true true owned true true false
+readOnly 1074 ab
+badMirror 1034 true
+graphic true true 35 18 65007 0 true
+reserve 21 16 2 3 true picture
+graphicDefault true 15 15 65007 0
+detach true 65007
+emptySlot true
+vector 2 true true
+vectorType 1034 true
+cleared true true

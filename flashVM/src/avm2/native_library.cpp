@@ -62,7 +62,7 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Новые записи SWF10 следуют за прежним непрерывным диапазоном. */
     // EN: Appended token preserves the already published marker Vector IDs.
     // RU: Добавленный токен сохраняет опубликованные ID векторов маркеров.
-    if (id >= NativeFontDescription && id <= NativeElementFormat)
+    if (id >= NativeFontDescription && id <= NativeGraphicElement)
     {
         const size_t index = NativeProductManager - NativeNamespace + 1 +
             NativeIGraphicsFill - NativeGraphicsPath + 1 + NativeIGraphicsStroke - NativeGraphicsBitmapFill + 1 +
@@ -130,7 +130,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return (id >= NativeFontDescription && id <= NativeElementFormat) || (id >= NativeNamespace && id <= NativeProductManager) ||
+    return (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
 
@@ -159,6 +159,9 @@ GlobalNative library_base(GlobalNative id)
     case NativeIGraphicsFill:
     case NativeIGraphicsStroke:
         return NoNative;
+    case NativeTextElement:
+    case NativeGraphicElement:
+        return NativeContentElement;
     case NativeVideo:
     case NativeStaticText:
     case NativeMorphShape:
@@ -201,7 +204,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return (type >= FontDescriptionType && type <= ElementFormatType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
+    return (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
         (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
 }
@@ -239,7 +242,8 @@ bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type
             amf_implements(context, receiver, type);
     }
     return id != NoNative && (library_type(id) == type || (type == XmlNodeType && id == NativeXmlDocument) ||
-        (type == SampleType && library_base(id) == NativeSample));
+        (type == SampleType && library_base(id) == NativeSample) ||
+        (type == ContentElementType && library_base(id) == NativeContentElement));
 }
 
 
