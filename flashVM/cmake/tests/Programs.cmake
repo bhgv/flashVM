@@ -112,6 +112,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_graphics_triangles_render" OR
               target STREQUAL "flashvm_tests_avm2_graphics_data_render" OR
               target STREQUAL "flashvm_tests_avm2_graphics_bitmap_data_render" OR
+              target STREQUAL "flashvm_tests_avm2_graphics_gradient_data_render" OR
               target STREQUAL "flashvm_tests_avm2_graphics_options_admission" OR
               target STREQUAL "flashvm_tests_avm2_stage_render" OR
               target STREQUAL "flashvm_tests_avm2_xml" OR

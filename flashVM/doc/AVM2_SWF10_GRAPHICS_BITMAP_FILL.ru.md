@@ -15,6 +15,6 @@ new GraphicsBitmapFill(bitmapData:BitmapData = null,
 
 Нативный [helper bitmap-стиля](../src/standard/bitmap_fill.cpp#L142) общий с beginBitmapFill. Пути используют обычную аффинную bitmap-заливку; mesh с явным UV/UVT использует собственные нормализованные координаты текстуры. Действуют существующие правила и пределы растра, включая его ограничения для мировой перспективы bitmap. Новых режимов выборки запись не вводит.
 
-[Таблица полей](../src/avm2/graphics_data_value.cpp#L35) · [Нативный пакет](../src/capi/graphics_path_clip.cpp#L600) · [Ролик SWF](../tests/fixtures/avm2/graphics_bitmap_data/GraphicsBitmapDataMovie.as) · [Проверка растра](../tests/avm2_graphics_bitmap_data_render.cpp).
+[Таблица полей](../src/avm2/graphics_data_value.cpp#L35) · [Нативный пакет](../src/capi/graphics_data_clip.cpp#L262) · [Ролик SWF](../tests/fixtures/avm2/graphics_bitmap_data/GraphicsBitmapDataMovie.as) · [Проверка растра](../tests/avm2_graphics_bitmap_data_render.cpp).
 
 Сигнатура конструктора и интерфейсы сопоставлены с [открытым справочником AIR SDK](https://airsdk.dev/reference/actionscript/3.0/flash/display/GraphicsBitmapFill.html). Транзакционность при ошибках и пределы матрицы — политика FlashVM; это не подтверждение совместимости на физическом Flash Player.

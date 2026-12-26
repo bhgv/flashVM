@@ -10,6 +10,7 @@
 | GraphicsTrianglePath | vertices=null, indices=null, uvtData=null, culling="none" | IGraphicsData, IGraphicsPath |
 | GraphicsSolidFill | color:uint=0, alpha:Number=1 | IGraphicsData, IGraphicsFill |
 | [GraphicsBitmapFill](AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) | bitmapData=null, matrix=null, repeat=true, smooth=false | IGraphicsData, IGraphicsFill |
+| [GraphicsGradientFill](AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) | type="linear", colors/alphas/ratios/matrix=null, spread="pad", interpolation="rgb", focal=0 | IGraphicsData, IGraphicsFill |
 | GraphicsEndFill | без аргументов | IGraphicsData, IGraphicsFill |
 
 Нативный GraphicsTrianglePath удерживает точные векторы Number/int/Number; при создании и редактировании не происходит неявного копирования mesh или рисования. Setter culling допускает none, positive, negative; неверный селектор поднимает ArgumentError 2008 (политика проверки FlashVM). SolidFill приводит color к uint, alpha к Number. Маркер завершения заливки не содержит операндов рисования.
@@ -18,9 +19,9 @@
 
 ## Типизированные векторы маркеров
 
-- `Vector.<IGraphicsData>` принимает пять перечисленных нативных записей.
+- `Vector.<IGraphicsData>` принимает шесть перечисленных нативных записей.
 - `Vector.<IGraphicsPath>` принимает GraphicsPath и GraphicsTrianglePath.
-- `Vector.<IGraphicsFill>` принимает GraphicsSolidFill, GraphicsBitmapFill и GraphicsEndFill.
+- `Vector.<IGraphicsFill>` принимает GraphicsSolidFill, GraphicsBitmapFill, GraphicsGradientFill и GraphicsEndFill.
 
 У всех трёх точные отдельные идентичности классов; ссылочные элементы инициализируются null, несовместимые значения отклоняются. [Таблица специализаций](../src/avm2/vector_types.cpp) обслуживает статический TypeName и динамический applytype; общая реализация векторов обслуживает также приведение, GC, fixed и операции над последовательностями.
 
@@ -30,4 +31,4 @@
 
 [Тест позднего кадра после GC](../tests/fixtures/avm2/graphics_data_gc/GraphicsDataGCMovie.as) удерживает весь список полем документа; записи и их внутренние векторы должны пережить сборку хоста.
 
-[Graphics.drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) принимает все пять нативных записей в ограниченном транзакционном списке.
+[Graphics.drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) принимает все шесть нативных записей в ограниченном транзакционном списке.

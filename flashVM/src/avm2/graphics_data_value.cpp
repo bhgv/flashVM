@@ -36,6 +36,11 @@ const Field BitmapFill[] = {
     {"bitmapData", BitmapDataType}, {"matrix", MatrixType},
     {"repeat", BooleanType}, {"smooth", BooleanType}
 };
+const Field GradientFill[] = {
+    {"type", StringType}, {"colors", ArrayType}, {"alphas", ArrayType},
+    {"ratios", ArrayType}, {"matrix", MatrixType}, {"spreadMethod", StringType},
+    {"interpolationMethod", StringType}, {"focalPointRatio", NumberType}
+};
 
 
 /* EN: Choose the field table; EndFill is a zero-field marker.
@@ -56,6 +61,11 @@ const Field *fields(GlobalNative id, size_t &count)
     {
         count = sizeof(BitmapFill) / sizeof(*BitmapFill);
         return BitmapFill;
+    }
+    if (id == NativeGraphicsGradientFill)
+    {
+        count = GradientFieldCount;
+        return GradientFill;
     }
     count = 0;
     return 0;
@@ -86,6 +96,14 @@ FVM_Result validate(FVM_Context *context, GlobalNative id, size_t index, const F
     {
         return raise_error(context, NativeArgumentError, "Invalid GraphicsTrianglePath culling", 2008);
     }
+    if (id == NativeGraphicsGradientFill &&
+        ((index == GradientKind && !core_name(value, "linear") && !core_name(value, "radial")) ||
+         (index == GradientSpread && !core_name(value, "pad") && !core_name(value, "reflect") &&
+            !core_name(value, "repeat")) ||
+         (index == GradientInterpolation && !core_name(value, "rgb") && !core_name(value, "linearRGB"))))
+    {
+        return raise_error(context, NativeArgumentError, "Invalid GraphicsGradientFill selector", 2008);
+    }
     return FVM_OK;
 }
 }
@@ -110,7 +128,7 @@ FVM_Result read_graphics_data_field(FVM_Object &record, GlobalNative id,
     {
         return FVM_NOT_FOUND;
     }
-    out = load_slot(&record, LibraryFirst + index);
+    out = load_slot(&record, graphics_data_slot(index));
     return FVM_OK;
 }
 
@@ -144,7 +162,7 @@ FVM_Result write_graphics_data_field(FVM_Object &record, GlobalNative id,
     result = validate(context, id, index, values[0]);
     if (result == FVM_OK)
     {
-        record.indexed[LibraryFirst + index] = values[0];
+        record.indexed[graphics_data_slot(index)] = values[0];
     }
     return result;
 }
@@ -192,6 +210,19 @@ FVM_Result LibraryOperation::construct_graphics_data(const FVM_Value &klass, Glo
                 fvm_value_boolean(&values[i], i == 2);
             }
         }
+        else if (id == NativeGraphicsGradientFill)
+        {
+            values[i] = object(0);
+            if (i == GradientKind || i == GradientSpread || i == GradientInterpolation)
+            {
+                fvm_value_string(&values[i], i == GradientKind ? "linear" :
+                    i == GradientSpread ? "pad" : "rgb");
+            }
+            else if (i == GradientFocal)
+            {
+                fvm_value_number(&values[i], 0);
+            }
+        }
         else
         {
             fvm_value_number(&values[i], i == 0 ? 0 : 1);
@@ -203,8 +234,8 @@ FVM_Result LibraryOperation::construct_graphics_data(const FVM_Value &klass, Glo
         }
     }
 
-    /* EN: Original vectors remain live GC-visible slots, never copied here.
-     * RU: Исходные векторы остаются живыми полями GC, здесь не копируются. */
+    /* EN: Original object references remain live GC-visible slots, never copied here.
+     * RU: Исходные ссылки остаются живыми полями GC, здесь не копируются. */
     FVM_Value created;
     const FVM_Result result = new_library_value(context, id, created);
     if (result == FVM_OK)
@@ -212,7 +243,7 @@ FVM_Result LibraryOperation::construct_graphics_data(const FVM_Value &klass, Glo
         FVM_ObjectRootScope root(context, created.object);
         for (size_t i = 0; i < field_count; ++i)
         {
-            created.object->indexed[LibraryFirst + i] = values[i];
+            created.object->indexed[graphics_data_slot(i)] = values[i];
         }
         created.object->indexed[LibraryFifth] = klass;
         out = created;

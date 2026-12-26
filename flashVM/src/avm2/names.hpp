@@ -316,7 +316,8 @@ enum GlobalNative
     NativeVectorGraphicsData, /* Vector.<flash.display.IGraphicsData>. */
     NativeVectorGraphicsPath, /* Vector.<flash.display.IGraphicsPath>. */
     NativeVectorGraphicsFill, /* Vector.<flash.display.IGraphicsFill>. */
-    NativeGraphicsBitmapFill /* flash.display.GraphicsBitmapFill. */
+    NativeGraphicsBitmapFill, /* flash.display.GraphicsBitmapFill. */
+    NativeGraphicsGradientFill /* flash.display.GraphicsGradientFill. */
 };
 
 

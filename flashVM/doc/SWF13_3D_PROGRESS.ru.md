@@ -2,6 +2,20 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2535 — R07 · Нативный GraphicsGradientFill и общие копии градиента
+
+[GraphicsGradientFill](AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) удерживает восемь типизированных полей, включая точные идентичности Array/Matrix, без перекрытия прежнего поля конструктора и перенумерации нативных токенов. [Транзакционный пакет](FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) копирует собственные численные элементы трёх массивов и проверенные параметры матрицы/селекторов. Обычное перо и пакет используют общий численный кодер точек, проверку конфигурации и публикацию сохраняемого градиента; callback остаются только на обычном пути обработки скриптовых аргументов. Публикация пути и пакета разделена по модулям с общим helper сохраняемой геометрии.
+
+[Headless регрессия C++98](../tests/avm2_graphics_gradient_data.cpp), [реальный SWF](../tests/fixtures/avm2/graphics_gradient_data/GraphicsGradientDataMovie.as), [динамический допуск SWF 9](../tests/fixtures/avm2/graphics_gradient_data_gate/GraphicsGradientDataGateMovie.as), [пиксельная регрессия](../tests/avm2_graphics_gradient_data_render.cpp), [урок AS3](../examples/actionscript/swf10_graphics_gradient_fill/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_gradient_data_render flashVM/tests/fixtures/avm2/graphics_gradient_data/GraphicsGradientDataMovie.as
+```
+
+Приёмка: [целевой CI](https://github.com/bhgv/flashVM/actions/runs/51902846291) и [полный CI](https://github.com/bhgv/flashVM/actions/runs/51903375884) прошли на Linux x86-64 и ARM64. На архитектуру: 13 ранних численных/C ABI, 43 целевых AVM2, 6 прежних Transform, 457 широких (433 прошли, 24 пропущены), 275 raster/geometry (274 прошли, один runner реальных SWF проверен отдельно), 20 C ABI/уроков и пять минимальных проверок. 155 успешных пар реальных SWF интерпретатор/JIT (135 timeline, 6 input, 4 spatial raster, 10 Graphics raster); десять статических пар допуска SWF 9 и две SWF 13 явно отклонены. Новый тест сверяет 14 независимых RGB/alpha проб в двух видах хоста, прямой и независимый растр после GC. Оба варианта ASC использовали семь нативных входов JIT без входов интерпретатора или fallback. Пропуски не считаются успехами.
+
+Политика плотного численного ввода без callback, пределы и транзакция — решения FlashVM. GraphicsStroke, readGraphicsData, явные UV/UVT градиента и выборка в мировой перспективе остаются открыты; SWF 13 не допущен.
+
 ## 0.2534 — R07 · Нативный GraphicsBitmapFill и общий сохраняемый bitmap-стиль
 
 [GraphicsBitmapFill](AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) — типизированная нативная запись SWF 10, реализующая IGraphicsData и IGraphicsFill. Запись хранит точные ссылки на bitmap и матрицу; пакет копирует коэффициенты/флаги при рисовании и удерживает живые пиксели bitmap. Один нативный helper стиля обслуживает beginBitmapFill и drawGraphicsData; явный mesh UV/UVT остаётся в общем растровом mesh. Прежние нативные ID не перенумерованы, конструкции записей используют общий предикат.
