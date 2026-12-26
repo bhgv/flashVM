@@ -57,7 +57,7 @@ typedef struct FVM_DesktopInput
 } FVM_DesktopInput;
 typedef struct FVM_DesktopWindow FVM_DesktopWindow;
 
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
 /* EN: Consume the current native input event's one file-chooser permission.
  * RU: Использовать одно разрешение диалога файлов текущего нативного события. */
 int fvm_desktop_window_file_gesture(FVM_DesktopWindow *);

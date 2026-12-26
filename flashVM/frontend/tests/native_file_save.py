@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 bhgv
-"""EN: Exercise local SWF10 SAVE through GTK and read back actual output.
-RU: Проверить запись SWF10 через GTK и прочитать фактический файл.
+"""EN: Exercise local SWF10 SAVE through SWF or GTK and read back actual output.
+RU: Проверить запись SWF10 через SWF или GTK и прочитать фактический файл.
 """
 import argparse
 import os
@@ -14,7 +14,7 @@ import tempfile
 import time
 
 from native_file_chooser import Display
-from native_file_load import wait_color
+from native_file_load import check_dialog, wait_color
 
 COMPONENT = Path(__file__).resolve().parents[2]  # FlashVM component / Компонент.
 sys.path.insert(0, str(COMPONENT / "tests/fixtures/avm2/swf10"))
@@ -48,7 +48,8 @@ def run_case(player, swf, mode, display, profile, kind):
     profile.mkdir()
     destination = profile / "snapshot.bin"
     env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
-               GSETTINGS_BACKEND="memory", FLASHVM_FILE_CHOOSER="gtk3", HOME=str(profile),
+               GSETTINGS_BACKEND="memory", FLASHVM_DIALOG_STATS="1",
+               FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), HOME=str(profile),
                XDG_DATA_HOME=str(profile / ".data"), XDG_CONFIG_HOME=str(profile / ".config"))
     process = subprocess.Popen([player, mode, "--mute", "--fps", "30", "--frames", "300", "--stats", swf],
                                cwd=profile, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -63,16 +64,20 @@ def run_case(player, swf, mode, display, profile, kind):
         chooser = display.find(b"FlashVM: Save a file")
         if kind == "chooser-cancel":
             display.choose(chooser, None)
+        elif kind == "empty" and env["FLASHVM_FILE_CHOOSER"] == "swf":
+            # EN/RU: Exercise the AS button itself. / Нажать на саму кнопку AS.
+            display.click(chooser, 50, 120)
         else:
             display.confirm(chooser)
         color = AMBER if kind.endswith("cancel") else GREEN
-        if not wait_color(process, color, 1.5) and display.visible(chooser, False):
+        if env["FLASHVM_FILE_CHOOSER"] == "gtk3" and not wait_color(process, color, 1.5) and display.visible(chooser, False):
             display.finish(kind == "chooser-cancel")
         if not wait_color(process, color, 5):
             raise RuntimeError("Expected color not rendered after local save")
         stdout, stderr = process.communicate(timeout=18)
         report = stderr.decode(errors="replace")
         print(report, end="")
+        check_dialog(report, mode)
         counts = re.search(r"frames=(\d+) native=(\d+) interpreter=(\d+)", report)
         if process.returncode or not counts or (mode == "--jit" and (int(counts[2]) == 0 or int(counts[3]) != 0)) or (
                 mode == "--no-jit" and (int(counts[2]) != 0 or int(counts[3]) == 0)):
@@ -85,6 +90,7 @@ def run_case(player, swf, mode, display, profile, kind):
     finally:
         if process.poll() is None:
             process.kill()
+        if sys.exc_info()[0] is not None:
             stdout, stderr = process.communicate(timeout=5)
             print(stderr.decode(errors="replace"), file=sys.stderr)
 
@@ -102,7 +108,7 @@ def main():
     os.environ["DISPLAY"] = os.environ["FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY"]
     player = args.player.resolve()
     if b"jit_backend=available" not in subprocess.check_output([player, "--version"]):
-        raise RuntimeError("Native GTK SAVE acceptance requires JIT")
+        raise RuntimeError("Native SAVE acceptance requires JIT")
     display = Display()
     try:
         with tempfile.TemporaryDirectory(prefix="flashvm-local-save-") as root:
@@ -117,7 +123,7 @@ def main():
                         run_case(player, swf, mode, display, folder / (str(int(optimized)) + mode + kind), kind)
     finally:
         display.x.XCloseDisplay(display.handle)
-    print("Native GTK SWF10 local SAVE: 16 runs with both compiler variants and engines")
+    print("Native SWF10 local SAVE: 16 runs with both compiler variants and engines")
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@
 #endif
 #include "file_chooser.h"
 #include "file_chooser_gtk.h"
+#include "file_chooser_swf.h"
 #include "file_transfer.h"
 #include "flashvm/avm1_file_reference.h"
 #include "flashvm/gc.h"
@@ -43,6 +44,8 @@ struct FVM_DesktopFiles
     FVM_Context *context;                 /* Borrowed owner context. */
     FVM_DesktopWindow *window;            /* Borrowed view that grants the gesture. */
     FVM_Object *receiver;                 /* Native pin for one outstanding request. */
+    int use_movie;                       /* Isolated SWF instead of GTK / Отдельный SWF вместо GTK. */
+    FVM_FileWindow *movie;               /* Owned SWF dialog / Диалог SWF во владении хоста. */
     FVM_GtkNativeDialog *dialog;          /* Owned native chooser until delivery. */
     FVM_GtkUploadDialog *prompt;           /* Owned upload confirmation, or null. */
     unsigned long serial;                 /* Core request ordinal for the receiver. */
@@ -61,7 +64,7 @@ struct FVM_DesktopFiles
     int ready;                            /* Consent received and native worker can be launched. */
     int cancelled;                        /* Active native work may still be unwinding cancellation. */
     size_t notified;                      /* Last transferred byte count delivered to script. */
-    FVM_GtkFileFilterSpec filters[FVM_FILE_CHOOSER_FILTERS]; /* Small copied filter specifications. */
+    FVM_FileFilterSpec filters[FVM_FILE_CHOOSER_FILTERS]; /* Small copied filter specifications. */
 };
 
 
@@ -111,7 +114,7 @@ static FVM_Result copy_filters(FVM_DesktopFiles *files, const FVM_Value *input)
     {
         char index[FVM_DESKTOP_FILE_ORDINAL_BYTES];
         FVM_Value field;
-        FVM_GtkFileFilterSpec *filter = files->filters + files->filter_count;
+        FVM_FileFilterSpec *filter = files->filters + files->filter_count;
         sprintf(index, "%u", i);
         result = fvm_object_get(files->context, input->object, index, &field);
         if (result == FVM_OK && field.type == FVM_VALUE_OBJECT)
@@ -137,12 +140,83 @@ static FVM_Result copy_filters(FVM_DesktopFiles *files, const FVM_Value *input)
 }
 
 
+/* EN: Paths from the native and movie adapters have distinct allocators.
+ * RU: У нативного диалога и фильма разные способы выделения памяти для путей. */
+static FVM_FilePaths *take_paths(FVM_DesktopFiles *files)
+{
+    return files->use_movie ? fvm_file_window_take(files->movie) : fvm_gtk_files_paths(files->dialog);
+}
+
+
+/* EN: Release paths even after the dialog is gone. RU: Освободить пути и после закрытия диалога. */
+static void free_paths(FVM_DesktopFiles *files, FVM_FilePaths *paths)
+{
+    if (files->use_movie)
+    {
+        fvm_file_window_free(paths);
+    }
+    else
+    {
+        fvm_gtk_files_free_paths(paths);
+    }
+}
+
+
+/* EN: Publish a basename only. RU: Отдать сценарию только последнее имя. */
+static char *display_name(FVM_DesktopFiles *files, const char *path)
+{
+    const char *slash = strrchr(path, '/');
+    return files->use_movie ? (slash ? strdup(slash + 1) : 0) : fvm_gtk_files_display_name(path);
+}
+
+
+/* EN: Pair with display_name. RU: Освободить имя согласно display_name. */
+static void free_name(FVM_DesktopFiles *files, char *name)
+{
+    if (files->use_movie)
+    {
+        free(name);
+    }
+    else
+    {
+        fvm_gtk_files_free_text(name);
+    }
+}
+
+
+/* EN: Detach before invoking any ActionScript notifications.
+ * RU: Отсоединить перед уведомлениями ActionScript. */
+static void close_dialog(FVM_DesktopFiles *files)
+{
+    fvm_file_window_close(files->movie);
+    files->movie = 0;
+    fvm_gtk_files_close(files->dialog);
+    files->dialog = 0;
+}
+
+
+/* EN: Both adapters stage a response for the existing transfer loop.
+ * RU: Оба адаптера готовят ответ для существующего цикла передач. */
+static void poll_dialog(FVM_DesktopFiles *files)
+{
+    if (files->movie)
+    {
+        int state = fvm_file_window_poll(files->movie);
+        files->completed = state != 0;
+        files->accepted = state > 0;
+    }
+    else if (!files->use_movie)
+    {
+        fvm_gtk_files_poll();
+    }
+}
+
+
 /* [GC:] EN: Discard the pending dialog and pin without calling ActionScript.
  * RU: Освободить диалог и закрепление без вызова ActionScript. */
 static void discard(FVM_DesktopFiles *files)
 {
-    fvm_gtk_files_close(files->dialog);
-    files->dialog = 0;
+    close_dialog(files);
     fvm_gtk_files_close_upload(files->prompt);
     files->prompt = 0;
     if (files->active)
@@ -180,7 +254,7 @@ static void response(void *dialog, int status, void *userdata)
 
 /* EN: Populate bounded metadata for a locally selected regular file without reading its contents.
  * RU: Заполнить метаданные выбранного локального обычного файла без чтения содержимого. */
-static int metadata(const char *path, FVM_AVM1FileSelection *entry, struct stat *observed)
+static int metadata(FVM_DesktopFiles *files, const char *path, FVM_AVM1FileSelection *entry, struct stat *observed)
 {
     struct stat status;
     const char *extension;
@@ -190,11 +264,11 @@ static int metadata(const char *path, FVM_AVM1FileSelection *entry, struct stat 
     {
         return 0;
     }
-    name = fvm_gtk_files_display_name(path);
+    name = display_name(files, path);
     if (!name || !*name || strlen(name) > FVM_FILE_NAME_BYTES || strchr(name, '/') ||
         strchr(name, '\\') || strchr(name, ':'))
     {
-        fvm_gtk_files_free_text(name);
+        free_name(files, name);
         return 0;
     }
     extension = strrchr(name, '.');
@@ -261,8 +335,8 @@ static FVM_Result deliver(FVM_DesktopFiles *files)
     FVM_Object *receiver = files->receiver;
     const unsigned long serial = files->serial;
     const int multiple = files->operation == FVM_AVM1_FILE_BROWSE_LIST;
-    FVM_GtkFilePaths *paths = files->accepted ? fvm_gtk_files_paths(files->dialog) : 0;
-    FVM_GtkFilePaths *path;
+    FVM_FilePaths *paths = files->accepted ? take_paths(files) : 0;
+    FVM_FilePaths *path;
     FVM_AVM1FileSelection entries[FVM_DESKTOP_FILE_CHOICES];
     struct stat observations[FVM_DESKTOP_FILE_CHOICES];
     FVM_AVM1FileUpdate event;
@@ -274,7 +348,7 @@ static FVM_Result deliver(FVM_DesktopFiles *files)
     reap_grants(files);
     for (path = paths; path && count < FVM_DESKTOP_FILE_CHOICES && files->token < ULONG_MAX; path = path->next)
     {
-        if (!metadata(path->file, entries + count, observations + count))
+        if (!metadata(files, path->file, entries + count, observations + count))
         {
             break;
         }
@@ -292,7 +366,7 @@ static FVM_Result deliver(FVM_DesktopFiles *files)
     event.event = files->accepted ? FVM_AVM1_FILE_IO_ERROR : FVM_AVM1_FILE_CANCELLED;
     files->receiver = 0;
     discard(files);
-    fvm_gtk_files_free_paths(paths);
+    free_paths(files, paths);
     if (multiple)
     {
         result = fvm_avm1_file_list_select(files->context, receiver, serial, success ? entries : 0,
@@ -308,7 +382,7 @@ static FVM_Result deliver(FVM_DesktopFiles *files)
     }
     while (count)
     {
-        fvm_gtk_files_free_text((char *)entries[--count].name);
+        free_name(files, (char *)entries[--count].name);
     }
     fvm_gc_unpin(files->context, receiver);
     reap_grants(files);
@@ -328,8 +402,18 @@ FVM_Result fvm_desktop_files_install(FVM_Context *context, FVM_DesktopWindow *wi
     FVM_DesktopFiles *files;
     FVM_Result result;
     *out = 0;
-    if (!setting || strcmp(setting, "gtk3") || !driver || (strcmp(driver, "x11") && strcmp(driver, "wayland")) ||
-        !fvm_gtk_files_available())
+    if (!setting || !driver || (strcmp(driver, "x11") && strcmp(driver, "wayland")))
+    {
+        return FVM_OK;
+    }
+    if (!strcmp(setting, "swf"))
+    {
+#ifndef FVM_HAS_FONTS
+        fprintf(stderr, "FlashVM: SWF chooser requires FONTS / Для диалога SWF нужен FONTS\n");
+        return FVM_OK;
+#endif
+    }
+    else if (strcmp(setting, "gtk3") || !fvm_gtk_files_available())
     {
         return FVM_OK;
     }
@@ -338,6 +422,7 @@ FVM_Result fvm_desktop_files_install(FVM_Context *context, FVM_DesktopWindow *wi
     {
         return FVM_OUT_OF_MEMORY;
     }
+    files->use_movie = !strcmp(setting, "swf");
     files->context = context;
     files->window = window;
     files->fetch = fetch;
@@ -372,16 +457,24 @@ FVM_Result fvm_desktop_files_poll(FVM_DesktopFiles *files)
     {
         return poll_transfer(files);
     }
-    if (!files->dialog)
+    if (!files->dialog && !files->movie)
     {
-        files->dialog = fvm_gtk_files_open(files->operation == FVM_AVM1_FILE_BROWSE_LIST, 0, 0,
-            files->filters, files->filter_count, response, files);
-        if (!files->dialog)
+        int many = files->operation == FVM_AVM1_FILE_BROWSE_LIST;
+        if (files->use_movie)
+        {
+            files->movie = fvm_file_window_open(files->window, files->context, many, 0, 0, 0,
+                files->filters, files->filter_count);
+        }
+        else
+        {
+            files->dialog = fvm_gtk_files_open(many, 0, 0, files->filters, files->filter_count, response, files);
+        }
+        if (!files->dialog && !files->movie)
         {
             files->completed = 1;
         }
     }
-    fvm_gtk_files_poll();
+    poll_dialog(files);
     return files->completed ? deliver(files) : FVM_OK;
 }
 
