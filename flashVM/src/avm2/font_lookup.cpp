@@ -134,7 +134,7 @@ FVM_Result charge_copy(FVM_ExecutionWorkScope &work, size_t count)
 
 /* [GC:] EN: Decode the borrowed managed DefineFont4 body, then read the detached font.
  * RU: Декодировать заимствованное тело DefineFont4 и открыть независимый шрифт. */
-FVM_Result open_cff(FVM_Object &face, FVM_ExecutionWorkScope &work, FVM_Font *&out)
+FVM_Result open_cff(FVM_Object &face, double pixels, FVM_ExecutionWorkScope &work, FVM_Font *&out)
 {
     const Slots::const_iterator data = face.indexed.find(0);
     if (data == face.indexed.end() || data->second.type != FVM_VALUE_STRING)
@@ -153,7 +153,7 @@ FVM_Result open_cff(FVM_Object &face, FVM_ExecutionWorkScope &work, FVM_Font *&o
         return status;
     }
     FVM_SWFFont4 info;
-    status = fvm_swf_font4_open(bytes.begin(), bytes.size(), 12, &info);
+    status = fvm_swf_font4_open(bytes.begin(), bytes.size(), pixels, &info);
     if (status == FVM_OK)
     {
         out = info.font;
@@ -163,11 +163,11 @@ FVM_Result open_cff(FVM_Object &face, FVM_ExecutionWorkScope &work, FVM_Font *&o
 
 
 /* EN: Read exact registered family/variant key; skip every embedded private key.
- * No guess or fallback to another face. Open a copy with a neutral 12 px size.
+ * No guess or fallback to another face. Open a copy at the requested pixels.
  * RU: Прочитать точный ключ семейства/начертания, исключить внутренние ключи.
- * Без подстановки другого шрифта. Открыть копию с нейтральным размером 12 px. */
+ * Без подстановки другого шрифта. Открыть копию с заданным размером pixels. */
 FVM_Result open_device(FVM_Context *context, const FVM_Value &family, unsigned int variant,
-    FVM_ExecutionWorkScope &work, FVM_Font *&out)
+    double pixels, FVM_ExecutionWorkScope &work, FVM_Font *&out)
 {
     const size_t length = fvm_value_string_size(&family);
     if (!length || length > FVM_TEXT_FONT_MAX_NAME || std::memchr(family.string, 0, length))
@@ -197,7 +197,7 @@ FVM_Result open_device(FVM_Context *context, const FVM_Value &family, unsigned i
         }
         status = charge_copy(work, source.bytes.size());
         return status == FVM_OK ? fvm_font_read(source.bytes.begin(), source.bytes.size(),
-            source.index, 12, &out) : status;
+            source.index, pixels, &out) : status;
     }
     return FVM_NOT_FOUND;
 }
@@ -238,12 +238,12 @@ extern "C" FVM_Result fvm_avm2_cff_compatible(FVM_Context *context, const FVM_AV
 
 
 /* EN/RU: Contract in font_lookup.h. / Контракт в font_lookup.h. */
-extern "C" FVM_Result fvm_avm2_font_metrics(FVM_Context *context, const FVM_AVM2Movie *movie,
-    const FVM_Value *family, unsigned int variant, int embedded, double pixels, FVM_FTEFontMetrics *out)
+extern "C" FVM_Result fvm_avm2_open_fte_font(FVM_Context *context, const FVM_AVM2Movie *movie,
+    const FVM_Value *family, unsigned int variant, int embedded, double pixels, FVM_Font **out)
 {
     using namespace fvm_avm2;
     if (!valid_request(context, movie, family, variant) || !out ||
-        (embedded != 0 && embedded != 1) || !(pixels >= 0 && pixels <= 4096))
+        (embedded != 0 && embedded != 1) || !(pixels > 0 && pixels <= 4096))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -261,16 +261,12 @@ extern "C" FVM_Result fvm_avm2_font_metrics(FVM_Context *context, const FVM_AVM2
             status = find_cff(context, *movie, *family, variant, work, face);
             if (status == FVM_OK)
             {
-                status = face ? open_cff(*face, work, font) : FVM_NOT_FOUND;
+                status = face ? open_cff(*face, pixels, work, font) : FVM_NOT_FOUND;
             }
         }
         else
         {
-            status = open_device(context, *family, variant, work, font);
-        }
-        if (status == FVM_OK)
-        {
-            status = fvm_font_fte_metrics(font, pixels, out);
+            status = open_device(context, *family, variant, pixels, work, font);
         }
     }
     catch (const std::bad_alloc &)
@@ -281,7 +277,35 @@ extern "C" FVM_Result fvm_avm2_font_metrics(FVM_Context *context, const FVM_AVM2
     {
         status = FVM_ERROR;
     }
-    fvm_font_destroy(font);
+    if (status == FVM_OK)
+    {
+        *out = font;
+    }
+    else
+    {
+        fvm_font_destroy(font);
+    }
     return status;
 #endif
+}
+
+
+/* EN/RU: Contract in font_lookup.h. / Контракт в font_lookup.h. */
+extern "C" FVM_Result fvm_avm2_font_metrics(FVM_Context *context, const FVM_AVM2Movie *movie,
+    const FVM_Value *family, unsigned int variant, int embedded, double pixels, FVM_FTEFontMetrics *out)
+{
+    if (!out || !(pixels >= 0 && pixels <= 4096))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    // EN: Scale unhinted metrics independently of the face's shaping size.
+    // RU: Масштабировать метрики независимо от размера шрифта для шейпинга.
+    FVM_Font *font = 0;
+    FVM_Result status = fvm_avm2_open_fte_font(context, movie, family, variant, embedded, 12, &font);
+    if (status == FVM_OK)
+    {
+        status = fvm_font_fte_metrics(font, pixels, out);
+        fvm_font_destroy(font);
+    }
+    return status;
 }

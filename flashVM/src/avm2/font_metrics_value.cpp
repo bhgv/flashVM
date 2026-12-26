@@ -9,6 +9,7 @@
 #include "element_format.hpp"
 #include "font_description.hpp"
 #include "font_lookup.h"
+#include "fte_font_request.h"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
 #include "flashvm/standard_text.h"
@@ -65,50 +66,14 @@ FVM_Result publish_metrics(FVM_Context *context, const FVM_Value &klass,
 }
 
 
-/* [GC:] EN: Read two fields of a rooted ElementFormat and four FontDescription
- * selectors. The description stays live through the format. No script calls.
- * RU: Прочитать два поля удерживаемого ElementFormat и четыре селектора
- * FontDescription. Описание удерживается через формат. Без вызовов скрипта. */
+/* [GC:] EN: Resolve selectors from the rooted format and measure its exact face.
+ * RU: Прочитать селекторы удерживаемого формата и измерить его точный шрифт. */
 FVM_Result measure(Script &script, FVM_Object &record, FVM_FTEFontMetrics &metrics)
 {
-    FVM_Value key, font, size, family, weight, posture, lookup;
-    fvm_value_string(&key, "fontDescription");
-    FVM_Result result = read_element_format(record, key, font);
-    if (result != FVM_OK || !library_instance(script.context, font, FontDescriptionType))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    fvm_value_string(&key, "fontSize");
-    result = read_element_format(record, key, size);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    fvm_value_string(&key, "fontName");
-    result = read_description(*font.object, key, family);
-    if (result == FVM_OK)
-    {
-        fvm_value_string(&key, "fontWeight");
-        result = read_description(*font.object, key, weight);
-    }
-    if (result == FVM_OK)
-    {
-        fvm_value_string(&key, "fontPosture");
-        result = read_description(*font.object, key, posture);
-    }
-    if (result == FVM_OK)
-    {
-        fvm_value_string(&key, "fontLookup");
-        result = read_description(*font.object, key, lookup);
-    }
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    const unsigned int variant = (core_name(weight, "bold") ? FVM_TEXT_FONT_BOLD : 0U) |
-        (core_name(posture, "italic") ? FVM_TEXT_FONT_ITALIC : 0U);
-    return fvm_avm2_font_metrics(script.context, &script.movie, &family, variant,
-        core_name(lookup, "embeddedCFF") ? 1 : 0, size.number, &metrics);
+    FVM_FTEFaceRequest request;
+    const FVM_Result status = fvm_fte_font_request(script.context, &record, &request);
+    return status == FVM_OK ? fvm_avm2_font_metrics(script.context, &script.movie, &request.family,
+        request.variant, request.embedded, request.pixels, &metrics) : status;
 }
 
 

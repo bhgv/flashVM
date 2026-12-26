@@ -1,4 +1,4 @@
-# Measure a font without laying out a line
+# Measure a font and compose a native line
 
 [Русский](README.ru.md) · [API](../../../doc/AVM2_SWF10_FONT_METRICS.md) · [getFontMetrics](../../../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) · [C host runner](../../../tests/avm2_font_metrics_device.cpp)
 
@@ -40,4 +40,4 @@ All ASC runs use optimized and unoptimized ABC, interpreted and real native JIT.
 
 Try changing the DeviceMetricsMovie font name or its weight to an unregistered style. Catch Error instead of silently substituting another font. Restore the authored input when comparing the exact trace.
 
-The examples measure a design em box, not text width. They neither construct TextLine nor draw text.
+The FontMetrics examples measure a design em box, not text width. DeviceMetricsMovie also creates a locked TextElement named lineSource. After the SWF frame, the C runner retrieves it and invokes the [native line compositor](../../../doc/AVM2_FTE_LINE_LAYOUT.md) with widths 100 and 5, validates UTF-16 lengths 5 and 3, CRLF/surrogate boundaries, forced fit, exact glyph bounds and ink, and paints the independent outline after collection. This is native host rendering, not ActionScript TextLine or TextBlock line creation.

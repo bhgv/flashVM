@@ -13,6 +13,7 @@
 - SWF 10 FontMetrics / Метрики шрифта: [EN](AVM2_SWF10_FONT_METRICS.md) / [RU](AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md).
 - SWF 10 GroupElement / Составное содержимое FTE: [EN](AVM2_SWF10_GROUP_ELEMENT.md) / [RU](AVM2_SWF10_GROUP_ELEMENT.ru.md).
 - SWF 10 TextBlock, TabStop, TextJustifier / Настройки абзаца FTE: [EN](AVM2_SWF10_TEXT_BLOCK.md) / [RU](AVM2_SWF10_TEXT_BLOCK.ru.md).
+- Native FTE first line composition / Нативная компоновка строки: [EN](AVM2_FTE_LINE_LAYOUT.md) / [RU](AVM2_FTE_LINE_LAYOUT.ru.md).
 - SWF 10 FontDescription · CFF [EN](AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](AVM2_SWF10_FONT_DESCRIPTION.ru.md).
 - SWF 10 flash.text.engine / Параметры FTE: [EN](AVM2_SWF10_TEXT_OPTIONS.md) / [RU](AVM2_SWF10_TEXT_OPTIONS.ru.md).
 - SWF 10 DefineFont4 / Встроенные шрифты CFF: [EN](AVM2_SWF10_FONT4.md) / [RU](AVM2_SWF10_FONT4.ru.md).

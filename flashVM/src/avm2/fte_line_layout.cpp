@@ -1,0 +1,290 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Compose one detached FTE line from the existing shaped text engine.
+ * All font/layout/path ownership is local until the completed snapshot transfers.
+ * RU: Скомпоновать независимую строку FTE существующим движком шейпинга.
+ * Владение шрифтом, раскладкой и контуром локально до передачи снимка.
+ */
+#include "fte_line_layout.h"
+#include "fte_line_style.hpp"
+#include "font_lookup.h"
+#include "content_storage.hpp"
+#include "initializer.hpp"
+#include "../capi/text_layout_internal.hpp"
+#include "../capi/text_layout_constants.h"
+#include "../core/execution_work_scope.hpp"
+#include "../core/string_internal.hpp"
+#include <new>
+#include <cstring>
+
+namespace
+{
+using namespace fvm_avm2;
+using namespace fvm_movieclip_storage;
+const size_t MaxTextBytes = 16384;   /* Native layout input limit / Лимит входа раскладки. */
+const size_t MaxScalars = 4096;      /* Native scalar limit / Лимит скаляров раскладки. */
+const double DefaultTabPeriod = 36; /* Default tab grid (px) / Шаг табуляции (px). */
+
+
+/* EN: Own independent font/layout/path handles until return or transfer.
+ * RU: Владеть независимыми шрифтом, раскладкой и контуром до возврата/передачи. */
+struct Resources
+{
+    FVM_Font *font;          /* Exact opened face / Открытый точный шрифт. */
+    FVM_TextLayout *layout;  /* Temporary layout / Временная раскладка. */
+    FVM_Path *path;          /* Detached painted geometry / Независимая геометрия. */
+
+
+    /* EN: Initialize all three handles empty. RU: Обнулить все три дескриптора. */
+    Resources() : font(0), layout(0), path(0)
+    {
+    }
+
+
+    /* EN: Destroy all still-owned handles on every exit.
+     * RU: Освободить все ещё принадлежащие записи дескрипторы при любом выходе. */
+    ~Resources()
+    {
+        fvm_path_destroy(path);
+        fvm_text_layout_destroy(layout);
+        fvm_font_destroy(font);
+    }
+
+private:
+    Resources(const Resources &);            /* Unique owner / Единственный владелец. */
+    Resources &operator=(const Resources &); /* No copying / Без копирования. */
+};
+
+
+/* EN: Map UTF-16 start to a byte boundary; reject split surrogates/CRLF and
+ * malformed or lone-surrogate input, and account for the complete leaf scan.
+ * RU: Найти байтовую границу start в UTF-16; отклонить разрыв суррогатной пары
+ * или CRLF, ошибочный/одиночный суррогат; учесть полный проход по листу. */
+FVM_Result source_offset(const FVM_Value &text, size_t start, FVM_ExecutionWorkScope &work, size_t &byte)
+{
+    if (text.type != FVM_VALUE_STRING || !text.string)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t size = fvm_value_string_size(&text);
+    if (size > MaxTextBytes)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    size_t units = 0;
+    size_t at = 0;
+    size_t scalars = 0;
+    byte = size;
+    while (at < size)
+    {
+        FVM_Result status = work.step();
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (++scalars > MaxScalars)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        if (units == start)
+        {
+            byte = at;
+        }
+        unsigned long cp = 0;
+        status = fvm_string_read(text.string, size, at, cp);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (cp >= 0xD800UL && cp <= 0xDFFFUL)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        units += cp >= 0x10000UL ? 2 : 1;
+    }
+    if (start > units || (start != units && byte == size) ||
+        (byte && byte < size && text.string[byte - 1] == '\r' && text.string[byte] == '\n'))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Verify shaped suffix remains in the admitted LTR level-zero profile.
+ * Reject rather than approximate bidi paragraph context across calls.
+ * RU: Проверить уровень 0 LTR во всём сформированном остатке.
+ * Отклонить сложный bidi вместо приближённого контекста между вызовами. */
+FVM_Result verify_levels(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &work)
+{
+    FVM_TextLayoutMetrics metrics;
+    FVM_Result status = fvm_text_layout_metrics(layout, &metrics);
+    for (size_t i = 0; status == FVM_OK && i < metrics.glyph_count; ++i)
+    {
+        status = work.step();
+        FVM_TextLayoutGlyph glyph;
+        if (status == FVM_OK)
+        {
+            status = fvm_text_layout_glyph(layout, i, &glyph);
+        }
+        if (status == FVM_OK && glyph.bidi_level != 0)
+        {
+            return FVM_UNSUPPORTED;
+        }
+    }
+    return status;
+}
+
+
+/* EN: Copy line-zero metrics and its glyph contours into an owned baseline-local
+ * path. Source is a borrowed UTF-8 suffix; length counts consumed UTF-16 units.
+ * RU: Скопировать метрики нулевой строки и её контуры в независимый контур
+ * относительно базовой линии. Source — заимствованный остаток UTF-8;
+ * length — число потреблённых единиц UTF-16. */
+FVM_Result snapshot(Resources &resources, const char *source, size_t size,
+    double width, int fit, FVM_ExecutionWorkScope &work, FVM_FTELineLayout &line)
+{
+    FVM_TextLayoutLine first;
+    FVM_Result status = fvm_text_layout_line(resources.layout, 0, &first);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (first.direction != FVM_TEXT_LTR || first.byte_start != 0 || !first.byte_next ||
+        first.byte_next > size)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (!fit && first.advance > width)
+    {
+        line.outcome = FVM_FTE_LINE_INSUFFICIENT_WIDTH;
+        return FVM_OK;
+    }
+    FVM_Value consumed;
+    status = fvm_value_string_bytes(&consumed, source, first.byte_next);
+    if (status == FVM_OK)
+    {
+        status = fvm_string_unit_count(consumed, line.length);
+    }
+    FVM_TextLayoutLineBox box;
+    if (status == FVM_OK)
+    {
+        status = fvm_text_layout_line_box(resources.layout, 0, box);
+    }
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    status = fvm_path_create(&resources.path);
+    for (size_t i = 0; status == FVM_OK && i < first.glyph_count; ++i)
+    {
+        status = work.step();
+        if (status == FVM_OK)
+        {
+            status = fvm_text_layout_append_glyph(resources.layout, first.glyph_start + i,
+                -first.x, -first.baseline, 0, resources.path);
+        }
+    }
+    if (status == FVM_OK)
+    {
+        line.outcome = FVM_FTE_LINE_SUCCESS;
+        line.ascent = box.ascent;
+        line.descent = box.descent;
+        line.leading = box.leading;
+        line.advance = first.advance;
+        line.has_tabs = std::memchr(source, '\t', first.byte_next) ? 1 : 0;
+        line.path = resources.path;
+        resources.path = 0;
+    }
+    return status;
+}
+
+
+/* [GC:] EN: Prepare an immutable result from rooted text/style; no state commit.
+ * RU: Подготовить независимый результат удерживаемых текста/стиля, без публикации состояния. */
+FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
+    FVM_Object &element, size_t start, double width, int fit, FVM_FTELineLayout &line)
+{
+    FVM_ExecutionWorkScope work(context);
+    const FVM_Value text = content_slot(element, Raw);
+    size_t byte = 0;
+    FVM_Result status = source_offset(text, start, work, byte);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    line.begin = start;
+    line.specified_width = width;
+    const size_t size = fvm_value_string_size(&text) - byte;
+    if (!size)
+    {
+        line.outcome = FVM_FTE_LINE_COMPLETE;
+        return FVM_OK;
+    }
+    FTELineStyle style;
+    status = fte_line_style(context, element, style);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    Resources resources;
+    status = fvm_avm2_open_fte_font(context, movie, &style.face.family, style.face.variant,
+        style.face.embedded, style.face.pixels, &resources.font);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_TextLayoutOptions options;
+    options.max_width = width > 0 ? width : FVM_TEXT_LAYOUT_MIN_WIDTH;
+    options.line_height = 0;
+    options.direction = FVM_TEXT_LTR;
+    options.alignment = FVM_TEXT_ALIGN_LEFT;
+    options.language = style.language;
+    status = fvm_text_layout_create_periodic(resources.font, text.string + byte, size, &options,
+        style.flags, 0, 0, DefaultTabPeriod, &resources.layout);
+    if (status == FVM_OK)
+    {
+        status = verify_levels(resources.layout, work);
+    }
+    if (status == FVM_OK)
+    {
+        line.color = style.color;
+        line.alpha = style.alpha;
+        status = snapshot(resources, text.string + byte, size, width, fit, work, line);
+    }
+    return status;
+}
+}
+
+
+/* EN/RU: Contract in fte_line_layout.h. / Контракт в fte_line_layout.h. */
+extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
+{
+    using namespace fvm_avm2;
+    using namespace fvm_movieclip_storage;
+    if (!context || !movie || movie->owner != context ||
+        (movie->library && movie->library->owner != context) || !element || !out ||
+        library_value_id(context, object(element)) != NativeTextElement ||
+        !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) || (fit != 0 && fit != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        FVM_FTELineLayout prepared = FVM_FTELineLayout();
+        const FVM_Result status = compose(context, movie, *element, start, width, fit, prepared);
+        if (status == FVM_OK)
+        {
+            *out = prepared;
+        }
+        return status;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}
