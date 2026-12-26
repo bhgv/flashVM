@@ -303,7 +303,7 @@ FVM_Result publish_bytes(FVM_Context *context, FVM_ExecutionWorkScope &work,
     for (size_t i = 0; i < output.size(); ++i)
     {
         std::memcpy(&bits, &output[i], sizeof(bits));
-        write_byte_word(staged.begin() + i * sizeof(bits), sizeof(bits), bits, true);
+        write_byte_word(staged.begin() + i * sizeof(bits), sizeof(bits), true, bits);
     }
     target.data.swap(staged);
     return FVM_OK;
