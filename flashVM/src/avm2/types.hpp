@@ -213,7 +213,8 @@ enum Type
     VectorNestedNumberType, /* Vector.<Vector.<Number>> or null. */
     VectorNestedAnyType, /* Vector.<Vector.<*>> or null. */
     VectorNestedObjectType, /* Vector.<Vector.<Object>> or null. */
-    VectorNestedSpatialType /* Vector.<Vector.<flash.geom.Vector3D>> or null. */
+    VectorNestedSpatialType, /* Vector.<Vector.<flash.geom.Vector3D>> or null. */
+    GraphicsPathType /* Native GraphicsPath reference or null. */
 };
 
 

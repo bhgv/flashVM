@@ -1,0 +1,44 @@
+# Copyright (c) 2026 bhgv
+# EN: Branch-only actual SWF10 GraphicsPath class verification.
+# RU: Проверка реальных SWF10 с классом GraphicsPath на рабочей ветке.
+name: R07 GraphicsPath object
+on:
+    push:
+        branches: [r07-graphics-path-object-draft]
+permissions:
+    contents: read
+jobs:
+    native:
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 8
+            - name: Configure and compile native test hosts
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r07 -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+                  cmake --build build-r07 --parallel 4 --target flashvm_tests_avm2_timeline flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_graphics_path_vector
+                  ctest --test-dir build-r07 -R '^flashvm_tests_avm2_graphics_path_vector$' -V
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Compile real AS3 and compare native interpreter/JIT
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r07/flashvm_tests_avm2_timeline "$cases/graphics_path_object/GraphicsPathObjectMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r07/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_path_object_gate/GraphicsPathObjectGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r07/flashvm_tests_avm2_graphics_options_admission --swf-version 9 --expect-unsupported "$cases/graphics_path_object/GraphicsPathObjectMovie.as"

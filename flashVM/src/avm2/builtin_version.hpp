@@ -17,7 +17,7 @@ inline bool swf10_native(GlobalNative id)
     return vector_class_id(id) || id == NativeProjection || id == NativeUtils3D ||
         id == NativeVector3D || id == NativeMatrix3D || id == NativeOrientation3D ||
         id == NativeGraphicsPathCommand || id == NativeGraphicsPathWinding ||
-        id == NativeTriangleCulling;
+        id == NativeTriangleCulling || id == NativeGraphicsPath;
 }
 
 

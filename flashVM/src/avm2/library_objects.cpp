@@ -293,6 +293,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     FVM_Context *context = frame_.script_.context;
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeGraphicsPath)
+    {
+        return graphics_path_method(*receiver.object, name, count, args, out);
+    }
     if (klass == NativeXml)
     {
         return xml_settings(name, count, args, out);

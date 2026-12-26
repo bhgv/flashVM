@@ -80,6 +80,12 @@ class LibraryOperation
     /* [GC:] EN: Publish the requested class, global call or member call when valid.
      * RU: При успехе вернуть созданное значение класса, результат функции либо метода. */
     FVM_Result construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
+
+    /* [GC:] EN: Construct a retained GraphicsPath; append through the common C ABI.
+     * RU: Создать сохраняемый GraphicsPath; добавлять через общий C ABI. */
+    FVM_Result construct_graphics_path(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);
+    FVM_Result graphics_path_method(FVM_Object &path, const FVM_Value &name, size_t count,
+                                   const FVM_Value *args, FVM_Value &out);
     FVM_Result global(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
     FVM_Result call(const FVM_Value &receiver, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out);
 

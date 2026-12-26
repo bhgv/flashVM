@@ -57,7 +57,8 @@ const char *local_name(const char *qualified)
  * RU: Заимствовать постоянное описание класса для проверенного маркера. */
 const LibraryClass &class_entry(GlobalNative id)
 {
-    return LibraryClasses[id - NativeNamespace];
+    return LibraryClasses[id == NativeGraphicsPath ? sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1 :
+        static_cast<size_t>(id - NativeNamespace)];
 }
 
 
@@ -110,7 +111,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id >= NativeNamespace && id <= NativeProductManager;
+    return (id >= NativeNamespace && id <= NativeProductManager) || id == NativeGraphicsPath;
 }
 
 
@@ -176,7 +177,8 @@ GlobalNative library_base(GlobalNative id)
 bool library_reference(Type type)
 {
     return (type >= NamespaceValueType && type <= ProductManagerType) ||
-        (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType;
+        (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
+        type == GraphicsPathType;
 }
 
 
