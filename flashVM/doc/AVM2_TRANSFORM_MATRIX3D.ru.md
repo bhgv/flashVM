@@ -62,3 +62,5 @@ true Vector3D(80, 20, 100)
 ```
 
 [C ABI](FVM_SCENE3D_CLIP_BIND_MATRIX3D.ru.md) · [Адаптер](../src/avm2/transform_spatial.cpp#L71)
+
+С 0.2514 см. также [привязанную перспективную камеру](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md); это настройки и поиск ближайшей камеры, не перспективный вывод.

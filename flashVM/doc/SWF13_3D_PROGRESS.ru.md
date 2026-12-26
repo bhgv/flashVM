@@ -2,6 +2,26 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2514 — R06 · Привязка перспективной камеры
+
+[Transform.perspectiveProjection](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md) использует пять новых функций C89 в обоих движках. Заданные параметры копируются, чтения возвращают отдельные живые обёртки одной цели. У Stage и корня отдельные неявные камеры; у обычного клипа без локального назначения null. Удаление не создаёт камеру через старую обёртку; новая камера видна через неё. Присваивание не переводит affine в 3D. Выходы C API хранятся у вызывающего; атомарная публикация и GC проверяются с инъекцией отказа выделения. Исправлена проверка нативного Stage в общем Transform. Сложное вычисление угла/фокуса и поиск ближайшей камеры выполняются в C API, а не дублируются в JIT.
+
+[Нативный тест](../tests/avm2_scene3d_projection.cpp), [ролик](../tests/fixtures/avm2/swf10/AttachedProjectionMovie.as), [урок AS3](../examples/actionscript/swf10_attached_projection/README.ru.md), [урок C89](../examples/embedding/scene3d_projection/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_projection flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_projection$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/AttachedProjectionMovie.as \
+  flashVM/examples/actionscript/swf10_attached_projection/ProjectionTutorial.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_perspective_projection_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline
+```
+
+Приёмка: [GitHub Actions 51876279928](https://github.com/bhgv/flashVM/actions/runs/51876279928), Linux x86-64 и ARM64, **на каждой архитектуре**: 36 целевых нативных тестов; общий набор 420 прошли, 16 пропущены, 0 отказов из 436 (прежние ограничения профиля); 56 явно отмеченных компиляций ASC и 57 пар интерпретатор/нативный JIT (включая нативный smoke-тест таймлайна). JIT выполнял машинный код без неожиданных fallback. Полный неизменённый исходник Ruffle `perspective_projection` и эталон из 1444 строк ревизии `02ba23c03a2c777d05ccc74af0cd5d733a23aebd` совпали в двух режимах оптимизации ASC и двух движках на обеих архитектурах. Отдельно включаемый компаратор сохраняет количество строк, нечисловой текст и пунктуацию точно; конечные числа сравниваются с относительным/абсолютным допуском 1e-6. Все четыре проверки C89 ABI/учебников прошли; проверены относительные пути и номера строк в 33 изменённых справках/учебниках. Дополнительный прогон прежнего Transform: [GitHub Actions 51876792170](https://github.com/bhgv/flashVM/actions/runs/51876792170) — шесть тестов на каждой архитектуре (матрица/цвет, откат выделений и прежний C ABI).
+
+Открыты точные крайние случаи Flash при resize/noScale и неконечных аргументах; конечная валидация также применяется к автономным камерам. Не заявляется полная совместимость Flash. Не выполнены полное копирование Transform, преобразование точки с перспективой, спроецированный вывод, границы, маски, попадания и Stage3D.
+
 ## 0.2513 — R06 · Двусторонние пространственные масштабы и повороты
 
 [Скаляры DisplayObject](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.ru.md)
@@ -288,8 +308,8 @@ TransformBasics остаются отдельными непройденными
 ## 0.2508 — R06 · Снимки позы нативного клипа и пространственная цепочка предков
 
 Три новые [операции C89](SCENE3D_CLIP.ru.md) связывают числовой пространственный
-слой с реальными нативными узлами MovieClip: [`fvm_scene3d_clip_set_pose`](../include/flashvm/scene3d.h#L99),
-[`fvm_scene3d_clip_get_pose`](../include/flashvm/scene3d.h#L107), [`fvm_scene3d_clip_world_pose`](../include/flashvm/scene3d.h#L121).
+слой с реальными нативными узлами MovieClip: [`fvm_scene3d_clip_set_pose`](../include/flashvm/scene3d.h#L126),
+[`fvm_scene3d_clip_get_pose`](../include/flashvm/scene3d.h#L134), [`fvm_scene3d_clip_world_pose`](../include/flashvm/scene3d.h#L148).
 [Общая реализация](../src/capi/scene3d_clip.cpp) сохраняет независимую управляемую
 копию Matrix3D в трассируемом закрытом состоянии клипа. Публикация атомарна;
 после удаления ссылки следующие числовые запросы используют текущую affine.
@@ -364,8 +384,8 @@ Matrix3DData и Vector3DData. Преобразует аффинную матри
 не публикуют неверные координаты.
 
 [Интерфейс встраивания C89](../include/flashvm/scene3d.h) предоставляет
-[fvm_scene3d_from_affine](../include/flashvm/scene3d.h#L43), [fvm_scene3d_compose](../include/flashvm/scene3d.h#L50), [fvm_scene3d_relative](../include/flashvm/scene3d.h#L60),
-[fvm_scene3d_project](../include/flashvm/scene3d.h#L72) и [fvm_scene3d_unproject](../include/flashvm/scene3d.h#L84).
+[fvm_scene3d_from_affine](../include/flashvm/scene3d.h#L70), [fvm_scene3d_compose](../include/flashvm/scene3d.h#L77), [fvm_scene3d_relative](../include/flashvm/scene3d.h#L87),
+[fvm_scene3d_project](../include/flashvm/scene3d.h#L99) и [fvm_scene3d_unproject](../include/flashvm/scene3d.h#L111).
 [Реализация](../src/capi/scene3d.cpp) использует общую математику
 с проверками указателей, коэффициентов и сохранением выходов при
 отказе. Данные принадлежат вызывающему; контекст VM, выделение,
@@ -1064,15 +1084,15 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:107](../include/flashvm/scene3d.h#L107) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:266](../include/flashvm/scene3d.h#L266) |
-| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
-| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:139](../include/flashvm/scene3d.h#L139) |
-| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:121](../include/flashvm/scene3d.h#L121) |
-| `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:50](../include/flashvm/scene3d.h#L50) |
-| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../include/flashvm/scene3d.h#L43) |
-| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../include/flashvm/scene3d.h#L72) |
-| `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:60](../include/flashvm/scene3d.h#L60) |
-| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:84](../include/flashvm/scene3d.h#L84) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:325](../include/flashvm/scene3d.h#L325) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../include/flashvm/scene3d.h#L126) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:166](../include/flashvm/scene3d.h#L166) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:148](../include/flashvm/scene3d.h#L148) |
+| `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:77](../include/flashvm/scene3d.h#L77) |
+| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:70](../include/flashvm/scene3d.h#L70) |
+| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
+| `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:87](../include/flashvm/scene3d.h#L87) |
+| `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../include/flashvm/scene3d.h#L111) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

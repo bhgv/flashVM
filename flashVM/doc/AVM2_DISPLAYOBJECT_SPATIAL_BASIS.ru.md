@@ -47,3 +47,5 @@ true -2 90
 [Общий адаптер](../src/avm2/display_spatial.cpp) · [Математика базиса](../src/avm2/matrix3d_components.cpp) · [Нативная регрессия](../tests/avm2_scene3d_translation.cpp) · [SWF-тест](../tests/fixtures/avm2/swf10/SpatialBasisMovie.as)
 
 Проверяются числовые преобразования; камера Stage, проецированные визуальные границы, маски и попадание ввода не входят в контракт.
+
+С 0.2514 см. также [привязанную перспективную камеру](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md); это настройки и поиск ближайшей камеры, не перспективный вывод.

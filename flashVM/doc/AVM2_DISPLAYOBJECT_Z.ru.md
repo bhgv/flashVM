@@ -35,3 +35,5 @@ true Vector3D(10, 20, 125)
 [Getter C](FVM_SCENE3D_CLIP_GET_TRANSLATION.ru.md) · [Setter C](FVM_SCENE3D_CLIP_SET_TRANSLATION.ru.md) · [Общий адаптер](../src/avm2/display_spatial.cpp) · [Регрессия](../tests/fixtures/avm2/swf10/SpatialTranslationMovie.as)
 
 Урок проверяет числовые преобразования, а не перспективную растеризацию. [Повороты и масштабы](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.ru.md) реализованы отдельно; камера и проверка попадания остаются открытыми.
+
+С 0.2514 см. также [привязанную перспективную камеру](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md); это настройки и поиск ближайшей камеры, не перспективный вывод.

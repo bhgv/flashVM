@@ -9,6 +9,9 @@
 #include "flashvm/swf.h"
 #include "flashvm/jit.h"
 #include <cstdio>
+#include <cctype>
+#include <cmath>
+#include <limits>
 #include <cstdlib>
 #include <ctime>
 #include <fstream>
@@ -306,9 +309,68 @@ FVM_Result service_request(FVM_Context *, FVM_Object *, const FVM_AVM1DataReques
 }
 
 
+/* EN: Recognize decimal token starts, excluding digits embedded in identifiers.
+ * RU: Распознать начало десятичного числа, кроме цифр в идентификаторах. */
+bool number_start(const char *begin, const char *at)
+{
+    if (at != begin && (std::isalnum(static_cast<unsigned char>(at[-1])) || at[-1] == '_'))
+    {
+        return false;
+    }
+    const char first = *at;
+    if (std::isdigit(static_cast<unsigned char>(first)))
+    {
+        return true;
+    }
+    if (first == '+' || first == '-')
+    {
+        ++at;
+    }
+    return std::isdigit(static_cast<unsigned char>(*at)) ||
+        (*at == '.' && std::isdigit(static_cast<unsigned char>(at[1])));
+}
+
+
+/* EN: Compare finite decimal tokens with 1e-6 relative/absolute tolerance;
+ * whitespace, punctuation, names and nonnumeric values must match exactly.
+ * This opt-in path is for independent binary32 numeric reference traces,
+ * not the exact local regressions.
+ * RU: Сравнить конечные десятичные числа с относительным/абсолютным допуском
+ * 1e-6; пробелы, знаки, имена и нечисловые значения должны совпасть точно.
+ * Путь включается для независимых числовых эталонов binary32, не для
+ * точных локальных регрессий. */
+bool numeric_line(const std::string &actual, const std::string &expected)
+{
+    const char *a = actual.c_str(), *b = expected.c_str();
+    while (*a && *b)
+    {
+        if (number_start(actual.c_str(), a) && number_start(expected.c_str(), b))
+        {
+            char *end_a = 0, *end_b = 0;
+            const double x = std::strtod(a, &end_a), y = std::strtod(b, &end_b);
+            const double magnitude = std::fabs(y) > 1 ? std::fabs(y) : 1;
+            if (end_a == a || end_b == b ||
+                !(std::fabs(x) <= std::numeric_limits<double>::max()) ||
+                !(std::fabs(y) <= std::numeric_limits<double>::max()) ||
+                !(std::fabs(x - y) <= 1e-6 * magnitude))
+            {
+                return false;
+            }
+            a = end_a;
+            b = end_b;
+        }
+        else if (*a++ != *b++)
+        {
+            return false;
+        }
+    }
+    return *a == *b;
+}
+
+
 /* EN: Compare trace callbacks with a reference file as printed lines, including blank lines.
  * RU: Сравнить сообщения trace с эталоном построчно, включая пустые строки. */
-bool matches_lines(const std::vector<std::string> &messages, const std::vector<std::string> &expected)
+bool matches_lines(const std::vector<std::string> &messages, const std::vector<std::string> &expected, bool numeric)
 {
     size_t entry = 0;
     for (size_t i = 0; i < messages.size(); ++i)
@@ -319,10 +381,20 @@ bool matches_lines(const std::vector<std::string> &messages, const std::vector<s
         {
             const size_t end = message.find('\n', first);
             const size_t length = end == std::string::npos ? message.size() - first : end - first;
-            if (entry == expected.size() || message.compare(first, length, expected[entry++]) != 0)
+            if (entry == expected.size())
             {
                 return false;
             }
+            const bool equal = numeric ? numeric_line(message.substr(first, length), expected[entry]) :
+                message.compare(first, length, expected[entry]) == 0;
+            if (!equal)
+            {
+                std::fprintf(stderr, "Reference mismatch line %lu: expected '%s', got '%s'\n",
+                    static_cast<unsigned long>(entry + 1), expected[entry].c_str(),
+                    message.substr(first, length).c_str());
+                return false;
+            }
+            ++entry;
             if (end == std::string::npos)
             {
                 break;
@@ -338,7 +410,7 @@ bool matches_lines(const std::vector<std::string> &messages, const std::vector<s
  * RU: Проверить трассу и входы в машинный код. Заимствовать expected и необязательные замеры. */
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
             const std::vector<std::string> &expected, unsigned ticks, Timing *timing = 0, bool services = false,
-            bool reference_lines = false)
+            bool reference_lines = false, bool numeric = false)
 {
     FVM_Context *context = 0;
     const std::clock_t startup = timing ? std::clock() : 0;
@@ -372,7 +444,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
-    const bool matches = reference_lines ? matches_lines(output.lines, expected) : output.lines == expected;
+    const bool matches = reference_lines ? matches_lines(output.lines, expected, numeric) : output.lines == expected;
     const bool passed = measured && result == FVM_OK && matches && (!services || (sent == 1 && released == 4)) &&
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
@@ -386,6 +458,11 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     {
         std::printf("AVM2 timeline mode %d on %s, %lu native entries\n",
             mode, fvm_jit_backend_name(), stats.native_entries);
+        if (numeric)
+        {
+            std::printf("Numeric reference matched %lu lines (finite 1e-6 tolerance)\n",
+                static_cast<unsigned long>(expected.size()));
+        }
     }
     else
     {
@@ -402,7 +479,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
 
 /* EN: Read a counted SWF and its independent line trace. Check both engines over ticks.
  * RU: Прочитать SWF и независимую эталонную трассу. Проверить оба движка за ticks тиков. */
-bool reference(FVM_Runtime *runtime, const char *movie_path, const char *trace_path, const char *count, bool services)
+bool reference(FVM_Runtime *runtime, const char *movie_path, const char *trace_path, const char *count, bool services, bool numeric)
 {
     char *end = 0;
     const unsigned long ticks = std::strtoul(count, &end, 10);
@@ -425,8 +502,8 @@ bool reference(FVM_Runtime *runtime, const char *movie_path, const char *trace_p
         }
         expect.push_back(line);
     }
-    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, movie, expect, ticks, 0, services, true);
-    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, movie, expect, ticks, 0, services, true);
+    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, movie, expect, ticks, 0, services, true, numeric);
+    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, movie, expect, ticks, 0, services, true, numeric);
     return interpreted && compiled;
 }
 }
@@ -449,9 +526,10 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     const bool services = argc > 1 && !std::strcmp(argv[1], "--service-reference");
-    if (argc > 1 && (services || !std::strcmp(argv[1], "--reference")))
+    const bool numeric = argc > 1 && !std::strcmp(argv[1], "--numeric-reference");
+    if (argc > 1 && (services || numeric || !std::strcmp(argv[1], "--reference")))
     {
-        const bool passed = argc == 5 && reference(runtime, argv[2], argv[3], argv[4], services);
+        const bool passed = argc == 5 && reference(runtime, argv[2], argv[3], argv[4], services, numeric);
         fvm_runtime_destroy(runtime);
         return passed ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -464,7 +542,9 @@ int main(int argc, char **argv)
         "script 3", "script 2", "tick 3 1 start", "script 1", "wrapped 1", "tick 4 1 start", "removed true"};
     const std::vector<std::string> expected(lines, lines + sizeof(lines) / sizeof(*lines));
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
-    bool passed = true;
+    bool passed = numeric_line("x=-12.5; y=1e2", "x=-12.500001; y=100") &&
+        !numeric_line("x=12", "x=13") && !numeric_line("false 1", "true 1") &&
+        !numeric_line("Matrix4D", "Matrix3D") && !numeric_line("x=1 y=2", "x=1");
     for (size_t i = 0; passed && i < sizeof(modes) / sizeof(*modes); ++i)
     {
         passed = verify(runtime, modes[i], smoke_movie(), smoke, 1);

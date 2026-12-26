@@ -1,0 +1,6 @@
+default centers 160 250
+no camera true
+copied true true 160 250
+linked 127 10 20 90
+numeric 80 true
+cleared true

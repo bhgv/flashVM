@@ -15,6 +15,7 @@
     - [shared_mutex.as](#example-actionscript-shared_mutex-as) — <small><em>Общий mutex и канал между worker</em></small>
     - [sprite_resources.as](#example-actionscript-sprite_resources-as) — <small><em>Экземпляры спрайта из ресурсов SWF</em></small>
   - [swf10](#group-actionscript-swf10)
+    - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
     - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
@@ -73,6 +74,7 @@
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
     - [scene3d_clip](#example-embedding-scene3d_clip) — <small><em>C89: поза реального дерева клипов / Native clip tree pose</em></small>
     - [scene3d_pick](#example-embedding-scene3d_pick) — <small><em>C89: перспектива и обратный выбор плоскости / Perspective and plane picking</em></small>
+    - [scene3d_projection](#example-embedding-scene3d_projection) — <small><em>C89: локальная и ближайшая камера / Local and nearest cameras</em></small>
     - [stage_quality](#example-embedding-stage_quality) — <small><em>ToggleQuality и края треугольника LOW/HIGH</em></small>
     - [stroke_styles](#example-embedding-stroke_styles) — <small><em>C89: торцы, round/линейные кривые и bounds</em></small>
   - [input](#group-embedding-input)
@@ -338,6 +340,16 @@ link demonstrated API functions to public headers and feature guides.
 
 <a id="group-actionscript-swf10"></a>
 ### swf10
+
+<a id="example-actionscript-swf10_attached_projection"></a>
+
+#### swf10_attached_projection
+
+**README:** [EN](actionscript/swf10_attached_projection/README.md) / [RU](actionscript/swf10_attached_projection/README.ru.md).
+
+Раздельные камеры Stage/корня, копия источника и две живые обёртки. Separate Stage/root cameras, copied assignment and two live proxies.
+
+[ProjectionTutorial.as](actionscript/swf10_attached_projection/ProjectionTutorial.as), [Transform.perspectiveProjection](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) / [RU](../doc/AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md).
 
 <a id="example-actionscript-swf10_geometry"></a>
 #### swf10_geometry
@@ -922,6 +934,16 @@ C89 host останавливает однокадровый MovieClip, реги
 [main.c](embedding/scene3d_pick/main.c), [API guide](../doc/SCENE3D_MATH.md) / [RU](../doc/SCENE3D_MATH.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-scene3d_projection"></a>
+
+#### scene3d_projection
+
+**README:** [EN](embedding/scene3d_projection/README.md) / [RU](embedding/scene3d_projection/README.ru.md).
+
+C89: числовая камера родителя и переопределение у потомка. C89: parent's numeric camera and child's override.
+
+[main.c](embedding/scene3d_projection/main.c), [get](../doc/FVM_SCENE3D_CLIP_GET_PROJECTION.md) / [RU](../doc/FVM_SCENE3D_CLIP_GET_PROJECTION.ru.md), [set](../doc/FVM_SCENE3D_CLIP_SET_PROJECTION.md) / [RU](../doc/FVM_SCENE3D_CLIP_SET_PROJECTION.ru.md), [resolve](../doc/FVM_SCENE3D_CLIP_RESOLVE_PROJECTION.md) / [RU](../doc/FVM_SCENE3D_CLIP_RESOLVE_PROJECTION.ru.md).
 
 <a id="example-embedding-stage_quality"></a>
 
@@ -2371,6 +2393,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
 - [scene3d_clip — embedding/scene3d_clip](#example-embedding-scene3d_clip)
 - [scene3d_pick — embedding/scene3d_pick](#example-embedding-scene3d_pick)
+- [scene3d_projection — embedding/scene3d_projection](#example-embedding-scene3d_projection)
 - [script_functions — embedding/script_functions](#example-embedding-script_functions)
 - [script_methods — embedding/script_methods](#example-embedding-script_methods)
 - [sdl — frontends/sdl](#example-frontends-sdl)
@@ -2393,6 +2416,7 @@ Source line links describe the current checkout, including in historical notes.
 - [stop_binding — multimedia/stop_binding](#example-multimedia-stop_binding)
 - [string.as — actionscript/string.as](#example-actionscript-string-as)
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
+- [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)
 - [swf10_spatial_tree — actionscript/swf10_spatial_tree](#example-actionscript-swf10_spatial_tree)
