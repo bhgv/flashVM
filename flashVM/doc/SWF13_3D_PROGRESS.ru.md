@@ -4,6 +4,12 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2562 — R08 · FontDescription и поиск начертания CFF
+
+[FontDescription](AVM2_SWF10_FONT_DESCRIPTION.ru.md) хранит шесть проверенных строк, поддерживает необратимую блокировку и независимые копии без блокировки. Поиск встроенного начертания идёт через общий интерфейс C. [Урок с трассой](../examples/actionscript/swf10_font_description/README.ru.md) и [фильм со встроенным CFF](../examples/actionscript/swf10_font4/README.ru.md) проверяют отсутствие шрифта и успешный поиск после сборки мусора. Для вывода размера в HTML длина буфера учитывает разрядность unsigned long на платформе.
+
+В [Linux Release](https://github.com/bhgv/flashVM/actions/runs/51940136140) на x86-64 и ARM64 прошли 22/22 теста CTest в каждом профиле, ещё 215/215 текстовых тестов на каждой сборке text-jit и проверка заголовка C90. На каждой архитектуре в text-jit выполнено 16 пар запусков интерпретатора и нативного JIT, в minimal-jit — восемь. В FontRequestMovie по десять нативных входов на вариант ASC, в Font4Movie по семь на запуск FWS/CWS. Каждое задание проверило 12 статических отказов SWF 9. В [L041–L043](SWF_HOST_LIMITS.ru.md) отмечены отключение рабочей среды, границы проверки и оставшиеся предупреждения.
+
 ## 0.2561 — R08 · Параметры Flash Text Engine и запуск проектов DisVM
 
 [18 классов и 65 констант](AVM2_SWF10_TEXT_OPTIONS.ru.md) используют общие механизмы поиска и проверки версии SWF, доступны в каталоге DesktopIDE. В [Linux CI](https://github.com/bhgv/flashVM/actions/runs/51937363728) на x86-64 и ARM64 прошли 22/22 теста CTest в каждом профиле. На каждой архитектуре выполнены 14 пар запусков интерпретатора и JIT с text-jit и шесть с minimal-jit, включая оба варианта ASC. [Пример SWF 10](../examples/actionscript/swf10_text_options/README.ru.md) дал четыре нативных входа. Статические ссылки в SWF 9 отклонены до исполнения.

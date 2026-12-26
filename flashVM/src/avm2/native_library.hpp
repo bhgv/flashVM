@@ -81,6 +81,11 @@ class LibraryOperation
      * RU: При успехе вернуть созданное значение класса, результат функции либо метода. */
     FVM_Result construct(GlobalNative id, size_t count, const FVM_Value *args, FVM_Value &out);
 
+    /* [GC:] EN: Create the sealed request or match a face in this movie.
+     * RU: Создать закрытую запись или найти начертание в текущем фильме. */
+    FVM_Result construct_description(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);
+    FVM_Result compatible_description(size_t count, const FVM_Value *args, FVM_Value &out);
+
     /* [GC:] EN: Construct a retained GraphicsPath; append through the common C ABI.
      * RU: Создать сохраняемый GraphicsPath; добавлять через общий C ABI. */
     FVM_Result construct_graphics_path(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);

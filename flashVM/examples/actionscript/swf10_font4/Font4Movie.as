@@ -7,12 +7,17 @@ package
     import flash.events.Event;
     import flash.text.Font;
     import flash.text.FontType;
+    import flash.text.engine.FontDescription;
+    import flash.text.engine.FontLookup;
+    import flash.text.engine.FontPosture;
+    import flash.text.engine.FontWeight;
 
 
     // EN: The companion packer inserts tag 91 before the document class.
     // RU: Упаковщик вставляет тег 91 перед классом документа.
     public final class Font4Movie extends MovieClip
     {
+        private var request:FontDescription; // Kept across GC / Удерживается при GC.
         private var face:Font; // Retained across frames / Хранится между кадрами.
         private var ticks:int = 0; // Frame counter / Счётчик кадров.
 
@@ -22,6 +27,12 @@ package
         public function Font4Movie()
         {
             super();
+            // EN: Match the dictionary before calling registerFont.
+            // RU: Проверить словарь до вызова registerFont.
+            request = new FontDescription("FVM Shapes", FontWeight.BOLD,
+                FontPosture.ITALIC, FontLookup.EMBEDDED_CFF);
+            trace("local", FontDescription.isFontCompatible(request.fontName,
+                request.fontWeight, request.fontPosture));
             var linked:Font = new ShapesFont();
             Font.registerFont(ShapesFont);
             Font.registerFont(ShapesFont);
@@ -45,6 +56,10 @@ package
         {
             if (++ticks == 2)
             {
+                trace("styles", FontDescription.isFontCompatible("fvm shapes", "bold", "italic"),
+                    FontDescription.isFontCompatible(request.fontName, "bold", "normal"),
+                    FontDescription.isFontCompatible(request.fontName, "normal", "italic"),
+                    FontDescription.isFontCompatible("Missing", "bold", "italic"));
                 trace("coverage", face.hasGlyphs("AБ"), face.hasGlyphs("Z"),
                     face.hasGlyphs("🟥"), face.hasGlyphs(""));
                 removeEventListener(Event.EXIT_FRAME, inspectFace);

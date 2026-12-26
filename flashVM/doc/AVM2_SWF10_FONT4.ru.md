@@ -1,4 +1,4 @@
-# SWF 10 · DefineFont4 и flash.text.Font
+# SWF 10 · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.ru.md) · DefineFont4 и flash.text.Font
 
 [English](AVM2_SWF10_FONT4.md) · [FontLookup.EMBEDDED_CFF](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [C API](FVM_SWF_FONT4_OPEN.ru.md) · [Запуск примера](../examples/actionscript/swf10_font4/README.ru.md)
 

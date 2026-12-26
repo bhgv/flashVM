@@ -418,6 +418,21 @@ FVM_Result construct_option(Script &script, const FVM_Value &klass, GlobalNative
 
 
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
+bool text_engine_option_value(GlobalNative id, const FVM_Value &value)
+{
+    for (size_t i = 0; i < sizeof(EngineConstants) / sizeof(*EngineConstants); ++i)
+    {
+        const OptionConstant &member = EngineConstants[i];
+        if (member.owner == id && core_name(value, member.value))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out)
 {
     const bool engine = text_engine_option_class(id);
