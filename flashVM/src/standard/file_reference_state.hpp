@@ -22,9 +22,14 @@ struct State
     bool selected;            /* The pending download already delivered onSelect. */
     bool opened;              /* The transfer already delivered onOpen. */
     size_t received;          /* Greatest observed progress count. */
+    size_t save_total;        /* Accepted SAVE size. / Принятый размер SAVE. */
+    unsigned long save_request; /* Borrow window serial. / Serial заимствования. */
+    const unsigned char *save_data; /* Temporary snapshot bytes. / Временный снимок. */
+    size_t save_count;        /* Temporary snapshot length. / Длина снимка. */
 
     /* EN: Start without a file or pending request. / RU: Начать без файла и запроса. */
-    State() : serial(0), generation(0), selection(0), operation(0), selected(false), opened(false), received(0)
+    State() : serial(0), generation(0), selection(0), operation(0), selected(false), opened(false), received(0),
+              save_total(0), save_request(0), save_data(0), save_count(0)
     {
     }
 };
@@ -58,8 +63,11 @@ FVM_Result host_request(FVM_Context *, FVM_Object *, const FVM_AVM1FileRequest &
 
 
 /* [GC:] EN: Issue a new serial, accept the request and initialize the pending state.
- * RU: Выдать номер, принять запрос и настроить состояние ожидания. */
-FVM_Result queue(FVM_Context *, FVM_Object *, State &, FVM_AVM1FileRequest &, FVM_Value *out);
+ * Optional save_data/save_count borrow the caller's snapshot only during SAVE.
+ * RU: Выдать номер, принять запрос и настроить состояние ожидания.
+ * Необязательные save_data/save_count заимствуют снимок только во время SAVE. */
+FVM_Result queue(FVM_Context *, FVM_Object *, State &, FVM_AVM1FileRequest &, FVM_Value *out,
+    const unsigned char *save_data = 0, size_t save_count = 0);
 
 
 /* [GC:] EN: Deliver an event to the receiver's listener list using count numeric arguments.

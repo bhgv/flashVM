@@ -33,3 +33,15 @@ GTK удерживает не более 64 разрешений выбора и
 - [Владелец GTK и разрешения](../frontend/linux/file_chooser.c), [очередь запросов](../frontend/linux/file_chooser_requests.inc), [доставка владельцем](../frontend/linux/file_chooser_transfer.inc)
 - [Дескриптор и рабочий поток](../frontend/linux/file_transfer.c), [внутренний контракт](../frontend/linux/file_transfer.h), [общий поток](../frontend/common/transfer.c)
 - [Журнал политики и ограничений](SWF_HOST_LIMITS.ru.md), [службы SWF 8](AVM1_HOST_SERVICES.ru.md)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
+<!-- source-links:end -->

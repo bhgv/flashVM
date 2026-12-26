@@ -1,0 +1,2 @@
+save member false false
+save gate 1069

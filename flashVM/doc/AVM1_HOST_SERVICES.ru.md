@@ -144,7 +144,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_avm1_external_invoke` | function | [include/flashvm/avm1_external.h:44](../include/flashvm/avm1_external.h#L44) |
 | `FVM_AVM1_FILE_BROWSE_LIST` | macro / define | [include/flashvm/avm1_file_reference.h:17](../include/flashvm/avm1_file_reference.h#L17) |
-| `fvm_avm1_file_list_select` | function | [include/flashvm/avm1_file_reference.h:139](../include/flashvm/avm1_file_reference.h#L139) |
-| `fvm_avm1_file_select` | function | [include/flashvm/avm1_file_reference.h:130](../include/flashvm/avm1_file_reference.h#L130) |
+| `fvm_avm1_file_list_select` | function | [include/flashvm/avm1_file_reference.h:160](../include/flashvm/avm1_file_reference.h#L160) |
+| `fvm_avm1_file_select` | function | [include/flashvm/avm1_file_reference.h:151](../include/flashvm/avm1_file_reference.h#L151) |
 | `fvm_avm1_set_external_host` | function | [include/flashvm/avm1_external.h:35](../include/flashvm/avm1_external.h#L35) |
 <!-- source-links:end -->

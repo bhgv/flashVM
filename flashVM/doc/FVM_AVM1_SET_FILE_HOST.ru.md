@@ -23,9 +23,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_set_file_host` | function | [include/flashvm/avm1_file_reference.h:93](../include/flashvm/avm1_file_reference.h#L93) |
-| `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:102](../include/flashvm/avm1_file_reference.h#L102) |
-| `FVM_AVM1FileHost` | callback typedef | [include/flashvm/avm1_file_reference.h:86](../include/flashvm/avm1_file_reference.h#L86) |
+| `fvm_avm1_set_file_host` | function | [include/flashvm/avm1_file_reference.h:96](../include/flashvm/avm1_file_reference.h#L96) |
+| `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
+| `FVM_AVM1FileHost` | callback typedef | [include/flashvm/avm1_file_reference.h:89](../include/flashvm/avm1_file_reference.h#L89) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:374](../src/core/runtime.hpp#L374) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
