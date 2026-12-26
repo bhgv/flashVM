@@ -1,490 +1,174 @@
-+| `createTextLine(previousLine:TextLine=null, width:Number=1000000, lineOffset:Number=0, fitSomething:Boolean=false):TextLine` | Starts at zero with null, otherwise at the end of a valid line in this block with a valid prefix. Width is in pixels (0–1,000,000; negative down to −1,000,000 accepted only with fitSomething). [Offset](AVM2_FTE_START_TABS.md#offset-entry-and-geometry) positions the line origin relative to the START grid; it does not move the display object. fitSomething allows one oversized first grapheme. On success publishes a new line and detaches the old suffix, if any. Returns null for complete or insufficient width. Insufficient width leaves existing lines intact. |
- | `releaseLines(firstLine:TextLine, lastLine:TextLine):void` | Both endpoints must belong to this block, in chain order. Releases the inclusive range, clears each removed line's block/neighbor references, marks removed lines and surviving suffix invalid. Does not remove a displayed line from Stage. |
- | `getTextLineAtCharIndex(charIndex:int):TextLine` | Zero-based UTF-16 index of current single-leaf content, including break units. Returns the valid line containing the index or null if not laid out/invalid. Index outside content raises RangeError. |
- | `releaseLineCreationData():void` | No retained composition cache exists in this profile. Does not alter the chain, display, or glyph outlines. |
-@@ -56,12 +56,12 @@ Include [fte_line_chain.h](../src/avm2/fte_line_chain.h). These are internal C90
+-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x04, 0x01,
+-    0x00, 0x01, 0x01, 0x01, 0x12, 0x46, 0x56, 0x4d, 0x53, 0x68, 0x61, 0x70, 0x65, 0x73, 0x2d, 0x52,
+-    0x65, 0x67, 0x75, 0x6c, 0x61, 0x72, 0x00, 0x01, 0x01, 0x01, 0x0f, 0x8b, 0x8b, 0xf8, 0x88, 0xf9,
+-    0x50, 0x05, 0xc7, 0x0f, 0x8b, 0xef, 0x12, 0xcb, 0x11, 0x00, 0x02, 0x01, 0x01, 0x05, 0x08, 0x70,
+-    0x65, 0x61, 0x6b, 0x62, 0x6f, 0x78, 0x00, 0x00, 0x01, 0x01, 0x87, 0x01, 0x00, 0x03, 0x01, 0x01,
+-    0x04, 0x12, 0x1e, 0xf8, 0xec, 0x0e, 0xf8, 0xec, 0x8b, 0x16, 0xf7, 0x8e, 0xf9, 0x50, 0xf7, 0x8e,
+-    0xfd, 0x50, 0x05, 0x0e, 0xf8, 0xec, 0x8b, 0x16, 0xf8, 0x88, 0xf8, 0x88, 0xfc, 0x88, 0x07, 0x0e,
+-    0x02, 0x58, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+diff --git a/flashVM/tests/fixtures/avm2/font4/run.py b/flashVM/tests/fixtures/avm2/font4/run.py
+index 07963b354..8a213518d 100644
+--- a/flashVM/tests/fixtures/avm2/font4/run.py
++++ b/flashVM/tests/fixtures/avm2/font4/run.py
+@@ -4,7 +4,6 @@ RU: Упаковать собственный CFF с выводом ASC и ср
+ """
+ import argparse
+ from pathlib import Path
+-import re
+ import shutil
+ import struct
+ import subprocess
+@@ -15,6 +14,7 @@ import zlib
+ HERE = Path(__file__).resolve().parent  # Fixture / Фикстура.
+ sys.path.insert(0, str(HERE.parent / "swf10"))
+ from run_asc_trace import build_imports, check_source, movie, tag
++from build_face import face
  
- ## Boundaries
+ SOURCE = HERE.parents[3] / "examples/actionscript/swf10_font4/Font4Movie.as"  # AS3 / Исходник.
  
--An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, default SpaceJustifier (unjustified, no letter spacing), [default or explicit START tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Mixed formats and inline graphics, other tab alignments, justification, rotations, complex bidi, explicit baseline/font overrides and nonzero line offsets remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
-+An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, default SpaceJustifier (unjustified, no letter spacing), [default or explicit START tabs](AVM2_FTE_START_TABS.md); 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Mixed formats and inline graphics, other tab alignments, justification, rotations, complex bidi, explicit baseline/font overrides remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
+@@ -43,8 +43,7 @@ def main():
+     parser.add_argument("--runner", required=True, type=Path)
+     parser.add_argument("--output", type=Path)
+     args = parser.parse_args()
+-    codes = re.findall(r"0x([0-9a-f]{2})", (HERE / "face.inc").read_text(encoding="utf-8"))
+-    body = struct.pack("<HB", 42, 7) + b"FVM Shapes\0" + bytes(int(v, 16) for v in codes)
++    body = struct.pack("<HB", 42, 7) + b"FVM Shapes\0" + face()
+     with tempfile.TemporaryDirectory() as work:
+         path = Path(work)
+         jar, imports = build_imports(args.ruffle.resolve(), path)
+diff --git a/tools/check_source_only.py b/tools/check_source_only.py
+index c1161955f..b61aba0af 100644
+--- a/tools/check_source_only.py
++++ b/tools/check_source_only.py
+@@ -5,6 +5,7 @@
+ """
+ import hashlib
+ from pathlib import Path
++import re
+ import subprocess
+ import sys
  
- [Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
+@@ -43,6 +44,41 @@ def binary(path, data):
+     return False
  
- [Adobe AIR SDK TextLine reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [TextBlock reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
--[START stops](AVM2_FTE_START_TABS.md) work with zero lineOffset; other alignments remain rejected.
-+[START stops](AVM2_FTE_START_TABS.md) work with positive/negative lineOffset; other alignments remain rejected.
  
- <!-- source-links:start -->
- ## Исходники / Source declarations
-diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md b/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
-index 437194fbc..a444d43a3 100644
---- a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
-+++ b/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
-@@ -21,7 +21,7 @@ if (line != null)
- 
- | Метод | Параметры и поведение |
- |---|---|
--| `createTextLine(previousLine:TextLine=null, width:Number=1000000, lineOffset:Number=0, fitSomething:Boolean=false):TextLine` | Начинает с нуля при null, иначе после действительной строки этого блока при действительном префиксе. Ширина в пикселях (0–1 000 000; отрицательная до −1 000 000 только с fitSomething). Для непустого входа пока допускается лишь нулевое смещение. fitSomething разрешает слишком широкую первую графему. При успехе публикуется новая строка и отсоединяется прежний хвост. Возвращает null при завершении или недостатке ширины. Недостаток ширины сохраняет цепочку. |
-+| `createTextLine(previousLine:TextLine=null, width:Number=1000000, lineOffset:Number=0, fitSomething:Boolean=false):TextLine` | Начинает с нуля при null, иначе после действительной строки этого блока при действительном префиксе. Ширина в пикселях (0–1 000 000; отрицательная до −1 000 000 только с fitSomething). [Смещение](AVM2_FTE_START_TABS.ru.md#вход-со-смещением-и-геометрия) задаёт начало строки относительно сетки START, не перемещая объект сцены. fitSomething разрешает слишком широкую первую графему. При успехе публикуется новая строка и отсоединяется прежний хвост. Возвращает null при завершении или недостатке ширины. Недостаток ширины сохраняет цепочку. |
- | `releaseLines(firstLine:TextLine, lastLine:TextLine):void` | Обе границы должны принадлежать этому блоку в порядке цепочки. Освобождает включительный диапазон, очищает ссылки на блок/соседей, инвалидирует удалённые строки и оставшийся хвост. Не удаляет строку со сцены. |
- | `getTextLineAtCharIndex(charIndex:int):TextLine` | Индекс UTF-16 с нуля в текущем единственном листе, включая единицы перевода строки. Возвращает действительную строку с индексом либо null для нескомпонованного/недействительного диапазона. Вне содержимого — RangeError. |
- | `releaseLineCreationData():void` | В этом профиле нет сохраняемого кэша компоновки. Не меняет цепочку, сцену или контуры. |
-@@ -56,12 +56,12 @@ if (line != null)
- 
- ## Границы
- 
--Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier по умолчанию (unjustified, без межбуквенного выравнивания), стандартная сетка табуляции либо пустой вектор; 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Смешанное форматирование и встроенная графика, пользовательские табуляции, выравнивание, повороты, сложный bidi, явные базовые шрифты/смещения и ненулевой lineOffset пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
-+Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier по умолчанию (unjustified, без межбуквенного выравнивания), [стандартная или явная сетка START](AVM2_FTE_START_TABS.ru.md); 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Смешанное форматирование и встроенная графика, другие выравнивания табуляции, выравнивание, повороты, сложный bidi, явные базовые шрифты/смещения пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
- 
- [Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
- 
- [Справочник TextLine Adobe AIR SDK](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [Справочник TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
--[Позиции START](AVM2_FTE_START_TABS.ru.md) поддержаны при нулевом lineOffset; остальные выравнивания пока отклоняются.
-+[Позиции START](AVM2_FTE_START_TABS.ru.md) поддержаны при положительном и отрицательном lineOffset; остальные выравнивания пока отклоняются.
- 
- <!-- source-links:start -->
- ## Исходники / Source declarations
-diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index b4d640671..da97923fc 100644
---- a/flashVM/doc/SWF13_3D_PROGRESS.md
-+++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
- 
- [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
- 
-+## 0.2579 — R08 · Independent tab-grid lineOffset
++# EN/RU: Recognize long literal byte runs / распознать длинные последовательности байтов.
++HEX_RUN = re.compile(rb"(?:0[xX][0-9a-fA-F]{2}\s*,\s*){64,}")
++BYTE_VALUE = re.compile(rb"0[xX]([0-9a-fA-F]{2})")
 +
-+[START grid offset](AVM2_FTE_START_TABS.md) transforms global stops to local line coordinates, drops already passed stops and continues the period when the explicit table is exhausted. Line width and the display object's origin are not shifted. A C90 entry accepts lineOffset independently; existing entries retain zero offset. Checks cover positions 14/80 at offset 6, default grid width 42 px, both signs and unchanged outputs. Normalized positions beyond the native extent reject explicitly. Historical Player comparison, CENTER/END/DECIMAL, complex bidi and other properties remain open.
 +
-+[CI 51979738787](https://github.com/bhgv/flashVM/actions/runs/51979738787) verified the 0.2578 tree: 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled) per four profiles, 216/216 text on both text-jit jobs. Both ASC variants: 31 native JIT entries, zero in interpreter, no fallback. [Commit 9c130783a](https://github.com/bhgv/flashVM/commit/9c130783a110b2f760da11419ff7a8fdb341d52b) verified in master.
++def generated_payload(path, data):
++    """Recognize known generated files and long first-party compiled payloads.
++    Распознать известные файлы сборки и длинные закодированные бинарные результаты.
++    path is the indexed path, data its bytes; original upstream sources stay intact.
++    path — путь в индексе, data — байты; исходники upstream остаются нетронутыми.
++    """
++    if (path in {"flashVM/frontend/linux/chooser/file_window.inc",
++                 "flashVM/tests/fixtures/avm2/font4/face.inc",
++                 "flashVM/frontend/tests/clip_input_movie.h",
++                 "flashVM/frontend/tests/clip_keypress_movie.h"}
++            or path.startswith("flashVM/examples/player/") and Path(path).name in
++            {"movie.inc", "root_movie.inc", "startup.h"}
++            or path.startswith("flashVM/tests/fixtures/font") and path.endswith("_data.h")):
++        return True
++    if Path(path).suffix.lower() not in {".c", ".cpp", ".h", ".hpp", ".inc"}:
++        return False
++    if any(part in {"external", "upstream", "vendor", "third_party"}
++           for part in Path(path).parts):
++        return False
++    marked = re.search(rb"generated by|automatically generated|do not edit",
++                       data[:2500], re.IGNORECASE)
++    for match in HEX_RUN.finditer(data):
++        if marked:
++            return True
++        payload = bytes(int(value, 16) for value in BYTE_VALUE.findall(match.group()))
++        if payload.startswith((b"FWS", b"CWS", b"ZWS", b"OTTO", b"\x7fELF")):
++            return True
++    return False
 +
- ## 0.2578 — R08 · START tabs
- 
- [Explicit START positions](AVM2_FTE_START_TABS.md) use the shared native layout with 36 px repetition past the last stop. A C90 entry accepts an array; the AS adapter consumes the copied Vector.<TabStop>. Existing finite and periodic native APIs retain their behavior. Tests check positions 20, 50, 86 px, width 98 px, copy isolation and CENTER refusal; also check a tab atom and unchanged C outputs. Split the oversized text_layout_c.cpp into responsibility-based modules under 500 lines without rearranging implementation order. Nonzero lineOffset, other alignments and the exact continuation origin against historical Player remain open.
-diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index ecf050604..03fc40648 100644
---- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-+++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,12 @@
- 
- [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
- 
-+## 0.2579 — R08 · Независимое начало табуляции lineOffset
 +
-+[Смещение сетки START](AVM2_FTE_START_TABS.ru.md) переводит глобальные позиции в локальные координаты строки, отбрасывает уже пройденные позиции и продолжает период при исчерпании явной таблицы. Ширина строки и положение самого объекта сцены не сдвигаются. Новый C90-вход принимает lineOffset отдельно; прежние входы сохраняют нулевое смещение. Проверяются позиции 14/80 при offset 6, ширина 42 px для штатной сетки, оба знака и неизменность выходов. Нормализованные позиции за нативным пределом явно отклоняются. Исторический Player, CENTER/END/DECIMAL, сложный bidi и прочие параметры остаются открытыми.
-+
-+[CI 51979738787](https://github.com/bhgv/flashVM/actions/runs/51979738787) подтвердил точное дерево 0.2578: 3/3 целевых, 18/18 запущенных AVM2 (пять Flex-зависимых отключены) в каждой из четырёх конфигураций, 216/216 текстовых на обеих text-jit. Оба ASC-варианта: 31 нативный вход JIT, ноль в интерпретаторе, без fallback. [Коммит 9c130783a](https://github.com/bhgv/flashVM/commit/9c130783a110b2f760da11419ff7a8fdb341d52b) проверен в master.
-+
- ## 0.2578 — R08 · Табуляция START
- 
- [Явные позиции START](AVM2_FTE_START_TABS.ru.md) используются общей нативной раскладкой с шагом 36 px после последней позиции. Отдельный C90-вход принимает массив позиций; AS-адаптер использует копию Vector.<TabStop>. Старые конечные и периодические нативные API сохраняют поведение. Тесты проверяют позиции 20, 50, 86 px, ширину 98 px, независимость копии и отказ CENTER; проверяются атом табуляции и неизменность выходов C. Большой text_layout_c.cpp разделён по назначению на модули до 500 строк без изменения порядка реализации. Ненулевой lineOffset, другие выравнивания и проверка точного начала периода на историческом Player остаются открытыми.
-diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index 5065d3bfd..437ef20d7 100644
---- a/flashVM/doc/SWF_HOST_LIMITS.md
-+++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -129,6 +129,8 @@ The runtime targets autonomous applications, multimedia and games, including a b
- | L097 / 0.2577 | Different RGB/alpha with common shaping policy; run changes inside graphemes reject. | Verify independent paint paths and post-GC RGBA8; no cross-style ligature compatibility claim. [Reference](AVM2_FTE_MIXED_PAINT.md). |
- | L098 / 0.2578 | Explicit START up to 64 stops, then 36 px increments from the last; historical continuation origin unverified. CENTER/END/DECIMAL and nonzero lineOffset remain open. | Check real atoms, positions, wrapping, unsupported alignment and transactional C outputs. [Reference](AVM2_FTE_START_TABS.md). |
- | L099 / 0.2577 | CI 51978680108: four profiles and publication passed; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 29 JIT entries. [Commit](https://github.com/bhgv/flashVM/commit/fa8058b92125c9c121d8d4e0b3130c4699a953a0) verified, IDE fix preserved. |
-+| L100 / 0.2579 | lineOffset transforms START grid; normalized stops beyond 1,000,000 px reject. Historical equivalence and other alignments remain unverified. | Check both signs, exact/exhausted positions and AS/C geometry without moving the scene node. [Reference](AVM2_FTE_START_TABS.md). |
-+| L101 / 0.2578 | CI 51979738787: all four profiles and publication succeeded; five Flex-dependent tests disabled. | 3/3, 18/18, 216/216 per text-jit; 31 JIT entries. [Commit](https://github.com/bhgv/flashVM/commit/9c130783a110b2f760da11419ff7a8fdb341d52b) verified in master. |
- 
- ## Add an entry
- 
-diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index ffc64c5aa..269bb4bd0 100644
---- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
-+++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -129,6 +129,8 @@
- | L097 / 0.2577 | Разные RGB/alpha при общей политике шейпинга; смена участка внутри графемы отклоняется. | Проверить независимые цветовые контуры и RGBA8 после GC, не обещать совместимость межстилевых лигатур. [Справка](AVM2_FTE_MIXED_PAINT.ru.md). |
- | L098 / 0.2578 | Явные START до 64 позиций, последующий шаг 36 px от последней; историческое начало периода не проверено. CENTER/END/DECIMAL и ненулевой lineOffset остаются открытыми. | Проверить реальные атомы, позиции, переносы, отказ иных выравниваний и сохранность выходов C. [Справка](AVM2_FTE_START_TABS.ru.md). |
- | L099 / 0.2577 | CI 51978680108: четыре конфигурации и публикация прошли. Flex-зависимые 5 тестов отключены. | 3/3, 18/18, по 216/216; 29 входов JIT. [Коммит](https://github.com/bhgv/flashVM/commit/fa8058b92125c9c121d8d4e0b3130c4699a953a0) проверен, правка IDE сохранена. |
-+| L100 / 0.2579 | lineOffset преобразует сетку START; нормализованные позиции за пределом 1 000 000 px отклоняются. Историческая точность и другие выравнивания не проверены. | Проверить оба знака, точные/исчерпанные позиции, геометрию AS/C, не смещать объект сцены. [Справка](AVM2_FTE_START_TABS.ru.md). |
-+| L101 / 0.2578 | CI 51979738787: все четыре конфигурации и публикация прошли. Пять Flex-зависимых отключены. | 3/3, 18/18, по 216/216; 31 вход JIT. [Коммит](https://github.com/bhgv/flashVM/commit/9c130783a110b2f760da11419ff7a8fdb341d52b) подтверждён в master. |
- 
- ## Добавление записи
- 
-diff --git a/flashVM/doc/TEXT_INDENT.md b/flashVM/doc/TEXT_INDENT.md
-index a76b3a244..54c1931bb 100644
---- a/flashVM/doc/TEXT_INDENT.md
-+++ b/flashVM/doc/TEXT_INDENT.md
-@@ -24,7 +24,7 @@ excluding alignment padding. Negative indent may put native outlines at negative
- x; callers select their viewport. Height, source clusters and byte ranges retain
- the existing contract. Coordinate and shaping-work limits remain enforced.
- 
--The returned [FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) owns copied glyphs, metadata and outlines and is
-+The returned [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) owns copied glyphs, metadata and outlines and is
- released with [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199) and
- [fvm_text_layout_glyph_path](../include/flashvm/text_layout.h#L218) return independent [FVM_Path](../src/capi/path_c.cpp#L33) objects, destroyed with
- [fvm_path_destroy](../include/flashvm/path.h#L64); either may outlive font/layout. Font, input and options are
-diff --git a/flashVM/doc/TEXT_INDENT.ru.md b/flashVM/doc/TEXT_INDENT.ru.md
-index bc11948b8..b1307ad14 100644
---- a/flashVM/doc/TEXT_INDENT.ru.md
-+++ b/flashVM/doc/TEXT_INDENT.ru.md
-@@ -25,7 +25,7 @@ max(0, advance + отступ первой строки) без выравнив
- Высота, исходные кластеры и диапазоны байтов сохраняются. Границы координат и
- бюджета shaping проверяются.
- 
--[FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) владеет копиями глифов, метаданными и контурами; освобождение —
-+[FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) владеет копиями глифов, метаданными и контурами; освобождение —
- [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path
- возвращают независимые [FVM_Path](../src/capi/path_c.cpp#L33), освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные
- пережить шрифт/раскладку. Шрифт, текст и параметры заимствуются только на вызов.
-diff --git a/flashVM/doc/TEXT_JUSTIFY.md b/flashVM/doc/TEXT_JUSTIFY.md
-index d5f2a4c0b..5895e00d2 100644
---- a/flashVM/doc/TEXT_JUSTIFY.md
-+++ b/flashVM/doc/TEXT_JUSTIFY.md
-@@ -4,7 +4,7 @@ v0.877 adds [FVM_TEXT_ALIGN_JUSTIFY](../include/flashvm/text_layout.h#L28) to [F
- [fvm_text_layout_create](../include/flashvm/text_layout.h#L94), [fvm_text_layout_create_configured](../include/flashvm/text_layout.h#L106) and
- [fvm_text_layout_create_spaced](../include/flashvm/text_layout.h#L122) calls. Public structure layout and previous enum
- values are unchanged. These calls borrow the font, counted UTF-8 and options;
--they return independently owned [FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) data, destroyed with
-+they return independently owned [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) data, destroyed with
- [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). Exported paths remain separately owned after layout/font
- teardown. Mutable font handles require caller serialization; immutable layouts
- may be read by independent threads. No VM, GC or device is involved.
-diff --git a/flashVM/doc/TEXT_JUSTIFY.ru.md b/flashVM/doc/TEXT_JUSTIFY.ru.md
-index 797d1eac3..09799c9c0 100644
---- a/flashVM/doc/TEXT_JUSTIFY.ru.md
-+++ b/flashVM/doc/TEXT_JUSTIFY.ru.md
-@@ -4,7 +4,7 @@ v0.877 добавляет [FVM_TEXT_ALIGN_JUSTIFY](../include/flashvm/text_layou
- [fvm_text_layout_create](../include/flashvm/text_layout.h#L94), [fvm_text_layout_create_configured](../include/flashvm/text_layout.h#L106) и
- [fvm_text_layout_create_spaced](../include/flashvm/text_layout.h#L122). Layout публичной структуры и прежние значения enum
- не меняются. Вызовы заимствуют шрифт, counted UTF-8 и options; возвращают независимый
--[FVM_TextLayout](../src/capi/text_layout_c.cpp#L16), освобождаемый через [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). Экспортированные
-+[FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7), освобождаемый через [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). Экспортированные
- контуры отдельно принадлежат вызывающему и переживают font/layout. Общий изменяемый
- шрифт требует синхронизации вызывающего; неизменяемый layout читается независимо
- в потоках. VM, GC и устройства не используются.
-diff --git a/flashVM/doc/TEXT_TABS.md b/flashVM/doc/TEXT_TABS.md
-index 7c3383f71..c121106c2 100644
---- a/flashVM/doc/TEXT_TABS.md
-+++ b/flashVM/doc/TEXT_TABS.md
-@@ -29,7 +29,7 @@ Metrics exclude alignment padding, include intrinsic indentation, and retain
- source ranges. Underline spans the real tab advances.
- 
- Creation borrows font/input/options/table only for the call. The returned
--[FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) independently owns metadata, glyphs and outlines and is released
-+[FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) independently owns metadata, glyphs and outlines and is released
- with [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path
- return separate [FVM_Path](../src/capi/path_c.cpp#L33) objects released with [fvm_path_destroy](../include/flashvm/path.h#L64), allowed to outlive
- layout/font. The font must be live; text may be NULL only for zero byte length.
-diff --git a/flashVM/doc/TEXT_TABS.ru.md b/flashVM/doc/TEXT_TABS.ru.md
-index 7f0eb8c0c..2ad59e7a6 100644
---- a/flashVM/doc/TEXT_TABS.ru.md
-+++ b/flashVM/doc/TEXT_TABS.ru.md
-@@ -27,7 +27,7 @@ advance и пустым контуром. Экспорт не рисует .notd
- смещают целую строку. Размер исключает выравнивающее заполнение, включает исходный
- отступ и сохраняет диапазоны. Подчёркивание включает реальные advances tab.
- 
--Шрифт/текст/параметры/таблица заимствуются только на вызов. [FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) владеет
-+Шрифт/текст/параметры/таблица заимствуются только на вызов. [FVM_TextLayout](../src/capi/text_layout_snapshot.inc#L7) владеет
- метаданными, глифами и контурами; освобождение [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). Экспорт
- [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path возвращает отдельные [FVM_Path](../src/capi/path_c.cpp#L33),
- освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные пережить раскладку/шрифт. Шрифт должен
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
-index 08906d4f6..4f5eed807 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
-@@ -81,8 +81,8 @@ package
-             checkValidity(block, first, second);
-             trace("narrow", block.createTextLine(null, 5) === null, block.textLineCreationResult,
-                 block.firstLine === first, first.validity);
--            try { block.createTextLine(null, 100, 1); }
--            catch (e:Error) { trace("offset", block.firstLine === first); }
-+            second = block.createTextLine(first, 100, 6);
-+            trace("offset", second.textWidth, second.getAtomBounds(2).x, block.firstLine === first);
-             try { block.releaseLines(second, first); }
-             catch (bad:ArgumentError) { trace("range", first.nextLine === second); }
-             block.releaseLines(second, second);
-@@ -430,7 +430,6 @@ package
-             }
-         }
- 
--
-         // EN: Verify explicit START stops, repeat past the last, and reject CENTER.
-         // RU: Проверить позиции START, период после последней и отказ CENTER.
-         private function checkStartTabs():void
-@@ -443,6 +442,8 @@ package
-             var line:TextLine = block.createTextLine();
-             trace("start tabs", line.atomCount, line.textWidth, line.hasTabs,
-                 line.getAtomBounds(2).x, line.getAtomBounds(4).x, line.getAtomBounds(6).x);
-+            line = block.createTextLine(null, 100, 6);
-+            trace("offset tabs", line.getAtomBounds(2).x, line.getAtomBounds(6).x);
-             tabs[0].alignment = "center";
-             block.tabStops = tabs;
-             try
-@@ -455,7 +456,6 @@ package
-             }
-         }
- 
--
-         // EN: Freeze a real outline, not only a label; scene ownership survives GC.
-         // RU: Зафиксировать реальный контур, не только метку; владение сцены переживает GC.
-         private function checkStatic():void
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
-index ac25c4348..1e6eb3fb9 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
-@@ -24,7 +24,7 @@ prefix true
- restored true
- cannot set possible valid
- narrow true insufficientWidth true valid
--offset true
-+offset 42 30 true
- range true
- release true true true true invalid
- detached static static true
-@@ -52,5 +52,6 @@ paint atoms 2 24 12 2
- paint wrap 1 1 12 true
- paint grapheme rejected true
- start tabs 7 98 true 20 50 86
-+offset tabs 14 80
- center rejected true invalid
- style absent 0
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashVM/examples/actionscript/swf10_font_metrics/README.md
-index c668c8bff..753c88023 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/README.md
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/README.md
-@@ -55,3 +55,5 @@ The checkMixedFaces procedure composes real 20/10 px faces with advances 12/6, c
- The checkMixedPaint procedure uses two A leaves, red alpha 1 and green alpha 0.5, width 24 px; wrapping at 12 px preserves green on the second line. The C host checks distinct outlines and actual scene pixels after GC. See [paint paths](../../../doc/AVM2_FTE_MIXED_PAINT.md).
- 
- The checkStartTabs procedure verifies stops at 20, 50 and 86, width 98 px, copied vector isolation and CENTER refusal. See [START tab stops](../../../doc/AVM2_FTE_START_TABS.md).
-+
-+With lineOffset 6 verify local START positions 14 and 80 instead of 20 and 86, plus a default-grid line width of 42 px. C tests cover both signs of grid origin.
-diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-index ddd079ddd..ad051f41f 100644
---- a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-@@ -55,3 +55,5 @@ python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
- Проверка checkMixedPaint: два листа A, красный alpha 1 и зелёный alpha 0,5, ширина 24 px; после переноса шириной 12 px вторая строка сохраняет зелёную краску. C-хост проверяет отдельные контуры и реальные пиксели после GC. См. [цветовые контуры](../../../doc/AVM2_FTE_MIXED_PAINT.ru.md).
- 
- Проверка checkStartTabs: позиции 20 и 50, затем 86, ширина 98 px; изменение исходного вектора не влияет на блок, CENTER отклоняется. См. [START-табуляции](../../../doc/AVM2_FTE_START_TABS.ru.md).
-+
-+При lineOffset 6 проверяются локальные START-позиции 14 и 80 вместо 20 и 86, а также обычная сетка с шириной строки 42 px. C-тесты проверяют отрицательные и положительные начала сетки.
-diff --git a/flashVM/src/avm2/fte_atoms.h b/flashVM/src/avm2/fte_atoms.h
-index 63f4ee528..d43438781 100644
---- a/flashVM/src/avm2/fte_atoms.h
-+++ b/flashVM/src/avm2/fte_atoms.h
-@@ -49,6 +49,18 @@ FVM_Result fvm_fte_compose_line_start_tabs(FVM_Context *context, const struct FV
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-     FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
- 
-+/* [GC:] EN: Configured START grid with independent lineOffset in px:
-+ * local pen + offset is the position in the tab grid. Range +/-1000000.
-+ * A translated stop beyond the supported extent returns UNSUPPORTED.
-+ * Other arguments and output ownership match compose_line_start_tabs.
-+ * RU: Настроенная START-сетка с независимым lineOffset в px: локальное
-+ * перо + offset — позиция в сетке табуляции. Диапазон +/-1000000.
-+ * Преобразованная позиция за пределом — UNSUPPORTED. Прочие аргументы
-+ * и владение выходами как у compose_line_start_tabs. */
-+FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, const struct FVM_AVM2Movie *movie,
-+    FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-+    double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
-+
- /* EN: Read immutable table count/index or release the owned table (null allowed).
-  * No context required, immutable readers may run concurrently.
-  * RU: Прочитать размер/индекс неизменяемой таблицы или освободить её (null допустим).
-diff --git a/flashVM/src/avm2/fte_line_chain.cpp b/flashVM/src/avm2/fte_line_chain.cpp
-index 71f665e18..e90014ea4 100644
---- a/flashVM/src/avm2/fte_line_chain.cpp
-+++ b/flashVM/src/avm2/fte_line_chain.cpp
-@@ -210,7 +210,7 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
-         const FVM_Value &raw = values[0];
-         if (raw.type != FVM_VALUE_NULL && fvm_value_string_size(&raw))
-         {
--            if (offset != 0 || !simple_block(block))
-+            if (!simple_block(block))
-             {
-                 return FVM_UNSUPPORTED;
-             }
-@@ -220,8 +220,8 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
-                 FVM_TEXT_LAYOUT_MAX_TAB_STOPS, count);
-             if (status == FVM_OK)
-             {
--                status = fvm_fte_compose_line_start_tabs(context, movie, element.object, start,
--                    width < 0 ? 0 : width, fit, stops, count, &layout.value, &layout.atoms);
-+                status = fvm_fte_compose_line_tab_offset(context, movie, element.object, start,
-+                    width < 0 ? 0 : width, fit, stops, count, offset, &layout.value, &layout.atoms);
-             }
-             if (status != FVM_OK)
-             {
-diff --git a/flashVM/src/avm2/fte_line_layout.cpp b/flashVM/src/avm2/fte_line_layout.cpp
-index 7011c3bbc..ea49b93ad 100644
---- a/flashVM/src/avm2/fte_line_layout.cpp
-+++ b/flashVM/src/avm2/fte_line_layout.cpp
-@@ -9,6 +9,7 @@
- #include "fte_layout_source.h"
- #include "fte_layout_runs.hpp"
- #include "fte_line_paints.hpp"
-+#include "fte_tab_origin.hpp"
- #include "../core/value_vector_root_scope.hpp"
- #include "fte_line_style.hpp"
- #include "font_lookup.h"
-@@ -305,7 +306,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
-  * RU: Общая транзакция; при запросе подготовить таблицу атомов вместе с контуром. */
- FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
--    FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
-+    double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
-     using namespace fvm_avm2;
-     using namespace fvm_movieclip_storage;
-@@ -313,7 +314,9 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
-         (movie->library && movie->library->owner != context) || !element || !out ||
-         (library_value_id(context, object(element)) != NativeTextElement &&
-             library_value_id(context, object(element)) != NativeGroupElement) ||
--        !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) || (fit != 0 && fit != 1))
-+        !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
-+        !(offset >= -FVM_TEXT_LAYOUT_MAX_EXTENT && offset <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
-+        (fit != 0 && fit != 1))
-     {
-         return FVM_INVALID_ARGUMENT;
-     }
-@@ -328,6 +331,18 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
-             return FVM_INVALID_ARGUMENT;
-         }
-     }
-+    double local[FVM_TEXT_LAYOUT_MAX_TAB_STOPS];
-+    if (offset != 0)
-+    {
-+        size_t local_count = 0;
-+        const FVM_Result grid = fte_local_tab_grid(stops, count, offset, DefaultTabPeriod, local, local_count);
-+        if (grid != FVM_OK)
-+        {
-+            return grid;
-+        }
-+        stops = local;
-+        count = local_count;
-+    }
-     try
-     {
-         FVM_FTELineLayout prepared = FVM_FTELineLayout();
-@@ -359,7 +374,7 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
- extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
- {
--    return compose_entry(context, movie, element, start, width, fit, 0, 0, out, 0);
-+    return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, out, 0);
- }
- 
- 
-@@ -367,7 +382,7 @@ extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2M
- extern "C" FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
--    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, out, atoms) : FVM_INVALID_ARGUMENT;
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, out, atoms) : FVM_INVALID_ARGUMENT;
- }
- 
- /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
-@@ -375,6 +390,15 @@ extern "C" FVM_Result fvm_fte_compose_line_start_tabs(FVM_Context *context, cons
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-     FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
--    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, out, atoms)
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, 0, out, atoms)
-+        : FVM_INVALID_ARGUMENT;
-+}
-+
-+/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
-+extern "C" FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, const FVM_AVM2Movie *movie,
-+    FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-+    double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
-+{
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, offset, out, atoms)
-         : FVM_INVALID_ARGUMENT;
- }
-diff --git a/flashVM/src/avm2/fte_tab_origin.hpp b/flashVM/src/avm2/fte_tab_origin.hpp
+ def main():
+     """Inspect staged blobs instead of possibly different working copies.
+     Проверить blobs индекса вместо потенциально отличающихся рабочих копий.
+@@ -81,10 +117,7 @@ def main():
+                     skipped += 1
+                 else:
+                     failures.append(path)
+-            if (path == "flashVM/frontend/linux/chooser/file_window.inc" or
+-                    path.startswith("flashVM/examples/player/") and Path(path).name in
+-                    {"movie.inc", "root_movie.inc", "startup.h"} or
+-                    path.startswith("flashVM/tests/fixtures/font") and path.endswith("_data.h")):
++            if generated_payload(path, data):
+                 failures.append(path + " (generated byte array)")
+     finally:
+         process.stdin.close()
+diff --git a/tools/test_source_only.py b/tools/test_source_only.py
 new file mode 100644
-index 000000000..a8f63d708
+index 000000000..f9639ad8e
 --- /dev/null
-+++ b/flashVM/src/avm2/fte_tab_origin.hpp
-@@ -0,0 +1,63 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Convert FTE tab-grid origin to line-local START positions.
-+ * RU: Преобразовать начало сетки FTE в локальные позиции START строки.
-+ */
-+#ifndef FVM_AVM2_FTE_TAB_ORIGIN_HPP
-+#define FVM_AVM2_FTE_TAB_ORIGIN_HPP
-+#include "flashvm/text_layout.h"
-+#include "../capi/text_layout_constants.h"
-+#include <cmath>
++++ b/tools/test_source_only.py
+@@ -0,0 +1,64 @@
++#!/usr/bin/env python3
++# Copyright (c) 2026 bhgv
++"""EN: Check compiled-payload detection without storing new binary fixtures.
++RU: Проверить распознавание скомпилированных данных без бинарных фикстур в Git.
++"""
++import unittest
 +
-+namespace fvm_avm2
-+{
++from check_source_only import binary, generated_payload
 +
 +
-+/* EN: Normalize count validated strictly sorted global START positions to
-+ * local line coordinates (line origin = grid origin + offset). Discard stops
-+ * at or behind origin; if none remain, synthesize the first repeating stop.
-+ * A normalized stop beyond the admitted extent cannot be represented and is
-+ * rejected. Borrow input for the call, write up to FVM_TEXT_LAYOUT_MAX_TAB_STOPS
-+ * to local and set local_count only on success. No allocation or guest calls.
-+ * RU: Преобразовать count проверенных строго возрастающих глобальных позиций
-+ * START в координаты строки (начало строки = начало сетки + offset).
-+ * Убрать позиции в начале или за ним; если не осталось, создать первую
-+ * периодическую. Позиция за допустимым пределом отклоняется. Заимствовать
-+ * input на вызов, записать до FVM_TEXT_LAYOUT_MAX_TAB_STOPS в local,
-+ * local_count — только при успехе. Без выделений и гостевых вызовов. */
-+inline FVM_Result fte_local_tab_grid(const double *input, size_t count,
-+    double offset, double period, double *local, size_t &local_count)
-+{
-+    size_t written = 0;
-+    for (size_t i = 0; i < count; ++i)
-+    {
-+        const double position = input[i] - offset;
-+        if (position <= 0)
-+        {
-+            continue;
-+        }
-+        if (!(position <= FVM_TEXT_LAYOUT_MAX_EXTENT))
-+        {
-+            return FVM_UNSUPPORTED;
-+        }
-+        local[written++] = position;
-+    }
-+    if (!written)
-+    {
-+        const double origin = count ? input[count - 1] : 0;
-+        double ordinal = std::floor((offset - origin) / period) + 1;
-+        if (ordinal < 1)
-+        {
-+            ordinal = 1;
-+        }
-+        const double first = origin + ordinal * period - offset;
-+        if (!(first > 0 && first <= FVM_TEXT_LAYOUT_MAX_EXTENT))
-+        {
-+            return FVM_UNSUPPORTED;
-+        }
-+        local[written++] = first;
-+    }
-+    local_count = written;
-+    return FVM_OK;
-+}
-+}
-+#endif
-diff --git a/flashVM/tests/avm2_fte_tab_checks.hpp b/flashVM/tests/avm2_fte_tab_checks.hpp
-index f033f0ccc..2158660aa 100644
---- a/flashVM/tests/avm2_fte_tab_checks.hpp
-+++ b/flashVM/tests/avm2_fte_tab_checks.hpp
-@@ -6,6 +6,7 @@
- #define FVM_TEST_AVM2_FTE_TAB_CHECKS_HPP
- #include "../src/avm2/fte_atoms.h"
- #include "../src/capi/text_layout_tab_grid.hpp"
-+#include "../src/avm2/fte_tab_origin.hpp"
- #include <cstdio>
- 
- namespace avm2_fte_line_test
-@@ -28,6 +29,29 @@ inline bool tab_grid_arithmetic()
- }
- 
- 
-+/* EN: Check both offset directions, exhausted explicit grid and exact origin.
-+ * RU: Проверить оба знака смещения, исчерпание явной сетки и точное начало. */
-+inline bool tab_origin_arithmetic()
-+{
-+    const double stops[] = {20, 50};
-+    double local[64];
-+    size_t count = 0;
++def literals(data):
++    """Encode bytes into a temporary C initializer as a simulated staged blob.
++    Кодировать байты во временный инициализатор C, имитируя объект индекса.
++    """
++    return ", ".join("0x%02x" % value for value in data).encode("ascii") + b","
++
++
++class SourceOnlyTest(unittest.TestCase):
++    """EN: Positive and negative cases for the index guard.
++    RU: Положительные и отрицательные случаи проверки индекса.
++    """
++
++
++    def test_known_paths(self):
++        """EN: Known output paths reject even empty contents.
++        RU: Известные пути результатов отклоняются даже при пустом содержимом.
++        """
++        for path in ("flashVM/tests/fixtures/avm2/font4/face.inc",
++                     "flashVM/frontend/tests/clip_input_movie.h",
++                     "flashVM/frontend/tests/clip_keypress_movie.h"):
++            if not generated_payload(path, b""):
++                self.fail("Generated output path accepted: " + path)
++
++
++    def test_encoded_programs_and_faces(self):
++        """EN: Long arrays with compiled format signatures or generator marks reject.
++        RU: Длинные массивы с сигнатурами форматов или меткой генератора отклоняются.
++        """
++        for signature in (b"FWS", b"CWS", b"ZWS", b"OTTO", b"\x7fELF"):
++            if not generated_payload("src/test.h", literals(signature + bytes(70))):
++                self.fail("Compiled signature accepted: %r" % signature)
++        if not generated_payload("src/test.inc",
++                                 b"/* Generated by fixture.py */\n" + literals(bytes(70))):
++            self.fail("Generated byte array accepted")
++
++
++    def test_readable_source(self):
++        """EN: Keep short protocol literals and handwritten non-program lookup tables.
++        RU: Сохранять короткие протокольные литералы и ручные таблицы без программ.
++        """
++        if generated_payload("src/protocol.c", literals(b"FWS")):
++            self.fail("Short protocol literal rejected")
++        if generated_payload("src/table.h", literals(bytes(range(80)))):
++            self.fail("Handwritten lookup table rejected")
++        if binary("src/example.as", b"trace(42);"):
++            self.fail("ActionScript source rejected")
++        if not binary("build/test.swf", b"hello"):
++            self.fail("Compiled suffix accepted")
++        if not binary("build/test", b"\x7fELF"):
++            self.fail("ELF signature accepted")
++
++
++if __name__ == "__main__":
++    unittest.main()

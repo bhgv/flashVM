@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Reuse the current CI branch; publish the verified exact source-only tree.
 # RU: Использовать существующую ветку CI; публиковать проверенное дерево исходников.
-name: SWF 10 FTE lineOffset acceptance
+name: SWF 10 source-built fixture acceptance
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -23,11 +23,12 @@ jobs:
               run: |
                   set -eu
                   cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 9c130783a110b2f760da11419ff7a8fdb341d52b
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 0a909a50ecf1d32b791ccebce4a843a8f45e1a46
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/fte.patch"
-                  test "$(git write-tree)" = 6f678bb98b778704aa1330b6d7d8bb639628df1a
+                  test "$(git write-tree)" = a3ec28e5f1cf1c05c73f93c852f3a92450edf64d
                   git diff --cached --check
+                  python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   sudo apt-get update
                   sudo apt-get install -y python3-fonttools
@@ -58,8 +59,8 @@ jobs:
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_text_block/TextBlockMovie.as
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_block_gc/BlockGCMovie.as
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_text_block/TextBlockMovie.as
-                  gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include flashVM/tests/font_fte_metrics.c
-                  gcc -std=c90 -pedantic-errors -DFVM_HAS_FONTS -fsyntax-only -IflashVM/include flashVM/tests/font_fte_metrics.c
+                  gcc -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -Ibuild/generated-fonts flashVM/tests/font_fte_metrics.c
+                  gcc -std=c90 -pedantic-errors -DFVM_HAS_FONTS -fsyntax-only -IflashVM/include -Ibuild/generated-fonts flashVM/tests/font_fte_metrics.c
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
                   ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_avm2_(abc|arguments|array_members|closures|container_versions|content_text|document_class|dynamic|enumeration|exceptions|generic_names|inheritance|interfaces|movie_domains|primitives|protected_names|script_traits|statics|timeline|vector|vector3d|vector_methods|vector_nested)$'
@@ -84,6 +85,17 @@ jobs:
                   subprocess.run(['ctest','--test-dir','build','--output-on-failure','--parallel','4','-R','^('+('|'.join(targets))+')$'], check=True)
                   PY
 
+            - name: Build source-generated SDL input probes
+              if: matrix.profile == 'minimal-jit'
+              run: |
+                  set -eu
+                  sudo apt-get install -y libsdl2-dev
+                  SDL_CONFIG=$(dpkg -L libsdl2-dev | grep '/sdl2-config.cmake$' | head -1)
+                  test -f "$SDL_CONFIG"
+                  cmake -S flashVM -B build-player -G Ninja -DCMAKE_BUILD_TYPE=Release -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_SDL_AUDIO=OFF -DSDL2_DIR="$(dirname "$SDL_CONFIG")" -DFVM_RUFFLE_ASC_ROOT="$PWD/ruffle-asc"
+                  cmake --build build-player --parallel 4 --target flashvm_frontend_clip_input flashvm_frontend_clip_keypress
+                  ctest --test-dir build-player --output-on-failure --no-tests=error -R '^flashvm_frontend_clip_(input|keypress)$'
+
     publish:
         needs: compile
         runs-on: ubuntu-24.04
@@ -96,16 +108,17 @@ jobs:
               run: |
                   set -eu
                   cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 9c130783a110b2f760da11419ff7a8fdb341d52b
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 0a909a50ecf1d32b791ccebce4a843a8f45e1a46
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/fte.patch"
                   git diff --cached --check
+                  python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
-                  test "$(git write-tree)" = 6f678bb98b778704aa1330b6d7d8bb639628df1a
-                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2579 Normalize FTE lineOffset for START grids' -m 'Keep line-local geometry independent from tab origin, normalize both signs and exhausted grid; share C90 entry, tests and RU/EN docs.'
-                  test "$(git show -s --format=%T HEAD)" = 6f678bb98b778704aa1330b6d7d8bb639628df1a
-                  test "$(git show -s --format=%P HEAD)" = 9c130783a110b2f760da11419ff7a8fdb341d52b
+                  test "$(git write-tree)" = a3ec28e5f1cf1c05c73f93c852f3a92450edf64d
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2580 Build CFF and SWF8 input fixtures from source' -m 'Generate original CFF and independent ClipActions wire fixtures at build time; remove tracked byte arrays and strengthen the source-only guard.'
+                  test "$(git show -s --format=%T HEAD)" = a3ec28e5f1cf1c05c73f93c852f3a92450edf64d
+                  test "$(git show -s --format=%P HEAD)" = 0a909a50ecf1d32b791ccebce4a843a8f45e1a46
                   echo "Verified source candidate $(git rev-parse HEAD)"
-                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 9c130783a110b2f760da11419ff7a8fdb341d52b
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 0a909a50ecf1d32b791ccebce4a843a8f45e1a46
                   git push https://github.com/bhgv/flashVM.git HEAD:refs/heads/master
                   echo "Published master $(git rev-parse HEAD)"
