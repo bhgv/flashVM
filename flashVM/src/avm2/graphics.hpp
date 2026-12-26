@@ -66,6 +66,11 @@ class GraphicsOperation
     FVM_Result draw_path(FVM_Object &clip, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Snapshot typed triangle inputs and call the shared retained API.
+     * RU: Скопировать типизированный ввод треугольников и вызвать общий API. */
+    FVM_Result draw_triangles(FVM_Object &clip, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
     /* [GC:] EN: Snapshot and publish one gradient argument set.
      * RU: Скопировать аргументы градиента и установить готовый стиль. */
     FVM_Result gradient(FVM_Object &clip, bool stroke, size_t count, const FVM_Value *args, FVM_Value &out);

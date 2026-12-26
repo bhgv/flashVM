@@ -22,8 +22,8 @@ FVM_Result fvm_graphics_clip_draw_path(
 
 | Function | Declaration | Implementation |
 |---|---|---|
-| append_path | [header](../include/flashvm/graphics_path.h#L46) | [source](../src/capi/graphics_path_clip.cpp#L91) |
-| draw_path | [header](../include/flashvm/graphics_path.h#L51) | [source](../src/capi/graphics_path_clip.cpp#L189) |
+| append_path | [header](../include/flashvm/graphics_path.h#L46) | [source](../src/capi/graphics_path_clip.cpp#L287) |
+| draw_path | [header](../include/flashvm/graphics_path.h#L51) | [source](../src/capi/graphics_path_clip.cpp#L321) |
 
 ## Parameters
 
@@ -40,7 +40,9 @@ Results: [`FVM_OK`](../include/flashvm/flashvm.h#L44), [`FVM_INVALID_ARGUMENT`](
 
 ## Limitations
 
-Each call publishes a separate retained part. Cross-call fill merging, GraphicsPath objects, drawGraphicsData, drawTriangles, UVT, and all historical argument-error cases remain separate compatibility work. Existing renderer limitations continue to apply to gradient, bitmap and spatial strokes.
+Each call publishes a separate retained part. Cross-call fill merging, GraphicsPath objects, drawGraphicsData, and all historical argument-error cases remain separate compatibility work. Existing renderer limitations continue to apply to gradient, bitmap and spatial strokes.
+
+[Shared triangle API](FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

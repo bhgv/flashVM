@@ -2,6 +2,22 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2528 — R07 · Сохраняемый Graphics.drawTriangles
+
+[AS3 drawTriangles](AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) с SWF 10 использует одну таблицу нативных методов и [общий C ABI](FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.ru.md) для обоих режимов и хоста. Типизированные вершины, индексы и UV/UVT проверяются и копируются с учётом лимита работы VM; culling выполняется в локальных координатах, пустые индексы ничего не рисуют, ошибка не публикует часть ввода. Нативная сохраняемая часть удерживает развернутый численный mesh и контур силуэта, живой bitmap, восстанавливает affine mesh устройства без повторного culling и использует общий растр для прямого вывода и записи.
+
+[Реальный ролик SWF 10](../tests/fixtures/avm2/graphics_triangles/GraphicsTrianglesMovie.as), [ворота рефлексии SWF 9](../tests/fixtures/avm2/graphics_triangles_gate/GraphicsTrianglesGateMovie.as), [пиксельный runner прямого вывода и записи](../tests/avm2_graphics_triangles_render.cpp), [урок AS3](../examples/actionscript/swf10_graphics_triangles/README.ru.md), [урок сохраняемого C89](../examples/embedding/graphics_triangles/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_triangles_render flashvm_examples_embedding_graphics_triangles_main
+ctest --test-dir build-r04 -R '^flashvm_examples_embedding_graphics_triangles_main$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_triangles_render flashVM/tests/fixtures/avm2/graphics_triangles/GraphicsTrianglesMovie.as
+```
+
+Приёмка: [полный CI](https://github.com/bhgv/flashVM/actions/runs/51894987673), Linux x86-64 и ARM64, на каждой: 11 ранних численных/C ABI, 43 целевых AVM2, 6 старых Transform, 451 общих (431 пройден, 20 пропущено), 274 растра/геометрии (273 пройдено, один реальный SWF runner отдельно запущен), 19 C ABI/учебных и две headless minimal проверки. 103 успешные пары интерпретатор/JIT реальных роликов (89 timeline, включая две повторные пары урока, 6 input, 4 spatial raster, 4 GraphicsPath/Triangles raster); две пары SWF 13 явно отклонены. Реальные пиксели SWF 10 сверены в 10 независимых точках двух видов хоста, прямой/записанный RGBA совпадает после GC; обе настройки компилятора дают пять нативных входов JIT без fallback. Реальный SWF 9 исключает метод. [Короткий gate](https://github.com/bhgv/flashVM/actions/runs/51894696326) также прошёл. C89 урок выводит both 1 1, culled 0 1, preserved 1 в графической и minimal сборках.
+
+Остаются GraphicsPath/GraphicsTrianglePath и IGraphicsData, классы констант, AA, явные UV градиента, мировая перспектива текстурных треугольников, точная семантика покрытия/перекрытия с векторным sink и масками/фильтрами, смешанный Loader и исторический эталон ошибок. Одноцветная перспектива/sink и bitmap/gradient без UV используют контур. Это Graphics display list, не Stage3D; допуск проигрывателя пока SWF 10.
+
 ## 0.2527 — R07 · Affine-копия и независимый вывод mesh
 
 [Affine C ABI](FVM_GRAPHICS_MESH_COPY_AFFINE.ru.md) копирует преобразованную геометрию, сохраняя UVT, индексы и исходный порядок оставшихся треугольников; локальный culling не повторяется после отражения. [C-вход независимой записи](FVM_MOVIE_RASTER_MESH.ru.md) владеет mesh и копией текстуры, учитывает их в существующем бюджете записи и использует тот же нативный растр mesh при выводе, включая целый сдвиг начала отсечённой/локальной плитки. Контуры используются только для измерения; прежние ключи кэша только контура и предпросмотр сплошных контуров отключены для mesh.

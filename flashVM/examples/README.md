@@ -18,6 +18,7 @@
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
     - [swf10_graphics_path](#example-actionscript-swf10_graphics_path) — <small><em>Вложенные контуры и правило заливки / Nested contours and winding</em></small>
+    - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
@@ -79,6 +80,7 @@
     - [graphics_mesh_record](#example-embedding-graphics_mesh_record) — <small><em>C++98: независимая запись текстуры и mesh / Detached mesh and texture recording</em></small>
     - [graphics_mesh_transform](#example-embedding-graphics_mesh_transform) — <small><em>C89: affine-снимок mesh / Affine mesh snapshot</em></small>
     - [graphics_path](#example-embedding-graphics_path) — <small><em>C89: декодирование, хранение и winding графического пути / Decode, retain and apply winding</em></small>
+    - [graphics_triangles](#example-embedding-graphics_triangles) — <small><em>C89: сохраняемые индексированные треугольники / Retained indexed triangles</em></small>
     - [image_codecs](#example-embedding-image_codecs) — <small><em>Разбор SVG, растеризация и PNG</em></small>
     - [image_codecs_loading](#example-embedding-image_codecs_loading) — <small><em>C89: атомарная замена PNG, GC, RGBA и очистка без SDL</em></small>
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
@@ -392,6 +394,18 @@ link demonstrated API functions to public headers and feature guides.
 Вложенные контуры с evenOdd и nonZero, точное попадание. Nested contours with evenOdd and nonZero, precise hit testing.
 
 [GraphicsPathTutorial.as](actionscript/swf10_graphics_path/GraphicsPathTutorial.as), [API](../doc/AVM2_GRAPHICS_DRAWPATH.md) / [RU](../doc/AVM2_GRAPHICS_DRAWPATH.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_graphics_triangles"></a>
+#### swf10_graphics_triangles
+
+**Тип / Type:** AS3, SWF 10, запускаемый через ASC и FlashVM / runnable with ASC and FlashVM.
+**README:** [EN](actionscript/swf10_graphics_triangles/README.md) / [RU](actionscript/swf10_graphics_triangles/README.ru.md).
+
+Индексированные треугольники, локальный отбор по обходу и независимость от массивов. Indexed triangles, local orientation culling, independent numeric geometry.
+
+[GraphicsTrianglesTutorial.as](actionscript/swf10_graphics_triangles/GraphicsTrianglesTutorial.as), [API](../doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) / [RU](../doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1007,6 +1021,18 @@ Affine-копия, отражение и сохранение UV. Affine copy, r
 Декодирование двух контуров, публикация в клипах, GC, winding, ошибки и кубика. Decode two contours, publish to clips, collect garbage, winding, errors and cubic paths.
 
 [main.c](embedding/graphics_path/main.c), [Numeric API](../doc/FVM_GRAPHICS_PATH_BUILD.md) / [RU](../doc/FVM_GRAPHICS_PATH_BUILD.ru.md), [Clip API](../doc/FVM_GRAPHICS_CLIP_DRAW_PATH.md) / [RU](../doc/FVM_GRAPHICS_CLIP_DRAW_PATH.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_triangles"></a>
+#### graphics_triangles
+
+**Тип / Type:** C89, исполняемый / runnable.
+**README:** [EN](embedding/graphics_triangles/README.md) / [RU](embedding/graphics_triangles/README.ru.md).
+
+Публикация mesh в клип, culling, GC, проверка чужого контекста и индексов. Publish a mesh to a clip, culling, GC, foreign context and index validation.
+
+[main.c](embedding/graphics_triangles/main.c), [C API](../doc/FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.md) / [RU](../doc/FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.ru.md).
 
 [К оглавлению](#оглавление).
 
