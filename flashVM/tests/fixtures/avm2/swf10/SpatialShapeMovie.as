@@ -29,9 +29,9 @@ package
             // RU: Проекция [160,210] x [210,260], а не исходный XY-прямоугольник.
             trace("fill", panel.hitTestPoint(180, 230, true), panel.hitTestPoint(240, 300, true),
                 panel.hitTestPoint(159, 230, true), hitTestPoint(180, 230, true));
-            // EN: The bounds-only route remains the old affine query.
-            // RU: Запрос только границ пока остаётся прежним affine-запросом.
-            trace("bounds-deferred", panel.hitTestPoint(240, 300, false),
+            // EN: The bounds-only route now uses the projected Stage envelope.
+            // RU: Запрос границ использует пространственную область сцены.
+            trace("bounds", panel.hitTestPoint(240, 300, false),
                 panel.hitTestPoint(180, 230, false));
             var query:Function = panel.hitTestPoint;
             trace("closure", query(180, 230, true));
