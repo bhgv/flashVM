@@ -15,7 +15,7 @@ FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
                                            const FVM_Scene3DMatrix *matrix);
 ```
 
-[Объявление](../include/flashvm/scene3d.h#L99) · [Реализация](../src/capi/scene3d_clip_binding.cpp#L202)
+[Объявление](../include/flashvm/scene3d.h#L99) · [Реализация](../src/capi/scene3d_clip_binding.cpp#L226)
 
 Библиотека FlashVM, начиная с 0.2508, ABI C89; специальный графический бэкенд не нужен.
 

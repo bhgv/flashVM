@@ -14,9 +14,10 @@ to 2D. The lesson is numeric; it needs no GPU or perspective rasterization.
 3. Modify the supplied Matrix3D: the clip now has (80,20,100). Check ===.
    clone() is independent: its identity() does not change the clip.
    Use a clone for a second clip, otherwise attachment throws #2189.
-4. getRelativeMatrix3D(this) maps the child into document coordinates (85,27,100).
+4. Write group.x=90 and group.z=110, checking the same live pose.
+   getRelativeMatrix3D(this) maps the child into document coordinates (95,27,110).
    Check null before reading the result.
-5. Assign an ordinary Matrix to clear the pose. Assign null to matrix to
+5. Assign an ordinary Matrix to clear the pose. Set group.z=0 to
    promote (10,20,0) to spatial form again; assign null to matrix3D to reset
    the local affine to identity. Detach child and group. GC frees unreachable
    values; no manual free is needed. Editing the detached pose no longer moves the clip.
@@ -49,7 +50,8 @@ Both engines and both ASC optimization settings compare the exact trace.
 group Vector3D(80, 20, 100)
 same true
 clone 80 0
-item 85 27 100
+scalar Vector3D(90, 20, 110) true
+item 95 27 110
 flat true 10 20
 promoted Vector3D(10, 20, 0)
 reset true 0 0
@@ -62,7 +64,7 @@ reset true 0 0
 | [MovieClip()](../../../src/avm2/construct_value.inc) | Creates a managed native node. |
 | [addChild](../../../src/avm2/display_list.cpp) | Adds a retained parent edge. |
 | [removeChild](../../../src/avm2/display_list.cpp) | Detaches a child without manually deleting it. |
-| [DisplayObject.x, y](../../../src/avm2/display.cpp) | Read/write local affine pixels before spatial assignment. |
+| [DisplayObject.x, y, z](../../../doc/AVM2_DISPLAYOBJECT_Z.md) | Read/write local pixels; z=0 creates a spatial pose. |
 | [Matrix3D()](../../../doc/AVM2_MATRIX3D_CONSTRUCTOR.md) | New independent identity matrix. |
 | [Matrix3D.clone](../../../doc/AVM2_MATRIX3D_CLONE.md) | Creates an independent matrix. |
 | [Matrix3D.appendTranslation](../../../doc/AVM2_MATRIX3D_APPENDTRANSLATION.md) | Mutate the receiver coordinates. |
@@ -75,4 +77,4 @@ reset true 0 0
 | [Transform.matrix](../../../doc/AVM2_TRANSFORM_MATRIX.md) | Copy affine and clear the pose; null promotes to 3D. |
 | [trace](../../../src/avm2/core_calls.inc) | Send diagnostics to the test host. |
 
-Owner thread only; no manual destruction. Spatial scalar properties, camera binding, projected rendering, bounds and input hit testing remain open.
+Owner thread only; no manual destruction. Spatial scales/rotations, camera binding, projected rendering, bounds and input hit testing remain open.

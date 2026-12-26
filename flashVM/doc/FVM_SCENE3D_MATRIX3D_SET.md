@@ -11,7 +11,7 @@ FVM_Result fvm_scene3d_matrix3d_set(FVM_Context *context, FVM_Object *matrix,
                                    const FVM_Scene3DMatrix *values);
 ```
 
-[Declaration / Объявление](../include/flashvm/scene3d.h#L178) · [Implementation / Реализация](../src/capi/scene3d_clip_binding.cpp#L324)
+[Declaration / Объявление](../include/flashvm/scene3d.h#L178) · [Implementation / Реализация](../src/capi/scene3d_clip_binding.cpp#L348)
 
 C89 ABI since FlashVM 0.2511; no graphics backend required.
 

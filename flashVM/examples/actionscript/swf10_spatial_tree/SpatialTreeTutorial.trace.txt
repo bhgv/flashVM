@@ -1,7 +1,8 @@
 group Vector3D(80, 20, 100)
 same true
 clone 80 0
-item 85 27 100
+scalar Vector3D(90, 20, 110) true
+item 95 27 110
 flat true 10 20
 promoted Vector3D(10, 20, 0)
 reset true 0 0

@@ -24,6 +24,7 @@
 #include "stage.hpp"
 #include "text_field.hpp"
 #include "display_transform.hpp"
+#include "display_spatial.hpp"
 #include "library_scene_values.hpp"
 #include "library_mixer.hpp"
 #include "../standard/movieclip_viewport.hpp"
@@ -119,10 +120,10 @@ Type accessibility_field(FVM_Object *clip, const FVM_Value &name, const char *&k
 
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
-bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool movieclip)
+bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool movieclip, unsigned int version)
 {
     const char *accessibility = 0;
-    return load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
+    return spatial_display_property(name, version) || load_name(name, "parent") || load_name(name, "root") || load_name(name, "stage") ||
         load_name(name, "numChildren") || load_name(name, "loaderInfo") || load_name(name, "mask") ||
         (load_name(name, "textSnapshot") && (!clip || display_matches(clip, DisplayContainerType))) ||
         load_name(name, "filters") || load_name(name, "cacheAsBitmap") || load_name(name, "blendMode") ||
@@ -142,8 +143,13 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
-                                 FVM_ExecutionWorkScope &work, FVM_Value &out)
+                                 FVM_ExecutionWorkScope &work, FVM_Value &out, unsigned int version)
 {
+    const FVM_Result spatial = read_display_translation(*clip, name, version, out);
+    if (spatial != FVM_NOT_FOUND)
+    {
+        return spatial;
+    }
     const char *accessibility = 0;
     if (accessibility_field(clip, name, accessibility) != AnyType)
     {
@@ -301,8 +307,13 @@ FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FV
 
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
-                                 const FVM_Value &value)
+                                 const FVM_Value &value, unsigned int version)
 {
+    const FVM_Result spatial = write_display_translation(*clip, name, version, value);
+    if (spatial != FVM_NOT_FOUND)
+    {
+        return spatial;
+    }
     const char *accessibility = 0;
     const Type accessibility_type = accessibility_field(clip, name, accessibility);
     if (accessibility_type != AnyType)

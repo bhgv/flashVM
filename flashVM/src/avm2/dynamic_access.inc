@@ -269,9 +269,9 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             }
             else if (is_stage(context, receiver))
             {
-                return write_stage(*receiver.object, script_.root, name, *assigned, script_.work, available_, depth_ + 1);
+                return write_stage(*receiver.object, script_.root, name, *assigned, script_.work, available_, depth_ + 1, script_.movie.swf_version);
             }
-            else if (has_display_property(receiver.object, name, timeline))
+            else if (has_display_property(receiver.object, name, timeline, script_.movie.swf_version))
             {
                 return bitmap_display_property(name) && display_matches(receiver.object, BitmapType) ?
                     BitmapOperation(*this).write(*receiver.object, name, *assigned) :
@@ -327,7 +327,7 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
             return status;
         }
     }
-    else if (display && has_display_property(receiver.object, name, clip))
+    else if (display && has_display_property(receiver.object, name, clip, script_.movie.swf_version))
     {
         return TextOperation(*this).write_display(*receiver.object, name, clip, *assigned);
     }

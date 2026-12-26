@@ -2,6 +2,68 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2512 — R06 · Двусторонний перенос DisplayObject
+
+[DisplayObject.x/y/z](AVM2_DISPLAYOBJECT_Z.ru.md) использует общие операции C89
+[чтения](FVM_SCENE3D_CLIP_GET_TRANSLATION.ru.md) и
+[записи](FVM_SCENE3D_CLIP_SET_TRANSLATION.ru.md). Чтение Z без позы возвращает
+ноль без перехода; запись Z, даже нуля, переводит текущую affine в 3D.
+Пространственная запись сохраняет остальные коэффициенты и живую привязку.
+Для X/Y без позы используется прежний путь. Интерпретатор и JIT используют
+единый барьер публикации. Преобразование в Number выполняется до выбора
+текущей привязки; отказ пространственной записи сохраняет прежнюю позу.
+В SWF 9 новый фиксированный член z недоступен. Stage отклоняет запись z.
+
+[Нативная регрессия](../tests/avm2_scene3d_translation.cpp) охватывает переход,
+атомарность отказов выделения, GC, идентичность матрицы и чтение координат.
+[SWF-тест](../tests/fixtures/avm2/swf10/SpatialTranslationMovie.as),
+[урок AS3](../examples/actionscript/swf10_spatial_tree/README.ru.md) и
+[урок C89](../examples/embedding/scene3d_clip/README.ru.md) показывают
+скалярный и матричный пути. Тест SWF 9 проверяет динамическую видимость
+и рефлексию. Версия вызывающего передаётся также при поиске через with;
+прежние тесты кнопок явно выбирают профиль SWF 9.
+
+Числовая часть внешнего эталона displayobject_z из Ruffle (ревизия
+02ba23c03a2c777d05ccc74af0cd5d733a23aebd) проверяется
+[отдельным сценарием](../tests/fixtures/avm2/swf10/run_displayobject_z_trace.py)
+без графической сцены и настройки Stage.scaleMode. Исходный полный ролик
+вернул [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) (-5) в обоих движках. Сценарий сохраняет исходный
+числовой метод и весь эталонный trace; обе оболочки документа (Sprite и
+MovieClip) прошли числовую проверку. Полный ролик не принят; путь настройки Stage.scaleMode требует отдельной
+диагностики.
+
+Повторить из корня репозитория после настройки профиля player-images
+из [урока AS3](../examples/actionscript/swf10_spatial_tree/README.ru.md):
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_translation flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_translation$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialTranslationMovie.as
+git -C ruffle-asc sparse-checkout add tests/tests/swfs/avm2/displayobject_z
+python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline
+python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline --movieclip-wrapper
+```
+
+Приёмка: [GitHub Actions 51871686449](https://github.com/bhgv/flashVM/actions/runs/51871686449)
+на Linux x86-64 и ARM64, профиль player-images. На каждой архитектуре:
+35 целевых тестов прошли (они входят в широкий пакет); 419 прошли,
+16 штатно пропущены, 0 ошибок из 435 регрессий. 46 независимых компиляций
+ASC (SWF 9 и 10, обе настройки оптимизации) дали 92 исполнения интерпретатором
+и JIT на архитектуру: JIT использовал нативные входы без откатов в интерпретатор.
+Тест переноса имел 9 нативных входов с обеими настройками ASC на обеих
+архитектурах. Три проверки C89 геометрии/API/уроков прошли. Проверены
+относительные пути и номера строк исходников в 30 изменённых страницах
+справочников и уроков. Нативная сборка Windows и Android в этой серии не проверялась.
+
+Открыты синхронизация масштабов и поворотов, привязка камеры, назначение всего
+Transform, перспективная растеризация, границы, маски, ввод и семантика
+Stage/Loader. Политика конечных пространственных значений указана явно;
+совместимость нестандартных неконечных аргументов с Flash Player и внешние
+сравнения изображений не установлены. R06 открыт.
+
 ## 0.2511 — R06 · Живые привязки Matrix3D через общий C ABI
 
 [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.ru.md) возвращает тот же
@@ -950,8 +1012,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:107](../include/flashvm/scene3d.h#L107) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:192](../include/flashvm/scene3d.h#L192) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:229](../include/flashvm/scene3d.h#L229) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
 | `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:139](../include/flashvm/scene3d.h#L139) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:121](../include/flashvm/scene3d.h#L121) |

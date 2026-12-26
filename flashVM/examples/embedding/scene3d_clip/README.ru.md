@@ -40,6 +40,7 @@ pose 0 stage 40.000 37.000
 relative 5.000 7.000 0.000
 fallback 50.000 20.000
 live 80.000 20.000
+scalar 125.000
 reset 10.000 20.000
 ```
 
@@ -47,8 +48,10 @@ reset 10.000 20.000
    Относительный запрос даёт (5,7,0), affine корня — (50,20).
 
 6. Заимствуйте живую Matrix3D дважды и сравните указатели. Запишите X=80 через
-   общий C API и проверьте affine. Верните (10,20), удалив позу одной
-   операцией. После возврата к 2D прежние заимствованные ссылки не используются.
+   общий C API и проверьте affine. Запишите Z=125 через скалярный C API,
+   прочитайте его и проверьте прежний указатель на Matrix3D. Верните (10,20),
+   удалив позу одной операцией. После снятия привязки чтение Z даёт 0,
+   прежние заимствованные ссылки больше не используются.
 7. Программа проверяет числовые результаты. Общая метка очистки снимает
    закрепление хоста, уничтожает контекст со всеми клипами и копиями,
    затем runtime. Любой отказ или неверный результат даёт ненулевой код.
@@ -80,6 +83,8 @@ reset 10.000 20.000
 | [fvm_scene3d_clip_set_transform](../../../doc/FVM_SCENE3D_CLIP_SET_TRANSFORM.ru.md) | Атомарно синхронизирует XY и позу либо возвращается в 2D. |
 | [fvm_scene3d_clip_get_matrix3d](../../../doc/FVM_SCENE3D_CLIP_GET_MATRIX3D.ru.md) | Заимствует живую матрицу; не выделяет копию. |
 | [fvm_scene3d_matrix3d_set](../../../doc/FVM_SCENE3D_MATRIX3D_SET.ru.md) | Публикует коэффициенты и XY атомарно. |
+| [fvm_scene3d_clip_set_translation](../../../doc/FVM_SCENE3D_CLIP_SET_TRANSLATION.ru.md) | Изменить Z живой матрицы, сохранив ссылку. |
+| [fvm_scene3d_clip_get_translation](../../../doc/FVM_SCENE3D_CLIP_GET_TRANSLATION.ru.md) | Прочитать локальную координату в double, Z=0 без позы. |
 | [fvm_movieclip_get_matrix](../../../include/flashvm/movieclip.h#L141) | Копирует текущую affine в память вызывающего. |
 | [fvm_scene3d_project](../../../doc/FVM_SCENE3D_PROJECT.ru.md) | Проецирует точку в разные выходные double. |
 | [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Снимает успешное закрепление хоста. |
@@ -115,9 +120,11 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_scene3d_clip_get_matrix3d` | function | [include/flashvm/scene3d.h:165](../../../include/flashvm/scene3d.h#L165) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:107](../../../include/flashvm/scene3d.h#L107) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:192](../../../include/flashvm/scene3d.h#L192) |
+| `fvm_scene3d_clip_get_translation` | function | [include/flashvm/scene3d.h:199](../../../include/flashvm/scene3d.h#L199) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:229](../../../include/flashvm/scene3d.h#L229) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:99](../../../include/flashvm/scene3d.h#L99) |
 | `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:139](../../../include/flashvm/scene3d.h#L139) |
+| `fvm_scene3d_clip_set_translation` | function | [include/flashvm/scene3d.h:215](../../../include/flashvm/scene3d.h#L215) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:121](../../../include/flashvm/scene3d.h#L121) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../../../include/flashvm/scene3d.h#L43) |
 | `fvm_scene3d_matrix3d_set` | function | [include/flashvm/scene3d.h:178](../../../include/flashvm/scene3d.h#L178) |
