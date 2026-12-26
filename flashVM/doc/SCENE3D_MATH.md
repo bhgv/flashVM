@@ -4,7 +4,7 @@
 
 ## Coordinate convention
 
-The public [scene3d.h](../include/flashvm/scene3d.h) provides five plain caller-owned numeric operations without a VM context, allocation, GC, callbacks or device access. Three newer context-bound operations are described separately in the [live clip pose guide](SCENE3D_CLIP.md). The numeric layer is shared with the AVM2 Matrix3D math. There are four successive columns of binary32 coefficients in [`FVM_Scene3DMatrix`](../include/flashvm/scene3d.h#L21). XYZ translation appears at indices 12, 13 and 14; the fourth row provides homogeneous depth. An existing [`FVM_Affine`](../include/flashvm/path.h#L39) embeds as a spatial transform leaving z unchanged.
+The public [scene3d.h](../include/flashvm/scene3d.h) provides plain caller-owned numeric operations without a VM context, allocation, GC, callbacks or device access. Context-bound operations are described separately in the [live clip pose guide](SCENE3D_CLIP.md). The numeric layer is shared with the AVM2 Matrix3D math. There are four successive columns of binary32 coefficients in [`FVM_Scene3DMatrix`](../include/flashvm/scene3d.h#L21). XYZ translation appears at indices 12, 13 and 14; the fourth row provides homogeneous depth. An existing [`FVM_Affine`](../include/flashvm/path.h#L39) embeds as a spatial transform leaving z unchanged.
 
 A [`FVM_Scene3DCamera`](../include/flashvm/scene3d.h#L29) holds an x/y projection center and a strictly positive focal distance in pixels. The caller supplies stage geometry. The eye is at (cx,cy,-focal). After transformation to homogeneous coordinates (X,Y,Z,W), project to stage coordinates by:
 
@@ -17,7 +17,7 @@ The inverse maps a ray from this eye through a stage pixel onto local z=0. It so
 
 ## API contracts
 
-The five numeric functions below return [`FVM_OK`](../include/flashvm/flashvm.h#L44) for success and [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) for invalid pointers, invalid numeric inputs, singular/hidden geometry where applicable or representational overflow. Errors leave the entire caller output unchanged. Calls borrow inputs only for their duration, retain no pointers, and are reentrant for independent data. Neither concurrent mutation of inputs nor overlapping coordinate output pointers is allowed.
+The original five numeric functions below return [`FVM_OK`](../include/flashvm/flashvm.h#L44) for success and [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) for invalid pointers, invalid numeric inputs, singular/hidden geometry where applicable or representational overflow. Errors leave the entire caller output unchanged. Calls borrow inputs only for their duration, retain no pointers, and are reentrant for independent data. Neither concurrent mutation of inputs nor overlapping coordinate output pointers is allowed.
 
 | Function | Inputs, outputs and restrictions |
 |---|---|
@@ -28,6 +28,19 @@ The five numeric functions below return [`FVM_OK`](../include/flashvm/flashvm.h#
 | [`fvm_scene3d_unproject`](../include/flashvm/scene3d.h#L84) ([reference](FVM_SCENE3D_UNPROJECT.md)) | Read world, camera and stage x/y, publish distinct local x/y on z=0. Reject collapsed/hidden intersection. Output pointers may alias camera fields. |
 
 [Implementation](../src/capi/scene3d.cpp) · [Shared math](../src/avm2/scene3d_math.cpp) · [C ABI regression](../tests/scene3d_api.c) · [Numeric regression](../tests/avm2_scene3d_math.cpp).
+
+## Prepared plane (since 0.2517)
+
+For repeated point projection or picking on one local z=0 plane, prepare four double rows once. Each row has local x/y coefficients and a constant. Separate scaled_z and W rows preserve the near-eye visibility test. This is not a full 4x4 inverse; a collapsed Z axis is allowed.
+
+| Function | Purpose |
+|---|---|
+| [fvm_scene3d_plane_prepare](FVM_SCENE3D_PLANE_PREPARE.md) | Independent FVM_Scene3DPlane from world and camera. |
+| [fvm_scene3d_plane_project](FVM_SCENE3D_PLANE_PROJECT.md) | Forward local x/y mapping. |
+| [fvm_scene3d_plane_unproject](FVM_SCENE3D_PLANE_UNPROJECT.md) | Inverse ray from Stage pixels. |
+| [fvm_scene3d_plane_bounds](FVM_SCENE3D_PLANE_BOUNDS.md) | Bound a wholly visible rectangle. FVM_NOT_FOUND when all corners are on/behind the eye; crossing or numerical uncertainty is FVM_INVALID_ARGUMENT. |
+
+[C89 tutorial](../examples/embedding/scene3d_plane/README.md) · [Numeric regression](../tests/avm2_scene3d_plane.cpp). The arbitrary xyz point API and its computation order remain unchanged. Reprepare the plane after a matrix or camera change.
 
 ## Limitations
 

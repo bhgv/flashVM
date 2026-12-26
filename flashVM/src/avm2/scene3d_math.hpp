@@ -5,7 +5,7 @@
 #ifndef FVM_AVM2_SCENE3D_MATH_HPP
 #define FVM_AVM2_SCENE3D_MATH_HPP
 #include "matrix3d_math.hpp"
-#include "flashvm/affine.h"
+#include "flashvm/scene3d.h"
 
 namespace fvm_avm2
 {
@@ -54,5 +54,19 @@ bool scene3d_project(const Matrix3DData &world, const Scene3DCamera &camera,
  * При вырожденной проекции, неверной камере или скрытом пересечении сохранить local. */
 bool scene3d_unproject(const Matrix3DData &world, const Scene3DCamera &camera,
                        double x, double y, Vector3DData &local);
+/* EN: Prepare a reusable projection of z=0 with the same eye/area tests.
+ * RU: Подготовить повторно используемую проекцию z=0 с теми же проверками глаза и площади. */
+bool scene3d_prepare_plane(const Matrix3DData &world, const Scene3DCamera &camera,
+                           FVM_Scene3DPlane &out);
+
+
+/* EN: Map points and bounds using only the prepared rows.
+ * RU: Отобразить точки и границы, используя только подготовленные строки. */
+bool scene3d_plane_project(const FVM_Scene3DPlane &plane, double x, double y,
+                           double &out_x, double &out_y);
+bool scene3d_plane_unproject(const FVM_Scene3DPlane &plane, double x, double y,
+                             double &out_x, double &out_y);
+FVM_Result scene3d_plane_bounds(const FVM_Scene3DPlane &plane, const FVM_PathBounds &local,
+                                FVM_PathBounds &out);
 }
 #endif

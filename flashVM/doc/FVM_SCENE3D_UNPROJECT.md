@@ -48,6 +48,9 @@ See the [complete C89 tutorial](../examples/embedding/scene3d_pick/README.md) fo
 
 Since 0.2516 [DisplayObject coordinate queries](AVM2_DISPLAYOBJECT_SPATIAL_POINTS.md) use the [shared world/camera snapshot](FVM_SCENE3D_CLIP_PROJECTION_STATE.md) with the numeric projection/inverse C APIs. An ordinary affine chain retains the original double path. See the [AS3 tutorial](../examples/actionscript/swf10_spatial_points/README.md) and [C89 tutorial](../examples/embedding/scene3d_points/README.md). Perspective rasterization, bounds and hit testing are not yet enabled.
 
+
+Since 0.2517 repeated local z=0 queries can use the [prepared plane](FVM_SCENE3D_PLANE_PREPARE.md), [mapping](FVM_SCENE3D_PLANE_PROJECT.md), [inverse ray](FVM_SCENE3D_PLANE_UNPROJECT.md) and [rectangle bounds](FVM_SCENE3D_PLANE_BOUNDS.md). The original computation order of this API is unchanged.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
