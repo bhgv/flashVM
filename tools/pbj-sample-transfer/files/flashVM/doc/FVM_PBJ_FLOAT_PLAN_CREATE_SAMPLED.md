@@ -1,0 +1,9 @@
+# fvm_pbj_float_plan_create_sampled
+
+[Русский](FVM_PBJ_FLOAT_PLAN_CREATE_SAMPLED.ru.md) · [Guide](PBJ_SAMPLE_PLAN.md) · [Tutorial](../examples/embedding/pbj_sample_plan/README.md)
+
+Header: [flashvm/pbj_sample_plan.h](../include/flashvm/pbj_sample_plan.h).
+
+Build an immutable plan admitting version-1 texture declarations and nearest/linear instructions. The sample destination count must match the declared texture channels and coordinates must be initialized. Out and info are unchanged on error. Use fvm_pbj_float_plan_destroy when all readers finish.
+
+[Source](../src/capi/pbj_float_plan.c).

@@ -1,0 +1,9 @@
+# fvm_pbj_float_plan_run_sampled
+
+[Русский](FVM_PBJ_FLOAT_PLAN_RUN_SAMPLED.ru.md) · [Guide](PBJ_SAMPLE_PLAN.md) · [Tutorial](../examples/embedding/pbj_sample_plan/README.md)
+
+Header: [flashvm/pbj_sample_plan.h](../include/flashvm/pbj_sample_plan.h).
+
+Run one finite float sample with counted inputs and outputs. A textured plan requires a host sampling callback receiving index, filter, coordinates and exact channel count. Return FVM_OK only after filling finite values; errors propagate and the result remains unchanged. No AS callbacks or shared registers.
+
+[Source](../src/capi/pbj_float_eval.c).

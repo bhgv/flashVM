@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Reuse the current CI branch; publish the verified exact source-only tree.
 # RU: Использовать существующую ветку CI; публиковать проверенное дерево исходников.
-name: SWF 10 ShaderJob BitmapData
+name: SWF 10 sampled PBJ plan
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -20,11 +20,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  cp -R tools/pbj-bitmap-transfer "$RUNNER_TEMP/pbj-bitmap-transfer"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 7af2b410862b04aa5dc96cff25a70e426ca51faf
+                  cp -R tools/pbj-sample-transfer "$RUNNER_TEMP/pbj-sample-transfer"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 438f6a8273f30bbe866ca6b4535271c9d36691f1
                   git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = 7af2b410862b04aa5dc96cff25a70e426ca51faf
-                  python3 "$RUNNER_TEMP/pbj-bitmap-transfer/prepare.py" "$RUNNER_TEMP/pbj-bitmap-transfer/files"
+                  test "$(git rev-parse HEAD)" = 438f6a8273f30bbe866ca6b4535271c9d36691f1
+                  python3 "$RUNNER_TEMP/pbj-sample-transfer/prepare.py" "$RUNNER_TEMP/pbj-sample-transfer/files"
                   python3 flashVM/scripts/link_documentation_sources.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git add -A
@@ -54,6 +54,13 @@ jobs:
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj_rgba.c flashVM/examples/embedding/pbj_rgba/main.c -o "$RUNNER_TEMP/pbj-rgba-example"
                   "$RUNNER_TEMP/pbj-rgba-example"
                   printf '#include "flashvm/pbj_rgba.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj_texture.c flashVM/tests/pbj_texture.c -lm -o "$RUNNER_TEMP/pbj-texture-test"
+                  "$RUNNER_TEMP/pbj-texture-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/src/capi/pbj_grid.c flashVM/src/capi/pbj_texture.c flashVM/tests/pbj_sample_plan.c -lm -o "$RUNNER_TEMP/pbj-sample-test"
+                  "$RUNNER_TEMP/pbj-sample-test"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c flashVM/src/capi/pbj_grid.c flashVM/src/capi/pbj_texture.c flashVM/examples/embedding/pbj_sample_plan/main.c -lm -o "$RUNNER_TEMP/pbj-sample-example"
+                  "$RUNNER_TEMP/pbj-sample-example"
+                  printf '#include "flashvm/pbj_sample_plan.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -g -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_info.c flashVM/src/capi/pbj_binary32.c flashVM/tests/pbj_info.c -lm -o "$RUNNER_TEMP/pbj-info-test"
                   "$RUNNER_TEMP/pbj-info-test"
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c flashVM/src/capi/pbj_info.c flashVM/src/capi/pbj_binary32.c flashVM/examples/embedding/pbj_info/main.c -lm -o "$RUNNER_TEMP/pbj-info-example"
@@ -79,11 +86,11 @@ jobs:
             - name: Reproduce candidate tree
               run: |
                   set -eu
-                  cp -R tools/pbj-bitmap-transfer "$RUNNER_TEMP/pbj-bitmap-transfer"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 7af2b410862b04aa5dc96cff25a70e426ca51faf
+                  cp -R tools/pbj-sample-transfer "$RUNNER_TEMP/pbj-sample-transfer"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 438f6a8273f30bbe866ca6b4535271c9d36691f1
                   git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = 7af2b410862b04aa5dc96cff25a70e426ca51faf
-                  python3 "$RUNNER_TEMP/pbj-bitmap-transfer/prepare.py" "$RUNNER_TEMP/pbj-bitmap-transfer/files"
+                  test "$(git rev-parse HEAD)" = 438f6a8273f30bbe866ca6b4535271c9d36691f1
+                  python3 "$RUNNER_TEMP/pbj-sample-transfer/prepare.py" "$RUNNER_TEMP/pbj-sample-transfer/files"
                   python3 flashVM/scripts/link_documentation_sources.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git add -A
@@ -111,8 +118,8 @@ jobs:
                   set -eu
                   cmake -S flashVM -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/${{ matrix.profile }}.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON
                   cmake --build build --parallel 4 --target fvm_test_fonts fvm_player_movies
-                  cmake --build build --parallel 4 --target flashvm_tests_pbj_rgba flashvm_examples_embedding_pbj_rgba_main flashvm_tests_pbj_grid flashvm_examples_embedding_pbj_grid_main flashvm_tests_pbj_info flashvm_examples_embedding_pbj_info_main flashvm_tests_pbj_records flashvm_examples_embedding_pbj_records_main flashvm_tests_pbj_float flashvm_examples_embedding_pbj_float_main flashvm_tests_avm2_fte_justify flashvm_tests_text_layout_justify_all flashvm_tests_avm2_group_tree flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device flashvm_tests_avm2_content_text flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_abc flashvm_tests_avm2_arguments flashvm_tests_avm2_array_members flashvm_tests_avm2_closures flashvm_tests_avm2_container_versions flashvm_tests_avm2_document_class flashvm_tests_avm2_dynamic flashvm_tests_avm2_enumeration flashvm_tests_avm2_exceptions flashvm_tests_avm2_generic_names flashvm_tests_avm2_inheritance flashvm_tests_avm2_interfaces flashvm_tests_avm2_movie_domains flashvm_tests_avm2_primitives flashvm_tests_avm2_protected_names flashvm_tests_avm2_script_traits flashvm_tests_avm2_statics flashvm_tests_avm2_timeline flashvm_tests_avm2_vector flashvm_tests_avm2_vector3d flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_nested
-                  ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_(tests_pbj_rgba|examples_embedding_pbj_rgba_main|tests_pbj_grid|examples_embedding_pbj_grid_main|tests_pbj_info|examples_embedding_pbj_info_main|tests_pbj_records|examples_embedding_pbj_records_main|tests_pbj_float|examples_embedding_pbj_float_main)$'
+                  cmake --build build --parallel 4 --target flashvm_tests_pbj_texture flashvm_tests_pbj_sample_plan flashvm_examples_embedding_pbj_sample_plan_main flashvm_tests_pbj_rgba flashvm_examples_embedding_pbj_rgba_main flashvm_tests_pbj_grid flashvm_examples_embedding_pbj_grid_main flashvm_tests_pbj_info flashvm_examples_embedding_pbj_info_main flashvm_tests_pbj_records flashvm_examples_embedding_pbj_records_main flashvm_tests_pbj_float flashvm_examples_embedding_pbj_float_main flashvm_tests_avm2_fte_justify flashvm_tests_text_layout_justify_all flashvm_tests_avm2_group_tree flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device flashvm_tests_avm2_content_text flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_abc flashvm_tests_avm2_arguments flashvm_tests_avm2_array_members flashvm_tests_avm2_closures flashvm_tests_avm2_container_versions flashvm_tests_avm2_document_class flashvm_tests_avm2_dynamic flashvm_tests_avm2_enumeration flashvm_tests_avm2_exceptions flashvm_tests_avm2_generic_names flashvm_tests_avm2_inheritance flashvm_tests_avm2_interfaces flashvm_tests_avm2_movie_domains flashvm_tests_avm2_primitives flashvm_tests_avm2_protected_names flashvm_tests_avm2_script_traits flashvm_tests_avm2_statics flashvm_tests_avm2_timeline flashvm_tests_avm2_vector flashvm_tests_avm2_vector3d flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_nested
+                  ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_(tests_pbj_texture|tests_pbj_sample_plan|examples_embedding_pbj_sample_plan_main|tests_pbj_rgba|examples_embedding_pbj_rgba_main|tests_pbj_grid|examples_embedding_pbj_grid_main|tests_pbj_info|examples_embedding_pbj_info_main|tests_pbj_records|examples_embedding_pbj_records_main|tests_pbj_float|examples_embedding_pbj_float_main)$'
                   build/flashvm_tests_pbj_info ruffle-asc/tests/tests/swfs/avm2/pixelbender_shaderdata/shader.pbj
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.as
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_shader_gc/ShaderGCMovie.as
@@ -181,11 +188,11 @@ jobs:
             - name: Publish the tested source tree
               run: |
                   set -eu
-                  cp -R tools/pbj-bitmap-transfer "$RUNNER_TEMP/pbj-bitmap-transfer"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git 7af2b410862b04aa5dc96cff25a70e426ca51faf
+                  cp -R tools/pbj-sample-transfer "$RUNNER_TEMP/pbj-sample-transfer"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 438f6a8273f30bbe866ca6b4535271c9d36691f1
                   git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = 7af2b410862b04aa5dc96cff25a70e426ca51faf
-                  python3 "$RUNNER_TEMP/pbj-bitmap-transfer/prepare.py" "$RUNNER_TEMP/pbj-bitmap-transfer/files"
+                  test "$(git rev-parse HEAD)" = 438f6a8273f30bbe866ca6b4535271c9d36691f1
+                  python3 "$RUNNER_TEMP/pbj-sample-transfer/prepare.py" "$RUNNER_TEMP/pbj-sample-transfer/files"
                   python3 flashVM/scripts/link_documentation_sources.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git add -A
@@ -194,13 +201,13 @@ jobs:
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   test "$(git write-tree)" = "${{ needs.prepare.outputs.candidate }}"
-                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2589 Publish ShaderJob BitmapData via shared RGBA8' -m 'Convert finite RGB/RGBA grids using C90, share existing bitmap presentation and validate source-built SWF output arity, error paths and native JIT.'
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2590 Execute finite texture-sampled PBJ plans' -m 'Add portable nearest/linear float sampling and optional sampled plan/grid callbacks; preserve legacy texture-free API and verify source-only C and SWF regressions.'
                   test "$(git show -s --format=%T HEAD)" = "${{ needs.prepare.outputs.candidate }}"
-                  test "$(git show -s --format=%P HEAD)" = 7af2b410862b04aa5dc96cff25a70e426ca51faf
+                  test "$(git show -s --format=%P HEAD)" = 438f6a8273f30bbe866ca6b4535271c9d36691f1
                   test "$(git show -s --format=%an HEAD)" = bhgv
                   test "$(git show -s --format=%ae HEAD)" = bhgv@bhgv.bhgv
                   test "$(git show -s --format=%cn HEAD)" = bhgv
                   test "$(git show -s --format=%ce HEAD)" = bhgv@bhgv.bhgv
-                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 7af2b410862b04aa5dc96cff25a70e426ca51faf
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 438f6a8273f30bbe866ca6b4535271c9d36691f1
                   git push https://github.com/bhgv/flashVM.git HEAD:refs/heads/master
                   echo "Published master $(git rev-parse HEAD)"
