@@ -10,9 +10,13 @@
 #include <new>
 
 
-/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
-extern "C" FVM_Result fvm_scene3d_clip_hit_shape(FVM_Context *context, FVM_Object *clip,
-                                                  double x, double y, int *out)
+namespace
+{
+
+
+/* [GC:] EN: Validate and retain the same state for both native shape entry points.
+ * RU: Проверить и удержать одно состояние для обоих нативных входов формы. */
+FVM_Result hit_shape(FVM_Context *context, FVM_Object *clip, double x, double y, int *out, bool own)
 {
     FVM_Object *data = 0;
     const double finite = std::numeric_limits<double>::max();
@@ -25,7 +29,8 @@ extern "C" FVM_Result fvm_scene3d_clip_hit_shape(FVM_Context *context, FVM_Objec
     {
         FVM_NativeCallGuard guard(context);
         bool inside = false;
-        const FVM_Result result = fvm_movieclip_masked_shape_hit(context, clip, x, y, inside, true);
+        const FVM_Result result = own ? fvm_movieclip_own_shape_hit(context, clip, x, y, inside, true) :
+            fvm_movieclip_masked_shape_hit(context, clip, x, y, inside, true);
         if (result == FVM_OK)
         {
             *out = inside ? 1 : 0;
@@ -36,4 +41,21 @@ extern "C" FVM_Result fvm_scene3d_clip_hit_shape(FVM_Context *context, FVM_Objec
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_hit_shape(FVM_Context *context, FVM_Object *clip,
+                                                  double x, double y, int *out)
+{
+    return hit_shape(context, clip, x, y, out, false);
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_hit_own_shape(FVM_Context *context, FVM_Object *clip,
+                                                      double x, double y, int *out)
+{
+    return hit_shape(context, clip, x, y, out, true);
 }

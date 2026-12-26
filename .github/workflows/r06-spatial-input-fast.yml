@@ -1,0 +1,51 @@
+# Copyright (c) 2026 bhgv
+# EN: Early branch-only checks for spatial pointer targeting and local coordinates.
+# RU: Ранняя проверка пространственного выбора цели и локальных координат мыши.
+name: FlashVM 0.2521 spatial input fast verification
+on:
+    push:
+        branches: [r06-spatial-input-fast]
+permissions:
+    contents: read
+jobs:
+    native:
+        name: Spatial and flat input (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 8
+                  submodules: false
+            - name: Audit native input and configure
+              shell: bash
+              run: |
+                  git diff --check 5b174dcba2445351ec149d9b6bf84a12dd284f9e HEAD
+                  git grep -n -E 'fvm_scene3d_clip_(hit_own_shape|stage_to_local)|target_local\(|fvm_movieclip_(own_shape_hit|grid_point)\(|mouseX|mouseY' -- flashVM/src flashVM/tests
+                  cmake -S flashVM -B build-r04 -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+            - name: Native ABI and previous geometry regressions
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_scene3d_hit flashvm_tests_avm2_scene3d_bounds flashvm_tests_avm2_scene3d_clip_rect flashvm_tests_avm2_scene3d_input flashvm_tests_avm2_timeline -- -k 0
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(scene3d_hit|scene3d_bounds|scene3d_clip_rect|timeline)$' -V
+            - name: Fetch pinned ASC and playerglobal sources
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Real native pointer events in SWF10 and SWF9
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_scene3d_input "$cases/spatial_input/SpatialInputMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_scene3d_input --swf-version 9 "$cases/spatial_input/FlatInputMovie.as"

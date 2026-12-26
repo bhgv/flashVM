@@ -1,0 +1,7 @@
+objects true false
+panel 30 30 100 100
+viewport false
+back 100 100 100 100
+mask true false
+panel 15 15 85 85
+back 85 85 85 85
