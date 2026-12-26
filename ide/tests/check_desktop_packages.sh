@@ -125,6 +125,9 @@ if [[ "$arch" != riscv64 ]]; then
     python3 ide/tests/check_as3_stale_brush_snapshot.py "$out" --timeout "$((timeout * 2))"
     python3 ide/tests/check_as3_nested_brush.py "$out" --timeout "$((timeout * 2))"
     python3 ide/tests/check_as3_nested_close.py "$out" --timeout "$((timeout * 2))"
+    cc -std=c99 -shared -fPIC "${flags[@]}" ide/tests/paired-sdl-as3-window-close.c -o "$build/window-close.so" -ldl
+    python3 ide/tests/check_as3_window_close.py --disvm "$disvm" --player "$player" \
+        --assets "$out/desktop-ide-as3" --native-events "$build/window-close.so" --timeout "$timeout"
 fi
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario chrome --timeout "$timeout"
 python3 ide/tests/check_as3_desktop_camera.py "$out" --scenario source-flow --timeout "$timeout"
