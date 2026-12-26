@@ -10,6 +10,7 @@
 #include "vector_value.hpp"
 #include "flashvm/graphics_path.h"
 #include "flashvm/graphics_mesh.h"
+#include "flashvm/graphics_data.h"
 #include "host_bindings.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_constants.h"
@@ -39,7 +40,7 @@ const PenMethod Methods[] = {
     {"curveTo", 4, 4, false, 9}, {"drawRect", 4, 4, true, 9}, {"drawCircle", 3, 3, true, 9},
     {"drawEllipse", 4, 4, true, 9}, {"drawRoundRect", 5, 6, true, 9}, {"drawRoundRectComplex", 8, 8, true, 9},
     {"beginGradientFill", 4, 8, false, 9}, {"lineGradientStyle", 4, 8, false, 9}, {"beginBitmapFill", 1, 4, false, 9},
-    {"drawPath", 2, 3, false, 10}, {"drawTriangles", 1, 4, false, 10}, {"cubicCurveTo", 6, 6, false, 13}
+    {"drawPath", 2, 3, false, 10}, {"drawTriangles", 1, 4, false, 10}, {"drawGraphicsData", 1, 1, false, 10}, {"cubicCurveTo", 6, 6, false, 13}
 }; /* EN: Version-gated pen methods. / RU: Методы пера с версионным допуском. */
 
 
@@ -121,6 +122,32 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
     if (core_name(key, "drawTriangles"))
     {
         return draw_triangles(clip, count, args, out);
+    }
+    if (core_name(key, "drawGraphicsData"))
+    {
+        if (args[0].type == FVM_VALUE_NULL || args[0].type == FVM_VALUE_UNDEFINED)
+        {
+            return raise_error(context, NativeTypeError, "Graphics data requires a non-null vector",
+                FVM_AVM2_DISPLAY_NULL_ARGUMENT);
+        }
+        const VectorValue *vector = vector_value(context, args[0]);
+        if (!vector || vector->type != VectorGraphicsDataType)
+        {
+            return raise_error(context, NativeTypeError, "Graphics data requires Vector.<IGraphicsData>",
+                FVM_AVM2_COERCION_ERROR);
+        }
+        const FVM_Result result = fvm_graphics_clip_draw_data(context, &clip, args[0].object,
+            frame_.script_.movie.swf_version);
+        if (result == FVM_INVALID_ARGUMENT || result == FVM_UNSUPPORTED)
+        {
+            return raise_error(context, NativeArgumentError, "Invalid or unsupported Graphics data",
+                FVM_AVM2_GRAPHICS_COORDINATE_ERROR);
+        }
+        if (result == FVM_OK)
+        {
+            fvm_value_undefined(&out);
+        }
+        return result;
     }
     const bool gradient_stroke = core_name(key, "lineGradientStyle");
     if (gradient_stroke || core_name(key, "beginGradientFill"))

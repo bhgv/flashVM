@@ -23,8 +23,10 @@ The [native class registry](../src/avm2/native_library_table.inc) retains stable
 
 All three have exact distinct class identities and initialize reference elements to null; incompatible values are rejected. [Specialization table](../src/avm2/vector_types.cpp) governs static TypeName and dynamic applytype; the common vector implementation also governs coercion, GC, fixed length and sequence operations.
 
-This stage implements interfaces for the admitted native classes only. Authored implementations of the marker interfaces, typed AMF3 aliases, graphics record worker transport, IGraphicsStroke and other fill/stroke records, drawGraphicsData/readGraphicsData and mixed-version loaders are not certified. SWF 9 excludes these native names; SWF 13 playback is not enabled.
+This stage implements interfaces for the admitted native classes only. Authored implementations of the marker interfaces, typed AMF3 aliases, graphics record worker transport, IGraphicsStroke and other fill/stroke records, readGraphicsData and mixed-version loaders are not certified. SWF 9 excludes these native names; SWF 13 playback is not enabled.
 
 [SWF 10 fixture](../tests/fixtures/avm2/graphics_data_objects/GraphicsDataObjectsMovie.as) · [SWF 9 gate](../tests/fixtures/avm2/graphics_data_gate/GraphicsDataGateMovie.as).
 
 [Later-frame GC fixture](../tests/fixtures/avm2/graphics_data_gc/GraphicsDataGCMovie.as) keeps the entire list in a document member; both the records and their inner vectors must survive a host collection.
+
+[Graphics.drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.md) accepts all four native records in a bounded transactional list.

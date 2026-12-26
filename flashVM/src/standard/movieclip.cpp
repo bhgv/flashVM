@@ -1895,14 +1895,7 @@ FVM_Result fill(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *
     }
 
     /* Computation / Вычисление и обновление состояния. */
-    data->properties["fill"] = number(1);
-    data->properties["rgb"] = number(packed_rgb(rgb));
-    data->properties["alpha"] = number(alpha < 0 ? 0 : alpha > 100 ? 100 : alpha);
-    data->properties["active"] = object(0);
-    /* [GC:] Release the current ramp without altering gradients retained by older paths. */
-    data->properties.erase("gradient");
-    /* [GC:] Release only the current bitmap style; completed paths retain their own source. */
-    data->properties.erase("bitmap");
+    fvm_movieclip_storage::set_solid_fill(*data, packed_rgb(rgb), alpha);
     fvm_value_undefined(out);
     return FVM_OK;
 }
@@ -1921,12 +1914,7 @@ FVM_Result end_fill(FVM_Context *, FVM_Object *o, unsigned int, const FVM_Value 
     }
 
     /* Computation / Вычисление и обновление состояния. */
-    data->properties["fill"] = number(0);
-    data->properties["active"] = object(0);
-    /* [GC:] Release the current ramp without altering gradients retained by older paths. */
-    data->properties.erase("gradient");
-    /* [GC:] Release only the current bitmap style; completed paths retain their own source. */
-    data->properties.erase("bitmap");
+    fvm_movieclip_storage::end_current_fill(*data);
     fvm_value_undefined(out);
     return FVM_OK;
 }

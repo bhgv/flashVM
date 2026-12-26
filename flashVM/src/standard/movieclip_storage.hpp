@@ -34,6 +34,30 @@ inline FVM_Value number(double n)
 }
 
 
+/* [GC:] EN: Change the current fill while retaining styles of earlier paths.
+ * RU: Изменить текущую заливку, сохраняя стили прежних путей. */
+inline void set_solid_fill(FVM_Object &data, unsigned long rgb, double alpha_percent)
+{
+    data.properties["fill"] = number(1);
+    data.properties["rgb"] = number(rgb);
+    data.properties["alpha"] = number(alpha_percent < 0 ? 0 : alpha_percent > 100 ? 100 : alpha_percent);
+    data.properties["active"] = object(0);
+    data.properties.erase("gradient");
+    data.properties.erase("bitmap");
+}
+
+
+/* [GC:] EN: End the current fill without editing completed paths.
+ * RU: Завершить текущую заливку, не редактируя готовые пути. */
+inline void end_current_fill(FVM_Object &data)
+{
+    data.properties["fill"] = number(0);
+    data.properties["active"] = object(0);
+    data.properties.erase("gradient");
+    data.properties.erase("bitmap");
+}
+
+
 /* [GC:] Validate the managed private state edge of a native clip. */
 inline FVM_Result state(FVM_Object *o, FVM_Object *&out)
 {

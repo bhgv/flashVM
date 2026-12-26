@@ -7,7 +7,7 @@ drawTriangles(vertices:Vector.<Number>, indices:Vector.<int> = null,
               uvtData:Vector.<Number> = null, culling:String = "none"):void
 ```
 
-Minimum SWF 10. The shared [method table](../src/avm2/graphics.cpp#L36) handles binding, reflection and calls. The [native bridge](../src/avm2/graphics.cpp#L285) validates types and charges VM work per copied element. Interpreted and native JIT code both enter the same bridge.
+Minimum SWF 10. The shared [method table](../src/avm2/graphics.cpp#L37) handles binding, reflection and calls. The [native bridge](../src/avm2/graphics.cpp#L312) validates types and charges VM work per copied element. Interpreted and native JIT code both enter the same bridge.
 
 | Argument | Meaning |
 |---|---|

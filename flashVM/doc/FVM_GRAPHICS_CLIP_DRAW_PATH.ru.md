@@ -22,8 +22,8 @@ FVM_Result fvm_graphics_clip_draw_path(
 
 | Функция | Объявление | Реализация |
 |---|---|---|
-| append_path | [заголовок](../include/flashvm/graphics_path.h#L46) | [исходник](../src/capi/graphics_path_clip.cpp#L287) |
-| draw_path | [заголовок](../include/flashvm/graphics_path.h#L51) | [исходник](../src/capi/graphics_path_clip.cpp#L321) |
+| append_path | [заголовок](../include/flashvm/graphics_path.h#L46) | [исходник](../src/capi/graphics_path_clip.cpp#L296) |
+| draw_path | [заголовок](../include/flashvm/graphics_path.h#L51) | [исходник](../src/capi/graphics_path_clip.cpp#L330) |
 
 ## Параметры
 

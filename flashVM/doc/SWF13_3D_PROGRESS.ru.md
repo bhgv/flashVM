@@ -2,6 +2,20 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2533 — R07 · Транзакционный drawGraphicsData через общий C ABI
+
+[Общий C ABI пакета](FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) применяет по порядку четыре допущенных нативных класса записей. Он декодирует текущие типизированные векторы существующими helpers пути/mesh, использует общую с прежним пером смену solid fill и готовит изменения в закрытом управляемом состоянии. Идентичность нативного состояния и таблицы путей сохраняется при итоговом обмене таблиц. Прежняя геометрия и стили сохраняются при каждом отклонённом пакете; вход копируется, его можно менять позже. Диспетчер общий у интерпретатора и JIT.
+
+[Ролик SWF 10 рисования/отката](../tests/fixtures/avm2/graphics_data_draw/GraphicsDataDrawMovie.as), [ворота метода SWF 9](../tests/fixtures/avm2/graphics_data_draw_gate/GraphicsDataDrawGateMovie.as), [регрессия прямого/отложенного растра](../tests/avm2_graphics_data_render.cpp), [урок AS3](../examples/actionscript/swf10_draw_graphics_data/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_data_render flashVM/tests/fixtures/avm2/graphics_data_draw/GraphicsDataDrawMovie.as
+```
+
+Приёмка: [целевой CI](https://github.com/bhgv/flashVM/actions/runs/51899648336), [CI растра/C90](https://github.com/bhgv/flashVM/actions/runs/51899916628) и [полный CI](https://github.com/bhgv/flashVM/actions/runs/51900222116) пройдены на Linux x86-64 и ARM64. На каждой архитектуре: 12 ранних численных/C ABI, 43 целевых AVM2, 6 старых Transform, 454 общих (432 пройдено, 22 пропущено), 275 растра/геометрии (274 пройдено, один реальный SWF runner отдельно запущен), 20 C ABI/учебных и четыре minimal проверки. 139 успешных пар интерпретатор/JIT реальных роликов (123 timeline, 6 input, 4 spatial raster, 6 Graphics raster); шесть пар SWF 9 и две пары SWF 13 явно отклонены. Новая регрессия пакета проверяет десять независимых точек RGB/alpha в двух преобразованиях хоста до/после независимой записи и GC, включая порядок стилей и откат; прямые C-тесты также исчерпывают общий бюджет после подготовки заливки и mesh.
+
+Полный откат и ограниченный список — политика FlashVM. Это нативная Graphics SWF 10, не Stage3D: readGraphicsData, остальные записи заливок/линий, взаимодействие масок/фильтров backend и явные текстурированные пути мировой перспективы остаются открытыми. Допуск SWF 13 не включён.
+
 ## 0.2532 — R07 · Типизированные графические записи и векторы маркеров
 
 [Нативные графические данные](AVM2_SWF10_GRAPHICS_DATA.ru.md): GraphicsTrianglePath удерживает три допускающих null численных вектора и проверяет culling до записи. GraphicsSolidFill удерживает типизированные цвет и alpha; GraphicsEndFill — маркер без аргументов. GraphicsPath и GraphicsTrianglePath реализуют IGraphicsPath/IGraphicsData; solid/end-fill реализуют IGraphicsFill/IGraphicsData. Точные специализации Vector для трёх маркеров используют общие приведение, GC и методы векторов. Прежние идентификаторы типов сохранены.
