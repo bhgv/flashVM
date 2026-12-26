@@ -1,0 +1,51 @@
+# Copyright (c) 2026 bhgv
+# EN: Early branch-only checks for projected shape admission.
+# RU: Ранняя проверка пространственных попаданий только на рабочей ветке.
+name: FlashVM 0.2518 projected shape fast verification
+on:
+    push:
+        branches: [r06-spatial-hit-fast]
+permissions:
+    contents: read
+jobs:
+    native:
+        name: Shape queries (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 8
+                  submodules: false
+            - name: Audit native shape and mask callers and configure
+              shell: bash
+              run: |
+                  git diff --check 84c652b0aeec6c6ff0a67b871898c6fe03fbf4b6 HEAD
+                  git grep -n -E 'fvm_scene3d_clip_hit_shape|fvm_movieclip_(world_shape_hit|masked_shape_hit|mask_outline_hit|script_mask_hit|viewport_hit|point_in_masks)' -- flashVM/src flashVM/tests
+                  cmake -S flashVM -B build-r04 -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=ON -DCMAKE_BUILD_TYPE=Release
+            - name: Native ABI and existing geometry regressions
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_scene3d_hit flashvm_tests_avm2_scene3d_plane flashvm_tests_avm2_scene3d_points flashvm_tests_avm2_timeline flashvm_examples_embedding_scene3d_hit_main -- -k 0
+                  ctest --test-dir build-r04 -R '^(flashvm_tests_avm2_(scene3d_hit|scene3d_plane|scene3d_points|timeline)|flashvm_examples_embedding_scene3d_hit_main)$' -V
+            - name: Fetch pinned ASC and playerglobal sources
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Independent SWF10 and SWF9 trace comparison
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2/swf10
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline "$cases/SpatialShapeMovie.as" "$cases/SpatialPointMovie.as" flashVM/examples/actionscript/swf10_spatial_hit/SpatialHitTutorial.as
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/FlatTransformCopyMovie.as

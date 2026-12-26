@@ -428,6 +428,23 @@ FVM_API FVM_Result fvm_scene3d_plane_bounds(const FVM_Scene3DPlane *plane,
                                               const FVM_PathBounds *local, FVM_PathBounds *out);
 
 
+/* [GC:] EN: Test painted native clip geometry at finite Stage pixels using
+ * projected local planes where the ancestry has a spatial pose. Preserve
+ * the legacy 2D path, apply script/timeline masks and clip viewports.
+ * Store 0 or 1 only on success. A collapsed or hidden local plane misses,
+ * but separately transformed descendants may still hit. Owner thread;
+ * ordinary scene property reads may run script. See the reference for
+ * screen-dependent stroke, Scale9 and raster limitations.
+ * RU: Проверить геометрию нативного клипа в конечных пикселях сцены,
+ * используя проекции локальных плоскостей при пространственной позе предков.
+ * Сохранить 2D-путь, учесть маски скрипта/таймлайна и области клипов.
+ * Записать 0 или 1 только при успехе. Вырожденная или скрытая плоскость
+ * промахивается, но отдельно преобразованные потомки могут попасть.
+ * Поток-владелец; чтения свойств могут запускать скрипт. См. ограничения
+ * экранозависимой обводки, Scale9 и растеризации в справке. */
+FVM_API FVM_Result fvm_scene3d_clip_hit_shape(FVM_Context *context, FVM_Object *clip,
+                                               double x, double y, int *out);
+
 #ifdef __cplusplus
 }
 #endif

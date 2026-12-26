@@ -54,7 +54,7 @@ FVM_Result fvm_movieclip_query_bounds(FVM_Context *context, FVM_Object *clip, co
 
 
 /* Test native world paint under the caller's collector barrier. */
-FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *, FVM_Object *, double, double, bool &);
+FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *, FVM_Object *, double, double, bool &, bool spatial = false);
 
 
 /* [GC:] EN: Test only clip's paint at x, y in world coordinates with the caller's barrier.
@@ -64,12 +64,12 @@ FVM_Result fvm_movieclip_own_shape_hit(FVM_Context *, FVM_Object *clip, double x
 
 /* [GC:] EN: Test fills in mask at a stage point, independent of stroke and opacity.
  * RU: Проверить заливки mask в координатах сцены без обводки и прозрачности. */
-FVM_Result fvm_movieclip_mask_outline_hit(FVM_Context *context, FVM_Object *mask, double x, double y, bool &inside);
+FVM_Result fvm_movieclip_mask_outline_hit(FVM_Context *context, FVM_Object *mask, double x, double y, bool &inside, bool spatial = false);
 
 
 /* [GC:] EN: Test clip's shape with the active timeline and script masks.
  * RU: Проверить форму clip с действующими масками шкалы и скриптов. */
-FVM_Result fvm_movieclip_masked_shape_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside);
+FVM_Result fvm_movieclip_masked_shape_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside, bool spatial = false);
 
 
 /* EN: Map a visible Scale9 point back to the clip's ordinary world geometry.

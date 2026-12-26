@@ -26,7 +26,7 @@ FVM_Result fvm_movieclip_mask_link(FVM_Context *context, FVM_Object *clip, bool 
  * excluded. Caller retains clip and its scene through geometry reads.
  * RU: Проверить точку сцены по маске скрипта. Сам источник маски исключается.
  * Вызывающий удерживает clip и его сцену на время чтения геометрии. */
-FVM_Result fvm_movieclip_script_mask_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside);
+FVM_Result fvm_movieclip_script_mask_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside, bool spatial = false);
 
 
 /* [GC:] EN: Clear clip's reciprocal mask links after native detachment.
