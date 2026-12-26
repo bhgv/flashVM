@@ -50,11 +50,11 @@ package
             trace("alias", pixel(square, 0, 0), pixel(square, 1, 0),
                 pixel(square, 0, 1), pixel(square, 1, 1));
 
-            // EN: Unimplemented subrectangles/extension rendering leave pixels unchanged.
-            // RU: Пока не реализованные подобласти/расширения оставляют пиксели неизменными.
+            // EN: Nonzero-origin subrectangles/extension rendering leave pixels unchanged.
+            // RU: Подобласти с ненулевым origin/расширения оставляют пиксели неизменными.
             try
             {
-                square.applyFilter(square, new Rectangle(0, 0, 1, 1), new Point(), filter);
+                square.applyFilter(square, new Rectangle(1, 0, 1, 1), new Point(), filter);
                 trace("unexpected rect");
             }
             catch (e:Error)

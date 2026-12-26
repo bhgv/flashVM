@@ -4,6 +4,7 @@
  */
 #include "shader_filter.hpp"
 #include "shader_filter_bitmap.hpp"
+#include "shader_snapshot.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -53,6 +54,16 @@ FVM_Result convert(FVM_Context *context, size_t slot, FVM_Value &value)
     }
     return status == FVM_OK ? fvm_native_result(context, FVM_OK, &value) : status;
 }
+
+
+/* [GC:] EN: Prepare the private execution copy before publishing a Shader assignment.
+ * RU: Подготовить частную копию исполнения до публикации Shader. */
+FVM_Result capture(FVM_Context *context, const FVM_Value &source, FVM_Value &out)
+{
+    const FVM_Result status = snapshot_shader(context, source, out);
+    return status == FVM_INVALID_ARGUMENT ?
+        raise_error(context, NativeArgumentError, "Invalid ShaderFilter shader state", 2004) : status;
+}
 }
 
 
@@ -79,10 +90,15 @@ FVM_Result construct_shader_filter(FVM_Context *context, size_t count,
         return raise_error(context, NativeArgumentError, "Wrong ShaderFilter constructor arity",
             FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
-    fvm_detail::vector<FVM_Value> values(1);
+    fvm_detail::vector<FVM_Value> values(2);
     FVM_ValueVectorRootScope roots(context, values);
     values[0] = count ? args[0] : object(0);
     FVM_Result status = convert(context, 0, values[0]);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    status = capture(context, values[0], values[1]);
     if (status != FVM_OK)
     {
         return status;
@@ -95,6 +111,7 @@ FVM_Result construct_shader_filter(FVM_Context *context, size_t count,
     }
     FVM_ObjectRootScope root(context, created.object);
     created.object->indexed[LibraryFirst] = values[0];
+    created.object->indexed[LibrarySixth] = values[1];
     for (size_t i = 1; i < 5; ++i)
     {
         created.object->indexed[LibraryFirst + i] = number(0);
@@ -126,12 +143,20 @@ FVM_Result write_shader_filter(FVM_Object &filter, const FVM_Value &name, const 
         return raise_error(filter.owner, NativeReferenceError, "Unknown ShaderFilter property",
             FVM_AVM2_SEALED_WRITE_ERROR);
     }
-    fvm_detail::vector<FVM_Value> values(1);
+    fvm_detail::vector<FVM_Value> values(2);
     FVM_ValueVectorRootScope roots(filter.owner, values);
     values[0] = value;
-    const FVM_Result status = convert(filter.owner, slot, values[0]);
+    FVM_Result status = convert(filter.owner, slot, values[0]);
+    if (status == FVM_OK && slot == 0)
+    {
+        status = capture(filter.owner, values[0], values[1]);
+    }
     if (status == FVM_OK)
     {
+        if (slot == 0)
+        {
+            filter.indexed[LibrarySixth] = values[1];
+        }
         filter.indexed[LibraryFirst + slot] = values[0];
     }
     return status;

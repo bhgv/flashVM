@@ -9,9 +9,9 @@
 namespace fvm_avm2
 {
 
-/* [GC:] EN: Apply a full-source, zero-extension filter through the shared
+/* [GC:] EN: Apply a zero-origin, zero-extension filter through the shared
  * grid and translated/clipped output staging. All operands are rooted.
- * RU: Применить фильтр целого источника без расширений через общую сетку
+ * RU: Применить фильтр с нулевым origin без расширений через общую сетку
  * и подготовку сдвинутого/обрезанного выхода. Все операнды удерживаются. */
 FVM_Result apply_shader_filter(FVM_Object &target, const FVM_Value *args, FVM_Value &out);
 }

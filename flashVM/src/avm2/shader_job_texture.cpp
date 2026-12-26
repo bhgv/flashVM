@@ -247,6 +247,10 @@ FVM_Result ShaderTextures::prepare(FVM_Object &data, const FVM_Pbj *program,
         {
             return FVM_INVALID_ARGUMENT;
         }
+        if (first_bitmap && offset == 0 && param.texture_channels != 4)
+        {
+            return FVM_UNSUPPORTED;
+        }
         status = bind(data, param, work, limit, bindings_[offset], offset == 0 ? first_bitmap : 0);
         if (status != FVM_OK)
         {

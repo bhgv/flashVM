@@ -11,6 +11,8 @@
 #include "library_values.hpp"
 #include "loader_state.hpp"
 #include "../standard/geometry_support.hpp"
+#include "../core/numeric_words.hpp"
+#include <cfloat>
 #include "flashvm/pbj_rgba.h"
 #include <cstring>
 
@@ -21,16 +23,11 @@ namespace
 using namespace fvm_movieclip_storage;
 
 
-/* EN: Reject fractional, nonfinite or unrepresentable signed offsets.
- * RU: Отклонить дробные, неконечные или непредставимые знаковые смещения. */
-bool pixel_offset(double value, int32_t &out)
+/* EN: Use the existing AS3 truncated signed word for destination coordinates.
+ * RU: Использовать существующее усечение до знакового слова AS3. */
+int32_t pixel_offset(double value)
 {
-    if (!(value >= INT32_MIN && value <= INT32_MAX))
-    {
-        return false;
-    }
-    out = static_cast<int32_t>(value);
-    return static_cast<double>(out) == value;
+    return static_cast<int32_t>(fvm_numeric_signed_word(fvm_numeric_word(value)));
 }
 
 
@@ -137,22 +134,21 @@ FVM_Result apply_shader_filter(FVM_Object &target, const FVM_Value *args, FVM_Va
     }
     FVM_PbjFilterExtensions ext;
     shader_filter_extensions(*args[3].object, ext);
-    int32_t x = 0, y = 0;
-    if (rect[0] != 0 || rect[1] != 0 || rect[2] != source->width || rect[3] != source->height ||
-        ext.left || ext.top || ext.right || ext.bottom ||
-        !pixel_offset(point[0], x) || !pixel_offset(point[1], y))
+    if (rect[0] != 0 || rect[1] != 0 || !(rect[2] >= -DBL_MAX && rect[2] <= DBL_MAX) ||
+        !(rect[3] >= -DBL_MAX && rect[3] <= DBL_MAX) || ext.left || ext.top || ext.right || ext.bottom)
     {
         return invalid(context, FVM_UNSUPPORTED);
     }
     FVM_PbjFilterRegion region;
-    status = fvm_pbj_filter_region(source->width, source->height, bitmap->width, bitmap->height, x, y, &region);
+    status = fvm_pbj_filter_region(source->width, source->height, bitmap->width, bitmap->height,
+        pixel_offset(point[0]), pixel_offset(point[1]), &region);
     if (status != FVM_OK)
     {
         return invalid(context, status);
     }
     FVM_ExecutionWorkScope work(context);
     ShaderGrid plan;
-    status = plan.open(context, load_slot(args[3].object, LibraryFirst), work);
+    status = plan.open(context, load_slot(args[3].object, LibrarySixth), work);
     if (status != FVM_OK)
     {
         return invalid(context, status);

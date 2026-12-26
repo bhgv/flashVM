@@ -175,6 +175,9 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L133 / 0.2592 | [CI 52006296233](https://github.com/bhgv/flashVM/actions/runs/52006296233): four profiles and publication passed. | 15/15 PBJ tests/tutorials, 9 real JIT entries per CPU/profile for ShaderFilter SWF. Master [75dc507](https://github.com/bhgv/flashVM/commit/75dc507f33798579a7ec28d9efe239e772d24f0b). |
 | L134 / 0.2593 | Finite full-source ShaderFilter CPU application with clipping and in-place targets. | Subrectangles, actual extension rendering, fractional coordinates, scene/fill and historical alpha/GPU not yet covered. [Contract](AVM2_SWF10_SHADER_FILTER.md). |
 
+| L135 / 0.2593 | [CI 52007456821](https://github.com/bhgv/flashVM/actions/runs/52007456821) rejected missing includes; corrected [CI 52008041535](https://github.com/bhgv/flashVM/actions/runs/52008041535) passed all four profiles and publication. | No partial publication. Master [5818b9e](https://github.com/bhgv/flashVM/commit/5818b9e370acc2fd3a230fb7dfee25f5bb4d0fcf). |
+| L136 / 0.2594 | Private ShaderFilter assignment snapshot and zero-origin whole-source/destination coercion. | First image4 bound implicitly; nonzero origin, raster extensions, scene/fill and historical alpha/GPU remain open. [Contract](AVM2_SWF10_SHADER_FILTER.md). |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.

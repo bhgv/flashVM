@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2594 — R08 · ShaderFilter private assignment snapshot
+
+[ShaderFilter](AVM2_SWF10_SHADER_FILTER.md) preserves the public Shader identity but captures private program state, numeric parameter arrays and image input bindings at assignment, as documented by Adobe. Zero-origin sourceRect uses the whole source regardless of finite rectangle size; destination converts to AS3 signed word. First implicit input is image4. [Source regression](../examples/actionscript/swf10_shader_filter_snapshot/README.md). Nonzero origin, actual extension rendering, display/fill and historical alpha/GPU behavior remain open.
+
+[CI 52007456821](https://github.com/bhgv/flashVM/actions/runs/52007456821) initially rejected 0.2593 due to missing native exception and library slot header includes; no master publication occurred. Corrected [CI 52008041535](https://github.com/bhgv/flashVM/actions/runs/52008041535) passed all four profiles and publication; 15/15 PBJ, 26 native JIT entries in filter SWF per CPU/profile, help 8,015 documents and zero stale links. Commit [5818b9e](https://github.com/bhgv/flashVM/commit/5818b9e370acc2fd3a230fb7dfee25f5bb4d0fcf) verified in master.
+
 ## 0.2593 — R08 · Synchronous whole-bitmap ShaderFilter
 
 [ShaderFilter](AVM2_SWF10_SHADER_FILTER.md) now applies a finite sampled PBJ filter to the entire source with zero extensions, integral translation and clipped destination. The first declared texture receives the source snapshot regardless of its managed input, other textures use ShaderData; outside centers return zero. In-place application is staged; common C grid, clip and RGBA functions are shared with ShaderJob where applicable. [Example](../examples/actionscript/swf10_shader_filter_apply/README.md). Subrectangles, fractional destination positions, application extensions, scene/fill and historical alpha/GPU behavior remain open.
