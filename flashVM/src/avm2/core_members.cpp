@@ -9,6 +9,7 @@
 #include "slot_records.hpp"
 #include "payload_events.hpp"
 #include "display_options.hpp"
+#include "builtin_version.hpp"
 #include "activation.hpp"
 #include "activation_slots.hpp"
 #include "amf3.hpp"
@@ -322,7 +323,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     }
     if (option_class_name(id))
     {
-        return read_option_constant(id, key, out);
+        return native_version_allowed(id, version) ? read_option_constant(id, key, out) : FVM_NOT_FOUND;
     }
     if (gradient_option_class(id))
     {

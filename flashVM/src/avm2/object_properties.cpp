@@ -16,6 +16,10 @@
 #include "loader.hpp"
 #include "external_classes.hpp"
 #include "native_prototypes.hpp"
+#include "display_options.hpp"
+#include "native_library.hpp"
+#include "library_values.hpp"
+#include "builtin_version.hpp"
 #include "flashvm/property.h"
 
 namespace fvm_avm2
@@ -120,7 +124,14 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     const bool sealed = target.storage && domain->classes[target.index].sealed;
     const bool index = array && array_index_name(key);
     FVM_Object *storage = target.storage && !array ? target.storage : object;
-    bool fixed = (array && core_name(key, "length")) ||
+    /* EN: Graphic selector constants are own fixed, non-enumerable traits.
+     * RU: Константы селекторов Graphics — собственные фиксированные неперечисляемые трейты. */
+    const GlobalNative id = builtin_class_id(context, receiver);
+    FVM_Value option;
+    const bool graphic_option = (id == NativeGraphicsPathCommand || id == NativeGraphicsPathWinding ||
+        id == NativeTriangleCulling) && native_version_allowed(id, frame_.script_.movie.swf_version) &&
+        read_option_constant(id, key, option) == FVM_OK;
+    bool fixed = graphic_option || (array && core_name(key, "length")) ||
         (loader_instance(context, DisplayObjectType, receiver) &&
          spatial_display_property(key, frame_.script_.movie.swf_version));
     if (target.storage)
