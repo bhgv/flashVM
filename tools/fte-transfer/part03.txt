@@ -1,798 +1,257 @@
-+cmake --build build-text --parallel 4 --target flashvm_tests_avm2_fte_justify flashvm_tests_text_layout_justify_all
-+ctest --test-dir build-text --no-tests=error --output-on-failure -R '^flashvm_tests_(avm2_fte_justify|text_layout_justify_all)$'
-+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build-text/flashvm_tests_avm2_fte_justify \
-+  --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_space_justifier/SpaceJustifierMovie.as
-+```
-+
-+Reuse an existing pinned checkout instead of cloning again. All font headers
-+and movies are generated in build/temporary directories, never committed.
-+
-+## Follow the program
-+
-+1. ElementFormat selects the exact host font, 40px; kerning off yields
-+   unambiguous 24px letters and 12px spaces.
-+2. TextElement provides "A V A V"; TextBlock owns it. Assign a SpaceJustifier
-+   with allButLast and false letterSpacing. Its copy is independent of the
-+   supplied object.
-+3. At width 90, the first line consumes four characters, including the
-+   trailing space. It has natural width 60, actual width 90, an interword
-+   space of width 42 and V at x=66. Its trailing atom has width zero.
-+4. Compose the next line from the preceding line. Its natural and actual
-+   widths are 60. With allIncludingLast, the last line also fills 90.
-+5. The ordinary and no-gap controls stay natural. Invalid tab, newline and
-+   letter-spacing profiles throw an Error without attaching a line.
-+6. Add the first native TextLine to the display list. The [C host](../../../tests/avm2_fte_justify.cpp)
-+   checks independent detached geometry and the retained scene atom after GC.
-+   The runner compiles both ASC variants and compares the full [trace](SpaceJustifierMovie.trace.txt)
-+   in interpreter and native JIT, including its execution counters.
-+
-+For a simple experiment, change the requested width and compare the actual
-+and natural width, but restore the source before running the exact trace test.
-+No full Adobe typography equivalence is asserted. Other formatting profiles
-+are enumerated in the [reference](../../../doc/AVM2_FTE_SPACE_JUSTIFIER.md).
-diff --git a/flashVM/examples/actionscript/swf10_space_justifier/README.ru.md b/flashVM/examples/actionscript/swf10_space_justifier/README.ru.md
++                    i, pen, stops, stop_count, period, alignments, budget, target, exhausted);
++                if (result != FVM_OK)
+                 {
+-                    if (exhausted)
+-                    {
+-                        *exhausted = true;
+-                    }
+-                    return FVM_UNSUPPORTED;
++                    return result;
+                 }
+                 g.shaped.x_advance = target - pen;
+                 shift += g.shaped.x_advance;
+diff --git a/flashVM/src/capi/text_layout_tab_alignment.h b/flashVM/src/capi/text_layout_tab_alignment.h
 new file mode 100644
-index 000000000..51d190080
+index 000000000..3ba85c9bd
 --- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_space_justifier/README.ru.md
-@@ -0,0 +1,51 @@
-+# Выравнивание межсловных пробелов
-+
-+[English](README.md) · [Исходник](SpaceJustifierMovie.as) · [Контракт](../../../doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md)
-+
-+## Сборка и запуск
-+
-+C-хост регистрирует собственный геометрический TTF проекта как **FVM Justify**;
-+системный шрифт не нужен. Нужны компиляторы C/C++, CMake, Ninja, Git, Java,
-+Python 3 и fontTools. Из корня репозитория получить закреплённый независимый
-+ASC, собрать хост и обычный тест C:
-+
-+```sh
-+git clone --filter=blob:none --no-checkout https://github.com/ruffle-rs/ruffle.git ruffle-asc
-+git -C ruffle-asc sparse-checkout set tools/asc core/src/avm2/globals
-+git -C ruffle-asc checkout 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
-+cmake -S flashVM -B build-text -G Ninja -DCMAKE_BUILD_TYPE=Release \
-+  -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/text-jit.defs" \
-+  -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
-+cmake --build build-text --parallel 4 --target flashvm_tests_avm2_fte_justify flashvm_tests_text_layout_justify_all
-+ctest --test-dir build-text --no-tests=error --output-on-failure -R '^flashvm_tests_(avm2_fte_justify|text_layout_justify_all)$'
-+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build-text/flashvm_tests_avm2_fte_justify \
-+  --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_space_justifier/SpaceJustifierMovie.as
-+```
-+
-+Имеющуюся закреплённую копию можно использовать без повторного клонирования.
-+Заголовки шрифтов и фильмы генерируются в каталогах сборки и временных
-+каталогах, не коммитятся.
-+
-+## Разбор программы
-+
-+1. ElementFormat выбирает точный шрифт хоста, 40px; выключенный кернинг даёт
-+   однозначные буквы по 24px и пробелы по 12px.
-+2. TextElement задаёт "A V A V"; TextBlock владеет им. Присвойте SpaceJustifier
-+   с allButLast и false letterSpacing. Его копия независима от переданного объекта.
-+3. При ширине 90 первая строка потребляет четыре символа, включая концевой
-+   пробел. Естественная ширина 60, фактическая 90, межсловный пробел имеет
-+   ширину 42, V находится при x=66. Концевой атом нулевой ширины.
-+4. Скомпонуйте следующую строку по предыдущей. Её естественная и фактическая
-+   ширина 60. При allIncludingLast последняя строка тоже растягивается до 90.
-+5. Обычная строка и строка без промежутка сохраняют естественную ширину.
-+   Неподдержанные табуляция, разрыв и межбуквенное растяжение вызывают Error
-+   без присоединения строки.
-+6. Добавьте первый нативный TextLine на сцену. [C-хост](../../../tests/avm2_fte_justify.cpp)
-+   проверяет независимую геометрию и удержанный атом сцены после GC.
-+   Runner компилирует обе версии ASC, сравнивает всю [трассу](SpaceJustifierMovie.trace.txt)
-+   в интерпретаторе и нативном JIT, включая счётчики исполнения.
-+
-+Для эксперимента измените запрошенную ширину, сравните фактическую и естественную;
-+восстановите исходник перед точным сравнением трассы. Полная типографическая
-+совместимость Adobe не заявляется. Остальные профили указаны в
-+[справке](../../../doc/AVM2_FTE_SPACE_JUSTIFIER.ru.md).
-diff --git a/flashVM/examples/actionscript/swf10_space_justifier/SpaceJustifierMovie.as b/flashVM/examples/actionscript/swf10_space_justifier/SpaceJustifierMovie.as
-new file mode 100644
-index 000000000..26a453655
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_space_justifier/SpaceJustifierMovie.as
-@@ -0,0 +1,75 @@
-+// Copyright (c) 2026 bhgv
-+// EN: Compare native logical widths and atom positions before/after justification.
-+// RU: Сравнить нативные логические ширины и позиции атомов до/после выравнивания.
-+package
-+{
-+    import flash.display.MovieClip;
-+    import flash.text.engine.ElementFormat;
-+    import flash.text.engine.FontDescription;
-+    import flash.text.engine.SpaceJustifier;
-+    import flash.text.engine.TextBlock;
-+    import flash.text.engine.TextElement;
-+    import flash.text.engine.TextLine;
-+
-+    public class SpaceJustifierMovie extends MovieClip
-+    {
-+        public var source:TextElement; // EN: Rooted C API input. RU: Удерживаемый вход C API.
-+        public var sceneLine:TextLine; // EN: Retained painted line. RU: Окрашенная строка сцены.
-+
-+
-+        // EN: Lay out identical text with both justification policies, and retain the first line.
-+        // RU: Скомпоновать одинаковый текст обеими политиками, сохранить первую строку.
-+        public function SpaceJustifierMovie()
-+        {
-+            super();
-+            var format:ElementFormat = new ElementFormat(new FontDescription("FVM Justify"), 40);
-+            format.kerning = "off";
-+            source = new TextElement("A V A V", format);
-+            var block:TextBlock = new TextBlock(source);
-+            block.textJustifier = new SpaceJustifier("en", "allButLast", false);
-+            sceneLine = block.createTextLine(null, 90);
-+            var last:TextLine = block.createTextLine(sceneLine, 90);
-+            trace("nonfinal", sceneLine.rawTextLength, sceneLine.textWidth,
-+                sceneLine.unjustifiedTextWidth, sceneLine.getAtomBounds(1).width,
-+                sceneLine.getAtomBounds(2).x, sceneLine.getAtomBounds(3).width);
-+            trace("last", last.rawTextLength, last.textWidth, last.unjustifiedTextWidth,
-+                last.getAtomBounds(2).x);
-+            var all:TextBlock = new TextBlock(new TextElement("A V A V", source.elementFormat));
-+            all.textJustifier = new SpaceJustifier("en", "allIncludingLast", false);
-+            var first:TextLine = all.createTextLine(null, 90);
-+            var finalLine:TextLine = all.createTextLine(first, 90);
-+            trace("all", finalLine.textWidth, finalLine.unjustifiedTextWidth,
-+                finalLine.getAtomBounds(1).width, finalLine.getAtomBounds(2).x);
-+            var un:TextBlock = new TextBlock(new TextElement("A V", source.elementFormat));
-+            var plain:TextLine = un.createTextLine(null, 90);
-+            trace("plain", plain.textWidth, plain.unjustifiedTextWidth, plain.getAtomBounds(2).x);
-+            var noGap:TextBlock = new TextBlock(new TextElement("AV", source.elementFormat));
-+            noGap.textJustifier = new SpaceJustifier("en", "allIncludingLast", false);
-+            var compact:TextLine = noGap.createTextLine(null, 90);
-+            trace("no gap", compact.textWidth, compact.unjustifiedTextWidth);
-+            checkRejected("A\tV", false);
-+            checkRejected("A\nV", false);
-+            checkRejected("A V", true);
-+            sceneLine.y = 48;
-+            addChild(sceneLine);
-+        }
-+
-+
-+        // EN: Check that the deliberately unsupported profile does not attach a new line.
-+        // RU: Проверить, что явно неподдерживаемый профиль не присоединяет новую строку.
-+        // text / текст; spacing enables unsupported letter expansion / включает межбуквенное растяжение.
-+        private function checkRejected(text:String, spacing:Boolean):void
-+        {
-+            var block:TextBlock = new TextBlock(new TextElement(text, source.elementFormat));
-+            block.textJustifier = new SpaceJustifier("en", "allIncludingLast", spacing);
-+            try
-+            {
-+                trace(block.createTextLine(null, 90));
-+            }
-+            catch (err:Error)
-+            {
-+                trace("rejected", block.firstLine === null, spacing);
-+            }
-+        }
-+    }
-+}
-diff --git a/flashVM/examples/actionscript/swf10_space_justifier/SpaceJustifierMovie.trace.txt b/flashVM/examples/actionscript/swf10_space_justifier/SpaceJustifierMovie.trace.txt
-new file mode 100644
-index 000000000..8ba9ef1f9
---- /dev/null
-+++ b/flashVM/examples/actionscript/swf10_space_justifier/SpaceJustifierMovie.trace.txt
-@@ -0,0 +1,8 @@
-+nonfinal 4 90 60 42 66 0
-+last 3 60 60 36
-+all 90 60 42 66
-+plain 60 60 36
-+no gap 48 48
-+rejected true false
-+rejected true false
-+rejected true true
-diff --git a/flashVM/frontend/CMakeLists.txt b/flashVM/frontend/CMakeLists.txt
-index c8d0dcb40..ead7ee8c6 100644
---- a/flashVM/frontend/CMakeLists.txt
-+++ b/flashVM/frontend/CMakeLists.txt
-@@ -229,7 +229,21 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
-     target_compile_options(flashvm_frontend_pointer PRIVATE -UNDEBUG)
-   endif()
-   add_test(NAME flashvm_frontend_pointer COMMAND flashvm_frontend_pointer)
-+  # EN: Keep the independent SWF8 wire records outside the source tree.
-+  # RU: Собирать независимые эталонные записи SWF8 вне дерева исходников.
-+  set(clip_fixture_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
-+  add_custom_command(
-+    OUTPUT "${clip_fixture_dir}/clip_input_movie.h" "${clip_fixture_dir}/clip_keypress_movie.h"
-+    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/build_clip_movies.py"
-+      --output "${clip_fixture_dir}"
-+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/build_clip_movies.py"
-+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.py"
-+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/broadcaster.py"
-+    VERBATIM)
-+  add_custom_target(fvm_frontend_clip_movies
-+    DEPENDS "${clip_fixture_dir}/clip_input_movie.h" "${clip_fixture_dir}/clip_keypress_movie.h")
-   add_executable(flashvm_frontend_clip_input tests/clip_input.c)
-+  add_dependencies(flashvm_frontend_clip_input fvm_frontend_clip_movies)
-   target_link_libraries(flashvm_frontend_clip_input PRIVATE flashvm SDL2::SDL2)
-   set_target_properties(flashvm_frontend_clip_input PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
-   if(MSVC)
-@@ -239,6 +253,7 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
-   endif()
-   add_test(NAME flashvm_frontend_clip_input COMMAND flashvm_frontend_clip_input)
-   add_executable(flashvm_frontend_clip_keypress tests/clip_keypress.c)
-+  add_dependencies(flashvm_frontend_clip_keypress fvm_frontend_clip_movies)
-   target_link_libraries(flashvm_frontend_clip_keypress PRIVATE flashvm SDL2::SDL2)
-   set_target_properties(flashvm_frontend_clip_keypress PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
-   if(MSVC)
-diff --git a/flashVM/frontend/tests/build_clip_movies.py b/flashVM/frontend/tests/build_clip_movies.py
-new file mode 100644
-index 000000000..c9292ff05
---- /dev/null
-+++ b/flashVM/frontend/tests/build_clip_movies.py
-@@ -0,0 +1,96 @@
-+#!/usr/bin/env python3
-+# Copyright (c) 2026 bhgv
-+"""EN: Build the independent SWF8 input test movies as local C includes.
-+RU: Собрать независимые тестовые фильмы ввода SWF8 в локальные заголовки C.
-+"""
-+import argparse
-+from pathlib import Path
-+import struct
-+
-+from broadcaster import push
-+from smoke import Bits, matrix, rect, tag
-+
-+
-+def call_host(name, arguments):
-+    """Encode an AVM1 CallFunction(name, arguments), discard result, end action list.
-+    Кодировать CallFunction(name, arguments) AVM1, удалить результат, завершить список.
-+    arguments contains values in source order / arguments содержит значения по порядку.
-+    """
-+    return (b"".join(push(value) for value in reversed(arguments))
-+            + push(len(arguments)) + push(name) + b"\x3d\x17\0")
-+
-+
-+def movie(stage, transform, records):
-+    """Return one SWF8 frame, with an empty actor and its independent ClipActions.
-+    Вернуть один кадр SWF8 с пустым actor и его независимыми ClipActions.
-+    stage is the RECT, transform the MATRIX; records are (flag, selector, AVM1 body).
-+    stage — RECT, transform — MATRIX; records — флаг, селектор либо None, тело AVM1.
-+    """
-+    flags = 0
-+    for flag, _, _ in records:
-+        flags |= flag
-+    events = struct.pack("<HI", 0, flags)
-+    for flag, selector, body in records:
-+        if selector is not None:
-+            body = bytes([selector]) + body
-+        events += struct.pack("<II", flag, len(body)) + body
-+    events += struct.pack("<I", 0)
-+    # EN/RU: Sprite 7; depth 1; identity matrix; name actor; clip actions.
-+    # Спрайт 7; глубина 1; единичная матрица; имя actor; действия клипа.
-+    sprite = struct.pack("<HH", 7, 1) + tag(1) + tag(0)
-+    place = b"\xa6" + struct.pack("<HH", 1, 7) + transform + b"actor\0" + events
-+    content = stage + struct.pack("<HH", 12 * 256, 1)
-+    content += tag(39, sprite) + tag(26, place) + tag(1) + tag(0)
-+    return b"FWS\x08" + struct.pack("<I", len(content) + 8) + content
-+
-+
-+def input_movie():
-+    """Generate the five raw global input events on a zero-sized stage.
-+    Создать пять глобальных событий ввода с исходными флагами на нулевой сцене.
-+    """
-+    stage = Bits()
-+    stage.put(1, 5)
-+    for _ in range(4):
-+        stage.put(0, 1)
-+    records = [(flag, None, call_host("clipInput", [flag]))
-+               for flag in (8, 16, 32, 64, 128)]
-+    return movie(stage.bytes(), b"\0", records)
-+
-+
-+def keypress_movie():
-+    """Generate KeyDown and raw KeyPress selectors Left, A and a on a 32px stage.
-+    Создать KeyDown и селекторы KeyPress Left, A и a на сцене 32px.
-+    """
-+    records = [(64, None, call_host("keyDownHost", []))]
-+    for key in (1, 65, 97):
-+        records.append((0x20000, key, call_host("keyPressHost", [key])))
-+    return movie(rect(0, 640, 0, 640), matrix(0, 0), records)
-+
-+
-+def write_include(path, name, data):
-+    """Write a generated C array named name into path, with no checked-in bytes.
-+    Записать сгенерированный массив C name в path; не добавлять байты в Git.
-+    """
-+    lines = ["/* Generated by build_clip_movies.py; not a source file. */",
-+             "static const unsigned char %s[] = {" % name]
-+    for start in range(0, len(data), 16):
-+        lines.append("    " + ", ".join("0x%02x" % byte
-+                                         for byte in data[start:start + 16]) + ",")
-+    lines.append("};")
-+    path.parent.mkdir(parents=True, exist_ok=True)
-+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-+
-+
-+def main():
-+    """Generate both headers in the required --output directory.
-+    Собрать оба заголовка в обязательном каталоге --output.
-+    """
-+    parser = argparse.ArgumentParser(description=__doc__)
-+    parser.add_argument("--output", required=True, type=Path)
-+    args = parser.parse_args()
-+    write_include(args.output / "clip_input_movie.h", "input_movie", input_movie())
-+    write_include(args.output / "clip_keypress_movie.h", "keypress_movie", keypress_movie())
-+
-+
-+if __name__ == "__main__":
-+    main()
-diff --git a/flashVM/frontend/tests/clip_input_movie.h b/flashVM/frontend/tests/clip_input_movie.h
-deleted file mode 100644
-index 0e44a28a1..000000000
---- a/flashVM/frontend/tests/clip_input_movie.h
-+++ /dev/null
-@@ -1,17 +0,0 @@
--/* Independent SWF8 wire fixture: all five global input records call clipInput(raw_event). */
--static const unsigned char input_movie[] = {
--    0x46, 0x57, 0x53, 0x08, 0x05, 0x01, 0x00, 0x00, 0x08, 0x00, 0x00, 0x0c, 0x01, 0x00, 0xc8, 0x09, 0x07, 0x00, 0x01,
--    0x00, 0x40, 0x00, 0x00, 0x00, 0xbf, 0x06, 0xe3, 0x00, 0x00, 0x00, 0xa6, 0x01, 0x00, 0x07, 0x00, 0x00, 0x61, 0x63,
--    0x74, 0x6f, 0x72, 0x00, 0x00, 0x00, 0xf8, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x21, 0x00, 0x00, 0x00, 0x96,
--    0x05, 0x00, 0x07, 0x08, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x0b, 0x00, 0x00,
--    0x63, 0x6c, 0x69, 0x70, 0x49, 0x6e, 0x70, 0x75, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x10, 0x00, 0x00, 0x00, 0x21, 0x00,
--    0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x10, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, 0x96,
--    0x0b, 0x00, 0x00, 0x63, 0x6c, 0x69, 0x70, 0x49, 0x6e, 0x70, 0x75, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x20, 0x00, 0x00,
--    0x00, 0x21, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x20, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00,
--    0x00, 0x00, 0x96, 0x0b, 0x00, 0x00, 0x63, 0x6c, 0x69, 0x70, 0x49, 0x6e, 0x70, 0x75, 0x74, 0x00, 0x3d, 0x17, 0x00,
--    0x40, 0x00, 0x00, 0x00, 0x21, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x40, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00,
--    0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x0b, 0x00, 0x00, 0x63, 0x6c, 0x69, 0x70, 0x49, 0x6e, 0x70, 0x75, 0x74, 0x00,
--    0x3d, 0x17, 0x00, 0x80, 0x00, 0x00, 0x00, 0x21, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x80, 0x00, 0x00, 0x00,
--    0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x0b, 0x00, 0x00, 0x63, 0x6c, 0x69, 0x70, 0x49, 0x6e, 0x70,
--    0x75, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00,
--};
-diff --git a/flashVM/frontend/tests/clip_keypress_movie.h b/flashVM/frontend/tests/clip_keypress_movie.h
-deleted file mode 100644
-index f30127f25..000000000
---- a/flashVM/frontend/tests/clip_keypress_movie.h
-+++ /dev/null
-@@ -1,16 +0,0 @@
--/* Independent SWF8 wire fixture: KeyDown and KeyPress selectors Left/A/a call native test sinks. */
--static const unsigned char keypress_movie[] = {
--    0x46, 0x57, 0x53, 0x08, 0xed, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x14, 0x00, 0x00, 0x00, 0x14, 0x00, 0x00, 0x0c,
--    0x01, 0x00, 0xc8, 0x09, 0x07, 0x00, 0x01, 0x00, 0x40, 0x00, 0x00, 0x00, 0xbf, 0x06, 0xc4, 0x00, 0x00, 0x00, 0xa6,
--    0x01, 0x00, 0x07, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x61, 0x63, 0x74, 0x6f, 0x72, 0x00, 0x00, 0x00, 0x40, 0x00,
--    0x02, 0x00, 0x40, 0x00, 0x00, 0x00, 0x1b, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x96,
--    0x0d, 0x00, 0x00, 0x6b, 0x65, 0x79, 0x44, 0x6f, 0x77, 0x6e, 0x48, 0x6f, 0x73, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x00,
--    0x00, 0x02, 0x00, 0x25, 0x00, 0x00, 0x00, 0x01, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00,
--    0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x0e, 0x00, 0x00, 0x6b, 0x65, 0x79, 0x50, 0x72, 0x65, 0x73, 0x73, 0x48, 0x6f,
--    0x73, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x00, 0x00, 0x02, 0x00, 0x25, 0x00, 0x00, 0x00, 0x41, 0x96, 0x05, 0x00, 0x07,
--    0x41, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, 0x96, 0x0e, 0x00, 0x00, 0x6b, 0x65, 0x79,
--    0x50, 0x72, 0x65, 0x73, 0x73, 0x48, 0x6f, 0x73, 0x74, 0x00, 0x3d, 0x17, 0x00, 0x00, 0x00, 0x02, 0x00, 0x25, 0x00,
--    0x00, 0x00, 0x61, 0x96, 0x05, 0x00, 0x07, 0x61, 0x00, 0x00, 0x00, 0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00,
--    0x96, 0x0e, 0x00, 0x00, 0x6b, 0x65, 0x79, 0x50, 0x72, 0x65, 0x73, 0x73, 0x48, 0x6f, 0x73, 0x74, 0x00, 0x3d, 0x17,
--    0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00,
--};
-diff --git a/flashVM/include/flashvm/text_layout.h b/flashVM/include/flashvm/text_layout.h
-index 76d2c6476..abe7a7025 100644
---- a/flashVM/include/flashvm/text_layout.h
-+++ b/flashVM/include/flashvm/text_layout.h
-@@ -25,7 +25,8 @@ typedef enum FVM_TextAlignment
-     FVM_TEXT_ALIGN_CENTER /* Text alignment: center. */,
-     FVM_TEXT_ALIGN_RIGHT /* Text alignment: right. */,
-     FVM_TEXT_ALIGN_START /* Text alignment: start. */,
--    FVM_TEXT_ALIGN_JUSTIFY /* LTR interword expansion on nonfinal wrapped lines. */
-+    FVM_TEXT_ALIGN_JUSTIFY,     /* LTR interword expansion on nonfinal wrapped lines. */
-+    FVM_TEXT_ALIGN_JUSTIFY_ALL /* LTR interword expansion including final line. */
- } FVM_TextAlignment;
- 
- 
-@@ -188,6 +189,18 @@ FVM_API FVM_Result fvm_text_layout_metrics(const FVM_TextLayout *, FVM_TextLayou
- /* Implement text layout line for this subsystem. */
- FVM_API FVM_Result fvm_text_layout_line(const FVM_TextLayout *, size_t, FVM_TextLayoutLine *);
- 
-+/* EN: Return the natural logical width of line index in pixels, before interword
-+ * expansion. When justification trims trailing spaces, the natural width excludes
-+ * them. Nonjustified lines return their regular advance. The immutable layout
-+ * stays borrowed; bad index or null argument leaves out unchanged.
-+ * RU: Вернуть естественную логическую ширину строки index в пикселях до
-+ * растяжения пробелов. При выравнивании конечные пробелы не учитываются.
-+ * Без выравнивания возвращается обычное advance. Раскладка заимствуется;
-+ * неверный индекс или null оставляет out неизменным. */
-+FVM_Result fvm_text_layout_line_unjustified_advance(const FVM_TextLayout *layout,
-+    size_t index, double *out);
-+
-+
- 
- /* Implement text layout glyph for this subsystem. */
- FVM_API FVM_Result fvm_text_layout_glyph(const FVM_TextLayout *, size_t, FVM_TextLayoutGlyph *);
-diff --git a/flashVM/src/avm2/fte_atoms.h b/flashVM/src/avm2/fte_atoms.h
-index d43438781..f8f6a71a3 100644
---- a/flashVM/src/avm2/fte_atoms.h
-+++ b/flashVM/src/avm2/fte_atoms.h
-@@ -61,6 +61,32 @@ FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, const struct FV
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-     double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms);
- 
-+/* EN: First horizontal SpaceJustifier modes, with no letter spacing.
-+ * RU: Первые горизонтальные режимы SpaceJustifier без межбуквенного растяжения. */
-+typedef enum FVM_FTEJustification
-+{
-+    FVM_FTE_JUSTIFY_NONE,     /* Keep natural layout / Без выравнивания. */
-+    FVM_FTE_JUSTIFY_NONFINAL, /* Wrap lines only / Только строки переноса. */
-+    FVM_FTE_JUSTIFY_ALL       /* Include the final line / Включая последнюю строку. */
-+} FVM_FTEJustification;
-+
-+
-+/* [GC:] EN: Compose like compose_line_atoms, with mode NONFINAL or ALL.
-+ * Admit a single LTR paragraph in one style, with ASCII interword spaces
-+ * and no tabs or mandatory breaks; mode NONE uses the existing profile.
-+ * mode outside the enum or null output is invalid. No script callback.
-+ * Widths (including natural width before expansion) and atoms share one
-+ * shaped snapshot; unsupported input leaves both outputs unchanged.
-+ * RU: Как compose_line_atoms, с режимом NONFINAL или ALL. Допускается
-+ * один абзац LTR в одном стиле, пробелы ASCII, без табуляции и обязательных
-+ * разрывов; NONE использует прежний профиль. Неверный режим или null-выход
-+ * недопустим. Без гостевых вызовов. Ширина до/после растяжения и атомы из
-+ * одного снимка шейпинга; при неподдержанном вводе оба выхода неизменны. */
-+FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const struct FVM_AVM2Movie *movie,
-+    FVM_Object *element, size_t start, double width, int fit, int mode, FVM_FTELineLayout *out,
-+    FVM_FTEAtomTable **atoms);
-+
-+
- /* EN: Read immutable table count/index or release the owned table (null allowed).
-  * No context required, immutable readers may run concurrently.
-  * RU: Прочитать размер/индекс неизменяемой таблицы или освободить её (null допустим).
-diff --git a/flashVM/src/avm2/fte_line_chain.cpp b/flashVM/src/avm2/fte_line_chain.cpp
-index e90014ea4..14120f49a 100644
---- a/flashVM/src/avm2/fte_line_chain.cpp
-+++ b/flashVM/src/avm2/fte_line_chain.cpp
-@@ -2,7 +2,7 @@
-  * [GC:] EN: TextBlock owns a doubly linked list of real line display objects.
-  * RU: TextBlock владеет двусвязным списком настоящих объектов строк сцены.
-  */
--#include "fte_line_display.hpp"
-+#include "fte_line_prepare.hpp"
- #include "fte_layout_source.h"
- #include "../core/value_vector_root_scope.hpp"
- #include "fte_config.hpp"
-@@ -138,45 +138,6 @@ void detach(FVM_Object *block, FVM_Object *first, FVM_Object *last)
-     first_invalid(block);
- }
- 
--/* [GC:] EN: Admit only configurations actually honored by the composer.
-- * RU: Допускать только настройки, реально поддержанные компоновщиком. */
--bool simple_block(FVM_Object *block)
--{
--    const FVM_Value justifier = field(block, BlockJustifier);
--    return library_value_id(block->owner, justifier) == NativeSpaceJustifier &&
--        core_name(load_slot(justifier.object, LibraryFirst + 1), "unjustified") &&
--        !load_slot(justifier.object, LibraryFirst + 2).boolean &&
--        core_name(field(block, BlockRotation), "rotate0") &&
--        core_name(field(block, BlockBaseline), "roman") &&
--        field(block, BlockBidi).number == 0 &&
--        field(block, BlockScaling).boolean && field(block, BlockFont).type == FVM_VALUE_NULL;
--}
--
--/* EN: Own the detached outline on every return. RU: Владеть отдельным контуром при любом выходе. */
--struct Layout
--{
--    FVM_FTELineLayout value; /* Detached snapshot / Независимый снимок. */
--    FVM_FTEAtomTable *atoms; /* Detached atom table / Независимая таблица атомов. */
--
--
--    /* EN: Prepare empty output storage. RU: Подготовить свободный выход. */
--    Layout() : value(), atoms(0)
--    {
--    }
--
--
--    /* EN: Destroy the owned path on return. RU: Освободить свой контур при выходе. */
--    ~Layout()
--    {
--        fvm_fte_line_layout_dispose(&value);
--        fvm_fte_atom_table_destroy(atoms);
--    }
--
--private:
--    Layout(const Layout &);            /* Unique owner / Единственный владелец. */
--    Layout &operator=(const Layout &); /* No copying / Без копирования. */
--};
--
- /* [GC:] EN: Prepare completely before updating the rooted chain.
-  * RU: Полностью подготовить строку до обновления удерживаемой цепочки. */
- FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *block,
-@@ -195,7 +156,7 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
-     const size_t start = previous ? static_cast<size_t>(line_load(previous, LineBegin).number +
-         line_load(previous, LineLength).number) : 0;
-     const FVM_Value element = field(block, BlockContent);
--    Layout layout;
-+    FTEPreparedLine layout;
-     layout.value.outcome = FVM_FTE_LINE_COMPLETE;
-     if (element.type != FVM_VALUE_NULL)
-     {
-@@ -210,7 +171,8 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
-         const FVM_Value &raw = values[0];
-         if (raw.type != FVM_VALUE_NULL && fvm_value_string_size(&raw))
-         {
--            if (!simple_block(block))
-+            const int mode = fte_block_justification(block);
-+            if (mode < 0)
-             {
-                 return FVM_UNSUPPORTED;
-             }
-@@ -220,8 +182,16 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
-                 FVM_TEXT_LAYOUT_MAX_TAB_STOPS, count);
-             if (status == FVM_OK)
-             {
--                status = fvm_fte_compose_line_tab_offset(context, movie, element.object, start,
--                    width < 0 ? 0 : width, fit, stops, count, offset, &layout.value, &layout.atoms);
-+                if (mode == FVM_FTE_JUSTIFY_NONE)
-+                {
-+                    status = fvm_fte_compose_line_tab_offset(context, movie, element.object, start,
-+                        width < 0 ? 0 : width, fit, stops, count, offset, &layout.value, &layout.atoms);
-+                }
-+                else
-+                {
-+                    status = fvm_fte_compose_line_justified(context, movie, element.object, start,
-+                        width < 0 ? 0 : width, fit, mode, &layout.value, &layout.atoms);
-+                }
-             }
-             if (status != FVM_OK)
-             {
-diff --git a/flashVM/src/avm2/fte_line_display.cpp b/flashVM/src/avm2/fte_line_display.cpp
-index 17c1c560e..e67b9545e 100644
---- a/flashVM/src/avm2/fte_line_display.cpp
-+++ b/flashVM/src/avm2/fte_line_display.cpp
-@@ -22,13 +22,13 @@ const char *const Properties[] = {
-     "textHeight", "hasTabs", "hasGraphicElement", "userData"
- };
- 
--/* EN: Map public names to the fixed record; unjustified width is equal in this profile.
-- * RU: Сопоставить публичные имена с записью; ширина без выравнивания здесь равна. */
-+/* EN: Map public names to the fixed record, with separate natural width.
-+ * RU: Сопоставить публичные имена с записью; естественная ширина хранится отдельно. */
- size_t property_slot(const FVM_Value &name)
- {
-     if (core_name(name, "unjustifiedTextWidth"))
-     {
--        return LineAdvance;
-+        return LineUnjustified;
-     }
-     for (size_t i = 0; i < LineAtoms; ++i)
-     {
-@@ -100,6 +100,7 @@ FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
-     record->indexed[LineLength] = number(static_cast<double>(layout.length));
-     record->indexed[LineSpecified] = number(layout.specified_width);
-     record->indexed[LineAdvance] = number(layout.advance);
-+    record->indexed[LineUnjustified] = number(layout.unjustified_advance);
-     record->indexed[LineAscent] = number(layout.ascent);
-     record->indexed[LineDescent] = number(layout.descent);
-     record->indexed[LineHeight] = number(layout.ascent + layout.descent);
-diff --git a/flashVM/src/avm2/fte_line_display.hpp b/flashVM/src/avm2/fte_line_display.hpp
-index b795df2e1..decc8bc3e 100644
---- a/flashVM/src/avm2/fte_line_display.hpp
-+++ b/flashVM/src/avm2/fte_line_display.hpp
-@@ -27,6 +27,7 @@ enum LineSlot
-     LineGraphic,    /* Graphic present / Есть графика. */
-     LineUserData,   /* Managed payload / Управляемые данные. */
-     LineAtoms,      /* Private packed snapshot / Закрытый плотный снимок. */
-+    LineUnjustified, /* Natural logical width / Естественная логическая ширина. */
-     LineSlots       /* Record length / Длина записи. */
- };
- 
-diff --git a/flashVM/src/avm2/fte_line_layout.cpp b/flashVM/src/avm2/fte_line_layout.cpp
-index ea49b93ad..071aedc76 100644
---- a/flashVM/src/avm2/fte_line_layout.cpp
-+++ b/flashVM/src/avm2/fte_line_layout.cpp
-@@ -206,6 +206,7 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
-         line.descent = box.descent;
-         line.leading = box.leading;
-         line.advance = first.advance;
-+        line.unjustified_advance = box.unjustified_advance;
-         line.has_tabs = std::memchr(source, '\t', first.byte_next) ? 1 : 0;
-         line.path = resources.path;
-         resources.path = 0;
-@@ -214,11 +215,41 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
- }
- 
- 
-+/* EN: Admit one paragraph for the current SpaceJustifier profile. No
-+ * tabs or mandatory breaks; charge each decoded source scalar.
-+ * RU: Допустить один абзац для текущего SpaceJustifier. Без табуляции и
-+ * обязательных разрывов; учесть каждый декодированный символ. */
-+FVM_Result justify_source(const FVM_Value &text, FVM_ExecutionWorkScope &work)
-+{
-+    const size_t size = fvm_value_string_size(&text);
-+    size_t at = 0;
-+    while (at < size)
-+    {
-+        FVM_Result status = work.step();
-+        if (status != FVM_OK)
-+        {
-+            return status;
-+        }
-+        unsigned long cp = 0;
-+        status = fvm_string_read(text.string, size, at, cp);
-+        if (status != FVM_OK)
-+        {
-+            return status;
-+        }
-+        if (cp == 9 || fvm_text_layout_separator(cp))
-+        {
-+            return FVM_UNSUPPORTED;
-+        }
-+    }
-+    return FVM_OK;
-+}
-+
-+
- /* [GC:] EN: Prepare an immutable result from rooted text/style; no state commit.
-  * RU: Подготовить независимый результат удерживаемых текста/стиля, без публикации состояния. */
- FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object &element, size_t start, double width, int fit, const double *stops, size_t count,
--    FVM_FTELineLayout &line,
-+    int mode, FVM_FTELineLayout &line,
-     FVM_FTEAtomTable *atoms)
- {
-     FVM_ExecutionWorkScope work(context);
-@@ -241,6 +272,18 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
-     {
-         return status;
-     }
-+    if (mode != FVM_FTE_JUSTIFY_NONE)
-+    {
-+        if (runs.size() > 1)
-+        {
-+            return FVM_UNSUPPORTED;
-+        }
-+        status = justify_source(text, work);
-+        if (status != FVM_OK)
-+        {
-+            return status;
-+        }
-+    }
-     line.begin = start;
-     line.specified_width = width;
-     const size_t size = fvm_value_string_size(&text) - byte;
-@@ -271,7 +314,8 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
-     options.max_width = width > 0 ? width : FVM_TEXT_LAYOUT_MIN_WIDTH;
-     options.line_height = 0;
-     options.direction = FVM_TEXT_LTR;
--    options.alignment = FVM_TEXT_ALIGN_LEFT;
-+    options.alignment = mode == FVM_FTE_JUSTIFY_NONFINAL ? FVM_TEXT_ALIGN_JUSTIFY :
-+        mode == FVM_FTE_JUSTIFY_ALL ? FVM_TEXT_ALIGN_JUSTIFY_ALL : FVM_TEXT_ALIGN_LEFT;
-     options.language = style.language;
-     if (runs.size() > 1)
-     {
-@@ -306,7 +350,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
-  * RU: Общая транзакция; при запросе подготовить таблицу атомов вместе с контуром. */
- FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
--    double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
-+    double offset, int mode, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
-     using namespace fvm_avm2;
-     using namespace fvm_movieclip_storage;
-@@ -316,7 +360,7 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
-             library_value_id(context, object(element)) != NativeGroupElement) ||
-         !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
-         !(offset >= -FVM_TEXT_LAYOUT_MAX_EXTENT && offset <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
--        (fit != 0 && fit != 1))
-+        (fit != 0 && fit != 1) || mode < FVM_FTE_JUSTIFY_NONE || mode > FVM_FTE_JUSTIFY_ALL)
-     {
-         return FVM_INVALID_ARGUMENT;
-     }
-@@ -347,7 +391,7 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
-     {
-         FVM_FTELineLayout prepared = FVM_FTELineLayout();
-         std::auto_ptr<FVM_FTEAtomTable> table(atoms ? new FVM_FTEAtomTable : 0);
--        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count, prepared, table.get());
-+        const FVM_Result status = compose(context, movie, *element, start, width, fit, stops, count, mode, prepared, table.get());
-         if (status == FVM_OK)
-         {
-             *out = prepared;
-@@ -374,7 +418,7 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
- extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
- {
--    return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, out, 0);
-+    return compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, out, 0);
- }
- 
- 
-@@ -382,7 +426,7 @@ extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2M
- extern "C" FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const FVM_AVM2Movie *movie,
-     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
--    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, out, atoms) : FVM_INVALID_ARGUMENT;
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, FVM_FTE_JUSTIFY_NONE, out, atoms) : FVM_INVALID_ARGUMENT;
- }
- 
- /* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
-@@ -390,7 +434,7 @@ extern "C" FVM_Result fvm_fte_compose_line_start_tabs(FVM_Context *context, cons
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-     FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
--    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, 0, out, atoms)
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, 0, FVM_FTE_JUSTIFY_NONE, out, atoms)
-         : FVM_INVALID_ARGUMENT;
- }
- 
-@@ -399,6 +443,16 @@ extern "C" FVM_Result fvm_fte_compose_line_tab_offset(FVM_Context *context, cons
-     FVM_Object *element, size_t start, double width, int fit, const double *stops, size_t count,
-     double offset, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
- {
--    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, offset, out, atoms)
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, stops, count, offset, FVM_FTE_JUSTIFY_NONE, out, atoms)
-+        : FVM_INVALID_ARGUMENT;
-+}
-+
-+
-+/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
-+extern "C" FVM_Result fvm_fte_compose_line_justified(FVM_Context *context, const FVM_AVM2Movie *movie,
-+    FVM_Object *element, size_t start, double width, int fit, int mode, FVM_FTELineLayout *out,
-+    FVM_FTEAtomTable **atoms)
-+{
-+    return atoms ? compose_entry(context, movie, element, start, width, fit, 0, 0, 0, mode, out, atoms)
-         : FVM_INVALID_ARGUMENT;
- }
-diff --git a/flashVM/src/avm2/fte_line_layout.h b/flashVM/src/avm2/fte_line_layout.h
-index c0b84973d..2ffb0e8ee 100644
---- a/flashVM/src/avm2/fte_line_layout.h
-+++ b/flashVM/src/avm2/fte_line_layout.h
-@@ -42,6 +42,7 @@ typedef struct FVM_FTELineLayout
-     int has_tabs;             /* A consumed U+0009 / В строке присутствует U+0009. */
-     FVM_Path *path;           /* Owned aggregate outlines, baseline y=0 / Свой общий контур, y=0. */
-     FVM_FTEPaintTable *paints; /* Optional owned paint runs / Свои цветовые участки, если нужны. */
-+    double unjustified_advance; /* Logical width before expansion / Логическая ширина до растяжения. */
- } FVM_FTELineLayout;
- 
- 
-diff --git a/flashVM/src/avm2/fte_line_prepare.hpp b/flashVM/src/avm2/fte_line_prepare.hpp
-new file mode 100644
-index 000000000..a0bb802e2
---- /dev/null
-+++ b/flashVM/src/avm2/fte_line_prepare.hpp
-@@ -0,0 +1,78 @@
++++ b/flashVM/src/capi/text_layout_tab_alignment.h
+@@ -0,0 +1,32 @@
 +/* Copyright (c) 2026 bhgv
-+ * [GC:] EN: Admit TextBlock configuration and own detached line preparation.
-+ * RU: Допускать настройки TextBlock и владеть подготовленной независимой строкой.
++ * EN: Borrowed alignment descriptors for a finite explicit tab grid.
++ * RU: Заимствованные описания выравнивания конечной явной сетки табуляции.
 + */
-+#ifndef FVM_AVM2_FTE_LINE_PREPARE_HPP
-+#define FVM_AVM2_FTE_LINE_PREPARE_HPP
-+#include "fte_line_display.hpp"
-+#include "fte_config.hpp"
-+#include "core_members.hpp"
-+#include "content_storage.hpp"
-+#include "initializer.hpp"
++#ifndef FVM_TEXT_LAYOUT_TAB_ALIGNMENT_H
++#define FVM_TEXT_LAYOUT_TAB_ALIGNMENT_H
++#include <stddef.h>
 +
-+namespace fvm_avm2
++#define FVM_TEXT_TAB_MAX_TOKEN_BYTES 64U /* Bounded UTF-8 token / Лимит токена UTF-8. */
++
++
++/* EN: Anchor of the shaped field after a tab.
++ * RU: Точка привязки сформированного поля после табуляции. */
++typedef enum FVM_TextTabAnchor
++{
++    FVM_TEXT_TAB_START,   /* Leading pen / Начальное перо. */
++    FVM_TEXT_TAB_CENTER,  /* Half logical advance / Половина продвижения. */
++    FVM_TEXT_TAB_END,     /* Trailing pen / Конечное перо. */
++    FVM_TEXT_TAB_DECIMAL  /* First token start / Начало первого токена. */
++} FVM_TextTabAnchor;
++
++
++/* EN: Parallel to the explicit position array, borrowed for synchronous calls.
++ * RU: Параллельно массиву явных позиций, заимствовано на синхронный вызов. */
++typedef struct FVM_TextTabAlignment
++{
++    int anchor;          /* FVM_TextTabAnchor value / Значение FVM_TextTabAnchor. */
++    const char *token;   /* Counted UTF-8, no terminator needed / UTF-8 с длиной. */
++    size_t token_size;   /* Bytes, zero means end anchor / Байты, ноль — конец. */
++} FVM_TextTabAlignment;
++
++#endif
+diff --git a/flashVM/tests/avm2_font_metrics_device.cpp b/flashVM/tests/avm2_font_metrics_device.cpp
+index 38268cd3c..159dafcf0 100644
+--- a/flashVM/tests/avm2_font_metrics_device.cpp
++++ b/flashVM/tests/avm2_font_metrics_device.cpp
+@@ -4,6 +4,7 @@
+  */
+ #include "avm2_fixture.hpp"
+ #include "avm2_fte_line_checks.hpp"
++#include "avm2_fte_aligned_tab_checks.hpp"
+ #include "../src/avm2/font_lookup.h"
+ #include "../src/avm2/initializer.hpp"
+ #include "flashvm/standard_text.h"
+@@ -60,7 +61,8 @@ bool direct(FVM_Context *context)
+     }
+     fvm_value_string(&name, "fvm device");
+     return fvm_avm2_font_metrics(context, &movie, &name, FVM_TEXT_FONT_REGULAR, 0, 40, &result) == FVM_NOT_FOUND &&
+-        result.em_size == 20 && avm2_fte_line_test::direct(context, movie);
++        result.em_size == 20 && avm2_fte_line_test::direct(context, movie) &&
++        avm2_fte_line_test::aligned_grids(face, sizeof(face));
+ #else
+     return registered == FVM_UNSUPPORTED &&
+         fvm_avm2_font_metrics(context, &movie, &name, FVM_TEXT_FONT_BOLD, 0, 20, &result) == FVM_UNSUPPORTED &&
+diff --git a/flashVM/tests/avm2_fte_aligned_tab_checks.hpp b/flashVM/tests/avm2_fte_aligned_tab_checks.hpp
+new file mode 100644
+index 000000000..e9bc0a8af
+--- /dev/null
++++ b/flashVM/tests/avm2_fte_aligned_tab_checks.hpp
+@@ -0,0 +1,89 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Verify shaped field anchors, explicit misses and repeated START tail.
++ * RU: Проверить привязки полей, промахи явной сетки и периодический хвост START.
++ */
++#ifndef FVM_TEST_AVM2_FTE_ALIGNED_TAB_CHECKS_HPP
++#define FVM_TEST_AVM2_FTE_ALIGNED_TAB_CHECKS_HPP
++#include "../src/capi/text_layout_internal.hpp"
++#include <cstdio>
++#include <cstring>
++
++namespace avm2_fte_line_test
 +{
 +
 +
-+/* [GC:] EN: Read a rooted block's private configuration. Return the admitted
-+ * interword justification mode or -1 for a configuration outside the profile.
-+ * RU: Прочитать настройки удерживаемого блока. Вернуть допустимый режим
-+ * межсловного выравнивания либо -1 для настроек вне профиля. */
-+inline int fte_block_justification(FVM_Object *block)
++/* EN: Measure one line using the original 12 px-advance CFF. Check all
++ * synthetic and visible glyph pen positions, full line advance and consumed
++ * bytes; release layout on every return. Positions include wrap decisions.
++ * RU: Измерить строку собственным CFF с продвижением 12 px. Проверить перо
++ * синтетических и видимых глифов, полную ширину и поглощённые байты;
++ * освободить раскладку при любом выходе. Позиции учитывают переносы. */
++inline bool aligned_grid(FVM_Font *font, const char *text, double width,
++    const double *stops, const FVM_TextTabAlignment *alignments, size_t count,
++    const double *pens, size_t glyph_count, double advance, size_t consumed)
 +{
-+    using namespace fvm_movieclip_storage;
-+    const FVM_Value justifier = load_slot(block, LibraryFirst + BlockJustifier);
-+    if (library_value_id(block->owner, justifier) != NativeSpaceJustifier ||
-+        load_slot(justifier.object, LibraryFirst + 2).boolean ||
-+        !core_name(load_slot(block, LibraryFirst + BlockRotation), "rotate0") ||
-+        !core_name(load_slot(block, LibraryFirst + BlockBaseline), "roman") ||
-+        load_slot(block, LibraryFirst + BlockBidi).number != 0 ||
-+        !load_slot(block, LibraryFirst + BlockScaling).boolean ||
-+        load_slot(block, LibraryFirst + BlockFont).type != FVM_VALUE_NULL)
++    const FVM_TextLayoutOptions options = {width, 0, FVM_TEXT_LTR, FVM_TEXT_ALIGN_LEFT, "en"};
++    FVM_TextLayout *layout = 0;
++    FVM_TextLayoutLine line;
++    bool ok = fvm_text_layout_create_grid(font, text, std::strlen(text), &options,
++        0, stops, count, 36, &layout, alignments) == FVM_OK &&
++        fvm_text_layout_line(layout, 0, &line) == FVM_OK &&
++        line.advance == advance && line.byte_next == consumed && line.glyph_count == glyph_count;
++    for (size_t i = 0; ok && i < glyph_count; ++i)
 +    {
-+        return -1;
++        FVM_TextLayoutGlyph glyph;
++        ok = fvm_text_layout_glyph(layout, line.glyph_start + i, &glyph) == FVM_OK &&
++            glyph.x - glyph.shaped.x_offset == pens[i];
 +    }
-+    const FVM_Value mode = load_slot(justifier.object, LibraryFirst + 1);
-+    if (core_name(mode, "unjustified"))
++    if (!ok)
 +    {
-+        return FVM_FTE_JUSTIFY_NONE;
++        std::fprintf(stderr, "Aligned tab grid failed for expected advance %g\n", advance);
 +    }
-+    if (core_name(mode, "allButLast"))
-+    {
-+        return FVM_FTE_JUSTIFY_NONFINAL;
-+    }
-+    if (core_name(mode, "allIncludingLast"))
-+    {
-+        return FVM_FTE_JUSTIFY_ALL;
-+    }
-+    return -1;
++    fvm_text_layout_destroy(layout);
++    return ok;
 +}
 +
 +
++/* EN: Test field center, end, counted multi-scalar Unicode token, missing
++ * and empty token, overlapping stops and wrapping; use exact source font.
++ * RU: Проверить центр/конец поля, многосимвольный токен Unicode, отсутствующий
++ * и пустой токен, перекрывающиеся позиции и перенос; точный исходный шрифт. */
++inline bool aligned_grids(const unsigned char *data, size_t size)
++{
++    FVM_Font *font = 0;
++    if (fvm_font_read(data, size, 0, 20, &font) != FVM_OK)
++    {
++        return false;
++    }
++    const double stops[] = {40, 100, 160};
++    const FVM_TextTabAlignment mixed[] = {
++        {FVM_TEXT_TAB_CENTER, 0, 0},
++        {FVM_TEXT_TAB_DECIMAL, "\xd0\x91" "A", 3},
++        {FVM_TEXT_TAB_END, 0, 0}
++    };
++    const char text[] = "A\tAA\tA\xd0\x91" "A\tAA\tA";
++    const double pens[] = {0, 12, 28, 40, 52, 88, 100, 112, 124, 136, 148, 160, 196};
++    const bool main_grid = aligned_grid(font, text, 250, stops, mixed, 3,
++        pens, sizeof(pens) / sizeof(*pens), 208, sizeof(text) - 1);
++    const double colliding[] = {20, 50};
++    const FVM_TextTabAlignment center[] = {
++        {FVM_TEXT_TAB_CENTER, 0, 0}, {FVM_TEXT_TAB_CENTER, 0, 0}
++    };
++    const double skip_pens[] = {0, 12, 38, 50};
++    const bool skip = aligned_grid(font, "A\tAA", 100, colliding, center, 2, skip_pens, 4, 62, 4);
++    const FVM_TextTabAlignment missing[] = {{FVM_TEXT_TAB_DECIMAL, "\xd0\x91", 2}};
++    const FVM_TextTabAlignment empty[] = {{FVM_TEXT_TAB_DECIMAL, 0, 0}};
++    const double fallback_pens[] = {0, 12, 16, 28};
++    const bool fallback = aligned_grid(font, "A\tAA", 100, stops, missing, 1, fallback_pens, 4, 40, 4) &&
++        aligned_grid(font, "A\tAA", 100, stops, empty, 1, fallback_pens, 4, 40, 4);
++    /* When 20 is too near for CENTER, the exhausted table repeats START at
++     * 56, not another centered field. / После промаха CENTER — START в 56. */
++    const double tail_pens[] = {0, 12, 56, 68};
++    const bool tail = aligned_grid(font, "A\tAA", 100, colliding, center, 1, tail_pens, 4, 80, 4);
++    const double wrap_pens[] = {0, 12};
++    const bool wrapped = aligned_grid(font, "A\tAA", 45, stops, mixed, 1, wrap_pens, 2, 40, 2);
++    fvm_font_destroy(font);
++    return main_grid && skip && fallback && tail && wrapped;
++}
++}
++#endif
+diff --git a/flashVM/tests/avm2_fte_line_checks.hpp b/flashVM/tests/avm2_fte_line_checks.hpp
+index 13e0c01ed..2e8af3a3c 100644
+--- a/flashVM/tests/avm2_fte_line_checks.hpp
++++ b/flashVM/tests/avm2_fte_line_checks.hpp
+@@ -400,7 +400,8 @@ inline bool check(FVM_Context *context, FVM_Object *root)
+     {
+         return false;
+     }
+-    if (!mixed_paint(context, movie, root) || !custom_tabs(context, movie, source.object))
++    if (!mixed_paint(context, movie, root) || !custom_tabs(context, movie, source.object) ||
++        !aligned_tabs(context, movie, source.object))
+     {
+         return false;
+     }
+diff --git a/flashVM/tests/avm2_fte_tab_checks.hpp b/flashVM/tests/avm2_fte_tab_checks.hpp
+index 2158660aa..6d3cdc505 100644
+--- a/flashVM/tests/avm2_fte_tab_checks.hpp
++++ b/flashVM/tests/avm2_fte_tab_checks.hpp
+@@ -91,5 +91,54 @@ inline bool custom_tabs(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *
+     }
+     return success && rejected && offset;
+ }
++
++
++/* [GC:] EN: Compose the rooted second line B-tab-A with aligned descriptors.
++ * Verify positive offset, atom geometry, discarded explicit anchor and
++ * malformed UTF-8 preserving both existing output handles.
++ * RU: Скомпоновать вторую удерживаемую строку Б-tab-A с привязками.
++ * Проверить положительное смещение, атомы, отброшенную позицию и
++ * неверный UTF-8 с сохранением обоих существующих выходов. */
++inline bool aligned_tabs(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *source)
++{
++    const double stops[] = {20, 50};
++    const FVM_TextTabAlignment alignments[] = {
++        {FVM_TEXT_TAB_CENTER, 0, 0}, {FVM_TEXT_TAB_END, 0, 0}
++    };
++    FVM_FTELineLayout line = FVM_FTELineLayout();
++    FVM_FTEAtomTable *table = 0;
++    FVM_FTEAtom tab, letter;
++    const bool first = fvm_fte_compose_line_aligned_tabs(context, movie, source,
++        5, 100, 0, stops, alignments, 2, 0, &line, &table) == FVM_OK &&
++        line.advance == 26 && line.has_tabs && line.length == 3 &&
++        fvm_fte_atom_table_get(table, 1, &tab) == FVM_OK && tab.x == 12 && tab.width == 2 &&
++        fvm_fte_atom_table_get(table, 2, &letter) == FVM_OK && letter.x == 14;
++    const FVM_TextTabAlignment invalid[] = {{FVM_TEXT_TAB_DECIMAL, "\xc0\x80", 2}};
++    FVM_Path *path = line.path;
++    FVM_FTEAtomTable *prior = table;
++    const bool rejected = fvm_fte_compose_line_aligned_tabs(context, movie, source,
++        5, 100, 0, stops, invalid, 1, 0, &line, &table) == FVM_INVALID_ARGUMENT &&
++        line.path == path && table == prior && line.advance == 26;
++    fvm_fte_line_layout_dispose(&line);
++    fvm_fte_atom_table_destroy(table);
++    table = 0;
++    const bool shifted = fvm_fte_compose_line_aligned_tabs(context, movie, source,
++        5, 100, 0, stops, alignments, 2, 6, &line, &table) == FVM_OK &&
++        line.advance == 44 && fvm_fte_atom_table_get(table, 2, &letter) == FVM_OK && letter.x == 32;
++    fvm_fte_line_layout_dispose(&line);
++    fvm_fte_atom_table_destroy(table);
++    table = 0;
++    const bool discarded = fvm_fte_compose_line_aligned_tabs(context, movie, source,
++        5, 100, 0, stops, alignments, 2, 20, &line, &table) == FVM_OK &&
++        line.advance == 30 && fvm_fte_atom_table_get(table, 2, &letter) == FVM_OK && letter.x == 18;
++    fvm_fte_line_layout_dispose(&line);
++    fvm_fte_atom_table_destroy(table);
++    if (!first || !rejected || !shifted || !discarded)
++    {
++        std::fprintf(stderr, "FTE aligned tab C API failed\n");
++    }
++    return first && rejected && shifted && discarded;
++}
++
+ }
+ #endif
+diff --git a/ide/reference/as3/flashvm.tsv b/ide/reference/as3/flashvm.tsv
+index 7ad887f9d..f24716ee4 100644
+--- a/ide/reference/as3/flashvm.tsv
++++ b/ide/reference/as3/flashvm.tsv
+@@ -201,9 +201,9 @@ flash.text.engine.EastAsianJustifier.clone	method	instance	clone():TextJustifier
+ flash.text.engine.EastAsianJustifier.justificationStyle	property	instance	justificationStyle:String	AVM2_SWF10_TEXT_BLOCK
+ flash.text.engine.SpaceJustifier.clone	method	instance	clone():TextJustifier	AVM2_SWF10_TEXT_BLOCK
+ flash.text.engine.SpaceJustifier.letterSpacing	property	instance	letterSpacing:Boolean	AVM2_FTE_SPACE_JUSTIFIER
+-flash.text.engine.TabStop.alignment	property	instance	alignment:String	AVM2_SWF10_TEXT_BLOCK
+-flash.text.engine.TabStop.decimalAlignmentToken	property	instance	decimalAlignmentToken:String	AVM2_SWF10_TEXT_BLOCK
+-flash.text.engine.TabStop.position	property	instance	position:Number	AVM2_SWF10_TEXT_BLOCK
++flash.text.engine.TabStop.alignment	property	instance	alignment:String	AVM2_FTE_START_TABS
++flash.text.engine.TabStop.decimalAlignmentToken	property	instance	decimalAlignmentToken:String	AVM2_FTE_START_TABS
++flash.text.engine.TabStop.position	property	instance	position:Number	AVM2_FTE_START_TABS
+ flash.text.engine.TextBlock.applyNonLinearFontScaling	property	instance	applyNonLinearFontScaling:Boolean	AVM2_SWF10_TEXT_BLOCK
+ flash.text.engine.TextBlock.baselineFontDescription	property	instance	baselineFontDescription:FontDescription	AVM2_SWF10_TEXT_BLOCK
+ flash.text.engine.TextBlock.baselineFontSize	property	instance	baselineFontSize:Number	AVM2_SWF10_TEXT_BLOCK
