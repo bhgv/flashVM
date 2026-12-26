@@ -38,6 +38,8 @@ sampling, resource accounting during execution, Unicode/metadata conversion
 and Flash API/version binding remain future work. A standalone structurally
 complete header is allowed. No AS or native JIT PBJ execution is claimed.
 
+Next layer: [finite float plan execution](PBJ_FLOAT_PLAN.md). It separately validates a restricted semantic subset; this page describes the structural decoder only.
+
 ## C ABI
 
 | Function | Contract |

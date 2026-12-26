@@ -145,6 +145,9 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L112 / 0.2584 | PBJ record framing only; NOP width differs between public parsers. | Explicit refusal for NOP/unknown types, 1 MiB input, 65536 record and 64 IF limits. Independent compiler corpus, semantic register validation, evaluator and AS/JIT bindings pending. [Contract](PBJ_RECORDS.md). |
 | L113 / 0.2584 | Initial CI 51989330401 prepared the candidate, passed native sanitizer and global help, but a malformed CTest selection in the staging workflow stopped all four builds before regression execution; publication skipped. | Correct the workflow command and rerun all checks; no source compatibility failure inferred. |
 
+| L114 / 0.2584 | Retried CI 51990578490: candidate, all four profiles and publication succeeded. | 2/2 PBJ, 5/5 FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and 2/2 SDL per CPU. [Commit](https://github.com/bhgv/flashVM/commit/924bde434bd2e78040bdb9589d1c90d09f98a30c) verified. Local executor still disconnected. |
+| L115 / 0.2585 | Finite float CPU subset only (version 1, 256 registers/input cells, 4096 ops), exact lane counts, explicit inputs and initialized reads/output. | No full historical rounding, nonfinite behavior, textures, matrix, int/bool, control flow, ShaderData/Job/Filter or AS/JIT execution. [Contract](PBJ_FLOAT_PLAN.md). |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.

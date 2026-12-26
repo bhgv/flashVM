@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2585 — R08 · Bounded finite-float CPU plan for PBJ
+
+[Plan](PBJ_FLOAT_PLAN.md): compile independent typed channel maps and operations, require initialized reads and output, support finite LOAD/MOV, binary arithmetic, reciprocal, ABS, FLOOR and CEIL. Capture swizzle before destination writes, allocate only during plan creation, transactional one-sample output. Native source-built regression plus pinned independent external PBJ output arities, without adding binary fixtures. ShaderData, target handling, filter and native JIT bindings remain open.
+
+[CI 51990578490](https://github.com/bhgv/flashVM/actions/runs/51990578490) passed 0.2584: standalone C90 ASan/UBSan, C++98 header, 2/2 PBJ tests/tutorial, 5/5 focused FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit; SDL 2/2 both CPUs. Global help 7,945 documents, 9,584 language views, 10,822 reachable pages; zero stale source links. [Commit 924bde4](https://github.com/bhgv/flashVM/commit/924bde434bd2e78040bdb9589d1c90d09f98a30c) verified in master.
+
 ## 0.2584 — R08 · Bounded Pixel Bender record decoder
 
 [Native PBJ C90](PBJ_RECORDS.md): immutable input copy, counted record directory, metadata ownership, bounded IF nesting, complete texture references, explicit unknown-opcode/type rejection. NOP framing differs between reference implementations; unsupported until independent evidence. Source-built native probes and tutorial; semantic validation, shader evaluator and AS/JIT API binding remain open. Local executor unavailable, so the reused source-only CI branch is the reproducible source candidate; no binary artifact or new branch.
