@@ -28,7 +28,7 @@ C ABI копирует команды, числа mesh и точки гради�
 
 [Объявление](../include/flashvm/graphics_data.h#L29), [реализация](../src/capi/graphics_data_clip.cpp#L233), [декодер пути](../src/capi/graphics_data_clip.cpp#L90), [декодер mesh](../src/capi/graphics_data_clip.cpp#L129), [диспетчер AS3](../src/avm2/graphics.cpp#L129). Интерпретатор и JIT используют этот диспетчер и один C ABI. [Нативная регрессия](../tests/avm2_graphics_path_vector.cpp) проверяет C границу; [SWF-ролик](../tests/fixtures/avm2/graphics_data_draw/GraphicsDataDrawMovie.as) проверяет публикацию и откат при ошибке AS3.
 
-Полный откат при неверных входах — гарантия FlashVM, не утверждение о поведении физического Flash Player. Остальные классы записей, readGraphicsData, мировая перспектива bitmap mesh и Stage3D открыты.
+Полный откат при неверных входах — гарантия FlashVM, не утверждение о поведении физического Flash Player. Явные bitmap mesh при Matrix3D используют [ограниченную проекцию устройства](FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md). Остальные классы записей, readGraphicsData, перспективная bitmap/gradient-заливка обычных контуров и Stage3D открыты.
 
 [Регрессия прямого и отложенного растра](../tests/avm2_graphics_data_render.cpp) сравнивает десять точек RGB и alpha в двух преобразованиях хоста, в том числе исходную заливку после отказа пакета.
 

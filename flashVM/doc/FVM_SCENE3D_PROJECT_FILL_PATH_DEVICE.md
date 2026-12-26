@@ -16,7 +16,7 @@ FVM_Result fvm_scene3d_project_fill_path_device(
     double tolerance, unsigned long max_work, FVM_Path **out);
 ```
 
-[Declaration](../include/flashvm/scene3d.h#L580) · [C implementation](../src/capi/scene3d.cpp#L254) · [Regression](../tests/avm2_scene3d_path.cpp)
+[Declaration](../include/flashvm/scene3d.h#L580) · [C implementation](../src/capi/scene3d.cpp#L289) · [Regression](../tests/avm2_scene3d_path.cpp)
 
 ## Parameters and result
 

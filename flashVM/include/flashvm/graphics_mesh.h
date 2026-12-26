@@ -6,6 +6,7 @@
 #define FLASHVM_GRAPHICS_MESH_H
 #include "flashvm/path.h"
 #include "flashvm/bitmap_paint.h"
+#include "flashvm/scene3d.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -18,6 +19,7 @@ extern "C"
 #define FVM_GRAPHICS_MESH_CULL_POSITIVE 1U
 #define FVM_GRAPHICS_MESH_CULL_NEGATIVE 2U
 #define FVM_GRAPHICS_MESH_MAX_RASTER_WORK 33554432UL
+#define FVM_GRAPHICS_MESH_MAX_PROJECT_WORK 4194304UL /* EN: Clip work limit. / RU: Предел работы отсечения. */
 
 typedef struct FVM_GraphicsMesh FVM_GraphicsMesh;
 
@@ -105,6 +107,22 @@ FVM_API FVM_Result fvm_graphics_mesh_draw(const FVM_GraphicsMesh *mesh, FVM_Rast
  * Пропустить точно вырожденные треугольники. Ошибка сохраняет out. */
 FVM_API FVM_Result fvm_graphics_mesh_copy_affine(const FVM_GraphicsMesh *mesh,
                                                   const FVM_Affine *matrix, FVM_GraphicsMesh **out);
+
+/* EN: Project an existing locally culled mesh into device pixels. Clip each
+ * triangle against positive homogeneous depth and the four viewport planes
+ * before dividing; compose its UV/UVT weight with reciprocal world depth.
+ * Source order and source triangle IDs survive; clipped polygons emit a fan.
+ * On failure leave out untouched; on success caller owns the new mesh.
+ * RU: Проецировать локально отсечённый mesh в пиксели устройства. До деления
+ * отсечь каждый треугольник по положительной однородной глубине и четырём
+ * плоскостям viewport; объединить вес UV/UVT с обратной мировой глубиной.
+ * Порядок и ID исходных треугольников сохраняются; многоугольник даёт веер.
+ * При ошибке out не меняется; при успехе вызывающий владеет новым mesh. */
+FVM_API FVM_Result fvm_graphics_mesh_project_device(const FVM_GraphicsMesh *mesh,
+    const FVM_Scene3DMatrix *world, const FVM_Scene3DCamera *camera,
+    const FVM_Affine *stage_to_device, const FVM_PathBounds *viewport,
+    double near_depth, unsigned long max_work, FVM_GraphicsMesh **out);
+
 
 /* [GC:] EN: Snapshot validated triangles and current paint into a clip.
  * Empty meshes are no-ops; reset the active part, preserve the pen cursor.

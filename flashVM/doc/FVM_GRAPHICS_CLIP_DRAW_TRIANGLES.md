@@ -36,7 +36,7 @@ All geometry and indices are validated before publication. A nonempty admitted m
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) means retained (or empty). [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) covers invalid context/clip/geometry; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) covers unavailable numeric or paint features; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) covers allocation/storage limits. Flattened retention additionally bounds admitted triangles to 21,845 (and existing path and command limits also apply). Unpublished managed allocations may later be reclaimed by GC.
 
-Render in an affine view through [device reconstruction](../src/standard/movieclip_mesh.cpp#L27), [shared raster](FVM_GRAPHICS_MESH_DRAW.md) and [detached recording](FVM_MOVIE_RASTER_MESH.md). Geometry is preserved under mirroring. Solid or explicit UV/UVT bitmap fills use per-triangle compositing; ordinary bitmap/gradient fills without explicit UV use the retained outline. A filled explicit-UV gradient is unsupported. World perspective for explicit textured meshes remains unsupported; the solid projected path/sink uses outline coverage instead of per-triangle blending. No AA guarantee or historical error equivalence.
+Render in an affine view through [device reconstruction](../src/standard/movieclip_mesh.cpp#L73), [shared raster](FVM_GRAPHICS_MESH_DRAW.md) and [detached recording](FVM_MOVIE_RASTER_MESH.md). Geometry is preserved under mirroring. Solid or explicit UV/UVT bitmap fills use per-triangle compositing; ordinary bitmap/gradient fills without explicit UV use the retained outline. A filled explicit-UV gradient is unsupported. World perspective for explicit bitmap meshes uses [device projection](FVM_GRAPHICS_MESH_PROJECT_DEVICE.md). The solid projected path/sink uses outline coverage instead of per-triangle blending; non-mesh perspective paint remains open. No AA guarantee or historical error equivalence.
 
 [C89 retained tutorial](../examples/embedding/graphics_triangles/README.md) · [AS3 walkthrough](../examples/actionscript/swf10_graphics_triangles/README.md) · [Direct/recorded pixel regression](../tests/avm2_graphics_triangles_render.cpp)
 
@@ -50,9 +50,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:373](../src/core/runtime.hpp#L373) |
-| `fvm_graphics_clip_append_mesh` | function | [include/flashvm/graphics_mesh.h:113](../include/flashvm/graphics_mesh.h#L113) |
-| `fvm_graphics_clip_draw_triangles` | function | [include/flashvm/graphics_mesh.h:118](../include/flashvm/graphics_mesh.h#L118) |
-| `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh.cpp:11](../src/capi/graphics_mesh.cpp#L11) |
+| `fvm_graphics_clip_append_mesh` | function | [include/flashvm/graphics_mesh.h:131](../include/flashvm/graphics_mesh.h#L131) |
+| `fvm_graphics_clip_draw_triangles` | function | [include/flashvm/graphics_mesh.h:136](../include/flashvm/graphics_mesh.h#L136) |
+| `FVM_GraphicsMesh` | struct | [src/capi/graphics_mesh_storage.hpp:11](../src/capi/graphics_mesh_storage.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
