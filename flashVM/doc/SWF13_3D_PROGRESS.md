@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2562 — R08 · FontDescription and CFF matching
+
+[FontDescription](AVM2_SWF10_FONT_DESCRIPTION.md) stores six validated strings, supports one-way locking and independent unlocked clones, and resolves exact embedded styles through a common C interface. [Trace tutorial](../examples/actionscript/swf10_font_description/README.md) and [linked CFF movie](../examples/actionscript/swf10_font4/README.md) cover both absence and availability after GC. HTML serialization now sizes its decimal buffer for the platform width of unsigned long.
+
+[Linux Release](https://github.com/bhgv/flashVM/actions/runs/51940136140) on x86-64 and ARM64 passed 22/22 CTests per profile, 215/215 additional text tests per text-jit build and a C90 header check. Each CPU ran 16 pairs of interpreter and native JIT movies with text-jit and eight with minimal-jit. FontRequestMovie recorded ten native entries per ASC variant, Font4Movie seven per FWS/CWS run. Each job checked 12 SWF 9 static refusals. [L041–L044](SWF_HOST_LIMITS.md) record the workstation outage, scope and remaining diagnostics.
+
 ## 0.2561 — R08 · Flash Text Engine options and DisVM playback
 
 [18 classes and 65 constants](AVM2_SWF10_TEXT_OPTIONS.md) share runtime lookup, SWF version checks and DesktopIDE indexing. [Linux CI](https://github.com/bhgv/flashVM/actions/runs/51937363728) passed 22/22 CTests per profile on x86-64 and ARM64. Each CPU ran 14 interpreter/JIT movie pairs with text-jit and six with minimal-jit, including both ASC variants. The [SWF 10 tutorial](../examples/actionscript/swf10_text_options/README.md) recorded four native entries. Static SWF 9 references were rejected before execution.

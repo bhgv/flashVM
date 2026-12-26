@@ -22,8 +22,8 @@ python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
 ## Read the result
 
 1. The packer places a DefineFont4 before the document class and binds ID 42 to `ShapesFont`. Compiling the AS3 alone leaves out the font. The saved file is the unoptimized FWS variant. This example writes a trace and has no visible text field.
-2. Instantiate the linked class and call `Font.registerFont` twice. `Font.enumerateFonts(false)` returns one face. Read the constant through the class and check its ownership and enumerability.
-3. Keep the face in a member. On the second EXIT_FRAME after collection, check **AБ**, **Z**, U+1F7E5 and the empty string. The custom font maps Б and the supplementary character to the same box. Z is deliberately absent.
+2. Before registration call [FontDescription.isFontCompatible](../../../doc/AVM2_SWF10_FONT_DESCRIPTION.md). Expect `local true`. Instantiate the linked class and call `Font.registerFont` twice. `Font.enumerateFonts(false)` returns one face. Read the constant through the class and check its ownership and enumerability.
+3. In `styles`, only the bold italic `fvm shapes` request matches. Keep the face in a member. On the second EXIT_FRAME after collection, check **AБ**, **Z**, U+1F7E5 and the empty string. The custom font maps Б and the supplementary character to the same box. Z is deliberately absent.
 4. Compare the [expected trace](Font4Movie.trace.txt). The runner checks both ASC modes, FWS and CWS, the interpreter and native JIT. A separate [SWF 9 movie](../../../tests/fixtures/avm2/font4/Font4GateMovie.as) checks error 1069.
 
 ```text
