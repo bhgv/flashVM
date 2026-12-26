@@ -1,9 +1,0 @@
-# Геометрия ShaderFilter в SWF 10
-
-[English](AVM2_SWF10_SHADER_FILTER.md) · [ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md) · [C API](PBJ_FILTER_BOUNDS.ru.md) · [Туториал](../examples/actionscript/swf10_shader_filter/README.ru.md) · [Адаптер](../src/avm2/shader_filter.cpp)
-
-`flash.filters.ShaderFilter` — управляемый нативный подкласс BitmapFilter, доступный с SWF 10. Конструктор принимает необязательную ссылку Shader (по умолчанию null). Записываемое поле shader сохраняет идентичность ссылки, а leftExtension, rightExtension, topExtension и bottomExtension — знаковые ячейки int, изначально нулевые. Наследуемый clone пока возвращает null, как в исторической реализации совместимости. Ссылки хранятся в управляемых ячейках объекта.
-
-`BitmapData.generateFilterRect(sourceRect:Rectangle, filter:BitmapFilter):Rectangle` использует для ShaderFilter размер целого растра независимо от sourceRect. Для BitmapData 100 × 80 и расширений слева/сверху/справа/снизу 5/6/7/8 результат (-5,-6,112,94). Отрицательные расширения сохраняют знак. Конечная формула C намеренно избегает знакового wrap. Геометрия и clone согласуются с [независимой реализацией совместимости Ruffle](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/core/src/avm2/globals/flash/filters/ShaderFilter.as) и её [регрессией generateFilterRect](https://github.com/ruffle-rs/ruffle/blob/f6e1b2d7f1350948931688b242840338887be56a/tests/tests/swfs/avm2/bitmapdata_generatefilterrect/output.txt); это не исчерпывающее сравнение исторического Flash.
-
-`BitmapData.applyFilter` и присваивание ShaderFilter объекту сцены явно отклоняются до растровой/сценической интеграции, а не имитируют успех. ShaderFill и GPU/async — отдельные открытые задачи. Нативный JIT и интерпретатор используют единый дескриптор и C-функцию границ.

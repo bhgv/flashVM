@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Reuse the current CI branch; publish the verified exact source-only tree.
 # RU: Использовать существующую ветку CI; публиковать проверенное дерево исходников.
-name: SWF 10 ShaderFilter geometry
+name: SWF 10 ShaderFilter application
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -20,11 +20,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  cp -R tools/pbj-filter-transfer "$RUNNER_TEMP/pbj-filter-transfer"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git d96c5c39178cf2fa160cf05170f15a8a9eba900f
+                  cp -R tools/pbj-apply-transfer "$RUNNER_TEMP/pbj-apply-transfer"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 75dc507f33798579a7ec28d9efe239e772d24f0b
                   git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = d96c5c39178cf2fa160cf05170f15a8a9eba900f
-                  python3 "$RUNNER_TEMP/pbj-filter-transfer/prepare.py" "$RUNNER_TEMP/pbj-filter-transfer/files"
+                  test "$(git rev-parse HEAD)" = 75dc507f33798579a7ec28d9efe239e772d24f0b
+                  python3 "$RUNNER_TEMP/pbj-apply-transfer/prepare.py" "$RUNNER_TEMP/pbj-apply-transfer/files"
                   python3 flashVM/scripts/link_documentation_sources.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git add -A
@@ -91,11 +91,11 @@ jobs:
             - name: Reproduce candidate tree
               run: |
                   set -eu
-                  cp -R tools/pbj-filter-transfer "$RUNNER_TEMP/pbj-filter-transfer"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git d96c5c39178cf2fa160cf05170f15a8a9eba900f
+                  cp -R tools/pbj-apply-transfer "$RUNNER_TEMP/pbj-apply-transfer"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 75dc507f33798579a7ec28d9efe239e772d24f0b
                   git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = d96c5c39178cf2fa160cf05170f15a8a9eba900f
-                  python3 "$RUNNER_TEMP/pbj-filter-transfer/prepare.py" "$RUNNER_TEMP/pbj-filter-transfer/files"
+                  test "$(git rev-parse HEAD)" = 75dc507f33798579a7ec28d9efe239e772d24f0b
+                  python3 "$RUNNER_TEMP/pbj-apply-transfer/prepare.py" "$RUNNER_TEMP/pbj-apply-transfer/files"
                   python3 flashVM/scripts/link_documentation_sources.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git add -A
@@ -137,6 +137,8 @@ jobs:
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_filter/ShaderFilterMovie.as
                   python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_filter/ShaderFilterMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_graphics_options_admission --ruffle ruffle-asc --swf-version 9 --expect-unsupported flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as
+                  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 flashVM/examples/actionscript/swf10_shader_filter_apply/ShaderFilterApplyMovie.as
                   build/flashvm_tests_pbj_float ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float.pbj ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float2.pbj ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float3.pbj ruffle-asc/tests/tests/swfs/avm2/pixelbender_outputs/output_float4.pbj
                   printf '#include "avm2/fte_atoms.h"\n#include "avm2/fte_boundary.h"\n#include "avm2/fte_layout_source.h"\n' | gcc -x c -std=c90 -pedantic-errors -fsyntax-only -IflashVM/include -IflashVM/src -
                   ctest --test-dir build --output-on-failure --no-tests=error -R '^flashvm_tests_(avm2_fte_justify|text_layout_justify_all|avm2_group_tree|font_fte_metrics|avm2_font_metrics_device)$'
@@ -197,11 +199,11 @@ jobs:
             - name: Publish the tested source tree
               run: |
                   set -eu
-                  cp -R tools/pbj-filter-transfer "$RUNNER_TEMP/pbj-filter-transfer"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git d96c5c39178cf2fa160cf05170f15a8a9eba900f
+                  cp -R tools/pbj-apply-transfer "$RUNNER_TEMP/pbj-apply-transfer"
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git 75dc507f33798579a7ec28d9efe239e772d24f0b
                   git checkout --detach FETCH_HEAD
-                  test "$(git rev-parse HEAD)" = d96c5c39178cf2fa160cf05170f15a8a9eba900f
-                  python3 "$RUNNER_TEMP/pbj-filter-transfer/prepare.py" "$RUNNER_TEMP/pbj-filter-transfer/files"
+                  test "$(git rev-parse HEAD)" = 75dc507f33798579a7ec28d9efe239e772d24f0b
+                  python3 "$RUNNER_TEMP/pbj-apply-transfer/prepare.py" "$RUNNER_TEMP/pbj-apply-transfer/files"
                   python3 flashVM/scripts/link_documentation_sources.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git add -A
@@ -210,13 +212,13 @@ jobs:
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   test "$(git write-tree)" = "${{ needs.prepare.outputs.candidate }}"
-                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2592 Add ShaderFilter descriptor and shared extent geometry' -m 'Admit SWF 10 managed ShaderFilter, compute signed whole-bitmap extents in C, and reject unfinished raster and scene adapters without mutation.'
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2593 Execute finite ShaderFilter bitmap application in common PBJ grid' -m 'Share the sampled C grid with ShaderJob; implicit first source texture, zero outside sampling, translated clipped RGBA publication and alias-safe staging.'
                   test "$(git show -s --format=%T HEAD)" = "${{ needs.prepare.outputs.candidate }}"
-                  test "$(git show -s --format=%P HEAD)" = d96c5c39178cf2fa160cf05170f15a8a9eba900f
+                  test "$(git show -s --format=%P HEAD)" = 75dc507f33798579a7ec28d9efe239e772d24f0b
                   test "$(git show -s --format=%an HEAD)" = bhgv
                   test "$(git show -s --format=%ae HEAD)" = bhgv@bhgv.bhgv
                   test "$(git show -s --format=%cn HEAD)" = bhgv
                   test "$(git show -s --format=%ce HEAD)" = bhgv@bhgv.bhgv
-                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = d96c5c39178cf2fa160cf05170f15a8a9eba900f
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = 75dc507f33798579a7ec28d9efe239e772d24f0b
                   git push https://github.com/bhgv/flashVM.git HEAD:refs/heads/master
                   echo "Published master $(git rev-parse HEAD)"
