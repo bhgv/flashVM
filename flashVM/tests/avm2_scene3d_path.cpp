@@ -294,10 +294,80 @@ bool limits()
         0.5, nan, Budget, &sentinel) == FVM_INVALID_ARGUMENT && sentinel == projected.value &&
         fvm_path_count(local.value) == 3, "invalid and exhausted work are atomic");
 }
+
+/* EN: Compare explicit independent segment coordinates, no fill closure.
+ * RU: Сравнить независимые координаты отрезков, без замыкания заливки. */
+bool centerline()
+{
+    const FVM_Scene3DMatrix world = {{
+        1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1
+    }};
+    const FVM_Affine view = {1,0,0,1,0,0};
+    const FVM_PathBounds box = {0,0,10,10};
+    Path local, output, ring, closed, near_path, near_output;
+    if (!check(fvm_path_create(&local.value) == FVM_OK &&
+        add(local.value,FVM_PATH_MOVE,-5,2) && add(local.value,FVM_PATH_LINE,5,2) &&
+        add(local.value,FVM_PATH_LINE,15,2) && add(local.value,FVM_PATH_LINE,15,8) &&
+        add(local.value,FVM_PATH_LINE,5,8) && add(local.value,FVM_PATH_LINE,-5,8) &&
+        fvm_scene3d_project_centerline_device(&world,&Camera,&view,local.value,&box,
+            0.001,0.125,Budget,&output.value) == FVM_OK &&
+        fvm_path_count(output.value) == 6, "two separate clipped open chains"))
+    {
+        return false;
+    }
+    const double xs[] = {0,5,10,10,5,0};
+    const double ys[] = {2,2,2,8,8,8};
+    for (unsigned i = 0; i < 6; ++i)
+    {
+        FVM_PathCommand cmd;
+        if (!check(fvm_path_get(output.value,i,&cmd) == FVM_OK &&
+            cmd.verb == (i == 0 || i == 3 ? FVM_PATH_MOVE : FVM_PATH_LINE) &&
+            near(cmd.x[0],xs[i]) && near(cmd.y[0],ys[i]), "no boundary or closing edge"))
+        {
+            return false;
+        }
+    }
+    if (!check(fvm_path_create(&ring.value) == FVM_OK &&
+        rect(ring.value,2,2,8,8,true) &&
+        fvm_scene3d_project_centerline_device(&world,&Camera,&view,ring.value,&box,
+            0.001,0.125,Budget,&closed.value) == FVM_OK &&
+        fvm_path_count(closed.value) == 5, "intact closed ring"))
+    {
+        return false;
+    }
+    FVM_PathCommand last;
+    if (!check(fvm_path_get(closed.value,4,&last) == FVM_OK &&
+        last.verb == FVM_PATH_CLOSE, "explicit close retained"))
+    {
+        return false;
+    }
+    const FVM_Scene3DMatrix tilted = {{
+        1,0,100,0, 0,1,0,0, 0,0,1,0, 2,0,-100,1
+    }};
+    const FVM_PathBounds narrow = {0,-1,3,1};
+    if (!check(fvm_path_create(&near_path.value) == FVM_OK &&
+        add(near_path.value,FVM_PATH_MOVE,-1,0) &&
+        add(near_path.value,FVM_PATH_LINE,4,0) &&
+        fvm_scene3d_project_centerline_device(&tilted,&Camera,&view,near_path.value,&narrow,
+            0.5,0.125,Budget,&near_output.value) == FVM_OK &&
+        fvm_path_count(near_output.value) == 2, "clip before dividing through camera"))
+    {
+        return false;
+    }
+    FVM_PathCommand start, end;
+    FVM_Path *sentinel = output.value;
+    return check(fvm_path_get(near_output.value,0,&start) == FVM_OK &&
+        fvm_path_get(near_output.value,1,&end) == FVM_OK &&
+        near(start.x[0],3) && near(end.x[0],1.5) &&
+        fvm_scene3d_project_centerline_device(&world,&Camera,&view,local.value,&box,
+            0.001,0.125,1,&sentinel) == FVM_UNSUPPORTED && sentinel == output.value,
+        "analytic endpoints and transactional work limit");
+}
+
 }
 
 
 int main()
 {
-    return rectangle() && curves() && device() && limits() ? 0 : 1;
+    return rectangle() && curves() && device() && limits() && centerline() ? 0 : 1;
 }

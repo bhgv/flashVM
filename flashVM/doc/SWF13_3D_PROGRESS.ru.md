@@ -2,6 +2,18 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2541 — R07 · Перспективная ось экранной обводки
+
+[Общий C ABI осевой линии](FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md) использует то же ограниченное однородное разбиение, что и проекция заливки, отсекает открытые цепочки отдельно и сохраняет явно замкнутые видимые кольца. Нативный display-путь строит экранное покрытие для none и hairline без pixelHinting. Расширенный viewport не создаёт ложные видимые торцы у края; обратная локальная выборка bitmap/gradient общая. [Сравнение C89](../examples/embedding/stroke_outline/README.ru.md), [урок AS3](../examples/actionscript/swf10_projective_stroke/README.ru.md), [численный тест](../tests/avm2_scene3d_path.cpp), [реальный SWF](../tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_stroke_render flashVM/tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as
+```
+
+Приёмка: ожидается полный прогон; [целевой CI](https://github.com/bhgv/flashVM/actions/runs/51911732964) пройден на обеих архитектурах. Локальные численные проверки C++98/FMA и ASan/UBSan успешны (LeakSanitizer отключён); пример C89 выдаёт normal/screen edge 0/1.
+
+Отсечение по глубине создаёт открытый конец; стыки разбиения кривых и AA остаются приближениями. Одноосевые режимы, pixelHinting, точный hit test экранной обводки и пространственный базис BitmapData.draw открыты. Нет допуска SWF13 и Stage3D.
+
 ## 0.2540 — R07 · Полные имена ASC-фикстур и приёмка старых фильтров
 
 Упаковщик ASC принимает одно явное полное имя класса документа (`--document-class`), сохраняет прежний режим пакета по умолчанию/немедленного исполнения и отклоняет этот аргумент при нескольких исходниках либо vector-oracles. [Независимый хостовый тест](../tests/fixtures/avm2/swf10/test_asc_movie.py) проверяет короткие/длинные заголовки SWF, id нулевого персонажа SymbolClass и DoABC без класса документа без Java. Зарегистрирован как `flashvm_asc_movie_host`.

@@ -586,6 +586,23 @@ FVM_API FVM_Result fvm_scene3d_project_fill_path_device(const FVM_Scene3DMatrix 
                                                          unsigned long max_work, FVM_Path **out);
 
 
+/* EN: Project and clip a borrowed open or closed centerline into device pixels.
+ * Use the same homogeneous near depth, viewport, curve tolerance and work
+ * budget as project_fill_path_device. Only explicit wholly visible closed
+ * contours stay closed. Clipped chains are separate MOVE/LINE subpaths; no
+ * boundary edges. Success owns *out (possibly empty); errors preserve *out.
+ * Context-free; no script or GC. Caller may pad viewport for a later stroke.
+ * RU: Проецировать и отсечь заимствованную открытую или замкнутую ось.
+ * Глубина, viewport, допуск кривых и бюджет как у project_fill_path_device.
+ * Только явно замкнутые полностью видимые контуры остаются замкнутыми.
+ * Отсечённые цепочки — отдельные MOVE/LINE; без граничных рёбер.
+ * При успехе *out принадлежит вызывающему (может быть пуст), при ошибке
+ * неизменен. Нет контекста, скрипта и GC. Viewport можно расширить под обводку. */
+FVM_API FVM_Result fvm_scene3d_project_centerline_device(const FVM_Scene3DMatrix *world,
+    const FVM_Scene3DCamera *camera, const FVM_Affine *stage_to_device,
+    const FVM_Path *local, const FVM_PathBounds *viewport, double near_depth,
+    double tolerance, unsigned long max_work, FVM_Path **out);
+
 #ifdef __cplusplus
 }
 #endif
