@@ -143,3 +143,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |
 | `fvm_value_string` | function | [include/flashvm/value.h:58](../../../include/flashvm/value.h#L58) |
 <!-- source-links:end -->
+
+Since 0.2515 a separate [whole Transform copy tutorial](../scene3d_copy/README.md) demonstrates independent matrix ownership, color and preservation of the destination camera.

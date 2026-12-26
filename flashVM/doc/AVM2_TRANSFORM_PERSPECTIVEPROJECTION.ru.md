@@ -63,3 +63,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_projection_from_focal` | function | [include/flashvm/scene3d.h:61](../include/flashvm/scene3d.h#L61) |
 | `fvm_scene3d_projection_to_camera` | function | [include/flashvm/scene3d.h:53](../include/flashvm/scene3d.h#L53) |
 <!-- source-links:end -->
+
+С 0.2515 см. [копирование локального Transform](AVM2_DISPLAYOBJECT_TRANSFORM.ru.md): пространственная матрица и цвет копируются в цель без совместного владения, локальная камера цели сохраняется.

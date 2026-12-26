@@ -54,3 +54,5 @@ Two ASC optimization settings × two engines. JIT must execute native entries wi
 | [Matrix3D.rawData](../../../doc/AVM2_SWF10_GEOMETRY.md#matrix3d) | Copy 16 coefficients into Vector.<Number>. |
 
 Owner thread only; no cross-context transfer. This does not demonstrate perspective rasterization, hit testing or Stage3D. For native embedding see the [C89 tutorial](../../embedding/scene3d_projection/README.md).
+
+Since 0.2515 a separate [whole Transform copy tutorial](../swf10_spatial_copy/README.md) demonstrates independent matrix ownership, color and preservation of the destination camera.

@@ -63,3 +63,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_projection_from_focal` | function | [include/flashvm/scene3d.h:61](../include/flashvm/scene3d.h#L61) |
 | `fvm_scene3d_projection_to_camera` | function | [include/flashvm/scene3d.h:53](../include/flashvm/scene3d.h#L53) |
 <!-- source-links:end -->
+
+Since 0.2515 see [local Transform copying](AVM2_DISPLAYOBJECT_TRANSFORM.md): spatial matrix and color are copied without shared ownership, preserving the destination's local camera.

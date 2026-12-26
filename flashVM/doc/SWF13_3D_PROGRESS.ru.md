@@ -2,6 +2,26 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2515 — R06 · Атомарное копирование пространственного Transform
+
+[DisplayObject.transform](AVM2_DISPLAYOBJECT_TRANSFORM.ru.md) с SWF 10 использует новый [C API копирования](FVM_SCENE3D_CLIP_COPY_TRANSFORM.ru.md), общий для интерпретатора и JIT. Сохраняет прежний SWF 9/AVM1 путь. Матрица (включая состояние знаковых масштабов и углов), affine и локальный цвет копируются в независимую цель; 2D-источник удаляет прежнюю 3D-позу. Дети, родитель и локальная камера цели не меняются. Самоприсваивание не меняет живую Matrix3D. Общая транзакция восстанавливает обе карты при отказе выделения; старую обратную ссылку отвязывает только успешная последняя публикация позы. Геттеры источника могут запускать скрипт до транзакции; явные побочные эффекты сохраняются.
+
+[Нативная регрессия](../tests/avm2_scene3d_copy.cpp) проверяет обе транзакции с инъекцией отказов, GC, независимость, чужой контекст и исключение геттера. [AS3 SWF 10](../tests/fixtures/avm2/swf10/SpatialTransformCopyMovie.as), [общий 2D-ролик SWF 9/10](../tests/fixtures/avm2/swf9_spatial_gate/FlatTransformCopyMovie.as), [урок AS3](../examples/actionscript/swf10_spatial_copy/README.ru.md), [урок C89](../examples/embedding/scene3d_copy/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_copy flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_copy$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialTransformCopyMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_copy/SpatialCopyTutorial.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_transform_copy_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline
+```
+
+ПРИЁМКА_2515
+
+Независимый эталон Copy2D/Copy3D подтверждает числовое копирование матрицы, **не весь geom_transform**. Сохранение камеры назначения — выбранная политика до дополнительных сведений о Flash. Проекция точки, обратное преобразование, спроецированный вывод, границы, маски, попадания и Stage3D остаются открыты.
+
 ## 0.2514 — R06 · Привязка перспективной камеры
 
 [Transform.perspectiveProjection](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md) использует пять новых функций C89 в обоих движках. Заданные параметры копируются, чтения возвращают отдельные живые обёртки одной цели. У Stage и корня отдельные неявные камеры; у обычного клипа без локального назначения null. Удаление не создаёт камеру через старую обёртку; новая камера видна через неё. Присваивание не переводит affine в 3D. Выходы C API хранятся у вызывающего; атомарная публикация и GC проверяются с инъекцией отказа выделения. Исправлена проверка нативного Stage в общем Transform. Сложное вычисление угла/фокуса и поиск ближайшей камеры выполняются в C API, а не дублируются в JIT.
