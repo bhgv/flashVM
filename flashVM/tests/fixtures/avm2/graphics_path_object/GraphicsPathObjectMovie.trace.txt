@@ -1,0 +1,13 @@
+lazy true true evenOdd
+commands 1,2,5,3
+data 0,0,40,0,0,0,0,40,0,20,0,0
+type true flash.display::GraphicsPath true
+identity true true nonZero
+shared 5 16 4 75 75
+winding error 2008
+winding evenOdd
+reflection true false
+fixed 1126
+unchanged 5 16
+replacement 1 2 false 5
+shape true false

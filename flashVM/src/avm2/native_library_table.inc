@@ -65,6 +65,9 @@ const LibraryClass LibraryClasses[] = {
     {NativeCustomActions, AnyType, AdobeUtilsPackage, "adobe.utils::CustomActions"},
     {NativeXmlUi, AnyType, AdobeUtilsPackage, "adobe.utils::XMLUI"},
     {NativeProductManager, ProductManagerType, AdobeUtilsPackage, "adobe.utils::ProductManager"},
+    /* EN: New non-contiguous token; class_entry handles it explicitly.
+     * RU: Новый токен вне диапазона; class_entry обрабатывает его явно. */
+    {NativeGraphicsPath, GraphicsPathType, DisplayPackage, "flash.display::GraphicsPath"},
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

@@ -305,7 +305,8 @@ enum GlobalNative
     NativeVectorNestedSpatial, /* Vector.<Vector.<flash.geom.Vector3D>> class token. */
     NativeGraphicsPathCommand, /* flash.display.GraphicsPathCommand. */
     NativeGraphicsPathWinding, /* flash.display.GraphicsPathWinding. */
-    NativeTriangleCulling /* flash.display.TriangleCulling. */
+    NativeTriangleCulling, /* flash.display.TriangleCulling. */
+    NativeGraphicsPath /* flash.display.GraphicsPath. */
 };
 
 

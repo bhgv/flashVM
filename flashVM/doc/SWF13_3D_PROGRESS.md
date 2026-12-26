@@ -2,6 +2,20 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2531 — R07 · Native GraphicsPath object
+
+[AS3 GraphicsPath](AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) is a typed managed native object available from SWF 10. Its constructor retains exact vector identities; null vectors are allocated lazily and published only after successful native append. Winding is checked on construction and assignment. moveTo, lineTo, curveTo, wideMoveTo and wideLineTo delegate to the common [live vector C ABI](FVM_GRAPHICS_PATH_VECTOR_APPEND.md), avoiding duplicate interpreter and JIT numeric implementations.
+
+[SWF 10 fixture](../tests/fixtures/avm2/graphics_path_object/GraphicsPathObjectMovie.as), [SWF 9 dynamic gate](../tests/fixtures/avm2/graphics_path_object_gate/GraphicsPathObjectGateMovie.as), [later-frame GC fixture](../tests/fixtures/avm2/graphics_path_object_gc/GraphicsPathObjectGCMovie.as), [AS3 tutorial](../examples/actionscript/swf10_graphics_path_object/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --ticks 3 flashVM/tests/fixtures/avm2/graphics_path_object_gc/GraphicsPathObjectGCMovie.as
+```
+
+Acceptance: pending full branch verification.
+
+This does not expose IGraphicsData, IGraphicsPath, GraphicsTrianglePath, drawGraphicsData, the cubic method or SWF 13 playback. The bounded numeric policy and atomic behavior on errors are deliberate FlashVM restrictions; historical malformed-input compatibility and physical Player oracles remain open.
+
 ## 0.2530 — R07 · Transactional append into live GraphicsPath vectors
 
 [Shared native append and validation C ABI](FVM_GRAPHICS_PATH_VECTOR_APPEND.md) validates one selector by the same rules as the full decoder and appends the command plus numeric operands to rooted, exact same-context Vector.&lt;int&gt; and Vector.&lt;Number&gt;. Both buffers reserve before logical publication; the existing elements and lengths are preserved on failure. The common VM work counter and native size caps apply; ignored wide coordinates are copied, not interpreted. No AS3 class is admitted yet.

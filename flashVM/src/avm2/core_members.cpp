@@ -404,7 +404,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return read;
     }
-    if (graphics_option_class(builtin_class_id(script_.context, receiver)))
+    if (graphics_option_class(builtin_class_id(script_.context, receiver)) ||
+        library_value_id(script_.context, receiver) == NativeGraphicsPath)
     {
         read = read_object_property(script_, receiver, key, out);
         if (read != FVM_NOT_FOUND)

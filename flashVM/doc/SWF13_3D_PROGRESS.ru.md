@@ -2,6 +2,20 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2531 — R07 · Нативный объект GraphicsPath
+
+[AS3 GraphicsPath](AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md) — типизированный управляемый нативный объект с SWF 10. Конструктор удерживает точную идентичность векторов; null-векторы создаются лениво и публикуются только после успешного нативного добавления. Winding проверяется при создании и записи. moveTo, lineTo, curveTo, wideMoveTo и wideLineTo обращаются к [общему C ABI живых векторов](FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md), без дублирования численной логики интерпретатора и JIT.
+
+[Ролик SWF 10](../tests/fixtures/avm2/graphics_path_object/GraphicsPathObjectMovie.as), [динамические ворота SWF 9](../tests/fixtures/avm2/graphics_path_object_gate/GraphicsPathObjectGateMovie.as), [поздний кадр после GC](../tests/fixtures/avm2/graphics_path_object_gc/GraphicsPathObjectGCMovie.as), [урок AS3](../examples/actionscript/swf10_graphics_path_object/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --ticks 3 flashVM/tests/fixtures/avm2/graphics_path_object_gc/GraphicsPathObjectGCMovie.as
+```
+
+Приёмка: ожидается полный прогон рабочей ветки.
+
+IGraphicsData, IGraphicsPath, GraphicsTrianglePath, drawGraphicsData, кубический метод и воспроизведение SWF 13 пока не открыты. Ограничение чисел и атомарность при ошибках — осознанная политика FlashVM; историческая совместимость неверных входов и проверки на физическом Player остаются открытыми.
+
 ## 0.2530 — R07 · Транзакционное добавление в живые векторы GraphicsPath
 
 [Общий нативный C ABI добавления и проверки](FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md) проверяет один селектор по общим правилам полного декодера и добавляет команду с численными операндами в удерживаемые корнями точные Vector.&lt;int&gt; и Vector.&lt;Number&gt; одного контекста. Оба буфера резервируют память до логической публикации, прежние элементы и длины сохраняются при ошибке. Учитываются общий бюджет VM и нативные пределы размера; игнорируемые wide-координаты копируются, не интерпретируются. Класс AS3 ещё не допускается.

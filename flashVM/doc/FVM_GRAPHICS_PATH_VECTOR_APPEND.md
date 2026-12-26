@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Validate and append a single GraphicsPath selector and its coordinates to two *live* AVM2 typed vectors without creating a graphics device or calling script. Interpreter and JIT can use the same C ABI. This is native infrastructure for GraphicsPath; the ActionScript object methods are not exposed by this change.
+Validate and append a single GraphicsPath selector and its coordinates to two *live* AVM2 typed vectors without creating a graphics device or calling script. Interpreter and JIT use the same C ABI through the [native GraphicsPath class](AVM2_SWF10_GRAPHICS_PATH_OBJECT.md).
 
 ```c
 #include <flashvm/graphics_path.h>

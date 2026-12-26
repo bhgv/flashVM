@@ -1,6 +1,6 @@
 # Классы параметров Graphics SWF 10
 
-[English](AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Graphics.drawPath](AVM2_GRAPHICS_DRAWPATH.ru.md) · [Graphics.drawTriangles](AVM2_GRAPHICS_DRAWTRIANGLES.ru.md)
+[English](AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Graphics.drawPath](AVM2_GRAPHICS_DRAWPATH.ru.md) · [Graphics.drawTriangles](AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) · [Объект GraphicsPath](AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md)
 
 Используйте три класса из flash.display. Численные селекторы общие с C API пути; второго декодера команд нет.
 
