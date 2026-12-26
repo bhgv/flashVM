@@ -1,0 +1,17 @@
+save member true true
+cursor 2
+busy 2174
+selected binary.bin 4
+opened
+progress 4 4
+complete 1
+basename 2004
+selected text.txt 4
+opened
+progress 4 4
+complete 2
+selected tree.xml 9
+opened
+progress 9 9
+complete 3
+cancelled

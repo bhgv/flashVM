@@ -31,7 +31,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_file_select` | function | [include/flashvm/avm1_file_reference.h:130](../include/flashvm/avm1_file_reference.h#L130) |
-| `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:102](../include/flashvm/avm1_file_reference.h#L102) |
-| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:115](../include/flashvm/avm1_file_reference.h#L115) |
+| `fvm_avm1_file_select` | function | [include/flashvm/avm1_file_reference.h:151](../include/flashvm/avm1_file_reference.h#L151) |
+| `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
+| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
 <!-- source-links:end -->

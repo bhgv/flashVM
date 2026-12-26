@@ -40,6 +40,12 @@ The runtime targets autonomous applications, multimedia and games, including a b
 
 | L024 / 0.2556 | After full CI, master advanced to [a064818a](https://github.com/bhgv/flashVM/commit/a064818a21a71af007f8eea578aa75d8b937d4f6) (only ide/as3/WheelPreview.as3, version remained 0.2555). | Preserve that commit. Sound runtime, tests, examples and AS3 API help are byte-identical; verify combined help and exact patch again before publishing. |
 
+| L025 / 0.2557 | SAVE requires explicit host opt-in. String/ByteArray/XML snapshots exercised by an in-memory C host; built-in platform adapters do not yet provide saving. | Open: physical choosers/files, exact historical gesture and error semantics, other data types. Keep LOAD/SAVE grants distinct. [Contract](FVM_AVM2_FILE_SAVE_VIEW.md). |
+| L026 / 0.2557 | First [CI 51931478884](https://github.com/bhgv/flashVM/actions/runs/51931478884) passed dedicated ARM64 SAVE, then the generic no-host runner ran the same tutorial and returned expected IOError 2038 rather than success trace. | Exclude it from the generic list; retain dedicated runner including enabled and legacy host, SWF9 and JIT. Runtime unchanged. [Repeat CI](https://github.com/bhgv/flashVM/actions/runs/51931987072): 4/4. |
+| L027 / 0.2557 | Source-link refresh proposed 402 pages; 378 were unrelated baseline pages. | Retain 24 relevant file API/example updates; restore 378 unrelated and historical progress. |
+
+| L028 / 0.2557 | Concurrent IDE change 92d67ce0 reached master after runtime verification. | Preserve it while rebasing release; file API code is identical to tested code. |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.

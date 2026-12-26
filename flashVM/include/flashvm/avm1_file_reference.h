@@ -17,6 +17,9 @@ extern "C"
 #define FVM_AVM1_FILE_BROWSE_LIST 5U /* Open a chooser for one or more files. */
 #define FVM_AVM1_FILE_LOAD 6U /* Read approved selection into AVM2. / Чтение выбранного файла в AVM2. */
 
+#define FVM_AVM1_FILE_SAVE 7U /* Save AS3 data to an approved destination. / Запись AS3 в разрешённое назначение. */
+
+#define FVM_AVM1_FILE_CAP_SAVE 2U /* Opt-in local save. / Явное включение локальной записи. */
 #define FVM_AVM1_FILE_CAP_LOAD 1U /* Opt-in local load support. / Явное включение локальной загрузки. */
 
 #define FVM_AVM1_FILE_SELECTED 1U   /* The user authorized a file or destination. */
@@ -41,7 +44,7 @@ typedef struct FVM_AVM1FileRequest
     unsigned long selection; /* Opaque host selection for upload or load, otherwise zero. */
     const char *source;      /* Source SWF URL, empty if unknown. */
     const char *url;         /* Raw script URL for transfer, resolved by the host. */
-    const char *name;        /* Optional download basename or multipart upload field. */
+    const char *name;        /* Optional download/save basename or multipart upload field. */
     const FVM_Value *filters; /* Borrowed browse filter list, or null. */
 } FVM_AVM1FileRequest;
 
@@ -95,11 +98,29 @@ FVM_API FVM_Result fvm_avm1_set_file_host(FVM_Context *, FVM_AVM1FileHost, void 
 
 /* EN: Install the same borrowed handler with explicit FILE_CAP_* flags. The old
  * setter installs zero capabilities. A LOAD request has an opaque selection
- * and source, not a path; authorize it using the same selection grant.
+ * and source, not a path; authorize it using the same selection grant. A SAVE request supplies a suggested basename
+ * and allows snapshot borrowing during the callback through file_save_view.
  * RU: Установить тот же заимствованный обработчик с явными флагами FILE_CAP_*.
  * Прежний setter устанавливает нулевые возможности. Запрос LOAD содержит
- * непрозрачный выбор и источник, а не путь; проверить то же разрешение выбора. */
+ * непрозрачный выбор и источник, а не путь; проверить то же разрешение выбора.
+ * SAVE передаёт предлагаемое имя и допускает заимствование снимка через file_save_view. */
 FVM_API FVM_Result fvm_avm1_set_file_host_ex(FVM_Context *, FVM_AVM1FileHost, void *, unsigned int);
+
+
+/* EN: Borrow the immutable SAVE snapshot during the synchronous host request
+ * for receiver and serial. On success, *data and *count describe the exact
+ * bytes (null for empty). Copy them before returning from the callback.
+ * Outside that callback, or for another receiver/serial, returns NOT_FOUND;
+ * invalid pointers return INVALID_ARGUMENT. Outputs clear on failure.
+ * No filesystem operation, ownership transfer, or script callback.
+ * RU: Заимствовать неизменяемый снимок SAVE внутри синхронного запроса хосту
+ * для receiver и serial. При успехе *data и *count описывают точные байты
+ * (null при нуле). Скопировать их до возврата из callback. Вне этого запроса
+ * или при другом receiver/serial возвращает NOT_FOUND; неверные указатели —
+ * INVALID_ARGUMENT. При ошибке выходы очищаются. Не обращается к файловой
+ * системе, не передаёт владение и не вызывает скрипт. */
+FVM_API FVM_Result fvm_avm2_file_save_view(FVM_Context *, FVM_Object *, unsigned long,
+    const unsigned char **, size_t *);
 
 
 /* [GC:] EN: Complete a pending AS3 LOAD on the owner thread, after the host

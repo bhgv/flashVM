@@ -33,3 +33,15 @@ The [descriptor regression](../frontend/tests/native_file_local.c) exercises rea
 - [GTK owner and grants](../frontend/linux/file_chooser.c), [request queue](../frontend/linux/file_chooser_requests.inc), [owner delivery](../frontend/linux/file_chooser_transfer.inc)
 - [Descriptor and worker implementation](../frontend/linux/file_transfer.c), [private transfer contract](../frontend/linux/file_transfer.h), [shared worker](../frontend/common/transfer.c)
 - [Host policy ledger](SWF_HOST_LIMITS.md), [SWF 8 host services](AVM1_HOST_SERVICES.md)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
+<!-- source-links:end -->

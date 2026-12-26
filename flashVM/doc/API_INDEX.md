@@ -14,6 +14,7 @@
   - Native Linux GTK / Нативный GTK Linux: [EN](LINUX_FILE_REFERENCE_LOAD.md) / [RU](LINUX_FILE_REFERENCE_LOAD.ru.md).
   - [FileReference.load()](AVM2_FILE_REFERENCE_LOAD.md), [FileReference.data](AVM2_FILE_REFERENCE_DATA.md).
   - [fvm_avm1_set_file_host_ex](FVM_AVM1_SET_FILE_HOST_EX.md), [fvm_avm2_file_load_complete](FVM_AVM2_FILE_LOAD_COMPLETE.md).
+- SWF 10 FileReference.save / Запись снимка: [AS3](AVM2_FILE_REFERENCE_SAVE.md), [C API](FVM_AVM2_FILE_SAVE_VIEW.md).
 - SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md). [ Method reference](AVM2_SWF10_GEOMETRY_REFERENCE.md).
 - Spatial transform C API / C API пространственных преобразований: [EN](SCENE3D_MATH.md) / [RU](SCENE3D_MATH.ru.md).
   - [fvm_scene3d_compose](FVM_SCENE3D_COMPOSE.md) — Compose a parent and a local transform.

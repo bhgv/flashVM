@@ -7,6 +7,7 @@
 #include "activation.hpp"
 #include "amf3_ids.h"
 #include "byte_array.hpp"
+#include "xml_value.hpp"
 #include "domain_resource.hpp"
 #include "library_services.hpp"
 #include "core_members.hpp"
@@ -36,7 +37,7 @@ const unsigned int FileIOError = 2038; /* EN/RU: Read unavailable / Чтение
 /* EN/RU: See library_files.hpp. / См. library_files.hpp. */
 bool file_load_member(const FVM_Value &name)
 {
-    return core_name(name, "load") || core_name(name, "data");
+    return core_name(name, "load") || core_name(name, "data") || core_name(name, "save");
 }
 
 
@@ -107,6 +108,112 @@ FVM_Result file_load(FVM_Object &target, FVM_Value &out)
     const FVM_Result result = fvm_file::queue(context, &target, *file, info, &accepted);
     return result == FVM_OK && !accepted.boolean ?
         raise_error(context, NativeIOError, "File load host declined the request", FileIOError) : result;
+}
+
+
+/* [GC:] EN/RU: See library_files.hpp. / См. library_files.hpp. */
+FVM_Result file_save(FVM_Object &target, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Context *context = target.owner;
+    FVM_AVM1FileBinding &host = context->avm1_file;
+    fvm_value_undefined(&out);
+    fvm_file::State *file = fvm_file::state(context, &target);
+    if (!file || (file->generation == host.generation && file->serial))
+    {
+        return raise_error(context, NativeError, "FileReference is busy", FileBusyError);
+    }
+    if (!host.callback || host.dispatching || !(host.capabilities & FVM_AVM1_FILE_CAP_SAVE))
+    {
+        return raise_error(context, NativeIOError, "File save host is unavailable", FileIOError);
+    }
+
+    /* EN: Root the source and converted name: String conversion can execute script.
+     * RU: Удержать источник и преобразуемое имя: преобразование String может исполнить скрипт. */
+    fvm_detail::vector<FVM_Value> values(2);
+    values[0] = args[0];
+    values[1] = count > 1 ? args[1] : object(0);
+    FVM_ValueVectorRootScope rooted(context, values);
+    fvm_detail::string name;
+    if (count > 1)
+    {
+        const FVM_Result converted = coerce(context, values[1], StringType);
+        if (converted != FVM_OK)
+        {
+            return converted;
+        }
+        if (values[1].type == FVM_VALUE_STRING)
+        {
+            name = fvm_detail::string(values[1].string, fvm_value_string_size(&values[1]));
+        }
+    }
+    for (size_t i = 0; i < name.size(); ++i)
+    {
+        const unsigned char ch = static_cast<unsigned char>(name[i]);
+        if (ch < 32U || ch == 127U)
+        {
+            return raise_error(context, NativeArgumentError, "Invalid file save name", 2004);
+        }
+    }
+    if (!name.empty() && !fvm_file::basename(name.c_str()))
+    {
+        return raise_error(context, NativeArgumentError, "Invalid file save name", 2004);
+    }
+
+    /* EN: Capture the visible data independent of ByteArray.position or later edits.
+     * RU: Снять видимые данные независимо от ByteArray.position и последующих правок. */
+    FVM_ExecutionWorkScope work(context);
+    const ByteArray *bytes = byte_array(context, values[0]);
+    if (xml_value(context, values[0]) && values[0].object->resource_kind == FVM_RESOURCE_AVM2_XML)
+    {
+        FVM_Value text;
+        const FVM_Result formatted = xml_format(*values[0].object, true, work, text);
+        if (formatted != FVM_OK)
+        {
+            return formatted;
+        }
+        values[0] = text;
+    }
+    if (!bytes && values[0].type != FVM_VALUE_STRING)
+    {
+        return raise_error(context, NativeArgumentError, "File save expects String, ByteArray or XML", 2004);
+    }
+    const size_t size = bytes ? (bytes->read_end < bytes->data.size() ? bytes->read_end : bytes->data.size()) :
+        fvm_value_string_size(&values[0]);
+    Bytes snapshot;
+    FVM_Result result = resize_amf_bytes(work, snapshot, size, byte_array_limit(context));
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (size)
+    {
+        if (bytes)
+        {
+            std::memcpy(snapshot.begin(), bytes->data.begin(), size);
+        }
+        else
+        {
+            store_byte_utf8(snapshot.begin(), values[0].string, size);
+        }
+    }
+
+    /* EN: Name coercion can start another operation or change the host; recheck.
+     * RU: Преобразование имени может начать операцию или сменить хост; проверить ещё раз. */
+    if (file->generation == host.generation && file->serial)
+    {
+        return raise_error(context, NativeError, "FileReference is busy", FileBusyError);
+    }
+    if (!host.callback || host.dispatching || !(host.capabilities & FVM_AVM1_FILE_CAP_SAVE))
+    {
+        return raise_error(context, NativeIOError, "File save host is unavailable", FileIOError);
+    }
+    const fvm_connections::Origin origin = fvm_connections::origin(context);
+    FVM_AVM1FileRequest info = {FVM_AVM1_FILE_SAVE, 0, 0, origin.source.c_str(), "", name.c_str(), 0};
+    FVM_Value accepted;
+    fvm_value_boolean(&accepted, false);
+    result = fvm_file::queue(context, &target, *file, info, &accepted, size ? snapshot.begin() : 0, size);
+    return result == FVM_OK && !accepted.boolean ?
+        raise_error(context, NativeIOError, "File save host declined the request", FileIOError) : result;
 }
 
 

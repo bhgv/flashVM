@@ -27,6 +27,7 @@
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_file_load](#example-actionscript-swf10_file_load) — <small><em>Локальная загрузка FileReference / Approved local file loading</em></small>
+    - [swf10_file_save](#example-actionscript-swf10_file_save) — <small><em>Запись снимка FileReference / Approved snapshot save</em></small>
     - [swf10_native_file_load](#example-actionscript-swf10_native_file_load) — <small><em>Локальный выбор GTK без HTTP / Real native local load without HTTP</em></small>
     - [swf10_sample_data_event](#example-actionscript-swf10_sample_data_event) — <small><em>Аудиособытие и общий ByteArray / Audio event and shared ByteArray</em></small>
     - [swf10_dynamic_sound](#example-actionscript-swf10_dynamic_sound) — <small><em>Генерация звука / Dynamic Sound</em></small>
@@ -524,6 +525,15 @@ link demonstrated API functions to public headers and feature guides.
 [FileReferenceLoadTutorial.as](actionscript/swf10_file_load/FileReferenceLoadTutorial.as), [API](../doc/AVM2_SWF10_FILE_LOAD.md) / [RU](../doc/AVM2_SWF10_FILE_LOAD.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_file_save"></a>
+#### swf10_file_save
+
+**README:** [EN](actionscript/swf10_file_save/README.md) / [RU](actionscript/swf10_file_save/README.ru.md).
+
+Запись String, ByteArray и XML через разрешение хоста / Save String, ByteArray and XML via host approval.
+
+[FileReferenceSaveTutorial.as](actionscript/swf10_file_save/FileReferenceSaveTutorial.as), [API](../doc/AVM2_FILE_REFERENCE_SAVE.md) / [RU](../doc/AVM2_FILE_REFERENCE_SAVE.ru.md).
 
 <a id="example-actionscript-swf10_native_file_load"></a>
 #### swf10_native_file_load

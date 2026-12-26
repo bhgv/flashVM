@@ -23,9 +23,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_file_update` | function | [include/flashvm/avm1_file_reference.h:123](../include/flashvm/avm1_file_reference.h#L123) |
-| `FVM_AVM1FileUpdate` | struct | [include/flashvm/avm1_file_reference.h:53](../include/flashvm/avm1_file_reference.h#L53) |
-| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:115](../include/flashvm/avm1_file_reference.h#L115) |
+| `fvm_avm1_file_update` | function | [include/flashvm/avm1_file_reference.h:144](../include/flashvm/avm1_file_reference.h#L144) |
+| `FVM_AVM1FileUpdate` | struct | [include/flashvm/avm1_file_reference.h:56](../include/flashvm/avm1_file_reference.h#L56) |
+| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:374](../src/core/runtime.hpp#L374) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

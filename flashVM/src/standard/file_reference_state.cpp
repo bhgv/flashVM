@@ -45,6 +45,38 @@ class HostRequest
 };
 
 
+/* EN: Scope the borrowed SAVE bytes to one host request, including exceptions.
+ * RU: Ограничить заимствование байтов SAVE одним запросом, включая исключения. */
+class SaveBorrow
+{
+    State &file_; /* EN/RU: Borrowed receiver state. / Состояние получателя. */
+    SaveBorrow(const SaveBorrow &);
+    SaveBorrow &operator=(const SaveBorrow &);
+
+  public:
+
+
+    /* EN: Publish serial and counted snapshot until this scope ends.
+     * RU: Опубликовать serial и снимок до конца области. */
+    SaveBorrow(State &file, unsigned long serial, const unsigned char *data, size_t count) : file_(file)
+    {
+        file_.save_request = serial;
+        file_.save_data = data;
+        file_.save_count = count;
+    }
+
+
+    /* EN: Clear all borrowed fields, preserving only accepted transfer size elsewhere.
+     * RU: Очистить заимствованные поля, сохранив отдельно принятый размер передачи. */
+    ~SaveBorrow()
+    {
+        file_.save_request = 0;
+        file_.save_data = 0;
+        file_.save_count = 0;
+    }
+};
+
+
 /* EN: Release state without calling the host from the collector.
  * RU: Освободить состояние без вызова контейнера из сборщика мусора. */
 void release(void *data)
@@ -154,7 +186,8 @@ FVM_Result host_request(FVM_Context *context, FVM_Object *self, const FVM_AVM1Fi
 
 
 /* [GC:] EN/RU: See file_reference_state.hpp. / См. file_reference_state.hpp. */
-FVM_Result queue(FVM_Context *context, FVM_Object *self, State &file, FVM_AVM1FileRequest &info, FVM_Value *out)
+FVM_Result queue(FVM_Context *context, FVM_Object *self, State &file, FVM_AVM1FileRequest &info, FVM_Value *out,
+    const unsigned char *save_data, size_t save_count)
 {
     FVM_AVM1FileBinding &host = context->avm1_file;
     if (host.serial == ULONG_MAX)
@@ -162,7 +195,16 @@ FVM_Result queue(FVM_Context *context, FVM_Object *self, State &file, FVM_AVM1Fi
         return FVM_UNSUPPORTED;
     }
     info.serial = ++host.serial;
-    const FVM_Result result = host_request(context, self, info);
+    FVM_Result result;
+    if (info.operation == FVM_AVM1_FILE_SAVE)
+    {
+        SaveBorrow borrowed(file, info.serial, save_data, save_count);
+        result = host_request(context, self, info);
+    }
+    else
+    {
+        result = host_request(context, self, info);
+    }
     if (result == FVM_OK)
     {
         if (file.generation != host.generation)
@@ -175,9 +217,10 @@ FVM_Result queue(FVM_Context *context, FVM_Object *self, State &file, FVM_AVM1Fi
         file.selected = false;
         file.opened = false;
         file.received = 0;
+        file.save_total = info.operation == FVM_AVM1_FILE_SAVE ? save_count : 0;
         if (self->resource_kind == FVM_RESOURCE_FILE_REFERENCE &&
             (info.operation == FVM_AVM1_FILE_LOAD || info.operation == FVM_AVM1_FILE_BROWSE ||
-             info.operation == FVM_AVM1_FILE_DOWNLOAD))
+             info.operation == FVM_AVM1_FILE_DOWNLOAD || info.operation == FVM_AVM1_FILE_SAVE))
         {
             /* [GC:] EN: Drop old data only on an accepted operation.
              * RU: Снять старые данные только после принятия операции. */
@@ -223,6 +266,7 @@ FVM_Result apply_selection(FVM_Context *context, FVM_Object *self, State &file, 
 {
     if (file.selected || file.operation == FVM_AVM1_FILE_UPLOAD || file.operation == FVM_AVM1_FILE_LOAD ||
         !entry.selection || !basename(entry.name) ||
+        (file.operation == FVM_AVM1_FILE_SAVE && entry.size != file.save_total) ||
         (entry.flags & ~(FVM_AVM1_FILE_HAS_CREATION_DATE | FVM_AVM1_FILE_HAS_MODIFICATION_DATE)))
     {
         return FVM_INVALID_ARGUMENT;
@@ -259,7 +303,8 @@ FVM_Result apply_selection(FVM_Context *context, FVM_Object *self, State &file, 
     metadata.find("creator")->second = creator;
     metadata.find("creationDate")->second = creation;
     metadata.find("modificationDate")->second = modification;
-    file.selection = file.operation == FVM_AVM1_FILE_DOWNLOAD ? 0 : entry.selection;
+    file.selection = (file.operation == FVM_AVM1_FILE_DOWNLOAD || file.operation == FVM_AVM1_FILE_SAVE) ?
+        0 : entry.selection;
     file.selected = true;
     if (file.operation == FVM_AVM1_FILE_BROWSE)
     {
