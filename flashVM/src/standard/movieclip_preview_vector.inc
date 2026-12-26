@@ -9,7 +9,8 @@ const unsigned preview_max_paths = 128; /* Bound the per-layer metadata on the r
  * RU: Проверить совместимость экранных и текстурных обводок на уровне рисования. */
 bool preview_solid_part(FVM_Object &part)
 {
-    if (part.properties.find("bitmap") != part.properties.end() ||
+    if (part.properties.find("mesh") != part.properties.end() ||
+        part.properties.find("bitmap") != part.properties.end() ||
         part.properties.find("gradient") != part.properties.end() ||
         part.properties.find("lineBitmap") != part.properties.end() ||
         part.properties.find("lineGradient") != part.properties.end())

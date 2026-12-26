@@ -106,6 +106,19 @@ FVM_API FVM_Result fvm_graphics_mesh_draw(const FVM_GraphicsMesh *mesh, FVM_Rast
 FVM_API FVM_Result fvm_graphics_mesh_copy_affine(const FVM_GraphicsMesh *mesh,
                                                   const FVM_Affine *matrix, FVM_GraphicsMesh **out);
 
+/* [GC:] EN: Snapshot validated triangles and current paint into a clip.
+ * Empty meshes are no-ops; reset the active part, preserve the pen cursor.
+ * RU: Скопировать проверенные треугольники и текущий стиль в клип.
+ * Пустой mesh ничего не меняет; сбросить активную часть, сохранить курсор. */
+FVM_API FVM_Result fvm_graphics_clip_append_mesh(FVM_Context *context, FVM_Object *clip,
+                                                  const FVM_GraphicsMesh *mesh);
+
+/* [GC:] EN: Validate typed numeric inputs then publish one retained mesh.
+ * RU: Проверить численный типизированный ввод и опубликовать один mesh. */
+FVM_API FVM_Result fvm_graphics_clip_draw_triangles(FVM_Context *context, FVM_Object *clip,
+    const double *vertices, size_t coordinate_count, const long *indices, size_t index_count,
+    const double *uvt, size_t uvt_count, unsigned int culling, unsigned int swf_version);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,0 +1,6 @@
+triangles reflection true true false
+mesh hits true true false
+culled false true
+bad index 2004
+bad culling 2004
+preserved true false

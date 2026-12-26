@@ -302,3 +302,87 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
     return fvm_path_bitmap_paint_quality(
         path, destination, &paint, stroke_width, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join, miter_limit);
 }
+
+
+/* [GC:] EN/RU: See bitmap_fill.hpp. / См. bitmap_fill.hpp. */
+FVM_Result fvm_movieclip_bitmap_draw_mesh(FVM_Context *c, FVM_Object *part,
+    const FVM_GraphicsMesh *mesh, FVM_RasterSurface *destination,
+    const double *multiply_values, const double *add, FVM_MovieRaster *recording)
+{
+    Properties::iterator b = part->properties.find("bitmap");
+    if (b == part->properties.end() || b->second.type != FVM_VALUE_OBJECT ||
+        !b->second.object || b->second.object->owner != c)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *record = b->second.object;
+    Properties::iterator source_field = record->properties.find("source");
+    if (source_field == record->properties.end() || source_field->second.type != FVM_VALUE_OBJECT ||
+        !source_field->second.object || source_field->second.object->owner != c)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_BitmapState *pixels = fvm_bitmap_paint_source(source_field->second.object);
+    if (!pixels)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (pixels->disposed)
+    {
+        return FVM_OK;
+    }
+    if (c->video_read_scope && !c->video_read_scope->allows(*source_field->second.object))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    unsigned int width = 0, height = 0;
+    if (!fvm_movie_raster_extent(recording, width, height))
+    {
+        if (!destination)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        width = destination->width;
+        height = destination->height;
+    }
+    const unsigned long limit = c->runtime->config.memory_limit_bytes;
+    if (limit && static_cast<size_t>(width) * height * 8U > limit)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    double repeat = 0, smoothing = 0;
+    FVM_Result result = number(record, "repeat", repeat);
+    if (result == FVM_OK)
+    {
+        result = number(record, "smoothing", smoothing);
+    }
+    if (result != FVM_OK || (repeat != 0 && repeat != 1) || (smoothing != 0 && smoothing != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_RasterSurface source = {pixels->pixels.begin(), pixels->width, pixels->height,
+        static_cast<size_t>(pixels->width) * 4U};
+    if (pixels->deferred)
+    {
+        result = fvm_deferred_raster_surface(pixels->deferred, &source);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    FVM_BitmapPaint paint;
+    fvm_bitmap_paint_init(&paint);
+    paint.source = &source;
+    paint.repeat = static_cast<int>(repeat);
+    paint.smoothing = static_cast<int>(smoothing);
+    for (unsigned int i = 0; i < 4; ++i)
+    {
+        paint.multiply[i] = multiply_values[i];
+        paint.add[i] = add[i];
+    }
+    /* EN: Explicit UVT is normalized texture space; no fill matrix.
+     * RU: Явный UVT в нормализованном пространстве текстуры; без матрицы заливки. */
+    const FVM_RasterColor unused = {0, 0, 0, 0};
+    return recording ? fvm_movie_raster_mesh(recording, mesh, unused, &paint, FVM_GRAPHICS_MESH_MAX_RASTER_WORK) :
+        fvm_graphics_mesh_draw(mesh, destination, unused, &paint, FVM_GRAPHICS_MESH_MAX_RASTER_WORK);
+}

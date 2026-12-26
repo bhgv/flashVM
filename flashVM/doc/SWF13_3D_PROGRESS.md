@@ -2,6 +2,22 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2528 — R07 · Retained Graphics.drawTriangles
+
+[AS3 drawTriangles](AVM2_GRAPHICS_DRAWTRIANGLES.md) is admitted from SWF 10 using one native method table and [shared C ABI](FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.md) for both execution modes and hosts. Typed vertices, indices and UV/UVT are checked and copied against VM work limits; culling occurs in local geometry, empty indices draw nothing, invalid input does not publish partially. Native retained parts store a flattened numeric mesh and a silhouette outline, keep the current bitmap live, reconstruct the affine device mesh without re-culling, and use the same raster for direct and detached output.
+
+[Real SWF 10 fixture](../tests/fixtures/avm2/graphics_triangles/GraphicsTrianglesMovie.as), [SWF 9 reflection gate](../tests/fixtures/avm2/graphics_triangles_gate/GraphicsTrianglesGateMovie.as), [direct/recorded pixel runner](../tests/avm2_graphics_triangles_render.cpp), [AS3 tutorial](../examples/actionscript/swf10_graphics_triangles/README.md), [C89 retained tutorial](../examples/embedding/graphics_triangles/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_triangles_render flashvm_examples_embedding_graphics_triangles_main
+ctest --test-dir build-r04 -R '^flashvm_examples_embedding_graphics_triangles_main$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_triangles_render flashVM/tests/fixtures/avm2/graphics_triangles/GraphicsTrianglesMovie.as
+```
+
+Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51894987673), on Linux x86-64 and ARM64, per architecture: 11 early numeric/C ABI, 43 focused AVM2, 6 legacy Transform, 451 broad (431 passed, 20 skipped), 274 raster/geometry (273 passed, one real SWF runner separately exercised), 19 C ABI/tutorial and two headless minimal checks. 103 successful real-movie interpreter/JIT pairs (89 timeline incl. two repeated tutorial pairs, 6 input, 4 spatial raster, 4 GraphicsPath/Triangles raster); two SWF 13 pairs explicitly rejected. Actual SWF 10 triangle pixels match 10 independent probes at two host views and direct/recorded RGBA after GC; both compiler settings give five native JIT entries, zero fallback. Actual SWF 9 excludes the method. The [short gate](https://github.com/bhgv/flashVM/actions/runs/51894696326) also succeeded. C89 tutorial prints both 1 1, culled 0 1, preserved 1 in graphics and minimal builds.
+
+Remaining: GraphicsPath/GraphicsTrianglePath and IGraphicsData, class constants, AA, explicit gradient UV, world perspective textured triangles, exact coverage/overlap semantics with vector sink and masks/filters, mixed Loader and historical input error oracle. Solid perspective/sink and bitmap/gradient without UV use an outline fallback. This is display-list Graphics, not Stage3D; playback admission remains SWF 10.
+
 ## 0.2527 — R07 · Affine copy and detached mesh replay
 
 [Affine C ABI](FVM_GRAPHICS_MESH_COPY_AFFINE.md) copies transformed geometry while retaining UVT, indices and original surviving order; local culling is not reapplied after reflection. [Detached recording C entry](FVM_MOVIE_RASTER_MESH.md) owns the mesh and copied texture, counts it against the existing recording budget and uses the same native mesh raster during replay, including cropped/tile-local integer origin. Outlines serve bounds/measurement only; a mesh declines the existing outline-only cache key and solid-only preview.

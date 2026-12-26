@@ -9,6 +9,7 @@
 #include "graphics.hpp"
 #include "vector_value.hpp"
 #include "flashvm/graphics_path.h"
+#include "flashvm/graphics_mesh.h"
 #include "host_bindings.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_constants.h"
@@ -38,7 +39,7 @@ const PenMethod Methods[] = {
     {"curveTo", 4, 4, false, 9}, {"drawRect", 4, 4, true, 9}, {"drawCircle", 3, 3, true, 9},
     {"drawEllipse", 4, 4, true, 9}, {"drawRoundRect", 5, 6, true, 9}, {"drawRoundRectComplex", 8, 8, true, 9},
     {"beginGradientFill", 4, 8, false, 9}, {"lineGradientStyle", 4, 8, false, 9}, {"beginBitmapFill", 1, 4, false, 9},
-    {"drawPath", 2, 3, false, 10}, {"cubicCurveTo", 6, 6, false, 13}
+    {"drawPath", 2, 3, false, 10}, {"drawTriangles", 1, 4, false, 10}, {"cubicCurveTo", 6, 6, false, 13}
 }; /* EN: Version-gated pen methods. / RU: Методы пера с версионным допуском. */
 
 
@@ -116,6 +117,10 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
     if (core_name(key, "drawPath"))
     {
         return draw_path(clip, count, args, out);
+    }
+    if (core_name(key, "drawTriangles"))
+    {
+        return draw_triangles(clip, count, args, out);
     }
     const bool gradient_stroke = core_name(key, "lineGradientStyle");
     if (gradient_stroke || core_name(key, "beginGradientFill"))
@@ -265,6 +270,114 @@ FVM_Result GraphicsOperation::draw_path(FVM_Object &clip, size_t count,
     if (result == FVM_INVALID_ARGUMENT || result == FVM_UNSUPPORTED)
     {
         return raise_error(script.context, NativeArgumentError, "Invalid or unsupported GraphicsPath command data",
+            FVM_AVM2_GRAPHICS_COORDINATE_ERROR);
+    }
+    if (result == FVM_OK)
+    {
+        fvm_value_undefined(&out);
+    }
+    return result;
+}
+/* [GC:] EN: Coerce culling before borrowing dense typed vectors, then copy
+ * each value under the same execution-work budget as drawPath.
+ * RU: Привести culling до заимствования плотных векторов; копировать каждое
+ * значение с тем же лимитом вычислений, что и drawPath. */
+FVM_Result GraphicsOperation::draw_triangles(FVM_Object &clip, size_t count,
+    const FVM_Value *args, FVM_Value &out)
+{
+    Script &script = frame_.script_;
+    unsigned int culling = FVM_GRAPHICS_MESH_CULL_NONE;
+    if (count > 3)
+    {
+        fvm_detail::vector<FVM_Value> selected(1);
+        FVM_ValueVectorRootScope roots(script.context, selected);
+        selected[0] = args[3];
+        const FVM_Result result = frame_.coerce_operand(selected[0], StringType, FVM_AVM2_NO_CLASS);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (core_name(selected[0], "positive"))
+        {
+            culling = FVM_GRAPHICS_MESH_CULL_POSITIVE;
+        }
+        else if (core_name(selected[0], "negative"))
+        {
+            culling = FVM_GRAPHICS_MESH_CULL_NEGATIVE;
+        }
+        else if (!core_name(selected[0], "none"))
+        {
+            return raise_error(script.context, NativeArgumentError, "Invalid triangle culling",
+                FVM_AVM2_GRAPHICS_COORDINATE_ERROR);
+        }
+    }
+    if (args[0].type == FVM_VALUE_NULL || args[0].type == FVM_VALUE_UNDEFINED)
+    {
+        return raise_error(script.context, NativeTypeError, "Graphics triangles require vertices",
+            FVM_AVM2_DISPLAY_NULL_ARGUMENT);
+    }
+    const bool indexed = count > 1 && args[1].type != FVM_VALUE_NULL && args[1].type != FVM_VALUE_UNDEFINED;
+    const bool textured = count > 2 && args[2].type != FVM_VALUE_NULL && args[2].type != FVM_VALUE_UNDEFINED;
+    const VectorValue *vertices = vector_value(script.context, args[0]);
+    const VectorValue *indices = indexed ? vector_value(script.context, args[1]) : 0;
+    const VectorValue *uvt = textured ? vector_value(script.context, args[2]) : 0;
+    if (!vertices || vertices->type != VectorNumberType ||
+        (indexed && (!indices || indices->type != VectorIntType)) ||
+        (textured && (!uvt || uvt->type != VectorNumberType)))
+    {
+        return raise_error(script.context, NativeTypeError,
+            "Graphics triangles require Number, int and Number vectors", FVM_AVM2_COERCION_ERROR);
+    }
+    const size_t coordinate_count = vertices->elements.size();
+    const size_t index_count = indices ? indices->elements.size() : 0;
+    const size_t uvt_count = uvt ? uvt->elements.size() : 0;
+    if (coordinate_count > 2 * FVM_GRAPHICS_MESH_MAX_VERTICES ||
+        index_count > 3 * FVM_GRAPHICS_MESH_MAX_TRIANGLES ||
+        uvt_count > 3 * FVM_GRAPHICS_MESH_MAX_VERTICES)
+    {
+        return raise_error(script.context, NativeArgumentError, "Graphics triangles exceed bounded input",
+            FVM_AVM2_GRAPHICS_COORDINATE_ERROR);
+    }
+    fvm_detail::vector<double> xy(coordinate_count), texture(uvt_count);
+    fvm_detail::vector<long> corners(index_count);
+    for (size_t i = 0; i < coordinate_count; ++i)
+    {
+        const FVM_Result result = script.work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        xy[i] = vertices->elements[i].number;
+    }
+    for (size_t i = 0; i < index_count; ++i)
+    {
+        const FVM_Result result = script.work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        corners[i] = static_cast<long>(indices->elements[i].number);
+    }
+    for (size_t i = 0; i < uvt_count; ++i)
+    {
+        const FVM_Result result = script.work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        texture[i] = uvt->elements[i].number;
+    }
+    /* EN: Null indices differ from a supplied empty Vector.
+     * RU: Null indices отличается от переданного пустого Vector. */
+    const long empty_index = 0;
+    const double empty_uv = 0;
+    const FVM_Result result = fvm_graphics_clip_draw_triangles(script.context, &clip,
+        xy.begin(), xy.size(), indexed ? (index_count ? corners.begin() : &empty_index) : 0,
+        index_count, textured ? (uvt_count ? texture.begin() : &empty_uv) : 0,
+        uvt_count, culling, script.movie.swf_version);
+    if (result == FVM_INVALID_ARGUMENT || result == FVM_UNSUPPORTED)
+    {
+        return raise_error(script.context, NativeArgumentError, "Invalid or unsupported Graphics triangles",
             FVM_AVM2_GRAPHICS_COORDINATE_ERROR);
     }
     if (result == FVM_OK)
