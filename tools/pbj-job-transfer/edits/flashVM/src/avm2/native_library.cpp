@@ -1,0 +1,330 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Native class and function registry for the Player 9 library group.
+ * RU: Реестр нативных классов и функций этой группы библиотеки Player 9.
+ */
+#include "proxy.hpp"
+#include "amf_contracts.hpp"
+#include "native_library.hpp"
+#include "builtin_names.hpp"
+#include "display_options.hpp"
+#include "core_members.hpp"
+#include "graphics_data_value.hpp"
+#include "library_values.hpp"
+#include "library_services.hpp"
+#include "loader_state.hpp"
+
+namespace fvm_avm2
+{
+namespace
+{
+using namespace fvm_movieclip_storage;
+
+
+/* EN: Class identity, reference type and exact namespace spelling.
+ * RU: Идентификатор класса, тип ссылки и точное имя пространства. */
+struct LibraryClass
+{
+    GlobalNative id;   /* Native token. */
+    Type type;         /* Verified operand type. */
+    unsigned int pkg;  /* Exact package bit. */
+    const char *qualified; /* Reflection spelling. */
+};
+
+
+/* EN: Function identity and signature's supported argument range.
+ * RU: Идентификатор функции и допустимое число аргументов. */
+struct LibraryFunction
+{
+    GlobalNative id;   /* Native token. */
+    unsigned int pkg;  /* Exact package bit. */
+    const char *name;  /* Counted-name comparison target. */
+    size_t minimum;    /* Mandatory argument count. */
+    size_t maximum;    /* Accepted argument count. */
+};
+
+#include "native_library_table.inc"
+
+
+/* EN: Return the local portion of the qualified class spelling.
+ * RU: Вернуть короткую часть полного имени класса. */
+const char *local_name(const char *qualified)
+{
+    const char *split = std::strchr(qualified, ':');
+    return split ? split + 2 : qualified;
+}
+
+
+/* EN: Borrow a constant class descriptor for a checked token.
+ * RU: Заимствовать постоянное описание класса для проверенного маркера. */
+const LibraryClass &class_entry(GlobalNative id)
+{
+    /* EN: Registry entries may be appended outside contiguous token ranges.
+     * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
+    if (shader_class(id))
+    {
+        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1 - (NativeShaderJob - id)];
+    }
+    const size_t shader_count = NativeShaderJob - NativeShader + 1U;
+    if (id >= NativeFontMetrics && id <= NativeTextBlock)
+    {
+        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - shader_count - 1 - (NativeTextBlock - id)];
+    }
+    if (id >= NativeFontDescription && id <= NativeGraphicElement)
+    {
+        const size_t index = NativeProductManager - NativeNamespace + 1 +
+            NativeIGraphicsFill - NativeGraphicsPath + 1 + NativeIGraphicsStroke - NativeGraphicsBitmapFill + 1 +
+            id - NativeFontDescription;
+        return LibraryClasses[index];
+    }
+    if (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke)
+    {
+        return LibraryClasses[NativeProductManager - NativeNamespace + 1 +
+            NativeIGraphicsFill - NativeGraphicsPath + 1 + id - NativeGraphicsBitmapFill];
+    }
+    const size_t index = id >= NativeGraphicsPath ?
+        static_cast<size_t>(NativeProductManager - NativeNamespace + 1 + id - NativeGraphicsPath) :
+        static_cast<size_t>(id - NativeNamespace);
+    return LibraryClasses[index];
+}
+
+
+/* EN: Borrow a constant function descriptor for a checked token.
+ * RU: Заимствовать постоянное описание функции для проверенного маркера. */
+const LibraryFunction &function_entry(GlobalNative id)
+{
+    return LibraryFunctions[id - NativeClearSamples];
+}
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
+{
+    for (size_t i = 0; i < sizeof(LibraryClasses) / sizeof(*LibraryClasses); ++i)
+    {
+        const LibraryClass &entry = LibraryClasses[i];
+        if ((packages & entry.pkg) && core_name(name, local_name(entry.qualified)))
+        {
+            out.native = entry.id;
+            out.type = entry.type;
+            out.builtin_type = entry.type != AnyType;
+            return true;
+        }
+    }
+    for (size_t i = 0; i < sizeof(LibraryFunctions) / sizeof(*LibraryFunctions); ++i)
+    {
+        const LibraryFunction &entry = LibraryFunctions[i];
+        if ((packages & entry.pkg) && core_name(name, entry.name))
+        {
+            out.native = entry.id;
+            return true;
+        }
+    }
+    if ((packages & PublicPackage) && core_name(name, "AS3"))
+    {
+        out.native = NativeAS3Namespace;
+        return true;
+    }
+    if ((packages & UtilsPackage) && core_name(name, "flash_proxy"))
+    {
+        out.native = NativeFlashProxyNamespace;
+        return true;
+    }
+    return false;
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+bool library_class(GlobalNative id)
+{
+    return shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
+        (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+Type library_type(GlobalNative id)
+{
+    return library_class(id) ? class_entry(id).type : option_reference_type(id);
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+const char *library_class_name(GlobalNative id)
+{
+    return library_class(id) ? class_entry(id).qualified : 0;
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+GlobalNative library_base(GlobalNative id)
+{
+    switch (id)
+    {
+    case NativeIGraphicsData:
+    case NativeIGraphicsPath:
+    case NativeIGraphicsFill:
+    case NativeIGraphicsStroke:
+        return NoNative;
+    case NativeSpaceJustifier:
+    case NativeEastAsianJustifier:
+        return NativeTextJustifier;
+    case NativeTextElement:
+    case NativeGraphicElement:
+    case NativeGroupElement:
+        return NativeContentElement;
+    case NativeVideo:
+    case NativeStaticText:
+    case NativeMorphShape:
+        return NativeDisplayObject;
+    case NativeAVM1Movie:
+        return NativeDisplayObject;
+    case NativeSetIntervalTimer:
+        return NativeTimer;
+    case NativeXmlDocument:
+        return NativeXmlNode;
+    case NativeIME:
+    case NativeSound:
+    case NativeSoundChannel:
+    case NativeURLStream:
+    case NativeURLLoader:
+    case NativeStyleSheet:
+    case NativeFileReference:
+    case NativeFileReferenceList:
+    case NativeNetConnection:
+    case NativeNetStream:
+    case NativeXmlSocket:
+    case NativeSocket:
+    case NativePrintJob:
+    case NativeProductManager:
+    case NativeLocalConnection:
+    case NativeSharedObject:
+    case NativeCamera:
+    case NativeMicrophone:
+    case NativeContextMenu:
+    case NativeShaderJob:
+        return NativeEventDispatcher;
+    case NativeNewObjectSample:
+    case NativeDeleteObjectSample:
+        return NativeSample;
+    default:
+        return NativeObject;
+    }
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+bool library_reference(Type type)
+{
+    return (type >= ShaderType && type <= ShaderJobType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
+        (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
+        (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type)
+{
+    if (type == ProxyType)
+    {
+        return proxy_instance(context, receiver);
+    }
+    const GlobalNative id = library_value_id(context, receiver);
+    /* EN: These empty interfaces cover admitted native records only.
+     * RU: Эти пустые интерфейсы охватывают только допущенные нативные записи. */
+    if (type == IGraphicsDataType)
+    {
+        return graphics_data_object(id);
+    }
+    if (type == IGraphicsPathType)
+    {
+        return id == NativeGraphicsPath || id == NativeGraphicsTrianglePath;
+    }
+    if (type == IGraphicsStrokeType)
+    {
+        return id == NativeGraphicsStroke;
+    }
+    if (type == IGraphicsFillType)
+    {
+        return id == NativeGraphicsSolidFill || id == NativeGraphicsEndFill || (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
+    }
+    if (type == IDynamicPropertyOutputType || type == IDynamicPropertyWriterType || type == IExternalizableType)
+    {
+        return (type == IDynamicPropertyOutputType && id == NativeDynamicPropertyOutput) ||
+            amf_implements(context, receiver, type);
+    }
+    return id != NoNative && (library_type(id) == type || (type == XmlNodeType && id == NativeXmlDocument) ||
+        (type == SampleType && library_base(id) == NativeSample) ||
+        (type == ContentElementType && library_base(id) == NativeContentElement) ||
+        (type == TextJustifierType && library_base(id) == NativeTextJustifier));
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+GlobalNative library_value_id(FVM_Context *context, const FVM_Value &receiver)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context)
+    {
+        return NoNative;
+    }
+    return receiver.object->resource_kind == FVM_RESOURCE_AVM2_LIBRARY_VALUE ?
+        static_cast<GlobalNative>(load_slot(receiver.object, LibraryId).number) : service_value_id(context, receiver.object);
+}
+
+
+/* [GC:] EN/RU: See library_values.hpp. / См. library_values.hpp. */
+FVM_Result new_library_value(FVM_Context *context, GlobalNative id, FVM_Value &out)
+{
+    FVM_Object *value = 0;
+    const FVM_Result result = fvm_object_create(context, &value);
+    if (result == FVM_OK)
+    {
+        value->resource_kind = FVM_RESOURCE_AVM2_LIBRARY_VALUE;
+        value->indexed[LibraryId] = number(id);
+        out = object(value);
+    }
+    return result;
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+bool library_namespace(GlobalNative id)
+{
+    return id == NativeAS3Namespace || id == NativeFlashProxyNamespace;
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+bool library_function(GlobalNative id)
+{
+    return id >= NativeClearSamples && id <= NativeMMEndCommand;
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+GlobalNative library_bound_function(const FVM_Value &name)
+{
+    for (size_t i = 0; i < sizeof(LibraryFunctions) / sizeof(*LibraryFunctions); ++i)
+    {
+        if (core_name(name, LibraryFunctions[i].name))
+        {
+            return LibraryFunctions[i].id;
+        }
+    }
+    return NoNative;
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+const char *library_function_name(GlobalNative id)
+{
+    return function_entry(id).name;
+}
+
+
+/* EN/RU: See native_library.hpp. / См. native_library.hpp. */
+size_t library_function_arity(GlobalNative id)
+{
+    return function_entry(id).maximum;
+}
+}
