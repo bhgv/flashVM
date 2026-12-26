@@ -22,7 +22,7 @@ pixel hinting и non-scaling-флаги пока не поддержаны.
 контекста сохраняются. Публичный C89 ABI, номера callbacks и wire/resource-типы
 не изменены.
 
-[fvm_movieclip_bitmap_draw](../src/standard/bitmap_fill.cpp#L217) выбирает lineBitmap при положительной ширине обводки.
+[fvm_movieclip_bitmap_draw](../src/standard/bitmap_fill.cpp#L220) выбирает lineBitmap при положительной ширине обводки.
 После dispose изображение не добавляет пикселей; живые изменения видны при
 следующем рендеринге. Повреждённые собственные метаданные возвращают
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) до записи в выходную поверхность.
@@ -36,6 +36,8 @@ pixel hinting и non-scaling-флаги пока не поддержаны.
 источник может совпадать с выходной поверхностью. [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) сохраняет
 назначение одного paint; вся сцена не является общей транзакцией. Публичный
 [fvm_path_draw_bitmap](../include/flashvm/bitmap_paint.h#L30) сохраняет нулевую ширину, прежние ABI и пиксели.
+
+[SWF 10: GraphicsStroke и Graphics.lineBitmapStyle](AVM2_SWF10_GRAPHICS_STROKE.ru.md) используют тот же сохраняемый bitmap-стиль, что и нативный растр LINESTYLE2.
 
 ## Проверки и оставшаяся приёмка
 
@@ -74,7 +76,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_BITMAP_STROKE_MAX_WIDTH` | macro / define | [src/render/quality_internal.hpp:108](../src/render/quality_internal.hpp#L108) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_bitmap_draw` | function | [src/standard/bitmap_fill.cpp:217](../src/standard/bitmap_fill.cpp#L217) |
+| `fvm_movieclip_bitmap_draw` | function | [src/standard/bitmap_fill.cpp:217](../src/standard/bitmap_fill.cpp#L220) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:277](../src/capi/bitmap_paint_c.cpp#L277) |
 | `fvm_path_draw_bitmap` | function | [include/flashvm/bitmap_paint.h:30](../include/flashvm/bitmap_paint.h#L30) |

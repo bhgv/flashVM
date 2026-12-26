@@ -47,7 +47,8 @@ inline bool nested_vector_type(Type type)
  * RU: Распознать обе группы конкретных экземпляров Vector. */
 inline bool graphics_vector_type(Type type)
 {
-    return type >= VectorGraphicsDataType && type <= VectorGraphicsFillType;
+    return (type >= VectorGraphicsDataType && type <= VectorGraphicsFillType) ||
+        type == VectorGraphicsStrokeType;
 }
 
 inline bool vector_instance_type(Type type)

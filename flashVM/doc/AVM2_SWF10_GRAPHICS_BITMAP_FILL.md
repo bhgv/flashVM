@@ -15,6 +15,6 @@ When the record appears in a drawGraphicsData batch, the current affine matrix c
 
 The native [bitmap style helper](../src/standard/bitmap_fill.cpp#L142) is shared with beginBitmapFill. Paths use the regular affine bitmap paint; meshes with explicit UV/UVT use their own normalized texture coordinates. The existing raster semantics and bounds apply, including its limitations for world-perspective bitmap fills. The record does not introduce new sampling modes.
 
-[Field table](../src/avm2/graphics_data_value.cpp#L35) · [Native batch](../src/capi/graphics_data_clip.cpp#L262) · [SWF fixture](../tests/fixtures/avm2/graphics_bitmap_data/GraphicsBitmapDataMovie.as) · [Raster verification](../tests/avm2_graphics_bitmap_data_render.cpp).
+[Field table](../src/avm2/graphics_data_value.cpp#L38) · [Native batch](../src/capi/graphics_data_clip.cpp#L233) · [SWF fixture](../tests/fixtures/avm2/graphics_bitmap_data/GraphicsBitmapDataMovie.as) · [Raster verification](../tests/avm2_graphics_bitmap_data_render.cpp).
 
 The constructor signature and interfaces were checked against the [AIR SDK public reference](https://airsdk.dev/reference/actionscript/3.0/flash/display/GraphicsBitmapFill.html). The implementation's transactional error behavior and bounded matrix policy are FlashVM choices; this is not physical Flash Player conformance.
