@@ -451,11 +451,33 @@ FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
         cell = plan->inputs[i];
         registers[cell.reg][cell.lane] = input[i];
     }
-    for (i = 0; i < plan->info.operation_count; ++i) {
-        result = pbjf_execute(&plan->ops[i], registers, integers, sample, sample_opaque);
+    i = 0;
+    while (i < plan->info.operation_count) {
+        const PbjfOp *op = &plan->ops[i];
+
+        if (op->opcode == FVM_PBJ_OP_IF) {
+            i = integers[op->condition.reg][op->condition.lane] != 0 ?
+                i + 1 : op->branch_target;
+            continue;
+        }
+        if (op->opcode == FVM_PBJ_OP_ELSE) {
+            i = op->branch_target;
+            continue;
+        }
+        if (op->opcode == FVM_PBJ_OP_ENDIF) {
+            ++i;
+            continue;
+        }
+        if (op->opcode == FVM_PBJ_OP_SELECT) {
+            pbjf_execute_select(op, registers, integers);
+            ++i;
+            continue;
+        }
+        result = pbjf_execute(op, registers, integers, sample, sample_opaque);
         if (result != FVM_OK) {
             return result;
         }
+        ++i;
     }
     for (i = 0; i < output_count; ++i) {
         cell = plan->outputs[i];

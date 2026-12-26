@@ -9,6 +9,7 @@ cc -std=c90 -IflashVM/include \
   flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c \
   flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c \
   flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c \
+  flashVM/src/capi/pbj_float_flow.c \
   flashVM/examples/embedding/pbj_matrix/main.c -lm -o /tmp/pbj-matrix
 /tmp/pbj-matrix
 ```

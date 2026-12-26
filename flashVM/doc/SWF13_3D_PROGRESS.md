@@ -4,9 +4,15 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2601 — R08 · Structured PBJ control flow
+
+The [C90 plan](PBJ_FLOAT_PLAN.md) executes forward IF/ELSE/ENDIF and SELECT with a scalar integer condition: IF tests nonzero, SELECT equality to one. Compilation validates both register banks on every path, intersects definite assignments at joins, and bounds nesting and instruction count. Skipped branches do not execute; failure in the chosen arm does not publish output. [C regression](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md) · [AS3](../examples/actionscript/swf10_shader_flow/README.md). Locally 25 new cases and all 13 PBJ suites passed strict C90 and ASan/UBSan (local LSan disabled). Loops, general integer arithmetic, remaining logical operations and historical GPU precision remain open.
+
 ## 0.2600 — R08 · Typed PBJ temporary registers
 
 The common [C90 plan](PBJ_FLOAT_PLAN.md) adds an independent signed32 bank, LOAD/MOV, FLOAT_INT, INT_FLOAT, FLOAT_BOOL and scalar EQ/NE/LT/LE writing i0.r. Public cells remain float; definite assignment, register bounds and transactional output are shared by ShaderJob in interpreter and JIT. [C regression](../tests/pbj_typed.c) · [C tutorial](../examples/embedding/pbj_typed/README.md) · [AS3](../examples/actionscript/swf10_shader_typed/README.md). Locally all 12 PBJ suites, including 16 new cases, passed strict C90 and ASan/UBSan (local LSan disabled). Historical GPU precision, public int/bool uniforms, general integer arithmetic and control flow remain open.
+
+[CI 52019966160](https://github.com/bhgv/flashVM/actions/runs/52019966160) passed all four profiles and publication: 23/23 PBJ, 39 native JIT entries and zero interpreter entries on x86-64/ARM64 (ASC optimized and unoptimized), SWF 9 rejected; 5/5 FTE, 18/18 AVM2, 217/217 text tests in text-jit, 2/2 SDL in minimal-jit. Help: 8,034 documents, 9,672 language views, 10,952 reachable pages, zero stale source links; 27 unchanged historical source-only exceptions. [Commit 99c54cce](https://github.com/bhgv/flashVM/commit/99c54cceff89af0c4f9a26566e38f770538be0dc) verified in master.
 
 ## 0.2599 — Bundled FFmpeg and CMake 3.10
 

@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define FVM_PBJ_FLOAT_REGISTERS 256  /* EN: Maximum float register index space; RU: пространство float-регистров. */
+#define FVM_PBJ_FLOAT_REGISTERS 256  /* EN: Maximum index space per bank; RU: пространство регистров каждого банка. */
 #define FVM_PBJ_FLOAT_INPUTS 256     /* EN: Maximum flattened input cells; RU: предел входных ячеек. */
 #define FVM_PBJ_FLOAT_OPERATIONS 4096 /* EN: Maximum plan instructions; RU: предел команд плана. */
 
@@ -29,16 +29,16 @@ typedef struct FVM_PbjFloatPlan FVM_PbjFloatPlan;
 typedef struct FVM_PbjFloatInfo {
     size_t input_count;     /* EN: Flattened declared inputs; RU: развёрнутые входы. */
     size_t output_count;    /* EN: One output declaration, 1–4 cells; RU: один выход, 1–4 ячейки. */
-    size_t operation_count; /* EN: Straight-line instruction count; RU: число прямолинейных команд. */
+    size_t operation_count; /* EN: Decoded instruction count, all arms; RU: число команд всех ветвей. */
 } FVM_PbjFloatInfo;
 
 
 /* EN: Validate a version-1 finite float program, build owned plan and return
  * plan/arity via out/info only on success. source is borrowed during call.
- * Matrix inputs are supported; no textures, control flow or integer registers.
+ * Matrix inputs, typed temporaries and forward branches are supported; no textures.
  * RU: Проверить конечный float PBJ версии 1, построить собственный план,
  * выдать out/info только при успехе. source заимствован до возврата.
- * Матричные входы допустимы; нет текстур, управления и целых регистров.
+ * Допустимы матричные входы, типизированные временные и прямые переходы; нет текстур.
  */
 FVM_API FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
                                             FVM_PbjFloatPlan **out,

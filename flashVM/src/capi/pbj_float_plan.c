@@ -117,14 +117,15 @@ static int pbjf_version(const FVM_PbjRecord *record)
 }
 
 
-/* EN: Walk the immutable directory and compile a straight-line program.
+/* EN: Walk the immutable directory and compile a bounded program.
  * Reject declaration after instruction, unsupported opcodes, duplicate
  * version, absent output and unwritten output channels. plan owns the result.
- * RU: Обойти неизменяемый каталог и скомпилировать прямолинейную программу.
+ * RU: Обойти неизменяемый каталог и скомпилировать ограниченную программу.
  * Отвергнуть объявления после команды, неподдержанные коды, повтор версии,
  * отсутствие выхода и незаписанные выходные каналы. Результат принадлежит plan.
  */
-static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, int sampled)
+static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *plan,
+    int sampled, PbjfFlow *flow)
 {
     FVM_PbjRecord record;
     unsigned char declared[FVM_PBJ_FLOAT_REGISTERS];
@@ -173,7 +174,13 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, in
             if (plan->info.operation_count >= FVM_PBJ_FLOAT_OPERATIONS) {
                 return FVM_UNSUPPORTED;
             }
-            if (sampled && (op == FVM_PBJ_OP_SAMPLE_NEAREST || op == FVM_PBJ_OP_SAMPLE_LINEAR)) {
+            if (op >= FVM_PBJ_OP_IF && op <= FVM_PBJ_OP_ENDIF) {
+                result = pbjf_flow_control(&record, flow, initialized, int_initialized,
+                    plan->ops, plan->info.operation_count);
+            } else if (op == FVM_PBJ_OP_SELECT) {
+                result = pbjf_decode_select(&record, initialized, int_initialized,
+                    &plan->ops[plan->info.operation_count]);
+            } else if (sampled && (op == FVM_PBJ_OP_SAMPLE_NEAREST || op == FVM_PBJ_OP_SAMPLE_LINEAR)) {
                 result = pbjf_decode_sample(&record, initialized, plan->textures,
                     &plan->ops[plan->info.operation_count]);
             } else {
@@ -187,7 +194,8 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, in
         }
     }
 
-    if (!seen_version || plan->info.output_count == 0 || plan->info.operation_count == 0) {
+    if (!seen_version || flow->depth != 0 || plan->info.output_count == 0 ||
+        plan->info.operation_count == 0) {
         return FVM_INVALID_ARGUMENT;
     }
     for (i = 0; i < plan->info.output_count; ++i) {
@@ -197,6 +205,21 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, in
         }
     }
     return FVM_OK;
+}
+
+
+/* EN: Compile source and always discard temporary branch snapshots.
+ * RU: Скомпилировать source и всегда освободить временные снимки ветвей. */
+static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, int sampled)
+{
+    PbjfFlow flow;
+    FVM_Result result;
+
+    flow.frames = NULL;
+    flow.depth = 0;
+    result = pbjf_compile_records(source, plan, sampled, &flow);
+    pbjf_flow_destroy(&flow);
+    return result;
 }
 
 

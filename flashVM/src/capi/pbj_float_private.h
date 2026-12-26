@@ -73,9 +73,9 @@ typedef struct PbjfCell {
 } PbjfCell;
 
 
-/* EN: Decoded straight-line operation; packed lane lists preserve source swizzle
+/* EN: Decoded bounded operation; packed lane lists preserve source swizzle
  * and destination mask ordering. All referenced registers are bounded.
- * RU: Декодированная прямолинейная команда; списки каналов сохраняют swizzle
+ * RU: Декодированная ограниченная команда; списки каналов сохраняют swizzle
  * и порядок маски назначения. Все регистры ограничены.
  */
 typedef struct PbjfOp {
@@ -85,6 +85,9 @@ typedef struct PbjfOp {
     unsigned char bank_mode;    /* EN: Typed bank flags; RU: признаки типизированных банков. */
     unsigned char matrix_side;  /* EN: 0 or matrix side 2..4; RU: 0 или сторона матрицы 2..4. */
     unsigned short dst;         /* EN: Destination register; RU: регистр назначения. */
+    unsigned short branch_target; /* EN: Forward PC for IF/ELSE; RU: прямой PC для IF/ELSE. */
+    PbjfCell condition;          /* EN: Initialized scalar int condition; RU: условие из int-скаляра. */
+    PbjfCell alternative;        /* EN: SELECT false scalar; RU: скаляр SELECT при лжи. */
     unsigned short src;         /* EN: Source register; RU: регистр источника. */
     unsigned char dst_lane[PBJF_LANES]; /* EN: Ordered write lanes; RU: каналы записи по порядку. */
     unsigned char src_lane[PBJF_LANES]; /* EN: Source swizzle; RU: перестановка источника. */
@@ -139,6 +142,38 @@ int pbjf_binary(unsigned int opcode);
  */
 FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
                        unsigned char *int_initialized, PbjfOp *op);
+
+/* EN: Temporary branch compilation state; frame allocation is lazy and owned.
+ * RU: Временное состояние компиляции ветвей; кадры выделяются по необходимости. */
+typedef struct PbjfFlowFrame PbjfFlowFrame;
+typedef struct PbjfFlow {
+    PbjfFlowFrame *frames;       /* EN: Owned branch snapshots; RU: собственные снимки ветвей. */
+    size_t depth;                /* EN: Open IFs; RU: открытые IF. */
+} PbjfFlow;
+
+
+/* EN: Decode IF/ELSE/ENDIF with forward jumps and intersect lane assignments.
+ * RU: Декодировать IF/ELSE/ENDIF с прямыми переходами и пересечением инициализации. */
+FVM_Result pbjf_flow_control(const FVM_PbjRecord *record, PbjfFlow *flow,
+    unsigned char *initialized, unsigned char *int_initialized, PbjfOp *ops, size_t pc);
+
+
+/* EN: Release temporary branch snapshots on any compilation outcome.
+ * RU: Освободить снимки ветвей при любом результате компиляции. */
+void pbjf_flow_destroy(PbjfFlow *flow);
+
+
+/* EN: Decode scalar conditional select with broadcast and bank validation.
+ * RU: Декодировать скалярный условный выбор с размножением и проверкой банка. */
+FVM_Result pbjf_decode_select(const FVM_PbjRecord *record, unsigned char *initialized,
+    unsigned char *int_initialized, PbjfOp *op);
+
+
+/* EN: Evaluate a validated SELECT, snapshotting the chosen value before writes.
+ * RU: Исполнить проверенный SELECT, сохраняя выбранное значение до записи. */
+void pbjf_execute_select(const PbjfOp *op, float registers[][PBJF_LANES],
+    long integers[][PBJF_LANES]);
+
 
 /* EN: Decode a supported two-coordinate sample against the texture table.
  * RU: Декодировать допущенную выборку двух координат по таблице текстур. */

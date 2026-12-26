@@ -37,6 +37,7 @@
     - [swf10_shader_filter](#example-actionscript-swf10_shader_filter) — <small><em>Геометрия ShaderFilter / ShaderFilter geometry</em></small>
     - [swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply) — <small><em>Применение ShaderFilter / ShaderFilter application</em></small>
     - [swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot) — <small><em>Снимок ShaderFilter / ShaderFilter snapshot</em></small>
+    - [swf10_shader_flow](#example-actionscript-swf10_shader_flow) — <small><em>Условные ветви PBJ / PBJ conditions</em></small>
     - [swf10_shader_job](#example-actionscript-swf10_shader_job) — <small><em>Синхронная сетка PBJ / Synchronous PBJ grid</em></small>
     - [swf10_shader_math](#example-actionscript-swf10_shader_math) — <small><em>Математика PBJ / PBJ math</em></small>
     - [swf10_shader_matrix](#example-actionscript-swf10_shader_matrix) — <small><em>Матричная математика PBJ / PBJ matrix math</em></small>
@@ -129,6 +130,7 @@
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
     - [pbj_filter](#example-embedding-pbj_filter) — <small><em>C90: геометрия фильтра PBJ / PBJ filter geometry</em></small>
     - [pbj_float](#example-embedding-pbj_float) — <small><em>C90: выполнение float-плана PBJ / PBJ float execution</em></small>
+    - [pbj_flow](#example-embedding-pbj_flow) — <small><em>C90: условные ветви PBJ / PBJ conditions</em></small>
     - [pbj_grid](#example-embedding-pbj_grid) — <small><em>C90: исполнение сетки PBJ / PBJ grid execution</em></small>
     - [pbj_info](#example-embedding-pbj_info) — <small><em>C90: типизированные метаданные PBJ / typed PBJ metadata</em></small>
     - [pbj_math](#example-embedding-pbj_math) — <small><em>C90: конечная математика PBJ / PBJ finite math</em></small>
@@ -659,6 +661,18 @@ link demonstrated API functions to public headers and feature guides.
 Проверяет частный снимок программы, параметров и привязок ShaderFilter. Checks the private program, parameter and input-binding snapshot.
 
 [ShaderFilterSnapshotMovie.as](actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_FILTER.md) / [RU](../doc/AVM2_SWF10_SHADER_FILTER.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_flow"></a>
+#### swf10_shader_flow
+
+**Тип / Type:** SWF/AS3 из исходников / source-built SWF/AS3.
+**README:** [EN](actionscript/swf10_shader_flow/README.md) / [RU](actionscript/swf10_shader_flow/README.ru.md).
+
+Структурные переходы и SELECT PBJ через ShaderJob. Structured PBJ branches and SELECT through ShaderJob.
+
+[ShaderFlowMovie.as](actionscript/swf10_shader_flow/ShaderFlowMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1613,6 +1627,18 @@ C89 host останавливает однокадровый MovieClip, реги
 Формирует PBJ с константой 2.0, компилирует собственный float-план и вычисляет сырой отсчёт. Builds PBJ with constant 2.0, compiles an independent float plan and evaluates a raw sample.
 
 [main.c](embedding/pbj_float/main.c), [Plan API](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_flow"></a>
+#### pbj_flow
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_flow/README.md) / [RU](embedding/pbj_flow/README.ru.md).
+
+IF/ELSE и проверка инициализации PBJ. PBJ IF/ELSE and definite assignment.
+
+[main.c](embedding/pbj_flow/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3338,6 +3364,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
 - [pbj_filter — embedding/pbj_filter](#example-embedding-pbj_filter)
 - [pbj_float — embedding/pbj_float](#example-embedding-pbj_float)
+- [pbj_flow — embedding/pbj_flow](#example-embedding-pbj_flow)
 - [pbj_grid — embedding/pbj_grid](#example-embedding-pbj_grid)
 - [pbj_info — embedding/pbj_info](#example-embedding-pbj_info)
 - [pbj_math — embedding/pbj_math](#example-embedding-pbj_math)
@@ -3407,6 +3434,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_shader_filter — actionscript/swf10_shader_filter](#example-actionscript-swf10_shader_filter)
 - [swf10_shader_filter_apply — actionscript/swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply)
 - [swf10_shader_filter_snapshot — actionscript/swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot)
+- [swf10_shader_flow — actionscript/swf10_shader_flow](#example-actionscript-swf10_shader_flow)
 - [swf10_shader_job — actionscript/swf10_shader_job](#example-actionscript-swf10_shader_job)
 - [swf10_shader_math — actionscript/swf10_shader_math](#example-actionscript-swf10_shader_math)
 - [swf10_shader_matrix — actionscript/swf10_shader_matrix](#example-actionscript-swf10_shader_matrix)

@@ -2,7 +2,7 @@
 
 [Русский](PBJ_FLOAT_PLAN.ru.md) · [Record decoder](PBJ_RECORDS.md) · [Tutorial](../examples/embedding/pbj_float/README.md)
 
-The CPU layer compiles the immutable record directory into a straight-line
+The CPU layer compiles the immutable record directory into a bounded
 float plan and executes one sample using private registers. It is independent
 of display, GPU, AVM2 object lifetime and ABC dispatch. It is a reusable C90
 backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.md), not a second ABC interpreter.
@@ -51,9 +51,24 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   finite zero, 1 otherwise. Scalar EQ/NE/LT/LE require both operands from the
   same bank and write only i0.r. Each bank has independent definite assignment.
   Public input and output cells remain float; this is not support for
-  int/bool uniforms, integer arithmetic, vector comparisons or branch opcodes.
+  int/bool uniforms, general integer arithmetic or vector comparisons.
   [C regression](../tests/pbj_typed.c) · [C tutorial](../examples/embedding/pbj_typed/README.md) ·
   [AS3](../examples/actionscript/swf10_shader_typed/README.md).
+- Structured IF/ELSE/ENDIF and scalar SELECT. IF uses an initialized int-bank
+  scalar condition with any nonzero value true; SELECT uses equality to 1,
+  both source scalars in the destination bank, and broadcasts over the
+  selected lanes. At each IF the compiler captures both banks' assignment
+  masks; ELSE restores the entry state and ENDIF intersects both incoming
+  paths (entry state is the false path without ELSE). Reject any value
+  not initialized on every path, even if a particular input would skip it.
+  Forward-only branch PCs are resolved before execution; maximum 64 nested
+  IFs and 4,096 decoded operations including all arms. Runtime executes only
+  the chosen arm, so skipped numerical/sample failures do not occur. Work
+  budgets still charge the static total as a conservative upper bound.
+  The IF/SELECT distinction is based on the [pinned Ruffle renderer](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs);
+  full historical Player/GPU parity is not claimed.
+  [C regression](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md) ·
+  [AS3](../examples/actionscript/swf10_shader_flow/README.md).
 - Every register read must be initialized by explicit input or earlier write.
   Source lanes are selected using high two swizzle bits first; calculate all
   lane results before storing them, even for self-swizzles.
@@ -67,7 +82,7 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   equivalence is not claimed. [Math test](../tests/pbj_math.c) · [C tutorial](../examples/embedding/pbj_math/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_math/README.md).
   Signed zero, NaN, infinity, subnormal handling and exact rounding relative
   to historical GPU/Player have not been compared. No texture in the unsampled plan, general integer arithmetic,
-  control-flow or GPU execution in this profile.
+  loops, general logical operations or GPU execution in this profile.
 
 The plan owns a bounded decoded instruction array and input/output maps,
 independent of the source directory. Compile once, reuse per sample.

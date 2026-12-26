@@ -32,8 +32,7 @@ Expected stdout: `PBJ float output: 2.0`.
 6. [fvm_pbj_float_plan_destroy](../../../doc/FVM_PBJ_FLOAT_PLAN_DESTROY.md)
    frees the plan after all calls complete. Every error path frees the owner.
 
-This is the admitted finite straight-line float subset, not ShaderJob,
-ShaderFilter or full Pixel Bender compatibility. See [regression](../../../tests/pbj_float.c)
+This example uses only the straight-line finite float subset. Other plan features include [typed registers](../pbj_typed/README.md) and [structured branches](../pbj_flow/README.md); full Pixel Bender compatibility is not claimed. See [regression](../../../tests/pbj_float.c)
 for source swizzle, arithmetic, semantic failures and optional independent
 external PBJ tests.
 

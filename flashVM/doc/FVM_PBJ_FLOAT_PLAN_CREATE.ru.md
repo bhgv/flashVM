@@ -10,7 +10,7 @@ FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
                                     FVM_PbjFloatInfo *info);
 ```
 
-Скомпилировать живой структурный каталог PBJ в собственный конечный float-план. **source:** обязательная заимствованная неизменяемая программа [fvm_pbj_open](FVM_PBJ_OPEN.ru.md), действительна до возврата. **out:** обязательное отдельное записываемое место дескриптора. **info:** обязательная отдельная [FVM_PbjFloatInfo](../include/flashvm/pbj_float.h#L29); input_count/output_count — точные количества float-ячеек, operation_count — число декодированных команд. При успехе оба выхода получают план и значения; источник можно сразу освободить. При замене прежнего плана сохранить и освободить его отдельно.
+Скомпилировать живой структурный каталог PBJ в собственный конечный float-план. **source:** обязательная заимствованная неизменяемая программа [fvm_pbj_open](FVM_PBJ_OPEN.ru.md), действительна до возврата. **out:** обязательное отдельное записываемое место дескриптора. **info:** обязательная отдельная [FVM_PbjFloatInfo](../include/flashvm/pbj_float.h#L29); input_count/output_count — точные количества float-ячеек, operation_count — число декодированных команд всех ветвей; ограниченные IF/ELSE/ENDIF проверяются пересечением масок инициализации обоих банков. При успехе оба выхода получают план и значения; источник можно сразу освободить. При замене прежнего плана сохранить и освободить его отдельно.
 
 **Результат:** [FVM_OK](../include/flashvm/flashvm.h#L44); [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) для NULL, отсутствия версии/выхода/команд, пересечения объявлений или чтения/выхода неинициализированного регистра; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) для неподдерживаемого хоста/версии формата, типа, маски, кода, регистра, неконечной константы или предела профиля; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) при нехватке памяти. При ошибке оба выхода неизменны. Нет I/O, обратных вызовов или VM roots. Синхронно, независимо от других планов; при общих чтениях источник должен оставаться жив. Освобождать через [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md).
 
@@ -31,7 +31,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
-| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:100](../src/capi/pbj_float_private.h#L100) |
+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:103](../src/capi/pbj_float_private.h#L103) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

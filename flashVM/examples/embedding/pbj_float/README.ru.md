@@ -32,8 +32,7 @@ cmake --build build-pbj --target flashvm_examples_embedding_pbj_float_main
 6. [fvm_pbj_float_plan_destroy](../../../doc/FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md)
    освобождает план после всех вызовов. Каждый путь ошибки освобождает владеющий объект.
 
-Это допустимое конечное прямолинейное float-подмножество, не ShaderJob,
-ShaderFilter и не полная совместимость Pixel Bender.
+Пример использует только конечное прямолинейное float-подмножество. Другие возможности плана включают [типизированные регистры](../pbj_typed/README.ru.md) и [структурные условия](../pbj_flow/README.ru.md); полная совместимость Pixel Bender не заявлена.
 [Регрессия](../../../tests/pbj_float.c) проверяет swizzle, арифметику,
 семантические ошибки и необязательные внешние PBJ.
 
