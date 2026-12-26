@@ -228,7 +228,8 @@ enum Type
     GraphicsGradientFillType, /* Native GraphicsGradientFill reference or null. */
     GraphicsStrokeType, /* Native GraphicsStroke reference or null. */
     IGraphicsStrokeType, /* Native graphics-stroke marker interface or null. */
-    VectorGraphicsStrokeType /* Vector.<IGraphicsStroke> or null. */
+    VectorGraphicsStrokeType, /* Vector.<IGraphicsStroke> or null. */
+    SampleDataEventType /* Native SampleDataEvent reference or null. */
 };
 
 

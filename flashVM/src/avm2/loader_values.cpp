@@ -17,6 +17,7 @@
 #include "bitmap.hpp"
 #include "scalar_classes.hpp"
 #include "vector_types.hpp"
+#include "builtin_version.hpp"
 #include "../swf/format_constants.h"
 #include "../standard/date_calendar.hpp"
 #include "loader_state.hpp"
@@ -228,9 +229,7 @@ bool builtin_class_defined(GlobalNative id)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    const bool player10 = vector_class_id(id) || id == NativeProjection || id == NativeUtils3D ||
-        id == NativeVector3D || id == NativeMatrix3D || id == NativeOrientation3D;
-    if (!builtin_class_defined(id) || (player10 && movie.swf_version < FVM_SWF_VERSION_10))
+    if (!builtin_class_defined(id) || !native_version_allowed(id, movie.swf_version))
     {
         return FVM_UNSUPPORTED;
     }
