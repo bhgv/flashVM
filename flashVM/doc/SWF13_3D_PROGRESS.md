@@ -2,6 +2,12 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R48](SWF13_3D_ROADMAP.md)
 
+## 0.2556 — R08 · Dynamic PCM via SampleDataEvent
+
+[Dynamic Sound](AVM2_SWF10_DYNAMIC_SOUND.md) queues a producer on the VM owner. The first event follows play's return; later events use the shared native mixer's source position. The [C89 ABI](FVM_SOUND_SAMPLE_DATA_PCM.md) deterministically decodes whole float32 blocks to S16, both endian orders, saturation, NaN and 2048/8192 frame bounds. Shared START/APPEND/POLL/STOP retain native PCM copies and managed edges through completion/cancellation; the event's data buffer may be replaced. SoundMixer.stopAll fences producers even before their first START. No audio worker executes guest code.
+
+[AS3 tutorial](../examples/actionscript/swf10_dynamic_sound/README.md), [C89 tutorial](../examples/embedding/sound_sample_data/README.md), [real mixer host](../tests/avm2_sound_dynamic.cpp), [C89 test](../tests/sound_sample_data.c). Local Linux x86-64: both ASC variants and execution modes for lifecycle, tutorial, old host and SWF 9; actual mixed values (4096+32 frames), forced GC and zero fallback. Cross-architecture acceptance pending. Physical devices, historical timing, simultaneous play calls on one Sound, invalid-call gates, microphone, Speex and embedded AS3 Sound remain open.
+
 ## 0.2554 — R08 · PCM extraction from completed Sound sources
 
 [Sound.extract](AVM2_SWF10_SOUND_EXTRACT.md) exposes current admitted external MP3 data as interleaved stereo float32 at 44.1 kHz. A [pure C ABI](FVM_SOUND_PCM_EXTRACT.md) implements rational-phase linear conversion, mono duplication, EOF and exact query before writing. Both VM paths use it; ByteArray growth and work are bounded, source and destination cursors are distinct, final origin and current caller checked. SWF 9 absence is checked by the same native admission policy.
