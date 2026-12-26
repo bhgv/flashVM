@@ -1,5 +1,0 @@
-bitmap ffff0000 ff0000ff ff00ff00 ffffffff
-bytes 6 2 4 6 8 6 8 2
-shared 2 10 20
-short 2165 2 10
-finite 2004 6 2
