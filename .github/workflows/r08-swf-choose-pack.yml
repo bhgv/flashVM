@@ -1,0 +1,39 @@
+name: Pack independent IDE movies
+on:
+    push:
+        branches: [r08-swf-choose-pack]
+permissions:
+    contents: read
+jobs:
+    compile:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 5
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Package
+              run: |
+                  python3 ide/widgets/build.py --ruffle ruffle-asc --output generated
+                  python3 flashVM/frontend/linux/chooser/build.py --ruffle ruffle-asc --output generated
+                  cmp generated/file_window.inc flashVM/frontend/linux/chooser/file_window.inc
+                  for file in generated/*.swf; do
+                      sha256sum "$file"
+                      base64 -w 480 "$file" | sed "s/^/SWF_WIDGET $(basename "$file") /"
+                  done
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              with:
+                  name: independent-swf-widgets
+                  path: generated/*.swf
+                  if-no-files-found: error
+                  retention-days: 30
