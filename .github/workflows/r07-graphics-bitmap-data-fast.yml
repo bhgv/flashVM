@@ -4,7 +4,7 @@
 name: R07 graphics bitmap data
 on:
     push:
-        branches: [r07-graphics-bitmap-data-draft]
+        branches: [r07-graphics-bitmap-data-fix]
 permissions:
     contents: read
 jobs:
@@ -46,5 +46,7 @@ jobs:
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r07/flashvm_tests_avm2_timeline "$cases/graphics_data_draw/GraphicsDataDrawMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r07/flashvm_tests_avm2_graphics_data_render "$cases/graphics_data_draw/GraphicsDataDrawMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r07/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_draw_graphics_data/DrawGraphicsDataTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r07/flashvm_tests_avm2_timeline "$cases/graphics_bitmap_data/GraphicsBitmapDataMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r07/flashvm_tests_avm2_graphics_bitmap_data_render "$cases/graphics_bitmap_data/GraphicsBitmapDataMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r07/flashvm_tests_avm2_graphics_triangles_render "$cases/graphics_triangles/GraphicsTrianglesMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r07/flashvm_tests_avm2_timeline flashVM/examples/actionscript/swf10_graphics_bitmap_fill/GraphicsBitmapFillTutorial.as
