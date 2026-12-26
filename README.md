@@ -12,9 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2570**. [Русская версия](README.ru.md).
+Development version **0.2571**. [Русская версия](README.ru.md).
 
-[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md).
+[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md).
 
 [SWF 10–51 / Flash Player 32 + AIR roadmap (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.md)
 

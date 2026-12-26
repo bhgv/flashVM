@@ -2,6 +2,7 @@
  * [GC:] EN: Atomic FTE paragraph-root ownership.
  * RU: Атомарное владение корнем абзаца FTE.
  */
+#include "fte_line_display.hpp"
 #include "fte_config.hpp"
 #include "content_element.hpp"
 #include "content_storage.hpp"
@@ -46,6 +47,7 @@ extern "C" FVM_Result fvm_fte_block_content(FVM_Context *context, FVM_Object *bl
         {
             content_store(*next, Block, object(block));
         }
+        invalidate_fte_block(block);
     }
     return FVM_OK;
 }

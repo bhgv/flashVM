@@ -39,4 +39,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
 
 ## API
 
-[TextBlock / TabStop / TextJustifier / SpaceJustifier / EastAsianJustifier](../../../doc/AVM2_SWF10_TEXT_BLOCK.md) · [GroupElement](../../../doc/AVM2_SWF10_GROUP_ELEMENT.md) · [ContentElement](../../../doc/AVM2_SWF10_CONTENT_ELEMENT.md). Visual composition, TextLine and application of these settings are the next stage.
+[TextBlock / TabStop / TextJustifier / SpaceJustifier / EastAsianJustifier](../../../doc/AVM2_SWF10_TEXT_BLOCK.md) · [GroupElement](../../../doc/AVM2_SWF10_GROUP_ELEMENT.md) · [ContentElement](../../../doc/AVM2_SWF10_CONTENT_ELEMENT.md). [TextLine](../../../doc/AVM2_SWF10_TEXT_LINE.md) and the [font tutorial](../swf10_font_metrics/README.md) demonstrate the first visual composition profile. This SWF also tests the empty block and missing face.

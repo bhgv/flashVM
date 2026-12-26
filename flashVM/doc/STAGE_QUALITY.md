@@ -57,7 +57,7 @@ while switching HIGH/BEST → LOW or LOW/MEDIUM → HIGH/BEST. **Lifetime:** no
 returned handle or managed reference. **Execution:** same VM-thread restrictions
 as the setter; no allocation, script callback, GC or replay. A body containing
 Since v0.557 ToggleQuality lowers to [fvm_jit_toggle_quality](../src/jit/display.cpp#L9), which directly
-calls [fvm_stage_toggle_quality](../include/flashvm/stage.h#L31). Its source checkpoint precedes the transition;
+calls [fvm_stage_toggle_quality](../include/flashvm/stage.h#L72). Its source checkpoint precedes the transition;
 the helper consumes no operands, pushes no result, allocates nothing and retains
 no managed references. Unsupported operations elsewhere in a body can still
 force fallback. Instruction-budget failure before the action leaves policy
@@ -138,9 +138,9 @@ audio remains open. A source dispatch inventory does not close any stage. See th
 backend; различия bitmap downsampling и исторических сеток качества остаются
 открытыми. Отдельные path API без контекста сохраняют прежнее сглаживание.
 
-[`fvm_stage_get_quality`](../include/flashvm/stage.h#L21) копирует enum через обязательный выходной указатель.
-[`fvm_stage_set_quality`](../include/flashvm/stage.h#L26) проверяет четыре значения и явно сбрасывает старое
-предпочтение BEST при выборе любого другого режима. [`fvm_stage_toggle_quality`](../include/flashvm/stage.h#L31)
+[`fvm_stage_get_quality`](../include/flashvm/stage.h#L62) копирует enum через обязательный выходной указатель.
+[`fvm_stage_set_quality`](../include/flashvm/stage.h#L67) проверяет четыре значения и явно сбрасывает старое
+предпочтение BEST при выборе любого другого режима. [`fvm_stage_toggle_quality`](../include/flashvm/stage.h#L72)
 использует тот же переход, что реальный Action 0x08, и сохраняет предпочтение
 BEST при временном переходе в LOW. Все операции без выделения памяти, callback
 и GC; вызываются на VM-потоке, setter/toggle запрещены при сборке/уничтожении.
@@ -196,9 +196,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_quality_write` | function | [src/standard/movieclip_quality.cpp:64](../src/standard/movieclip_quality.cpp#L64) |
 | `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:337](../src/capi/path_c.cpp#L337) |
 | `fvm_path_mask_quality` | function | [src/capi/path_c.cpp:378](../src/capi/path_c.cpp#L378) |
-| `fvm_stage_get_quality` | function | [include/flashvm/stage.h:21](../include/flashvm/stage.h#L21) |
+| `fvm_stage_get_quality` | function | [include/flashvm/stage.h:62](../include/flashvm/stage.h#L62) |
 | `FVM_STAGE_QUALITY_HIGH` | enum constant | [include/flashvm/stage.h:15](../include/flashvm/stage.h#L15) |
-| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:26](../include/flashvm/stage.h#L26) |
-| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:31](../include/flashvm/stage.h#L31) |
+| `fvm_stage_set_quality` | function | [include/flashvm/stage.h:67](../include/flashvm/stage.h#L67) |
+| `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
 | `FVM_StageQuality` | enum | [include/flashvm/stage.h:11](../include/flashvm/stage.h#L11) |
 <!-- source-links:end -->

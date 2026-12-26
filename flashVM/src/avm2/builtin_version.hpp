@@ -15,7 +15,7 @@ namespace fvm_avm2
  * RU: Геометрия SWF 10, типизированные векторы, селекторы Graphics, FTE и аудиособытия. */
 inline bool swf10_native(GlobalNative id)
 {
-    return (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || id == NativeSampleDataEvent || vector_class_id(id) || id == NativeProjection || id == NativeUtils3D ||
+    return id == NativeTextLine || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || id == NativeSampleDataEvent || vector_class_id(id) || id == NativeProjection || id == NativeUtils3D ||
         id == NativeVector3D || id == NativeMatrix3D || id == NativeOrientation3D ||
         swf10_option_class(id) || (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) ||
         (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);

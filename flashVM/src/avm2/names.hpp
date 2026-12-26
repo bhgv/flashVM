@@ -355,7 +355,8 @@ enum GlobalNative
     NativeSpaceJustifier, /* Space-based justification / Выравнивание пробелами. */
     NativeEastAsianJustifier, /* East Asian justification / Восточноазиатское выравнивание. */
     NativeTextBlock, /* Text block owner / Владелец текстового блока. */
-    NativeVectorTabStop /* Vector.<flash.text.engine.TabStop>. */
+    NativeVectorTabStop, /* Vector.<flash.text.engine.TabStop>. */
+    NativeTextLine /* Created by TextBlock / Создаётся TextBlock. */
 };
 
 

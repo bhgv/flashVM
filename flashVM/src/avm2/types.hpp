@@ -239,7 +239,8 @@ enum Type
     FontMetricsType, /* FTE metrics snapshot / Снимок метрик FTE. */
     GroupElementType, /* Composite FTE content / Составное содержимое FTE. */
     TabStopType, TextJustifierType, SpaceJustifierType, EastAsianJustifierType, TextBlockType,
-    VectorTabStopType /* Vector.<TabStop> or null / Вектор табуляции или null. */
+    VectorTabStopType, /* Vector.<TabStop> or null / Вектор табуляции или null. */
+    TextLineType /* Native text line display node / Нативный узел строки. */
 };
 
 

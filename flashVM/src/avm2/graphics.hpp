@@ -29,6 +29,13 @@ bool display_matches(FVM_Object *clip, Type type);
 FVM_Result construct_display(Script &script, GlobalNative id, size_t count, FVM_Value &out);
 
 
+/* [GC:] EN: Allocate one native role in the borrowed same-owner dictionary.
+ * On success out must be rooted/published before the next allocation. No guest code.
+ * RU: Создать нативную роль в словаре того же владельца. При успехе удержать
+ * или опубликовать out до следующей аллокации. Без гостевого кода. */
+FVM_Result create_native_display(FVM_Context *context, FVM_Object *library, GlobalNative id, FVM_Value &out);
+
+
 /* [GC:] EN: Return the stable Graphics handle of a drawable clip.
  * RU: Вернуть постоянный объект Graphics клипа для рисования. */
 FVM_Result display_graphics(FVM_Object *clip, FVM_Value &out);

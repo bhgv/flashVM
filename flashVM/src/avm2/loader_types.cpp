@@ -54,6 +54,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     }
     case DisplayContainerType:
         return is_stage(context, value) || display_matches(object, type);
+    case TextLineType:
     case ShapeType:
     case BitmapType:
     case TextFieldType:

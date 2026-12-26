@@ -57,15 +57,13 @@ Incompatible typed operands give TypeError; invalid options, negative positions/
 
 ## Internal C integration
 
-[fte_block.h](../src/avm2/fte_block.h) declares [`fvm_fte_block_content`](../src/avm2/fte_block.cpp#L9) (context, rooted block, rooted replacement) and [`fvm_fte_content_location`](../src/avm2/content_group_tree.cpp#L391) (context, rooted element, block output, long index output). Both run on the owner thread; the former commits prepared edges without allocating or calling guest code. The latter counts preceding subtrees using the existing bounded group traversal. [`FVM_OK`](../include/flashvm/flashvm.h#L44) indicates a published result; [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) rejects invalid ownership or input; [`FVM_ERROR`](../include/flashvm/flashvm.h#L45) and [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) represent work/size or allocation failure. Error leaves output values unchanged. The new header is internal, not an exported SDK ABI.
+[fte_block.h](../src/avm2/fte_block.h) declares [`fvm_fte_block_content`](../src/avm2/fte_block.cpp#L10) (context, rooted block, rooted replacement) and [`fvm_fte_content_location`](../src/avm2/content_group_tree.cpp#L391) (context, rooted element, block output, long index output). Both run on the owner thread; the former commits prepared edges without allocating or calling guest code. The latter counts preceding subtrees using the existing bounded group traversal. [`FVM_OK`](../include/flashvm/flashvm.h#L44) indicates a published result; [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) rejects invalid ownership or input; [`FVM_ERROR`](../include/flashvm/flashvm.h#L45) and [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) represent work/size or allocation failure. Error leaves output values unchanged. The new header is internal, not an exported SDK ABI.
 
 [Configuration](../src/avm2/fte_config.cpp) · [deep tab snapshots](../src/avm2/fte_tabs.cpp) · [ownership](../src/avm2/fte_block.cpp) · [logical location](../src/avm2/content_group_tree.cpp) · [direct native/GC regression](../tests/avm2_group_tree.cpp). Interpreter and native JIT dispatch through the same native methods and managed slots.
 
 ## Remaining compatibility
 
-The [native line compositor](AVM2_FTE_LINE_LAYOUT.md) now implements a first detached, horizontal single-leaf layout profile; TextBlock/TextLine publication is still pending.
-
-No TextLine creation, release, invalidation, navigation based on shaped atoms/words, glyph rendering or tab/justification application is claimed. They require the remaining compositor profiles and managed TextLine adapter; absence of these ActionScript methods is explicit. Later AIR/Flash additions such as spacing multipliers, composeTrailingIdeographicSpaces and recreateTextLine are not admitted here. Exact Adobe error order/IDs, nonfinite positions and font sizes, locale normalization, baseline font locking, duplicate tab positions, root transfer and default justifier semantics need a historical runtime oracle. This chapter documents FlashVM's tested behavior, not an exhaustive compatibility guarantee.
+[Native TextLine display](AVM2_SWF10_TEXT_LINE.md) uses the [compositor](AVM2_FTE_LINE_LAYOUT.md) for the explicit horizontal single-leaf profile. Creation, release, line lookup and invalidation are implemented; atom/word navigation, mixed content, advanced tabs and justification remain open. Later AIR/Flash properties and recreateTextLine are not admitted. Exact historical errors and compatibility still require an oracle.
 
 Public reference signatures: [TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html), [TabStop](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TabStop.html), [TextJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextJustifier.html), [SpaceJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/SpaceJustifier.html), [EastAsianJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/EastAsianJustifier.html).
 
@@ -79,7 +77,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_block_content` | function | [src/avm2/fte_block.cpp:9](../src/avm2/fte_block.cpp#L9) |
+| `fvm_fte_block_content` | function | [src/avm2/fte_block.cpp:10](../src/avm2/fte_block.cpp#L10) |
 | `fvm_fte_content_location` | function | [src/avm2/content_group_tree.cpp:391](../src/avm2/content_group_tree.cpp#L391) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

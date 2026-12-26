@@ -57,15 +57,13 @@ TextJustifier — абстрактный класс. Конкретные экз
 
 ## Общее внутреннее C API
 
-[fte_block.h](../src/avm2/fte_block.h) объявляет [`fvm_fte_block_content`](../src/avm2/fte_block.cpp#L9) (контекст, удерживаемый блок, удерживаемая замена) и [`fvm_fte_content_location`](../src/avm2/content_group_tree.cpp#L391) (контекст, удерживаемый элемент, выход блока, выход индекса long). Вызовы выполняются в потоке владельца. Первый публикует подготовленные ссылки без аллокаций и гостевого кода. Второй считает предшествующие поддеревья существующим ограниченным по бюджету обходом. [`FVM_OK`](../include/flashvm/flashvm.h#L44) подтверждает результат; [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) отклоняет неверное владение или ввод; [`FVM_ERROR`](../include/flashvm/flashvm.h#L45) и [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) означают исчерпание работы/размера или памяти. Ошибка не меняет результаты. Заголовок внутренний, не экспортируемый SDK ABI.
+[fte_block.h](../src/avm2/fte_block.h) объявляет [`fvm_fte_block_content`](../src/avm2/fte_block.cpp#L10) (контекст, удерживаемый блок, удерживаемая замена) и [`fvm_fte_content_location`](../src/avm2/content_group_tree.cpp#L391) (контекст, удерживаемый элемент, выход блока, выход индекса long). Вызовы выполняются в потоке владельца. Первый публикует подготовленные ссылки без аллокаций и гостевого кода. Второй считает предшествующие поддеревья существующим ограниченным по бюджету обходом. [`FVM_OK`](../include/flashvm/flashvm.h#L44) подтверждает результат; [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) отклоняет неверное владение или ввод; [`FVM_ERROR`](../include/flashvm/flashvm.h#L45) и [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) означают исчерпание работы/размера или памяти. Ошибка не меняет результаты. Заголовок внутренний, не экспортируемый SDK ABI.
 
 [Конфигурация](../src/avm2/fte_config.cpp) · [глубокие копии](../src/avm2/fte_tabs.cpp) · [владение](../src/avm2/fte_block.cpp) · [логические индексы](../src/avm2/content_group_tree.cpp) · [прямой нативный/GC тест](../tests/avm2_group_tree.cpp). Интерпретатор и нативный JIT обращаются к единым обработчикам и управляемым полям.
 
 ## Оставшаяся совместимость
 
-[Нативный компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) уже выполняет первый независимый профиль горизонтальной строки одного листа; публикация TextBlock/TextLine ещё предстоит.
-
-Создание, освобождение и инвалидизация TextLine, навигация по сформированным атомам/словам, рендеринг глифов, применение табуляции и выравнивания пока не заявлены. Нужны остальные профили компоновки и управляемый адаптер TextLine; эти методы ActionScript явно отсутствуют. Более поздние AIR/Flash поля множителей пробелов, composeTrailingIdeographicSpaces и recreateTextLine не допущены в этом профиле. Порядок/коды ошибок Adobe, бесконечные позиции и размеры, нормализация локали, блокировка базового шрифта, совпадающие позиции, перенос корня и семантика выравнивателя по умолчанию требуют сверки с исторической средой. Здесь описано проверяемое поведение FlashVM, а не исчерпывающая совместимость.
+[Нативные строки TextLine](AVM2_SWF10_TEXT_LINE.ru.md) используют [компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) для явного горизонтального профиля одного листа. Создание, освобождение, поиск строки и инвалидирование реализованы; атомы/слова, смешанное содержимое, расширенная табуляция и выравнивание пока нет. Более поздние поля AIR/Flash и recreateTextLine не допущены. Исторический порядок ошибок и точная совместимость требуют эталонной проверки.
 
 Сигнатуры: [TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html), [TabStop](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TabStop.html), [TextJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextJustifier.html), [SpaceJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/SpaceJustifier.html), [EastAsianJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/EastAsianJustifier.html).
 
@@ -79,7 +77,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_block_content` | function | [src/avm2/fte_block.cpp:9](../src/avm2/fte_block.cpp#L9) |
+| `fvm_fte_block_content` | function | [src/avm2/fte_block.cpp:10](../src/avm2/fte_block.cpp#L10) |
 | `fvm_fte_content_location` | function | [src/avm2/content_group_tree.cpp:391](../src/avm2/content_group_tree.cpp#L391) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
