@@ -8,6 +8,7 @@
 #include "graphics_path_value.hpp"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
+#include "loader_state.hpp"
 #include "vector_value.hpp"
 #include "flashvm/graphics_path.h"
 #include "../core/object_root_scope.hpp"
