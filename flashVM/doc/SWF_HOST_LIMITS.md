@@ -46,6 +46,8 @@ The runtime targets autonomous applications, multimedia and games, including a b
 
 | L028 / 0.2557 | Concurrent IDE change 92d67ce0 reached master after runtime verification. | Preserve it while rebasing release; file API code is identical to tested code. |
 
+| L029 / GTK SAVE work series | Local real descriptor acceptance without HTTP passed; the isolated local X11 is unavailable (L013); the first [window CI](https://github.com/bhgv/flashVM/actions/runs/51933369996) did not start jobs due to malformed generated YAML. | Corrected only the workflow and started [repeat acceptance](https://github.com/bhgv/flashVM/actions/runs/51933465377) on Linux x86-64/ARM64. Do not mark GUI acceptance passed until results arrive. Physical Windows/Wayland/Android and filesystems without O_TMPFILE require separate checks. |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.

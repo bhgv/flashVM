@@ -32,6 +32,7 @@ static FVM_Result finish_transfer(FVM_DesktopFiles *files, unsigned int event, s
     memset(&update, 0, sizeof(update));
     update.event = event;
     update.total = total;
+    update.received = event == FVM_AVM1_FILE_COMPLETED ? total : 0;
     update.http_status = status;
     result = fvm_avm1_file_update(files->context, receiver, serial, &update);
     fvm_gc_unpin(files->context, receiver);
@@ -81,6 +82,7 @@ static FVM_Result poll_worker(FVM_DesktopFiles *files, FVM_FileTransfer *job)
     FVM_DesktopTransferView view;
     const int download = job->operation == FVM_AVM1_FILE_DOWNLOAD;
     const int load = job->operation == FVM_AVM1_FILE_LOAD;
+    const int save = job->operation == FVM_AVM1_FILE_SAVE;
     FVM_Result result = fvm_desktop_transfer_poll(job->worker, &view);
     if (result != FVM_OK)
     {
@@ -96,18 +98,18 @@ static FVM_Result poll_worker(FVM_DesktopFiles *files, FVM_FileTransfer *job)
     }
     if (view.state == FVM_DESKTOP_TRANSFER_PENDING)
     {
-        if ((download || load) && view.received != files->notified)
+        if ((download || load || save) && view.received != files->notified)
         {
             files->notified = view.received;
             return update_transfer(files, FVM_AVM1_FILE_PROGRESS, view.received,
-                load ? (size_t)job->identity.st_size : 0);
+                save ? job->save_size : (load ? (size_t)job->identity.st_size : 0));
         }
         return FVM_OK;
     }
     if (view.state == FVM_DESKTOP_TRANSFER_DONE)
     {
-        const size_t total = download ? view.size : (size_t)job->identity.st_size;
-        if (load && view.size != total)
+        const size_t total = save ? job->save_size : (download ? view.size : (size_t)job->identity.st_size);
+        if ((load || save) && view.size != total)
         {
             return finish_transfer(files, FVM_AVM1_FILE_IO_ERROR, 0, 0);
         }
@@ -120,12 +122,12 @@ static FVM_Result poll_worker(FVM_DesktopFiles *files, FVM_FileTransfer *job)
         {
             return finish_load(files, &view);
         }
-        if (!download || fvm_file_transfer_publish(job))
+        if ((!download && !save) || fvm_file_transfer_publish(job))
         {
             return finish_transfer(files, FVM_AVM1_FILE_COMPLETED, total, 0);
         }
     }
-    return !download && !load && job->http.status >= 300U ? finish_transfer(files, FVM_AVM1_FILE_HTTP_ERROR, 0, job->http.status) :
+    return !download && !load && !save && job->http.status >= 300U ? finish_transfer(files, FVM_AVM1_FILE_HTTP_ERROR, 0, job->http.status) :
         finish_transfer(files, FVM_AVM1_FILE_IO_ERROR, 0, 0);
 }
 
@@ -152,6 +154,7 @@ static FVM_Result save_selected(FVM_DesktopFiles *files, FVM_FileTransfer *job)
     entry.selection = ++files->token;
     entry.name = name;
     entry.type = strrchr(name, '.');
+    entry.size = job->operation == FVM_AVM1_FILE_SAVE ? job->save_size : 0;
     files->ready = 1;
     result = fvm_avm1_file_select(files->context, files->receiver, files->serial, &entry);
     fvm_gtk_files_free_text(name);
@@ -186,7 +189,7 @@ static FVM_Result poll_transfer(FVM_DesktopFiles *files)
         }
         else
         {
-            files->dialog = fvm_gtk_files_open(0, job->name, 0, 0, response, files);
+            files->dialog = fvm_gtk_files_open(0, job->name, job->operation == FVM_AVM1_FILE_SAVE, 0, 0, response, files);
         }
         if (!files->dialog && !files->prompt)
         {
@@ -202,7 +205,7 @@ static FVM_Result poll_transfer(FVM_DesktopFiles *files)
     {
         return finish_transfer(files, FVM_AVM1_FILE_CANCELLED, 0, 0);
     }
-    if (files->operation == FVM_AVM1_FILE_DOWNLOAD)
+    if (files->operation == FVM_AVM1_FILE_DOWNLOAD || files->operation == FVM_AVM1_FILE_SAVE)
     {
         return save_selected(files, job);
     }
