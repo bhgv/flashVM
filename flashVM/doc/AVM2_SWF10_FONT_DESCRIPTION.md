@@ -43,3 +43,5 @@ Arguments are optional strings in the order shown. Use the same properties to ma
 The [interpreter and JIT adapter](../src/avm2/font_description.cpp) passes a borrowed counted name and style bits to the [internal C ABI](../src/avm2/font_lookup.h). [Lookup](../src/avm2/font.cpp#L422) charges the caller per face and leaves the output untouched on failure. The [SWF 9 probe](../tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as) expects the class to be absent.
 
 Line composition, device matching and comparison with the historic player remain open. [Reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/FontDescription.html) · [Ledger](SWF_HOST_LIMITS.md).
+
+Use [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) to combine this description with size, color, typography and text layout options.

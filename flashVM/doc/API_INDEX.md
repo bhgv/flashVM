@@ -8,6 +8,7 @@
 - Limitations and access ledger: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
 
 - DisVM → FlashVM · AS3 [EN](DIS_AS3_PLAYBACK.md) / [RU](DIS_AS3_PLAYBACK.ru.md).
+- SWF 10 ElementFormat / Формат текста [EN](AVM2_SWF10_ELEMENT_FORMAT.md) / [RU](AVM2_SWF10_ELEMENT_FORMAT.ru.md).
 - SWF 10 FontDescription · CFF [EN](AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](AVM2_SWF10_FONT_DESCRIPTION.ru.md).
 - SWF 10 flash.text.engine / Параметры FTE: [EN](AVM2_SWF10_TEXT_OPTIONS.md) / [RU](AVM2_SWF10_TEXT_OPTIONS.ru.md).
 - SWF 10 DefineFont4 / Встроенные шрифты CFF: [EN](AVM2_SWF10_FONT4.md) / [RU](AVM2_SWF10_FONT4.ru.md).

@@ -43,3 +43,5 @@ subtitle.fontWeight = FontWeight.NORMAL;
 [Общий код интерпретатора и JIT](../src/avm2/font_description.cpp) передаёт заимствованную строку с длиной и флаги начертания во [внутренний C ABI](../src/avm2/font_lookup.h). [Поиск](../src/avm2/font.cpp#L422) учитывает каждый шрифт в бюджете вызова и при ошибке сохраняет выходное значение. В [пробе SWF 9](../tests/fixtures/avm2/swf9_spatial_gate/TextOptionsGateMovie.as) ожидается отсутствие класса.
 
 Вёрстка строк, системные шрифты и сравнение с историческим плеером остаются открытыми. [Справочник](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/FontDescription.html) · [Журнал](SWF_HOST_LIMITS.ru.md).
+
+Используйте [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.ru.md), чтобы объединить описание с размером, цветом, типографикой и параметрами вёрстки.

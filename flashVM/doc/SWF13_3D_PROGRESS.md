@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2565 — R08 · Managed ElementFormat
+
+[ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) represents all 17 constructor fields, one-way locking, validation, selected FontDescription and independent clones. Managed slots retain descriptors and native class identities; failed validation preserves old state. Both interpreter and JIT reach the same native handlers, with no new public C ABI. [AS3 tutorial](../examples/actionscript/swf10_element_format/README.md), [GC fixture](../tests/fixtures/avm2/swf10_element_format_gc/ElementFormatGCMovie.as), [native implementation](../src/avm2/element_format.cpp).
+
+[Release CI 51949361655](https://github.com/bhgv/flashVM/actions/runs/51949361655) passed 22/22 AVM2 tests in both text-jit and minimal-jit profiles on Linux x86-64 and ARM64, and 215/215 additional text tests per text-jit job. All four jobs ran both ASC variants with interpreter and native JIT: 14 native entries for the format tutorial, five for the two-tick GC fixture, four for the SWF 9 dynamic absence probe and ten for FontDescription. Static SWF 9 ElementFormat dependencies were rejected in both modes. The text jobs also ran Font4 FWS/CWS regression. [L055–L057](SWF_HOST_LIMITS.md) record the failures corrected before acceptance. FontMetrics and text content/line composition remain unimplemented; R08 stays open.
+
 ## 0.2564 — R08 · Default SWF file widget and standalone file adapter
 
 The Linux SDL player now chooses the bundled SWF dialog without an environment variable when FONTS and a supported window backend are available. GTK3 is explicitly selected only; off disables the local adapter. The test removes the environment selector and checks the live process's library mappings.

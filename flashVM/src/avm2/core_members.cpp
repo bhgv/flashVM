@@ -415,6 +415,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     if (font_type || swf10_option_class(builtin_class_id(script_.context, receiver)) ||
         graphics_data_object(library_value_id(script_.context, receiver)) ||
         library_value_id(script_.context, receiver) == NativeFontDescription ||
+        library_value_id(script_.context, receiver) == NativeElementFormat ||
         library_value_id(script_.context, receiver) == NativeFileReference ||
         library_value_id(script_.context, receiver) == NativeSound)
     {

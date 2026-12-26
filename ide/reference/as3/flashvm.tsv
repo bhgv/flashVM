@@ -12,6 +12,25 @@ flash.events.SampleDataEvent.toString	method	instance	toString():String	AVM2_SWF
 flash.media.Sound.extract	method	instance	extract(target:ByteArray, length:Number, startPosition:Number = -1):Number	AVM2_SOUND_EXTRACT
 flash.net.FileReference.load	method	instance	load():void	AVM2_FILE_REFERENCE_LOAD
 flash.net.FileReference.save	method	instance	save(data:*, defaultFileName:String = null):void	AVM2_FILE_REFERENCE_SAVE
+flash.text.engine.ElementFormat.fontDescription	property	instance	fontDescription:FontDescription	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.fontSize	property	instance	fontSize:Number	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.color	property	instance	color:uint	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.alpha	property	instance	alpha:Number	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.textRotation	property	instance	textRotation:String	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.dominantBaseline	property	instance	dominantBaseline:String	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.alignmentBaseline	property	instance	alignmentBaseline:String	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.baselineShift	property	instance	baselineShift:Number	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.kerning	property	instance	kerning:String	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.trackingRight	property	instance	trackingRight:Number	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.trackingLeft	property	instance	trackingLeft:Number	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.locale	property	instance	locale:String	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.breakOpportunity	property	instance	breakOpportunity:String	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.digitCase	property	instance	digitCase:String	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.digitWidth	property	instance	digitWidth:String	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.ligatureLevel	property	instance	ligatureLevel:String	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.typographicCase	property	instance	typographicCase:String	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.locked	property	instance	locked:Boolean	AVM2_SWF10_ELEMENT_FORMAT
+flash.text.engine.ElementFormat.clone	method	instance	clone():ElementFormat	AVM2_SWF10_ELEMENT_FORMAT
 flash.text.engine.FontDescription.fontName	property	instance	fontName:String	AVM2_SWF10_FONT_DESCRIPTION
 flash.text.engine.FontDescription.fontWeight	property	instance	fontWeight:String	AVM2_SWF10_FONT_DESCRIPTION
 flash.text.engine.FontDescription.fontPosture	property	instance	fontPosture:String	AVM2_SWF10_FONT_DESCRIPTION

@@ -288,6 +288,23 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
                 if ru else "Edit before locking. Once locked, edit the copy returned by `clone()`.")
         example = (f"import {owner};\nvar face:{short} = new {short}();\n"
                    f"trace(face.{member});\nface.{member} = {values[member]};\ntrace(face.{member});")
+    elif owner == "flash.text.engine.ElementFormat":
+        values = {
+            "fontDescription": 'new FontDescription("Title")', "fontSize": "20",
+            "color": "0x225577", "alpha": "0.75", "textRotation": '"rotate90"',
+            "dominantBaseline": '"ideographicCenter"', "alignmentBaseline": '"roman"',
+            "baselineShift": "-2", "kerning": '"off"', "trackingRight": "1.5",
+            "trackingLeft": "0.5", "locale": '"ru"', "breakOpportunity": '"all"',
+            "digitCase": '"lining"', "digitWidth": '"tabular"', "ligatureLevel": '"none"',
+            "typographicCase": '"uppercase"', "locked": "true",
+        }
+        note = ("Измените свойство до блокировки формата. Шрифт блокируется при присоединении."
+                if ru else "Edit before locking the style. A font description locks when attached.")
+        imports = f"import {owner};\n"
+        if member == "fontDescription":
+            imports += "import flash.text.engine.FontDescription;\n"
+        example = (imports + f"var style:{short} = new {short}();\n"
+                   f"trace(style.{member});\nstyle.{member} = {values[member]};\ntrace(style.{member});")
     else:
         note = f"Тип значения — `{value_type}`." if ru else f"Value type is `{value_type}`."
         example = (f"import {owner};\nfunction update(item:{short}, value:{value_type}):void {{\n"

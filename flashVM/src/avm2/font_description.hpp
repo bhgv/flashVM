@@ -15,5 +15,10 @@ bool description_property(const FVM_Value &name);
 FVM_Result read_description(FVM_Object &record, const FVM_Value &name, FVM_Value &out);
 FVM_Result write_description(FVM_Object &record, const FVM_Value &name, const FVM_Value &value);
 FVM_Result clone_description(FVM_Object &record, size_t count, FVM_Value &out);
+
+
+/* EN: Irreversibly lock a checked FontDescription when it becomes part of a style.
+ * RU: Необратимо заблокировать проверенное описание при включении его в стиль. */
+void lock_description(FVM_Object &record);
 }
 #endif
