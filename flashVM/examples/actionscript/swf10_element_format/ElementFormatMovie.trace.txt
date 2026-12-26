@@ -1,0 +1,23 @@
+defaultFont _serif true true
+defaults 12 0 1 auto roman useDominantBaseline 0 on 0 0 en auto default default common default false
+type flash.text.engine::ElementFormat true true
+separate true
+face true true
+explicit 20 1122867 0.75 rotate90 ideographicCenter roman -2.5 off 1.25 -0.5 ru all lining tabular none uppercase
+faceLocked Body
+replacement true true true
+alphaHigh 1
+numeric 0 0 4289379276
+dynamic 2.5 true false false
+sizeError 2004 0
+baselineError 2008 ideographicCenter
+selectorError 2008 off
+localeError 2007 ru
+typeError true
+nullFont 2007 true
+failedConstructor 2004 false
+styleLocked 0
+stillLocked true
+noSideEffect false
+clone true false true Second true 0 2.5 ru true
+independent 15 true 0 Second

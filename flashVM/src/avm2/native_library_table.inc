@@ -78,7 +78,8 @@ const LibraryClass LibraryClasses[] = {
     {NativeGraphicsGradientFill, GraphicsGradientFillType, DisplayPackage, "flash.display::GraphicsGradientFill"},
     {NativeGraphicsStroke, GraphicsStrokeType, DisplayPackage, "flash.display::GraphicsStroke"},
     {NativeIGraphicsStroke, IGraphicsStrokeType, DisplayPackage, "flash.display::IGraphicsStroke"},
-    {NativeFontDescription, FontDescriptionType, TextEnginePackage, "flash.text.engine::FontDescription"}
+    {NativeFontDescription, FontDescriptionType, TextEnginePackage, "flash.text.engine::FontDescription"},
+    {NativeElementFormat, ElementFormatType, TextEnginePackage, "flash.text.engine::ElementFormat"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},
