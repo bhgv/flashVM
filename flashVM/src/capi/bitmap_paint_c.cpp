@@ -1,6 +1,7 @@
 /* FlashVM: affine bitmap sampling, repeat/edge extension and alpha-aware bilinear filtering. */
 #include "../render/quality_internal.hpp"
 #include "../render/raster_blit.h"
+#include "projective_paint_internal.hpp"
 
 #include "flashvm/bitmap_paint.h"
 #include "flashvm/affine.h"
@@ -274,7 +275,7 @@ FVM_Result fvm_path_draw_bitmap_quality(
 
 /* EN: Rasterize coverage and sample the borrowed image before writing the destination.
  * RU: Вычислить покрытие и прочитать заимствованное изображение перед записью результата. */
-FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
+static FVM_Result bitmap_paint(const FVM_Path *path,
                                          FVM_RasterSurface *destination,
                                          const FVM_BitmapPaint *paint,
                                          double width,
@@ -282,19 +283,23 @@ FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
                                          bool antialias,
                                          FVM_StrokeCaps cap,
                                          unsigned join,
-                                         double miter_limit)
+                                         double miter_limit,
+    const FVM_ProjectivePaintMap *projection, int offset_x, int offset_y)
 {
     FVM_Affine inverse;
     FVM_PathBounds bounds;
     if (!cap.valid() || join > FVM_STROKE_JOIN_MITER ||
         !(miter_limit >= FVM_STROKE_MITER_MIN_LIMIT && miter_limit <= FVM_STROKE_MITER_MAX_LIMIT) ||
         !(width >= 0 && width <= FVM_BITMAP_STROKE_MAX_WIDTH) ||
-        !validate(path, destination, paint, even_odd, inverse, bounds))
+        !validate(path, destination, paint, even_odd, inverse, bounds) ||
+        (projection && (width || !fvm_projective_paint_map_valid(*projection))))
     {
         return FVM_INVALID_ARGUMENT;
     }
 #if !defined(FVM_HAS_AGG) && !defined(FVM_HAS_CAIRO)
     (void)antialias;
+    (void)offset_x;
+    (void)offset_y;
     return FVM_UNSUPPORTED;
 #else
     try
@@ -356,8 +361,15 @@ FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
                 {
                     continue;
                 }
-                double sx = inverse.xx * (x + 0.5) + inverse.xy * (y + 0.5) + inverse.x0;
-                double sy = inverse.yx * (x + 0.5) + inverse.yy * (y + 0.5) + inverse.y0;
+                double lx = x + 0.5, ly = y + 0.5;
+                if (projection && !fvm_projective_paint_local(*projection,
+                        lx + offset_x, ly + offset_y, lx, ly))
+                {
+                    pixel[3] = 0;
+                    continue;
+                }
+                const double sx = inverse.xx * lx + inverse.xy * ly + inverse.x0;
+                const double sy = inverse.yx * lx + inverse.yy * ly + inverse.y0;
                 sample(*paint, sx, sy, pixel);
                 pixel[3] = (unsigned char)((pixel[3] * mask + 127) / 255);
             }
@@ -389,6 +401,36 @@ FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
         return FVM_OUT_OF_MEMORY;
     }
 #endif
+}
+
+
+FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
+                                         FVM_RasterSurface *destination,
+                                         const FVM_BitmapPaint *paint,
+                                         double width,
+                                         int even_odd,
+                                         bool antialias,
+                                         FVM_StrokeCaps cap,
+                                         unsigned join,
+                                         double miter_limit)
+{
+    return bitmap_paint(path, destination, paint, width, even_odd, antialias,
+        cap, join, miter_limit, 0, 0, 0);
+}
+
+/* EN/RU: See flashvm/projective_paint.h. / См. flashvm/projective_paint.h. */
+extern "C" FVM_Result fvm_path_draw_projective_bitmap(const FVM_Path *path,
+    FVM_RasterSurface *target, const FVM_BitmapPaint *paint,
+    const FVM_ProjectivePaintMap *map, int offset_x, int offset_y,
+    int even_odd, int antialias)
+{
+    if (!map || (antialias != 0 && antialias != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return bitmap_paint(path, target, paint, 0, even_odd, antialias != 0,
+        FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND, FVM_STROKE_MITER_DEFAULT_LIMIT,
+        map, offset_x, offset_y);
 }
 
 

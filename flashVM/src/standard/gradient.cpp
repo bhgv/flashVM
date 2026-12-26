@@ -66,7 +66,7 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *c,
                                        double stroke_width,
                                        FVM_StrokeCaps cap,
                                        unsigned join, FVM_MovieRaster *recording,
-                                     double miter_limit)
+                                     double miter_limit, const FVM_ProjectivePaintMap *projection)
 {
     if (!c || !paint || paint->owner != c || !surface || !multiply || !add)
     {
@@ -216,7 +216,12 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *c,
     if (recording)
     {
         return fvm_movie_raster_gradient(recording, path, &gradient, stroke_width, even_odd, spread,
-            interpolation, focal, c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join, miter_limit);
+            interpolation, focal, c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join, miter_limit, projection);
+    }
+    if (projection)
+    {
+        return fvm_path_draw_projective_gradient(path, surface, &gradient, projection,
+            0, 0, even_odd, spread, interpolation, focal, c->stage_quality != FVM_STAGE_QUALITY_LOW);
     }
     return fvm_path_gradient_focal_quality(path,
                                            surface,
