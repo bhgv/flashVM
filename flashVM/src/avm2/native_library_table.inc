@@ -74,6 +74,7 @@ const LibraryClass LibraryClasses[] = {
     {NativeIGraphicsData, IGraphicsDataType, DisplayPackage, "flash.display::IGraphicsData"},
     {NativeIGraphicsPath, IGraphicsPathType, DisplayPackage, "flash.display::IGraphicsPath"},
     {NativeIGraphicsFill, IGraphicsFillType, DisplayPackage, "flash.display::IGraphicsFill"},
+    {NativeGraphicsBitmapFill, GraphicsBitmapFillType, DisplayPackage, "flash.display::GraphicsBitmapFill"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

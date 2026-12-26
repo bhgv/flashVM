@@ -1,0 +1,8 @@
+defaults true true true false true true
+identity true true false false
+live fields 100 15658496
+path hits true true false
+mesh hits true true false
+singular 2004
+rollback false
+updated true true true true
