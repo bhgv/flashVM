@@ -6,6 +6,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
+#include "host_bindings.hpp"
 #include "library_values.hpp"
 #include "loader_state.hpp"
 #include "../core/object_root_scope.hpp"

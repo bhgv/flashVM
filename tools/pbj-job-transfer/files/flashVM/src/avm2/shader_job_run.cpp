@@ -9,6 +9,7 @@
 #include "abc_ids.h"
 #include "byte_array.hpp"
 #include "core_members.hpp"
+#include "host_bindings.hpp"
 #include "domain_memory.hpp"
 #include "instance.hpp"
 #include "library_values.hpp"
