@@ -56,6 +56,8 @@ on:
             - 'ide/tests/check_as3_desktop_camera.py'
             - 'ide/tests/check_as3_brush_undo.py'
             - 'ide/tests/check_as3_stale_brush_snapshot.py'
+            - 'ide/tests/check_brush_admission.py'
+            - 'ide/tests/brush-admission.b'
             - 'ide/tests/check_as3_source_tabs.py'
             - 'ide/tests/check_as3_desktop_playback.py'
             - 'ide/tests/check_as3_movie_launch.py'

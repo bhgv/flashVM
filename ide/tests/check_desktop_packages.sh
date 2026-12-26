@@ -59,6 +59,8 @@ fi
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 ide/tests/check_installed_svg_startup.py \
     --disvm "$disvm" --player "$player" --as2 "$out/desktop-ide" --as3 "$out/desktop-ide-as3" \
     --native-events "$build/installed-svg.so" --launcher --gestures --repeats 1 --timeout "$timeout"
+python3 ide/tests/check_brush_admission.py --disvm "$disvm" \
+    --limbo "$build/disvm-runtime/own-limbo/limbo_dis" --modules "$out/desktop-ide-as3"
 
 # EN: The stop/resume probe controls the native Dis child on Linux, outside QEMU.
 # RU: Проверка с остановкой и продолжением управляет нативным дочерним Dis вне QEMU.
