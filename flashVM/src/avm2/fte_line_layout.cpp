@@ -5,6 +5,7 @@
  * Владение шрифтом, раскладкой и контуром локально до передачи снимка.
  */
 #include "fte_line_layout.h"
+#include "fte_atoms_snapshot.hpp"
 #include "fte_line_style.hpp"
 #include "font_lookup.h"
 #include "content_storage.hpp"
@@ -14,6 +15,7 @@
 #include "../core/execution_work_scope.hpp"
 #include "../core/string_internal.hpp"
 #include <new>
+#include <memory>
 #include <cstring>
 
 namespace
@@ -140,9 +142,12 @@ FVM_Result verify_levels(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &w
  * RU: Скопировать метрики нулевой строки и её контуры в независимый контур
  * относительно базовой линии. Source — заимствованный остаток UTF-8;
  * length — число потреблённых единиц UTF-16. */
-FVM_Result snapshot(Resources &resources, const char *source, size_t size,
-    double width, int fit, FVM_ExecutionWorkScope &work, FVM_FTELineLayout &line)
+FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
+    const char *language, double width, int fit, FVM_ExecutionWorkScope &work,
+    FVM_FTELineLayout &line, FVM_FTEAtomTable *atoms)
 {
+    const char *source = text.string + offset;
+    const size_t size = fvm_value_string_size(&text) - offset;
     FVM_TextLayoutLine first;
     FVM_Result status = fvm_text_layout_line(resources.layout, 0, &first);
     if (status != FVM_OK)
@@ -174,6 +179,15 @@ FVM_Result snapshot(Resources &resources, const char *source, size_t size,
     {
         return status;
     }
+    if (atoms)
+    {
+        status = fvm_fte_snapshot_atoms(resources.layout, first, text, offset, language,
+            box.ascent, box.descent, work, *atoms);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
     status = fvm_path_create(&resources.path);
     for (size_t i = 0; status == FVM_OK && i < first.glyph_count; ++i)
     {
@@ -202,7 +216,8 @@ FVM_Result snapshot(Resources &resources, const char *source, size_t size,
 /* [GC:] EN: Prepare an immutable result from rooted text/style; no state commit.
  * RU: Подготовить независимый результат удерживаемых текста/стиля, без публикации состояния. */
 FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
-    FVM_Object &element, size_t start, double width, int fit, FVM_FTELineLayout &line)
+    FVM_Object &element, size_t start, double width, int fit, FVM_FTELineLayout &line,
+    FVM_FTEAtomTable *atoms)
 {
     FVM_ExecutionWorkScope work(context);
     const FVM_Value text = content_slot(element, Raw);
@@ -249,16 +264,17 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     {
         line.color = style.color;
         line.alpha = style.alpha;
-        status = snapshot(resources, text.string + byte, size, width, fit, work, line);
+        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms);
     }
     return status;
 }
-}
 
 
-/* EN/RU: Contract in fte_line_layout.h. / Контракт в fte_line_layout.h. */
-extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
-    FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
+/* [GC:] EN: Shared transaction; optionally prepare an atom table with the outline.
+ * RU: Общая транзакция; при запросе подготовить таблицу атомов вместе с контуром. */
+FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out,
+    FVM_FTEAtomTable **atoms)
 {
     using namespace fvm_avm2;
     using namespace fvm_movieclip_storage;
@@ -272,10 +288,15 @@ extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2M
     try
     {
         FVM_FTELineLayout prepared = FVM_FTELineLayout();
-        const FVM_Result status = compose(context, movie, *element, start, width, fit, prepared);
+        std::auto_ptr<FVM_FTEAtomTable> table(atoms ? new FVM_FTEAtomTable : 0);
+        const FVM_Result status = compose(context, movie, *element, start, width, fit, prepared, table.get());
         if (status == FVM_OK)
         {
             *out = prepared;
+            if (atoms)
+            {
+                *atoms = prepared.outcome == FVM_FTE_LINE_SUCCESS ? table.release() : 0;
+            }
         }
         return status;
     }
@@ -287,4 +308,21 @@ extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2M
     {
         return FVM_ERROR;
     }
+}
+}
+
+
+/* EN/RU: Contract in fte_line_layout.h. / Контракт в fte_line_layout.h. */
+extern "C" FVM_Result fvm_fte_compose_line(FVM_Context *context, const FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out)
+{
+    return compose_entry(context, movie, element, start, width, fit, out, 0);
+}
+
+
+/* EN/RU: Contract in fte_atoms.h. / Контракт в fte_atoms.h. */
+extern "C" FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const FVM_AVM2Movie *movie,
+    FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out, FVM_FTEAtomTable **atoms)
+{
+    return atoms ? compose_entry(context, movie, element, start, width, fit, out, atoms) : FVM_INVALID_ARGUMENT;
 }

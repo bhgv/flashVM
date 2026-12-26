@@ -30,7 +30,7 @@ size_t property_slot(const FVM_Value &name)
     {
         return LineAdvance;
     }
-    for (size_t i = 0; i < LineSlots; ++i)
+    for (size_t i = 0; i < LineAtoms; ++i)
     {
         if (core_name(name, Properties[i]))
         {
@@ -73,7 +73,7 @@ void line_store(FVM_Object *clip, LineSlot slot, const FVM_Value &value)
 
 /* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
 FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
-    const FVM_FTELineLayout &layout, FVM_Value &out)
+    const FVM_FTELineLayout &layout, const FVM_FTEAtomTable *atoms, FVM_Value &out)
 {
     FVM_Value created;
     FVM_Result status = create_native_display(context, library, NativeTextLine, created);
@@ -105,6 +105,13 @@ FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
     record->indexed[LineHeight] = number(layout.ascent + layout.descent);
     fvm_value_boolean(&record->indexed[LineTabs], layout.has_tabs);
     fvm_value_boolean(&record->indexed[LineGraphic], 0);
+    FVM_Value packed;
+    status = make_fte_atom_vector(context, atoms, packed);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    record->indexed[LineAtoms] = packed;
     FVM_Object *data = 0;
     status = state(created.object, data);
     if (status != FVM_OK)
@@ -137,12 +144,27 @@ FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
 /* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
 bool fte_line_property(FVM_Object *clip, const FVM_Value &name)
 {
-    return clip && display_role(clip) == NativeTextLine && property_slot(name) != LineSlots;
+    return clip && display_role(clip) == NativeTextLine &&
+        (property_slot(name) != LineSlots || core_name(name, "atomCount"));
 }
 
 /* [GC:] EN/RU: See fte_line_display.hpp. / См. fte_line_display.hpp. */
 FVM_Result read_fte_line(FVM_Object *clip, const FVM_Value &name, FVM_Value &out)
 {
+    if (line_record(clip) && core_name(name, "atomCount"))
+    {
+        size_t count = 0;
+        const FVM_Result status = fvm_fte_line_atom_count(clip->owner, clip, &count);
+        if (status == FVM_UNSUPPORTED)
+        {
+            return raise_error(clip->owner, NativeError, "Static TextLine has no atom data", 0);
+        }
+        if (status == FVM_OK)
+        {
+            out = number(static_cast<double>(count));
+        }
+        return status;
+    }
     const size_t slot = property_slot(name);
     if (slot == LineSlots || !line_record(clip))
     {
@@ -160,12 +182,30 @@ FVM_Result write_fte_line(FVM_Object *clip, const FVM_Value &name, const FVM_Val
         return FVM_NOT_FOUND;
     }
     const size_t slot = property_slot(name);
+    if (slot == LineValidity)
+    {
+        FVM_Value converted = value;
+        FVM_Result status = coerce(clip->owner, converted, StringType);
+        if (status == FVM_OK)
+        {
+            status = fvm_fte_set_line_validity(clip->owner, clip, &converted);
+        }
+        if (status == FVM_INVALID_ARGUMENT)
+        {
+            return raise_error(clip->owner, NativeArgumentError, "Invalid TextLine validity transition", 2004);
+        }
+        if (status == FVM_UNSUPPORTED)
+        {
+            return raise_error(clip->owner, NativeError, "Unsupported TextLine validity label", 0);
+        }
+        return status;
+    }
     if (slot == LineUserData)
     {
         line_store(clip, LineUserData, value);
         return FVM_OK;
     }
-    if (slot != LineSlots || core_name(name, "contextMenu") || core_name(name, "focusRect") ||
+    if (slot != LineSlots || core_name(name, "atomCount") || core_name(name, "contextMenu") || core_name(name, "focusRect") ||
         core_name(name, "tabChildren") || core_name(name, "tabEnabled") || core_name(name, "tabIndex"))
     {
         return raise_error(clip->owner, NativeIllegalOperationError, "Read-only TextLine snapshot", 2181);

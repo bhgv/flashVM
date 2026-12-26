@@ -190,3 +190,20 @@ retained historical code is not authorization to reactivate those profiles.
   исключения для прежних недоступных исходников не расширять самостоятельно.
 - Existing history remains untouched; removing old blobs from history requires
   a separate explicitly authorized migration.
+
+# Keep remote branches tidy (2026-12-26)
+
+- Prepare and preserve work in local branches/worktrees and local text patches.
+  Publish tested changes directly to GitHub master with a fast-forward,
+  expected-head check and verified author. Do not accumulate per-series
+  backup, ready, fast, full or verify branches on GitHub. If remote CI is
+  essential and cannot run directly, reuse at most one existing temporary
+  branch; never create a new branch for each trial.
+- Audit old remote refs against the complete master history and exact file
+  changes. Never delete existing remote branches with unverified changes or
+  user work, nor rewrite history; ask before deleting old refs.
+- RU: Рабочие и резервные ветки держать локально; проверенные изменения
+  публиковать непосредственно в master. Не плодить удалённые ветки для CI.
+  При необходимости использовать одну уже существующую временную ветку.
+  Старые ветки удалять только после проверки сохранности изменений и
+  согласования с автором; пользовательскую работу не удалять.

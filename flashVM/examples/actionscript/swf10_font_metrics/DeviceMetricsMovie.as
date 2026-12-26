@@ -11,6 +11,10 @@ package
     import flash.text.engine.TextBlock;
     import flash.text.engine.TextLine;
     import flash.display.DisplayObjectContainer;
+    import flash.display.Sprite;
+    import flash.geom.Point;
+    import flash.geom.Rectangle;
+    import flash.text.engine.TextLineValidity;
     import flash.utils.getQualifiedClassName;
     import flash.utils.getQualifiedSuperclassName;
 
@@ -19,6 +23,7 @@ package
     // RU: Тестовый хост устанавливает обычное и жирное начертания.
     public final class DeviceMetricsMovie extends MovieClip
     {
+        public var staticScene:TextLine; // EN: Frozen scene sample. RU: Неподвижный образец сцены.
         public var lineSource:TextElement; // EN: Host layout input. RU: Вход раскладки хоста.
 
         // EN: Read exact style/size and check no fallback to another style.
@@ -66,6 +71,8 @@ package
             trace("chain", block.firstLine === first, block.lastLine === second, first.nextLine === second,
                 second.previousLine === first, first.textBlock === block, block.getTextLineAtCharIndex(2) === first,
                 block.getTextLineAtCharIndex(7) === second, block.firstInvalidLine === null);
+            checkAtoms(first, second);
+            checkValidity(block, first, second);
             trace("narrow", block.createTextLine(null, 5) === null, block.textLineCreationResult,
                 block.firstLine === first, first.validity);
             try { block.createTextLine(null, 100, 1); }
@@ -75,10 +82,20 @@ package
             block.releaseLines(second, second);
             trace("release", block.lastLine === first, first.nextLine === null,
                 second.textBlock === null, second.previousLine === null, second.validity);
+            second.validity = TextLineValidity.STATIC;
+            trace("detached static", second.validity, second.textBlock === null);
             second = block.createTextLine(first, 100);
             lineSource.replaceText(0, 1, "A");
             trace("invalid", first.validity, second.validity, block.firstInvalidLine === first,
                 block.getTextLineAtCharIndex(0) === null);
+            try
+            {
+                first.validity = TextLineValidity.VALID;
+            }
+            catch (restore:ArgumentError)
+            {
+                trace("runtime invalid", first.validity);
+            }
             var forced:TextLine = block.createTextLine(null, 5, 0, true);
             trace("forced", forced.rawTextLength, forced.textWidth, block.textLineCreationResult,
                 first.textBlock === null, second.textBlock === null);
@@ -90,6 +107,138 @@ package
             first.x = 10;
             first.y = 30;
             addChild(first);
+            checkSceneAtoms(first);
+            checkStatic();
+        }
+
+
+        // EN: Inspect logical advances, UTF-16 clusters, word boundaries and range errors.
+        // RU: Проверить логическое продвижение, кластеры UTF-16, границы слов и ошибки диапазона.
+        private function checkAtoms(first:TextLine, second:TextLine):void
+        {
+            var box:Rectangle = first.getAtomBounds(1);
+            var tab:Rectangle = second.getAtomBounds(1);
+            trace("atoms", first.atomCount, second.atomCount, box.x, box.y, box.width, box.height,
+                tab.x, tab.width, first.getAtomCenter(1));
+            trace("indices", first.getAtomTextBlockBeginIndex(0), first.getAtomTextBlockEndIndex(0),
+                first.getAtomTextBlockBeginIndex(1), first.getAtomTextBlockEndIndex(1),
+                first.getAtomIndexAtCharIndex(0), first.getAtomIndexAtCharIndex(1),
+                first.getAtomIndexAtCharIndex(2), first.getAtomIndexAtCharIndex(3),
+                first.getAtomIndexAtCharIndex(4), second.getAtomIndexAtCharIndex(6));
+            trace("cluster", second.getAtomTextBlockBeginIndex(1), second.getAtomTextBlockEndIndex(1),
+                first.getAtomBidiLevel(0), first.getAtomTextRotation(0), first.getAtomGraphic(0) === null,
+                first.getAtomWordBoundaryOnLeft(0), second.getAtomWordBoundaryOnLeft(2));
+            try
+            {
+                first.getAtomBounds(first.atomCount);
+            }
+            catch (bad:RangeError)
+            {
+                trace("atom range", first.atomCount);
+            }
+            var wrapped:TextBlock = new TextBlock(new TextElement("AAAA", lineSource.elementFormat));
+            var a:TextLine = wrapped.createTextLine(null, 12);
+            var b:TextLine = wrapped.createTextLine(a, 12);
+            trace("word context", a.getAtomWordBoundaryOnLeft(0), b.getAtomWordBoundaryOnLeft(0),
+                b.getAtomTextBlockBeginIndex(0));
+            var combining:TextBlock = new TextBlock(new TextElement("A\u0301A", lineSource.elementFormat));
+            var c:TextLine = combining.createTextLine();
+            trace("grapheme", c.atomCount, c.getAtomTextBlockBeginIndex(0), c.getAtomTextBlockEndIndex(0),
+                c.getAtomIndexAtCharIndex(1));
+            var blank:TextBlock = new TextBlock(new TextElement("\nA", lineSource.elementFormat));
+            var empty:TextLine = blank.createTextLine();
+            var nonempty:TextLine = blank.createTextLine(empty);
+            trace("blank", empty.atomCount, empty.rawTextLength, empty.getAtomIndexAtCharIndex(0),
+                nonempty.atomCount, nonempty.getAtomTextBlockBeginIndex(0));
+        }
+
+
+        // EN: An application label is reversible; runtime invalidation is not.
+        // RU: Пользовательская метка обратима; нативная инвалидизация — нет.
+        private function checkValidity(block:TextBlock, first:TextLine, second:TextLine):void
+        {
+            first.validity = "layout-pending";
+            trace("pending", first.validity, block.firstInvalidLine === first, first.atomCount,
+                second.validity);
+            try
+            {
+                block.createTextLine(second);
+            }
+            catch (bad:ArgumentError)
+            {
+                trace("prefix", block.lastLine === second);
+            }
+            first.validity = TextLineValidity.VALID;
+            trace("restored", block.firstInvalidLine === null);
+            try
+            {
+                first.validity = TextLineValidity.POSSIBLY_INVALID;
+            }
+            catch (forbidden:ArgumentError)
+            {
+                trace("cannot set possible", first.validity);
+            }
+        }
+
+
+        // EN: Query the real Stage point through flat, scaled and spatial transforms.
+        // RU: Запросить реальную точку сцены через плоское, масштабное и пространственное преобразования.
+        private function checkSceneAtoms(first:TextLine):void
+        {
+            trace("point", first.getAtomIndexAtPoint(15, 22), first.getAtomIndexAtPoint(27, 25),
+                first.getAtomIndexAtPoint(34, 22), first.getAtomIndexAtPoint(15, 50));
+            first.scaleX = 2;
+            trace("scaled", first.getAtomIndexAtPoint(35, 22));
+            first.scaleX = 1;
+            var marker:Sprite = new Sprite();
+            first.addChild(marker);
+            trace("child", first.numChildren, first.getChildAt(0) === marker,
+                first.removeChild(marker) === marker, first.numChildren);
+            first.rotationY = 25;
+            var point:Point = first.localToGlobal(new Point(18, -8));
+            trace("projected", first.getAtomIndexAtPoint(point.x, point.y));
+            first.rotationY = 0;
+        }
+
+
+        // EN: Freeze a real outline, not only a label; scene ownership survives GC.
+        // RU: Зафиксировать реальный контур, не только метку; владение сцены переживает GC.
+        private function checkStatic():void
+        {
+            var block:TextBlock = new TextBlock(new TextElement("AA", lineSource.elementFormat));
+            staticScene = block.createTextLine(null, 12);
+            var next:TextLine = block.createTextLine(staticScene, 12);
+            staticScene.validity = TextLineValidity.STATIC;
+            trace("static", staticScene.validity, staticScene.textBlock === null,
+                staticScene.nextLine === null, block.firstLine === next,
+                next.previousLine === null, next.validity, block.firstInvalidLine === next);
+            try
+            {
+                trace(staticScene.atomCount);
+            }
+            catch (noData:Error)
+            {
+                trace("static count rejected");
+            }
+            try
+            {
+                staticScene.getAtomBounds(0);
+            }
+            catch (noAtom:Error)
+            {
+                trace("static atom rejected");
+            }
+            try
+            {
+                staticScene.validity = TextLineValidity.VALID;
+            }
+            catch (immutable:ArgumentError)
+            {
+                trace("static immutable", staticScene.validity);
+            }
+            staticScene.x = 40;
+            staticScene.y = 30;
+            addChild(staticScene);
         }
     }
 }

@@ -6,6 +6,8 @@
 #define FVM_TEST_AVM2_FTE_LINE_CHECKS_HPP
 #include "../src/avm2/fte_line_layout.h"
 #include "../src/avm2/fte_line_display.hpp"
+#include "../src/avm2/fte_atoms.h"
+#include "../src/avm2/core_members.hpp"
 #include "../src/avm2/fte_config.hpp"
 #include "../src/avm2/content_storage.hpp"
 #include "flashvm/movieclip.h"
@@ -47,6 +49,32 @@ struct Line
 private:
     Line(const Line &);            /* Unique owner / Единственный владелец. */
     Line &operator=(const Line &); /* No copying / Без копирования. */
+};
+
+
+/* EN: Own independent atoms and outlines across success and failure.
+ * RU: Владеть отдельными атомами и контуром при успехе и отказе. */
+struct AtomSnapshot
+{
+    Line line;                /* Existing outline owner / Владелец контура. */
+    FVM_FTEAtomTable *atoms;  /* Independent table / Независимая таблица. */
+
+
+    /* EN: Prepare empty result. RU: Подготовить свободный результат. */
+    AtomSnapshot() : atoms(0)
+    {
+    }
+
+
+    /* EN: Delete separate table. RU: Освободить независимую таблицу. */
+    ~AtomSnapshot()
+    {
+        fvm_fte_atom_table_destroy(atoms);
+    }
+
+private:
+    AtomSnapshot(const AtomSnapshot &);            /* Unique owner / Единственный владелец. */
+    AtomSnapshot &operator=(const AtomSnapshot &); /* No copying / Без копирования. */
 };
 
 
@@ -165,14 +193,42 @@ inline bool direct(FVM_Context *context, FVM_AVM2Movie &movie)
     content_store(*values[2].object, Format, values[1]);
     fvm_value_string(&value, "A");
     content_store(*values[2].object, Raw, value);
-    Line line;
-    line.value.begin = 999;
-    const FVM_Result status = fvm_fte_compose_line(context, &movie, values[2].object, 0, 20, 0, &line.value);
+    AtomSnapshot snapshot;
+    FVM_FTELineLayout &line = snapshot.line.value;
+    line.begin = 999;
+    const FVM_Result status = fvm_fte_compose_line_atoms(context, &movie, values[2].object, 0, 20, 0,
+        &line, &snapshot.atoms);
 #ifdef FVM_HAS_FONTS
-    return status == FVM_OK && line.value.outcome == FVM_FTE_LINE_SUCCESS && !line.value.begin &&
-        line.value.length == 1 && near(line.value.advance, 12) && line.value.path && fvm_path_count(line.value.path);
+    FVM_FTEAtom atom;
+    if (status != FVM_OK || line.outcome != FVM_FTE_LINE_SUCCESS || line.begin ||
+        line.length != 1 || !near(line.advance, 12) || !line.path || !fvm_path_count(line.path) ||
+        fvm_fte_atom_table_count(snapshot.atoms) != 1 ||
+        fvm_fte_atom_table_get(snapshot.atoms, 0, &atom) != FVM_OK ||
+        atom.begin || atom.end != 1 || !near(atom.width, 12))
+    {
+        return false;
+    }
+    AtomSnapshot narrow, complete, split;
+    if (fvm_fte_compose_line_atoms(context, &movie, values[2].object, 0, 5, 0,
+            &narrow.line.value, &narrow.atoms) != FVM_OK ||
+        narrow.line.value.outcome != FVM_FTE_LINE_INSUFFICIENT_WIDTH ||
+        narrow.line.value.path || narrow.atoms ||
+        fvm_fte_compose_line_atoms(context, &movie, values[2].object, 1, 20, 0,
+            &complete.line.value, &complete.atoms) != FVM_OK ||
+        complete.line.value.outcome != FVM_FTE_LINE_COMPLETE || complete.line.value.path || complete.atoms)
+    {
+        return false;
+    }
+    // EN: A middle-grapheme scalar boundary must not start an independent atom snapshot.
+    // RU: Граница скаляра внутри графемы не должна начинать независимый снимок атомов.
+    fvm_value_string(&value, "A\xcc\x81" "A");
+    content_store(*values[2].object, Raw, value);
+    split.line.value.begin = 999;
+    return fvm_fte_compose_line_atoms(context, &movie, values[2].object, 1, 100, 0,
+        &split.line.value, &split.atoms) == FVM_INVALID_ARGUMENT &&
+        split.line.value.begin == 999 && !split.line.value.path && !split.atoms;
 #else
-    return status == FVM_UNSUPPORTED && line.value.begin == 999 && !line.value.path;
+    return status == FVM_UNSUPPORTED && line.begin == 999 && !line.path && !snapshot.atoms;
 #endif
 }
 
@@ -223,12 +279,82 @@ inline bool check(FVM_Context *context, FVM_Object *root)
         std::fprintf(stderr, "FTE native chain rejection/lookup failed\n");
         return false;
     }
+    // EN: Query real atoms from the packed record after traced GC.
+    // RU: Запросить реальные атомы из плотной записи после отслеживающего GC.
+    FVM_FTEAtom atom;
+    size_t count = 999;
+    long hit = 999;
+    FVM_Value frozen;
+    if (fvm_avm2::debug_declared_field(*root, "staticScene", sizeof("staticScene") - 1, frozen) != FVM_OK ||
+        frozen.type != FVM_VALUE_OBJECT ||
+        fvm_fte_line_atom_count(context, display, &count) != FVM_OK || count != 2 ||
+        fvm_fte_line_atom(context, display, 1, &atom) != FVM_OK ||
+        atom.begin != 1 || atom.end != 3 || !near(atom.x, 12) || !near(atom.width, 12) ||
+        fvm_fte_line_atom(context, display, 2, &atom) != FVM_INVALID_ARGUMENT || atom.begin != 1 ||
+        fvm_fte_line_atom_at_char(context, display, 2, &hit) != FVM_OK || hit != 1 ||
+        fvm_fte_line_atom_at_char(context, display, 4, &hit) != FVM_OK || hit != -1 ||
+        fvm_fte_line_atom_at_point(context, display, 27, 25, &hit) != FVM_OK || hit != 1 ||
+        fvm_fte_line_atom_count(context, frozen.object, &count) != FVM_UNSUPPORTED || count != 2 ||
+        fvm_avm2::line_load(frozen.object, fvm_avm2::LineAtoms).type != FVM_VALUE_NULL)
+    {
+        std::fprintf(stderr, "FTE atom table or static GC contract failed\n");
+        return false;
+    }
+    // EN: The C setter must retain custom strings from foreign counted storage.
+    // RU: C-setter должен сохранить пользовательскую строку из чужой памяти с длиной.
+    char label[] = "native-pending";
+    FVM_Value validity;
+    fvm_value_string_bytes(&validity, label, sizeof(label) - 1);
+    if (fvm_fte_set_line_validity(context, display, &validity) != FVM_OK)
+    {
+        return false;
+    }
+    label[0] = 'x';
+    if (fvm_gc_collect(context, 0) != FVM_OK ||
+        !fvm_avm2::core_name(fvm_avm2::line_load(display, fvm_avm2::LineValidity), "native-pending"))
+    {
+        std::fprintf(stderr, "FTE custom validity storage failed\n");
+        return false;
+    }
+    fvm_value_string(&validity, "valid");
+    if (fvm_fte_set_line_validity(context, display, &validity) != FVM_OK)
+    {
+        return false;
+    }
+    // EN: Separate detached table and outline lifetimes, plus unchanged failed output.
+    // RU: Независимые времена жизни таблицы и контура, неизменный выход при отказе.
+    AtomSnapshot snapshot;
+    if (fvm_fte_compose_line_atoms(context, movie, source.object, 5, 100, 0,
+            &snapshot.line.value, &snapshot.atoms) != FVM_OK ||
+        fvm_fte_atom_table_count(snapshot.atoms) != 3 ||
+        fvm_fte_atom_table_get(snapshot.atoms, 1, &atom) != FVM_OK ||
+        atom.begin != 6 || atom.end != 7 || !near(atom.x, 12) || !near(atom.width, 24))
+    {
+        std::fprintf(stderr, "FTE detached tab atom failed\n");
+        return false;
+    }
+    Line rejected;
+    FVM_FTEAtomTable *untouched = snapshot.atoms;
+    rejected.value.begin = 999;
+    if (fvm_fte_compose_line_atoms(context, movie, source.object, 2, 100, 0,
+            &rejected.value, &untouched) != FVM_INVALID_ARGUMENT ||
+        untouched != snapshot.atoms || rejected.value.begin != 999 || rejected.value.path)
+    {
+        return false;
+    }
+    fvm_path_destroy(snapshot.line.value.path);
+    snapshot.line.value.path = 0;
+    if (fvm_fte_atom_table_get(snapshot.atoms, 1, &atom) != FVM_OK || !near(atom.width, 24))
+    {
+        return false;
+    }
     unsigned char pixels[64 * 64 * 4] = {0};
     FVM_RasterSurface surface = {pixels, 64, 64, 64 * 4};
     if (fvm_movieclip_render(context, root, &surface) != FVM_OK ||
         pixels[(22 * 64 + 15) * 4 + 3] < 180 ||
         pixels[(22 * 64 + 10) * 4 + 3] != 0 ||
-        pixels[(25 * 64 + 27) * 4 + 3] < 180)
+        pixels[(25 * 64 + 27) * 4 + 3] < 180 ||
+        pixels[(22 * 64 + 45) * 4 + 3] < 180)
     {
         std::fprintf(stderr, "FTE scene pixels failed: %u %u %u\n",
             pixels[(22 * 64 + 15) * 4 + 3], pixels[(22 * 64 + 10) * 4 + 3],

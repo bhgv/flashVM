@@ -242,3 +242,14 @@ flash.text.engine.TextLine.hasTabs	property	instance	hasTabs:Boolean	AVM2_SWF10_
 flash.text.engine.TextLine.hasGraphicElement	property	instance	hasGraphicElement:Boolean	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.userData	property	instance	userData:*	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.MAX_LINE_WIDTH	constant	static	MAX_LINE_WIDTH:int = 1000000	AVM2_SWF10_TEXT_LINE
+flash.text.engine.TextLine.atomCount	property	instance	atomCount:int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomBounds	method	instance	getAtomBounds(atomIndex:int):Rectangle	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomCenter	method	instance	getAtomCenter(atomIndex:int):Number	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomTextBlockBeginIndex	method	instance	getAtomTextBlockBeginIndex(atomIndex:int):int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomTextBlockEndIndex	method	instance	getAtomTextBlockEndIndex(atomIndex:int):int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomIndexAtCharIndex	method	instance	getAtomIndexAtCharIndex(charIndex:int):int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomIndexAtPoint	method	instance	getAtomIndexAtPoint(stageX:Number, stageY:Number):int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomBidiLevel	method	instance	getAtomBidiLevel(atomIndex:int):int	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomTextRotation	method	instance	getAtomTextRotation(atomIndex:int):String	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomGraphic	method	instance	getAtomGraphic(atomIndex:int):DisplayObject	AVM2_FTE_ATOMS
+flash.text.engine.TextLine.getAtomWordBoundaryOnLeft	method	instance	getAtomWordBoundaryOnLeft(atomIndex:int):Boolean	AVM2_FTE_ATOMS

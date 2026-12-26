@@ -22,6 +22,12 @@ class DisplayOperation
 {
     Activation &frame_; /* Live AS3 stack, conversion and instruction budget. */
 
+
+    /* [GC:] EN: Coerce rooted atom method arguments and use common C queries.
+     * RU: Привести удерживаемые аргументы метода атомов и использовать общие C-запросы. */
+    FVM_Result fte_atom_method(FVM_Object &clip, const FVM_Value &name, size_t count,
+        const FVM_Value *args, FVM_Value &out);
+
   public:
 
 

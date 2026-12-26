@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2573 — R08 · Shaped FTE atoms, word boundaries and line validity
+
+[Atom and validity reference](AVM2_FTE_ATOMS.md) connects actual cluster/grapheme intervals, UTF-16 positions, full-leaf word boundaries, logical boxes and Stage point queries to native TextLine. The C90 table and scene-query entry points share one implementation between interpreter and native JIT. Validity changes manage the attached prefix/suffix atomically; static preserves contours and display children while releasing paragraph links and atom metadata. Ordinary invalid lines retain the old snapshots. The [device-face tutorial](../examples/actionscript/swf10_font_metrics/README.md) tests transformed hits, tabs, invalidity, range errors, GC, and zero fallback.
+
+[Candidate CI 51970131166](https://github.com/bhgv/flashVM/actions/runs/51970131166) passed 3/3 focused, 23/23 AVM2 in all four Linux x86-64/ARM64 minimal-jit/text-jit jobs and 216/216 text tests per text-jit job before rebasing onto the source-only 0.2572 base. Both ASC variants of DeviceMetricsMovie ran with 18 native entries in JIT, none in interpreter. [L083–L086](SWF_HOST_LIMITS.md) record the exact profile, source-only rebuild and documentation limits. Next: block-wide boundary navigation, line recreation/reuse, mixed runs, complex alignment, mirroring and the remaining R08 subsystems. R08 remains open.
+
 ## 0.2571 — R08 · Real native TextLine display and line chains
 
 [TextLine](AVM2_SWF10_TEXT_LINE.md) connects the detached composer to TextBlock with an actual native DisplayObjectContainer role, managed line/paragraph/sibling links and baseline-local glyph contours in the existing scene path renderer. The same C90 entry points serve interpreter and native JIT adapters; create/release/index lookup, documented creation outcomes, UTF-16 indices, scalar metrics, userData, conservative invalidation, atomic range errors and empty/unsupported cases are tested. [Host tutorial](../examples/actionscript/swf10_font_metrics/README.md) checks composed lines from real SWF, post-GC scene pixels and direct C-chain queries; [no-font tutorial](../examples/actionscript/swf10_text_block/README.md) covers empty and unavailable layouts.
@@ -218,7 +224,7 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc -
 
 AS3 filters and `cacheAsBitmap` use the shared native retained state instead of the AVM1 prototype shadow; a separate SWF9 fixture verifies detached filter snapshots and reset.
 
-Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51908792518), Linux x86-64 and ARM64, 173 successful real-SWF interpreter/JIT pairs per architecture (including two ASC variants of the projective-paint fixture: 17 independent pixel probes, two views, nine native JIT entries). Also 12 SWF9 admission pairs and two SWF13 rejection pairs. CTest groups: 16/43/6/461 (434 passed, 27 skipped)/9/278 (276 passed, two separately exercised)/22; minimal build 10. Legacy Flex `FiltersMovie` compiled with ASC fails with `FVM_INVALID_ARGUMENT` (-3) in both engines with both the original and new display bindings; this known compatibility gap is not counted as passed.
+Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51908792518), Linux x86-64 and ARM64, 173 successful real-SWF interpreter/JIT pairs per architecture (including two ASC variants of the projective-paint fixture: 17 independent pixel probes, two views, nine native JIT entries). Also 12 SWF9 admission pairs and two SWF13 rejection pairs. CTest groups: 16/43/6/461 (434 passed, 27 skipped)/9/278 (276 passed, two separately exercised)/22; minimal build 10. Legacy Flex `FiltersMovie` compiled with ASC fails with [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) (-3) in both engines with both the original and new display bindings; this known compatibility gap is not counted as passed.
 
 Near/horizon visibility and the local coordinate bound are FlashVM numerical policies. Perspective strokes, explicit gradient UV/UVT, precise historical AA and full BitmapData.draw spatial semantics remain open; no Stage3D or SWF 13 admission.
 
@@ -1650,6 +1656,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |

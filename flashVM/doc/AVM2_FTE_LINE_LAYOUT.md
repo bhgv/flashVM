@@ -70,7 +70,7 @@ if (status == FVM_OK && line.outcome == FVM_FTE_LINE_SUCCESS)
 
 - One explicitly formatted TextElement, one exact face; horizontal roman baseline, LTR level-zero glyphs, common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and default 36 px tab grid. Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
 - The complete leaf is bounded to 16,384 UTF-8 bytes / 4,096 Unicode scalars. Lone surrogates, split boundaries, unsupported layout and formatting reject instead of inserting fake glyphs. Composition uses a bounded layout of the remaining suffix before copying line zero; it is not an incremental paragraph cache.
-- [TextLine and block chain](AVM2_SWF10_TEXT_LINE.md) now use this compositor. Next: atoms, navigation, mixed groups, inline graphics, custom tabs, complex profiles and mirrors.
+- [TextLine and block chain](AVM2_SWF10_TEXT_LINE.md) use the compositor; [atom and word snapshots](AVM2_FTE_ATOMS.md) now derive from the same shaped layout. Next: block-wide navigation, mixed groups, inline graphics, custom tabs, complex profiles and mirrors.
 - R08 is not accepted yet: the native seam now serves real line objects, but does not close FTE compatibility.
 
 <!-- source-links:start -->
@@ -86,7 +86,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_Font` | struct | [src/capi/font_face.hpp:17](../src/capi/font_face.hpp#L17) |
 | `fvm_font_destroy` | function | [include/flashvm/font.h:69](../include/flashvm/font.h#L69) |
-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:260](../src/avm2/fte_line_layout.cpp#L260) |
+| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:316](../src/avm2/fte_line_layout.cpp#L316) |
 | `fvm_fte_font_request` | function | [src/avm2/fte_font_request.cpp:14](../src/avm2/fte_font_request.cpp#L14) |
 | `FVM_FTE_LINE_COMPLETE` | enum constant | [src/avm2/fte_line_layout.h:22](../src/avm2/fte_line_layout.h#L22) |
 | `FVM_FTE_LINE_INSUFFICIENT_WIDTH` | enum constant | [src/avm2/fte_line_layout.h:23](../src/avm2/fte_line_layout.h#L23) |
