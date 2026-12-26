@@ -17,7 +17,7 @@ The original private ShaderData bytes feed the same C record decoder,
 [fvm_pbj_float_grid_run](FVM_PBJ_FLOAT_GRID_RUN.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
 The job verifies parameter identity and packs input cells in declaration
 order. A float1–4 input expects a dense Array of finite numeric values
-with exact arity. Null value uses the original defaultValue metadata or
+with exact arity. A matrix2x2/3x3/4x4 input expects 4/9/16 cells in column-major order; see the [matrix tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Null value uses the original defaultValue metadata or
 zero, not an edited dynamic property. The hidden _OutCoord input, when
 present, must be float2. The initial CPU coordinate convention uses
 (x + 0.5, y + 0.5); wider historical comparisons remain open.
@@ -42,7 +42,7 @@ called from interpreted and JIT-compiled ABC.
 A ShaderInput may bind BitmapData, little-endian ByteArray or Vector.<Number>. Each declared input is snapshotted as finite packed float cells before execution. BitmapData supplies its own size and first 1–4 normalized straight RGBA channels. Raw inputs use the ShaderInput width/height and require at least the declared number of cells; ByteArray words start at offset zero independently of its cursor. Invalid raw dimensions or insufficient data raise #2165; nonfinite cells are rejected. A source may be its own target. All snapshots and target staging share the native bound. ShaderJob uses the common nearest/linear sampler with edge-clamp policy.
 
 No implicit resizing of fixed Vector, no int/bool,
-matrix, control flow, nonfinite results, GPU submission, general historical texture-edge/color/alpha/rounding parity,
+matrix output, control flow, nonfinite results, GPU submission, general historical texture-edge/color/alpha/rounding parity,
 asynchronous progress/events or full historical compatibility
 claim. Unsupported execution is explicit.
 

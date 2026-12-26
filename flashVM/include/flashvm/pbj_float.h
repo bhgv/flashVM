@@ -35,10 +35,10 @@ typedef struct FVM_PbjFloatInfo {
 
 /* EN: Validate a version-1 finite float program, build owned plan and return
  * plan/arity via out/info only on success. source is borrowed during call.
- * No textures, control flow, matrices or integer registers in this profile.
+ * Matrix inputs are supported; no textures, control flow or integer registers.
  * RU: Проверить конечный float PBJ версии 1, построить собственный план,
  * выдать out/info только при успехе. source заимствован до возврата.
- * В профиле нет текстур, управления, матриц и целых регистров.
+ * Матричные входы допустимы; нет текстур, управления и целых регистров.
  */
 FVM_API FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
                                             FVM_PbjFloatPlan **out,
@@ -48,10 +48,10 @@ FVM_API FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
 /* EN: Evaluate one finite float sample with a live immutable plan.
  * input_count/output_count must match info exactly; input may be NULL only
  * with zero cells. Inputs in declaration order, channels R/G/B/A order within
- * masks. Output unchanged on errors, may overlap input. No shared scratch.
+ * masks, matrices in column-major order. Output unchanged on errors, may overlap input. No shared scratch.
  * RU: Вычислить один конечный float-отсчёт по живому неизменяемому плану.
  * input_count/output_count точно равны info; input == NULL лишь при нуле.
- * Входы в порядке объявлений, каналы R/G/B/A внутри масок.
+ * Входы в порядке объявлений, каналы R/G/B/A внутри масок, матрицы по столбцам.
  * При ошибке выход не меняется, может пересекаться с входом. Нет общего буфера.
  */
 FVM_API FVM_Result fvm_pbj_float_plan_run(const FVM_PbjFloatPlan *plan,

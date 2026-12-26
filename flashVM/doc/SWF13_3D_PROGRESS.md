@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2597 — R08 · Finite PBJ matrix inputs and multiplication
+
+The [C90 PBJ float plan](PBJ_FLOAT_PLAN.md) admits matrix2x2/3x3/4x4 inputs, packed column-major, and matrix MOV, MATMAT, MATVEC and VECMAT with explicit shape, register bounds and definite assignment. Private staged operands and finite transactional results preserve overlapping registers. ShaderJob flattens matrix uniforms in the same order. [C regression](../tests/pbj_matrix.c) · [C tutorial](../examples/embedding/pbj_matrix/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Historical bit-exact GPU behavior, additional matrix opcodes, int/bool and control flow remain open.
+
+[CI 52012280200](https://github.com/bhgv/flashVM/actions/runs/52012280200) confirmed 0.2596 math and vector reductions in four profiles and publication. Commit [f887d67](https://github.com/bhgv/flashVM/commit/f887d6717b573e1ad9a49fd096e021f274dd54fa) verified in master.
+
 ## 0.2596 — R08 · Finite PBJ vector reductions and products
 
 The common [C90 PBJ float plan](PBJ_FLOAT_PLAN.md) adds NORMALIZE, LENGTH, DISTANCE, DOT and CROSS, with independent length source/destination arities, broadcast reduction results, and exactly three cross-product lanes. Source and old destination lanes are detached before publication even for self-swizzle. Double intermediates, explicit degenerate normalization/range failure, transactional output. [C regression](../tests/pbj_vector.c) · [C tutorial](../examples/embedding/pbj_vector/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_vector_math/README.md). Historical bit-exact GPU math, matrices, integer/bool and control flow remain open.

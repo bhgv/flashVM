@@ -36,6 +36,10 @@
 #define PBJF_OP_CEIL 0x1b      /* EN: Round up; RU: округление вверх. */
 #define PBJF_OP_FRACT 0x1c     /* EN: Fraction from floor; RU: дробная часть от floor. */
 #define PBJF_OP_MOV 0x1d       /* EN: Copy; RU: копирование. */
+#define PBJF_OP_MATMAT 0x20    /* EN: Matrix times matrix; RU: произведение матриц. */
+#define PBJF_OP_VECMAT 0x21    /* EN: Row vector times matrix; RU: вектор-строка на матрицу. */
+#define PBJF_OP_MATVEC 0x22    /* EN: Matrix times column vector; RU: матрица на вектор-столбец. */
+#define PBJF_MATRIX_CELLS 16   /* EN: Largest matrix; RU: наибольшая матрица. */
 #define PBJF_OP_NORMALIZE 0x23 /* EN: Unit vector; RU: единичный вектор. */
 #define PBJF_OP_LENGTH 0x24    /* EN: Vector length; RU: длина вектора. */
 #define PBJF_OP_DISTANCE 0x25  /* EN: Euclidean distance; RU: евклидово расстояние. */
@@ -68,6 +72,7 @@ typedef struct PbjfOp {
     unsigned char opcode;       /* EN: Admitted opcode; RU: допустимый код. */
     unsigned char count;        /* EN: Written lane count; RU: число записанных каналов. */
     unsigned char src_count;    /* EN: Explicit normal-op read lanes; RU: каналы чтения обычной команды. */
+    unsigned char matrix_side;  /* EN: 0 or matrix side 2..4; RU: 0 или сторона матрицы 2..4. */
     unsigned short dst;         /* EN: Destination register; RU: регистр назначения. */
     unsigned short src;         /* EN: Source register; RU: регистр источника. */
     unsigned char dst_lane[PBJF_LANES]; /* EN: Ordered write lanes; RU: каналы записи по порядку. */
@@ -94,6 +99,13 @@ struct FVM_PbjFloatPlan {
  * RU: Вернуть число каналов и записать их порядок для четырёхбитной маски.
  */
 unsigned int pbjf_lanes(unsigned int mask, unsigned char *lanes);
+
+
+/* EN: Validate a contiguous packed matrix register range and map a column-major cell.
+ * RU: Проверить непрерывный диапазон регистров матрицы и отобразить ячейку по столбцам.
+ */
+int pbjf_matrix_range(unsigned int reg, unsigned int side);
+PbjfCell pbjf_matrix_cell(unsigned int reg, unsigned int side, unsigned int index);
 
 
 /* EN: Nonzero for finite representable float value (including signed zero).

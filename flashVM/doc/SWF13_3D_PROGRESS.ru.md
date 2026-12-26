@@ -4,6 +4,12 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2597 — R08 · Конечные матричные входы и умножение PBJ
+
+[План PBJ C90](PBJ_FLOAT_PLAN.ru.md) принимает входы matrix2x2/3x3/4x4 по столбцам, матричные MOV, MATMAT, MATVEC, VECMAT с явными формами, границами регистров и проверкой определённой инициализации. Частные снимки операндов и конечные транзакционные результаты сохраняют пересечения регистров. ShaderJob разворачивает матричные параметры в том же порядке. [Регрессия C](../tests/pbj_matrix.c) · [Туториал C](../examples/embedding/pbj_matrix/README.ru.md) · [Туториал AS3](../examples/actionscript/swf10_shader_matrix/README.ru.md). Историческая побитовая точность GPU, другие матричные команды, int/bool и управление открыты.
+
+[CI 52012280200](https://github.com/bhgv/flashVM/actions/runs/52012280200) подтвердил математику и векторные редукции 0.2596 в четырёх профилях и публикацию. Коммит [f887d67](https://github.com/bhgv/flashVM/commit/f887d6717b573e1ad9a49fd096e021f274dd54fa) проверен в master.
+
 ## 0.2596 — R08 · Конечные векторные редукции и произведения PBJ
 
 Общий [план PBJ C90](PBJ_FLOAT_PLAN.ru.md) добавляет NORMALIZE, LENGTH, DISTANCE, DOT и CROSS с независимыми арностями источника/назначения LENGTH, размножением результатов редукций и ровно тремя каналами CROSS. Каналы источника и прежнего назначения снимаются до записи даже при самоперестановке. Промежуточный double, явная ошибка вырожденной нормализации/диапазона, транзакционный выход. [Регрессия C](../tests/pbj_vector.c) · [Туториал C](../examples/embedding/pbj_vector/README.ru.md) · [Туториал AS3](../examples/actionscript/swf10_shader_vector_math/README.ru.md). Историческая побитовая математика GPU, матрицы, int/bool и управление открыты.

@@ -35,9 +35,9 @@ bool finite_cell(const FVM_Value &value, float &out)
 
 
 /* EN: Recover the original default metadata when value is null, otherwise
- * default to zero. The plan has already admitted only float1..4 declarations.
+ * default to zero. The plan has already admitted only float vector/matrix input declarations.
  * RU: При null в value извлечь исходное defaultValue, иначе нули.
- * План уже допустил только объявления float1..4. */
+ * План уже допустил только объявления float-векторов и матриц. */
 FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &param,
                          FVM_ExecutionWorkScope &work, float *cells, size_t count)
 {
@@ -165,11 +165,13 @@ FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
             continue;
         }
         if (param.kind != FVM_PBJ_PARAMETER_INPUT || param.type < FVM_PBJ_TYPE_FLOAT ||
-            param.type > FVM_PBJ_TYPE_FLOAT4)
+            param.type > FVM_PBJ_TYPE_MATRIX4X4)
         {
             return FVM_UNSUPPORTED;
         }
-        const size_t count = static_cast<size_t>(param.type);
+        const size_t side = param.type >= FVM_PBJ_TYPE_MATRIX2X2 ?
+            static_cast<size_t>(param.type) - 3U : 0U;
+        const size_t count = side != 0 ? side * side : static_cast<size_t>(param.type);
         if (offset > info.input_count || count > info.input_count - offset)
         {
             return FVM_INVALID_ARGUMENT;
@@ -177,7 +179,7 @@ FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
         const bool coordinate = param.name_size == 9U && std::memcmp(param.name, "_OutCoord", 9U) == 0;
         if (coordinate)
         {
-            if (count != 2 || grid.coordinate != FVM_PBJ_GRID_NO_COORDINATE)
+            if (param.type != FVM_PBJ_TYPE_FLOAT2 || grid.coordinate != FVM_PBJ_GRID_NO_COORDINATE)
             {
                 return FVM_UNSUPPORTED;
             }

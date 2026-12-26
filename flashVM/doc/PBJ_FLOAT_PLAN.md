@@ -23,7 +23,7 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   ADD, SUB, MUL, DIV, MIN, MAX, ATAN2, POW, MOD and STEP read destination
   as left operand. STEP returns zero if old destination is below the source edge,
   otherwise one. MOD is the signed truncating remainder (fmod), FRACT is x-floor(x). Source lane count must equal
-  selected destination lane count except LENGTH. No matrix or padding extensions.
+  selected destination lane count except LENGTH. No padding extensions for ordinary vector operations.
 - NORMALIZE divides selected lanes by their Euclidean length; zero length fails.
   LENGTH admits independently one to four input and output lanes, replicating
   length over selected output lanes. DISTANCE and DOT read the old destination
@@ -31,6 +31,18 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   components from each vector and computes the ordinary cross product.
   All reads precede writes, including self-swizzle. [Test](../tests/pbj_vector.c) ·
   [C tutorial](../examples/embedding/pbj_vector/README.md) · [AS3](../examples/actionscript/swf10_shader_vector_math/README.md).
+- Matrix2x2, matrix3x3 and matrix4x4 input declarations flatten in column-major
+  order. The 2x2 occupies a single RGBA register; 3x3 and 4x4 occupy one
+  register per column, RGB or RGBA respectively. Matrix MOV copies all cells;
+  MATMAT computes old destination times source, VECMAT old row vector times
+  source matrix, MATVEC source matrix times old column vector. Matrix-mode
+  source swizzle and padding must be zero; matrix destinations have mask zero,
+  vector destinations have exactly the side's lane count. Read every cell before
+  writing any destination, including partially overlapping registers. Finite
+  double accumulation and transactional float conversion. [C regression](../tests/pbj_matrix.c) ·
+  [C tutorial](../examples/embedding/pbj_matrix/README.md) · [AS3](../examples/actionscript/swf10_shader_matrix/README.md).
+  Matrix outputs, exact historical Player matrix rounding and additional matrix
+  opcodes remain open.
 - Every register read must be initialized by explicit input or earlier write.
   Source lanes are selected using high two swizzle bits first; calculate all
   lane results before storing them, even for self-swizzles.
@@ -44,7 +56,7 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   equivalence is not claimed. [Math test](../tests/pbj_math.c) · [C tutorial](../examples/embedding/pbj_math/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_math/README.md).
   Signed zero, NaN, infinity, subnormal handling and exact rounding relative
   to historical GPU/Player have not been compared. No texture, integer,
-  bool, matrix, control-flow or GPU execution in this profile.
+  bool, control-flow or GPU execution in this profile.
 
 The plan owns a bounded decoded instruction array and input/output maps,
 independent of the source directory. Compile once, reuse per sample.

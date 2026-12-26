@@ -39,6 +39,7 @@
     - [swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot) — <small><em>Снимок ShaderFilter / ShaderFilter snapshot</em></small>
     - [swf10_shader_job](#example-actionscript-swf10_shader_job) — <small><em>Синхронная сетка PBJ / Synchronous PBJ grid</em></small>
     - [swf10_shader_math](#example-actionscript-swf10_shader_math) — <small><em>Математика PBJ / PBJ math</em></small>
+    - [swf10_shader_matrix](#example-actionscript-swf10_shader_matrix) — <small><em>Матричная математика PBJ / PBJ matrix math</em></small>
     - [swf10_shader_texture](#example-actionscript-swf10_shader_texture) — <small><em>Текстуры ShaderJob / ShaderJob textures</em></small>
     - [swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math) — <small><em>Векторная математика PBJ / PBJ vector math</em></small>
     - [swf10_space_justifier](#example-actionscript-swf10_space_justifier) — <small><em>Межсловное выравнивание / Interword justification</em></small>
@@ -130,6 +131,7 @@
     - [pbj_grid](#example-embedding-pbj_grid) — <small><em>C90: исполнение сетки PBJ / PBJ grid execution</em></small>
     - [pbj_info](#example-embedding-pbj_info) — <small><em>C90: типизированные метаданные PBJ / typed PBJ metadata</em></small>
     - [pbj_math](#example-embedding-pbj_math) — <small><em>C90: конечная математика PBJ / PBJ finite math</em></small>
+    - [pbj_matrix](#example-embedding-pbj_matrix) — <small><em>C90: матричная математика PBJ / PBJ matrix math</em></small>
     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
     - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
     - [pbj_sample_plan](#example-embedding-pbj_sample_plan) — <small><em>C90: текстурный план PBJ / Sampled PBJ plan</em></small>
@@ -679,6 +681,18 @@ link demonstrated API functions to public headers and feature guides.
 Выполняет конечную математику PBJ через ShaderJob и проверяет откат ошибки области. Executes finite PBJ math with ShaderJob and checks domain-error rollback.
 
 [ShaderMathMovie.as](actionscript/swf10_shader_math/ShaderMathMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_matrix"></a>
+#### swf10_shader_matrix
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_matrix/README.md) / [RU](actionscript/swf10_shader_matrix/README.ru.md).
+
+Вычисляет матричные произведения PBJ через ShaderJob. Computes PBJ matrix products through ShaderJob.
+
+[ShaderMatrixMovie.as](actionscript/swf10_shader_matrix/ShaderMatrixMovie.as) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1621,6 +1635,18 @@ C89 host останавливает однокадровый MovieClip, реги
 Вычисляет корень программой PBJ и проверяет откат. Evaluates square root with PBJ and checks rollback.
 
 [main.c](embedding/pbj_math/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_matrix"></a>
+#### pbj_matrix
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_matrix/README.md) / [RU](embedding/pbj_matrix/README.ru.md).
+
+Вычисляет произведение матрицы на вектор PBJ. Evaluates a PBJ matrix-vector product.
+
+[main.c](embedding/pbj_matrix/main.c) · [API EN](../doc/PBJ_FLOAT_PLAN.md) / [RU](../doc/PBJ_FLOAT_PLAN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3289,6 +3315,7 @@ Source line links describe the current checkout, including in historical notes.
 - [pbj_grid — embedding/pbj_grid](#example-embedding-pbj_grid)
 - [pbj_info — embedding/pbj_info](#example-embedding-pbj_info)
 - [pbj_math — embedding/pbj_math](#example-embedding-pbj_math)
+- [pbj_matrix — embedding/pbj_matrix](#example-embedding-pbj_matrix)
 - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
 - [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
 - [pbj_sample_plan — embedding/pbj_sample_plan](#example-embedding-pbj_sample_plan)
@@ -3355,6 +3382,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_shader_filter_snapshot — actionscript/swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot)
 - [swf10_shader_job — actionscript/swf10_shader_job](#example-actionscript-swf10_shader_job)
 - [swf10_shader_math — actionscript/swf10_shader_math](#example-actionscript-swf10_shader_math)
+- [swf10_shader_matrix — actionscript/swf10_shader_matrix](#example-actionscript-swf10_shader_matrix)
 - [swf10_shader_texture — actionscript/swf10_shader_texture](#example-actionscript-swf10_shader_texture)
 - [swf10_shader_vector_math — actionscript/swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math)
 - [swf10_space_justifier — actionscript/swf10_space_justifier](#example-actionscript-swf10_space_justifier)

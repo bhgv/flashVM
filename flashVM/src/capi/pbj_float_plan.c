@@ -10,6 +10,39 @@
 #include "pbj_float_private.h"
 
 
+/* EN: Flatten one input matrix in column-major order, without claiming
+ * unused lanes. Validate the entire declaration before adding its cells.
+ * RU: Развернуть входную матрицу по столбцам, не занимая лишние каналы.
+ * Проверить всё объявление до добавления его ячеек.
+ */
+static FVM_Result pbjf_declare_matrix(const FVM_PbjRecord *record,
+    FVM_PbjFloatPlan *plan, unsigned char *declared, unsigned char *initialized,
+    unsigned int reg, unsigned int side)
+{
+    PbjfCell cell;
+    unsigned int i;
+
+    if (record->bytes[1] != PBJF_QUAL_INPUT || record->bytes[5] != side ||
+        !pbjf_matrix_range(reg, side) ||
+        side * side > FVM_PBJ_FLOAT_INPUTS - plan->info.input_count) {
+        return FVM_UNSUPPORTED;
+    }
+    for (i = 0; i < side * side; ++i) {
+        cell = pbjf_matrix_cell(reg, side, i);
+        if (declared[cell.reg] & (PBJF_MASK_R >> cell.lane)) {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    for (i = 0; i < side * side; ++i) {
+        cell = pbjf_matrix_cell(reg, side, i);
+        plan->inputs[plan->info.input_count++] = cell;
+        declared[cell.reg] |= (unsigned char)(PBJF_MASK_R >> cell.lane);
+        initialized[cell.reg] |= (unsigned char)(PBJF_MASK_R >> cell.lane);
+    }
+    return FVM_OK;
+}
+
+
 /* EN: Add a typed declaration to plan and mark input cells initialized.
  * declared prevents overlapping input/output cell claims. No mutation of source.
  * RU: Добавить типизированное объявление в plan, отметить входы инициализированными.
@@ -27,10 +60,14 @@ static FVM_Result pbjf_declare(const FVM_PbjRecord *record, FVM_PbjFloatPlan *pl
     size_t index;
 
     bytes = record->bytes;
+    reg = (unsigned int)bytes[3] | ((unsigned int)bytes[4] << 8);
+    if (bytes[2] >= 5 && bytes[2] <= 7) {
+        return pbjf_declare_matrix(record, plan, declared, initialized, reg,
+            (unsigned int)bytes[2] - 3);
+    }
     if (bytes[2] == 0 || bytes[2] > PBJF_LANES) {
         return FVM_UNSUPPORTED;
     }
-    reg = (unsigned int)bytes[3] | ((unsigned int)bytes[4] << 8);
     if (reg >= FVM_PBJ_FLOAT_REGISTERS) {
         return FVM_UNSUPPORTED;
     }

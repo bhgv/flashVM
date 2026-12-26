@@ -184,6 +184,9 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L139 / 0.2595 | [CI 52010181167](https://github.com/bhgv/flashVM/actions/runs/52010181167): four profiles passed; publication stopped by master lease. | Revalidate math and vector together on updated master. |
 | L140 / 0.2596 | Finite PBJ vector reductions/products with separate source/dest arity for LENGTH. | Zero normalization and nonfinite result reject transactionally. Matrices, int/bool, control flow and historical bit-exact GPU remain open. [Contract](PBJ_FLOAT_PLAN.md). |
 
+| L141 / 0.2596 | [CI 52012280200](https://github.com/bhgv/flashVM/actions/runs/52012280200): four profiles and publication passed. | Master [f887d67](https://github.com/bhgv/flashVM/commit/f887d6717b573e1ad9a49fd096e021f274dd54fa). |
+| L142 / 0.2597 | Finite matrix inputs, MOV and products in common PBJ plan. | Matrix output, other matrix opcodes, int/bool, control flow and historical bit-exact GPU remain open. [Contract](PBJ_FLOAT_PLAN.md). |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.

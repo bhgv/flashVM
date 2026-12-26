@@ -206,6 +206,78 @@ static FVM_Result pbjf_vector(const PbjfOp *op, float registers[][PBJF_LANES],
 }
 
 
+/* EN: Stage complete source and old destination matrices/vectors before
+ * computing a product. Check every result before writing the register bank.
+ * RU: Снять целиком источник и прежнее назначение до произведения.
+ * Проверить все результаты перед записью в банк регистров.
+ */
+static FVM_Result pbjf_execute_matrix(const PbjfOp *op,
+    float registers[][PBJF_LANES])
+{
+    double right[PBJF_MATRIX_CELLS];
+    double left[PBJF_MATRIX_CELLS];
+    double result[PBJF_MATRIX_CELLS];
+    unsigned int side;
+    unsigned int count;
+    unsigned int i;
+    unsigned int k;
+    unsigned int row;
+    unsigned int col;
+    int matrix_dst;
+    PbjfCell cell;
+
+    side = op->matrix_side;
+    count = op->count;
+    matrix_dst = op->opcode == PBJF_OP_MOV || op->opcode == PBJF_OP_MATMAT;
+    for (i = 0; i < side * side; ++i) {
+        cell = pbjf_matrix_cell(op->src, side, i);
+        right[i] = registers[cell.reg][cell.lane];
+    }
+    if (op->opcode == PBJF_OP_MOV) {
+        for (i = 0; i < count; ++i) {
+            result[i] = right[i];
+        }
+    } else {
+        for (i = 0; i < count; ++i) {
+            if (matrix_dst) {
+                cell = pbjf_matrix_cell(op->dst, side, i);
+                left[i] = registers[cell.reg][cell.lane];
+            } else {
+                left[i] = registers[op->dst][op->dst_lane[i]];
+            }
+        }
+        for (i = 0; i < count; ++i) {
+            row = i % side;
+            col = i / side;
+            result[i] = 0.0;
+            for (k = 0; k < side; ++k) {
+                if (op->opcode == PBJF_OP_MATMAT) {
+                    result[i] += left[k * side + row] * right[col * side + k];
+                } else if (op->opcode == PBJF_OP_MATVEC) {
+                    result[i] += right[k * side + i] * left[k];
+                } else {
+                    result[i] += left[k] * right[i * side + k];
+                }
+            }
+        }
+    }
+    for (i = 0; i < count; ++i) {
+        if (!(result[i] >= -FLT_MAX && result[i] <= FLT_MAX)) {
+            return FVM_ERROR;
+        }
+    }
+    for (i = 0; i < count; ++i) {
+        if (matrix_dst) {
+            cell = pbjf_matrix_cell(op->dst, side, i);
+            registers[cell.reg][cell.lane] = (float)result[i];
+        } else {
+            registers[op->dst][op->dst_lane[i]] = (float)result[i];
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* EN: Execute a validated op on registers. Compute every lane before writing
  * any destination, preserving self-swizzles and overlapping read/write lanes.
  * RU: Выполнить проверенную op над registers. Вычислить все каналы до записи
@@ -220,6 +292,9 @@ static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES],
     FVM_Result result;
     unsigned int i;
 
+    if (op->matrix_side != 0) {
+        return pbjf_execute_matrix(op, registers);
+    }
     if (op->opcode == FVM_PBJ_OP_SAMPLE_NEAREST || op->opcode == FVM_PBJ_OP_SAMPLE_LINEAR) {
         if (sample == NULL) {
             return FVM_UNSUPPORTED;

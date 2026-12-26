@@ -31,6 +31,28 @@ unsigned int pbjf_lanes(unsigned int mask, unsigned char *lanes)
 }
 
 
+/* EN: 2x2 occupies four lanes of one register. Larger matrices use one
+ * register per column; the alpha lane of a 3x3 is not part of the matrix.
+ * RU: 2x2 занимает четыре канала регистра. Большие матрицы используют по
+ * регистру на столбец; alpha-канал 3x3 не входит в матрицу.
+ */
+int pbjf_matrix_range(unsigned int reg, unsigned int side)
+{
+    return side >= 2 && side <= 4 && reg < FVM_PBJ_FLOAT_REGISTERS &&
+        (side == 2 || side <= FVM_PBJ_FLOAT_REGISTERS - reg);
+}
+
+
+PbjfCell pbjf_matrix_cell(unsigned int reg, unsigned int side, unsigned int index)
+{
+    PbjfCell cell;
+
+    cell.reg = (unsigned short)(reg + (side == 2 ? 0 : index / side));
+    cell.lane = (unsigned char)(side == 2 ? index : index % side);
+    return cell;
+}
+
+
 /* EN: Check finite float via comparisons, rejecting NaN and infinities.
  * RU: Проверить конечность float сравнением, отвергнув NaN и бесконечности.
  */
@@ -96,6 +118,76 @@ static int pbjf_unary(unsigned int opcode)
 }
 
 
+/* EN: Admit exact matrix encodings, checking all read cells before marking
+ * writes. A matrix source has neither a swizzle nor vector source arity.
+ * RU: Допустить точные матричные кодировки, проверив все читаемые ячейки
+ * перед отметкой записи. Матричный источник без swizzle и векторной арности.
+ */
+static FVM_Result pbjf_decode_matrix(const FVM_PbjRecord *record,
+    unsigned char *initialized, PbjfOp *op, unsigned int side)
+{
+    const unsigned char *bytes;
+    unsigned int dst;
+    unsigned int src;
+    unsigned int mask;
+    unsigned int i;
+    int matrix_dst;
+    PbjfCell cell;
+
+    bytes = record->bytes;
+    dst = pbjf_register(bytes + 1);
+    src = pbjf_register(bytes + 4);
+    mask = bytes[3] >> 4;
+    matrix_dst = record->opcode == PBJF_OP_MOV || record->opcode == PBJF_OP_MATMAT;
+    if ((bytes[3] & PBJF_SRC_COUNT_MASK) != 0 || bytes[6] != 0 || bytes[7] != 0 ||
+        !pbjf_matrix_range(src, side) || dst >= FVM_PBJ_FLOAT_REGISTERS) {
+        return FVM_UNSUPPORTED;
+    }
+    if (matrix_dst) {
+        if (mask != 0 || !pbjf_matrix_range(dst, side)) {
+            return FVM_UNSUPPORTED;
+        }
+        op->count = (unsigned char)(side * side);
+    } else {
+        if (record->opcode != PBJF_OP_VECMAT && record->opcode != PBJF_OP_MATVEC) {
+            return FVM_UNSUPPORTED;
+        }
+        op->count = (unsigned char)pbjf_lanes(mask, op->dst_lane);
+        if (op->count != side) {
+            return FVM_UNSUPPORTED;
+        }
+    }
+    for (i = 0; i < side * side; ++i) {
+        cell = pbjf_matrix_cell(src, side, i);
+        if (!(initialized[cell.reg] & (PBJF_MASK_R >> cell.lane))) {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (record->opcode == PBJF_OP_MATMAT) {
+            cell = pbjf_matrix_cell(dst, side, i);
+            if (!(initialized[cell.reg] & (PBJF_MASK_R >> cell.lane))) {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+    }
+    if (!matrix_dst && (initialized[dst] & mask) != mask) {
+        return FVM_INVALID_ARGUMENT;
+    }
+    op->opcode = (unsigned char)record->opcode;
+    op->matrix_side = (unsigned char)side;
+    op->dst = (unsigned short)dst;
+    op->src = (unsigned short)src;
+    if (matrix_dst) {
+        for (i = 0; i < side * side; ++i) {
+            cell = pbjf_matrix_cell(dst, side, i);
+            initialized[cell.reg] |= (unsigned char)(PBJF_MASK_R >> cell.lane);
+        }
+    } else {
+        initialized[dst] |= (unsigned char)mask;
+    }
+    return FVM_OK;
+}
+
+
 /* EN: Decode record bytes. Validate source mask/swizzle, initialized channels
  * and register bounds; preserve snapshot ordering for aliased operands.
  * RU: Декодировать байты record. Проверить маску/swizzle источника,
@@ -112,12 +204,21 @@ FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
     unsigned int src;
     unsigned int i;
 
-    if (record->size != PBJF_WIRE_OP_BYTES || (!pbjf_unary(record->opcode) &&
-        !pbjf_binary(record->opcode) && record->opcode != FVM_PBJ_OP_LOAD)) {
+    if (record->size != PBJF_WIRE_OP_BYTES) {
         return FVM_UNSUPPORTED;
     }
-
     bytes = record->bytes;
+    op->matrix_side = 0;
+    /* EN: LOAD has a different immediate layout; never dispatch it as matrix.
+     * RU: LOAD имеет отдельный формат константы; не считать его матрицей. */
+    if (record->opcode != FVM_PBJ_OP_LOAD && (bytes[3] & PBJF_MATRIX_MASK) != 0) {
+        return pbjf_decode_matrix(record, initialized, op,
+            ((bytes[3] & PBJF_MATRIX_MASK) >> 2) + 1);
+    }
+    if (!pbjf_unary(record->opcode) && !pbjf_binary(record->opcode) &&
+        record->opcode != FVM_PBJ_OP_LOAD) {
+        return FVM_UNSUPPORTED;
+    }
     dst = pbjf_register(bytes + 1);
     dst_mask = bytes[3] >> 4;
     if ((dst & PBJF_INTEGER_BANK) != 0 || dst >= FVM_PBJ_FLOAT_REGISTERS ||
@@ -184,6 +285,7 @@ FVM_Result pbjf_decode_sample(const FVM_PbjRecord *record, unsigned char *initia
     src = pbjf_register(bytes + 4);
     dst = pbjf_register(bytes + 1);
     dst_mask = bytes[3] >> 4;
+    op->matrix_side = 0;
     texture = bytes[7];
     if (src >= FVM_PBJ_FLOAT_REGISTERS || dst >= FVM_PBJ_FLOAT_REGISTERS ||
         dst_mask == 0 || textures[texture] == 0) {
