@@ -1,0 +1,58 @@
+# Copyright (c) 2026 bhgv
+# EN: Temporary branch-only gradient data acceptance.
+# RU: Временная приёмка graphics gradient data.
+name: FlashVM 0.2535 targeted gradient verification
+
+on:
+    push:
+        branches: [r07-graphics-gradient-data-fast]
+
+permissions:
+    contents: read
+
+jobs:
+    native:
+        name: Vector and regression (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+                  fetch-depth: 16
+                  submodules: false # player-images does not use external media/SDL/TLS submodules
+            - name: Configure player-images
+              shell: bash
+              run: |
+                  cmake -S flashVM -B build-r04 -G Ninja \
+                      -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+            - name: Build native and real SWF fixtures
+              shell: bash
+              run: |
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_graphics_gradient_data flashvm_tests_avm2_graphics_gradient_data_render flashvm_tests_avm2_graphics_bitmap_data_render flashvm_tests_avm2_graphics_options_admission flashvm_tests_avm2_graphics_data_render flashvm_tests_avm2_graphics_path_vector flashvm_tests_avm2_timeline
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_graphics_(gradient_data|path_vector)$' -V
+                  printf '#include "flashvm/graphics_data.h"\n' | cc -std=c90 -pedantic-errors -I flashVM/include -x c -fsyntax-only -
+            - name: Fetch pinned ASC and reference fixtures
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Actual gradient, version and raster regression
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_gradient_data_render "$cases/graphics_gradient_data/GraphicsGradientDataMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_gradient_data_gate/GraphicsGradientDataGateMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_options_admission --swf-version 9 --expect-unsupported "$cases/graphics_gradient_data/GraphicsGradientDataMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_bitmap_data_render "$cases/graphics_bitmap_data/GraphicsBitmapDataMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_data_render "$cases/graphics_data_draw/GraphicsDataDrawMovie.as"

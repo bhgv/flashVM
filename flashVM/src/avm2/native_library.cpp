@@ -62,10 +62,10 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Новые записи SWF10 следуют за прежним непрерывным диапазоном. */
     // EN: Appended token preserves the already published marker Vector IDs.
     // RU: Добавленный токен сохраняет опубликованные ID векторов маркеров.
-    if (id == NativeGraphicsBitmapFill)
+    if (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill)
     {
         return LibraryClasses[NativeProductManager - NativeNamespace + 1 +
-            NativeIGraphicsFill - NativeGraphicsPath + 1];
+            NativeIGraphicsFill - NativeGraphicsPath + 1 + id - NativeGraphicsBitmapFill];
     }
     const size_t index = id >= NativeGraphicsPath ?
         static_cast<size_t>(NativeProductManager - NativeNamespace + 1 + id - NativeGraphicsPath) :
@@ -124,7 +124,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 bool library_class(GlobalNative id)
 {
     return (id >= NativeNamespace && id <= NativeProductManager) ||
-        (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || id == NativeGraphicsBitmapFill;
+        (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
 }
 
 
@@ -195,7 +195,7 @@ bool library_reference(Type type)
 {
     return (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
-        (type >= GraphicsPathType && type <= IGraphicsFillType) || type == GraphicsBitmapFillType;
+        (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= GraphicsGradientFillType);
 }
 
 
@@ -219,7 +219,7 @@ bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type
     }
     if (type == IGraphicsFillType)
     {
-        return id == NativeGraphicsSolidFill || id == NativeGraphicsEndFill || id == NativeGraphicsBitmapFill;
+        return id == NativeGraphicsSolidFill || id == NativeGraphicsEndFill || (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
     }
     if (type == IDynamicPropertyOutputType || type == IDynamicPropertyWriterType || type == IExternalizableType)
     {
