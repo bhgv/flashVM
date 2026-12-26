@@ -20,6 +20,7 @@
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
     - [swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill) — <small><em>Живая bitmap-заливка / Live bitmap fill</em></small>
     - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
+    - [swf10_graphics_gradient_fill](#example-actionscript-swf10_graphics_gradient_fill) — <small><em>Живой градиент / Live gradient fill</em></small>
     - [swf10_graphics_options](#example-actionscript-swf10_graphics_options) — <small><em>Именованные селекторы Graphics / Named Graphics selectors</em></small>
     - [swf10_graphics_path](#example-actionscript-swf10_graphics_path) — <small><em>Вложенные контуры и правило заливки / Nested contours and winding</em></small>
     - [swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object) — <small><em>Живой объект GraphicsPath / Live GraphicsPath object</em></small>
@@ -426,6 +427,15 @@ link demonstrated API functions to public headers and feature guides.
 [GraphicsDataTutorial.as](actionscript/swf10_graphics_data/GraphicsDataTutorial.as), [API](../doc/AVM2_SWF10_GRAPHICS_DATA.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_DATA.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_graphics_gradient_fill"></a>
+#### swf10_graphics_gradient_fill
+
+**README:** [EN](actionscript/swf10_graphics_gradient_fill/README.md) / [RU](actionscript/swf10_graphics_gradient_fill/README.ru.md).
+
+Живая запись градиента и независимая копия стиля. / Live gradient record and independent retained paint.
+
+[GraphicsGradientFillTutorial.as](actionscript/swf10_graphics_gradient_fill/GraphicsGradientFillTutorial.as), [API](../doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md).
 
 <a id="example-actionscript-swf10_graphics_options"></a>
 #### swf10_graphics_options
@@ -2775,6 +2785,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
 - [swf10_graphics_bitmap_fill — actionscript/swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill)
 - [swf10_graphics_data — actionscript/swf10_graphics_data](#example-actionscript-swf10_graphics_data)
+- [swf10_graphics_gradient_fill — actionscript/swf10_graphics_gradient_fill](#example-actionscript-swf10_graphics_gradient_fill)
 - [swf10_graphics_path — actionscript/swf10_graphics_path](#example-actionscript-swf10_graphics_path)
 - [swf10_graphics_path_object — actionscript/swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)

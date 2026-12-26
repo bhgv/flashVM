@@ -20,8 +20,8 @@ FVM_Result fvm_graphics_clip_draw_triangles(
 
 | Function | Declaration | Implementation |
 |---|---|---|
-| append_mesh | [Header](../include/flashvm/graphics_mesh.h#L113) | [Source](../src/capi/graphics_path_clip.cpp#L306) |
-| draw_triangles | [Header](../include/flashvm/graphics_mesh.h#L118) | [Source](../src/capi/graphics_path_clip.cpp#L320) |
+| append_mesh | [Header](../include/flashvm/graphics_mesh.h#L113) | [Source](../src/capi/graphics_path_clip.cpp#L278) |
+| draw_triangles | [Header](../include/flashvm/graphics_mesh.h#L118) | [Source](../src/capi/graphics_path_clip.cpp#L292) |
 
 | Parameter | Contract |
 |---|---|

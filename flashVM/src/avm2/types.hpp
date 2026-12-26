@@ -224,7 +224,8 @@ enum Type
     VectorGraphicsDataType, /* Vector.<IGraphicsData> or null. */
     VectorGraphicsPathType, /* Vector.<IGraphicsPath> or null. */
     VectorGraphicsFillType, /* Vector.<IGraphicsFill> or null. */
-    GraphicsBitmapFillType /* Native GraphicsBitmapFill reference or null. */
+    GraphicsBitmapFillType, /* Native GraphicsBitmapFill reference or null. */
+    GraphicsGradientFillType /* Native GraphicsGradientFill reference or null. */
 };
 
 
