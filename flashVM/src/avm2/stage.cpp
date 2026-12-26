@@ -4,6 +4,7 @@
  */
 #include "stage.hpp"
 #include "stage_fullscreen.hpp"
+#include "display_spatial.hpp"
 #include "../core/keyboard_state.hpp"
 #include "abc_ids.h"
 #include "domain_resource.hpp"

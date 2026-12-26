@@ -6,7 +6,7 @@
 
 /* EN/RU: See stage.hpp. / См. stage.hpp. */
 FVM_Result write_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &name, const FVM_Value &value,
-                       FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
+                       FVM_ExecutionWorkScope &work, size_t available, unsigned int depth, unsigned int version)
 {
     FVM_Context *context = stage.owner;
     if (current_stage(stage))
@@ -49,6 +49,11 @@ FVM_Result write_stage(FVM_Object &stage, FVM_Object *caller, const FVM_Value &n
                 rate.number > FVM_SWF_STAGE_MAX_RATE ? FVM_SWF_STAGE_MAX_RATE : rate.number;
         }
         return result;
+    }
+    if (spatial_display_property(name, version))
+    {
+        return raise_error(context, NativeIllegalOperationError, "Stage does not implement this setter",
+            FVM_AVM2_DISPLAY_STAGE_UNIMPLEMENTED);
     }
     for (size_t i = 0; i < sizeof(RestrictedSetters) / sizeof(*RestrictedSetters); ++i)
     {

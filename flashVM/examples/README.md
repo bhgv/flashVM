@@ -356,7 +356,7 @@ link demonstrated API functions to public headers and feature guides.
 **README:** [EN](actionscript/swf10_spatial_tree/README.md) / [RU](actionscript/swf10_spatial_tree/README.ru.md).
 
 Живая Matrix3D клипа MovieClip, независимая clone(), относительная матрица потомка и возврат к 2D. Live Matrix3D, independent clone(), relative child matrix and return to 2D.
-[SpatialTreeTutorial.as](actionscript/swf10_spatial_tree/SpatialTreeTutorial.as), [API guide](../doc/SCENE3D_CLIP.md) / [RU](../doc/SCENE3D_CLIP.ru.md).
+[SpatialTreeTutorial.as](actionscript/swf10_spatial_tree/SpatialTreeTutorial.as), [Spatial translation EN](../doc/AVM2_DISPLAYOBJECT_Z.md) / [RU](../doc/AVM2_DISPLAYOBJECT_Z.ru.md), [API guide](../doc/SCENE3D_CLIP.md) / [RU](../doc/SCENE3D_CLIP.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -896,7 +896,7 @@ C89 host останавливает однокадровый MovieClip, реги
 **README:** [EN](embedding/scene3d_clip/README.md) / [RU](embedding/scene3d_clip/README.ru.md).
 
 Пространственная поза родителя, проекция точки реального потомка и возврат к affine. Parent pose, projection of a live child and return to affine.
-[main.c](embedding/scene3d_clip/main.c), [API guide](../doc/SCENE3D_CLIP.md) / [RU](../doc/SCENE3D_CLIP.ru.md).
+[main.c](embedding/scene3d_clip/main.c), [get translation](../doc/FVM_SCENE3D_CLIP_GET_TRANSLATION.md) / [RU](../doc/FVM_SCENE3D_CLIP_GET_TRANSLATION.ru.md), [set translation](../doc/FVM_SCENE3D_CLIP_SET_TRANSLATION.md) / [RU](../doc/FVM_SCENE3D_CLIP_SET_TRANSLATION.ru.md), [API guide](../doc/SCENE3D_CLIP.md) / [RU](../doc/SCENE3D_CLIP.ru.md).
 
 [К оглавлению](#оглавление).
 

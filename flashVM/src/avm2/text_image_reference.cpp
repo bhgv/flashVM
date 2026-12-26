@@ -5,6 +5,7 @@
 #include "text_field.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
+#include "display_spatial.hpp"
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
@@ -162,7 +163,20 @@ FVM_Result TextOperation::realize_image(FVM_Object &clip, FVM_Object &field, FVM
 /* [GC:] EN/RU: See text_field.hpp. / См. text_field.hpp. */
 FVM_Result TextOperation::write_display(FVM_Object &clip, const FVM_Value &name, bool movieclip, const FVM_Value &value)
 {
-    FVM_Result result = set_display_property(clip.owner, &clip, name, movieclip, value);
+    const unsigned int version = frame_.script_.movie.swf_version;
+    FVM_Value converted = value;
+    if (converted.type == FVM_VALUE_OBJECT &&
+        display_translation_axis(name, version) != FVM_SCENE3D_AXIS_COUNT)
+    {
+        /* EN: Guest valueOf may change or detach the pose. Commit after coercion.
+         * RU: valueOf может заменить или отвязать позу. Запись после приведения. */
+        const FVM_Result result = frame_.coerce_operand(converted, NumberType, FVM_AVM2_NO_CLASS);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    FVM_Result result = set_display_property(clip.owner, &clip, name, movieclip, converted, version);
     if (result != FVM_OK || !(core_name(name, "htmlText") || core_name(name, "multiline") ||
         core_name(name, "wordWrap") || core_name(name, "displayAsPassword")))
     {

@@ -1,0 +1,14 @@
+flat 10 20 0 true
+promoted true 2,1,0,0,3,4,0,0,0,0,1,0,10,20,0,1
+members true true false
+same true 1.25 -4.5 42 2,1,0,0,3,4,0,0,0,0,1,0,1.25,-4.5,42,1
+from matrix 30 40 50
+child 61 73 50
+reentrant true 9 8 75 50
+coercion failed 75
+invalid z 2004 75
+invalid x 2004 9
+reset 0 11 12 true
+again true -50
+stage 0 true
+stage setter 2071

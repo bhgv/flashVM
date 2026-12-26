@@ -27,7 +27,7 @@ the flag does not measure whether the coefficients happen to be coplanar.
 ## C API
 
 The [scene3d.h](../include/flashvm/scene3d.h) declarations are C89 compatible.
-Unlike the five context-free numeric operations, these eight functions use a
+Unlike the five context-free numeric operations, these ten functions use a
 live owner-local context and clip. Each contract has its own reference:
 
 - [Set or clear a pose](FVM_SCENE3D_CLIP_SET_POSE.md).
@@ -40,9 +40,12 @@ live owner-local context and clip. Each contract has its own reference:
 - [Bind a live Matrix3D](FVM_SCENE3D_CLIP_BIND_MATRIX3D.md).
 - [Borrow the live Matrix3D](FVM_SCENE3D_CLIP_GET_MATRIX3D.md).
 - [Common Matrix3D mutation](FVM_SCENE3D_MATRIX3D_SET.md).
+- [Read one translation component](FVM_SCENE3D_CLIP_GET_TRANSLATION.md).
+- [Write one translation component](FVM_SCENE3D_CLIP_SET_TRANSLATION.md).
 
 [Binding implementation](../src/capi/scene3d_clip_binding.cpp) ·
 [Ownership and both GC test](../tests/avm2_scene3d_attachment.cpp) ·
+[Scalar translation regression](../tests/avm2_scene3d_translation.cpp) ·
 [Implementation](../src/capi/scene3d_clip.cpp) ·
 [Native graph, GC and allocation regression](../tests/avm2_scene3d_clip.cpp).
 
@@ -72,7 +75,12 @@ matrix3D=null resets to identity. The numeric C ABI with two null arguments
 still preserves the affine fallback. SWF 9 member rejection and historical
 null handling are tested separately.
 
-Reverse scalar-to-matrix synchronization, whole-Transform assignment, attached camera,
+Since 0.2512, [DisplayObject.x/y/z translation](AVM2_DISPLAYOBJECT_Z.md) uses
+the same transaction. Setting z, even zero, promotes an affine clip; reading z
+without a pose gives zero. X/Y without a pose keep the original 2D path. With a
+pose, only the selected binary32 component changes without replacing the live matrix.
+
+Reverse scale/rotation synchronization, whole-Transform assignment, attached camera,
 projected pixels, bounds, masks, input, mixed Stage/Loader
 semantics, pose serialization and full Stage behavior remain open. R06 is not
 complete.

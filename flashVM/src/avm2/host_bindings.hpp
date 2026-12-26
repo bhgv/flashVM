@@ -152,9 +152,9 @@ FVM_Result late_native(Script &script, const FVM_Value &receiver, const FVM_Valu
     const FVM_Value *assigned, FVM_Value &out);
 
 
-/* EN: Report whether a native display base exposes the exact public property.
- * RU: Проверить, есть ли точное публичное свойство у нативной базы сцены. */
-bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool movieclip);
+/* EN: Report whether a native display base exposes the exact public property in the calling SWF version.
+ * RU: Проверить наличие точного публичного свойства нативной базы сцены в версии вызывающего SWF. */
+bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool movieclip, unsigned int version);
 
 
 /* EN: Read the public scalar name on a live display object owned by context.
@@ -162,13 +162,13 @@ bool has_display_property(FVM_Object *clip, const FVM_Value &name, bool moviecli
  * RU: Прочитать публичное свойство name объекта сцены context. movieclip разрешает
  * поля таймлайна. Записать out только при успехе. */
 FVM_Result get_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
-                                 FVM_ExecutionWorkScope &work, FVM_Value &out);
+                                 FVM_ExecutionWorkScope &work, FVM_Value &out, unsigned int version);
 
 
 /* EN: Coerce and write a supported transform of the authenticated display object.
  * RU: Преобразовать и записать свойство преобразования проверенного объекта сцены. */
 FVM_Result set_display_property(FVM_Context *context, FVM_Object *clip, const FVM_Value &name, bool movieclip,
-                                 const FVM_Value &value);
+                                 const FVM_Value &value, unsigned int version);
 
 
 /* EN: Match an allowed native display method by its counted public name.

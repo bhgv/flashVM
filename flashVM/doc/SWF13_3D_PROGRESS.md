@@ -2,6 +2,68 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2512 — R06 · Bidirectional DisplayObject translation
+
+[DisplayObject.x/y/z](AVM2_DISPLAYOBJECT_Z.md) uses shared C89
+[read](FVM_SCENE3D_CLIP_GET_TRANSLATION.md) and
+[write](FVM_SCENE3D_CLIP_SET_TRANSLATION.md) operations. Reading absent Z
+returns zero without promotion; writing Z, even zero, embeds the existing
+affine pose. Spatial scalar writes preserve every other coefficient and
+the live attachment identity. An affine-only X/Y keeps its original path.
+The interpreter and JIT converge on the same publication barrier. Coercion
+runs before selecting the current attachment; failed spatial writes preserve
+the previous pose. SWF 9 excludes the new fixed z trait. Stage rejects a z write.
+
+The [native regression](../tests/avm2_scene3d_translation.cpp) exercises
+promotion, atomic allocation failures, GC, matrix identity and shared coordinate
+readback. The [SWF fixture](../tests/fixtures/avm2/swf10/SpatialTranslationMovie.as),
+[AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md) and
+[C89 tutorial](../examples/embedding/scene3d_clip/README.md) demonstrate the
+scalar and matrix paths. The SWF 9 gate checks dynamic visibility and reflection. Caller version is
+also propagated through with-scope lookup; legacy button tests explicitly
+select the SWF 9 profile.
+
+The numeric method of external displayobject_z from pinned Ruffle revision
+02ba23c03a2c777d05ccc74af0cd5d733a23aebd is checked by a
+[separate runner](../tests/fixtures/avm2/swf10/run_displayobject_z_trace.py)
+without its image and Stage.scaleMode setup. The original full movie returned
+FVM_NOT_FOUND (-5) in both engines. The runner keeps the original numeric method
+and the complete reference text; both document wrappers (Sprite and MovieClip)
+passed the numeric comparison. The complete movie is not accepted; the Stage.scaleMode setup path requires
+separate diagnosis.
+
+Reproduce from repository root with the player-images profile used by the
+[AS3 tutorial](../examples/actionscript/swf10_spatial_tree/README.md):
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_translation flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_translation$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialTranslationMovie.as
+git -C ruffle-asc sparse-checkout add tests/tests/swfs/avm2/displayobject_z
+python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline
+python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline --movieclip-wrapper
+```
+
+Acceptance: [GitHub Actions 51871686449](https://github.com/bhgv/flashVM/actions/runs/51871686449)
+on Linux x86-64 and ARM64, profile player-images. On each: 35 selected tests
+passed (included in the broad suite); 419 passed, 16 skipped, zero failures
+out of 435 broad regressions. Forty-six independent ASC compilations (SWF 9
+and 10, both optimization settings) produced 92 interpreter/JIT executions
+per architecture: JIT runs used native entries with no interpreter fallback.
+The translation movie had nine native entries in both ASC settings on both
+architectures. Three C89 geometry/API/tutorial checks passed. Relative source
+paths and line anchors in 30 changed reference/tutorial pages passed.
+The native Windows and Android builds were not exercised in this series.
+
+Remaining: Scale/rotation synchronization, camera attachment, whole-Transform
+assignment, projected rasterization, bounds, masks, input and Stage/Loader
+semantics. The finite-only spatial policy is intentionally explicit; unusual
+nonfinite inputs and the external image comparisons are not established Flash
+Player compatibility. R06 remains open.
+
 ## 0.2511 — R06 · Live Matrix3D attachments through a common C ABI
 
 [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md) now returns the exact bound

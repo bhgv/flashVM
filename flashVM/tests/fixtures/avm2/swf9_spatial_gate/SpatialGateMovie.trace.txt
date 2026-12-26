@@ -1,3 +1,5 @@
+z gate false false
+affine 4.5 7 4.5
 members false false true
 reflection false false true
 read 1069

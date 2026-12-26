@@ -42,20 +42,21 @@ FVM_Result read_display_member(Script &script, const FVM_Value &receiver, const 
             return result;
         }
         if (stage_document(*receiver.object) &&
-            (display_property(name, false) != FVM_AVM1_PROPERTY_COUNT || load_name(name, "blendMode") ||
+            (spatial_display_property(name, script.movie.swf_version) ||
+             display_property(name, false) != FVM_AVM1_PROPERTY_COUNT || load_name(name, "blendMode") ||
              load_name(name, "cacheAsBitmap") || load_name(name, "contextMenu") || load_name(name, "filters") ||
              load_name(name, "mask") || load_name(name, "transform") || viewport_property(name) ||
              input_property(name, receiver.object)))
         {
-            return get_display_property(script.context, receiver.object, name, false, script.work, out);
+            return get_display_property(script.context, receiver.object, name, false, script.work, out, script.movie.swf_version);
         }
         const size_t arity = methods ? display_arity(receiver.object, name) : FVM_AVM2_NO_METHOD;
         return arity == FVM_AVM2_NO_METHOD ? FVM_NOT_FOUND : bind_core_method(script, receiver, name, arity, out);
     }
     const bool timeline = display_matches(receiver.object, MovieClipType);
-    if (has_display_property(receiver.object, name, timeline))
+    if (has_display_property(receiver.object, name, timeline, script.movie.swf_version))
     {
-        return get_display_property(script.context, receiver.object, name, timeline, script.work, out);
+        return get_display_property(script.context, receiver.object, name, timeline, script.work, out, script.movie.swf_version);
     }
     if (methods)
     {

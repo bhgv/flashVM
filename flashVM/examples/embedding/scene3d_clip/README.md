@@ -38,6 +38,7 @@ pose 0 stage 40.000 37.000
 relative 5.000 7.000 0.000
 fallback 50.000 20.000
 live 80.000 20.000
+scalar 125.000
 reset 10.000 20.000
 ```
 
@@ -45,8 +46,9 @@ reset 10.000 20.000
    query gives (5,7,0) and the root affine has (50,20).
 
 6. Borrow the live Matrix3D twice and compare pointers. Publish X=80 through
-   the common C ABI and verify affine. Restore (10,20), clearing the pose in one
-   operation; never use borrowed references after returning to 2D.
+   the common C ABI and verify affine. Set Z=125 through the scalar API,
+   read it back and check the same Matrix3D pointer. Restore (10,20), clearing the pose in one
+   operation; read Z=0 and never use borrowed references after returning to 2D.
 7. The program checks numerical results. The cleanup label balances the host
    pin, destroys the context (including all managed clips and copies), then
    the runtime. An unsuccessful call or incorrect result exits nonzero.
@@ -77,6 +79,8 @@ property conversion callbacks; numeric outputs are caller-owned.
 | [fvm_scene3d_clip_set_transform](../../../doc/FVM_SCENE3D_CLIP_SET_TRANSFORM.md) | Atomically synchronizes XY and pose or returns to 2D. |
 | [fvm_scene3d_clip_get_matrix3d](../../../doc/FVM_SCENE3D_CLIP_GET_MATRIX3D.md) | Borrow the same live matrix; no duplicate. |
 | [fvm_scene3d_matrix3d_set](../../../doc/FVM_SCENE3D_MATRIX3D_SET.md) | Publish coefficients and XY atomically. |
+| [fvm_scene3d_clip_set_translation](../../../doc/FVM_SCENE3D_CLIP_SET_TRANSLATION.md) | Change Z, retaining the live matrix pointer. |
+| [fvm_scene3d_clip_get_translation](../../../doc/FVM_SCENE3D_CLIP_GET_TRANSLATION.md) | Read local pixels in a caller-owned double; Z=0 without pose. |
 | [fvm_movieclip_get_matrix](../../../include/flashvm/movieclip.h#L141) | Copies current affine to caller storage. |
 | [fvm_scene3d_project](../../../doc/FVM_SCENE3D_PROJECT.md) | Project the point into distinct output doubles. |
 | [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Balance the successful host pin. |
