@@ -1,5 +1,6 @@
 # FlashVM C89/C++98 API index
 
+- Linux SWF file window and independent IDE widgets: [EN](LINUX_SWF_FILE_WINDOW.md) / [RU](LINUX_SWF_FILE_WINDOW.ru.md).
 - SWF 1–43 and Flash Player 1–32 history: [EN](SWF_HISTORY.md) / [RU](SWF_HISTORY.ru.md).
 - SWF 10–51 / FP32 + AIR roadmap (R01–R55): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
 

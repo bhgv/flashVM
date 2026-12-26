@@ -1,5 +1,7 @@
 # Урок AS3: Нативная запись локального файла с явным согласием
 
+[Окно SWF](../../../doc/LINUX_SWF_FILE_WINDOW.ru.md) доступно при FLASHVM_FILE_CHOOSER=swf в профиле с FONTS; GTK3 нужен только в режиме gtk3.
+
 [English](README.md) · [Исходник](NativeFileSaveTutorial.as) · [Контракт хоста Linux](../../../doc/LINUX_FILE_REFERENCE_SAVE.ru.md)
 
 Соберите настольный плеер Linux с профилем player-images, SDL2 и runtime GTK3. HTTP-провайдер не требуется. Соберите класс документа в SWF 10 с закреплёнными объявлениями ASC; [нативный тест](../../../frontend/tests/native_file_save.py) может сделать это автоматически:

@@ -1,5 +1,7 @@
 # Linux desktop launcher / Запуск в Linux
 
+[Linux SWF chooser without GTK](../../doc/LINUX_SWF_FILE_WINDOW.md) · [Окно выбора SWF без GTK](../../doc/LINUX_SWF_FILE_WINDOW.ru.md)
+
 Source / Исходник: [main.c](main.c). The launcher calls the shared player on the
 process main thread; SDL2 selects the native window system. No SDL_main shim is
 linked. `SDL_MAIN_HANDLED` and `SDL_SetMainReady` are used by the adapter.

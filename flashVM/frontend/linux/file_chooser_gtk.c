@@ -30,7 +30,7 @@ typedef struct FVM_GtkApi
     void (*chooser_local)(FVM_GtkNativeDialog *, int);    /* Accept only files exposed as local paths. */
     void (*chooser_name)(FVM_GtkNativeDialog *, const char *); /* Suggested basename in Save mode. */
     void (*chooser_add_filter)(FVM_GtkNativeDialog *, FVM_GtkFileFilter *); /* Transfer floating ref to GTK. */
-    FVM_GtkFilePaths *(*chooser_filenames)(FVM_GtkNativeDialog *); /* Copy the selected filesystem paths. */
+    FVM_FilePaths *(*chooser_filenames)(FVM_GtkNativeDialog *); /* Copy the selected filesystem paths. */
     FVM_GtkFileFilter *(*filter_new)(void); /* Construct one native glob filter. */
     void (*filter_pattern)(FVM_GtkFileFilter *, const char *); /* Copy one filename pattern. */
     void (*filter_name)(FVM_GtkFileFilter *, const char *);    /* Copy the displayed label. */
@@ -49,7 +49,7 @@ typedef struct FVM_GtkApi
     void (*widget_destroy)(FVM_GtkUploadDialog *); /* Destroy confirmation without emitting a file event. */
     char *(*display_basename)(const char *); /* Convert a native filename to user-facing UTF-8. */
     void (*free_text)(void *);               /* Free owned GLib memory. */
-    void (*free_list)(FVM_GtkFilePaths *);    /* Free owned GLib linked nodes. */
+    void (*free_list)(FVM_FilePaths *);    /* Free owned GLib linked nodes. */
 } FVM_GtkApi;
 
 static FVM_GtkApi gtk; /* GTK process state is initialized only on the Linux SDL UI thread. */
@@ -126,7 +126,7 @@ int fvm_gtk_files_available(void)
 
 /* EN: Install one copied filter on dialog. GTK owns the assigned filter.
  * RU: Установить скопированный фильтр. Назначенный фильтр принадлежит GTK. */
-static void add_filter(FVM_GtkNativeDialog *dialog, FVM_GtkFileFilterSpec *spec)
+static void add_filter(FVM_GtkNativeDialog *dialog, FVM_FileFilterSpec *spec)
 {
     FVM_GtkFileFilter *filter = gtk.filter_new();
     char *start = spec->patterns;
@@ -151,7 +151,7 @@ static void add_filter(FVM_GtkNativeDialog *dialog, FVM_GtkFileFilterSpec *spec)
 
 
 /* EN/RU: See file_chooser_gtk.h. / См. file_chooser_gtk.h. */
-FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, const char *save_name, int local_save, FVM_GtkFileFilterSpec *filters, unsigned int count,
+FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, const char *save_name, int local_save, FVM_FileFilterSpec *filters, unsigned int count,
                                        FVM_GtkFileResponse callback, void *userdata)
 {
     unsigned int i;
@@ -240,16 +240,16 @@ int fvm_gtk_file_chosen(int response)
 
 
 /* EN/RU: See file_chooser_gtk.h. / См. file_chooser_gtk.h. */
-FVM_GtkFilePaths *fvm_gtk_files_paths(FVM_GtkNativeDialog *dialog)
+FVM_FilePaths *fvm_gtk_files_paths(FVM_GtkNativeDialog *dialog)
 {
     return gtk.chooser_filenames(dialog);
 }
 
 
 /* EN/RU: See file_chooser_gtk.h. / См. file_chooser_gtk.h. */
-void fvm_gtk_files_free_paths(FVM_GtkFilePaths *paths)
+void fvm_gtk_files_free_paths(FVM_FilePaths *paths)
 {
-    FVM_GtkFilePaths *p;
+    FVM_FilePaths *p;
     for (p = paths; p; p = p->next)
     {
         gtk.free_text(p->file);

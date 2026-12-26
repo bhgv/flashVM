@@ -1,5 +1,7 @@
 # AS3 tutorial: Load a real selected local file
 
+The [SWF window](../../../doc/LINUX_SWF_FILE_WINDOW.md) is available with FLASHVM_FILE_CHOOSER=swf and the FONTS-enabled profile; GTK3 is needed only for gtk3 mode.
+
 [Русский](README.ru.md) · [ActionScript source](NativeFileLoadTutorial.as) · [Native Linux contract](../../../doc/LINUX_FILE_REFERENCE_LOAD.md)
 
 This 32×32 pixel application demonstrates the actual GTK file selector and a managed ByteArray without a browser or HTTP server. The first click on the blue area opens the native chooser. For reproducible verification select a four-byte binary fixture or an empty file. On success it starts a second load from COMPLETE and cancels that retry from OPEN. The green result means the first bytes were verified and the second request did not publish data; amber indicates a dismissed chooser; red signals a failure.

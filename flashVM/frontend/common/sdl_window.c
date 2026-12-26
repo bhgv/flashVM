@@ -15,6 +15,9 @@
 #include <limits.h>
 #include <math.h>
 
+#ifdef FVM_DESKTOP_FILE_CHOOSER
+#include "../linux/file_chooser_swf.h"
+#endif
 #include "sdl_touch_state.inc"
 
 
@@ -28,7 +31,7 @@ typedef struct FVM_DesktopEvent
     FVM_KeyboardState state;       /* Complete post-transition polling state. */
     double wheel_delta;            /* Signed host-normalized lines, used only by wheel entries. */
     int pressed;                   /* One for physical down/repeat, zero for release. */
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
     int file_key;                  /* Physical key down without SDL repeat. */
 #endif
     unsigned int code;             /* Virtual key or button for direct input. */
@@ -43,6 +46,9 @@ struct FVM_DesktopWindow
 {
     int offscreen;          /* Timer-only raster sink; never poll another application's SDL events. */
     Uint32 subsystems;      /* SDL subsystem references acquired by this view only. */
+#ifdef FVM_DESKTOP_FILE_CHOOSER
+    FVM_FileWindow *prompt; /* Borrowed dialog / Заимствованный диалог. */
+#endif
     SDL_Window *window;     /* Native OS window, owned until close. */
     SDL_Renderer *renderer; /* SDL software/accelerated presenter selected by SDL. */
     SDL_Texture *texture;   /* Streaming byte-order-independent RGBA texture. */
@@ -64,7 +70,7 @@ struct FVM_DesktopWindow
     int preview_hover;             /* Keep only the latest unpressed motion during Test Movie. */
     FVM_Result event_error;         /* Latched overflow, never silently reported as successful delivery. */
     int pumping_events;             /* Reject recursive host pumping from a script/native handler. */
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
     int file_gesture;               /* One permission within physical click or key dispatch. */
 #endif
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
@@ -597,7 +603,7 @@ queue_input(FVM_DesktopWindow *view, unsigned int kind, FVM_MouseEventType mouse
     queued->mouse_type = mouse_type;
     queued->state = view->input.keyboard;
     queued->pressed = pressed;
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
     queued->file_key = 0;
 #endif
     queued->wheel_delta = wheel_delta;
@@ -680,6 +686,12 @@ void fvm_desktop_window_preview_hover(FVM_DesktopWindow *view, int enabled)
  * RU: Получить или отпустить принадлежащий окну текстовый ввод в потоке хоста. */
 static void window_text_input(FVM_DesktopWindow *view, int enabled)
 {
+#ifdef FVM_DESKTOP_FILE_CHOOSER
+    if (view->prompt)
+    {
+        return;
+    }
+#endif
     if (enabled && !SDL_IsTextInputActive())
     {
         SDL_StartTextInput();
@@ -937,6 +949,14 @@ static void release_cursor(FVM_DesktopWindow *view)
 /* Handle OS events without advancing the VM. Expose/resize can repaint during a slow frame. */
 static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
 {
+#ifdef FVM_DESKTOP_FILE_CHOOSER
+    /* EN: Consume private input before the main stage can observe it.
+     * RU: Забрать события диалога до передачи на основную сцену. */
+    if (view->prompt && fvm_file_window_event(view->prompt, event))
+    {
+        return 1;
+    }
+#endif
 #if SDL_VERSION_ATLEAST(2, 0, 22)
     if (event->type == SDL_TEXTEDITING_EXT)
     {
@@ -1224,7 +1244,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
             if (queued)
             {
                 queued->code = virtual_key;
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
                 queued->file_key = down && !event->key.repeat;
 #endif
                 if (view->direct_input &&
@@ -1248,7 +1268,14 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
 }
 
 
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
+/* EN/RU: See window.h. / См. window.h. */
+void fvm_desktop_attach_prompt(FVM_DesktopWindow *view, FVM_FileWindow *prompt)
+{
+    view->prompt = prompt;
+}
+
+
 /* EN/RU: See window.h. / См. window.h. */
 int fvm_desktop_window_file_gesture(FVM_DesktopWindow *view)
 {
@@ -1340,7 +1367,7 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         {
             continue;
         }
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
         view->file_gesture = (event.kind == FVM_DESKTOP_EVENT_KEY && event.file_key) ||
             (event.kind == FVM_DESKTOP_EVENT_MOUSE && event.code == FVM_DESKTOP_BUTTON_LEFT &&
              event.mouse_type != FVM_MOUSE_EVENT_MOVE);
@@ -1413,11 +1440,11 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         {
             break;
         }
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
         view->file_gesture = 0;
 #endif
     }
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
     view->file_gesture = 0;
 #endif
     if (result == FVM_OK && composition_ended)

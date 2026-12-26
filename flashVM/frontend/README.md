@@ -1,5 +1,7 @@
 # Desktop SWF frontend
 
+The opt-in [SWF file window](../doc/LINUX_SWF_FILE_WINDOW.md) uses existing SDL2 and FONTS support on Linux. Set FLASHVM_FILE_CHOOSER=swf; GTK3 is optional.
+
 On Linux with `FLASHVM_FILE_CHOOSER=gtk3`, [FileReference.save](../doc/LINUX_FILE_REFERENCE_SAVE.md) opens a chooser after user input. The destination must be a new file.
 
 SWF 10 local file import through the opt-in GTK chooser works independently of HTTP. [Native contract](../doc/LINUX_FILE_REFERENCE_LOAD.md).

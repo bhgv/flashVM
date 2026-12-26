@@ -20,7 +20,7 @@
 #ifdef FVM_DESKTOP_V4L2_CAMERA
     FVM_LinuxCamera *camera = 0;
 #endif
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
     FVM_DesktopFiles *files = 0;
 #endif
     FVM_SWFInfo info;
@@ -121,7 +121,7 @@
     {
         goto cleanup;
     }
-    if (!checked(prepare_device_font(context), "device font", path))
+    if (!checked(prepare_device_font(context, 0), "device font", path))
     {
         goto cleanup;
     }
@@ -242,7 +242,7 @@
     {
         goto cleanup;
     }
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
     if ((!frames || !frames->offscreen) && (!navigation || !navigation->managed))
     {
         FVM_DesktopHTTPData file_http;

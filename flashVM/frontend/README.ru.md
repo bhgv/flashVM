@@ -1,5 +1,7 @@
 # Десктопный проигрыватель SWF
 
+[Файловое окно SWF](../doc/LINUX_SWF_FILE_WINDOW.ru.md) использует SDL2 и поддержку FONTS в Linux. Укажите FLASHVM_FILE_CHOOSER=swf; GTK3 необязателен.
+
 При `FLASHVM_FILE_CHOOSER=gtk3` в Linux вызов [FileReference.save](../doc/LINUX_FILE_REFERENCE_SAVE.ru.md) после жеста открывает диалог записи нового файла. Существующее имя не заменяется.
 
 Локальный импорт файлов SWF 10 через включаемый явно GTK не зависит от HTTP. [Нативный контракт](../doc/LINUX_FILE_REFERENCE_LOAD.ru.md).

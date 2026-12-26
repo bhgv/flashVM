@@ -1,5 +1,6 @@
 # Указатель C API FlashVM
 
+- Файловое окно Linux на SWF и независимые виджеты IDE: [EN](LINUX_SWF_FILE_WINDOW.md) / [RU](LINUX_SWF_FILE_WINDOW.ru.md).
 - История SWF 1–43 и Flash Player 1–32: [EN](SWF_HISTORY.md) / [RU](SWF_HISTORY.ru.md).
 - Роадмап SWF 10–51 / FP32 + AIR (R01–R55): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
 

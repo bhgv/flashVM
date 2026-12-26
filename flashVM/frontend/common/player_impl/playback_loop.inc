@@ -15,7 +15,7 @@
         {
             goto cleanup;
         }
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
         if (!checked(fvm_desktop_files_poll(files), "file chooser", path))
         {
             goto cleanup;
