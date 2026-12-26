@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Reuse the current CI branch; publish the verified exact source-only tree.
 # RU: Использовать существующую ветку CI; публиковать проверенное дерево исходников.
-name: SWF 10 mixed FTE face and paint acceptance
+name: SWF 10 explicit FTE START tab acceptance
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -23,10 +23,10 @@ jobs:
               run: |
                   set -eu
                   cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git b827b1f0a6c1e37d04756f8fd5498cbca29d2818
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git fa8058b92125c9c121d8d4e0b3130c4699a953a0
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/fte.patch"
-                  test "$(git write-tree)" = c6a71f774a90ba543a84cbd5440fdd289d22dbf5
+                  test "$(git write-tree)" = f3e8ba8175e8f259234b6af23cac32926cc08bda
                   git diff --cached --check
                   python3 tools/check_source_only.py
                   sudo apt-get update
@@ -96,16 +96,16 @@ jobs:
               run: |
                   set -eu
                   cat tools/fte-transfer/part*.txt > "$RUNNER_TEMP/fte.patch"
-                  git fetch --no-tags https://github.com/bhgv/flashVM.git b827b1f0a6c1e37d04756f8fd5498cbca29d2818
+                  git fetch --no-tags https://github.com/bhgv/flashVM.git fa8058b92125c9c121d8d4e0b3130c4699a953a0
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/fte.patch"
                   git diff --cached --check
                   python3 tools/check_source_only.py
-                  test "$(git write-tree)" = c6a71f774a90ba543a84cbd5440fdd289d22dbf5
-                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2577 Compose mixed FTE font faces, sizes and paint' -m 'Combine the tested 0.2576 face-span candidate with owned paint paths, scene colors and C90 disposal; preserve the independent IDE commit and verify the exact source-only tree.'
-                  test "$(git show -s --format=%T HEAD)" = c6a71f774a90ba543a84cbd5440fdd289d22dbf5
-                  test "$(git show -s --format=%P HEAD)" = b827b1f0a6c1e37d04756f8fd5498cbca29d2818
+                  test "$(git write-tree)" = f3e8ba8175e8f259234b6af23cac32926cc08bda
+                  git -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit -m 'v0.2578 Compose explicit FTE START tab grids' -m 'Share explicit START tab positions and periodic continuation in native layout, preserve separate finite and periodic APIs, verify C and AS atom geometry, isolate text layout modules and document RU and EN.'
+                  test "$(git show -s --format=%T HEAD)" = f3e8ba8175e8f259234b6af23cac32926cc08bda
+                  test "$(git show -s --format=%P HEAD)" = fa8058b92125c9c121d8d4e0b3130c4699a953a0
                   echo "Verified source candidate $(git rev-parse HEAD)"
-                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = b827b1f0a6c1e37d04756f8fd5498cbca29d2818
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = fa8058b92125c9c121d8d4e0b3130c4699a953a0
                   git push https://github.com/bhgv/flashVM.git HEAD:refs/heads/master
                   echo "Published master $(git rev-parse HEAD)"

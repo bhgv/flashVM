@@ -1,269 +1,580 @@
-+ * RU: Открыть настоящий точный шрифт и сохранить метрики диапазона. */
-+FVM_Result add_face(FVM_Context *context, const FVM_AVM2Movie *movie,
-+    const FVM_FTEFaceRequest &request, size_t last, Faces &faces, double &leading)
-+{
-+    const FVM_TextLayoutFaceSpan empty = {last, 0, FVM_FontMetrics()};
-+    faces.spans.push_back(empty);
-+    FVM_TextLayoutFaceSpan &face = faces.spans.back();
-+    FVM_Result status = fvm_avm2_open_fte_font(context, movie, &request.family,
-+        request.variant, request.embedded, request.pixels, &face.font);
-+    if (status == FVM_OK)
-+    {
-+        status = fvm_font_metrics(face.font, &face.metrics);
-+    }
-+    if (status == FVM_OK)
-+    {
-+        const double gap = face.metrics.line_height - face.metrics.ascent - face.metrics.descent;
-+        if (gap > leading)
++                !(g.shaped.x_advance + spacing >= 0))
++            {
++                return FVM_UNSUPPORTED;
++            }
++            seen[low - start] = 1;
++            g.x += i * spacing;
++            g.shaped.x_advance += spacing;
++        }
++        advance += glyphs.size() * spacing;
++        if (!(advance >= 0 && advance <= FVM_TEXT_LAYOUT_MAX_EXTENT))
 +        {
-+            leading = gap;
++            return FVM_UNSUPPORTED;
 +        }
 +    }
-+    return status;
++    if (tabbed)
++    {
++        /* Tracking still requires one independent glyph per scalar; no kerning or
++         * ligature is silently split merely because a custom tab exists elsewhere. */
++        if (spacing != 0 && glyphs.size() != end - start)
++        {
++            return FVM_UNSUPPORTED;
++        }
++        double shift = 0;
++        fvm_detail::vector<unsigned char> seen(spacing != 0 ? end - start : 0);
++        for (size_t i = 0; i < glyphs.size(); ++i)
++        {
++            FVM_TextLayoutGlyph &g = glyphs[i];
++            size_t scalar = justify_scalar(p, start, end, g.shaped.cluster);
++            if (scalar == end || p.bytes[scalar] != g.shaped.cluster ||
++                (spacing != 0 && seen[scalar - start]))
++            {
++                return FVM_UNSUPPORTED;
++            }
++            if (spacing != 0)
++            {
++                seen[scalar - start] = 1;
++            }
++            g.x += shift;
++            if (p.chars[scalar] == FVM_TEXT_LAYOUT_TAB)
++            {
++                double pen = g.x + indent;
++                double target;
++                if (!fvm_text_next_tab(pen, stops, stop_count, period, target))
++                {
++                    if (exhausted)
++                    {
++                        *exhausted = true;
++                    }
++                    return FVM_UNSUPPORTED;
++                }
++                g.shaped.x_advance = target - pen;
++                shift += g.shaped.x_advance;
++            }
++            else
++            {
++                if (!(g.shaped.x_advance + spacing >= 0))
++                {
++                    return FVM_UNSUPPORTED;
++                }
++                g.shaped.x_advance += spacing;
++                shift += spacing;
++            }
++        }
++        advance += shift;
++        if (!(advance >= 0 && advance <= FVM_TEXT_LAYOUT_MAX_EXTENT))
++        {
++            return FVM_UNSUPPORTED;
++        }
++    }
++    return FVM_OK;
 +}
-+#endif
-+}
-+
-+
-+/* [GC:] EN/RU: Contract in fte_layout_runs.hpp. / Контракт в fte_layout_runs.hpp. */
-+FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie *movie,
-+    const FVM_Value &text, size_t offset, const fvm_detail::vector<FVM_FTELayoutRun> &runs,
-+    const FVM_TextLayoutOptions &options, double tab_period, FVM_ExecutionWorkScope &work,
-+    FVM_TextLayout **out, fvm_detail::vector<size_t> &ends)
+diff --git a/flashVM/src/capi/text_layout_snapshot.inc b/flashVM/src/capi/text_layout_snapshot.inc
+new file mode 100644
+index 000000000..e22bd0ac1
+--- /dev/null
++++ b/flashVM/src/capi/text_layout_snapshot.inc
+@@ -0,0 +1,357 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Immutable layout storage, geometry ownership and queries.
++ * RU: Хранилище неизменяемой раскладки, владение геометрией и запросы.
++ * Included by text_layout_c.cpp / Включается в text_layout_c.cpp.
++ */
++/* Define FVM_TextLayout struct and its representation. */
++struct FVM_TextLayout
 +{
-+#ifdef FVM_HAS_FONTS
-+    if (!out || runs.empty() || runs.size() > FVM_FTE_MAX_FACE_RUNS)
++    fvm_detail::vector<FVM_TextLayoutLine> lines;
++    fvm_detail::vector<FVM_TextLayoutLineBox> line_boxes; /* Vertical metrics in the same order as lines. */
++    fvm_detail::vector<FVM_TextLayoutImage> images; /* Placed floats, indexed by source byte. */
++    fvm_detail::vector<FVM_TextLayoutGlyph> glyphs;
++    fvm_detail::vector<FVM_Path *> outlines;
++    FVM_TextLayoutMetrics metrics;
++    FVM_Path *path;
++    int underline_winding;   /* Immutable aggregate font-outline direction after construction. */
++    bool underline_conflict; /* Reject bars when nondegenerate glyph directions disagree. */
++
++
++    /* Initialize Text Layout and its owned state. */
++    FVM_TextLayout() : path(0), underline_winding(FVM_TEXT_LAYOUT_WINDING_NONE), underline_conflict(false)
++    {
++        std::memset(&metrics, 0, sizeof(metrics));
++    }
++
++
++    /* Release the resources owned by this FVM_TextLayout instance. */
++    ~FVM_TextLayout()
++    {
++        for (size_t i = 0; i < outlines.size(); ++i)
++        {
++            fvm_path_destroy(outlines[i]);
++        }
++        fvm_path_destroy(path);
++    }
++};
++
++
++/* Small ownership guards keep partial layout failures and allocation exceptions
++ * from leaking a glyph, shaping buffer or unfinished result. */
++/* Define PathOwner struct and its representation. */
++struct PathOwner
++{
++    FVM_Path *value;
++
++
++    /* Initialize Path Owner and its owned state. */
++    PathOwner() : value(0)
++    {
++    }
++
++
++    /* Release the resources owned by this PathOwner instance. */
++    ~PathOwner()
++    {
++        fvm_path_destroy(value);
++    }
++
++  private:
++
++    /* Initialize Path Owner and its owned state. */
++    PathOwner(const PathOwner &);
++    PathOwner &operator=(const PathOwner &);
++};
++
++
++/* Copy path. */
++static FVM_Result copy_path(const FVM_Path *source, const FVM_Affine *matrix, FVM_Path **out)
++{
++    if (!out)
 +    {
 +        return FVM_INVALID_ARGUMENT;
 +    }
-+    fvm_detail::vector<size_t> units;
-+    fvm_detail::vector<char> words;
-+    fvm_detail::vector<char> graphemes;
-+    FVM_Result status = fvm_fte_classify_boundaries(text, options.language, work, units, words, graphemes);
++
++    /* Initialization / Инициализация локального состояния. */
++    *out = 0;
++    PathOwner copy;
++    FVM_Result result = fvm_path_create(&copy.value);
++    if (result == FVM_OK)
++    {
++        result = fvm_path_append(copy.value, source, matrix);
++    }
++    if (result == FVM_OK)
++    {
++        *out = copy.value;
++        copy.value = 0;
++    }
++    return result;
++}
++
++
++/* Destroy text layout. */
++extern "C" void fvm_text_layout_destroy(FVM_TextLayout *layout)
++{
++    delete layout;
++}
++
++
++/* Compute and return text layout metrics. */
++extern "C" FVM_Result fvm_text_layout_metrics(const FVM_TextLayout *layout, FVM_TextLayoutMetrics *out)
++{
++    if (!layout || !out)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    *out = layout->metrics;
++    return FVM_OK;
++}
++
++
++/* Compute and return text layout line. */
++extern "C" FVM_Result fvm_text_layout_line(const FVM_TextLayout *layout, size_t index, FVM_TextLayoutLine *out)
++{
++    if (!layout || !out || index >= layout->lines.size())
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    *out = layout->lines[index];
++    return FVM_OK;
++}
++
++
++/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
++FVM_Result fvm_text_layout_line_box(const FVM_TextLayout *layout, size_t index, FVM_TextLayoutLineBox &out)
++{
++    if (!layout || index >= layout->line_boxes.size())
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    out = layout->line_boxes[index];
++    return FVM_OK;
++}
++
++
++/* Compute and return text layout glyph. */
++extern "C" FVM_Result fvm_text_layout_glyph(const FVM_TextLayout *layout, size_t index, FVM_TextLayoutGlyph *out)
++{
++    if (!layout || !out || index >= layout->glyphs.size())
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    *out = layout->glyphs[index];
++    return FVM_OK;
++}
++
++
++/* Compute and return text layout path. */
++extern "C" FVM_Result fvm_text_layout_path(const FVM_TextLayout *layout, FVM_Path **out)
++{
++    if (!out)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    *out = 0;
++    return layout ? copy_path(layout->path, 0, out) : FVM_INVALID_ARGUMENT;
++}
++
++
++/* Compute and return text layout glyph path. */
++extern "C" FVM_Result fvm_text_layout_glyph_path(const FVM_TextLayout *layout, size_t index, FVM_Path **out)
++{
++    if (!out)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    *out = 0;
++    if (!layout || index >= layout->glyphs.size())
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++
++    /* Initialization / Инициализация локального состояния. */
++    const FVM_TextLayoutGlyph &g = layout->glyphs[index];
++    FVM_Affine matrix = {1, 0, 0, 1, g.x, g.y};
++    return copy_path(layout->outlines[index], &matrix, out);
++}
++
++
++/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
++FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t index, double x, double y,
++    const FVM_PathBounds *clip, FVM_Path *path)
++{
++    if (!layout || index >= layout->glyphs.size() || !path)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    const FVM_Path *outline = layout->outlines[index];
++    if (!fvm_path_count(outline))
++    {
++        return FVM_OK;
++    }
++    const FVM_TextLayoutGlyph &glyph = layout->glyphs[index];
++    const FVM_Affine place = {1, 0, 0, 1, glyph.x + x, glyph.y + y};
++    if (clip)
++    {
++        FVM_PathBounds ink;
++        const FVM_Result status = fvm_path_bounds(outline, &ink);
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++        if (ink.x_max + place.x0 <= clip->x_min || ink.y_max + place.y0 <= clip->y_min ||
++            ink.x_min + place.x0 >= clip->x_max || ink.y_min + place.y0 >= clip->y_max)
++        {
++            return FVM_OK;
++        }
++    }
++    return fvm_path_append(path, outline, &place);
++}
++
++
++/* Reject ambiguous tables before shaping; all borrowed storage is consumed synchronously. */
++static bool valid_tab_stops(const double *stops, size_t count)
++{
++    if (count > FVM_TEXT_LAYOUT_MAX_TAB_STOPS || (!stops && count))
++    {
++        return false;
++    }
++    for (size_t i = 0; i < count; ++i)
++    {
++        if (!(stops[i] >= 0 && stops[i] <= FVM_TEXT_LAYOUT_MAX_EXTENT) || (i && stops[i] <= stops[i - 1]))
++        {
++            return false;
++        }
++    }
++    return true;
++}
++
++#ifdef FVM_HAS_FONTS
++
++
++/* Capture control-polygon winding once while building owned glyph outlines.
++ * The immutable layout then shares one direction across ink and whitespace lines,
++ * avoiding repeated full-glyph scans for every exported underline bar. */
++static FVM_Result outline_underline_direction(const FVM_Path *outline, int &direction)
++{
++    direction = FVM_TEXT_LAYOUT_WINDING_NONE;
++    double area = 0, first_x = 0, first_y = 0, previous_x = 0, previous_y = 0;
++    bool open = false;
++    for (size_t i = 0; i < fvm_path_count(outline); ++i)
++    {
++        FVM_PathCommand command;
++        FVM_Result result = fvm_path_get(outline, i, &command);
++        if (result != FVM_OK)
++        {
++            return result;
++        }
++        if (command.verb == FVM_PATH_MOVE)
++        {
++            if (open)
++            {
++                area += previous_x * first_y - first_x * previous_y;
++            }
++            first_x = previous_x = command.x[0];
++            first_y = previous_y = command.y[0];
++            open = true;
++        }
++        else if (command.verb == FVM_PATH_CLOSE)
++        {
++            if (open)
++            {
++                area += previous_x * first_y - first_x * previous_y;
++            }
++            open = false;
++        }
++        else
++        {
++            unsigned points = command.verb == FVM_PATH_CUBIC       ? FVM_TEXT_LAYOUT_CUBIC_POINTS
++                              : command.verb == FVM_PATH_QUADRATIC ? FVM_TEXT_LAYOUT_QUADRATIC_POINTS
++                                                                   : FVM_TEXT_LAYOUT_LINE_POINTS;
++            for (unsigned point = 0; point < points; ++point)
++            {
++                area += previous_x * command.y[point] - command.x[point] * previous_y;
++                previous_x = command.x[point];
++                previous_y = command.y[point];
++            }
++        }
++    }
++    if (open)
++    {
++        area += previous_x * first_y - first_x * previous_y;
++    }
++    if (area != 0)
++    {
++        direction = area < 0 ? FVM_TEXT_LAYOUT_WINDING_NEGATIVE : FVM_TEXT_LAYOUT_WINDING_POSITIVE;
++    }
++    return FVM_OK;
++}
++#endif
++
++
++/* Copy a full logical-line underline into an owned path. The caller supplies
++ * font-derived metrics so the immutable layout never retains a mutable font. */
++extern "C" FVM_Result fvm_text_layout_line_underline_path(
++    const FVM_TextLayout *layout, size_t index, double center, double thickness, FVM_Path **out)
++{
++    if (!out)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    *out = 0;
++    if (!layout || index >= layout->lines.size() ||
++        !(center >= -FVM_TEXT_LAYOUT_MAX_EXTENT && center <= FVM_TEXT_LAYOUT_MAX_EXTENT) ||
++        !(thickness > 0 && thickness <= FVM_TEXT_LAYOUT_MAX_EXTENT))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    const FVM_TextLayoutLine &line = layout->lines[index];
++    PathOwner result;
++    FVM_Result status = fvm_path_create(&result.value);
 +    if (status != FVM_OK)
 +    {
 +        return status;
 +    }
-+    const size_t bytes = units.size() - 1;
-+    if (offset >= bytes || runs.back().last != units[bytes])
++    if (line.advance > 0)
 +    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    fvm_detail::vector<size_t> boundaries;
-+    Faces faces;
-+    double leading = 0;
-+    size_t at = 0;
-+    for (size_t i = 0; i < runs.size(); ++i)
-+    {
-+        const size_t begin = at;
-+        while (at < units.size() && units[at] != runs[i].last)
++        double left = line.x, right = line.x + line.advance;
++        double top = line.baseline + center - thickness / 2;
++        double bottom = top + thickness;
++        if (!(left >= -FVM_TEXT_LAYOUT_MAX_EXTENT && right <= FVM_TEXT_LAYOUT_MAX_EXTENT &&
++              top >= -FVM_TEXT_LAYOUT_MAX_EXTENT && bottom <= FVM_TEXT_LAYOUT_MAX_EXTENT))
 +        {
-+            status = work.step();
-+            if (status != FVM_OK)
-+            {
-+                return status;
-+            }
-+            ++at;
++            return FVM_INVALID_ARGUMENT;
 +        }
-+        if (at >= units.size() || at == begin ||
-+            (at != bytes && graphemes[at - 1] != GRAPHEMEBREAK_BREAK))
++        if (layout->underline_conflict)
 +        {
 +            return FVM_UNSUPPORTED;
 +        }
-+        boundaries.push_back(at);
-+        if (at > offset)
++        bool reverse = layout->underline_winding == FVM_TEXT_LAYOUT_WINDING_NEGATIVE;
++        FVM_PathCommand commands[FVM_TEXT_LAYOUT_RECT_COMMANDS];
++        std::memset(commands, 0, sizeof(commands));
++        commands[0].verb = FVM_PATH_MOVE;
++        commands[0].x[0] = left;
++        commands[0].y[0] = top;
++        commands[1].verb = FVM_PATH_LINE;
++        commands[1].x[0] = reverse ? left : right;
++        commands[1].y[0] = reverse ? bottom : top;
++        commands[2].verb = FVM_PATH_LINE;
++        commands[2].x[0] = right;
++        commands[2].y[0] = bottom;
++        commands[3].verb = FVM_PATH_LINE;
++        commands[3].x[0] = reverse ? right : left;
++        commands[3].y[0] = reverse ? top : bottom;
++        commands[4].verb = FVM_PATH_CLOSE;
++        for (size_t i = 0; i < FVM_TEXT_LAYOUT_RECT_COMMANDS; ++i)
 +        {
-+            status = add_face(context, movie, runs[i].style.face, at - offset, faces, leading);
++            status = fvm_path_add(result.value, commands + i);
 +            if (status != FVM_OK)
 +            {
 +                return status;
 +            }
 +        }
 +    }
-+    if (faces.spans.empty())
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    if (faces.spans.size() == 1)
-+    {
-+        status = fvm_text_layout_create_periodic(faces.spans[0].font, text.string + offset,
-+            bytes - offset, &options, runs[0].style.flags, 0, 0, tab_period, out);
-+    }
-+    else
-+    {
-+        status = fvm_text_layout_create_spans(faces.spans.begin(), faces.spans.size(),
-+            text.string + offset, bytes - offset, &options, runs[0].style.flags,
-+            0, leading, 0, 0, 0, tab_period, out);
-+    }
-+    if (status == FVM_OK)
-+    {
-+        ends.swap(boundaries);
-+    }
-+    return status;
-+#else
-+    (void)context;
-+    (void)movie;
-+    (void)text;
-+    (void)offset;
-+    (void)runs;
-+    (void)options;
-+    (void)tab_period;
-+    (void)work;
-+    (void)out;
-+    (void)ends;
-+    return FVM_UNSUPPORTED;
-+#endif
++    *out = result.value;
++    result.value = 0;
++    return FVM_OK;
 +}
+diff --git a/flashVM/src/capi/text_layout_tab_grid.hpp b/flashVM/src/capi/text_layout_tab_grid.hpp
+new file mode 100644
+index 000000000..350f778e5
+--- /dev/null
++++ b/flashVM/src/capi/text_layout_tab_grid.hpp
+@@ -0,0 +1,49 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Shared arithmetic of finite and periodic START tab stops.
++ * RU: Общая арифметика конечных и периодических позиций табуляции START.
++ */
++#ifndef FVM_TEXT_LAYOUT_TAB_GRID_HPP
++#define FVM_TEXT_LAYOUT_TAB_GRID_HPP
++#include "text_layout_constants.h"
++#include <cmath>
++#include <cstddef>
++
++
++/* EN: Select the first explicit stop strictly after pen. When a table is
++ * exhausted and period is positive, continue from its last stop (or zero).
++ * Stops are validated, sorted and borrowed; target unchanged on miss.
++ * RU: Найти первую явную позицию строго после pen. Если таблица закончилась
++ * и period положителен, продолжать от последней позиции (или нуля).
++ * Таблица проверена, отсортирована и заимствована; при промахе target неизменен. */
++inline bool fvm_text_next_tab(double pen, const double *stops, size_t count,
++    double period, double &target)
++{
++    size_t i = 0;
++    while (i < count && stops[i] <= pen)
++    {
++        ++i;
++    }
++    if (i < count)
++    {
++        target = stops[i];
++        return true;
++    }
++    if (!(period > 0))
++    {
++        return false;
++    }
++    const double origin = count ? stops[count - 1] : 0;
++    double ordinal = std::floor((pen - origin) / period) + 1;
++    if (ordinal < 1)
++    {
++        ordinal = 1;
++    }
++    const double next = origin + ordinal * period;
++    if (!(next > pen && next <= FVM_TEXT_LAYOUT_MAX_EXTENT))
++    {
++        return false;
++    }
++    target = next;
++    return true;
++}
++#endif
 diff --git a/flashVM/tests/avm2_fte_line_checks.hpp b/flashVM/tests/avm2_fte_line_checks.hpp
-index e12646a15..884b0e1c5 100644
+index 884b0e1c5..13e0c01ed 100644
 --- a/flashVM/tests/avm2_fte_line_checks.hpp
 +++ b/flashVM/tests/avm2_fte_line_checks.hpp
-@@ -22,6 +22,7 @@
- #include "../src/avm2/element_format.hpp"
+@@ -23,6 +23,7 @@
  #include "../src/avm2/font_lookup.h"
  #include "flashvm/gc.h"
-+#include "avm2_fte_paint_checks.hpp"
+ #include "avm2_fte_paint_checks.hpp"
++#include "avm2_fte_tab_checks.hpp"
  #include <cmath>
  #include <cstdio>
  
-@@ -45,7 +46,7 @@ struct Line
-     /* EN: Release transferred outlines. RU: Освободить переданные контуры. */
-     ~Line()
-     {
--        fvm_path_destroy(value.path);
-+        fvm_fte_line_layout_dispose(&value);
-     }
- 
- private:
-@@ -356,6 +357,22 @@ inline bool check(FVM_Context *context, FVM_Object *root)
-         std::fprintf(stderr, "FTE grouped source snapshot failed\n");
-         return false;
-     }
-+    // EN: Read both actual font sizes from the grouped text after GC.
-+    // RU: Прочитать оба реальных размера шрифта из группы после GC.
-+    FVM_Value mixed;
-+    AtomSnapshot faces;
-+    if (fvm_avm2::debug_declared_field(*root, "mixedSource", sizeof("mixedSource") - 1, mixed) != FVM_OK ||
-+        mixed.type != FVM_VALUE_OBJECT ||
-+        fvm_fte_compose_line_atoms(context, movie, mixed.object, 0, 100, 0,
-+            &faces.line.value, &faces.atoms) != FVM_OK ||
-+        !near(faces.line.value.advance, 18) || !near(faces.line.value.ascent, 16) ||
-+        fvm_fte_atom_table_count(faces.atoms) != 2 ||
-+        fvm_fte_atom_table_get(faces.atoms, 1, &atom) != FVM_OK ||
-+        atom.begin != 1 || atom.end != 2 || !near(atom.x, 12) || !near(atom.width, 6))
-+    {
-+        std::fprintf(stderr, "FTE mixed-face snapshot failed\n");
-+        return false;
-+    }
-     // EN: Separate detached table and outline lifetimes, plus unchanged failed output.
-     // RU: Независимые времена жизни таблицы и контура, неизменный выход при отказе.
-     AtomSnapshot snapshot;
-@@ -377,19 +394,22 @@ inline bool check(FVM_Context *context, FVM_Object *root)
+@@ -399,7 +400,7 @@ inline bool check(FVM_Context *context, FVM_Object *root)
      {
          return false;
      }
--    fvm_path_destroy(snapshot.line.value.path);
--    snapshot.line.value.path = 0;
-+    fvm_fte_line_layout_dispose(&snapshot.line.value);
-     if (fvm_fte_atom_table_get(snapshot.atoms, 1, &atom) != FVM_OK || !near(atom.width, 24))
+-    if (!mixed_paint(context, movie, root))
++    if (!mixed_paint(context, movie, root) || !custom_tabs(context, movie, source.object))
      {
          return false;
      }
-+    if (!mixed_paint(context, movie, root))
-+    {
-+        return false;
-+    }
-     unsigned char pixels[64 * 64 * 4] = {0};
-     FVM_RasterSurface surface = {pixels, 64, 64, 64 * 4};
-     if (fvm_movieclip_render(context, root, &surface) != FVM_OK ||
-         pixels[(22 * 64 + 15) * 4 + 3] < 180 ||
-         pixels[(22 * 64 + 10) * 4 + 3] != 0 ||
-         pixels[(25 * 64 + 27) * 4 + 3] < 180 ||
--        pixels[(22 * 64 + 45) * 4 + 3] < 180)
-+        pixels[(22 * 64 + 45) * 4 + 3] < 180 || !paint_pixels(pixels, 64 * 4))
-     {
-         std::fprintf(stderr, "FTE scene pixels failed: %u %u %u\n",
-             pixels[(22 * 64 + 15) * 4 + 3], pixels[(22 * 64 + 10) * 4 + 3],
-diff --git a/flashVM/tests/avm2_fte_paint_checks.hpp b/flashVM/tests/avm2_fte_paint_checks.hpp
+diff --git a/flashVM/tests/avm2_fte_tab_checks.hpp b/flashVM/tests/avm2_fte_tab_checks.hpp
 new file mode 100644
-index 000000000..42c220302
+index 000000000..f033f0ccc
 --- /dev/null
-+++ b/flashVM/tests/avm2_fte_paint_checks.hpp
-@@ -0,0 +1,77 @@
++++ b/flashVM/tests/avm2_fte_tab_checks.hpp
+@@ -0,0 +1,64 @@
 +/* Copyright (c) 2026 bhgv
-+ * [GC:] EN: Verify exact FTE paint metadata, geometry, disposal and scene colors.
-+ * RU: Проверить точные краски FTE, геометрию, освобождение и цвета сцены.
++ * [GC:] EN: Verify the shared C90 START tab grid and transactional outputs.
++ * RU: Проверить общую START-сетку C90 и транзакционные выходы.
 + */
-+#ifndef FVM_TEST_AVM2_FTE_PAINT_CHECKS_HPP
-+#define FVM_TEST_AVM2_FTE_PAINT_CHECKS_HPP
-+#include "../src/avm2/fte_line_layout.h"
-+#include "../src/avm2/debug_values.hpp"
++#ifndef FVM_TEST_AVM2_FTE_TAB_CHECKS_HPP
++#define FVM_TEST_AVM2_FTE_TAB_CHECKS_HPP
++#include "../src/avm2/fte_atoms.h"
++#include "../src/capi/text_layout_tab_grid.hpp"
 +#include <cstdio>
 +
 +namespace avm2_fte_line_test
 +{
 +
 +
-+/* EN: Check interior ink for an isolated paint, not merely its logical box.
-+ * RU: Проверить внутреннюю часть отдельно окрашенного контура, не его рамку. */
-+inline bool paint_contains(const FVM_FTEPaint &paint, double x, int expected)
++/* EN: Confirm explicit stops, arithmetic continuation and old finite semantics.
++ * RU: Проверить явные позиции, арифметическое продолжение и прежнюю конечную сетку. */
++inline bool tab_grid_arithmetic()
 +{
-+    int hit = -1;
-+    return fvm_path_hit_test(paint.path, x, -8, 0, 0, &hit) == FVM_OK && hit == expected;
++    const double stops[] = {20, 50};
++    double x = -1;
++    return fvm_text_next_tab(12, stops, 2, 36, x) && x == 20 &&
++        fvm_text_next_tab(32, stops, 2, 36, x) && x == 50 &&
++        fvm_text_next_tab(62, stops, 2, 36, x) && x == 86 &&
++        fvm_text_next_tab(86, stops, 2, 36, x) && x == 122 &&
++        fvm_text_next_tab(-10, 0, 0, 36, x) && x == 36 &&
++        !fvm_text_next_tab(100, stops, 2, 0, x) && x == 36 &&
++        !fvm_text_next_tab(1000000, stops, 2, 36, x) && x == 36;
 +}
 +
 +
-+/* [GC:] EN: Read a source held by the movie after GC; both output layouts are
-+ * independently owned. Check full line and wrapped suffix; dispose twice.
-+ * RU: Прочитать источник, удерживаемый роликом после GC; обе раскладки независимы.
-+ * Проверить полную строку и остаток переноса; освободить дважды. */
-+inline bool mixed_paint(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *root)
++/* [GC:] EN: Rooted source from the real AS movie: second hard line is B-tab-A.
++ * Use sorted positions, check a real synthetic tab atom; reject duplicate
++ * positions without altering an existing result. Release detached ownership.
++ * RU: Удерживаемый источник реального AS-ролика: вторая строка Б-tab-A.
++ * Использовать сортированные позиции, проверить настоящий атом табуляции,
++ * отклонить дубликаты без изменения существующего выхода. Освободить снимок. */
++inline bool custom_tabs(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *source)
 +{
-+    FVM_Value source;
-+    FVM_FTELineLayout full = FVM_FTELineLayout();
-+    FVM_FTELineLayout suffix = FVM_FTELineLayout();
-+    FVM_FTEPaint red, green, last;
-+    const bool ok =
-+        fvm_avm2::debug_declared_field(*root, "paintSource", sizeof("paintSource") - 1, source) == FVM_OK &&
-+        source.type == FVM_VALUE_OBJECT &&
-+        fvm_fte_compose_line(context, movie, source.object, 0, 100, 0, &full) == FVM_OK &&
-+        fvm_fte_line_paint_count(&full) == 2 &&
-+        fvm_fte_line_paint(&full, 0, &red) == FVM_OK &&
-+        fvm_fte_line_paint(&full, 1, &green) == FVM_OK &&
-+        red.color == 0xff0000UL && red.alpha == 1 && green.color == 0x00ff00UL && green.alpha == 0.5 &&
-+        paint_contains(red, 5, 1) && paint_contains(red, 17, 0) &&
-+        paint_contains(green, 5, 0) && paint_contains(green, 17, 1) &&
-+        fvm_fte_line_paint(&full, 2, &green) == FVM_INVALID_ARGUMENT && green.color == 0x00ff00UL &&
-+        fvm_fte_compose_line(context, movie, source.object, 1, 100, 0, &suffix) == FVM_OK &&
-+        fvm_fte_line_paint_count(&suffix) == 1 && fvm_fte_line_paint(&suffix, 0, &last) == FVM_OK &&
-+        last.color == 0x00ff00UL && last.alpha == 0.5 && paint_contains(last, 5, 1);
-+    fvm_fte_line_layout_dispose(&full);
-+    fvm_fte_line_layout_dispose(&full);
-+    fvm_fte_line_layout_dispose(&suffix);
-+    if (!ok || fvm_fte_line_paint_count(&full) || fvm_fte_line_paint_count(&suffix))
++    const double stops[] = {20, 50};
++    const double duplicate[] = {20, 20};
++    FVM_FTELineLayout line = FVM_FTELineLayout();
++    FVM_FTEAtomTable *table = 0;
++    FVM_FTEAtom atom;
++    const bool success = tab_grid_arithmetic() &&
++        fvm_fte_compose_line_start_tabs(context, movie, source, 5, 100, 0, stops, 2, &line, &table) == FVM_OK &&
++        line.length == 3 && line.advance == 32 && line.has_tabs &&
++        fvm_fte_atom_table_count(table) == 3 &&
++        fvm_fte_atom_table_get(table, 1, &atom) == FVM_OK && atom.begin == 6 &&
++        atom.x == 12 && atom.width == 8;
++    FVM_Path *path = line.path;
++    FVM_FTEAtomTable *prior = table;
++    const bool rejected =
++        fvm_fte_compose_line_start_tabs(context, movie, source, 5, 100, 0, duplicate, 2, &line, &table) ==
++            FVM_INVALID_ARGUMENT && line.path == path && table == prior;
++    fvm_fte_line_layout_dispose(&line);
++    fvm_fte_atom_table_destroy(table);
++    if (!success || !rejected)
 +    {
-+        std::fprintf(stderr, "FTE mixed-paint detached paths failed\n");
-+        return false;
++        std::fprintf(stderr, "FTE START tab C API failed\n");
 +    }
-+    return true;
-+}
-+
-+
-+/* EN: Read actual RGBA8 scene samples after GC, red opaque and green half alpha.
-+ * RU: Прочитать реальные RGBA8 пиксели сцены после GC: непрозрачный красный,
-+ * полупрозрачный зелёный. */
-+inline bool paint_pixels(const unsigned char *pixels, size_t stride)
-+{
-+    const unsigned char *red = pixels + 48 * stride + 15 * 4;
-+    const unsigned char *green = pixels + 48 * stride + 27 * 4;
-+    if (red[0] < 240 || red[1] > 4 || red[2] > 4 || red[3] < 240 ||
-+        green[0] > 4 || green[1] < 240 || green[2] > 4 || green[3] < 120 || green[3] > 136)
-+    {
-+        std::fprintf(stderr, "FTE paint pixels failed: red %u %u %u %u green %u %u %u %u\n",
-+            red[0], red[1], red[2], red[3], green[0], green[1], green[2], green[3]);
-+        return false;
-+    }
-+    return true;
++    return success && rejected;
 +}
 +}
 +#endif

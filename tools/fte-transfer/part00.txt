@@ -1,268 +1,343 @@
 diff --git a/README.md b/README.md
-index dabd3e93f..52cf80382 100644
+index 52cf80382..679267a84 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,11 +12,11 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2575**. [Русская версия](README.ru.md).
-+Development version **0.2577**. [Русская версия](README.ru.md).
+-Development version **0.2577**. [Русская версия](README.ru.md).
++Development version **0.2578**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
--[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md).
-+[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](flashVM/doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](flashVM/doc/AVM2_FTE_MIXED_PAINT.md)
+-[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](flashVM/doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](flashVM/doc/AVM2_FTE_MIXED_PAINT.md)
++[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](flashVM/doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](flashVM/doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](flashVM/doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](flashVM/doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](flashVM/doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](flashVM/doc/AVM2_FTE_MIXED_PAINT.md) · [FTE START tab stops](flashVM/doc/AVM2_FTE_START_TABS.md)
  
  [SWF 10–51 / Flash Player 32 + AIR roadmap (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.md)
  
 diff --git a/README.ru.md b/README.ru.md
-index 6e26ee2e4..34b9910e1 100644
+index 34b9910e1..eee89691b 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,11 +16,11 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2575**. [English](README.md).
-+Версия разработки **0.2577**. [English](README.md).
+-Версия разработки **0.2577**. [English](README.md).
++Версия разработки **0.2578**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
--[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md).
-+[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md)
+-[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md)
++[Группы содержимого FTE и редактирование](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](flashVM/doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](flashVM/doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Позиции START FTE](flashVM/doc/AVM2_FTE_START_TABS.ru.md)
  
  [Роадмап SWF 10–51 / Flash Player 32 + AIR (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.ru.md)
  
 diff --git a/flashVM/README.md b/flashVM/README.md
-index dd49e036d..86c1f9d52 100644
+index 86c1f9d52..a306bf45f 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
 @@ -16,11 +16,11 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2575** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2577** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2577** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2578** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
--[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md).
-+[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](doc/AVM2_FTE_MIXED_PAINT.md)
+-[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](doc/AVM2_FTE_MIXED_PAINT.md)
++[FTE content groups and editing](doc/AVM2_SWF10_GROUP_ELEMENT.md) · [TextBlock ownership and paragraph configuration](doc/AVM2_SWF10_TEXT_BLOCK.md) · [Native FTE line composition](doc/AVM2_FTE_LINE_LAYOUT.md) · [Native TextLine display](doc/AVM2_SWF10_TEXT_LINE.md) · [FTE atoms and validity](doc/AVM2_FTE_ATOMS.md) · [TextBlock boundary navigation](doc/AVM2_FTE_BOUNDARY.md) · [Homogeneous group layout](doc/AVM2_FTE_GROUP_LAYOUT.md) · [Mixed FTE faces](doc/AVM2_FTE_MIXED_FACES.md). · [FTE mixed colors and opacity](doc/AVM2_FTE_MIXED_PAINT.md) · [FTE START tab stops](doc/AVM2_FTE_START_TABS.md)
  
  [SWF 10–51, 3D and AIR roadmap (R01–R55)](doc/SWF13_3D_ROADMAP.md) · [Progress](doc/SWF13_3D_PROGRESS.md) · [AS3 graphics paths](doc/AVM2_GRAPHICS_DRAWPATH.md) · [AS3 graphics triangles](doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) · [Graphics options](doc/AVM2_SWF10_GRAPHICS_OPTIONS.md) · [Live GraphicsPath vectors](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.md) · [GraphicsPath object](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) · [Graphics data records](doc/AVM2_SWF10_GRAPHICS_DATA.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.md) · [Projected UV/UVT meshes](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md) · [Projective path paint](doc/FVM_PROJECTIVE_PAINT.md) · [Projective strokes](doc/FVM_PATH_STROKE_OUTLINE.md) · [Screen-width strokes](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.md) · [Shared screen coverage and hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.md)
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index 5b1742d4b..f113a2e7a 100644
+index f113a2e7a..7af6a3b86 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
 @@ -16,11 +16,11 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2575** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2577** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2577** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2578** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
--[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md).
-+[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md)
+-[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md)
++[Группы содержимого FTE и редактирование](doc/AVM2_SWF10_GROUP_ELEMENT.ru.md) · [Владение TextBlock и настройки абзаца](doc/AVM2_SWF10_TEXT_BLOCK.ru.md) · [Нативная компоновка строки FTE](doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [Нативные строки TextLine](doc/AVM2_SWF10_TEXT_LINE.ru.md) · [Атомы и validity FTE](doc/AVM2_FTE_ATOMS.ru.md) · [Навигация TextBlock](doc/AVM2_FTE_BOUNDARY.ru.md) · [Компоновка однородной группы](doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Разные шрифты FTE](doc/AVM2_FTE_MIXED_FACES.ru.md). · [Разные цвета и прозрачность FTE](doc/AVM2_FTE_MIXED_PAINT.ru.md) · [Позиции START FTE](doc/AVM2_FTE_START_TABS.ru.md)
  
  [Роадмап SWF 10–51, 3D и AIR (R01–R55)](doc/SWF13_3D_ROADMAP.ru.md) · [Статус](doc/SWF13_3D_PROGRESS.ru.md) · [Графические пути AS3](doc/AVM2_GRAPHICS_DRAWPATH.ru.md) · [Треугольники AS3](doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md) · [Константы Graphics](doc/AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) · [Живые векторы GraphicsPath](doc/FVM_GRAPHICS_PATH_VECTOR_APPEND.ru.md) · [Объект GraphicsPath](doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md) · [Графические записи](doc/AVM2_SWF10_GRAPHICS_DATA.ru.md) · [drawGraphicsData](doc/FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md) · [GraphicsBitmapFill](doc/AVM2_SWF10_GRAPHICS_BITMAP_FILL.ru.md) · [GraphicsGradientFill](doc/AVM2_SWF10_GRAPHICS_GRADIENT_FILL.ru.md) · [GraphicsStroke](doc/AVM2_SWF10_GRAPHICS_STROKE.ru.md) · [Перспективные UV/UVT mesh](doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md) · [Перспективные заливки контуров](doc/FVM_PROJECTIVE_PAINT.ru.md) · [Перспективные обводки](doc/FVM_PATH_STROKE_OUTLINE.ru.md) · [Экранные обводки](doc/FVM_SCENE3D_PROJECT_CENTERLINE_DEVICE.ru.md) · [Общее покрытие и hit test](doc/FVM_SCENE3D_SCREEN_STROKE_OUTLINE_DEVICE.ru.md)
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index 8dc302731..259d2501c 100644
+index 259d2501c..052d970a9 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
--0.2575
-+0.2577
+-0.2577
++0.2578
 diff --git a/flashVM/doc/API_INDEX.md b/flashVM/doc/API_INDEX.md
-index 91409df9c..a8414f50b 100644
+index a8414f50b..2a962fb80 100644
 --- a/flashVM/doc/API_INDEX.md
 +++ b/flashVM/doc/API_INDEX.md
-@@ -16,6 +16,8 @@
- - FTE logical atoms and validity / Атомы FTE и validity: [EN](AVM2_FTE_ATOMS.md) / [RU](AVM2_FTE_ATOMS.ru.md).
- - TextBlock navigation / Навигация TextBlock: [EN](AVM2_FTE_BOUNDARY.md) / [RU](AVM2_FTE_BOUNDARY.ru.md).
+@@ -18,6 +18,7 @@
  - Homogeneous FTE group layout / Компоновка однородных групп FTE: [EN](AVM2_FTE_GROUP_LAYOUT.md) / [RU](AVM2_FTE_GROUP_LAYOUT.ru.md).
-+- FTE mixed faces and sizes / Разные шрифты и размеры FTE: [EN](AVM2_FTE_MIXED_FACES.md) / [RU](AVM2_FTE_MIXED_FACES.ru.md).
-+- FTE mixed colors and opacity / Разные цвета и прозрачность FTE: [EN](AVM2_FTE_MIXED_PAINT.md) / [RU](AVM2_FTE_MIXED_PAINT.ru.md).
+ - FTE mixed faces and sizes / Разные шрифты и размеры FTE: [EN](AVM2_FTE_MIXED_FACES.md) / [RU](AVM2_FTE_MIXED_FACES.ru.md).
+ - FTE mixed colors and opacity / Разные цвета и прозрачность FTE: [EN](AVM2_FTE_MIXED_PAINT.md) / [RU](AVM2_FTE_MIXED_PAINT.ru.md).
++- FTE START tab stops / Позиции табуляции START: [EN](AVM2_FTE_START_TABS.md) / [RU](AVM2_FTE_START_TABS.ru.md).
  - Native TextLine scene and chain / Нативные строки TextLine: [EN](AVM2_SWF10_TEXT_LINE.md) / [RU](AVM2_SWF10_TEXT_LINE.ru.md).
  - Native FTE first line composition / Нативная компоновка строки: [EN](AVM2_FTE_LINE_LAYOUT.md) / [RU](AVM2_FTE_LINE_LAYOUT.ru.md).
  - SWF 10 FontDescription · CFF [EN](AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](AVM2_SWF10_FONT_DESCRIPTION.ru.md).
 diff --git a/flashVM/doc/API_INDEX.ru.md b/flashVM/doc/API_INDEX.ru.md
-index 46ee1829b..8b7ff2740 100644
+index 8b7ff2740..08d1894af 100644
 --- a/flashVM/doc/API_INDEX.ru.md
 +++ b/flashVM/doc/API_INDEX.ru.md
-@@ -16,6 +16,8 @@
- - FTE logical atoms and validity / Атомы FTE и validity: [EN](AVM2_FTE_ATOMS.md) / [RU](AVM2_FTE_ATOMS.ru.md).
- - TextBlock navigation / Навигация TextBlock: [EN](AVM2_FTE_BOUNDARY.md) / [RU](AVM2_FTE_BOUNDARY.ru.md).
+@@ -18,6 +18,7 @@
  - Homogeneous FTE group layout / Компоновка однородных групп FTE: [EN](AVM2_FTE_GROUP_LAYOUT.md) / [RU](AVM2_FTE_GROUP_LAYOUT.ru.md).
-+- FTE mixed faces and sizes / Разные шрифты и размеры FTE: [EN](AVM2_FTE_MIXED_FACES.md) / [RU](AVM2_FTE_MIXED_FACES.ru.md).
-+- FTE mixed colors and opacity / Разные цвета и прозрачность FTE: [EN](AVM2_FTE_MIXED_PAINT.md) / [RU](AVM2_FTE_MIXED_PAINT.ru.md).
+ - FTE mixed faces and sizes / Разные шрифты и размеры FTE: [EN](AVM2_FTE_MIXED_FACES.md) / [RU](AVM2_FTE_MIXED_FACES.ru.md).
+ - FTE mixed colors and opacity / Разные цвета и прозрачность FTE: [EN](AVM2_FTE_MIXED_PAINT.md) / [RU](AVM2_FTE_MIXED_PAINT.ru.md).
++- FTE START tab stops / Позиции табуляции START: [EN](AVM2_FTE_START_TABS.md) / [RU](AVM2_FTE_START_TABS.ru.md).
  - Native TextLine scene and chain / Нативные строки TextLine: [EN](AVM2_SWF10_TEXT_LINE.md) / [RU](AVM2_SWF10_TEXT_LINE.ru.md).
  - Native FTE first line composition / Нативная компоновка строки: [EN](AVM2_FTE_LINE_LAYOUT.md) / [RU](AVM2_FTE_LINE_LAYOUT.ru.md).
  - SWF 10 FontDescription · CFF [EN](AVM2_SWF10_FONT_DESCRIPTION.md) / [RU](AVM2_SWF10_FONT_DESCRIPTION.ru.md).
 diff --git a/flashVM/doc/AVM2_FTE_ATOMS.md b/flashVM/doc/AVM2_FTE_ATOMS.md
-index e3f77fbd8..1ffcb77bd 100644
+index 1ffcb77bd..20ff9ab86 100644
 --- a/flashVM/doc/AVM2_FTE_ATOMS.md
 +++ b/flashVM/doc/AVM2_FTE_ATOMS.md
-@@ -37,7 +37,7 @@ Setting static detaches the line, clears block and neighbor links, drops its ato
- Include [fte_atoms.h](../src/avm2/fte_atoms.h) and [fte_line_chain.h](../src/avm2/fte_line_chain.h). These remain internal APIs. The interpreter and native JIT adapters use them; do not export them as a stable embedding ABI yet.
- 
- - `fvm_fte_compose_line_atoms(context, movie, element, start, width, fit, out, atoms)`: equivalent to the [detached line compositor](AVM2_FTE_LINE_LAYOUT.md), adding the caller-owned `FVM_FTEAtomTable *` output. Borrow rooted same-context input on the owner thread. Outputs must be unused storage; success with a composed line transfers two independently owned results. Complete/insufficient width transfer neither handle. Failures leave both outputs unchanged. No guest callbacks or scene writes. An atom snapshot rejects a start within a full-source grapheme even if it is at a scalar boundary.
--- `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: count (null yields zero), copy one row by index or destroy owned table (null allowed). Independent of the VM, immutable readers may share it until release. Destroy the outline separately with [fvm_path_destroy](../include/flashvm/path.h#L64).
-+- `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: count (null yields zero), copy one row by index or destroy owned table (null allowed). Independent of the VM, immutable readers may share it until release. Dispose the line layout separately with [fvm_fte_line_layout_dispose](AVM2_FTE_MIXED_PAINT.md#native-c90-api).
- - `fvm_fte_line_atom_count(context, line, out)` and `fvm_fte_line_atom(context, line, index, out)`: borrow rooted owner-local line; return count or copy a logical atom. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L15) holds begin/end, x/y, width/height and word_boundary (0 or 1).
- - `fvm_fte_line_atom_at_char(context, line, index, out)` and `fvm_fte_line_atom_at_point(context, line, stage_x, stage_y, out)`: use counted UTF-16 index or Stage pixels. [FVM_OK](../include/flashvm/flashvm.h#L44) sets a signed index or −1 for a miss. Budgeted work, no guest callbacks.
- - `fvm_fte_set_line_validity(context, line, value)`: borrow rooted local line and counted String; copy non-context labels before publishing. See transitions above. [FVM_OK](../include/flashvm/flashvm.h#L44) updates line and block links consistently.
-@@ -48,6 +48,8 @@ Scene queries and setter run on the owner thread. [FVM_INVALID_ARGUMENT](../incl
- 
- This series admits an explicit LTR leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) with one font, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
- 
-+[Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
-+
- [Atom snapshot builder](../src/avm2/fte_atoms_snapshot.cpp) · [Scene query implementation](../src/avm2/fte_atoms_scene.cpp) · [AS3 adapter](../src/avm2/fte_atom_methods.cpp) · [Original regression](../tests/avm2_fte_line_checks.hpp) · [TextLine reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html).
- 
- <!-- source-links:start -->
-@@ -68,12 +70,12 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
- | `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
- | `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:54](../src/avm2/fte_atoms.h#L54) |
-+| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
- | `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:426](../src/avm2/fte_line_chain.cpp#L426) |
+@@ -62,16 +62,16 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+-| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:42](../src/avm2/fte_atoms.h#L42) |
+-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:44](../src/avm2/fte_atoms.h#L44) |
+-| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:43](../src/avm2/fte_atoms.h#L43) |
++| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
++| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:58](../src/avm2/fte_atoms.h#L58) |
++| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
+ | `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
+-| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:55](../src/avm2/fte_atoms.h#L55) |
+-| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
+-| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
+-| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:54](../src/avm2/fte_atoms.h#L54) |
++| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:69](../src/avm2/fte_atoms.h#L69) |
++| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:70](../src/avm2/fte_atoms.h#L70) |
++| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:71](../src/avm2/fte_atoms.h#L71) |
++| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:68](../src/avm2/fte_atoms.h#L68) |
+ | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
+-| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:426](../src/avm2/fte_line_chain.cpp#L426) |
++| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:431](../src/avm2/fte_line_chain.cpp#L431) |
  | `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:15](../src/avm2/fte_atoms.h#L15) |
  | `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |
  | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
--| `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
- | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
- <!-- source-links:end -->
 diff --git a/flashVM/doc/AVM2_FTE_ATOMS.ru.md b/flashVM/doc/AVM2_FTE_ATOMS.ru.md
-index 2518b3d30..4cf7fe62f 100644
+index 4cf7fe62f..d9807fd52 100644
 --- a/flashVM/doc/AVM2_FTE_ATOMS.ru.md
 +++ b/flashVM/doc/AVM2_FTE_ATOMS.ru.md
-@@ -37,7 +37,7 @@
- Подключить [fte_atoms.h](../src/avm2/fte_atoms.h) и [fte_line_chain.h](../src/avm2/fte_line_chain.h). Это внутренние API. Их используют интерпретатор и нативный JIT; пока не экспортировать как стабильный ABI встраивания.
- 
- - `fvm_fte_compose_line_atoms(context, movie, element, start, width, fit, out, atoms)`: эквивалент [независимого компоновщика](AVM2_FTE_LINE_LAYOUT.ru.md), добавляет принадлежащую вызывающему таблицу `FVM_FTEAtomTable *`. Заимствовать удерживаемый вход одного контекста в потоке владельца. Свободная память выходов; успех со строкой передаёт два независимо принадлежащих результата. Завершение/недостаток ширины не передают дескрипторов. При ошибке оба выхода неизменны. Без гостевых вызовов и изменения сцены. Независимый снимок атомов отклоняет начало внутри графемы полного исходного текста, даже если индекс лежит на границе скаляра.
--- `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: число (null даёт ноль), копия одной записи или освобождение своей таблицы (null допустим). Без VM, допустимы параллельные читатели до освобождения. Контур освобождать отдельно через [fvm_path_destroy](../include/flashvm/path.h#L64).
-+- `fvm_fte_atom_table_count(table)`, `fvm_fte_atom_table_get(table, index, out)`, `fvm_fte_atom_table_destroy(table)`: число (null даёт ноль), копия одной записи или освобождение своей таблицы (null допустим). Без VM, допустимы параллельные читатели до освобождения. Раскладку освобождать отдельно через [fvm_fte_line_layout_dispose](AVM2_FTE_MIXED_PAINT.ru.md#нативный-api-c90).
- - `fvm_fte_line_atom_count(context, line, out)` и `fvm_fte_line_atom(context, line, index, out)`: заимствовать удерживаемую строку владельца; вернуть количество или копию атома. [`FVM_FTEAtom`](../src/avm2/fte_atoms.h#L15) содержит begin/end, x/y, width/height и word_boundary (0 или 1).
- - `fvm_fte_line_atom_at_char(context, line, index, out)` и `fvm_fte_line_atom_at_point(context, line, stage_x, stage_y, out)`: индекс UTF-16 или пиксели сцены. [FVM_OK](../include/flashvm/flashvm.h#L44) задаёт знаковый индекс либо −1 при промахе. Учёт бюджета, без гостевых вызовов.
- - `fvm_fte_set_line_validity(context, line, value)`: заимствовать удерживаемую локальную строку и String с длиной; перед публикацией скопировать метку из памяти вне контекста. Переходы описаны выше. [FVM_OK](../include/flashvm/flashvm.h#L44) согласованно меняет связи строки/блока.
-@@ -48,6 +48,8 @@
- 
- Серия допускает явный LTR-лист или [однородную группу](AVM2_FTE_GROUP_LAYOUT.ru.md) с одним шрифтом, а не общий FTE со смешанными участками. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
- 
-+[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
-+
- [Построитель таблицы](../src/avm2/fte_atoms_snapshot.cpp) · [Запросы сцены](../src/avm2/fte_atoms_scene.cpp) · [Адаптер AS3](../src/avm2/fte_atom_methods.cpp) · [Оригинальная регрессия](../tests/avm2_fte_line_checks.hpp) · [Справочник TextLine](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html).
- 
- <!-- source-links:start -->
-@@ -68,12 +70,12 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
- | `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
- | `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:54](../src/avm2/fte_atoms.h#L54) |
-+| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
- | `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:426](../src/avm2/fte_line_chain.cpp#L426) |
+@@ -62,16 +62,16 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+-| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:42](../src/avm2/fte_atoms.h#L42) |
+-| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:44](../src/avm2/fte_atoms.h#L44) |
+-| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:43](../src/avm2/fte_atoms.h#L43) |
++| `fvm_fte_atom_table_count` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
++| `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:58](../src/avm2/fte_atoms.h#L58) |
++| `fvm_fte_atom_table_get` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
+ | `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
+-| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:55](../src/avm2/fte_atoms.h#L55) |
+-| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
+-| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
+-| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:54](../src/avm2/fte_atoms.h#L54) |
++| `fvm_fte_line_atom` | function | [src/avm2/fte_atoms.h:69](../src/avm2/fte_atoms.h#L69) |
++| `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:70](../src/avm2/fte_atoms.h#L70) |
++| `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:71](../src/avm2/fte_atoms.h#L71) |
++| `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:68](../src/avm2/fte_atoms.h#L68) |
+ | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
+-| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:426](../src/avm2/fte_line_chain.cpp#L426) |
++| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:431](../src/avm2/fte_line_chain.cpp#L431) |
  | `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:15](../src/avm2/fte_atoms.h#L15) |
  | `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |
  | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
--| `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
- | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/AVM2_FTE_BOUNDARY.md b/flashVM/doc/AVM2_FTE_BOUNDARY.md
-index 6961e32cf..607718969 100644
---- a/flashVM/doc/AVM2_FTE_BOUNDARY.md
-+++ b/flashVM/doc/AVM2_FTE_BOUNDARY.md
-@@ -19,6 +19,8 @@ In FlashVM's admitted profile the input is in the inclusive interval 0..content.
- 
- These operations do not create or alter lines. Runtime invalidation, application validity labels, released lines and frozen lines interrupt contiguous valid coverage. On a valid layout, a CRLF consumed outside a shaped span has an edge before and after the pair, but not between its characters. Soft wrapping does not introduce a word boundary. Current support is the horizontal explicitly formatted LTR TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) profile, maximum 16,384 UTF-8 bytes / 4,096 scalars, with existing font support. Historical Flash Player endpoint/error details still need an independent oracle; the stated rules are the implemented profile, not a claim of exact historical parity.
- 
-+[Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
-+
- ## Internal C90 entry
- 
- Declare the internal API with [fte_boundary.h](../src/avm2/fte_boundary.h). It is not a stable host ABI.
-diff --git a/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md b/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md
-index 86c01dbb0..bc2beefa4 100644
---- a/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md
-+++ b/flashVM/doc/AVM2_FTE_BOUNDARY.ru.md
-@@ -19,6 +19,8 @@
- 
- Операции не создают и не изменяют строки. Нативная инвалидизация, пользовательские метки validity, освобождённые и статические строки прерывают непрерывное действительное покрытие. В действительной раскладке CRLF за сформированной областью имеет края до и после пары, но не внутри. Мягкий перенос сам по себе не является границей слова. Поддержан горизонтальный профиль явно форматированного LTR TextElement или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md), не более 16 384 байтов UTF-8 / 4096 скаляров, с существующим шрифтовым бэкендом. Историческая точность поведения концов диапазона и ошибок ещё требует независимой проверки; здесь описан реализованный профиль, а не утверждение о полной исторической совместимости.
- 
-+[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
-+
- ## Внутренний вход C90
- 
- Подключите [fte_boundary.h](../src/avm2/fte_boundary.h). Это не стабильный ABI для стороннего хоста.
 diff --git a/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md b/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md
-index 32f1a755d..a688b96d7 100644
+index a688b96d7..1cab84061 100644
 --- a/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md
 +++ b/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.md
-@@ -4,9 +4,11 @@
- 
- Use a GroupElement to edit a paragraph as a tree rather than concatenating the application model into a string. A nested group and its text records remain real managed objects with original parents and TextBlock links. The native compositor temporarily flattens only their **logical text** after validating the profile. It shapes that single text sequence using the shared locked ElementFormat, so a combining mark in a different leaf may participate in the same shaped atom. Soft wrapping and Unicode word boundaries use the complete sequence. Changing a descendant invalidates the block through the existing ownership links.
- 
-+[Multiple font faces and sizes](AVM2_FTE_MIXED_FACES.md) now extend this original homogeneous profile when locale and shaping flags agree; [mixed paints](AVM2_FTE_MIXED_PAINT.md) are now supported.
-+
- ## Supported and excluded cases
- 
--The group may be nested, includes empty text leaves, has default horizontal/automatic rotation, no independent group format, no mirror dispatcher, and no GraphicElement. Every nonempty leaf must refer to the **same ElementFormat object**, not merely two similar-looking formats. This conservative rule prevents applying the first leaf's style to later mixed runs. The shared style must satisfy the existing [horizontal line profile](AVM2_FTE_LINE_LAYOUT.md). Bound the tree to 4096 visited nodes and the total input to 16,384 UTF-8 bytes before flattening; the compositor also checks its 4096-scalar limit. Empty groups can complete without a font. Mixed styles, graphics, independent group formatting, nonhorizontal rotations, mirroring, complex bidi and full inter-element layout remain open.
-+The group may be nested, includes empty text leaves, has default horizontal/automatic rotation, no independent group format, no mirror dispatcher, and no GraphicElement. In the homogeneous case all nonempty leaves can refer to one ElementFormat object. The extended multi-face profile checks the actual face selectors and shared policy without substituting the first leaf's font. The shared style must satisfy the existing [horizontal line profile](AVM2_FTE_LINE_LAYOUT.md). Bound the tree to 4096 visited nodes and the total input to 16,384 UTF-8 bytes before flattening; the compositor also checks its 4096-scalar limit. Empty groups can complete without a font. Mixed locale/flags, graphics, independent group formatting, nonhorizontal rotations, mirroring, complex bidi and full inter-element layout remain open.
- 
- ActionScript continues to use TextBlock.createTextLine, the existing query methods and the GroupElement editing APIs. No new public Flash class or member is introduced. A failed unsupported composition leaves the existing line chain unchanged. Previously invalidated line snapshots remain invalid; restore a supported format and compose a new line.
- 
-@@ -21,11 +23,11 @@ ActionScript continues to use TextBlock.createTextLine, the existing query metho
+@@ -23,7 +23,7 @@ ActionScript continues to use TextBlock.createTextLine, the existing query metho
  - `raw`: caller-owned output slot for the full counted UTF-16 logical text encoded as a VM String, or null for a null direct TextElement.
  - `leaf`: caller-owned output pointer for a borrowed representative TextElement; null for an empty source.
  
--[FVM_OK](../include/flashvm/flashvm.h#L44) sets both outputs. A direct TextElement is borrowed without generating a new string; a group has its content validated and the composed logical string is context-owned. Root the returned string before another managed operation; keep content rooted to retain the representative. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects incompatible handles or bad links, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported group profiles or limits, [FVM_ERROR](../include/flashvm/flashvm.h#L45) and [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) cover work exhaustion and allocation failures. There are no guest invocations or tree mutations. The existing [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L331), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L349) and [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) consume the same source helper, so both execution modes and C callers use the same positions and graph.
-+[FVM_OK](../include/flashvm/flashvm.h#L44) sets both outputs. A direct TextElement is borrowed without generating a new string; a group has its content validated and the composed logical string is context-owned. Root the returned string before another managed operation; keep content rooted to retain the representative. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects incompatible handles or bad links, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported group profiles or limits, [FVM_ERROR](../include/flashvm/flashvm.h#L45) and [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) cover work exhaustion and allocation failures. There are no guest invocations or tree mutations. The existing [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L347), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L349) and [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) consume the same source helper, so both execution modes and C callers use the same positions and graph.
+-[FVM_OK](../include/flashvm/flashvm.h#L44) sets both outputs. A direct TextElement is borrowed without generating a new string; a group has its content validated and the composed logical string is context-owned. Root the returned string before another managed operation; keep content rooted to retain the representative. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects incompatible handles or bad links, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported group profiles or limits, [FVM_ERROR](../include/flashvm/flashvm.h#L45) and [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) cover work exhaustion and allocation failures. There are no guest invocations or tree mutations. The existing [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L347), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L349) and [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) consume the same source helper, so both execution modes and C callers use the same positions and graph.
++[FVM_OK](../include/flashvm/flashvm.h#L44) sets both outputs. A direct TextElement is borrowed without generating a new string; a group has its content validated and the composed logical string is context-owned. Root the returned string before another managed operation; keep content rooted to retain the representative. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects incompatible handles or bad links, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported group profiles or limits, [FVM_ERROR](../include/flashvm/flashvm.h#L45) and [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) cover work exhaustion and allocation failures. There are no guest invocations or tree mutations. The existing [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L359), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L354) and [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) consume the same source helper, so both execution modes and C callers use the same positions and graph.
  
  ## Example
  
--In [DeviceMetricsMovie](../examples/actionscript/swf10_font_metrics/README.md), create nested groups with A and its combining acute in separate leaves, and a final A in a third leaf; all share one format. The three UTF-16 units form two atoms; the first ends at index 2. Edit the final leaf, verify that the old line becomes invalid, set a different color in a cloned format and verify composition rejects it. Restore the original format and recompose. The native test checks the detached atom table after GC.
-+In [DeviceMetricsMovie](../examples/actionscript/swf10_font_metrics/README.md), create nested groups with A and its combining acute in separate leaves, and a final A in a third leaf; all share one format. The three UTF-16 units form two atoms; the first ends at index 2. Edit the final leaf, verify that the old line becomes invalid, set a different locale in a cloned format and verify composition rejects it. Restore the original format and recompose. The native test checks the detached atom table after GC.
- 
- [Group source helper](../src/avm2/fte_layout_source.cpp) · [Native line compositor](../src/avm2/fte_line_layout.cpp) · [Line chain](../src/avm2/fte_line_chain.cpp) · [C regression](../tests/avm2_fte_line_checks.hpp).
- 
-@@ -40,9 +42,9 @@ Source line links describe the current checkout, including in historical notes.
+@@ -42,10 +42,10 @@ Source line links describe the current checkout, including in historical notes.
  | --- | --- | --- |
  | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
  | `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:187](../src/avm2/fte_boundary.cpp#L187) |
--| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:331](../src/avm2/fte_line_layout.cpp#L331) |
-+| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:359](../src/avm2/fte_line_layout.cpp#L359) |
  | `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
--| `fvm_fte_layout_source` | function | [src/avm2/fte_layout_source.cpp:138](../src/avm2/fte_layout_source.cpp#L138) |
-+| `fvm_fte_layout_source` | function | [src/avm2/fte_layout_source.cpp:206](../src/avm2/fte_layout_source.cpp#L206) |
- | `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:349](../src/avm2/fte_line_chain.cpp#L349) |
+ | `fvm_fte_layout_source` | function | [src/avm2/fte_layout_source.cpp:206](../src/avm2/fte_layout_source.cpp#L206) |
+-| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:349](../src/avm2/fte_line_chain.cpp#L349) |
++| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:354](../src/avm2/fte_line_chain.cpp#L354) |
  | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
  | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+ | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 diff --git a/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md b/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md
-index f0a1bb387..1b3a7fb4e 100644
+index 1b3a7fb4e..eccc8a434 100644
 --- a/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md
 +++ b/flashVM/doc/AVM2_FTE_GROUP_LAYOUT.ru.md
-@@ -4,9 +4,11 @@
- 
- Используйте GroupElement для редактирования абзаца как дерева вместо преобразования модели приложения в плоскую строку. Вложенная группа и текстовые записи остаются настоящими управляемыми объектами с исходными родителями и связями TextBlock. Нативный компоновщик временно объединяет только **логический текст** после проверки профиля. Он формирует единую последовательность общим заблокированным ElementFormat, поэтому комбинируемый знак из другого листа может входить в тот же атом. Переносы и границы слов Unicode используют всю последовательность. Изменение потомка инвалидирует блок через существующие связи владения.
- 
-+[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) расширяют исходный однородный профиль при совпадении локали и флагов шейпинга; [разные краски](AVM2_FTE_MIXED_PAINT.ru.md) также поддержаны.
-+
- ## Поддержка и исключения
- 
--Допускаются вложенные группы, пустые текстовые листья, штатный горизонтальный/автоматический поворот, без собственного формата группы, зеркального диспетчера и GraphicElement. Все непустые листья должны ссылаться на **один и тот же объект ElementFormat**, а не просто на два похожих формата. Это консервативное условие не позволяет подставить стиль первого листа для последующих разноформатных участков. Общий стиль должен удовлетворять [горизонтальному профилю](AVM2_FTE_LINE_LAYOUT.ru.md). До объединения ограничено 4096 посещаемых узлов и 16 384 байта UTF-8 суммарного ввода; компоновщик также проверяет предел 4096 скаляров. Пустая группа завершается без шрифта. Разные стили, графика, самостоятельное форматирование группы, негоризонтальный поворот, зеркала, сложный bidi и полная межэлементная компоновка остаются открытыми.
-+Допускаются вложенные группы, пустые текстовые листья, штатный горизонтальный/автоматический поворот, без собственного формата группы, зеркального диспетчера и GraphicElement. Для однородного случая непустые листья могут ссылаться на один ElementFormat. Расширенный многошрифтовой профиль проверяет фактические селекторы и общие параметры, не подставляя шрифт первого листа. Общий стиль должен удовлетворять [горизонтальному профилю](AVM2_FTE_LINE_LAYOUT.ru.md). До объединения ограничено 4096 посещаемых узлов и 16 384 байта UTF-8 суммарного ввода; компоновщик также проверяет предел 4096 скаляров. Пустая группа завершается без шрифта. Разные локали/флаги, графика, самостоятельное форматирование группы, негоризонтальный поворот, зеркала, сложный bidi и полная межэлементная компоновка остаются открытыми.
- 
- ActionScript продолжает использовать TextBlock.createTextLine, существующие запросы и API редактирования GroupElement. Новых публичных классов/членов Flash нет. Ошибка неподдержанной компоновки не меняет прежнюю цепочку строк. Ранее инвалидированные снимки остаются недействительными; восстановите допустимый формат и создайте новую строку.
- 
-@@ -21,11 +23,11 @@ ActionScript продолжает использовать TextBlock.createTextL
+@@ -23,7 +23,7 @@ ActionScript продолжает использовать TextBlock.createTextL
  - `raw`: выходная ячейка вызывающего для полного логического текста UTF-16 в виде String VM с длиной либо null для TextElement с null.
  - `leaf`: выходной указатель на заимствуемый представительный TextElement; null у пустого источника.
  
--[FVM_OK](../include/flashvm/flashvm.h#L44) записывает оба выхода. Для TextElement строка заимствуется без создания новой; для группы проверяется содержимое и объединённая логическая строка принадлежит контексту. Удерживайте полученную строку до следующей управляемой операции, а content — пока нужен представительный лист. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отклоняет несовместимые объекты или неверные связи, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — неподдержанный профиль/предел группы, [FVM_ERROR](../include/flashvm/flashvm.h#L45) и [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — исчерпание работы и отказ выделения. Нет гостевых вызовов и изменений дерева. Существующие [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L331), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L349) и [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) используют один помощник источника: одинаковые позиции и граф в обоих режимах выполнения и C-вызовах.
+-[FVM_OK](../include/flashvm/flashvm.h#L44) записывает оба выхода. Для TextElement строка заимствуется без создания новой; для группы проверяется содержимое и объединённая логическая строка принадлежит контексту. Удерживайте полученную строку до следующей управляемой операции, а content — пока нужен представительный лист. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отклоняет несовместимые объекты или неверные связи, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — неподдержанный профиль/предел группы, [FVM_ERROR](../include/flashvm/flashvm.h#L45) и [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — исчерпание работы и отказ выделения. Нет гостевых вызовов и изменений дерева. Существующие [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L347), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L349) и [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) используют один помощник источника: одинаковые позиции и граф в обоих режимах выполнения и C-вызовах.
++[FVM_OK](../include/flashvm/flashvm.h#L44) записывает оба выхода. Для TextElement строка заимствуется без создания новой; для группы проверяется содержимое и объединённая логическая строка принадлежит контексту. Удерживайте полученную строку до следующей управляемой операции, а content — пока нужен представительный лист. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) отклоняет несовместимые объекты или неверные связи, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — неподдержанный профиль/предел группы, [FVM_ERROR](../include/flashvm/flashvm.h#L45) и [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — исчерпание работы и отказ выделения. Нет гостевых вызовов и изменений дерева. Существующие [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34), [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L359), [fvm_fte_line_at_char](../src/avm2/fte_line_chain.cpp#L354) и [fvm_fte_block_boundary](../src/avm2/fte_boundary.cpp#L187) используют один помощник источника: одинаковые позиции и граф в обоих режимах выполнения и C-вызовах.
+ 
+ ## Пример
+ 
+@@ -42,10 +42,10 @@ Source line links describe the current checkout, including in historical notes.
+ | --- | --- | --- |
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+ | `fvm_fte_block_boundary` | function | [src/avm2/fte_boundary.cpp:187](../src/avm2/fte_boundary.cpp#L187) |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:359](../src/avm2/fte_line_layout.cpp#L359) |
+ | `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
+ | `fvm_fte_layout_source` | function | [src/avm2/fte_layout_source.cpp:206](../src/avm2/fte_layout_source.cpp#L206) |
+-| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:349](../src/avm2/fte_line_chain.cpp#L349) |
++| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:354](../src/avm2/fte_line_chain.cpp#L354) |
+ | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+ | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+ | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
+index 0a56530aa..5d27f6599 100644
+--- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
++++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.md
+@@ -70,9 +70,9 @@ if (status == FVM_OK && line.outcome == FVM_FTE_LINE_SUCCESS)
+ 
+ ## Admitted profile and remaining work
+ 
+-- One explicit format in a TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), one exact face; horizontal roman baseline, LTR level-zero glyphs, common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and default 36 px tab grid. Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
++- One explicit format in a TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), one exact face; horizontal roman baseline, LTR level-zero glyphs, common/none optional ligatures, on/off kerning, default tracking and baseline shifts, locale-driven shaping, and [default 36 px or explicit START tab grid](AVM2_FTE_START_TABS.md). Outlines use the existing unhinted vector pipeline; no claim of pixel equivalence to Adobe's CFF grid fitting.
+ - The complete leaf is bounded to 16,384 UTF-8 bytes / 4,096 Unicode scalars. Lone surrogates, split boundaries, unsupported layout and formatting reject instead of inserting fake glyphs. Composition uses a bounded layout of the remaining suffix before copying line zero; it is not an incremental paragraph cache.
+-- [TextLine and block chain](AVM2_SWF10_TEXT_LINE.md) use the compositor; [atom and word snapshots](AVM2_FTE_ATOMS.md) now derive from the same shaped layout. Block-wide navigation and homogeneous group composition are available; next: mixed formats, inline graphics, custom tabs, complex profiles and mirrors.
++- [TextLine and block chain](AVM2_SWF10_TEXT_LINE.md) use the compositor; [atom and word snapshots](AVM2_FTE_ATOMS.md) now derive from the same shaped layout. Block-wide navigation and homogeneous group composition are available; next: mixed formats, inline graphics, other tab alignments, complex profiles and mirrors.
+ - R08 is not accepted yet: the native seam now serves real line objects, but does not close FTE compatibility.
+ 
+ <!-- source-links:start -->
+@@ -88,7 +88,7 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+ | `FVM_Font` | struct | [src/capi/font_face.hpp:17](../src/capi/font_face.hpp#L17) |
+ | `fvm_font_destroy` | function | [include/flashvm/font.h:69](../include/flashvm/font.h#L69) |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:359](../src/avm2/fte_line_layout.cpp#L359) |
+ | `fvm_fte_font_request` | function | [src/avm2/fte_font_request.cpp:14](../src/avm2/fte_font_request.cpp#L14) |
+ | `FVM_FTE_LINE_COMPLETE` | enum constant | [src/avm2/fte_line_layout.h:23](../src/avm2/fte_line_layout.h#L23) |
+ | `FVM_FTE_LINE_INSUFFICIENT_WIDTH` | enum constant | [src/avm2/fte_line_layout.h:24](../src/avm2/fte_line_layout.h#L24) |
+diff --git a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
+index 9264adb26..6bf9627e7 100644
+--- a/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
++++ b/flashVM/doc/AVM2_FTE_LINE_LAYOUT.ru.md
+@@ -70,9 +70,9 @@ if (status == FVM_OK && line.outcome == FVM_FTE_LINE_SUCCESS)
+ 
+ ## Допущенный профиль и оставшиеся работы
+ 
+-- Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), один точный шрифт; горизонтальная латинская базовая линия, уровень глифов LTR 0, необязательные лигатуры common/none, кернинг on/off, трекинг и смещение базовой линии по умолчанию, шейпинг с локалью и табуляция шагом 36 px. Контуры используют существующий векторный конвейер без хинтинга; попиксельное совпадение с Adobe CFF grid fitting не заявляется.
++- Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), один точный шрифт; горизонтальная латинская базовая линия, уровень глифов LTR 0, необязательные лигатуры common/none, кернинг on/off, трекинг и смещение базовой линии по умолчанию, шейпинг с локалью и [табуляция START](AVM2_FTE_START_TABS.ru.md) с шагом 36 px или явными позициями. Контуры используют существующий векторный конвейер без хинтинга; попиксельное совпадение с Adobe CFF grid fitting не заявляется.
+ - Лист ограничен 16 384 байтами UTF-8 / 4 096 скалярами Unicode. Одиночные суррогаты, разорванные границы и неподдержанные раскладка/форматирование отклоняются вместо поддельных глифов. Ограниченная раскладка остатка копирует строку 0; инкрементального кэша абзаца пока нет.
+-- [TextLine и цепочка блока](AVM2_SWF10_TEXT_LINE.ru.md) используют компоновщик; [атомы и границы слов](AVM2_FTE_ATOMS.ru.md) теперь выделяются из той же сформированной раскладки. Навигация всего блока и однородные группы поддержаны; далее: смешанные форматы, графика, пользовательская табуляция, сложные профили и зеркала.
++- [TextLine и цепочка блока](AVM2_SWF10_TEXT_LINE.ru.md) используют компоновщик; [атомы и границы слов](AVM2_FTE_ATOMS.ru.md) теперь выделяются из той же сформированной раскладки. Навигация всего блока и однородные группы поддержаны; далее: смешанные форматы, графика, другие выравнивания табуляции, сложные профили и зеркала.
+ - R08 ещё не принят: этот независимый C-интерфейс используется нативными строками, но не закрывает FTE полностью.
+ 
+ <!-- source-links:start -->
+@@ -88,7 +88,7 @@ Source line links describe the current checkout, including in historical notes.
+ | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+ | `FVM_Font` | struct | [src/capi/font_face.hpp:17](../src/capi/font_face.hpp#L17) |
+ | `fvm_font_destroy` | function | [include/flashvm/font.h:69](../include/flashvm/font.h#L69) |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:359](../src/avm2/fte_line_layout.cpp#L359) |
+ | `fvm_fte_font_request` | function | [src/avm2/fte_font_request.cpp:14](../src/avm2/fte_font_request.cpp#L14) |
+ | `FVM_FTE_LINE_COMPLETE` | enum constant | [src/avm2/fte_line_layout.h:23](../src/avm2/fte_line_layout.h#L23) |
+ | `FVM_FTE_LINE_INSUFFICIENT_WIDTH` | enum constant | [src/avm2/fte_line_layout.h:24](../src/avm2/fte_line_layout.h#L24) |
+diff --git a/flashVM/doc/AVM2_FTE_MIXED_FACES.md b/flashVM/doc/AVM2_FTE_MIXED_FACES.md
+index 0e936ed06..3dcc998f7 100644
+--- a/flashVM/doc/AVM2_FTE_MIXED_FACES.md
++++ b/flashVM/doc/AVM2_FTE_MIXED_FACES.md
+@@ -10,7 +10,7 @@ Every nonempty leaf has an explicit locked ElementFormat accepted by the horizon
+ 
+ ## Internal shared interface
+ 
+-The existing C90 [layout-source entry](AVM2_FTE_GROUP_LAYOUT.md#internal-c90-entry) now accepts the styled multiple-face profile. The independent [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L347) and [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34) continue to own their output paths and tables; they share the internal [group run collector](../src/avm2/fte_layout_runs.hpp), which retains no new guest references. The caller roots the group and temporary String through layout creation. Each run stores its exclusive UTF-16 end and a borrowed native style request.
++The existing C90 [layout-source entry](AVM2_FTE_GROUP_LAYOUT.md#internal-c90-entry) now accepts the styled multiple-face profile. The independent [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L359) and [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34) continue to own their output paths and tables; they share the internal [group run collector](../src/avm2/fte_layout_runs.hpp), which retains no new guest references. The caller roots the group and temporary String through layout creation. Each run stores its exclusive UTF-16 end and a borrowed native style request.
+ 
+ The [mixed layout builder](../src/avm2/fte_mixed_layout.cpp) converts run positions to validated byte offsets using the full-source Unicode classifier, opens each exact font, and invokes the existing [variable-face layout](../src/capi/text_layout_internal.hpp). It disposes of all font handles on every exit. The independent layout owns its glyph contours; the line and atom adapter remain common to the interpreter and JIT. Invalid mixed styles or cluster boundaries return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) through the native C entry; missing faces and work/allocation failures propagate without publishing a partial line. Historical Flash Player parity for metrics across mixed faces requires an independent oracle.
+ 
+@@ -29,7 +29,7 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:359](../src/avm2/fte_line_layout.cpp#L359) |
+ | `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
+ | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md b/flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md
+index ac8df1c10..ae7568316 100644
+--- a/flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md
++++ b/flashVM/doc/AVM2_FTE_MIXED_FACES.ru.md
+@@ -10,7 +10,7 @@
+ 
+ ## Общий внутренний интерфейс
+ 
+-Существующий C90-[вход источника](AVM2_FTE_GROUP_LAYOUT.ru.md#внутренний-вход-c90) теперь допускает несколько шрифтов с [разными красками](AVM2_FTE_MIXED_PAINT.ru.md). Независимые [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L347) и [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34) по-прежнему владеют выходными контурами и таблицами; они используют внутренний [сборщик участков](../src/avm2/fte_layout_runs.hpp) без сохранения новых гостевых ссылок. Вызывающий удерживает группу и временную String во время компоновки. Участок хранит исключительный конец UTF-16 и заимствуемый запрос нативного стиля.
++Существующий C90-[вход источника](AVM2_FTE_GROUP_LAYOUT.ru.md#внутренний-вход-c90) теперь допускает несколько шрифтов с [разными красками](AVM2_FTE_MIXED_PAINT.ru.md). Независимые [fvm_fte_compose_line](../src/avm2/fte_line_layout.cpp#L359) и [fvm_fte_compose_line_atoms](../src/avm2/fte_atoms.h#L34) по-прежнему владеют выходными контурами и таблицами; они используют внутренний [сборщик участков](../src/avm2/fte_layout_runs.hpp) без сохранения новых гостевых ссылок. Вызывающий удерживает группу и временную String во время компоновки. Участок хранит исключительный конец UTF-16 и заимствуемый запрос нативного стиля.
+ 
+ [Многошрифтовой компоновщик](../src/avm2/fte_mixed_layout.cpp) сопоставляет позиции участков проверенным байтовым смещениям общим классификатором Unicode полного текста, открывает точные шрифты и вызывает существующую [раскладку переменных шрифтов](../src/capi/text_layout_internal.hpp). Дескрипторы шрифтов освобождаются при любом выходе. Независимая раскладка владеет контурами глифов; адаптер строки и атомов общий для интерпретатора и JIT. Неподдержанные смешанные стили или границы кластеров возвращают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) через нативный C-вход; отсутствие шрифта, отказ выделения и исчерпание бюджета передаются без публикации частичной строки. Историческое совпадение метрик смешанных шрифтов требует независимой проверки Player.
+ 
+@@ -29,7 +29,7 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:359](../src/avm2/fte_line_layout.cpp#L359) |
+ | `fvm_fte_compose_line_atoms` | function | [src/avm2/fte_atoms.h:34](../src/avm2/fte_atoms.h#L34) |
+ | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+ <!-- source-links:end -->
+diff --git a/flashVM/doc/AVM2_FTE_MIXED_PAINT.md b/flashVM/doc/AVM2_FTE_MIXED_PAINT.md
+index a7661b2e8..1ffbff407 100644
+--- a/flashVM/doc/AVM2_FTE_MIXED_PAINT.md
++++ b/flashVM/doc/AVM2_FTE_MIXED_PAINT.md
+@@ -34,7 +34,7 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:359](../src/avm2/fte_line_layout.cpp#L359) |
+ | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
+ | `fvm_fte_line_paint` | function | [src/avm2/fte_line_layout.h:94](../src/avm2/fte_line_layout.h#L94) |
+ | `fvm_fte_line_paint_count` | function | [src/avm2/fte_line_layout.h:89](../src/avm2/fte_line_layout.h#L89) |
+diff --git a/flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md b/flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md
+index af091afaf..a42eb70f6 100644
+--- a/flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md
++++ b/flashVM/doc/AVM2_FTE_MIXED_PAINT.ru.md
+@@ -34,7 +34,7 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:359](../src/avm2/fte_line_layout.cpp#L359) |
+ | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
+ | `fvm_fte_line_paint` | function | [src/avm2/fte_line_layout.h:94](../src/avm2/fte_line_layout.h#L94) |
+ | `fvm_fte_line_paint_count` | function | [src/avm2/fte_line_layout.h:89](../src/avm2/fte_line_layout.h#L89) |
+diff --git a/flashVM/doc/AVM2_FTE_START_TABS.md b/flashVM/doc/AVM2_FTE_START_TABS.md
+new file mode 100644
+index 000000000..494061881
+--- /dev/null
++++ b/flashVM/doc/AVM2_FTE_START_TABS.md
+@@ -0,0 +1,48 @@
++# FTE START tab stops (SWF 10)
++
++[Русский](AVM2_FTE_START_TABS.ru.md) · [TextBlock](AVM2_SWF10_TEXT_BLOCK.md) · [Line layout](AVM2_FTE_LINE_LAYOUT.md) · [Atoms](AVM2_FTE_ATOMS.md)
++
