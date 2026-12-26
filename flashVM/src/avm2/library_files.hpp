@@ -13,6 +13,21 @@ namespace fvm_avm2
  * RU: Поставить передачу в очередь с удерживаемыми URLRequest и необязательным именем. */
 FVM_Result file_transfer(FVM_Object &target, bool upload, size_t count, const FVM_Value *args, FVM_Value &out);
 
+/* EN: Match the new members in the calling profile, not the Stage's profile.
+ * RU: Допускать новые члены по профилю вызывающего, а не по профилю Stage. */
+bool file_load_supported(FVM_Context *context);
+
+
+/* [GC:] EN: Start a local read of the owner's opaque approved selection.
+ * RU: Начать локальное чтение непрозрачного разрешённого выбора владельца. */
+FVM_Result file_load(FVM_Object &target, FVM_Value &out);
+
+
+/* [GC:] EN: Get the successful load's retained ByteArray or a sequence error.
+ * RU: Получить удерживаемый ByteArray успешной загрузки или ошибку порядка. */
+FVM_Result file_data(FVM_Object &target, FVM_Value &out);
+
+
 /* [GC:] EN: Translate a file owner notification into a typed AS3 event.
  * RU: Преобразовать уведомление файловой службы в типизированное событие AS3. */
 FVM_Result file_event(FVM_Object &target, const char *event, double a, double b);

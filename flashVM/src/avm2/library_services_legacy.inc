@@ -1,4 +1,7 @@
-/* Copyright (c) 2026 bhgv */
+/* Copyright (c) 2026 bhgv
+ * EN: Construct and call legacy-backed services using AS3 member contracts.
+ * RU: Создавать и вызывать общие службы по контрактам членов AS3.
+ */
 
 /* [GC:] EN: Share the standard constructor on the owner thread.
  * RU: Вызвать общий конструктор в потоке владельца. */
@@ -35,4 +38,67 @@ FVM_Result ServiceOperation::legacy_construct(GlobalNative id, size_t count, con
         return fvm_object_call(context, instance, "connect", 2, args, &ignored);
     }
     return FVM_OK;
+}
+
+
+/* [GC:] EN: Invoke a bridged callback with AS3 return and argument conventions.
+ * RU: Вызвать общий обработчик с правилами аргументов и результата AS3. */
+FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative id, bool is_static,
+                                         const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Context *context = frame_.script_.context;
+    const Member *member = find_member(context, id, is_static, name);
+    if (!member || !member->method)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (count < member->minimum || count > member->maximum)
+    {
+        return raise_error(context, NativeArgumentError, "Invalid service method arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    if (id == NativeSecurity && core_name(name, "showSettings"))
+    {
+        return security_settings(count, args, out);
+    }
+    if (id == NativeSecurity && (core_name(name, "allowDomain") || core_name(name, "allowInsecureDomain")))
+    {
+        return security_domains(core_name(name, "allowInsecureDomain"), count, args, out);
+    }
+    if (id == NativeAVM1Movie)
+    {
+        /* Player 9 checks its optional AVM1 interoperability capability before dispatch.
+         * Player 9 проверяет доступность особого режима AVM1 до вызова. */
+        const unsigned int unavailable = 2014; /* Feature is unavailable for this movie. */
+        return raise_error(context, NativeIllegalOperationError, "AVM1Movie interoperability is unavailable", unavailable);
+    }
+    FVM_Object *target = is_static ? legacy_class(context, id) : receiver.object;
+    if (!target)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    const char *method = legacy_service_name(id, member->name);
+    FVM_Value adjusted;
+    if (id == NativeNetStream && (core_name(name, "pause") || core_name(name, "resume") || core_name(name, "togglePause")))
+    {
+        method = "pause";
+        fvm_value_boolean(&adjusted, core_name(name, "pause"));
+        args = &adjusted;
+        count = core_name(name, "togglePause") ? 0 : 1;
+    }
+    const FVM_Result result = invoke_legacy(*target, receiver, id, is_static, name, method, count, args, out);
+    if (result == FVM_OK && is_static && out.type == FVM_VALUE_OBJECT && out.object &&
+        (id == NativeCamera || id == NativeMicrophone || id == NativeSharedObject))
+    {
+        mark_legacy(*out.object, id);
+    }
+    if (result == FVM_OK && id == NativeSharedObject && core_name(name, "flush") &&
+        out.type == FVM_VALUE_BOOLEAN)
+    {
+        if (!out.boolean)
+        {
+            return raise_error(context, NativeError, "SharedObject persistence is unavailable", 2130);
+        }
+        return fvm_value_string(&out, "flushed");
+    }
+    return result;
 }

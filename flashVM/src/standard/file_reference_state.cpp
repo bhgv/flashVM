@@ -14,6 +14,7 @@
 namespace fvm_file
 {
 using namespace fvm_movieclip_storage;
+const char LoadedDataKey[] = "$as3Data"; /* [GC:] Hidden loaded data edge. / Скрытая ссылка на загруженные данные. */
 namespace
 {
 
@@ -162,6 +163,14 @@ FVM_Result queue(FVM_Context *context, FVM_Object *self, State &file, FVM_AVM1Fi
         file.selected = false;
         file.opened = false;
         file.received = 0;
+        if (self->resource_kind == FVM_RESOURCE_FILE_REFERENCE &&
+            (info.operation == FVM_AVM1_FILE_LOAD || info.operation == FVM_AVM1_FILE_BROWSE ||
+             info.operation == FVM_AVM1_FILE_DOWNLOAD))
+        {
+            /* [GC:] EN: Drop old data only on an accepted operation.
+             * RU: Снять старые данные только после принятия операции. */
+            self->resource_result.object->properties.find(LoadedDataKey)->second = object(0);
+        }
         fvm_value_boolean(out, 1);
     }
     return result == FVM_NOT_FOUND || result == FVM_UNSUPPORTED ? FVM_OK : result;
@@ -200,7 +209,8 @@ bool basename(const char *text)
 /* [GC:] EN/RU: See file_reference_state.hpp. / См. file_reference_state.hpp. */
 FVM_Result apply_selection(FVM_Context *context, FVM_Object *self, State &file, const FVM_AVM1FileSelection &entry)
 {
-    if (file.selected || file.operation == FVM_AVM1_FILE_UPLOAD || !entry.selection || !basename(entry.name) ||
+    if (file.selected || file.operation == FVM_AVM1_FILE_UPLOAD || file.operation == FVM_AVM1_FILE_LOAD ||
+        !entry.selection || !basename(entry.name) ||
         (entry.flags & ~(FVM_AVM1_FILE_HAS_CREATION_DATE | FVM_AVM1_FILE_HAS_MODIFICATION_DATE)))
     {
         return FVM_INVALID_ARGUMENT;

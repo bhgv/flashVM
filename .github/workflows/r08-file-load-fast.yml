@@ -1,0 +1,51 @@
+# Copyright (c) 2026 bhgv
+# EN: Branch-only acceptance for asynchronous local FileReference.load and version admission.
+# RU: Временная приёмка асинхронного FileReference.load и версионного допуска.
+name: FlashVM 0.2550 FileReference verification
+on:
+    push:
+        branches: [r08-file-load-fast]
+permissions:
+    contents: read
+jobs:
+    native:
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 3
+            - name: Configure player-images and check C90 ABI
+              shell: bash
+              run: |
+                  git diff --check HEAD^ HEAD
+                  printf '#include "flashvm/avm1_file_reference.h"\n' | cc -std=c90 -pedantic-errors -I flashVM/include -x c -fsyntax-only -
+                  cmake -S flashVM -B build-r04 -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_player9_host flashvm_tests_avm2_timeline
+            - name: Fetch pinned ASC and imports
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Real SWF 10 local load and SWF 9 member gate
+              shell: bash
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_player9_host flashVM/examples/actionscript/swf10_file_load/FileReferenceLoadTutorial.as
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/swf9_spatial_gate/FileReferenceLoadGateMovie.as"
+            - name: Existing file host tests and timeline
+              shell: bash
+              run: |
+                  git grep -n 'flashvm_tests_avm2_player9_host' -- flashVM/cmake || true
+                  cmake --build build-r04 --target help | grep -i file_reference || true
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(timeline|player9_host)$' -V

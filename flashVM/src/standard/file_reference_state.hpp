@@ -8,6 +8,7 @@
 
 namespace fvm_file
 {
+extern const char LoadedDataKey[]; /* [GC:] Managed AVM2 ByteArray metadata slot. / Управляемое поле ByteArray AVM2. */
 
 
 /* EN: Store request identities and the binding that chose the active file.
