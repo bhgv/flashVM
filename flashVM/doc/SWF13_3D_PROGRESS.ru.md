@@ -2,6 +2,21 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2527 — R07 · Affine-копия и независимый вывод mesh
+
+[Affine C ABI](FVM_GRAPHICS_MESH_COPY_AFFINE.ru.md) копирует преобразованную геометрию, сохраняя UVT, индексы и исходный порядок оставшихся треугольников; локальный culling не повторяется после отражения. [C-вход независимой записи](FVM_MOVIE_RASTER_MESH.ru.md) владеет mesh и копией текстуры, учитывает их в существующем бюджете записи и использует тот же нативный растр mesh при выводе, включая целый сдвиг начала отсечённой/локальной плитки. Контуры используются только для измерения; прежние ключи кэша только контура и предпросмотр сплошных контуров отключены для mesh.
+
+[Численный и пиксельный тест записи](../tests/avm2_graphics_mesh_record.cpp), [урок affine C89](../examples/embedding/graphics_mesh_transform/README.ru.md), [урок записи C++98](../examples/embedding/graphics_mesh_record/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_mesh_record flashvm_examples_embedding_graphics_mesh_transform_main flashvm_examples_embedding_graphics_mesh_record_main
+ctest --test-dir build-r04 -R '^(flashvm_tests_avm2_graphics_mesh_record|flashvm_examples_embedding_graphics_mesh_(transform|record)_main)$' -V
+```
+
+Приёмка: [полный CI](https://github.com/bhgv/flashVM/actions/runs/51894173691) прошёл на Linux x86-64 и ARM64: по 11 ранних численных/C ABI, 43 целевых AVM2, 6 старых Transform, 450 общих (431 пройден, 19 пропущено), 274 растровых/геометрических (273 пройдено, один реальный SWF runner отдельно запущен), 18 C ABI/учебных проверок. Завершены 95 пар интерпретатор/JIT реальных роликов (83 timeline, 6 input, 4 spatial raster, 2 GraphicsPath); две пары SWF 13 всё ещё явно отклонены. [Отдельный графический и minimal gate](https://github.com/bhgv/flashVM/actions/runs/51893582847) также прошёл. Пример C89 сообщает площадь -16 и выборку 0.25/0.25; C++98 — красный/зелёный после освобождения источников. Нативная запись проверяет равенство прямого/повторного вывода, отражённые UV, UVT, сдвиг отсечения и ошибку приёма.
+
+Эта серия не публикует сохраняемый AS3 mesh или drawTriangles. Нет перспективной мировой проекции mesh, AA, Stage3D, GPU, ключа кэша и точного исторического эталона ошибок. Бюджет копирования проверяется при записи; отсечённый лимит и доступность графики — при выводе. Прежняя семантика очистки/ошибок записи не изменена. Предыдущие открытые работы R06/R07 не завершены.
+
 ## 0.2526 — R07 · Эталонный растр треугольников UV/UVT
 
 [C ABI mesh raster](FVM_GRAPHICS_MESH_DRAW.ru.md) применяет проверку по центру пикселя с правилом top-left для обоих направлений обхода и существующие texture sampler и RGBA-композитор. Необязательные нормализованные UV/UVT, повтор, продолжение края, ближайшая и билинейная фильтрация с учётом альфы, поканальные multiply/add. Предварительный ограниченный отсечённый объём работы; публикация активных байтов после полного рисования, сохраняются padding и семантика совпадения буферов.

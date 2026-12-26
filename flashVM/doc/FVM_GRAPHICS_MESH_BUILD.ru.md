@@ -1,6 +1,6 @@
 # fvm_graphics_mesh_build
 
-[English](FVM_GRAPHICS_MESH_BUILD.md) · [Выборка UVT](FVM_GRAPHICS_MESH_SAMPLE.ru.md) · [Контур](FVM_GRAPHICS_MESH_OUTLINE.ru.md) · [Draw API](FVM_GRAPHICS_MESH_DRAW.ru.md) · [Урок C89](../examples/embedding/graphics_mesh/README.ru.md)
+[English](FVM_GRAPHICS_MESH_BUILD.md) · [Выборка UVT](FVM_GRAPHICS_MESH_SAMPLE.ru.md) · [Контур](FVM_GRAPHICS_MESH_OUTLINE.ru.md) · [Affine-копия](FVM_GRAPHICS_MESH_COPY_AFFINE.ru.md) · [Draw API](FVM_GRAPHICS_MESH_DRAW.ru.md) · [Урок C89](../examples/embedding/graphics_mesh/README.ru.md)
 
 ## Назначение
 

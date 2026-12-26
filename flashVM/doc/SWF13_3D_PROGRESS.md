@@ -2,6 +2,21 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2527 — R07 · Affine copy and detached mesh replay
+
+[Affine C ABI](FVM_GRAPHICS_MESH_COPY_AFFINE.md) copies transformed geometry while retaining UVT, indices and original surviving order; local culling is not reapplied after reflection. [Detached recording C entry](FVM_MOVIE_RASTER_MESH.md) owns the mesh and copied texture, counts it against the existing recording budget and uses the same native mesh raster during replay, including cropped/tile-local integer origin. Outlines serve bounds/measurement only; a mesh declines the existing outline-only cache key and solid-only preview.
+
+[Numeric and detached pixel test](../tests/avm2_graphics_mesh_record.cpp), [C89 affine tutorial](../examples/embedding/graphics_mesh_transform/README.md), [C++98 recording tutorial](../examples/embedding/graphics_mesh_record/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_mesh_record flashvm_examples_embedding_graphics_mesh_transform_main flashvm_examples_embedding_graphics_mesh_record_main
+ctest --test-dir build-r04 -R '^(flashvm_tests_avm2_graphics_mesh_record|flashvm_examples_embedding_graphics_mesh_(transform|record)_main)$' -V
+```
+
+Acceptance: [full CI](https://github.com/bhgv/flashVM/actions/runs/51894173691) succeeded on Linux x86-64 and ARM64: 11 early numeric/C ABI, 43 focused AVM2, 6 legacy Transform, 450 broad (431 passed, 19 skipped), 274 raster/geometry (273 passed, one real SWF runner separately exercised), 18 C ABI/tutorial checks per architecture. 95 real movie interpreter/JIT pairs (83 timeline, 6 input, 4 spatial raster, 2 GraphicsPath rendering) completed; two SWF 13 pairs still explicitly rejected. [Separate graphics/minimal gate](https://github.com/bhgv/flashVM/actions/runs/51893582847) also passed. Affine C89 example reports area -16 and sample 0.25/0.25; C++98 example reports detached red/green after releasing sources. Native recording verifies direct/replay equality, mirrored UV, UVT, crop offset and invalid admission.
+
+No retained AS3 mesh or drawTriangles is published by this slice. No perspective world mesh projection, AA, Stage3D, GPU, cache-key or exact historical malformed-input oracle. Copy budget is checked on capture; clipped work and graphics availability are checked on replay. The existing recording's normal clear/error semantics are unchanged. Earlier R06/R07 outstanding work remains open.
+
 ## 0.2526 — R07 · Reference UV/UVT triangle raster
 
 [Mesh raster C ABI](FVM_GRAPHICS_MESH_DRAW.md) uses pixel-center top-left coverage for both orientations and the existing texture sampler and straight RGBA compositor. Optional normalized UV/UVT, wrapping, edge extension, nearest and alpha-aware bilinear filtering, channel multiply/add. Preflight bounded clipped work; publish only active bytes after the complete draw, preserving stride padding and aliasing semantics.

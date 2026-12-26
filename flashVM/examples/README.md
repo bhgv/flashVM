@@ -76,6 +76,8 @@
     - [gradients](#example-embedding-gradients) — <small><em>Градиенты, RGB/linearRGB и внутренние focal-позиции</em></small>
     - [graphics_mesh](#example-embedding-graphics_mesh) — <small><em>C89: индексы, отсечение и UVT треугольников / Triangle indices, culling and UVT</em></small>
     - [graphics_mesh_draw](#example-embedding-graphics_mesh_draw) — <small><em>C89: текстурный растр треугольников / Textured triangle raster</em></small>
+    - [graphics_mesh_record](#example-embedding-graphics_mesh_record) — <small><em>C++98: независимая запись текстуры и mesh / Detached mesh and texture recording</em></small>
+    - [graphics_mesh_transform](#example-embedding-graphics_mesh_transform) — <small><em>C89: affine-снимок mesh / Affine mesh snapshot</em></small>
     - [graphics_path](#example-embedding-graphics_path) — <small><em>C89: декодирование, хранение и winding графического пути / Decode, retain and apply winding</em></small>
     - [image_codecs](#example-embedding-image_codecs) — <small><em>Разбор SVG, растеризация и PNG</em></small>
     - [image_codecs_loading](#example-embedding-image_codecs_loading) — <small><em>C89: атомарная замена PNG, GC, RGBA и очистка без SDL</em></small>
@@ -969,6 +971,30 @@ C89 helpers сравнивают spread-обводки, RGB/linearRGB midpoint �
 RGBA-текстура на двух треугольниках, общая диагональ, проверка четырёх квадрантов и транзакционного лимита. RGBA texture on two triangles, shared diagonal, four quadrant checks and a transactional work cap.
 
 [main.c](embedding/graphics_mesh_draw/main.c), [Mesh API](../doc/FVM_GRAPHICS_MESH_BUILD.md) / [RU](../doc/FVM_GRAPHICS_MESH_BUILD.ru.md), [Draw API](../doc/FVM_GRAPHICS_MESH_DRAW.md) / [RU](../doc/FVM_GRAPHICS_MESH_DRAW.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_mesh_record"></a>
+#### graphics_mesh_record
+
+**Тип / Type:** исполняемый C++98 / runnable C++98.
+**README:** [EN](embedding/graphics_mesh_record/README.md) / [RU](embedding/graphics_mesh_record/README.ru.md).
+
+Независимая запись текстуры и геометрии, повторный вывод после освобождения исходных данных. Detached geometry and texture recording, replay after source release.
+
+[main.cpp](embedding/graphics_mesh_record/main.cpp), [Record API](../doc/FVM_MOVIE_RASTER_MESH.md) / [RU](../doc/FVM_MOVIE_RASTER_MESH.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-graphics_mesh_transform"></a>
+#### graphics_mesh_transform
+
+**Тип / Type:** исполняемый C89 / runnable C89.
+**README:** [EN](embedding/graphics_mesh_transform/README.md) / [RU](embedding/graphics_mesh_transform/README.ru.md).
+
+Affine-копия, отражение и сохранение UV. Affine copy, reflection and UV preservation.
+
+[main.c](embedding/graphics_mesh_transform/main.c), [Copy API](../doc/FVM_GRAPHICS_MESH_COPY_AFFINE.md) / [RU](../doc/FVM_GRAPHICS_MESH_COPY_AFFINE.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -2545,6 +2571,8 @@ Source line links describe the current checkout, including in historical notes.
 - [gtk3 — frontends/gtk3](#example-frontends-gtk3)
 - [graphics_mesh — embedding/graphics_mesh](#example-embedding-graphics_mesh)
 - [graphics_mesh_draw — embedding/graphics_mesh_draw](#example-embedding-graphics_mesh_draw)
+- [graphics_mesh_record — embedding/graphics_mesh_record](#example-embedding-graphics_mesh_record)
+- [graphics_mesh_transform — embedding/graphics_mesh_transform](#example-embedding-graphics_mesh_transform)
 - [graphics_path — embedding/graphics_path](#example-embedding-graphics_path)
 - [headless — frontends/headless](#example-frontends-headless)
 - [hybrid_heartbeat — embedding/hybrid_heartbeat](#example-embedding-hybrid_heartbeat)

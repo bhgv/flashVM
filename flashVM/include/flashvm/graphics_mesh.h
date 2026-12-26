@@ -97,6 +97,15 @@ FVM_API FVM_Result fvm_graphics_mesh_draw(const FVM_GraphicsMesh *mesh, FVM_Rast
                                          FVM_RasterColor solid, const FVM_BitmapPaint *bitmap,
                                          unsigned long max_work);
 
+/* EN: Copy mesh after a finite bounded affine transformation of x/y.
+ * Preserve UVT, indices and source order; do not reapply local culling.
+ * Discard exactly degenerate transformed triangles. Errors preserve out.
+ * RU: Скопировать mesh после конечного ограниченного affine для x/y.
+ * Сохранить UVT, индексы и порядок; не повторять локальный culling.
+ * Пропустить точно вырожденные треугольники. Ошибка сохраняет out. */
+FVM_API FVM_Result fvm_graphics_mesh_copy_affine(const FVM_GraphicsMesh *mesh,
+                                                  const FVM_Affine *matrix, FVM_GraphicsMesh **out);
+
 #ifdef __cplusplus
 }
 #endif

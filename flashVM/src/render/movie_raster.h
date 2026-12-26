@@ -5,6 +5,7 @@
 #ifndef FVM_MOVIE_RASTER_H
 #define FVM_MOVIE_RASTER_H
 #include "flashvm/movieclip.h"
+#include "flashvm/graphics_mesh.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -13,6 +14,15 @@ extern "C" {
 typedef struct FVM_MovieRaster FVM_MovieRaster;
 typedef struct FVM_MovieDrag FVM_MovieDrag; /* Frozen layers from one displayed recording. */
 typedef struct FVM_MovieCamera FVM_MovieCamera; /* Stationary layers and two viewport-sized table planes. */
+
+/* EN: Append a detached copy of device-space mesh and optional texture.
+ * Borrowed inputs only during the call; replay uses the same raster C API.
+ * Budget is the per-replay clipped candidate-pixel limit, not a byte limit.
+ * RU: Добавить независимую копию mesh устройства и необязательной текстуры.
+ * Входы заимствуются на время вызова; повторный вывод через тот же raster C API.
+ * max_work — лимит отсечённых пикселей на вывод, не лимит байтов. */
+FVM_Result fvm_movie_raster_mesh(FVM_MovieRaster *job, const FVM_GraphicsMesh *mesh,
+    FVM_RasterColor solid, const FVM_BitmapPaint *bitmap, unsigned long max_work);
 
 #define FVM_DESKTOP_RASTER_WINDOWS (-1)  /* Contains all panes assembled from tiles. */
 #define FVM_DESKTOP_RASTER_FIXED (-2)    /* Begins the fixed layer above movable panes. */
