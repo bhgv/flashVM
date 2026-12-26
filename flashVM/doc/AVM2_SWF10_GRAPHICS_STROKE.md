@@ -36,4 +36,4 @@ Stroke and nested record decoding are callback-free, require same-context native
 
 [Constructor/field table](../src/avm2/graphics_data_value.cpp) · [marker types](../src/avm2/native_library.cpp) · [raw nested decoding](../src/capi/graphics_paint_data.cpp) · [direct AS3 dispatcher](../src/avm2/graphics.cpp) · [headless regression](../tests/avm2_graphics_stroke_data.cpp) · [pixel regression](../tests/avm2_graphics_stroke_data_render.cpp).
 
-Custom IGraphicsStroke/IGraphicsFill implementations, arbitrary Vector generic specializations, readGraphicsData, exact physical Flash stroke rasterization and world-perspective sampling are not certified. SWF 13 admission and Stage3D remain open.
+Custom IGraphicsStroke/IGraphicsFill implementations, arbitrary Vector generic specializations, readGraphicsData, exact physical Flash stroke rasterization and screen-dependent perspective stroke modes are not certified. [Normal positive-width strokes](FVM_PATH_STROKE_OUTLINE.md) use projected local coverage and inverse paint sampling. SWF 13 admission and Stage3D remain open.

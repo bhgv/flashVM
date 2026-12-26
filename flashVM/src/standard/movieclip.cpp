@@ -96,6 +96,7 @@
 #include "text_embedded_font.hpp"
 #include "flashvm/avm1.h"
 #include "flashvm/path.h"
+#include "flashvm/stroke_outline.h"
 #include "flashvm/gc.h"
 #include "../core/native_call_guard.hpp"
 #include <cmath>

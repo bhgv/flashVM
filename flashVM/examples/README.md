@@ -32,6 +32,7 @@
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
     - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
+    - [swf10_projective_stroke](#example-actionscript-swf10_projective_stroke) — <small><em>Перспективные обводки / Projective strokes</em></small>
     - [swf10_spatial_input](#example-actionscript-swf10_spatial_input) — <small><em>Реальный пространственный ввод / Actual spatial pointer input</em></small>
     - [swf10_spatial_points](#example-actionscript-swf10_spatial_points) — <small><em>Прямая и обратная проекция координат / Forward and inverse point projection</em></small>
     - [swf10_spatial_render](#example-actionscript-swf10_spatial_render) — <small><em>Пространственная заливка, viewport и маска / Projective solid fill, viewport and mask</em></small>
@@ -111,6 +112,7 @@
     - [scene3d_points](#example-embedding-scene3d_points) — <small><em>C89: проекция точки и обратный луч / Point projection and inverse ray</em></small>
     - [scene3d_projection](#example-embedding-scene3d_projection) — <small><em>C89: локальная и ближайшая камера / Local and nearest cameras</em></small>
     - [stage_quality](#example-embedding-stage_quality) — <small><em>ToggleQuality и края треугольника LOW/HIGH</em></small>
+    - [stroke_outline](#example-embedding-stroke_outline) — <small><em>C89: покрытие обводки и проекция / Stroke coverage and projection</em></small>
     - [stroke_styles](#example-embedding-stroke_styles) — <small><em>C89: торцы, round/линейные кривые и bounds</em></small>
   - [input](#group-embedding-input)
     - [event_work_budget](#example-embedding-event_work_budget) — <small><em>Общий бюджет события и сохранение опубликованной позиции</em></small>
@@ -558,6 +560,17 @@ link demonstrated API functions to public headers and feature guides.
 Обычные bitmap/gradient-заливки при Matrix3D. / Ordinary bitmap/gradient fills under Matrix3D.
 
 [GraphicsProjectivePaintTutorial.as](actionscript/swf10_projective_paint/GraphicsProjectivePaintTutorial.as), [API](../doc/FVM_PROJECTIVE_PAINT.md) / [RU](../doc/FVM_PROJECTIVE_PAINT.ru.md).
+
+---
+
+<a id="example-actionscript-swf10_projective_stroke"></a>
+#### swf10_projective_stroke
+
+**README:** [EN](actionscript/swf10_projective_stroke/README.md) / [RU](actionscript/swf10_projective_stroke/README.ru.md).
+
+Перспективная толщина и форма торцов normal. / Projected normal-width strokes and caps.
+
+[ProjectiveStrokeTutorial.as](actionscript/swf10_projective_stroke/ProjectiveStrokeTutorial.as), [API](../doc/FVM_PATH_STROKE_OUTLINE.md) / [RU](../doc/FVM_PATH_STROKE_OUTLINE.ru.md).
 
 ---
 
@@ -1368,6 +1381,17 @@ AVM1 ToggleQuality и повторяет отрисовку в LOW. Печата
 **Файлы:** [main.c](embedding/stage_quality/main.c).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-stroke_outline"></a>
+#### stroke_outline
+
+**README:** [EN](embedding/stroke_outline/README.md) / [RU](embedding/stroke_outline/README.ru.md).
+
+Локальное покрытие, проекция, точечная проверка без VM. / Local stroke union, projection and point query without VM.
+
+[main.c](embedding/stroke_outline/main.c), [API](../doc/FVM_PATH_STROKE_OUTLINE.md) / [RU](../doc/FVM_PATH_STROKE_OUTLINE.ru.md).
+
+---
 
 <a id="example-embedding-stroke_styles"></a>
 #### stroke_styles
@@ -2842,6 +2866,7 @@ Source line links describe the current checkout, including in historical notes.
 - [standard_text — embedding/standard_text](#example-embedding-standard_text)
 - [stop_binding — multimedia/stop_binding](#example-multimedia-stop_binding)
 - [string.as — actionscript/string.as](#example-actionscript-string-as)
+- [stroke_outline — embedding/stroke_outline](#example-embedding-stroke_outline)
 - [stroke_styles — embedding/stroke_styles](#example-embedding-stroke_styles)
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
 - [swf10_draw_graphics_data — actionscript/swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data)
@@ -2858,6 +2883,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_spatial_hit — actionscript/swf10_spatial_hit](#example-actionscript-swf10_spatial_hit)
 - [swf10_projective_mesh — actionscript/swf10_projective_mesh](#example-actionscript-swf10_projective_mesh)
 - [swf10_projective_paint — actionscript/swf10_projective_paint](#example-actionscript-swf10_projective_paint)
+- [swf10_projective_stroke — actionscript/swf10_projective_stroke](#example-actionscript-swf10_projective_stroke)
 - [swf10_spatial_input — actionscript/swf10_spatial_input](#example-actionscript-swf10_spatial_input)
 - [swf10_spatial_points — actionscript/swf10_spatial_points](#example-actionscript-swf10_spatial_points)
 - [swf10_spatial_render — actionscript/swf10_spatial_render](#example-actionscript-swf10_spatial_render)

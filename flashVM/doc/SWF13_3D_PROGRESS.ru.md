@@ -2,6 +2,20 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2539 — R07 · Проекция локального покрытия обычной обводки
+
+[Общий C ABI контура обводки](FVM_PATH_STROKE_OUTLINE.ru.md) разворачивает локальную осевую линию положительной ширины в замкнутые многоугольники одинакового обхода. Тела, концы, bevel/round/ограниченные miter-соединения и разбитые кривые объединяются одним nonzero-покрытием. После проекции и отсечения одноцветные, bitmap- и градиентные normal-обводки используют одно покрытие; локальные bitmap/gradient-координаты выбираются по обратной карте. Независимая запись копирует геометрию и стили. C89-клиенты и display-путь интерпретатора/JIT используют общую реализацию.
+
+[Численный тест](../tests/stroke_outline.cpp), [реальный SWF](../tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as), [пиксельный runner](../tests/avm2_graphics_projective_stroke_render.cpp), [урок C89](../examples/embedding/stroke_outline/README.ru.md), [урок AS3](../examples/actionscript/swf10_projective_stroke/README.ru.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_stroke_render flashVM/tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as
+```
+
+Приёмка: [полный CI](https://github.com/bhgv/flashVM/actions/runs/51910120680) пройден на Linux x86-64 и ARM64. На архитектуру — 177 пар реальных SWF интерпретатор/JIT (149 timeline, шесть input, четыре spatial raster, 18 Graphics raster), 12 пар SWF9 и две пары SWF13 на допуск/отказ. Группы CTest: 17 начальных численных, 43 AVM2, шесть прежних Transform, 462 широких (434 пройдено, 28 пропущено), девять прежних stroke/duplicate, 280 геометрия/растр (277 пройдено, три проверены отдельно), 23 C ABI/урока и 12 минимальных. Новая фикстура сверяет 22 RGB/alpha-пробы в двух видах хоста, в прямом выводе и записи после GC; оба варианта компиляции использовали 13 нативных входов JIT без fallback. [Целевой CI](https://github.com/bhgv/flashVM/actions/runs/51909184965) тоже пройден. Локальные численные тесты C++98/FMA и ASan/UBSan успешны; LeakSanitizer в локальной среде недоступен.
+
+Ограниченный локальный допуск кривой 1/32 пикселя — приближение FlashVM, не точное AA Adobe. Hairline, pixelHinting, режимы масштаба кроме normal, нативные обводки SWF, явные UV/UVT градиента и полная пространственная семантика BitmapData.draw остаются открытыми. Допуска SWF 13 и Stage3D нет.
+
 ## 0.2538 — R07 · Обратная перспективная выборка bitmap- и градиентных контуров
 
 [C ABI перспективной заливки](FVM_PROJECTIVE_PAINT.ru.md) подготавливает копируемую обратную гомографию устройства из общей плоскости world/camera/host с положительной нормированной глубиной. Матрицы обычных bitmap и градиентов сохраняют локальный смысл. Покрытие проецированного контура и обратная выборка используют одну плоскость; прямой/независимый растр переиспользуют прежние bitmap/gradient sampler и альфа-композицию. Запись копирует карту, учитывает начало обрезанной плитки и отклоняет affine-ключ кэша. Проверка лимита памяти bitmap теперь учитывает размеры записи вместо предположения о destination.

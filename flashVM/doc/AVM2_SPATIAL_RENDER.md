@@ -14,10 +14,12 @@ Explicit bitmap UV and UVT triangles use the common [projected mesh C ABI](FVM_G
 
 Ordinary bitmap/gradient contours use the bounded [inverse projective paint C ABI](FVM_PROJECTIVE_PAINT.md) with the same projected coverage path. Local paint matrices retain their meaning. Detached tile replay copies the map and inverts the tile origin.
 
+Positive normal-width strokes without pixel hinting expand into a [coverage union](FVM_PATH_STROKE_OUTLINE.md) before projection, then use solid, bitmap or gradient fill composition.
+
 ## Limitations
 
 - Not Stage3D: no z buffer, AGAL or programmable shaders.
-- Strokes, text and BitmapData.draw still use the former affine path; full mixed-scene visual compatibility is not asserted.
+- Screen-dependent strokes, text and BitmapData.draw still use the former affine path; full mixed-scene visual compatibility is not asserted.
 - Spatial Scale9 deformation is not applied; dimensionless path sink capture returns UNSUPPORTED for a spatial node.
 - Edge effects, spatial drag, special button states, mixed Loader versions and full clipping equivalence need separate tests.
 - Curves are approximated by straight segments before clipping; very small features may disappear.

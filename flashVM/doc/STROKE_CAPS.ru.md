@@ -1,5 +1,7 @@
 # Торцы и соединения LINESTYLE2
 
+Обводки AS3 normal в перспективе: [C ABI покрытия до проекции](FVM_PATH_STROKE_OUTLINE.ru.md).
+
 Поддержанные cap/join параметры script lineStyle связаны в [SCRIPT_STROKE_STYLES.ru.md](SCRIPT_STROKE_STYLES.ru.md). Прежние файловые/нативные checkpoints ниже не подтверждают полную расширенную AS2-семантику.
 
 Границы выбранных прямолинейных штрихов описаны в [STROKE_BOUNDS.ru.md](STROKE_BOUNDS.ru.md). Точные кривые и неравномерные/shear метрики открыты; прежняя контрольная точка не подтверждает их полноту.
