@@ -163,6 +163,9 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L125 / 0.2588 | [CI 52000305492](https://github.com/bhgv/flashVM/actions/runs/52000305492), all profiles and publication succeeded. | 13 native entries per ShaderJob variant; eight PBJ tests/tutorials, 5/5 FTE, 18/18 AVM2, 217/217 text and SDL 2/2 per CPU. Master [7af2b41](https://github.com/bhgv/flashVM/commit/7af2b410862b04aa5dc96cff25a70e426ca51faf). |
 | L126 / 0.2589 | BitmapData target with finite float3/4 CPU profile, explicit shape and error checks. | No texture sampling, shader filter/fill, async event delivery, general GPU parity or historical color-rounding agreement. [Contract](AVM2_SWF10_SHADER_JOB.md). |
 
+| L127 / 0.2589 | [CI 52001352311](https://github.com/bhgv/flashVM/actions/runs/52001352311): four profiles and publication passed. | 11 native JIT entries per BitmapData variant on both CPUs, 10/10 native PBJ tests/tutorials, 5/5 FTE, 18/18 AVM2, 217/217 text per text-jit and SDL 2/2 per CPU. [Master 438f6a8](https://github.com/bhgv/flashVM/commit/438f6a8273f30bbe866ca6b4535271c9d36691f1). |
+| L128 / 0.2590 | Portable sampled C plan and grid with nearest/linear callback and counted float texture. | AS ShaderInput binding not yet integrated; historical filtering, alpha/rounding, control flow, async/events and GPU remain open. [Contract](PBJ_SAMPLE_PLAN.md). |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.

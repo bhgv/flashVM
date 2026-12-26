@@ -151,3 +151,51 @@ FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
     initialized[dst] |= (unsigned char)dst_mask;
     return FVM_OK;
 }
+
+
+/* EN: Match a texture sample's two source lanes and exact declared output
+ * arity. Sample wire tail is the texture index; source swizzle is byte 6.
+ * RU: Сопоставить две координатные ячейки выборки и точную выходную арность.
+ * Последний байт — индекс текстуры, swizzle источника в байте 6.
+ */
+FVM_Result pbjf_decode_sample(const FVM_PbjRecord *record, unsigned char *initialized,
+    const unsigned char *textures, PbjfOp *op)
+{
+    const unsigned char *bytes;
+    unsigned int src;
+    unsigned int dst;
+    unsigned int dst_mask;
+    unsigned int src_mask;
+    unsigned int texture;
+
+    if (record->size != PBJF_WIRE_OP_BYTES ||
+        (record->opcode != FVM_PBJ_OP_SAMPLE_NEAREST &&
+         record->opcode != FVM_PBJ_OP_SAMPLE_LINEAR)) {
+        return FVM_UNSUPPORTED;
+    }
+    bytes = record->bytes;
+    src = pbjf_register(bytes + 4);
+    dst = pbjf_register(bytes + 1);
+    dst_mask = bytes[3] >> 4;
+    texture = bytes[7];
+    if (src >= FVM_PBJ_FLOAT_REGISTERS || dst >= FVM_PBJ_FLOAT_REGISTERS ||
+        dst_mask == 0 || textures[texture] == 0) {
+        return FVM_UNSUPPORTED;
+    }
+    op->opcode = (unsigned char)record->opcode;
+    op->dst = (unsigned short)dst;
+    op->src = (unsigned short)src;
+    op->texture = (unsigned char)texture;
+    op->count = (unsigned char)pbjf_lanes(dst_mask, op->dst_lane);
+    if (op->count != textures[texture]) {
+        return FVM_UNSUPPORTED;
+    }
+    op->src_lane[0] = (unsigned char)((bytes[6] >> 6) & PBJF_SWIZZLE_MASK);
+    op->src_lane[1] = (unsigned char)((bytes[6] >> 4) & PBJF_SWIZZLE_MASK);
+    src_mask = (PBJF_MASK_R >> op->src_lane[0]) | (PBJF_MASK_R >> op->src_lane[1]);
+    if ((initialized[src] & src_mask) != src_mask) {
+        return FVM_INVALID_ARGUMENT;
+    }
+    initialized[dst] |= (unsigned char)dst_mask;
+    return FVM_OK;
+}

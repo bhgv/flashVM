@@ -31,6 +31,7 @@ bad coordinate index, dimension and numerical overflow. The tutorial
 builds a constant program in memory with no binary fixture.
 
 For finite RGB/RGBA targets, see the [shared RGBA8 conversion](FVM_PBJ_FLOAT_RGBA8.md).
+[Sampled extension](PBJ_SAMPLE_PLAN.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

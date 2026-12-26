@@ -33,6 +33,7 @@
 формирует константную программу в памяти без бинарных фикстур.
 
 Для конечных RGB/RGBA-целей см. [общее преобразование в RGBA8](FVM_PBJ_FLOAT_RGBA8.ru.md).
+[Текстурное расширение](PBJ_SAMPLE_PLAN.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

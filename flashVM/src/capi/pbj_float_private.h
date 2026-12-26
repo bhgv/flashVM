@@ -6,7 +6,7 @@
 #ifndef FVM_PBJ_FLOAT_PRIVATE_H
 #define FVM_PBJ_FLOAT_PRIVATE_H
 
-#include "flashvm/pbj_float.h"
+#include "flashvm/pbj_sample_plan.h"
 
 #define PBJF_OP_SUB 0x02       /* EN: Subtract; RU: вычитание. */
 #define PBJF_OP_MUL 0x03       /* EN: Multiply; RU: умножение. */
@@ -23,6 +23,7 @@
 #define PBJF_MASK_ALL 15       /* EN: All channel bits; RU: все биты каналов. */
 #define PBJF_INTEGER_BANK 0x8000U /* EN: Integer register tag; RU: признак целого регистра. */
 #define PBJF_QUAL_INPUT 1      /* EN: Input declaration; RU: объявление входа. */
+#define PBJF_TEXTURES 256     /* EN: Wire texture-index space; RU: пространство индекса текстуры. */
 #define PBJF_QUAL_OUTPUT 2     /* EN: Output declaration; RU: объявление выхода. */
 
 
@@ -47,6 +48,7 @@ typedef struct PbjfOp {
     unsigned short src;         /* EN: Source register; RU: регистр источника. */
     unsigned char dst_lane[PBJF_LANES]; /* EN: Ordered write lanes; RU: каналы записи по порядку. */
     unsigned char src_lane[PBJF_LANES]; /* EN: Source swizzle; RU: перестановка источника. */
+    unsigned char texture;      /* EN: Wire texture index; RU: индекс текстуры. */
     float immediate;            /* EN: LOAD value; RU: значение LOAD. */
 } PbjfOp;
 
@@ -58,6 +60,8 @@ struct FVM_PbjFloatPlan {
     FVM_PbjFloatInfo info;          /* EN: Counts in cells/ops; RU: числа ячеек/команд. */
     PbjfCell inputs[FVM_PBJ_FLOAT_INPUTS]; /* EN: Flattened input map; RU: карта входов. */
     PbjfCell outputs[PBJF_LANES];   /* EN: Output map; RU: карта выхода. */
+    unsigned char textures[PBJF_TEXTURES]; /* EN: Channel count per index or zero; RU: каналы по индексу или ноль. */
+    size_t texture_count;         /* EN: Declared textures; RU: объявленные текстуры. */
     PbjfOp *ops;                   /* EN: Owned decoded instructions; RU: собственные команды. */
 };
 
@@ -87,5 +91,10 @@ int pbjf_binary(unsigned int opcode);
  */
 FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
                        PbjfOp *op);
+
+/* EN: Decode a supported two-coordinate sample against the texture table.
+ * RU: Декодировать допущенную выборку двух координат по таблице текстур. */
+FVM_Result pbjf_decode_sample(const FVM_PbjRecord *record, unsigned char *initialized,
+    const unsigned char *textures, PbjfOp *op);
 
 #endif

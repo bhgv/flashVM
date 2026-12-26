@@ -124,6 +124,7 @@
     - [pbj_info](#example-embedding-pbj_info) — <small><em>C90: типизированные метаданные PBJ / typed PBJ metadata</em></small>
     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
     - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
+    - [pbj_sample_plan](#example-embedding-pbj_sample_plan) — <small><em>C90: текстурный план PBJ / Sampled PBJ plan</em></small>
     - [projective_paint](#example-embedding-projective_paint) — <small><em>C89: обратная проекция / Inverse projection</em></small>
     - [scene3d_bounds](#example-embedding-scene3d_bounds) — <small><em>C89: пространственные границы сцены / Projected Stage bounds</em></small>
     - [scene3d_clip](#example-embedding-scene3d_clip) — <small><em>C89: поза реального дерева клипов / Native clip tree pose</em></small>
@@ -1539,6 +1540,18 @@ C89 host останавливает однокадровый MovieClip, реги
 Преобразует нормированные RGB-отсчёты в RGBA8. Converts normalized RGB samples to RGBA8.
 
 [main.c](embedding/pbj_rgba/main.c) · [C API EN](../doc/FVM_PBJ_FLOAT_RGBA8.md) / [RU](../doc/FVM_PBJ_FLOAT_RGBA8.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_sample_plan"></a>
+#### pbj_sample_plan
+
+**Тип / Type:** исполняемый C90 / runnable C90.
+**README:** [EN](embedding/pbj_sample_plan/README.md) / [RU](embedding/pbj_sample_plan/README.ru.md).
+
+Формирует PBJ с текстурой, выполняет сетку через функцию выборки. Builds a textured PBJ and runs a grid using a sampling callback.
+
+[main.c](embedding/pbj_sample_plan/main.c) · [API EN](../doc/PBJ_SAMPLE_PLAN.md) / [RU](../doc/PBJ_SAMPLE_PLAN.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3159,6 +3172,7 @@ Source line links describe the current checkout, including in historical notes.
 - [pbj_info — embedding/pbj_info](#example-embedding-pbj_info)
 - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
 - [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
+- [pbj_sample_plan — embedding/pbj_sample_plan](#example-embedding-pbj_sample_plan)
 - [projective_paint — embedding/projective_paint](#example-embedding-projective_paint)
 - [scene3d_bounds — embedding/scene3d_bounds](#example-embedding-scene3d_bounds)
 - [scene3d_clip — embedding/scene3d_clip](#example-embedding-scene3d_clip)

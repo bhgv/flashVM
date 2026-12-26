@@ -56,6 +56,7 @@ Flash различают приём цели BitmapData и сырые выход
 не заявляет совместимость целей ShaderJob.
 Внешние PBJ только читаются во временном CI/тесте; они не копируются в Git
 FlashVM или releases.
+[Текстурное расширение](PBJ_SAMPLE_PLAN.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

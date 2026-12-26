@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2590 — R08 · Common sampled PBJ plan and finite texture lookup
+
+[Sampled plan](PBJ_SAMPLE_PLAN.md) admits texture declarations, sampleNearest/sampleLinear and two initialized coordinates, requiring the destination arity to match declared channels. The original constructor and runner remain texture-free. The same IR executor calls a host sampling function; the C texture view provides nearest/linear and explicit clamp/zero policies. Grid sampling propagates errors before the failing sample is published. AS ShaderInput execution remains a separate integration step.
+
+[CI 52001352311](https://github.com/bhgv/flashVM/actions/runs/52001352311) passed 0.2589: four profiles and publication, 11 native JIT entries per ShaderBitmap variant on x86-64/ARM64, SWF9 rejected; 10/10 PBJ tests/tutorials, 5/5 FTE, 18/18 AVM2 (five Flex disabled), 217/217 text per text-jit and SDL 2/2 per CPU. Help 7,987 documents, 9,626 language views, 10,878 reachable pages, zero stale source links; 27 unchanged legacy exceptions. [Commit 438f6a8](https://github.com/bhgv/flashVM/commit/438f6a8273f30bbe866ca6b4535271c9d36691f1) verified in master.
+
 ## 0.2589 — R08 · Common normalized RGBA8 and ShaderJob BitmapData
 
 [fvm_pbj_float_rgba8](FVM_PBJ_FLOAT_RGBA8.md) converts a complete finite float3/4 grid into straight RGBA8 with clamp and half-up quantization, exact shapes and transactional validation. [ShaderJob](AVM2_SWF10_SHADER_JOB.md) now uses live BitmapData dimensions and existing alpha-rounding and presentation, while raw targets keep their numeric arities. Wrong bitmap arity raises #2162, invalid target #2004, disposed bitmap #2015. The source-built movie covers float3/4 target, dimensions, opacity and errors. Wider historical alpha/rounding comparisons are still pending.

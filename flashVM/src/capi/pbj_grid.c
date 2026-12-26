@@ -57,11 +57,11 @@ static int grid_shape(const FVM_PbjFloatPlan *plan, const FVM_PbjFloatGrid *grid
 }
 
 
-/* EN/RU: See pbj_grid.h. / См. pbj_grid.h. */
-FVM_Result fvm_pbj_float_grid_run(const FVM_PbjFloatPlan *plan,
+/* EN/RU: See pbj_sample_plan.h. / См. pbj_sample_plan.h. */
+FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
     const FVM_PbjFloatGrid *grid, const float *input, size_t input_count,
-    float *output, size_t output_count, FVM_PbjGridPoll poll, void *opaque,
-    size_t *completed)
+    FVM_PbjSampleFunction sample_fn, void *sample_opaque, float *output,
+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
 {
     float values[FVM_PBJ_FLOAT_INPUTS];
     size_t total;
@@ -74,6 +74,9 @@ FVM_Result fvm_pbj_float_grid_run(const FVM_PbjFloatPlan *plan,
     if (!grid_shape(plan, grid, input, input_count, output, output_count, &total)) {
         return FVM_INVALID_ARGUMENT;
     }
+    if (plan->texture_count != 0 && sample_fn == NULL) {
+        return FVM_UNSUPPORTED;
+    }
     for (i = 0; i < input_count; ++i) {
         values[i] = input[i];
     }
@@ -82,7 +85,7 @@ FVM_Result fvm_pbj_float_grid_run(const FVM_PbjFloatPlan *plan,
     }
     for (sample = 0; sample < total; ++sample) {
         if (poll != NULL) {
-            status = poll(opaque, sample, total);
+            status = poll(poll_opaque, sample, total);
             if (status != FVM_OK) {
                 return status;
             }
@@ -95,7 +98,7 @@ FVM_Result fvm_pbj_float_grid_run(const FVM_PbjFloatPlan *plan,
                 return FVM_ERROR;
             }
         }
-        status = fvm_pbj_float_plan_run(plan, values, input_count,
+        status = fvm_pbj_float_plan_run_sampled(plan, values, input_count, sample_fn, sample_opaque,
             output + sample * plan->info.output_count, plan->info.output_count);
         if (status != FVM_OK) {
             return status;
@@ -105,4 +108,15 @@ FVM_Result fvm_pbj_float_grid_run(const FVM_PbjFloatPlan *plan,
         }
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See pbj_grid.h. / См. pbj_grid.h. */
+FVM_Result fvm_pbj_float_grid_run(const FVM_PbjFloatPlan *plan,
+    const FVM_PbjFloatGrid *grid, const float *input, size_t input_count,
+    float *output, size_t output_count, FVM_PbjGridPoll poll, void *opaque,
+    size_t *completed)
+{
+    return fvm_pbj_float_grid_run_sampled(plan, grid, input, input_count,
+        NULL, NULL, output, output_count, poll, opaque, completed);
 }

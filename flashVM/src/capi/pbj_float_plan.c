@@ -87,7 +87,7 @@ static int pbjf_version(const FVM_PbjRecord *record)
  * Отвергнуть объявления после команды, неподдержанные коды, повтор версии,
  * отсутствие выхода и незаписанные выходные каналы. Результат принадлежит plan.
  */
-static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan)
+static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, int sampled)
 {
     FVM_PbjRecord record;
     unsigned char declared[FVM_PBJ_FLOAT_REGISTERS];
@@ -111,7 +111,7 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan)
         }
         op = record.opcode;
         if (op >= FVM_PBJ_OP_META1) {
-            if (plan->info.operation_count != 0 || op == FVM_PBJ_OP_TEXTURE) {
+            if (plan->info.operation_count != 0 || (op == FVM_PBJ_OP_TEXTURE && !sampled)) {
                 return FVM_UNSUPPORTED;
             }
             if (op == FVM_PBJ_OP_PARAMETER) {
@@ -119,6 +119,11 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan)
                 if (result != FVM_OK) {
                     return result;
                 }
+            } else if (op == FVM_PBJ_OP_TEXTURE) {
+                /* EN: Structural scanner has validated index and channels.
+                 * RU: Сканер структуры проверил индекс и число каналов. */
+                plan->textures[record.bytes[1]] = record.bytes[2];
+                ++plan->texture_count;
             } else if (op == FVM_PBJ_OP_VERSION) {
                 if (seen_version || !pbjf_version(&record)) {
                     return FVM_UNSUPPORTED;
@@ -129,7 +134,12 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan)
             if (plan->info.operation_count >= FVM_PBJ_FLOAT_OPERATIONS) {
                 return FVM_UNSUPPORTED;
             }
-            result = pbjf_decode(&record, initialized, &plan->ops[plan->info.operation_count]);
+            if (sampled && (op == FVM_PBJ_OP_SAMPLE_NEAREST || op == FVM_PBJ_OP_SAMPLE_LINEAR)) {
+                result = pbjf_decode_sample(&record, initialized, plan->textures,
+                    &plan->ops[plan->info.operation_count]);
+            } else {
+                result = pbjf_decode(&record, initialized, &plan->ops[plan->info.operation_count]);
+            }
             if (result != FVM_OK) {
                 return result;
             }
@@ -155,9 +165,8 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan)
  * RU: Построить независимый план из source; out и info — обязательные отдельные
  * записываемые выходы, не меняются при ошибке.
  */
-FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
-                                     FVM_PbjFloatPlan **out,
-                                     FVM_PbjFloatInfo *info)
+static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info, int sampled)
 {
     FVM_PbjFloatPlan *plan;
     FVM_Result result;
@@ -186,13 +195,15 @@ FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
     plan->info.input_count = 0;
     plan->info.output_count = 0;
     plan->info.operation_count = 0;
+    plan->texture_count = 0;
+    memset(plan->textures, 0, sizeof(plan->textures));
     plan->ops = (PbjfOp *)malloc(capacity * sizeof(*plan->ops));
     if (plan->ops == NULL) {
         fvm_pbj_float_plan_destroy(plan);
         return FVM_OUT_OF_MEMORY;
     }
 
-    result = pbjf_compile(source, plan);
+    result = pbjf_compile(source, plan, sampled);
     if (result != FVM_OK) {
         fvm_pbj_float_plan_destroy(plan);
         return result;
@@ -200,6 +211,30 @@ FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
     *info = plan->info;
     *out = plan;
     return FVM_OK;
+}
+
+
+/* EN/RU: See pbj_float.h. / См. pbj_float.h. */
+FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
+{
+    return pbjf_plan_create(source, out, info, 0);
+}
+
+
+/* EN/RU: See pbj_sample_plan.h. / См. pbj_sample_plan.h. */
+FVM_Result fvm_pbj_float_plan_create_sampled(const FVM_Pbj *source,
+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
+{
+    return pbjf_plan_create(source, out, info, 1);
+}
+
+
+/* EN/RU: See pbj_sample_plan.h. / См. pbj_sample_plan.h. */
+unsigned int fvm_pbj_float_texture_channels(const FVM_PbjFloatPlan *plan,
+    unsigned int image_index)
+{
+    return plan != NULL && image_index < PBJF_TEXTURES ? plan->textures[image_index] : 0U;
 }
 
 

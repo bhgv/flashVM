@@ -74,7 +74,8 @@ static FVM_Result pbjf_arithmetic(unsigned int opcode, float left, float right,
  * RU: Выполнить проверенную op над registers. Вычислить все каналы до записи
  * назначения, сохранив самоперестановки и пересекающиеся чтения/записи.
  */
-static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES])
+static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES],
+    FVM_PbjSampleFunction sample, void *opaque)
 {
     float values[PBJF_LANES];
     float left;
@@ -82,18 +83,39 @@ static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES])
     FVM_Result result;
     unsigned int i;
 
-    for (i = 0; i < op->count; ++i) {
-        if (op->opcode == FVM_PBJ_OP_LOAD) {
-            values[i] = op->immediate;
-        } else {
-            left = 0.0f;
-            right = registers[op->src][op->src_lane[i]];
-            if (pbjf_binary(op->opcode)) {
-                left = registers[op->dst][op->dst_lane[i]];
+    if (op->opcode == FVM_PBJ_OP_SAMPLE_NEAREST || op->opcode == FVM_PBJ_OP_SAMPLE_LINEAR) {
+        if (sample == NULL) {
+            return FVM_UNSUPPORTED;
+        }
+        for (i = 0; i < op->count; ++i) {
+            values[i] = 0.0f;
+        }
+        result = sample(opaque, op->texture,
+            op->opcode == FVM_PBJ_OP_SAMPLE_NEAREST ? FVM_PBJ_TEXTURE_NEAREST : FVM_PBJ_TEXTURE_LINEAR,
+            registers[op->src][op->src_lane[0]], registers[op->src][op->src_lane[1]],
+            values, op->count);
+        if (result != FVM_OK) {
+            return result;
+        }
+        for (i = 0; i < op->count; ++i) {
+            if (!pbjf_finite(values[i])) {
+                return FVM_ERROR;
             }
-            result = pbjf_arithmetic(op->opcode, left, right, &values[i]);
-            if (result != FVM_OK) {
-                return result;
+        }
+    } else {
+        for (i = 0; i < op->count; ++i) {
+            if (op->opcode == FVM_PBJ_OP_LOAD) {
+                values[i] = op->immediate;
+            } else {
+                left = 0.0f;
+                right = registers[op->src][op->src_lane[i]];
+                if (pbjf_binary(op->opcode)) {
+                    left = registers[op->dst][op->dst_lane[i]];
+                }
+                result = pbjf_arithmetic(op->opcode, left, right, &values[i]);
+                if (result != FVM_OK) {
+                    return result;
+                }
             }
         }
     }
@@ -109,9 +131,9 @@ static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES])
  * RU: Выполнить отсчёт по plan и массивам input/output с длинами.
  * Выход не записывается до успеха всех операций; вход/выход могут пересекаться.
  */
-FVM_Result fvm_pbj_float_plan_run(const FVM_PbjFloatPlan *plan,
-                                  const float *input, size_t input_count,
-                                  float *output, size_t output_count)
+FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
+    const float *input, size_t input_count, FVM_PbjSampleFunction sample,
+    void *sample_opaque, float *output, size_t output_count)
 {
     float registers[FVM_PBJ_FLOAT_REGISTERS][PBJF_LANES];
     FVM_Result result;
@@ -123,6 +145,9 @@ FVM_Result fvm_pbj_float_plan_run(const FVM_PbjFloatPlan *plan,
         (input_count != 0 && input == NULL)) {
         return FVM_INVALID_ARGUMENT;
     }
+    if (plan->texture_count != 0 && sample == NULL) {
+        return FVM_UNSUPPORTED;
+    }
     for (i = 0; i < input_count; ++i) {
         if (!pbjf_finite(input[i])) {
             return FVM_INVALID_ARGUMENT;
@@ -131,7 +156,7 @@ FVM_Result fvm_pbj_float_plan_run(const FVM_PbjFloatPlan *plan,
         registers[cell.reg][cell.lane] = input[i];
     }
     for (i = 0; i < plan->info.operation_count; ++i) {
-        result = pbjf_execute(&plan->ops[i], registers);
+        result = pbjf_execute(&plan->ops[i], registers, sample, sample_opaque);
         if (result != FVM_OK) {
             return result;
         }
@@ -141,4 +166,13 @@ FVM_Result fvm_pbj_float_plan_run(const FVM_PbjFloatPlan *plan,
         output[i] = registers[cell.reg][cell.lane];
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See pbj_float.h. / См. pbj_float.h. */
+FVM_Result fvm_pbj_float_plan_run(const FVM_PbjFloatPlan *plan,
+    const float *input, size_t input_count, float *output, size_t output_count)
+{
+    return fvm_pbj_float_plan_run_sampled(plan, input, input_count, NULL, NULL,
+        output, output_count);
 }

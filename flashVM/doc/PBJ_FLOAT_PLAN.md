@@ -56,6 +56,7 @@ distinguish BitmapData target admission from raw output; our raw native
 execution does not claim ShaderJob target compatibility.
 External PBJ is read only in transient CI/test output; it is not copied into
 FlashVM Git or releases.
+[Sampled extension](PBJ_SAMPLE_PLAN.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
