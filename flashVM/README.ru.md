@@ -10,11 +10,11 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.2523** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2524** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 
-[Роадмап SWF 10–24 и 3D (R01–R25)](doc/SWF13_3D_ROADMAP.ru.md) · [Статус](doc/SWF13_3D_PROGRESS.ru.md)
+[Роадмап SWF 10–24 и 3D (R01–R25)](doc/SWF13_3D_ROADMAP.ru.md) · [Статус](doc/SWF13_3D_PROGRESS.ru.md) · [Графические пути AS3](doc/AVM2_GRAPHICS_DRAWPATH.ru.md)
 
 [Теги SWF 9](doc/AVM2_SWF9_TAGS.ru.md) · [Текст AS3 и поиск классов](doc/AVM2_TEXT_REFLECTION.ru.md) · [План завершения](doc/SWF9_COMPLETION.ru.md)
 

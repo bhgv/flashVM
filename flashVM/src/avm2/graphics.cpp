@@ -7,6 +7,8 @@
 #include "bitmap.hpp"
 #include "core_members.hpp"
 #include "graphics.hpp"
+#include "vector_value.hpp"
+#include "flashvm/graphics_path.h"
 #include "host_bindings.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_constants.h"
@@ -27,24 +29,26 @@ struct PenMethod
     unsigned int minimum;  /* Required argument count. */
     unsigned int maximum;  /* Formal argument count. */
     bool composite;        /* Emits a native path with several commands. */
+    unsigned int swf_version; /* EN: Minimum container. / RU: Минимальная версия. */
 };
 
 const PenMethod Methods[] = {
-    {"clear", 0, 0, false}, {"beginFill", 1, 2, false}, {"endFill", 0, 0, false},
-    {"lineStyle", 0, 8, false}, {"moveTo", 2, 2, false}, {"lineTo", 2, 2, false},
-    {"curveTo", 4, 4, false}, {"drawRect", 4, 4, true}, {"drawCircle", 3, 3, true},
-    {"drawEllipse", 4, 4, true}, {"drawRoundRect", 5, 6, true}, {"drawRoundRectComplex", 8, 8, true},
-    {"beginGradientFill", 4, 8, false}, {"lineGradientStyle", 4, 8, false}, {"beginBitmapFill", 1, 4, false}
-}; /* Flash 9 paint and path-building methods. */
+    {"clear", 0, 0, false, 9}, {"beginFill", 1, 2, false, 9}, {"endFill", 0, 0, false, 9},
+    {"lineStyle", 0, 8, false, 9}, {"moveTo", 2, 2, false, 9}, {"lineTo", 2, 2, false, 9},
+    {"curveTo", 4, 4, false, 9}, {"drawRect", 4, 4, true, 9}, {"drawCircle", 3, 3, true, 9},
+    {"drawEllipse", 4, 4, true, 9}, {"drawRoundRect", 5, 6, true, 9}, {"drawRoundRectComplex", 8, 8, true, 9},
+    {"beginGradientFill", 4, 8, false, 9}, {"lineGradientStyle", 4, 8, false, 9}, {"beginBitmapFill", 1, 4, false, 9},
+    {"drawPath", 2, 3, false, 10}, {"cubicCurveTo", 6, 6, false, 13}
+}; /* EN: Version-gated pen methods. / RU: Методы пера с версионным допуском. */
 
 
 /* EN: Find an exact method by its counted key.
  * RU: Найти метод по точному ключу с известной длиной. */
-const PenMethod *find(const FVM_Value &key)
+const PenMethod *find(const FVM_Value &key, unsigned int version)
 {
     for (size_t i = 0; i < sizeof(Methods) / sizeof(*Methods); ++i)
     {
-        if (core_name(key, Methods[i].name))
+        if (version >= Methods[i].swf_version && core_name(key, Methods[i].name))
         {
             return Methods + i;
         }
@@ -88,9 +92,9 @@ FVM_Result call_native_pen(FVM_Object &clip, const char *name, unsigned int coun
 
 
 /* EN/RU: See graphics.hpp. / См. graphics.hpp. */
-size_t graphics_arity(const FVM_Value &key)
+size_t graphics_arity(const FVM_Value &key, unsigned int version)
 {
-    const PenMethod *method = find(key);
+    const PenMethod *method = find(key, version);
     return method ? method->maximum : FVM_AVM2_NO_METHOD;
 }
 
@@ -100,7 +104,7 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
                                      size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
-    const PenMethod *method = find(key);
+    const PenMethod *method = find(key, frame_.script_.movie.swf_version);
     if (!method)
     {
         return FVM_NOT_FOUND;
@@ -108,6 +112,10 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
     if (count < method->minimum || count > method->maximum)
     {
         return raise_error(context, NativeArgumentError, "Wrong number of Graphics arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    if (core_name(key, "drawPath"))
+    {
+        return draw_path(clip, count, args, out);
     }
     const bool gradient_stroke = core_name(key, "lineGradientStyle");
     if (gradient_stroke || core_name(key, "beginGradientFill"))
@@ -180,5 +188,89 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
             raise_error(context, NativeArgumentError, "Invalid Graphics shape", FVM_AVM2_GRAPHICS_COORDINATE_ERROR) : status;
     }
     return call_native_pen(clip, method->name, static_cast<unsigned int>(count), values.begin(), out);
+}
+
+
+/* [GC:] EN: Snapshot typed arrays after winding coercion. No script runs
+ * while reading dense vectors or publishing the validated native path.
+ * RU: Скопировать типизированные массивы после приведения правила заливки.
+ * При чтении плотных векторов и публикации пути скрипт не выполняется. */
+FVM_Result GraphicsOperation::draw_path(FVM_Object &clip, size_t count,
+                                        const FVM_Value *args, FVM_Value &out)
+{
+    Script &script = frame_.script_;
+    unsigned int winding = FVM_GRAPHICS_PATH_EVEN_ODD;
+    if (count > 2)
+    {
+        fvm_detail::vector<FVM_Value> selected(1);
+        FVM_ValueVectorRootScope roots(script.context, selected);
+        selected[0] = args[2];
+        FVM_Result result = frame_.coerce_operand(selected[0], StringType, FVM_AVM2_NO_CLASS);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (core_name(selected[0], "nonZero"))
+        {
+            winding = FVM_GRAPHICS_PATH_NONZERO;
+        }
+        else if (!core_name(selected[0], "evenOdd"))
+        {
+            return raise_error(script.context, NativeArgumentError, "Invalid GraphicsPath winding",
+                FVM_AVM2_GRAPHICS_COORDINATE_ERROR);
+        }
+    }
+    const VectorValue *commands = vector_value(script.context, args[0]);
+    const VectorValue *data = vector_value(script.context, args[1]);
+    if (args[0].type == FVM_VALUE_NULL || args[0].type == FVM_VALUE_UNDEFINED ||
+        args[1].type == FVM_VALUE_NULL || args[1].type == FVM_VALUE_UNDEFINED)
+    {
+        return raise_error(script.context, NativeTypeError, "GraphicsPath requires non-null vectors",
+            FVM_AVM2_DISPLAY_NULL_ARGUMENT);
+    }
+    if (!commands || commands->type != VectorIntType || !data || data->type != VectorNumberType)
+    {
+        return raise_error(script.context, NativeTypeError, "GraphicsPath requires Vector.<int> and Vector.<Number>",
+            FVM_AVM2_COERCION_ERROR);
+    }
+    if (commands->elements.size() > FVM_GRAPHICS_PATH_MAX_COMMANDS ||
+        data->elements.size() > FVM_GRAPHICS_PATH_MAX_COORDINATES)
+    {
+        return raise_error(script.context, NativeArgumentError, "GraphicsPath exceeds bounded input",
+            FVM_AVM2_GRAPHICS_COORDINATE_ERROR);
+    }
+    fvm_detail::vector<long> selectors(commands->elements.size());
+    fvm_detail::vector<double> coordinates(data->elements.size());
+    for (size_t i = 0; i < selectors.size(); ++i)
+    {
+        FVM_Result result = script.work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        selectors[i] = static_cast<long>(commands->elements[i].number);
+    }
+    for (size_t i = 0; i < coordinates.size(); ++i)
+    {
+        FVM_Result result = script.work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        coordinates[i] = data->elements[i].number;
+    }
+    const FVM_Result result = fvm_graphics_clip_draw_path(script.context, &clip,
+        selectors.begin(), selectors.size(), coordinates.begin(), coordinates.size(),
+        winding, script.movie.swf_version);
+    if (result == FVM_INVALID_ARGUMENT || result == FVM_UNSUPPORTED)
+    {
+        return raise_error(script.context, NativeArgumentError, "Invalid or unsupported GraphicsPath command data",
+            FVM_AVM2_GRAPHICS_COORDINATE_ERROR);
+    }
+    if (result == FVM_OK)
+    {
+        fvm_value_undefined(&out);
+    }
+    return result;
 }
 }

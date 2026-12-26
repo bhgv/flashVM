@@ -2,6 +2,26 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2524 — R07 · Typed Graphics path and winding
+
+[Numeric C ABI](FVM_GRAPHICS_PATH_BUILD.md), [retained C ABI](FVM_GRAPHICS_CLIP_DRAW_PATH.md), [AS3 method and reflection](AVM2_GRAPHICS_DRAWPATH.md). Decode and copy typed paths through the existing retained pen, use the same method table for call and reflection, preserve the cursor on malformed input. SWF 10 drawPath uses evenOdd or nonZero; SWF 13 cubic selector and pen have a C ABI path, but actual SWF 13 playback remains beyond the current admission ceiling.
+
+[Numeric test](../tests/avm2_graphics_path.cpp), [pixel test](../tests/avm2_graphics_path_render.cpp), [AS3 tutorial](../examples/actionscript/swf10_graphics_path/README.md), [C89 tutorial](../examples/embedding/graphics_path/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_graphics_path flashvm_tests_avm2_graphics_path_render
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_graphics_path$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_graphics_path_render flashVM/tests/fixtures/avm2/graphics_path/GraphicsPathMovie.as
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_graphics_path_render --expect-unsupported --swf-version 13 \
+  flashVM/tests/fixtures/avm2/graphics_path_cubic/GraphicsPathCubicMovie.as
+```
+
+Acceptance: [GitHub Actions 51890691755](https://github.com/bhgv/flashVM/actions/runs/51890691755), Linux x86-64 and ARM64, player-images. Per architecture: 8 early numeric/C ABI, 43 focused AVM2, 6 legacy Transform/color/C, 447 broad SWF/AVM2/worker tests (428 passed, 19 explicitly skipped, 0 failed), 274 raster/path/mask/viewport (273 passed, one source-built runner skipped in CTest and executed separately) and 14 C ABI/tutorial checks. 95 pairs interpreter/JIT (83 timeline, 6 input, 4 spatial raster, 2 GraphicsPath raster); two independent compilations of the real SWF 13 movie rejected in both modes with UNSUPPORTED, not playback. Each GraphicsPath JIT pixel run had 6 native entries and zero fallback. Twelve analytic pixel probes for two device views, full direct vs detached RGBA equality after GC. C89 tutorial prints commands 10, evenOdd 1 0, nonZero 1 1, preserved 1, cubic 1 0 1 0. Checked 12 reference and tutorial pages, source anchors, historical tail. Skips are not counted as passes.
+
+Separate retained parts across calls, GraphicsPathCommand/GraphicsPathWinding class tokens, GraphicsPath and IGraphicsData objects, drawGraphicsData, drawTriangles, UVT, mixed Loader and historical error oracle remain open. R06 perspective strokes/bitmap/gradient/text and Stage3D remain open. SWF 13 fixture checks admission rejection until R11; do not count as playback.
+
 ## 0.2523 — R06 · Actual perspective solid-fill raster
 
 The [device projection C ABI](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.md) moves the host affine into homogeneous numerators before division. [Rendering](AVM2_SPATIAL_RENDER.md) snapshots world/camera per node and uses the same numeric path for direct raster, detached recording, geometric mask, scrollRect and background. Flat chains retain the previous route; the affine preview cache is not used for a spatial fill.
