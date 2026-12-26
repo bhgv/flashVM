@@ -1,104 +1,32 @@
 # Copyright (c) 2026 bhgv
-# EN: Verify the tested tree, scoped bilingual documentation changes and backup patch.
-# RU: Проверить протестированное дерево, двуязычные документы и резервный патч.
-name: FlashVM 0.2513 backup verification
+# EN: Confirm the published master ref using the full public repository URL.
+# RU: Проверить опубликованный master по полному URL репозитория.
+name: FlashVM 0.2513 master fetch
 on:
     push:
         branches: [r06-spatial-basis-backup]
 permissions:
-    contents: write
+    contents: read
 jobs:
-    backup:
+    verify:
         runs-on: ubuntu-24.04
-        timeout-minutes: 10
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
-                  fetch-depth: 3
-                  persist-credentials: true
-            - name: Verify tested tree and create exact bhgv commit
+                  fetch-depth: 1
+                  persist-credentials: false
+            - name: Fetch and verify exact published master tree
               shell: bash
               run: |
                   set -eu
-                  base=1ebea306f37baf524c2165d2554509fce83bab1c
-                  tested=ed6872c6aa69ecf856e59adf4deca9adcefda57c
-                  final=a4c1f7fe2d93126ecb072b8e3424e512c64cdacf
-                  tree=e35b6eb47a7d4ac3fec0f2ca18423d057bb935c5
-                  test "$(git rev-parse HEAD^)" = "$final"
-                  test "$(git rev-parse HEAD^^)" = "$base"
-                  test "$(git rev-parse "$final^{tree}")" = "$tree"
-                  git fetch --depth=8 https://github.com/bhgv/flashVM.git refs/heads/r06-spatial-basis-fast
-                  git cat-file -e "$tested^{commit}"
-                  git diff --name-only "$tested" "$final" | sort -u > "$RUNNER_TEMP/actual-diffs"
-                  printf '%s\n' '.github/workflows/r06-spatial-basis.yml' 'flashVM/doc/SWF13_3D_PROGRESS.md' 'flashVM/doc/SWF13_3D_PROGRESS.ru.md' | sort -u > "$RUNNER_TEMP/expected-diffs"
-                  diff -u "$RUNNER_TEMP/expected-diffs" "$RUNNER_TEMP/actual-diffs"
-                  git diff --check "$base" "$final"
-                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = "$base"
-                  git worktree add --detach "$RUNNER_TEMP/flashvm-auth" "$final"
-                  # EN: Refresh only changed markdown indices; do not touch unrelated pages.
-                  # RU: Обновить индексы только изменённых Markdown, не трогать остальные.
-                  git diff --name-only "$base" "$final" -- flashVM/doc flashVM/examples | grep -E '\.md$' | sort -u > "$RUNNER_TEMP/allow-docs"
-                  auth="$RUNNER_TEMP/flashvm-auth"
-                  # EN: Check history insertion and all new progress links before generating indices.
-                  # RU: Проверить вставку истории и новые ссылки до генерации индексов.
-                  python3 - "$auth" "$base" <<'PY'
-                  import pathlib, re, subprocess, sys
-                  root, base = pathlib.Path(sys.argv[1]), sys.argv[2]
-                  for name in ('flashVM/doc/SWF13_3D_PROGRESS.md', 'flashVM/doc/SWF13_3D_PROGRESS.ru.md'):
-                      p = root / name
-                      old = subprocess.check_output(['git','show',f'{base}:{name}'], cwd=root, text=True)
-                      new = p.read_text()
-                      old_start = old.index('## 0.2512')
-                      new_start = new.index('## 0.2512')
-                      assert new[new_start:] == old[old_start:], f'{name}: historical text changed'
-                      assert len(re.findall(r'^## 0\.2513\b', new, re.M)) == 1, name
-                      assert len(re.findall(r'^## 0\.2512\b', new, re.M)) == 1, name
-                      section = new[:new_start]
-                      assert "PENDING" not in section and "ACCEPTANCE_2513" not in section and "ПРИЁМКА_2513" not in section
-                      for link in re.findall(r'\]\(([^ )]+)\)', section):
-                          if '://' not in link and not link.startswith('#'):
-                              assert (p.parent / link.split('#')[0]).exists(), (name, link)
-                      print(f'Verified new progress section and intact historical tail: {name}')
-                  PY
-                  (cd "$auth/flashVM" && python3 scripts/link_documentation_sources.py && python3 scripts/link_documentation_sources.py --check)
-                  while IFS= read -r path; do
-                      git -C "$auth" add -- "$path"
-                  done < "$RUNNER_TEMP/allow-docs"
-                  git -C "$auth" restore --worktree -- .
-                  git -C "$auth" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv commit --amend --no-edit --reset-author --no-gpg-sign
-                  ready="$(git -C "$auth" rev-parse HEAD)"
-                  git diff --name-only "$final" "$ready" | sort -u > "$RUNNER_TEMP/generated-docs"
-                  test -z "$(comm -23 "$RUNNER_TEMP/generated-docs" "$RUNNER_TEMP/allow-docs")"
-                  git diff --check "$base" "$ready"
-                  tree="$(git rev-parse "$ready^{tree}")"
-                  printf '%s\n' "$tree" > "$RUNNER_TEMP/verified-ready-tree"
-                  echo "Verified scoped generated docs: $(wc -l < "$RUNNER_TEMP/generated-docs")"
-                  echo "Verified final tree $tree"
-                  test "$(git rev-parse "$ready^")" = "$base"
-                  test "$(git log -1 --format='%an <%ae>%n%cn <%ce>' "$ready")" = "$(printf '%s\n%s' 'bhgv <bhgv@bhgv.bhgv>' 'bhgv <bhgv@bhgv.bhgv>')"
-                  printf '%s\n' "$ready" > "$RUNNER_TEMP/verified-ready-sha"
-                  git log -1 --format='Verified %H %an <%ae> %cn <%ce>' "$ready"
-                  git format-patch -1 "$ready" --stdout > "$RUNNER_TEMP/flashvm-v0.2513.patch"
-                  git worktree add --detach "$RUNNER_TEMP/flashvm-patch-check" "$base"
-                  git -C "$RUNNER_TEMP/flashvm-patch-check" -c user.name=bhgv -c user.email=bhgv@bhgv.bhgv am --3way "$RUNNER_TEMP/flashvm-v0.2513.patch"
-                  test "$(git -C "$RUNNER_TEMP/flashvm-patch-check" rev-parse HEAD^{tree})" = "$tree"
-                  echo "Verified patch tree $tree"
-            - name: Preserve verified patch and tree
-              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-              with:
-                  name: flashvm-v0.2513-patch
-                  path: |
-                      ${{ runner.temp }}/flashvm-v0.2513.patch
-                      ${{ runner.temp }}/verified-ready-tree
-                      ${{ runner.temp }}/verified-ready-sha
-                  if-no-files-found: error
-                  retention-days: 30
-            - name: Publish verified commit to review branch
-              shell: bash
-              run: |
-                  set -eu
-                  ready="$(cat "$RUNNER_TEMP/verified-ready-sha")"
-                  test -z "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r06-spatial-basis-ready)"
-                  git push https://github.com/bhgv/flashVM.git "$ready:refs/heads/r06-spatial-basis-ready"
-                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/r06-spatial-basis-ready | cut -f1)" = "$ready"
-                  echo "Verified ready ref $ready"
+                  expected=8ade8633f2f0087f0be58693eda499b18b0a8564
+                  tree=2dec1ccf6867138000e74c189013f485c44b5a41
+                  parent=1ebea306f37baf524c2165d2554509fce83bab1c
+                  test "$(git ls-remote https://github.com/bhgv/flashVM.git refs/heads/master | cut -f1)" = "$expected"
+                  git fetch --depth=2 https://github.com/bhgv/flashVM.git refs/heads/master
+                  test "$(git rev-parse FETCH_HEAD)" = "$expected"
+                  test "$(git rev-parse FETCH_HEAD^{tree})" = "$tree"
+                  test "$(git rev-parse FETCH_HEAD^)" = "$parent"
+                  test "$(git show FETCH_HEAD:flashVM/VERSION.txt)" = "0.2513"
+                  test "$(git log -1 --format='%an <%ae>%n%cn <%ce>' FETCH_HEAD)" = "$(printf '%s\n%s' 'bhgv <bhgv@bhgv.bhgv>' 'bhgv <bhgv@bhgv.bhgv>')"
+                  echo "Verified published master $expected tree $tree"
