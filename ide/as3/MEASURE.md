@@ -52,6 +52,44 @@ raster jobs are excluded. The series covers synchronous frames, complete
 snapshots, camera translations and pane updates. Physical display latency
 is outside this measurement.
 
+## Native CI reference series
+
+On 26 December 2026 the installed matrix for `80fe1686` ran one
+**AS2 → AS3 → AS2** sequence per VM mode on each native Linux runner.
+Each launch opened the same SVG and used 32 alternating Ctrl+wheel events
+with SDL dummy. Compare the three launches within each runner and mode.
+
+[x86-64 job log](https://github.com/bhgv/flashVM/actions/runs/51910177764/job/160493412329) ·
+[arm64 job log](https://github.com/bhgv/flashVM/actions/runs/51910177764/job/160493412014)
+
+| Runner | VM flag | View | Startup, ms | Input p95, ms | Frame p95, ms | FlashVM peak, KiB | DisVM peak, KiB |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| x86‑64 | `--no-jit` | AS2 | 1308.5 | 606.6 | 119.92 | 173528 | 33828 |
+| x86‑64 | `--no-jit` | AS3 | 1175.8 | 212.9 | 55.01 | 739940 | 26512 |
+| x86‑64 | `--no-jit` | AS2 return | 1250.3 | 608.4 | 118.49 | 174136 | 32944 |
+| x86‑64 | `--jit` | AS2 | 1342.9 | 619.3 | 122.48 | 200096 | 33044 |
+| x86‑64 | `--jit` | AS3 | 1241.8 | 202.0 | 52.17 | 743604 | 27152 |
+| x86‑64 | `--jit` | AS2 return | 1354.9 | 613.1 | 125.48 | 198012 | 32556 |
+| arm64 | `--no-jit` | AS2 | 932.3 | 498.1 | 95.01 | 172692 | 32456 |
+| arm64 | `--no-jit` | AS3 | 765.0 | 163.2 | 35.90 | 738116 | 25548 |
+| arm64 | `--no-jit` | AS2 return | 912.9 | 477.5 | 92.77 | 172672 | 32272 |
+| arm64 | `--jit` | AS2 | 998.3 | 484.1 | 93.84 | 200256 | 32332 |
+| arm64 | `--jit` | AS3 | 805.7 | 157.9 | 33.73 | 739656 | 25328 |
+| arm64 | `--jit` | AS2 return | 959.3 | 501.6 | 92.77 | 200052 | 33024 |
+
+In all four sequences AS3 had a lower wheel-response p95 and a higher
+FlashVM peak resident memory than either AS2 launch in the same sequence.
+Use these series as a baseline for investigating the AS3 memory high-water mark.
+
+## RISC-V package acceptance
+
+The [riscv64 QEMU job](https://github.com/bhgv/flashVM/actions/runs/51907833220/job/160485971260)
+for `ddb6b01` completed successfully on 26 December 2026. Its ELF64 check
+confirmed machine 243 for DisVM, the FlashVM player and the SDL probe.
+All six AS2 → AS3 → AS2 launches passed the wheel and pinch checks and
+acknowledged shutdown, with one sequence in the interpreter and one in JIT.
+The timing series above comes from the native jobs.
+
 ## Bézier Pen
 
 Run `python3 ide/tests/check_as3_desktop_camera.py out --scenario pen` against
