@@ -1,0 +1,29 @@
+name: Compile built-in AS3 file dialog
+on:
+    push:
+        branches: [r08-swf-choose-1]
+permissions:
+    contents: read
+jobs:
+    compile:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  fetch-depth: 5
+            - name: Fetch pinned ASC declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Assemble trusted movie
+              run: |
+                  python3 flashVM/frontend/linux/chooser/build.py --ruffle ruffle-asc --output generated
+                  sha256sum generated/file_window.inc
+                  base64 -w 480 generated/file_window.inc | sed 's/^/SWFDATA /'
