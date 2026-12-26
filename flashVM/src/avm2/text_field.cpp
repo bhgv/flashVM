@@ -6,6 +6,8 @@
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "font.hpp"
+#include "domain_resource.hpp"
+#include "../swf/format_constants.h"
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "loader_state.hpp"
@@ -356,8 +358,14 @@ bool text_option_class(GlobalNative id)
 
 
 /* EN/RU: See text_field.hpp. / См. text_field.hpp. */
-FVM_Result text_constant(GlobalNative id, const FVM_Value &name, FVM_Value &out)
+FVM_Result text_constant(FVM_Context *context, GlobalNative id, const FVM_Value &name, FVM_Value &out)
 {
+    if (id == NativeFontType && core_name(name, "EMBEDDED_CFF"))
+    {
+        const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(context->avm2_calling_movie);
+        return movie && movie->swf_version >= FVM_SWF_VERSION_10 ?
+            fvm_value_string(&out, "embeddedCFF") : FVM_NOT_FOUND;
+    }
     static const TextConstant constants[] = {
         {NativeTextFieldAutoSize, "NONE", "none"},
         {NativeTextFieldAutoSize, "LEFT", "left"},

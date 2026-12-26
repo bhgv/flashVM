@@ -94,7 +94,8 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (code == FVM_SWF_TAG_DEFINE_BITS_JPEG4 && parsed.version < FVM_SWF_VERSION_10)
+        if ((code == FVM_SWF_TAG_DEFINE_BITS_JPEG4 || code == FVM_SWF_TAG_DEFINE_FONT4) &&
+            parsed.version < FVM_SWF_VERSION_10)
         {
             return FVM_INVALID_ARGUMENT;
         }
