@@ -462,7 +462,7 @@ flash.media.Microphone.setSilenceLevel	method	instance	setSilenceLevel(silenceLe
 flash.media.Microphone.setUseEchoSuppression	method	instance	setUseEchoSuppression(useEchoSuppression:Boolean):void
 flash.media.Sound.close	method	instance	close():void
 flash.media.Sound.load	method	instance	load(stream:URLRequest, context:SoundLoaderContext = null):void
-flash.media.Sound.play	method	instance	play(startTime:Number = 0, loops:int = 0, sndTransform:SoundTransform = null):SoundChannel
+flash.media.Sound.play	method	instance	play(startTime:Number = 0, loops:int = 0, sndTransform:SoundTransform = null):SoundChannel	AVM2_SOUND_PLAY
 flash.media.SoundChannel.stop	method	instance	stop():void
 flash.media.SoundMixer.areSoundsInaccessible	method	static	areSoundsInaccessible():Boolean
 flash.media.SoundMixer.computeSpectrum	method	static	computeSpectrum(outputArray:ByteArray, FFTMode:Boolean = false, stretchFactor:int = 0):void

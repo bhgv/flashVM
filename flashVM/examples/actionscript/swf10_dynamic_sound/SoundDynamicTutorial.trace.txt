@@ -1,0 +1,4 @@
+queued
+block 0 4096
+block 4096 32
+complete true

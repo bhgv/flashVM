@@ -26,4 +26,6 @@ Historical contract: [Flex 3.2 Sound reference (FP10)](https://dione.scoolaid.ne
 
 ## Current scope
 
-Completed external MP3 sources only; an empty or pending source returns zero. Progressive extraction before completion, linked embedded AS3 Sound sources, Sound.play-driven SampleDataEvent generation, Speex, microphone and physical audio acceptance remain separate work. There is no browser dependency or audio device requirement for extraction.
+Completed external MP3 sources only; an empty or pending source returns zero. Progressive extraction before completion, linked embedded AS3 Sound sources, Speex, microphone and physical audio acceptance remain separate work. There is no browser dependency or audio device requirement for extraction.
+
+[Dynamic Sound](AVM2_SWF10_DYNAMIC_SOUND.md) can consume separately extracted data through its event buffer.
