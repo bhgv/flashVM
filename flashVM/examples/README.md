@@ -18,6 +18,7 @@
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
+    - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
     - [swf10_spatial_points](#example-actionscript-swf10_spatial_points) — <small><em>Прямая и обратная проекция координат / Forward and inverse point projection</em></small>
@@ -75,6 +76,7 @@
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
+    - [scene3d_bounds](#example-embedding-scene3d_bounds) — <small><em>C89: пространственные границы сцены / Projected Stage bounds</em></small>
     - [scene3d_clip](#example-embedding-scene3d_clip) — <small><em>C89: поза реального дерева клипов / Native clip tree pose</em></small>
     - [scene3d_copy](#example-embedding-scene3d_copy) — <small><em>C89: атомарное копирование позы и цвета / Atomic pose and color copy</em></small>
     - [scene3d_hit](#example-embedding-scene3d_hit) — <small><em>C89: пространственное попадание в форму / Spatial shape point query</em></small>
@@ -379,6 +381,16 @@ link demonstrated API functions to public headers and feature guides.
 [SpatialBasisTutorial.as](actionscript/swf10_spatial_basis/SpatialBasisTutorial.as), [API guide](../doc/AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_BASIS.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_spatial_bounds"></a>
+
+#### swf10_spatial_bounds
+
+**README:** [EN](actionscript/swf10_spatial_bounds/README.md) / [RU](actionscript/swf10_spatial_bounds/README.ru.md).
+
+Сравнение локальных границ и границ сцены при задании глубины. Compare local and Stage bounds after setting Z.
+
+[SpatialBoundsTutorial.as](actionscript/swf10_spatial_bounds/SpatialBoundsTutorial.as), [API](../doc/AVM2_DISPLAYOBJECT_SPATIAL_BOUNDS.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_BOUNDS.ru.md).
 
 <a id="example-actionscript-swf10_spatial_copy"></a>
 
@@ -945,6 +957,16 @@ C89 host останавливает однокадровый MovieClip, реги
 **Файлы:** [example.as](embedding/parallel_render/example.as), [main.c](embedding/parallel_render/main.c).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-scene3d_bounds"></a>
+
+#### scene3d_bounds
+
+**README:** [EN](embedding/scene3d_bounds/README.md) / [RU](embedding/scene3d_bounds/README.ru.md).
+
+Границы проекции нативного клипа и возврат к 2D. Projected native clip bounds and restoration of 2D.
+
+[main.c](embedding/scene3d_bounds/main.c), [API](../doc/FVM_SCENE3D_CLIP_STAGE_BOUNDS.md) / [RU](../doc/FVM_SCENE3D_CLIP_STAGE_BOUNDS.ru.md).
 
 <a id="example-embedding-scene3d_clip"></a>
 #### scene3d_clip
@@ -2457,6 +2479,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resource_exceptions.as — actionscript/resource_exceptions.as](#example-actionscript-resource_exceptions-as)
 - [resource_snapshots — debugger/resource_snapshots](#example-debugger-resource_snapshots)
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
+- [scene3d_bounds — embedding/scene3d_bounds](#example-embedding-scene3d_bounds)
 - [scene3d_clip — embedding/scene3d_clip](#example-embedding-scene3d_clip)
 - [scene3d_copy — embedding/scene3d_copy](#example-embedding-scene3d_copy)
 - [scene3d_hit — embedding/scene3d_hit](#example-embedding-scene3d_hit)
@@ -2489,6 +2512,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_attached_projection — actionscript/swf10_attached_projection](#example-actionscript-swf10_attached_projection)
 - [swf10_geometry — actionscript/swf10_geometry](#example-actionscript-swf10_geometry)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)
+- [swf10_spatial_bounds — actionscript/swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds)
 - [swf10_spatial_copy — actionscript/swf10_spatial_copy](#example-actionscript-swf10_spatial_copy)
 - [swf10_spatial_hit — actionscript/swf10_spatial_hit](#example-actionscript-swf10_spatial_hit)
 - [swf10_spatial_points — actionscript/swf10_spatial_points](#example-actionscript-swf10_spatial_points)

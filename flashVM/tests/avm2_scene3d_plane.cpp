@@ -162,6 +162,26 @@ bool bounds()
 }
 
 
+/* EN: Forward bounds remain meaningful for an edge-on plane even though
+ * inverse area preparation rejects it.
+ * RU: Прямые границы имеют смысл и для плоскости с ребра, хотя обратная
+ * подготовка площади её отклоняет. */
+bool forward_bounds()
+{
+    FVM_Scene3DMatrix world = tilted();
+    world.values[0] = 0;
+    world.values[12] = 100;
+    const FVM_PathBounds box = {0, 0, 100, 50};
+    FVM_PathBounds out = {1, 2, 3, 4};
+    FVM_Scene3DPlane plane;
+    return check(fvm_scene3d_plane_prepare(&world, &Camera, &plane) == FVM_INVALID_ARGUMENT &&
+        fvm_scene3d_project_bounds(&world, &Camera, &box, &out) == FVM_OK &&
+        near(out.x_min, 100) && near(out.x_max, 100) &&
+        near(out.y_min, 450 / 2.2) && near(out.y_max, 235),
+        "forward bounds of a collapsed visible plane");
+}
+
+
 /* EN: Check singular, hidden and nonfinite inputs, plus an inverse ray
  * parallel to the tilted plane. Failed operations keep all output slots.
  * RU: Проверить вырождение, скрытые и нечисловые входы, а также обратный
@@ -212,5 +232,5 @@ bool invalid()
  * RU: Завершить программу с ошибкой при любом нарушении контракта. */
 int main()
 {
-    return sample_grid() && homogeneous() && bounds() && invalid() ? 0 : 1;
+    return sample_grid() && homogeneous() && bounds() && forward_bounds() && invalid() ? 0 : 1;
 }

@@ -1,0 +1,11 @@
+stage 160 210 50 50
+rect 160 210 50 50
+local 0 0 100 100
+bounds-hit true false
+object true
+object-miss false
+tilted 160 210 15 77.5
+viewport 160 210 15 20
+hidden 0 0 0 0
+hidden-hit false
+flat 220 270 100 100

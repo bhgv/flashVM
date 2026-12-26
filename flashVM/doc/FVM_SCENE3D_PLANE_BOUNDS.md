@@ -43,6 +43,9 @@ These are bounds of a rectangle, not necessarily tight bounds of an arbitrary pa
 
 [fvm_scene3d_plane_prepare](FVM_SCENE3D_PLANE_PREPARE.md) · [fvm_scene3d_plane_project](FVM_SCENE3D_PLANE_PROJECT.md) · [fvm_scene3d_plane_unproject](FVM_SCENE3D_PLANE_UNPROJECT.md) · [fvm_scene3d_project](FVM_SCENE3D_PROJECT.md) · [fvm_scene3d_unproject](FVM_SCENE3D_UNPROJECT.md).
 
+
+For a forward-only query that permits a degenerate visible plane, use [fvm_scene3d_project_bounds](FVM_SCENE3D_PROJECT_BOUNDS.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

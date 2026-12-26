@@ -8,7 +8,7 @@
 hitTestPoint(x:Number, y:Number, shapeFlag:Boolean = false):Boolean
 ```
 
-Available in SWF 9; from 0.2518 the SWF 10+ `shapeFlag=true` route uses the shared native shape C API in interpreter and JIT. The method is also available as a bound Function. SWF 9 and AVM1 keep the previous path. The default `shapeFlag=false` and hitTestObject still use the previous affine bounds; projected object bounds are a separate step.
+Available in SWF 9; from 0.2518 the SWF 10+ `shapeFlag=true` route uses the shared native shape C API in interpreter and JIT. The method is also available as a bound Function. SWF 9 and AVM1 keep the previous path. Since 0.2519 the default `shapeFlag=false` and hitTestObject use [projected Stage bounds](AVM2_DISPLAYOBJECT_SPATIAL_BOUNDS.md) for SWF10+.
 
 | Argument | Meaning |
 |---|---|
@@ -23,8 +23,8 @@ A ray through the queried Stage pixel is mapped into each node's own plane, usin
 
 At position (220,270), z=250, focal length 250 and camera center (100,150), a local 100×100 rectangle occupies Stage bounds (160,210)–(210,260). The point (180,230) hits the projected fill; (240,300) lies inside only the original affine rectangle. ScrollRect uses its content origin and half-open bounds with the same inverse mapping. Masks use their own planes.
 
-[Adapter](../src/avm2/display_geometry.cpp#L223) · [Native C ABI](FVM_SCENE3D_CLIP_HIT_SHAPE.md) · [AS3 regression](../tests/fixtures/avm2/swf10/SpatialShapeMovie.as).
+[Adapter](../src/avm2/display_geometry.cpp#L247) · [Native C ABI](FVM_SCENE3D_CLIP_HIT_SHAPE.md) · [AS3 regression](../tests/fixtures/avm2/swf10/SpatialShapeMovie.as).
 
 ## Limits
 
-Screen-dependent stroke widths, hairlines and pixelHinting temporarily use affine testing. Spatial Scale9, text/bitmap-specific geometry, exact projected object bounds, rendering, actual mouse dispatch/drag and full Flash numeric compatibility remain open. No promise of pixel-accurate shape hits until projected raster integration is complete.
+Screen-dependent stroke widths, hairlines and pixelHinting temporarily use affine testing. Spatial Scale9, text/bitmap-specific geometry, tight projected bounds, rendering, actual mouse dispatch/drag and full Flash numeric compatibility remain open. No promise of pixel-accurate shape hits until projected raster integration is complete.

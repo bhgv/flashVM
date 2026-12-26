@@ -183,9 +183,30 @@ FVM_Result transform(FVM_Object &clip, FVM_Object &point, Query query,
 }
 
 
+/* [GC:] EN: Use the common projected Stage bound for SWF10+. Other
+ * target spaces and pre-SWF10 movies retain the existing affine query.
+ * RU: Использовать общую границу проекции сцены с SWF10. Другие целевые
+ * системы координат и старые фильмы используют прежний affine-запрос. */
+FVM_Result stage_bounds(FVM_Context *context, FVM_Object *clip, bool stroke, unsigned int version,
+                         FVM_PathBounds &box, bool &any)
+{
+    if (version < FVM_SWF_VERSION_10)
+    {
+        return fvm_movieclip_world_bounds(context, clip, box, any);
+    }
+    int present = 0;
+    const FVM_Result result = fvm_scene3d_clip_stage_bounds(context, clip, stroke ? 1 : 0, &box, &present);
+    if (result == FVM_OK)
+    {
+        any = present != 0;
+    }
+    return result;
+}
+
+
 /* [GC:] EN: Return a clip's geometry in target's local coordinate space.
  * RU: Вернуть границы clip в локальной системе координат target. */
-FVM_Result rectangle(FVM_Object &clip, FVM_Object &target, bool stroke, FVM_Value &out)
+FVM_Result rectangle(FVM_Object &clip, FVM_Object &target, bool stroke, unsigned int version, FVM_Value &out)
 {
     FVM_Context *context = clip.owner;
     FVM_PathBounds box = {};
@@ -206,7 +227,10 @@ FVM_Result rectangle(FVM_Object &clip, FVM_Object &target, bool stroke, FVM_Valu
                 return result;
             }
         }
-        const FVM_Result result = fvm_movieclip_query_bounds(context, display, space, !local, stroke, box);
+        bool any = false;
+        const FVM_Result result = !local && is_stage(context, object(&target)) && version >= FVM_SWF_VERSION_10 ?
+            stage_bounds(context, display, stroke, version, box, any) :
+            fvm_movieclip_query_bounds(context, display, space, !local, stroke, box);
         if (result != FVM_OK)
         {
             return result;
@@ -250,7 +274,7 @@ FVM_Result hit(FVM_Object &clip, FVM_Object *target, double x, double y, bool sh
     {
         FVM_PathBounds first;
         bool any = false;
-        result = fvm_movieclip_world_bounds(context, display, first, any);
+        result = stage_bounds(context, display, true, version, first, any);
         if (result == FVM_OK && any && !target)
         {
             inside = x >= first.x_min && x <= first.x_max && y >= first.y_min && y <= first.y_max;
@@ -259,7 +283,7 @@ FVM_Result hit(FVM_Object &clip, FVM_Object *target, double x, double y, bool sh
         {
             FVM_PathBounds second;
             bool other = false;
-            result = fvm_movieclip_world_bounds(context, visual(*target), second, other);
+            result = stage_bounds(context, visual(*target), true, version, second, other);
             inside = result == FVM_OK && other && first.x_min <= second.x_max && first.x_max >= second.x_min &&
                 first.y_min <= second.y_max && first.y_max >= second.y_min;
         }
@@ -402,6 +426,6 @@ FVM_Result DisplayGeometry::call(FVM_Object &clip, const FVM_Value &name, size_t
     {
         return hit(clip, value.object, 0, 0, false, version, out);
     }
-    return rectangle(clip, own_space ? clip : *value.object, query == Bounds, out);
+    return rectangle(clip, own_space ? clip : *value.object, query == Bounds, version, out);
 }
 }

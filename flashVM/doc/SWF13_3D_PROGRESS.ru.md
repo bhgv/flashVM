@@ -2,6 +2,24 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R25](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2519 — R06 · Пространственные границы сцены
+
+[Общий C ABI](FVM_SCENE3D_CLIP_STAGE_BOUNDS.ru.md) независимо проецирует локальные прямоугольники клипа и каждого пространственного потомка. [Прямые числовые границы](FVM_SCENE3D_PROJECT_BOUNDS.ru.md) допускают видимую плоскость с ребра. Для SWF10+ [getBounds(stage), getRect(stage), hitTestPoint(false) и hitTestObject](AVM2_DISPLAYOBJECT_SPATIAL_BOUNDS.ru.md) используют общую реализацию для хоста, интерпретатора и JIT. Плоские цепочки, SWF9 и AVM1 сохраняют прежний путь. Пустая/скрытая область даёт нули, пересечение глаза — отказ, выходы C API сохраняются при отказе.
+
+[Нативная регрессия](../tests/avm2_scene3d_bounds.cpp), [AS3 тест](../tests/fixtures/avm2/swf10/SpatialBoundsMovie.as), [урок C89](../examples/embedding/scene3d_bounds/README.ru.md), [урок AS3](../examples/actionscript/swf10_spatial_bounds/README.ru.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_bounds flashvm_tests_avm2_timeline
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_bounds$' -V
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_timeline flashVM/tests/fixtures/avm2/swf10/SpatialBoundsMovie.as \
+  flashVM/examples/actionscript/swf10_spatial_bounds/SpatialBoundsTutorial.as
+```
+
+ПРИЁМКА_2519
+
+Локальные прямоугольники кривых и обводок дают консервативное приближение, не точную границу растра. Произвольные target-координаты, отсечение глаза/viewport, Scale9, экранные толщины обводок, маски для точных видимых границ, растеризация и ввод остаются открытыми.
+
 ## 0.2518 — R06 · Пространственное попадание в форму
 
 [hitTestPoint(x,y,true)](AVM2_DISPLAYOBJECT_SPATIAL_HIT.ru.md) для SWF 10+ вызывает [общий C ABI](FVM_SCENE3D_CLIP_HIT_SHAPE.ru.md). Каждый пространственный узел проверяется в собственной локальной плоскости; прежний 2D-путь, SWF9 и AVM1 сохранены. Заливки, обычные обводки положительной толщины, проверки масок и scrollRect используют одну проекцию. Скрытая плоскость не исключает независимо преобразованных потомков. При отказе C API сохраняет выход. Сложные функции общие для интерпретатора, JIT и хоста.
