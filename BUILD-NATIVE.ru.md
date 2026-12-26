@@ -14,7 +14,7 @@
 
 ```sh
 ./build-workspace.sh
-python3 build-menu.py
+python3 build-menu.py --menu
 ```
 
 По умолчанию собираются mk/iyacc из выбранных исходников владельца и восемь продуктов

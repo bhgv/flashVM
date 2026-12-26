@@ -49,6 +49,23 @@ class MenuTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("--backend " + name, result.stdout)
 
+    def test_default_builds_all_without_prompting(self):
+        """Both entry points select the same projects as the explicit all option."""
+        for script in ("build-menu.py", "build_menu.py"):
+            outputs = []
+            for options in ([], ["all"], ["--projects", "all"]):
+                with self.subTest(script=script, options=options):
+                    result = subprocess.run(
+                        ["python3", str(ROOT / script), *options, "--dry-run"],
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        universal_newlines=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("--projects " + ",".join(menu.selection("all")), result.stdout)
+                    outputs.append(result.stdout)
+            self.assertEqual(outputs, [outputs[0]] * 3)
+
     def test_interactive_choice_and_default(self):
         """Displayed numbering maps mk to 4 and empty input to auto."""
         with contextlib.redirect_stdout(io.StringIO()), patch("builtins.input", return_value="4"):
@@ -82,7 +99,7 @@ class MenuTests(unittest.TestCase):
         ), patch("builtins.input", side_effect=["2,4", "4", ""]), patch.object(
             menu.subprocess, "call", return_value=0
         ) as run:
-            self.assertEqual(menu.main([]), 0)
+            self.assertEqual(menu.main(["--menu"]), 0)
         command = run.call_args[0][0]
         self.assertIn("mk", command)
         self.assertNotIn("--tests", command)
@@ -108,7 +125,7 @@ class MenuTests(unittest.TestCase):
         ), patch("builtins.input", side_effect=["14,15,16", "4", "", "y"]), patch.object(
             menu.subprocess, "call", return_value=0
         ) as run:
-            self.assertEqual(menu.main([]), 0)
+            self.assertEqual(menu.main(["--menu"]), 0)
         self.assertIn("--tests", run.call_args[0][0])
 
     def test_no_emu_does_not_offer_demo(self):
@@ -120,7 +137,7 @@ class MenuTests(unittest.TestCase):
         ), patch.object(
             menu.subprocess, "call", return_value=0
         ) as run:
-            self.assertEqual(menu.main([]), 0)
+            self.assertEqual(menu.main(["--menu"]), 0)
         self.assertNotIn("--demo", run.call_args[0][0])
         self.assertIn("Dis/.sbl", output.getvalue())
 
@@ -133,7 +150,7 @@ class MenuTests(unittest.TestCase):
         ) as run, patch.object(
             menu, "show_products", return_value=0
         ):
-            self.assertEqual(menu.main([]), 0)
+            self.assertEqual(menu.main(["--menu"]), 0)
         command = run.call_args[0][0]
         self.assertIn("--player", command)
         self.assertIn("disvm-runtime", command[command.index("--projects") + 1])
@@ -159,7 +176,7 @@ class MenuTests(unittest.TestCase):
             ), patch("builtins.input", side_effect=["1", "", "5", str(sdk), "", ""]), patch.object(
                 menu.subprocess, "call", return_value=0
             ) as run, patch.object(menu, "show_products", return_value=0):
-                self.assertEqual(menu.main([]), 0)
+                self.assertEqual(menu.main(["--menu"]), 0)
         command = run.call_args.args[0]
         self.assertEqual(command[command.index("--frontend") + 1], "clutter3d")
         self.assertEqual(command[command.index("--clutter-sdk") + 1], str(sdk.resolve()))
@@ -177,7 +194,7 @@ class MenuTests(unittest.TestCase):
                 ), patch.object(menu.subprocess, "call", return_value=0) as run, patch.object(
                     menu, "show_products", return_value=0
                 ):
-                    self.assertEqual(menu.main([]), 0)
+                    self.assertEqual(menu.main(["--menu"]), 0)
                 command = run.call_args.args[0]
                 self.assertEqual(command[command.index("--clutter-renderer") + 1], renderer)
                 self.assertEqual(command[command.index("--clutter-sdk") + 1], "")
@@ -200,7 +217,7 @@ class MenuTests(unittest.TestCase):
         ), patch("builtins.input", side_effect=["1", "", "7", "", ""]), patch.object(
             menu.subprocess, "call", return_value=0
         ) as run, patch.object(menu, "show_products", return_value=0):
-            self.assertEqual(menu.main([]), 0)
+            self.assertEqual(menu.main(["--menu"]), 0)
         command = run.call_args.args[0]
         self.assertEqual(command[command.index("--frontend") + 1], "sdl3-gpu")
 

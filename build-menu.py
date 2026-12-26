@@ -2,7 +2,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Build-engine/component selection; installed launchers and options are separate modules.
 # RU: Выбор сборщика и компонентов; установленные команды и настройки вынесены отдельно.
-"""Interactive native workspace build selector; delegates builds to Bash.
+"""Build all workspace products by default; use --menu for interactive selection.
 
 Uses only Python 3's standard library. Default dependencies are source-built from tools/. Explicit SDK overrides use
 COCOR_ROOT/COCOR_EXECUTABLE, LIMBO_EXECUTABLE, EMU_EXECUTABLE and
@@ -299,8 +299,15 @@ def build_command(args, projects, bash):
 def main(argv=None):
     """Parse CLI options or open a menu, then execute the common Bash builder."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--projects", help="Names/numbers separated by commas; all for every component"
+    selection_options = parser.add_mutually_exclusive_group()
+    selection_options.add_argument(
+        "all", nargs="?", choices=("all",), help="Build the default set of workspace products"
+    )
+    selection_options.add_argument(
+        "--projects", help="Names/numbers separated by commas (default all)"
+    )
+    selection_options.add_argument(
+        "--menu", action="store_true", help="Choose components and settings interactively"
     )
     parser.add_argument("--jobs", type=int, default=2, help="Parallel jobs (default 2)")
     parser.add_argument("--config", default="Release")
@@ -357,10 +364,10 @@ def main(argv=None):
         parser.error("--jobs must be positive")
     if not args.config or args.build_root == "":
         parser.error("Configuration and build root must not be empty")
-    interactive = args.projects is None
+    interactive = args.menu
     if interactive:
         if not sys.stdin.isatty():
-            parser.error("Use --projects when stdin is not a terminal")
+            parser.error("--menu requires a terminal")
         projects = choose_components()
         if projects is None:
             return 0
@@ -384,7 +391,7 @@ def main(argv=None):
                 )
     else:
         try:
-            projects = selection(args.projects)
+            projects = selection("all" if args.projects is None else args.projects)
         except ValueError as error:
             parser.error(str(error))
     if args.backend is None:

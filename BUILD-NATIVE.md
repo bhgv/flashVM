@@ -13,7 +13,7 @@ bounded reads instead of file(SIZE). Modern CMake remains supported.
 
 ```sh
 ./build-workspace.sh
-python3 build-menu.py
+python3 build-menu.py --menu
 ```
 
 The default builds mk and iyacc from the owner's selected sources plus the eight
