@@ -22,6 +22,7 @@
 #include "native_library.hpp"
 #include "library_values.hpp"
 #include "library_files.hpp"
+#include "library_sound_extract.hpp"
 #include "builtin_version.hpp"
 #include "flashvm/property.h"
 
@@ -104,6 +105,18 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
             fvm_value_undefined(&out);
             return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
                 "Cannot enumerate a missing FileReference member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
+    }
+    if (library_value_id(context, receiver) == NativeSound && sound_extract_member(key))
+    {
+        const bool fixed = sound_extract_supported(context);
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
+                "Cannot enumerate a missing Sound member", FVM_AVM2_SEALED_WRITE_ERROR);
         }
         fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
         return FVM_OK;

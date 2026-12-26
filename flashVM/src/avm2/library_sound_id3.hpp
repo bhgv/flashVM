@@ -22,6 +22,11 @@ FVM_Result set_sound_response_location(FVM_Object &native, const char *bytes, si
 FVM_Result read_sound_id3(FVM_Object &native, const FVM_Value &value, FVM_Value &out);
 
 
+/* [GC:] EN: Require admitted final origin and a matching current caller before PCM exposure.
+ * RU: До выдачи PCM потребовать допущенный конечный адрес и совпадение источника вызывающего. */
+FVM_Result sound_pcm_access(FVM_Object &native, FVM_Object *caller);
+
+
 /* [GC:] EN: Copy accessible tag text from validated encoded bytes. AVM1 Sound is unaffected.
  * RU: Скопировать доступный текст тегов из проверенных байтов. Sound AVM1 не меняется. */
 FVM_Result prepare_sound_id3(FVM_Object &native, const void *input, size_t size);
