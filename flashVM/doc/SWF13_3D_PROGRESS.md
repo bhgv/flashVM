@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2574 — R08 · TextBlock atom and word boundary navigation
+
+[Navigation reference](AVM2_FTE_BOUNDARY.md) adds four TextBlock methods through one internal C90 entry shared by both engines. Atom queries use saved clusters and line edges, including CRLF; word queries classify the whole leaf using the same routine as composition, without inventing word breaks at soft wraps. Invalid or absent coverage rejects without modifying source state. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) adds strict boundary, combining/supplementary scalar, wrapping and range tests. R08 remains open: mixed content, complex bidi/justification, reuse, mirror regions and other Player 10 APIs.
+
+[CI 51974614142](https://github.com/bhgv/flashVM/actions/runs/51974614142) verified the exact source-only 0.2573 tree, all four profiles, 3/3 focused and 18/18 executed AVM2 per job with five Flex-dependent tests disabled; 216/216 text tests per text-jit job. Both ASC DeviceMetricsMovie variants: 18 native JIT entries, zero in interpreter. [Commit 0.2573](https://github.com/bhgv/flashVM/commit/3d43d4081bdfa0eb625a775f473460659a1aad83) in master. [L087–L089](SWF_HOST_LIMITS.md) record limits.
+
 ## 0.2573 — R08 · Shaped FTE atoms, word boundaries and line validity
 
 [Atom and validity reference](AVM2_FTE_ATOMS.md) connects actual cluster/grapheme intervals, UTF-16 positions, full-leaf word boundaries, logical boxes and Stage point queries to native TextLine. The C90 table and scene-query entry points share one implementation between interpreter and native JIT. Validity changes manage the attached prefix/suffix atomically; static preserves contours and display children while releasing paragraph links and atom metadata. Ordinary invalid lines retain the old snapshots. The [device-face tutorial](../examples/actionscript/swf10_font_metrics/README.md) tests transformed hits, tabs, invalidity, range errors, GC, and zero fallback.

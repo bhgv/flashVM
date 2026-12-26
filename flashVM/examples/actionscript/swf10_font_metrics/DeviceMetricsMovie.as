@@ -150,6 +150,70 @@ package
             var nonempty:TextLine = blank.createTextLine(empty);
             trace("blank", empty.atomCount, empty.rawTextLength, empty.getAtomIndexAtCharIndex(0),
                 nonempty.atomCount, nonempty.getAtomTextBlockBeginIndex(0));
+            // EN: Compose the rest of the same word; width changes must not create word boundaries.
+            // RU: Скомпоновать остаток того же слова; ширина не должна создавать границы слов.
+            checkBoundaries(first.textBlock, wrapped, b, combining, blank);
+
+        }
+
+
+        // EN: Navigate full-source positions with real line coverage; do not split surrogate pairs or CRLF.
+        // RU: Перемещаться по полному тексту с реальным покрытием строк; не разделять суррогаты и CRLF.
+        private function checkBoundaries(block:TextBlock, wrapped:TextBlock, b:TextLine,
+            combining:TextBlock, blank:TextBlock):void
+        {
+            // EN: Strict next/previous positions in the original UTF-16 block, including endpoints.
+            // RU: Строгие следующие/предыдущие позиции исходного UTF-16, включая концы.
+            trace("atom nav", block.findNextAtomBoundary(2), block.findNextAtomBoundary(3),
+                block.findPreviousAtomBoundary(4), block.findPreviousAtomBoundary(5),
+                block.findNextAtomBoundary(7), block.findPreviousAtomBoundary(8),
+                block.findNextAtomBoundary(8), block.findPreviousAtomBoundary(0));
+            // EN: A partially composed word cannot return a boundary in uncomposed text.
+            // RU: Частично скомпонованное слово не возвращает границу в некомпонованном тексте.
+            try
+            {
+                trace(wrapped.findNextWordBoundary(0));
+            }
+            catch (gap:Error)
+            {
+                trace("word gap");
+            }
+            // EN: Finish the word at the same width, not changing its text or format.
+            // RU: Закончить слово с той же шириной, не меняя текст/формат.
+            var c:TextLine = wrapped.createTextLine(b, 12);
+            var d:TextLine = wrapped.createTextLine(c, 12);
+            trace("word nav", wrapped.findNextWordBoundary(0), wrapped.findPreviousWordBoundary(4),
+                wrapped.findNextWordBoundary(4), wrapped.findPreviousWordBoundary(0),
+                d.textBlockBeginIndex);
+            // EN: Combining acute accent stays in one atom; newline-only line has logical edges.
+            // RU: Акут остаётся в одном атоме; у строки из перевода есть логические края.
+            trace("combined nav", combining.findNextAtomBoundary(0),
+                combining.findPreviousAtomBoundary(2), combining.findNextAtomBoundary(1),
+                blank.findNextAtomBoundary(0), blank.findPreviousAtomBoundary(1));
+            // EN: Out-of-range positions fail with RangeError, not an ordinary absence.
+            // RU: Позиции вне диапазона дают RangeError, а не обычное отсутствие.
+            try
+            {
+                trace(block.findPreviousWordBoundary(9));
+            }
+            catch (range:RangeError)
+            {
+                trace("boundary range");
+            }
+            // EN: Mark the first line invalid by an application label and restore it afterwards.
+            // RU: Пометить первую строку недействительной меткой приложения, затем восстановить.
+            block.firstLine.validity = "nav-pending";
+            try
+            {
+                trace(block.findNextAtomBoundary(1));
+            }
+            catch (invalid:Error)
+            {
+                trace("boundary invalid");
+            }
+            block.firstLine.validity = TextLineValidity.VALID;
+            trace("boundary restored", block.findNextAtomBoundary(1),
+                "findNextAtomBoundary" in block, "findPreviousWordBoundary" in block);
         }
 
 

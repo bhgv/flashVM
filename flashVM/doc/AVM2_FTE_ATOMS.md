@@ -46,7 +46,7 @@ Scene queries and setter run on the owner thread. [FVM_INVALID_ARGUMENT](../incl
 
 ## Limits and related sources
 
-This series admits one explicit single-font LTR leaf, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, no TextBlock-wide boundary-navigation methods yet. Font support is required for composition, but no new optional font dependency is introduced.
+This series admits one explicit single-font LTR leaf, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
 
 [Atom snapshot builder](../src/avm2/fte_atoms_snapshot.cpp) · [Scene query implementation](../src/avm2/fte_atoms_scene.cpp) · [AS3 adapter](../src/avm2/fte_atom_methods.cpp) · [Original regression](../tests/avm2_fte_line_checks.hpp) · [TextLine reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html).
 

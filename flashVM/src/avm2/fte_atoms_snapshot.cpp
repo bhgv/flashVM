@@ -3,6 +3,7 @@
  * RU: Получить логическую геометрию атомов и индексы Unicode из реального шейпинга.
  */
 #include "fte_atoms_snapshot.hpp"
+#include "fte_unicode_boundaries.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/string_internal.hpp"
 #include <cmath>
@@ -14,51 +15,6 @@
 namespace
 {
 #ifdef FVM_HAS_FONTS
-const size_t NoBoundary = static_cast<size_t>(-1); /* Mid-scalar byte / Байт внутри скаляра. */
-
-
-/* EN: Count full UTF-16 indices once and classify full text word/grapheme boundaries.
- * Work is charged per scalar. The layout already admitted a bounded valid UTF-8 leaf.
- * RU: Один раз посчитать полные индексы UTF-16 и границы слов/графем.
- * Работа учитывается на скаляр. Раскладка уже допустила ограниченный корректный лист UTF-8. */
-FVM_Result boundaries(const FVM_Value &text, const char *language, FVM_ExecutionWorkScope &work,
-    fvm_detail::vector<size_t> &units, fvm_detail::vector<char> &words,
-    fvm_detail::vector<char> &graphemes)
-{
-    const size_t size = fvm_value_string_size(&text);
-    if (!size || size > 16384)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    units.resize(size + 1);
-    for (size_t i = 0; i <= size; ++i)
-    {
-        units[i] = NoBoundary;
-    }
-    words.resize(size);
-    graphemes.resize(size);
-    size_t at = 0, index = 0;
-    while (at < size)
-    {
-        FVM_Result status = work.step();
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        units[at] = index;
-        unsigned long cp = 0;
-        status = fvm_string_read(text.string, size, at, cp);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        index += cp >= 0x10000UL ? 2 : 1;
-    }
-    units[size] = index;
-    return fvm_text_breaks(text.string, size, language, 0, words.begin(), graphemes.begin());
-}
-
-
 /* EN: Append a finished cluster interval, merging a split grapheme into its predecessor.
  * Byte ranges are checked against scalar boundaries; end excludes consumed newline bytes.
  * RU: Добавить завершённый интервал кластера, сливая разрезанную графему с предыдущим.
@@ -67,7 +23,7 @@ FVM_Result append_atom(FVM_FTEAtomTable &table, size_t begin, size_t end, double
     double ascent, double descent, const fvm_detail::vector<size_t> &units,
     const fvm_detail::vector<char> &words, const fvm_detail::vector<char> &graphemes)
 {
-    if (end >= units.size() || begin >= end || units[begin] == NoBoundary || units[end] == NoBoundary ||
+    if (end >= units.size() || begin >= end || units[begin] == FVM_FTE_NO_BOUNDARY || units[end] == FVM_FTE_NO_BOUNDARY ||
         !(width >= 0 && width <= 1000000))
     {
         return FVM_UNSUPPORTED;
@@ -104,7 +60,7 @@ FVM_Result fvm_fte_snapshot_atoms(const FVM_TextLayout *layout, const FVM_TextLa
     }
     fvm_detail::vector<size_t> units;
     fvm_detail::vector<char> words, graphemes;
-    FVM_Result status = boundaries(text, language, work, units, words, graphemes);
+    FVM_Result status = fvm_fte_classify_boundaries(text, language, work, units, words, graphemes);
     if (status != FVM_OK)
     {
         return status;

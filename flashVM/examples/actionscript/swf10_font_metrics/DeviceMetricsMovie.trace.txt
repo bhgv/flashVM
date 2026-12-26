@@ -12,6 +12,13 @@ atom range 2
 word context true false 1
 grapheme 2 0 2 0
 blank 0 1 -1 1 1
+atom nav 3 5 3 3 8 7 -1 -1
+word gap
+word nav 4 0 -1 -1 3
+combined nav 2 0 2 1 0
+boundary range
+boundary invalid
+boundary restored 3 true true
 pending layout-pending true 2 valid
 prefix true
 restored true

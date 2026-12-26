@@ -7,6 +7,7 @@
 #include "../src/avm2/fte_line_layout.h"
 #include "../src/avm2/fte_line_display.hpp"
 #include "../src/avm2/fte_atoms.h"
+#include "../src/avm2/fte_boundary.h"
 #include "../src/avm2/core_members.hpp"
 #include "../src/avm2/fte_config.hpp"
 #include "../src/avm2/content_storage.hpp"
@@ -300,6 +301,19 @@ inline bool check(FVM_Context *context, FVM_Object *root)
         std::fprintf(stderr, "FTE atom table or static GC contract failed\n");
         return false;
     }
+    // EN: Shared C navigation reads valid composed lines and leaves the sentinel on error.
+    // RU: Общая навигация C читает действительные строки, при отказе сохраняет sentinel.
+    long adjacent = 999;
+    if (fvm_fte_block_boundary(context, block, 2, FVM_FTE_NEXT_ATOM, &adjacent) != FVM_OK ||
+        adjacent != 3 ||
+        fvm_fte_block_boundary(context, block, 3, FVM_FTE_NEXT_ATOM, &adjacent) != FVM_OK ||
+        adjacent != 5 ||
+        fvm_fte_block_boundary(context, block, 9, FVM_FTE_PREVIOUS_WORD, &adjacent) != FVM_INVALID_ARGUMENT ||
+        adjacent != 5)
+    {
+        std::fprintf(stderr, "FTE native boundary query failed\n");
+        return false;
+    }
     // EN: The C setter must retain custom strings from foreign counted storage.
     // RU: C-setter должен сохранить пользовательскую строку из чужой памяти с длиной.
     char label[] = "native-pending";
@@ -307,6 +321,12 @@ inline bool check(FVM_Context *context, FVM_Object *root)
     fvm_value_string_bytes(&validity, label, sizeof(label) - 1);
     if (fvm_fte_set_line_validity(context, display, &validity) != FVM_OK)
     {
+        return false;
+    }
+    if (fvm_fte_block_boundary(context, block, 2, FVM_FTE_NEXT_ATOM, &adjacent) != FVM_NOT_FOUND ||
+        adjacent != 5)
+    {
+        std::fprintf(stderr, "FTE invalid boundary query changed output\n");
         return false;
     }
     label[0] = 'x';

@@ -225,6 +225,10 @@ flash.text.engine.TextJustifier.locale	property	instance	locale:String	AVM2_SWF1
 flash.text.engine.TextBlock.createTextLine	method	instance	createTextLine(previousLine:TextLine = null, width:Number = 1000000, lineOffset:Number = 0, fitSomething:Boolean = false):TextLine	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextBlock.releaseLines	method	instance	releaseLines(firstLine:TextLine, lastLine:TextLine):void	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextBlock.getTextLineAtCharIndex	method	instance	getTextLineAtCharIndex(charIndex:int):TextLine	AVM2_SWF10_TEXT_LINE
+flash.text.engine.TextBlock.findNextAtomBoundary	method	instance	findNextAtomBoundary(afterCharIndex:int):int	AVM2_FTE_BOUNDARY
+flash.text.engine.TextBlock.findNextWordBoundary	method	instance	findNextWordBoundary(afterCharIndex:int):int	AVM2_FTE_BOUNDARY
+flash.text.engine.TextBlock.findPreviousAtomBoundary	method	instance	findPreviousAtomBoundary(beforeCharIndex:int):int	AVM2_FTE_BOUNDARY
+flash.text.engine.TextBlock.findPreviousWordBoundary	method	instance	findPreviousWordBoundary(beforeCharIndex:int):int	AVM2_FTE_BOUNDARY
 flash.text.engine.TextBlock.releaseLineCreationData	method	instance	releaseLineCreationData():void	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.textBlock	property	instance	textBlock:TextBlock	AVM2_SWF10_TEXT_LINE
 flash.text.engine.TextLine.previousLine	property	instance	previousLine:TextLine	AVM2_SWF10_TEXT_LINE
