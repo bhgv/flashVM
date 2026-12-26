@@ -107,6 +107,7 @@ reset 10.000 20.000
 - [fvm_scene3d_clip_set_scale](../../../doc/FVM_SCENE3D_CLIP_SET_SCALE.ru.md)
 - [fvm_scene3d_clip_get_rotation](../../../doc/FVM_SCENE3D_CLIP_GET_ROTATION.ru.md)
 - [fvm_scene3d_clip_set_rotation](../../../doc/FVM_SCENE3D_CLIP_SET_ROTATION.ru.md)
+С 0.2515 отдельный [урок копирования всего Transform](../scene3d_copy/README.ru.md) показывает независимую матрицу, цвет и сохранение камеры назначения.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -128,21 +129,21 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_scene3d_clip_get_matrix3d` | function | [include/flashvm/scene3d.h:165](../../../include/flashvm/scene3d.h#L165) |
-| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:107](../../../include/flashvm/scene3d.h#L107) |
-| `fvm_scene3d_clip_get_rotation` | function | [include/flashvm/scene3d.h:241](../../../include/flashvm/scene3d.h#L241) |
-| `fvm_scene3d_clip_get_scale` | function | [include/flashvm/scene3d.h:223](../../../include/flashvm/scene3d.h#L223) |
-| `fvm_scene3d_clip_get_translation` | function | [include/flashvm/scene3d.h:199](../../../include/flashvm/scene3d.h#L199) |
-| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:266](../../../include/flashvm/scene3d.h#L266) |
-| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:99](../../../include/flashvm/scene3d.h#L99) |
-| `fvm_scene3d_clip_set_rotation` | function | [include/flashvm/scene3d.h:252](../../../include/flashvm/scene3d.h#L252) |
-| `fvm_scene3d_clip_set_scale` | function | [include/flashvm/scene3d.h:233](../../../include/flashvm/scene3d.h#L233) |
-| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:139](../../../include/flashvm/scene3d.h#L139) |
-| `fvm_scene3d_clip_set_translation` | function | [include/flashvm/scene3d.h:215](../../../include/flashvm/scene3d.h#L215) |
-| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:121](../../../include/flashvm/scene3d.h#L121) |
-| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:43](../../../include/flashvm/scene3d.h#L43) |
-| `fvm_scene3d_matrix3d_set` | function | [include/flashvm/scene3d.h:178](../../../include/flashvm/scene3d.h#L178) |
-| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:72](../../../include/flashvm/scene3d.h#L72) |
+| `fvm_scene3d_clip_get_matrix3d` | function | [include/flashvm/scene3d.h:208](../../../include/flashvm/scene3d.h#L208) |
+| `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../../../include/flashvm/scene3d.h#L134) |
+| `fvm_scene3d_clip_get_rotation` | function | [include/flashvm/scene3d.h:284](../../../include/flashvm/scene3d.h#L284) |
+| `fvm_scene3d_clip_get_scale` | function | [include/flashvm/scene3d.h:266](../../../include/flashvm/scene3d.h#L266) |
+| `fvm_scene3d_clip_get_translation` | function | [include/flashvm/scene3d.h:242](../../../include/flashvm/scene3d.h#L242) |
+| `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:341](../../../include/flashvm/scene3d.h#L341) |
+| `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../../../include/flashvm/scene3d.h#L126) |
+| `fvm_scene3d_clip_set_rotation` | function | [include/flashvm/scene3d.h:295](../../../include/flashvm/scene3d.h#L295) |
+| `fvm_scene3d_clip_set_scale` | function | [include/flashvm/scene3d.h:276](../../../include/flashvm/scene3d.h#L276) |
+| `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:166](../../../include/flashvm/scene3d.h#L166) |
+| `fvm_scene3d_clip_set_translation` | function | [include/flashvm/scene3d.h:258](../../../include/flashvm/scene3d.h#L258) |
+| `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:148](../../../include/flashvm/scene3d.h#L148) |
+| `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:70](../../../include/flashvm/scene3d.h#L70) |
+| `fvm_scene3d_matrix3d_set` | function | [include/flashvm/scene3d.h:221](../../../include/flashvm/scene3d.h#L221) |
+| `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../../../include/flashvm/scene3d.h#L99) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |
 | `fvm_value_string` | function | [include/flashvm/value.h:58](../../../include/flashvm/value.h#L58) |

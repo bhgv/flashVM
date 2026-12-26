@@ -30,7 +30,7 @@ FVM_Result read_display_transform(FVM_Object &display, FVM_Value &out)
 
 
 /* [GC:] EN/RU: See display_transform.hpp. / См. display_transform.hpp. */
-FVM_Result write_display_transform(FVM_Object &display, FVM_Value value)
+FVM_Result write_display_transform(FVM_Object &display, FVM_Value value, unsigned int version)
 {
     FVM_Context *context = display.owner;
     const FVM_Result typed = coerce(context, value, TransformType);
@@ -42,6 +42,10 @@ FVM_Result write_display_transform(FVM_Object &display, FVM_Value value)
     if (!source)
     {
         return raise_error(context, NativeTypeError, "Transform must not be null", FVM_AVM2_DISPLAY_NULL_ARGUMENT);
+    }
+    if (version >= FVM_SWF_VERSION_10)
+    {
+        return fvm_scene3d_clip_copy_transform(context, &display, source);
     }
     const FVM_Result result = fvm_exec_clip_copy_transform(context, &display, source);
     return result == FVM_OK ? fvm_stage_request_update(context) : result;

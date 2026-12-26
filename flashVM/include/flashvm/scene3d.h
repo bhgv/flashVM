@@ -168,6 +168,22 @@ FVM_API FVM_Result fvm_scene3d_clip_set_transform(FVM_Context *context, FVM_Obje
                                                 const FVM_Scene3DMatrix *matrix);
 
 
+/* [GC:] EN: Copy local matrix/pose, authored scalar state and color atomically.
+ * The destination gets an independent matrix, or returns to affine if the
+ * source is 2D. Preserve the destination projection and display-list identity.
+ * Source getters can run script before the transaction. Self-copy is a no-op.
+ * Owner thread; invalid values, getter errors and allocation failure preserve
+ * the destination's transform, excluding explicit source callback side effects.
+ * RU: Атомарно скопировать локальную матрицу/позу, заданное состояние
+ * скалярных свойств и цвет. Цель получает отдельную матрицу либо возвращается
+ * к affine при 2D-источнике. Камера и идентичность узла цели сохраняются.
+ * Геттеры источника могут вызвать скрипт до транзакции. Копия в себя — no-op.
+ * Поток-владелец; неверные значения, ошибки геттеров и нехватка памяти
+ * сохраняют Transform цели, кроме явных побочных эффектов callback. */
+FVM_API FVM_Result fvm_scene3d_clip_copy_transform(FVM_Context *context, FVM_Object *destination,
+                                                  FVM_Object *source);
+
+
 /* [GC:] EN: Bind the existing context-owned Matrix3D to clip, updating its XY
  * affine fallback. FVM_ERROR means another clip already owns matrix; invalid
  * types, nonfinite coefficients or foreign context return INVALID_ARGUMENT.

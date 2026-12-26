@@ -47,6 +47,7 @@ clip.transform.perspectiveProjection = null;
 - [fvm_scene3d_clip_get_projection](FVM_SCENE3D_CLIP_GET_PROJECTION.ru.md)
 - [fvm_scene3d_clip_set_projection](FVM_SCENE3D_CLIP_SET_PROJECTION.ru.md)
 - [fvm_scene3d_clip_resolve_projection](FVM_SCENE3D_CLIP_RESOLVE_PROJECTION.ru.md)
+С 0.2515 см. [копирование локального Transform](AVM2_DISPLAYOBJECT_TRANSFORM.ru.md): пространственная матрица и цвет копируются в цель без совместного владения, локальная камера цели сохраняется.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -57,9 +58,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_scene3d_clip_get_projection` | function | [include/flashvm/scene3d.h:289](../include/flashvm/scene3d.h#L289) |
-| `fvm_scene3d_clip_resolve_projection` | function | [include/flashvm/scene3d.h:311](../include/flashvm/scene3d.h#L311) |
-| `fvm_scene3d_clip_set_projection` | function | [include/flashvm/scene3d.h:299](../include/flashvm/scene3d.h#L299) |
+| `fvm_scene3d_clip_get_projection` | function | [include/flashvm/scene3d.h:305](../include/flashvm/scene3d.h#L305) |
+| `fvm_scene3d_clip_resolve_projection` | function | [include/flashvm/scene3d.h:327](../include/flashvm/scene3d.h#L327) |
+| `fvm_scene3d_clip_set_projection` | function | [include/flashvm/scene3d.h:315](../include/flashvm/scene3d.h#L315) |
 | `fvm_scene3d_projection_from_focal` | function | [include/flashvm/scene3d.h:61](../include/flashvm/scene3d.h#L61) |
 | `fvm_scene3d_projection_to_camera` | function | [include/flashvm/scene3d.h:53](../include/flashvm/scene3d.h#L53) |
 <!-- source-links:end -->

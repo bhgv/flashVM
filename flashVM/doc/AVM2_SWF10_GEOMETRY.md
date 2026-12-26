@@ -75,3 +75,5 @@ The full method arity and validation are defined in the linked binding. Null req
 | Utils3D.projectVectors(matrix,input,screen,uvt) | Read xyz triples; fill xy pairs and update only T in UVT triples with reciprocal w. Short nonfixed outputs grow; existing extra values remain. [Source](../src/avm2/utils3d.cpp#L109). |
 
 No graphics backend is required. The numeric camera can be standalone or [attached to a clip or Stage](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.md) since 0.2514. [DisplayObject.x/y/z translation](AVM2_DISPLAYOBJECT_Z.md) is connected since 0.2512. [Spatial scales and angles](AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md) are connected since 0.2513. Projected bounds/hit tests, GPU drawing and `Utils3D.pointTowards` require further work. Preserve actual typed buffers and handle execution or allocation errors. For reproducible compilation and four execution variants follow the tutorial.
+
+Since 0.2515 see [local Transform copying](AVM2_DISPLAYOBJECT_TRANSFORM.md): spatial matrix and color are copied without shared ownership, preserving the destination's local camera.

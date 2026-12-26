@@ -41,7 +41,7 @@ value — конечная пространственная матрица по 
 Изменение привязанной матрицы запрашивает вывод без ожидания устройства.
 
 PerspectiveProjection, копирование всего
-Transform, проекция, границы и ввод остаются открыты. Весь внешний эталон
+Проецированный вывод, границы и ввод остаются открыты. Весь внешний эталон
 [geom_transform](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/geom_transform/output.txt)
 пока не принят.
 
@@ -64,3 +64,5 @@ true Vector3D(80, 20, 100)
 [C ABI](FVM_SCENE3D_CLIP_BIND_MATRIX3D.ru.md) · [Адаптер](../src/avm2/transform_spatial.cpp#L71)
 
 С 0.2514 см. также [привязанную перспективную камеру](AVM2_TRANSFORM_PERSPECTIVEPROJECTION.ru.md); это настройки и поиск ближайшей камеры, не перспективный вывод.
+
+С 0.2515 [присваивание всего Transform](AVM2_DISPLAYOBJECT_TRANSFORM.ru.md) создаёт независимую Matrix3D назначения и сохраняет локальную камеру.

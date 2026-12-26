@@ -9,6 +9,11 @@
 #include "flashvm/stage.h"
 #include "../avm2/matrix3d.hpp"
 #include "../core/native_call_guard.hpp"
+#include "../core/object_root_scope.hpp"
+#include "../standard/movieclip_state.hpp"
+#include "../standard/transform_scene.hpp"
+#include "../standard/transform_constants.h"
+#include "../standard/transform_transaction.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include <cmath>
 #include <cstring>
@@ -279,6 +284,97 @@ extern "C" FVM_Result fvm_scene3d_clip_set_transform(FVM_Context *context, FVM_O
             return replace_numeric(context, clip, *data, matrix, &fallback);
         }
         return replace_numeric(context, clip, *data, 0, affine);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN/RU: See scene3d.h. / См. scene3d.h. */
+extern "C" FVM_Result fvm_scene3d_clip_copy_transform(FVM_Context *context, FVM_Object *destination,
+                                                      FVM_Object *source)
+{
+    FVM_Object *source_data = 0, *destination_data = 0;
+    if (clip_state(context, source, source_data) != FVM_OK ||
+        clip_state(context, destination, destination_data) != FVM_OK ||
+        fvm_movieclip_is_class_prototype(source) || fvm_movieclip_is_class_prototype(destination))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (source == destination)
+    {
+        return FVM_OK;
+    }
+    try
+    {
+        FVM_ObjectRootScope source_root(context, source);
+        FVM_ObjectRootScope destination_root(context, destination);
+        FVM_NativeCallGuard guard(context);
+        FVM_Affine affine;
+        double color[FVM_TRANSFORM_COLOR_COMPONENT_COUNT];
+
+        /* [GC:] EN: Read callback-capable legacy geometry before opening the
+         * destination transaction; snapshot the final source attachment after
+         * any guest coercions. RU: Прочитать старую геометрию с возможными
+         * callback до транзакции цели; скопировать актуальную привязку после
+         * всех гостевых приведений. */
+        FVM_Result status = fvm_movieclip_get_matrix(context, source, &affine);
+        if (status == FVM_OK)
+        {
+            status = fvm_transform_scene_color(context, source, false, color);
+        }
+        if (status == FVM_OK)
+        {
+            status = clip_state(context, source, source_data);
+        }
+        if (status == FVM_OK)
+        {
+            status = clip_state(context, destination, destination_data);
+        }
+        FVM_Object *matrix = 0;
+        if (status == FVM_OK)
+        {
+            status = pose_object(context, source, *source_data, PoseKey, matrix);
+        }
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        FVM_Scene3DMatrix pose;
+        SpatialBasisState basis;
+        if (matrix)
+        {
+            const Matrix3DData &data = *coefficients(context, matrix);
+            std::memcpy(pose.values, data.values, sizeof(pose.values));
+            if (!finite_matrix(pose.values))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            basis = fvm_avm2::matrix3d_spatial_basis(*matrix);
+            affine = fallback_matrix(pose.values);
+        }
+
+        /* [GC:] EN: Color first, pose last: only successful pose publication
+         * can detach the old live Matrix3D. A rollback restores both maps
+         * and never needs to reconstruct a cleared reverse edge.
+         * RU: Сначала цвет, затем поза: лишь успешная публикация позы
+         * отвязывает старую живую Matrix3D. Откат восстанавливает обе карты
+         * и не требует воспроизводить удалённую обратную ссылку. */
+        fvm_transform_detail::CopyTransaction transaction(*destination, *destination_data);
+        status = fvm_transform_scene_set_color(context, destination, color);
+        if (status == FVM_OK)
+        {
+            status = replace_numeric(context, destination, *destination_data, matrix ? &pose : 0,
+                                     &affine, matrix ? &basis : 0);
+        }
+        if (status == FVM_OK)
+        {
+            transaction.commit();
+            return fvm_stage_request_update(context);
+        }
+        return status;
     }
     catch (const std::bad_alloc &)
     {

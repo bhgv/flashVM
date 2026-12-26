@@ -47,6 +47,7 @@ Both engines invoke the same native path; no duplicated camera arithmetic. A pro
 - [fvm_scene3d_clip_get_projection](FVM_SCENE3D_CLIP_GET_PROJECTION.md)
 - [fvm_scene3d_clip_set_projection](FVM_SCENE3D_CLIP_SET_PROJECTION.md)
 - [fvm_scene3d_clip_resolve_projection](FVM_SCENE3D_CLIP_RESOLVE_PROJECTION.md)
+Since 0.2515 see [local Transform copying](AVM2_DISPLAYOBJECT_TRANSFORM.md): spatial matrix and color are copied without shared ownership, preserving the destination's local camera.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -57,9 +58,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_scene3d_clip_get_projection` | function | [include/flashvm/scene3d.h:289](../include/flashvm/scene3d.h#L289) |
-| `fvm_scene3d_clip_resolve_projection` | function | [include/flashvm/scene3d.h:311](../include/flashvm/scene3d.h#L311) |
-| `fvm_scene3d_clip_set_projection` | function | [include/flashvm/scene3d.h:299](../include/flashvm/scene3d.h#L299) |
+| `fvm_scene3d_clip_get_projection` | function | [include/flashvm/scene3d.h:305](../include/flashvm/scene3d.h#L305) |
+| `fvm_scene3d_clip_resolve_projection` | function | [include/flashvm/scene3d.h:327](../include/flashvm/scene3d.h#L327) |
+| `fvm_scene3d_clip_set_projection` | function | [include/flashvm/scene3d.h:315](../include/flashvm/scene3d.h#L315) |
 | `fvm_scene3d_projection_from_focal` | function | [include/flashvm/scene3d.h:61](../include/flashvm/scene3d.h#L61) |
 | `fvm_scene3d_projection_to_camera` | function | [include/flashvm/scene3d.h:53](../include/flashvm/scene3d.h#L53) |
 <!-- source-links:end -->
