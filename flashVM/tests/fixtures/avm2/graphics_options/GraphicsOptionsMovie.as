@@ -34,8 +34,9 @@ package
                 ApplicationDomain.currentDomain.hasDefinition("flash.display.GraphicsPathWinding"),
                 ApplicationDomain.currentDomain.hasDefinition("flash.display.TriangleCulling"));
             trace("qualified", getQualifiedClassName(commands), getQualifiedClassName(culling));
-            trace("members", "NO_OP" in commands, "CUBIC_CURVE_TO" in commands,
-                commands.hasOwnProperty("NO_OP"), commands.propertyIsEnumerable("NO_OP"));
+            trace("presence", "NO_OP" in commands, "CUBIC_CURVE_TO" in commands);
+            trace("own", commands.hasOwnProperty("NO_OP"));
+            trace("enumerable", commands.propertyIsEnumerable("NO_OP"));
             try
             {
                 commands.NO_OP = 42;

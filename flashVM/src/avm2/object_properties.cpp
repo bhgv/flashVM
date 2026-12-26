@@ -49,7 +49,9 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const FVM_AVM2Movie *domain = instance_domain(script.context, receiver);
     const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
-    if (!target.storage && !array && !native_data_object(script.context, receiver.object) &&
+    const GlobalNative id = builtin_class_id(script.context, receiver);
+    const bool graphic_option = graphics_option_class(id) && native_version_allowed(id, script.movie.swf_version);
+    if (!target.storage && !array && !graphic_option && !native_data_object(script.context, receiver.object) &&
         !transform_target(script.context, receiver) && !graphics_owner(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
     {
         return FVM_NOT_FOUND;
@@ -128,8 +130,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
      * RU: Константы селекторов Graphics — собственные фиксированные неперечисляемые трейты. */
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value option;
-    const bool graphic_option = (id == NativeGraphicsPathCommand || id == NativeGraphicsPathWinding ||
-        id == NativeTriangleCulling) && native_version_allowed(id, frame_.script_.movie.swf_version) &&
+    const bool graphic_option = graphics_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version) &&
         read_option_constant(id, key, option) == FVM_OK;
     bool fixed = graphic_option || (array && core_name(key, "length")) ||
         (loader_instance(context, DisplayObjectType, receiver) &&

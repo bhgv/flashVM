@@ -20,6 +20,7 @@
 #include "vector_value.hpp"
 #include "utils3d.hpp"
 #include "core_members.hpp"
+#include "object_properties.hpp"
 #include "date.hpp"
 #include "../standard/date_constants.h"
 #include "display_list.hpp"
@@ -151,7 +152,7 @@ static FVM_Result read_event_phase(const FVM_Value &key, FVM_Value &out)
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
+    return graphics_option_class(id) || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
         library_value_id(context, receiver) != NoNative ||
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
@@ -402,6 +403,14 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     if (read != FVM_NOT_FOUND)
     {
         return read;
+    }
+    if (graphics_option_class(builtin_class_id(script_.context, receiver)))
+    {
+        read = read_object_property(script_, receiver, key, out);
+        if (read != FVM_NOT_FOUND)
+        {
+            return read;
+        }
     }
     const FVM_Result extension = read_extension_method(script_, receiver, key, out);
     if (extension != FVM_NOT_FOUND)

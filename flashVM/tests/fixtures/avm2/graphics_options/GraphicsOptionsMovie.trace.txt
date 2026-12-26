@@ -4,7 +4,9 @@ culling none positive negative
 identity true true true
 defined true true true
 qualified flash.display::GraphicsPathCommand flash.display::TriangleCulling
-members true false true false
+presence true false
+own true
+enumerable false
 read only 1074
 preserved 0
 shapes true false
