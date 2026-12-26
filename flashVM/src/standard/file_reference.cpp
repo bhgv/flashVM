@@ -82,12 +82,8 @@ template <Metadata key>
 FVM_Result read_metadata(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *,
     FVM_Value *out, void *)
 {
-    fvm_value_undefined(out);
-    if (fvm_file::state(context, self))
-    {
-        return field(self->resource_result.object, metadata_names[key], *out);
-    }
-    return FVM_OK;
+    const FVM_Result result = fvm_file::metadata(context, self, metadata_names[key], *out);
+    return result == FVM_NOT_FOUND ? FVM_OK : result;
 }
 
 

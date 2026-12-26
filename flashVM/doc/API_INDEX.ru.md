@@ -2,9 +2,13 @@
 
 - История SWF 1–43 и Flash Player 1–32: [EN](SWF_HISTORY.md) / [RU](SWF_HISTORY.ru.md).
 - Роадмап SWF 10–43 / FP32 (R01–R48): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
+- Журнал ограничений и доступа: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
 
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).
 - SWF 10 SampleDataEvent / Аудиособытие SampleDataEvent: [EN](AVM2_SWF10_SAMPLE_DATA_EVENT.md) / [RU](AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md).
+- SWF 10 FileReference.load / Локальная загрузка файла: [EN](AVM2_SWF10_FILE_LOAD.md) / [RU](AVM2_SWF10_FILE_LOAD.ru.md).
+  - [FileReference.load()](AVM2_FILE_REFERENCE_LOAD.ru.md), [FileReference.data](AVM2_FILE_REFERENCE_DATA.ru.md).
+  - [fvm_avm1_set_file_host_ex](FVM_AVM1_SET_FILE_HOST_EX.ru.md), [fvm_avm2_file_load_complete](FVM_AVM2_FILE_LOAD_COMPLETE.ru.md).
 - SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md). [ Справочник методов](AVM2_SWF10_GEOMETRY_REFERENCE.ru.md).
 - Spatial transform C API / C API пространственных преобразований: [EN](SCENE3D_MATH.md) / [RU](SCENE3D_MATH.ru.md).
   - [fvm_scene3d_compose](FVM_SCENE3D_COMPOSE.ru.md) — Композиция родительского и локального преобразований.
@@ -81,6 +85,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:102](../include/flashvm/avm1_file_reference.h#L102) |
+| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:115](../include/flashvm/avm1_file_reference.h#L115) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
 | `fvm_input_dispatch_keyboard` | function | [include/flashvm/keyboard.h:108](../include/flashvm/keyboard.h#L108) |

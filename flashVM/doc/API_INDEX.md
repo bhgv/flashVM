@@ -2,9 +2,13 @@
 
 - SWF 1–43 and Flash Player 1–32 history: [EN](SWF_HISTORY.md) / [RU](SWF_HISTORY.ru.md).
 - SWF 10–43 / FP32 roadmap (R01–R48): [EN](SWF13_3D_ROADMAP.md) / [RU](SWF13_3D_ROADMAP.ru.md).
+- Limitations and access ledger: [EN](SWF_HOST_LIMITS.md) / [RU](SWF_HOST_LIMITS.ru.md).
 
 - SWF 10 typed containers and AMF3 / Типизированные контейнеры и AMF3: [EN](AVM2_SWF10_CONTAINERS.md) / [RU](AVM2_SWF10_CONTAINERS.ru.md).
 - SWF 10 SampleDataEvent / Аудиособытие SampleDataEvent: [EN](AVM2_SWF10_SAMPLE_DATA_EVENT.md) / [RU](AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md).
+- SWF 10 FileReference.load / Локальная загрузка файла: [EN](AVM2_SWF10_FILE_LOAD.md) / [RU](AVM2_SWF10_FILE_LOAD.ru.md).
+  - [FileReference.load()](AVM2_FILE_REFERENCE_LOAD.md), [FileReference.data](AVM2_FILE_REFERENCE_DATA.md).
+  - [fvm_avm1_set_file_host_ex](FVM_AVM1_SET_FILE_HOST_EX.md), [fvm_avm2_file_load_complete](FVM_AVM2_FILE_LOAD_COMPLETE.md).
 - SWF 10 spatial geometry / Пространственная геометрия: [EN](AVM2_SWF10_GEOMETRY.md) / [RU](AVM2_SWF10_GEOMETRY.ru.md). [ Method reference](AVM2_SWF10_GEOMETRY_REFERENCE.md).
 - Spatial transform C API / C API пространственных преобразований: [EN](SCENE3D_MATH.md) / [RU](SCENE3D_MATH.ru.md).
   - [fvm_scene3d_compose](FVM_SCENE3D_COMPOSE.md) — Compose a parent and a local transform.
@@ -301,6 +305,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_audio_stop_binding_close` | function | [include/flashvm/audio_stop.h:24](../include/flashvm/audio_stop.h#L24) |
 | `fvm_audio_stop_binding_create` | function | [include/flashvm/audio_stop.h:19](../include/flashvm/audio_stop.h#L19) |
 | `FVM_AudioQueueBackend` | struct | [include/flashvm/swf_sound_output.h:18](../include/flashvm/swf_sound_output.h#L18) |
+| `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:102](../include/flashvm/avm1_file_reference.h#L102) |
+| `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:115](../include/flashvm/avm1_file_reference.h#L115) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../include/flashvm/flashvm.h#L70) |
@@ -328,7 +334,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:26](../include/flashvm/movieclip.h#L26) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
 | `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:21](../include/flashvm/movieclip.h#L21) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../include/flashvm/value.h#L184) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

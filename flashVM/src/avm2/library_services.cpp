@@ -62,7 +62,7 @@ struct Member
  * RU: Найти разрешённый член без обращения к свойствам кода гостя. */
 const Member *find_member(FVM_Context *context, GlobalNative id, bool static_member, const FVM_Value &name)
 {
-    if (id == NativeFileReference && (core_name(name, "load") || core_name(name, "data")) &&
+    if (id == NativeFileReference && file_load_member(name) &&
         !file_load_supported(context))
     {
         return 0;
@@ -238,6 +238,10 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
             return result;
         }
     }
+    if (id == NativeFileReference && file_load_member(name) && !file_load_supported(context))
+    {
+        return raise_error(context, NativeReferenceError, "FileReference member requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
+    }
     const Member *member = find_member(context, id == NoNative ? klass : id, id == NoNative, name);
     if (!member || member->method)
     {
@@ -247,9 +251,12 @@ FVM_Result read_service_member(FVM_Context *context, const FVM_Value &receiver, 
         }
         return read_service_data(context, receiver, id == NoNative ? klass : id, name, out);
     }
-    if (id == NativeFileReference && core_name(name, "data"))
+    if (id == NativeFileReference)
     {
-        return file_data(*receiver.object, out);
+        /* EN: AS3 host events need metadata without the AVM1 prototype/version lookup.
+         * RU: События AS3 хоста читают метаданные без поиска прототипа и версии AVM1. */
+        return core_name(name, "data") ? file_data(*receiver.object, out) :
+            file_metadata(*receiver.object, member->name, out);
     }
     FVM_Object *source = id == NoNative ? legacy_class(context, klass) : receiver.object;
     if (!source)
@@ -355,6 +362,10 @@ FVM_Result write_service_member(FVM_Context *context, const FVM_Value &receiver,
         {
             return write_shared_encoding(*receiver.object, class_default, value);
         }
+    }
+    if (id == NativeFileReference && file_load_member(name) && !file_load_supported(context))
+    {
+        return raise_error(context, NativeReferenceError, "FileReference member requires SWF 10", FVM_AVM2_SEALED_WRITE_ERROR);
     }
     const Member *member = find_member(context, id, false, name);
     if (!member)

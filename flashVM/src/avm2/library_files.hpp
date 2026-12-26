@@ -13,6 +13,12 @@ namespace fvm_avm2
  * RU: Поставить передачу в очередь с удерживаемыми URLRequest и необязательным именем. */
 FVM_Result file_transfer(FVM_Object &target, bool upload, size_t count, const FVM_Value *args, FVM_Value &out);
 
+
+/* EN: Identify the two SWF 10-only names in a counted AS3 value.
+ * RU: Определить два имени, доступных с SWF 10, в строке AS3 известной длины. */
+bool file_load_member(const FVM_Value &name);
+
+
 /* EN: Match the new members in the calling profile, not the Stage's profile.
  * RU: Допускать новые члены по профилю вызывающего, а не по профилю Stage. */
 bool file_load_supported(FVM_Context *context);
@@ -21,6 +27,13 @@ bool file_load_supported(FVM_Context *context);
 /* [GC:] EN: Start a local read of the owner's opaque approved selection.
  * RU: Начать локальное чтение непрозрачного разрешённого выбора владельца. */
 FVM_Result file_load(FVM_Object &target, FVM_Value &out);
+
+
+/* EN: Read a checked native metadata key from the target in its owner context.
+ * out borrows the managed value; return NOT_FOUND for an invalid receiver.
+ * RU: Читать проверенный ключ метаданных цели в контексте владельца.
+ * out заимствует управляемое значение; неверный получатель даёт NOT_FOUND. */
+FVM_Result file_metadata(FVM_Object &target, const char *key, FVM_Value &out);
 
 
 /* [GC:] EN: Get the successful load's retained ByteArray or a sequence error.

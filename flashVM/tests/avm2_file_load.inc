@@ -127,7 +127,7 @@ bool verify_file_load(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes 
             result = FVM_ERROR;
         }
     }
-    const char *const legacy[] = {"before data 2037", "before load 2037", "browse true",
+    const char *const legacy[] = {"members true true true true", "before data 2037", "before load 2037", "browse true",
         "selected sample.bin 4", "unavailable 2038"};
     const std::vector<std::string> old_trace(legacy, legacy + sizeof(legacy) / sizeof(*legacy));
     FVM_ExecutionStats stats;

@@ -24,6 +24,7 @@ package
         {
             super();
             file = new FileReference();
+            trace("members", "load" in file, "data" in file, file.hasOwnProperty("load"), file.hasOwnProperty("data"));
             try
             {
                 trace(file.data);
@@ -44,7 +45,7 @@ package
             file.addEventListener(Event.OPEN, opened);
             file.addEventListener(ProgressEvent.PROGRESS, progress);
             file.addEventListener(Event.COMPLETE, loaded);
-            addEventListener(Event.EXIT_FRAME, nextFrame);
+            addEventListener(Event.EXIT_FRAME, verifyAfterGC);
             trace("browse", file.browse());
         }
 
@@ -123,14 +124,14 @@ package
 
         // EN: Read the retained buffer after host GC, then cancel a fresh request.
         // RU: Прочитать удержанный буфер после GC хоста и отменить новый запрос.
-        private function nextFrame(event:Event):void
+        private function verifyAfterGC(event:Event):void
         {
             if (!complete)
             {
                 return;
             }
             complete = false;
-            removeEventListener(Event.EXIT_FRAME, nextFrame);
+            removeEventListener(Event.EXIT_FRAME, verifyAfterGC);
             var prior:ByteArray = file.data;
             trace("retained", prior.length, prior.readUnsignedByte());
             file.load();

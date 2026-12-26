@@ -47,6 +47,10 @@ FVM_Result ServiceOperation::legacy_call(const FVM_Value &receiver, GlobalNative
                                          const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     FVM_Context *context = frame_.script_.context;
+    if (id == NativeFileReference && file_load_member(name) && !file_load_supported(context))
+    {
+        return raise_error(context, NativeReferenceError, "FileReference member requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
+    }
     const Member *member = find_member(context, id, is_static, name);
     if (!member || !member->method)
     {

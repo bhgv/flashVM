@@ -93,6 +93,18 @@ State *state(FVM_Context *context, FVM_Object *self, int kind)
 }
 
 
+/* EN/RU: See file_reference_state.hpp. / См. file_reference_state.hpp. */
+FVM_Result metadata(FVM_Context *context, FVM_Object *self, const char *key, FVM_Value &out)
+{
+    fvm_value_undefined(&out);
+    if (!state(context, self))
+    {
+        return FVM_NOT_FOUND;
+    }
+    return field(self->resource_result.object, key, out);
+}
+
+
 /* [GC:] EN/RU: See file_reference_state.hpp. / См. file_reference_state.hpp. */
 FVM_Result construct(FVM_Context *context, FVM_Object *klass, int kind, FVM_Object **out)
 {

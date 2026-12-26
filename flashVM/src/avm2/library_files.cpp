@@ -34,10 +34,24 @@ const unsigned int FileIOError = 2038; /* EN/RU: Read unavailable / Чтение
 
 
 /* EN/RU: See library_files.hpp. / См. library_files.hpp. */
+bool file_load_member(const FVM_Value &name)
+{
+    return core_name(name, "load") || core_name(name, "data");
+}
+
+
+/* EN/RU: See library_files.hpp. / См. library_files.hpp. */
 bool file_load_supported(FVM_Context *context)
 {
     const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(context->avm2_calling_movie);
     return movie && movie->swf_version >= FVM_SWF_VERSION_10;
+}
+
+
+/* EN/RU: See library_files.hpp. / См. library_files.hpp. */
+FVM_Result file_metadata(FVM_Object &target, const char *key, FVM_Value &out)
+{
+    return fvm_file::metadata(target.owner, &target, key, out);
 }
 
 

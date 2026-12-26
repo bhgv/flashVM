@@ -26,6 +26,7 @@
     - [swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object) — <small><em>Живой объект GraphicsPath / Live GraphicsPath object</em></small>
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
+    - [swf10_file_load](#example-actionscript-swf10_file_load) — <small><em>Локальная загрузка FileReference / Approved local file loading</em></small>
     - [swf10_sample_data_event](#example-actionscript-swf10_sample_data_event) — <small><em>Аудиособытие и общий ByteArray / Audio event and shared ByteArray</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
     - [swf10_spatial_bitmap_draw](#example-actionscript-swf10_spatial_bitmap_draw) — <small><em>Пространственное рисование в BitmapData / Spatial drawing into BitmapData</em></small>
@@ -504,6 +505,18 @@ link demonstrated API functions to public headers and feature guides.
 Индексированные треугольники, локальный отбор по обходу и независимость от массивов. Indexed triangles, local orientation culling, independent numeric geometry.
 
 [GraphicsTrianglesTutorial.as](actionscript/swf10_graphics_triangles/GraphicsTrianglesTutorial.as), [API](../doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) / [RU](../doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_file_load"></a>
+#### swf10_file_load
+
+**Тип / Type:** AS3, SWF 10, тестовый хост / runnable with ASC and the test host.
+**README:** [EN](actionscript/swf10_file_load/README.md) / [RU](actionscript/swf10_file_load/README.ru.md).
+
+Чтение выбранных байтов, асинхронное завершение, отмена и GC. Approved byte loading, asynchronous completion, cancellation and GC.
+
+[FileReferenceLoadTutorial.as](actionscript/swf10_file_load/FileReferenceLoadTutorial.as), [API](../doc/AVM2_SWF10_FILE_LOAD.md) / [RU](../doc/AVM2_SWF10_FILE_LOAD.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1008,7 +1021,7 @@ owner и читает ответ по одному байту с проверк�
 
 **Тип:** C/C++ — собираемый пример. **README:** [embedding/gc/README.md](embedding/gc/README.md).
 
-Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L229) перестаёт быть допустимым для доступа.
+Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L230) перестаёт быть допустимым для доступа.
 
 **Файлы:** [main.c](embedding/gc/main.c), [usage.as](embedding/gc/usage.as).
 
@@ -2742,7 +2755,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |
 | `fvm_scene3d_clip_hit_shape` | function | [include/flashvm/scene3d.h:445](../include/flashvm/scene3d.h#L445) |
 | `fvm_scene3d_clip_rect` | function | [include/flashvm/scene3d.h:511](../include/flashvm/scene3d.h#L511) |
 | `fvm_scene3d_project_fill_path` | function | [include/flashvm/scene3d.h:565](../include/flashvm/scene3d.h#L565) |
@@ -2912,6 +2925,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_path — actionscript/swf10_graphics_path](#example-actionscript-swf10_graphics_path)
 - [swf10_graphics_path_object — actionscript/swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object)
 - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
+- [swf10_file_load — actionscript/swf10_file_load](#example-actionscript-swf10_file_load)
 - [swf10_sample_data_event — actionscript/swf10_sample_data_event](#example-actionscript-swf10_sample_data_event)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)
 - [swf10_spatial_bitmap_draw — actionscript/swf10_spatial_bitmap_draw](#example-actionscript-swf10_spatial_bitmap_draw)

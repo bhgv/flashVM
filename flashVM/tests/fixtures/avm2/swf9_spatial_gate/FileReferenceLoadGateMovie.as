@@ -17,6 +17,7 @@ package
         {
             super();
             var file:Object = new FileReference();
+            trace("members", "load" in file, "data" in file, file.hasOwnProperty("load"), file.hasOwnProperty("data"));
             var missingLoad:Boolean = false;
             var missingData:Boolean = false;
             try
@@ -36,6 +37,22 @@ package
                 missingData = true;
             }
             trace("swf9 file gate", missingLoad, missingData);
+            try
+            {
+                file["data"] = null;
+            }
+            catch (error:ReferenceError)
+            {
+                trace("write gate", error.errorID);
+            }
+            try
+            {
+                file["load"]();
+            }
+            catch (error:ReferenceError)
+            {
+                trace("call gate", error.errorID);
+            }
         }
     }
 }

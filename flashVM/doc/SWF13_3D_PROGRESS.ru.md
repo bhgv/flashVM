@@ -2,6 +2,17 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R48](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2550 — R08 · Локальная загрузка FileReference SWF 10
+
+[FileReference.load/data](AVM2_SWF10_FILE_LOAD.ru.md) используют общую службу выбора файлов с новым необязательным C ABI. Хост явно включает LOAD, получает разрешённую метку и источник вместо пути; проверяет разрешение и читает файл сам. VM проверяет поколение, serial, размер и бюджет, копирует бинарные данные до COMPLETE, удерживает ByteArray через GC и блокирует запоздалые ответы. Исправлено чтение сохранённых метаданных из событий AS3; прежний C setter, AVM1 и SWF 9 передачи сохраняются. Допуск чтения/записи/вызова и отражение новых членов согласованы. [Контракт хоста](FVM_AVM2_FILE_LOAD_COMPLETE.ru.md), [урок](../examples/actionscript/swf10_file_load/README.ru.md), [тест SWF 9](../tests/fixtures/avm2/swf9_spatial_gate/FileReferenceLoadGateMovie.as).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_player9_host flashVM/examples/actionscript/swf10_file_load/FileReferenceLoadTutorial.as
+python3 flashVM/tests/fixtures/avm2/demo/run_player9_files_asc.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_player9_host
+```
+
+Локально на Linux x86-64 прошли C++98 сборка, оба варианта ASC и оба режима, включая 15 нативных входов JIT при успешной загрузке и 8 при отказе прежнего хоста; SWF 9 gate с 7 входами, прежний Player9FilesMovie, AVM1 host services. Начальный CI обнаружил конфликт имени метода урока и неверное получение метаданных при событии; оба устранены, старые сценарии не изменены. Полная приёмка CI ещё не завершена. Автономный GTK-хост пока не включает LOAD; FileReference.save остаётся отдельно. R08 открыт.
+
 ## 0.2549 — R08 · Типизированное аудиособытие SWF 10
 
 [SampleDataEvent](AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md) использует общий дескриптор управляемых событий: Number position, удерживаемый ByteArray data, значения по умолчанию, статический SAMPLE_DATA, клонирование, форматирование и рефлексию. Статический и рефлективный допуск нативных классов используют один предикат профиля. EventDispatcher доставляет созданные программой события; динамический callback Sound и проигрывание не заявляются. [Фикстура SWF](../tests/fixtures/avm2/swf10/SampleDataEventMovie.as), [фикстура GC](../tests/fixtures/avm2/swf10/SampleDataEventGCMovie.as), [регрессия прежних событий](../tests/fixtures/avm2/swf9_spatial_gate/LegacyPayloadEventMovie.as), [урок](../examples/actionscript/swf10_sample_data_event/README.ru.md).
@@ -98,7 +109,7 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc -
 
 AS3-фильтры и `cacheAsBitmap` используют общее нативное сохранённое состояние вместо тени прототипа AVM1; отдельная SWF9-фикстура проверяет независимые снимки фильтров и сброс.
 
-Приёмка: [полный CI](https://github.com/bhgv/flashVM/actions/runs/51908792518), Linux x86-64 и ARM64, по 173 успешные пары запусков реальных SWF интерпретатор/JIT (два ASC-варианта фикстуры перспективной заливки: 17 независимых пиксельных проб, два вида, девять нативных входов JIT). Также 12 пар SWF9 на допуск и две пары SWF13 на отказ. Группы CTest: 16/43/6/461 (434 пройдено, 27 пропущено)/9/278 (276 пройдено, две проверены отдельно)/22; минимальная сборка — 10. Старый Flex-пример `FiltersMovie`, собранный ASC, возвращает `FVM_INVALID_ARGUMENT` (-3) в обоих движках и со старыми, и с новыми привязками display; эта незакрытая несовместимость не засчитана как успешный тест.
+Приёмка: [полный CI](https://github.com/bhgv/flashVM/actions/runs/51908792518), Linux x86-64 и ARM64, по 173 успешные пары запусков реальных SWF интерпретатор/JIT (два ASC-варианта фикстуры перспективной заливки: 17 независимых пиксельных проб, два вида, девять нативных входов JIT). Также 12 пар SWF9 на допуск и две пары SWF13 на отказ. Группы CTest: 16/43/6/461 (434 пройдено, 27 пропущено)/9/278 (276 пройдено, две проверены отдельно)/22; минимальная сборка — 10. Старый Flex-пример `FiltersMovie`, собранный ASC, возвращает [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) (-3) в обоих движках и со старыми, и с новыми привязками display; эта незакрытая несовместимость не засчитана как успешный тест.
 
 Граница near/horizon и предел локальных координат — численные решения FlashVM. Перспективные обводки, явный UV/UVT градиента, точное историческое AA и полная пространственная семантика BitmapData.draw остаются открыты; без Stage3D и допуска SWF 13.
 
@@ -1545,6 +1556,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |

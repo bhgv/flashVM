@@ -35,6 +35,13 @@ struct State
 State *state(FVM_Context *, FVM_Object *, int kind = FVM_RESOURCE_FILE_REFERENCE);
 
 
+/* EN: Read copied metadata, never run a script getter. All arguments are borrowed;
+ * out receives the managed value or undefined, and an invalid receiver returns NOT_FOUND.
+ * RU: Прочитать скопированные метаданные без getter скрипта. Аргументы заимствованы;
+ * out получает управляемое значение или undefined, неверный получатель — NOT_FOUND. */
+FVM_Result metadata(FVM_Context *context, FVM_Object *self, const char *key, FVM_Value &out);
+
+
 /* [GC:] EN: Allocate one instance with its native state, broadcaster and private slots.
  * RU: Создать экземпляр с нативным состоянием, слушателями и скрытыми полями. */
 FVM_Result construct(FVM_Context *, FVM_Object *klass, int kind, FVM_Object **instance);

@@ -21,6 +21,7 @@
 #include "display_options.hpp"
 #include "native_library.hpp"
 #include "library_values.hpp"
+#include "library_files.hpp"
 #include "builtin_version.hpp"
 #include "flashvm/property.h"
 
@@ -53,7 +54,9 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
     const GlobalNative id = builtin_class_id(script.context, receiver);
     const bool graphic_option = graphics_option_class(id) && native_version_allowed(id, script.movie.swf_version);
-    if (!target.storage && !array && !graphic_option && !graphics_data_object(library_value_id(script.context, receiver)) && !native_data_object(script.context, receiver.object) &&
+    const GlobalNative library = library_value_id(script.context, receiver);
+    if (!target.storage && !array && !graphic_option && !graphics_data_object(library) &&
+        library != NativeFileReference && !native_data_object(script.context, receiver.object) &&
         !transform_target(script.context, receiver) && !graphics_owner(script.context, receiver) && !loader_instance(script.context, DisplayObjectType, receiver))
     {
         return FVM_NOT_FOUND;
@@ -92,6 +95,18 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (library_value_id(context, receiver) == NativeFileReference && file_load_member(key))
+    {
+        const bool fixed = file_load_supported(context);
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError,
+                "Cannot enumerate a missing FileReference member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
     }
     /* EN: Graphics has sealed, non-enumerable native methods.
      * RU: Graphics имеет фиксированные неперечисляемые нативные методы. */
