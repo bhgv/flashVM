@@ -69,7 +69,7 @@ static int await(FVM_FileTransfer *job, FVM_DesktopTransferView *view)
  * after grant capture if changed is true; no HTTP callback is installed.
  * RU: Проверить успешное/неуспешное чтение. При changed изменить inode после
  * выдачи разрешения; HTTP callback не устанавливается. */
-static int read_case(const char *path, int changed, const unsigned char *expected, size_t count)
+static int read_case(const char *path, int changed, const unsigned char *expected, size_t count, const char *source)
 {
     FVM_FileGrant grant;
     FVM_FileTransfer job;
@@ -80,9 +80,7 @@ static int read_case(const char *path, int changed, const unsigned char *expecte
     {
         return 0;
     }
-    if (fvm_file_transfer_local(&job, &grant, FOREIGN_SOURCE) ||
-        fvm_file_transfer_local(&job, &grant, "") ||
-        !fvm_file_transfer_local(&job, &grant, TEST_SOURCE))
+    if (!fvm_file_transfer_local(&job, &grant, source))
     {
         goto done;
     }
@@ -135,8 +133,10 @@ int main(void)
     close(fd);
     if (ok && SDL_Init(0) == 0)
     {
-        ok = read_case(path, 0, input, sizeof(input)) &&
-            read_case(path, 1, input, sizeof(input)) && read_case(path, 0, 0, 0);
+        ok = read_case(path, 0, input, sizeof(input), FOREIGN_SOURCE) &&
+            read_case(path, 0, input, sizeof(input), "") &&
+            read_case(path, 1, input, sizeof(input), TEST_SOURCE) &&
+            read_case(path, 0, 0, 0, 0);
         snprintf(link_path, sizeof(link_path), "%s.link", path);
         if (symlink(path, link_path))
         {
@@ -163,6 +163,6 @@ int main(void)
         fprintf(stderr, "Native approved file read failed\n");
         return 1;
     }
-    puts("Native approved binary, mutation, foreign source, empty file and symlink checks passed without HTTP");
+    puts("Native binary, mutation, different/empty source, empty file and symlink checks passed without HTTP");
     return 0;
 }

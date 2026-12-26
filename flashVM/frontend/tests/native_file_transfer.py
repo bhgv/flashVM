@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-"""EN: Drive native GTK consent and verify FileReference HTTP on loopback.
-RU: Проверить согласие GTK и HTTP-передачи FileReference по loopback.
+"""EN: Drive the native file chooser and verify FileReference HTTP on loopback.
+RU: Проверить диалог и HTTP-передачи FileReference по loopback.
 """
 from email import policy
 from email.parser import BytesParser
@@ -17,7 +17,7 @@ from async_loading import equal, get, when
 from child_loading import push, require, swf
 from data_object_loading import make
 from movie_loader_class import fail, handler, invoke, store
-from native_file_chooser import Display
+from native_file_chooser import Display, chooser_env, check_no_gtk
 
 
 def require_call(expression):
@@ -25,13 +25,13 @@ def require_call(expression):
     return when(expression + b"\x12", fail("file request failed"))
 
 
-def movie(kind):
+def movie(kind, endpoint):
     """EN: Build a transfer SWF with independent event-lifecycle assertions. RU: Собрать SWF с проверками событий передачи."""
     download = kind in ("download", "conflict")
     multiple = kind == "list"
     first = store("_root.ref", push(0) + get("flash") + push("net") + b"\x4e" +
                   push("FileReferenceList" if multiple else "FileReference") + b"\x53")
-    first += make("_root.watcher", "Object") + make("_root.mouseEvents", "Object")
+    first += make("_root.watcher", "Object")
     first += store("_root.events", push(0)) + store("_root.done", push(0))
     report = make("_root.report", "LoadVars") + store("_root.report.result", push(kind))
     report += invoke("_root.report", "sendAndLoad", push("/result"), get("_root.report"), push("POST")) + b"\x17\x07"
@@ -53,15 +53,12 @@ def movie(kind):
             owner = "_root.ref.fileList." + str(index) if multiple else "_root.ref"
             if multiple:
                 select += invoke(owner, "addListener", get("_root.watcher")) + b"\x17"
-            select += when(invoke(owner, "upload", push("http://127.0.0.1:1/denied")), fail("foreign origin accepted"))
-            select += require_call(invoke(owner, "upload", push("/submit")))
+            select += require_call(invoke(owner, "upload", push(endpoint + "/submit")))
         first += handler("_root.watcher", "onSelect", (), select)
         open_request = invoke("_root.ref", "browse")
     else:
-        open_request = invoke("_root.ref", "download", push("/download"), push("download.bin"))
-    first += when(open_request, fail("gesture-less chooser accepted"))
-    first += handler("_root.mouseEvents", "onMouseDown", (), require_call(open_request))
-    first += invoke("Mouse", "addListener", get("_root.mouseEvents")) + b"\x17\x07"
+        open_request = invoke("_root.ref", "download", push(endpoint + "/download"), push("download.bin"))
+    first += require_call(open_request) + b"\x07"
     return swf([first])
 
 
@@ -76,7 +73,6 @@ def multipart(content_type, body):
 
 def run(player, mode, display, folder, kind):
     """EN: Exercise one native transfer and check exact protocol and destinations. RU: Проверить один обмен и его результат."""
-    media = movie(kind)
     received = threading.Event()
     uploads = []
     downloads = []
@@ -123,11 +119,19 @@ def run(player, mode, display, folder, kind):
                 received.set()
             self.reply()
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, \
+            ThreadingHTTPServer(("127.0.0.1", 0), Handler) as destination:
+        # EN: Two real origins. Use absolute target for single upload/download
+        # and a relative URL for the list and collision test.
+        # RU: Два разных источника. Абсолютный адрес для одного файла, относительный
+        # для списка и проверки гонки создания файла.
+        endpoint = "http://127.0.0.1:%d" % destination.server_port if kind in ("single", "download") else ""
+        media = movie(kind, endpoint)
         threading.Thread(target=server.serve_forever, daemon=True).start()
+        threading.Thread(target=destination.serve_forever, daemon=True).start()
         env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
                    GSETTINGS_BACKEND="memory", FLASHVM_DIALOG_STATS="1",
-                   FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), NO_PROXY="127.0.0.1",
+                   NO_PROXY="127.0.0.1",
                    HOME=str(folder), XDG_DATA_HOME=str(folder / ".data"), XDG_CONFIG_HOME=str(folder / ".config"))
         if kind == "list":
             settings = folder / ".config" / "glib-2.0" / "settings" / "keyfile"
@@ -135,14 +139,13 @@ def run(player, mode, display, folder, kind):
             settings.write_text("[org/gtk/settings/file-chooser]\nstartup-mode='cwd'\n")
             env["GSETTINGS_BACKEND"] = "keyfile"
         url = "http://127.0.0.1:%d/movie.swf" % server.server_port
+        chooser_env(env)
         child = subprocess.Popen([player, mode, "--loads", "2", "--mute", url], env=env, cwd=folder,
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
-            window = display.find(b"/movie.swf", child.pid)
-            time.sleep(0.75)
-            display.click(window)
             if kind in ("single", "list"):
                 chooser = display.find(b"FlashVM: Select")
+                check_no_gtk(child)
                 if kind == "list":
                     time.sleep(0.85)
                     display.click(chooser, 260, 100)
@@ -150,13 +153,9 @@ def run(player, mode, display, folder, kind):
                     display.finish(False)
                 else:
                     display.choose(chooser, source)
-                prompt = display.find(b"FlashVM: Confirm upload")
-                display.shortcut(prompt, "Alt_L", "u")
-                if kind == "list":
-                    prompt = display.find(b"FlashVM: Confirm upload", exclude=prompt)
-                    display.shortcut(prompt, "Alt_L", "u")
             else:
                 chooser = display.find(b"FlashVM: Save a download")
+                check_no_gtk(child)
                 display.confirm(chooser)
                 if not received.wait(1.5) and display.visible(chooser, False):
                     display.finish(False)
@@ -184,6 +183,7 @@ def run(player, mode, display, folder, kind):
             if errors or out:
                 print((errors + out).decode(errors="replace"), file=sys.stderr, end="")
             server.shutdown()
+            destination.shutdown()
 
 
 def main():
