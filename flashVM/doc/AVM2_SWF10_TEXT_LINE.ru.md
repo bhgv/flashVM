@@ -56,7 +56,7 @@ if (line != null)
 
 ## Границы
 
-Один явно форматированный TextElement, горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier по умолчанию (unjustified, без межбуквенного выравнивания), стандартная сетка табуляции либо пустой вектор; 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. GroupElement и встроенная графика, пользовательские табуляции, выравнивание, повороты, сложный bidi, явные базовые шрифты/смещения и ненулевой lineOffset пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
+Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier по умолчанию (unjustified, без межбуквенного выравнивания), стандартная сетка табуляции либо пустой вектор; 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Смешанное форматирование и встроенная графика, пользовательские табуляции, выравнивание, повороты, сложный bidi, явные базовые шрифты/смещения и ненулевой lineOffset пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
 
 [Справочник TextLine Adobe AIR SDK](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [Справочник TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
 
@@ -70,9 +70,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:302](../src/avm2/fte_line_chain.cpp#L302) |
-| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:344](../src/avm2/fte_line_chain.cpp#L344) |
-| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:328](../src/avm2/fte_line_chain.cpp#L328) |
+| `fvm_fte_create_text_line` | function | [src/avm2/fte_line_chain.cpp:307](../src/avm2/fte_line_chain.cpp#L307) |
+| `fvm_fte_line_at_char` | function | [src/avm2/fte_line_chain.cpp:349](../src/avm2/fte_line_chain.cpp#L349) |
+| `fvm_fte_release_lines` | function | [src/avm2/fte_line_chain.cpp:333](../src/avm2/fte_line_chain.cpp#L333) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

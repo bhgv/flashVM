@@ -44,7 +44,8 @@ typedef struct FVM_FTELineLayout
 
 
 /* [GC:] EN: Compose one line starting at a UTF-16 scalar boundary of the rooted
- * TextElement in movie's context, on its owner thread. Explicit locked format
+ * TextElement or homogeneous GroupElement in movie's context, on its owner
+ * thread. Shared explicit locked format
  * required. Horizontal roman baseline, LTR simple levels, common/none optional
  * ligatures, kerning on/off, zero tracking/shifts, default 36 px tab interval.
  * Width in [0,1000000], fit=1 permits first oversized grapheme; fit=0 rejects it.
@@ -54,7 +55,8 @@ typedef struct FVM_FTELineLayout
  * owned path. Nonempty unsupported style, unpaired surrogate, missing face,
  * resource/work limits propagate as native failures, out unchanged.
  * RU: Скомпоновать строку от границы скаляра UTF-16 удерживаемого TextElement
- * в контексте movie и потоке владельца. Нужен явный заблокированный формат.
+ * или однородного GroupElement в контексте movie и потоке владельца. Нужен
+ * общий явный заблокированный формат.
  * Горизонтальная латинская базовая линия, простые уровни LTR, common/none
  * лигатуры, кернинг on/off, нулевые трекинг/смещение, шаг табуляции 36 px.
  * Ширина [0,1000000], fit=1 допускает первый слишком широкий графемный

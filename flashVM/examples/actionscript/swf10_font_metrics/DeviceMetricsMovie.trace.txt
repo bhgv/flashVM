@@ -40,4 +40,8 @@ static static true true true true invalid true
 static count rejected
 static atom rejected
 static immutable static
+group layout 3 3 2 2 2 3 true true
+group invalid invalid true
+group mixed rejected true invalid
+group restored true 2 valid true true
 style absent 0

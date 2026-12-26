@@ -8,6 +8,8 @@ package
     import flash.text.engine.FontDescription;
     import flash.text.engine.FontMetrics;
     import flash.text.engine.TextElement;
+    import flash.text.engine.ContentElement;
+    import flash.text.engine.GroupElement;
     import flash.text.engine.TextBlock;
     import flash.text.engine.TextLine;
     import flash.display.DisplayObjectContainer;
@@ -24,6 +26,7 @@ package
     public final class DeviceMetricsMovie extends MovieClip
     {
         public var staticScene:TextLine; // EN: Frozen scene sample. RU: Неподвижный образец сцены.
+        public var groupSource:GroupElement; // EN: Rooted nested text tree. RU: Удерживаемое вложенное дерево.
         public var lineSource:TextElement; // EN: Host layout input. RU: Вход раскладки хоста.
 
         // EN: Read exact style/size and check no fallback to another style.
@@ -109,6 +112,7 @@ package
             addChild(first);
             checkSceneAtoms(first);
             checkStatic();
+            checkGroupedSource();
         }
 
 
@@ -262,6 +266,58 @@ package
             var point:Point = first.localToGlobal(new Point(18, -8));
             trace("projected", first.getAtomIndexAtPoint(point.x, point.y));
             first.rotationY = 0;
+        }
+
+
+        // EN: Share one locked format across nested groups; shape across the leaf boundary.
+        // RU: Общий заблокированный формат вложенных групп; шейпинг через границу листьев.
+        private function checkGroupedSource():void
+        {
+            // EN: Keep the base letter and combining mark in separate content records.
+            // RU: Основную букву и комбинируемый знак хранить в отдельных записях содержимого.
+            var format:ElementFormat = lineSource.elementFormat;
+            var base:TextElement = new TextElement("A", format);
+            var accent:TextElement = new TextElement("\u0301", format);
+            var last:TextElement = new TextElement("A", format);
+            var innerItems:Vector.<ContentElement> = new Vector.<ContentElement>(2);
+            innerItems[0] = base;
+            innerItems[1] = accent;
+            var inner:GroupElement = new GroupElement(innerItems);
+            var outerItems:Vector.<ContentElement> = new Vector.<ContentElement>(2);
+            outerItems[0] = inner;
+            outerItems[1] = last;
+            groupSource = new GroupElement(outerItems);
+            // EN: Composition returns a native line for the full nested text, without changing authorship.
+            // RU: Компоновка создаёт нативную строку всего вложенного текста, не меняя владельцев.
+            var block:TextBlock = new TextBlock(groupSource);
+            var line:TextLine = block.createTextLine();
+            trace("group layout", groupSource.text.length, line.rawTextLength, line.atomCount,
+                line.getAtomTextBlockEndIndex(0), last.textBlockBeginIndex,
+                block.findNextWordBoundary(0), block.getTextLineAtCharIndex(2) === line,
+                accent.groupElement === inner);
+            // EN: Editing a descendant invalidates the block through its original content links.
+            // RU: Правка потомка инвалидирует блок через исходные связи содержимого.
+            last.replaceText(0, 1, "A");
+            trace("group invalid", line.validity, block.firstInvalidLine === line);
+            var different:ElementFormat = format.clone();
+            different.color = 0xff0000;
+            last.elementFormat = different;
+            // EN: A different locked format is not silently painted using the first leaf.
+            // RU: Другой заблокированный формат нельзя молча рисовать стилем первого листа.
+            try
+            {
+                trace(block.createTextLine());
+            }
+            catch (mixed:Error)
+            {
+                trace("group mixed rejected", block.firstLine === line, line.validity);
+            }
+            // EN: Restore the shared style and replace the old snapshot, keeping the tree intact.
+            // RU: Восстановить общий стиль, заменить снимок, не меняя дерево.
+            last.elementFormat = format;
+            var next:TextLine = block.createTextLine();
+            trace("group restored", next !== line, next.atomCount, next.validity,
+                line.textBlock === null, base.groupElement === inner);
         }
 
 

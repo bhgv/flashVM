@@ -3,6 +3,8 @@
  * RU: Навигация по реальным интервалам атомов и границам Unicode целого листа.
  */
 #include "fte_boundary.hpp"
+#include "fte_layout_source.h"
+#include "../core/value_vector_root_scope.hpp"
 #include "fte_line_display.hpp"
 #include "fte_line_style.hpp"
 #include "fte_config.hpp"
@@ -194,15 +196,19 @@ try
         return FVM_INVALID_ARGUMENT;
     }
     const FVM_Value content = load_slot(block, LibraryFirst + BlockContent);
-    FVM_Value raw = object(0);
+    fvm_detail::vector<FVM_Value> values(1);
+    FVM_ValueVectorRootScope roots(context, values);
+    values[0] = object(0);
+    FVM_Object *leaf = 0;
     if (content.type != FVM_VALUE_NULL)
     {
-        if (library_value_id(context, content) != NativeTextElement)
+        const FVM_Result prepared = fvm_fte_layout_source(context, content.object, &values[0], &leaf);
+        if (prepared != FVM_OK)
         {
-            return FVM_UNSUPPORTED;
+            return prepared;
         }
-        raw = content_slot(*content.object, Raw);
     }
+    const FVM_Value &raw = values[0];
     size_t units = 0;
     FVM_ExecutionWorkScope work(context);
     if (raw.type != FVM_VALUE_NULL)
@@ -263,7 +269,11 @@ try
     }
     if (!atoms)
     {
-        status = word_boundary(context, content.object, raw, index, forward, work, nearest);
+        if (!leaf)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        status = word_boundary(context, leaf, raw, index, forward, work, nearest);
         if (status != FVM_OK)
         {
             return status;

@@ -8,6 +8,7 @@
 #include "../src/avm2/fte_line_display.hpp"
 #include "../src/avm2/fte_atoms.h"
 #include "../src/avm2/fte_boundary.h"
+#include "../src/avm2/fte_layout_source.h"
 #include "../src/avm2/core_members.hpp"
 #include "../src/avm2/fte_config.hpp"
 #include "../src/avm2/content_storage.hpp"
@@ -339,6 +340,20 @@ inline bool check(FVM_Context *context, FVM_Object *root)
     fvm_value_string(&validity, "valid");
     if (fvm_fte_set_line_validity(context, display, &validity) != FVM_OK)
     {
+        return false;
+    }
+    // EN: Shape a nested group after GC; a cluster crosses the real leaf boundary.
+    // RU: Скомпоновать вложенную группу после GC; кластер пересекает границу листьев.
+    FVM_Value group;
+    AtomSnapshot grouped;
+    if (fvm_avm2::debug_declared_field(*root, "groupSource", sizeof("groupSource") - 1, group) != FVM_OK ||
+        group.type != FVM_VALUE_OBJECT ||
+        fvm_fte_compose_line_atoms(context, movie, group.object, 0, 100, 0,
+            &grouped.line.value, &grouped.atoms) != FVM_OK ||
+        grouped.line.value.length != 3 || fvm_fte_atom_table_count(grouped.atoms) != 2 ||
+        fvm_fte_atom_table_get(grouped.atoms, 0, &atom) != FVM_OK || atom.begin != 0 || atom.end != 2)
+    {
+        std::fprintf(stderr, "FTE grouped source snapshot failed\n");
         return false;
     }
     // EN: Separate detached table and outline lifetimes, plus unchanged failed output.

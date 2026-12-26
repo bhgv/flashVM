@@ -46,7 +46,7 @@ Scene queries and setter run on the owner thread. [FVM_INVALID_ARGUMENT](../incl
 
 ## Limits and related sources
 
-This series admits one explicit single-font LTR leaf, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
+This series admits an explicit LTR leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) with one font, not general multi-run FTE. Exact historical atom bounds (ink vs logical coverage), end-index behavior, line reuse and validity/error sequencing require a historical runtime oracle. No fake atom data for mixed content, no full possiblyInvalid/recreateTextLine reuse, no inline graphic or event mirror, [TextBlock-wide navigation](AVM2_FTE_BOUNDARY.md) covers the valid composed prefix. Font support is required for composition, but no new optional font dependency is introduced.
 
 [Atom snapshot builder](../src/avm2/fte_atoms_snapshot.cpp) · [Scene query implementation](../src/avm2/fte_atoms_scene.cpp) · [AS3 adapter](../src/avm2/fte_atom_methods.cpp) · [Original regression](../tests/avm2_fte_line_checks.hpp) · [TextLine reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html).
 
@@ -68,7 +68,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
 | `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
 | `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:54](../src/avm2/fte_atoms.h#L54) |
-| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:408](../src/avm2/fte_line_chain.cpp#L408) |
+| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:426](../src/avm2/fte_line_chain.cpp#L426) |
 | `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:15](../src/avm2/fte_atoms.h#L15) |
 | `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

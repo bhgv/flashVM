@@ -4,6 +4,12 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2575 — R08 · Homogeneous nested GroupElement composition
+
+[Group layout](AVM2_FTE_GROUP_LAYOUT.md) validates the tree and assembles logical text without altering live records, original parents or TextBlock links. Leaves sharing one locked ElementFormat shape as one sequence, so a grapheme can cross leaf boundaries. The same C90 helper serves the compositor, line chain and navigation without guest callbacks. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) checks nesting, UTF-16, atoms after GC, descendant invalidation, mixed-format rejection and recomposition. Mixed runs, inline graphics, independent group formatting, complex bidi and mirrors remain open.
+
+[CI 51975732323](https://github.com/bhgv/flashVM/actions/runs/51975732323) verified the exact 0.2574 tree on Linux x86-64/ARM64 minimal-jit/text-jit: 3/3 focused, 18/18 executed AVM2 with five Flex-dependent tests disabled; 216/216 text per text-jit. Both ASC DeviceMetricsMovie variants: 22 native JIT entries, zero in interpreter, no fallback. [Commit 0.2574](https://github.com/bhgv/flashVM/commit/2d65902627e5f74e827d6cb53a85789c2f0f258a) verified in master. [L090–L092](SWF_HOST_LIMITS.md) record admitted profile and test limits. R08 remains open.
+
 ## 0.2574 — R08 · TextBlock atom and word boundary navigation
 
 [Navigation reference](AVM2_FTE_BOUNDARY.md) adds four TextBlock methods through one internal C90 entry shared by both engines. Atom queries use saved clusters and line edges, including CRLF; word queries classify the whole leaf using the same routine as composition, without inventing word breaks at soft wraps. Invalid or absent coverage rejects without modifying source state. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) adds strict boundary, combining/supplementary scalar, wrapping and range tests. R08 remains open: mixed content, complex bidi/justification, reuse, mirror regions and other Player 10 APIs.

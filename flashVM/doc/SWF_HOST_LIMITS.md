@@ -118,6 +118,10 @@ The runtime targets autonomous applications, multimedia and games, including a b
 | L088 / 0.2574 | Historical TextBlock navigation endpoint/error behavior not verified against a Player oracle. | Test documented valid-prefix profile, including CRLF, combining scalars, empty/uncomposed coverage and range error. Do not equate this navigation with complete FTE compatibility. |
 | L089 / 0.2574 | Local CMake/Ninja unavailable; C90/C++98 syntax checks available. | Verify real SWF and both architectures in the reused CI branch, without creating remote branches or uploading binaries. |
 
+| L090 / 0.2574 | CI 51975732323 passed all four profiles including actual native JIT. Five of 23 selected AVM2 tests not executed without Flex. | 3/3 focused, 18/18 executed AVM2, 216/216 text per text-jit; DeviceMetricsMovie 22 JIT entries and zero in interpreter. [Commit](https://github.com/bhgv/flashVM/commit/2d65902627e5f74e827d6cb53a85789c2f0f258a) verified. |
+| L091 / 0.2575 | Group admission is conservative: one ElementFormat object, horizontal leaves, no independent group format, mirrors or graphic elements; tree limit 4096 nodes. | Reject atomically and explicitly. Full mixed FTE, style inheritance, bidi and mirrors remain open. [Reference](AVM2_FTE_GROUP_LAYOUT.md). |
+| L092 / 0.2575 | C90/C++98 local checks available; CMake/Ninja absent. No historical Player oracle for exact inter-element boundaries. | Verify original SWF, GC, actual JIT and pixels on both architectures using the existing CI branch, without binary artifacts. |
+
 ## Add an entry
 
 Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.

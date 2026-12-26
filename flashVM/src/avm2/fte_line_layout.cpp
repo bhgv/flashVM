@@ -6,6 +6,8 @@
  */
 #include "fte_line_layout.h"
 #include "fte_atoms_snapshot.hpp"
+#include "fte_layout_source.h"
+#include "../core/value_vector_root_scope.hpp"
 #include "fte_line_style.hpp"
 #include "font_lookup.h"
 #include "content_storage.hpp"
@@ -220,9 +222,17 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
     FVM_FTEAtomTable *atoms)
 {
     FVM_ExecutionWorkScope work(context);
-    const FVM_Value text = content_slot(element, Raw);
+    fvm_detail::vector<FVM_Value> values(1);
+    FVM_ValueVectorRootScope roots(context, values);
+    FVM_Object *leaf = 0;
+    FVM_Result status = fvm_fte_layout_source(context, &element, &values[0], &leaf);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    const FVM_Value &text = values[0];
     size_t byte = 0;
-    FVM_Result status = source_offset(text, start, work, byte);
+    status = source_offset(text, start, work, byte);
     if (status != FVM_OK)
     {
         return status;
@@ -236,7 +246,11 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
         return FVM_OK;
     }
     FTELineStyle style;
-    status = fte_line_style(context, element, style);
+    if (!leaf)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    status = fte_line_style(context, *leaf, style);
     if (status != FVM_OK)
     {
         return status;
@@ -280,7 +294,8 @@ FVM_Result compose_entry(FVM_Context *context, const FVM_AVM2Movie *movie,
     using namespace fvm_movieclip_storage;
     if (!context || !movie || movie->owner != context ||
         (movie->library && movie->library->owner != context) || !element || !out ||
-        library_value_id(context, object(element)) != NativeTextElement ||
+        (library_value_id(context, object(element)) != NativeTextElement &&
+            library_value_id(context, object(element)) != NativeGroupElement) ||
         !(width >= 0 && width <= FVM_TEXT_LAYOUT_MAX_EXTENT) || (fit != 0 && fit != 1))
     {
         return FVM_INVALID_ARGUMENT;

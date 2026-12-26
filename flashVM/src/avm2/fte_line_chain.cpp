@@ -3,6 +3,8 @@
  * RU: TextBlock владеет двусвязным списком настоящих объектов строк сцены.
  */
 #include "fte_line_display.hpp"
+#include "fte_layout_source.h"
+#include "../core/value_vector_root_scope.hpp"
 #include "fte_config.hpp"
 #include "content_storage.hpp"
 #include "initializer.hpp"
@@ -10,7 +12,6 @@
 #include "vector_value.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
-#include "../core/string_internal.hpp"
 #include <new>
 
 namespace
@@ -200,11 +201,15 @@ FVM_Result create(FVM_Context *context, const FVM_AVM2Movie *movie, FVM_Object *
     layout.value.outcome = FVM_FTE_LINE_COMPLETE;
     if (element.type != FVM_VALUE_NULL)
     {
-        if (library_value_id(context, element) != NativeTextElement)
+        fvm_detail::vector<FVM_Value> values(1);
+        FVM_ValueVectorRootScope roots(context, values);
+        FVM_Object *leaf = 0;
+        status = fvm_fte_layout_source(context, element.object, &values[0], &leaf);
+        if (status != FVM_OK)
         {
-            return FVM_UNSUPPORTED;
+            return status;
         }
-        const FVM_Value raw = content_slot(*element.object, Raw);
+        const FVM_Value &raw = values[0];
         if (raw.type != FVM_VALUE_NULL && fvm_value_string_size(&raw))
         {
             if (offset != 0 || !simple_block(block))
@@ -342,6 +347,7 @@ extern "C" FVM_Result fvm_fte_release_lines(FVM_Context *context, FVM_Object *bl
 
 /* [GC:] EN/RU: See fte_line_chain.h. / См. fte_line_chain.h. */
 extern "C" FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *block, long index, FVM_Value *out)
+try
 {
     if (!valid_block(context, block) || !out || index < 0)
     {
@@ -358,11 +364,15 @@ extern "C" FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *blo
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (library_value_id(context, element) != NativeTextElement)
+    fvm_detail::vector<FVM_Value> values(1);
+    FVM_ValueVectorRootScope roots(context, values);
+    FVM_Object *leaf = 0;
+    status = fvm_fte_layout_source(context, element.object, &values[0], &leaf);
+    if (status != FVM_OK)
     {
-        return FVM_UNSUPPORTED;
+        return status;
     }
-    const FVM_Value raw = content_slot(*element.object, Raw);
+    const FVM_Value &raw = values[0];
     size_t units = 0;
     if (raw.type != FVM_VALUE_NULL)
     {
@@ -401,6 +411,14 @@ extern "C" FVM_Result fvm_fte_line_at_char(FVM_Context *context, FVM_Object *blo
     }
     *out = object(found);
     return FVM_OK;
+}
+catch (const std::bad_alloc &)
+{
+    return FVM_OUT_OF_MEMORY;
+}
+catch (...)
+{
+    return FVM_ERROR;
 }
 
 

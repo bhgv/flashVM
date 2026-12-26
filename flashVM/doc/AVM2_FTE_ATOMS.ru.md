@@ -46,7 +46,7 @@
 
 ## Ограничения и исходники
 
-Серия допускает один явный лист LTR с одним шрифтом, а не общий FTE со смешанными участками. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
+Серия допускает явный LTR-лист или [однородную группу](AVM2_FTE_GROUP_LAYOUT.ru.md) с одним шрифтом, а не общий FTE со смешанными участками. Точные исторические габариты атомов (контуры или логическая область), семантику конца индекса, переиспользование строк и порядок validity/ошибок нужно сверять с исторической средой. Нет фиктивных данных атомов смешанного содержимого, полного переиспользования possiblyInvalid/recreateTextLine, встроенной графики, зеркальных событий; [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе. Для компоновки нужен FONTS, новая опциональная зависимость не вводится.
 
 [Построитель таблицы](../src/avm2/fte_atoms_snapshot.cpp) · [Запросы сцены](../src/avm2/fte_atoms_scene.cpp) · [Адаптер AS3](../src/avm2/fte_atom_methods.cpp) · [Оригинальная регрессия](../tests/avm2_fte_line_checks.hpp) · [Справочник TextLine](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html).
 
@@ -68,7 +68,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_fte_line_atom_at_char` | function | [src/avm2/fte_atoms.h:56](../src/avm2/fte_atoms.h#L56) |
 | `fvm_fte_line_atom_at_point` | function | [src/avm2/fte_atoms.h:57](../src/avm2/fte_atoms.h#L57) |
 | `fvm_fte_line_atom_count` | function | [src/avm2/fte_atoms.h:54](../src/avm2/fte_atoms.h#L54) |
-| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:408](../src/avm2/fte_line_chain.cpp#L408) |
+| `fvm_fte_set_line_validity` | function | [src/avm2/fte_line_chain.cpp:426](../src/avm2/fte_line_chain.cpp#L426) |
 | `FVM_FTEAtom` | struct | [src/avm2/fte_atoms.h:15](../src/avm2/fte_atoms.h#L15) |
 | `FVM_FTEAtomTable` | struct | [src/avm2/fte_atoms_snapshot.hpp:13](../src/avm2/fte_atoms_snapshot.hpp#L13) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
