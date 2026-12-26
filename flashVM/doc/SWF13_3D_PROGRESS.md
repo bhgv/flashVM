@@ -2,6 +2,20 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2531 — R07 · Native GraphicsPath object
+
+[AS3 GraphicsPath](AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) is a typed managed native object available from SWF 10. Its constructor retains exact vector identities; null vectors are allocated lazily and published only after successful native append. Winding is checked on construction and assignment. moveTo, lineTo, curveTo, wideMoveTo and wideLineTo delegate to the common [live vector C ABI](FVM_GRAPHICS_PATH_VECTOR_APPEND.md), avoiding duplicate interpreter and JIT numeric implementations.
+
+[SWF 10 fixture](../tests/fixtures/avm2/graphics_path_object/GraphicsPathObjectMovie.as), [SWF 9 dynamic gate](../tests/fixtures/avm2/graphics_path_object_gate/GraphicsPathObjectGateMovie.as), [later-frame GC fixture](../tests/fixtures/avm2/graphics_path_object_gc/GraphicsPathObjectGCMovie.as), [AS3 tutorial](../examples/actionscript/swf10_graphics_path_object/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --ticks 3 flashVM/tests/fixtures/avm2/graphics_path_object_gc/GraphicsPathObjectGCMovie.as
+```
+
+Acceptance: [targeted CI](https://github.com/bhgv/flashVM/actions/runs/51897740903) and [full CI](https://github.com/bhgv/flashVM/actions/runs/51898214304) passed on Linux x86-64 and ARM64. Per architecture: 12 early numeric/C ABI, 43 focused AVM2, 6 legacy Transform, 453 broad (432 passed, 21 skipped), 275 raster/geometry (274 passed, one real SWF runner separately exercised), 20 C ABI/tutorial and four minimal checks. 121 successful real-SWF interpreter/JIT pairs (107 timeline, 6 input, 4 spatial raster, 4 Graphics raster), four SWF 9 and two SWF 13 admission pairs explicitly rejected. The later-frame fixture confirms that GraphicsPath retains its typed vectors across host GC.
+
+This does not expose IGraphicsData, IGraphicsPath, GraphicsTrianglePath, drawGraphicsData, the cubic method or SWF 13 playback. The bounded numeric policy and atomic behavior on errors are deliberate FlashVM restrictions; historical malformed-input compatibility and physical Player oracles remain open.
+
 ## 0.2530 — R07 · Transactional append into live GraphicsPath vectors
 
 [Shared native append and validation C ABI](FVM_GRAPHICS_PATH_VECTOR_APPEND.md) validates one selector by the same rules as the full decoder and appends the command plus numeric operands to rooted, exact same-context Vector.&lt;int&gt; and Vector.&lt;Number&gt;. Both buffers reserve before logical publication; the existing elements and lengths are preserved on failure. The common VM work counter and native size caps apply; ignored wide coordinates are copied, not interpreted. No AS3 class is admitted yet.

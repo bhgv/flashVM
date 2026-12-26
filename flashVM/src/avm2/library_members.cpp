@@ -11,6 +11,7 @@
 #include "library_services.hpp"
 #include "display_options.hpp"
 #include "library_values.hpp"
+#include "graphics_path_value.hpp"
 #include "domain_memory.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -149,6 +150,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeGraphicsPath)
+    {
+        return read_graphics_path_field(*receiver.object, name, out);
+    }
     if (klass == NativeXml)
     {
         return read_xml_setting(context->xml_settings, name, out);
@@ -185,6 +190,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeGraphicsPath)
+    {
+        return write_graphics_path_field(*receiver.object, name, value);
+    }
     if (klass == NativeXml)
     {
         return write_xml_setting(context, name, value);
@@ -260,6 +269,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    if (id == NativeGraphicsPath)
+    {
+        return graphics_path_arity(name);
+    }
     if (id == NativeNamespace || id == NativeQName)
     {
         return core_name(name, "toString") || core_name(name, "valueOf") ? 0 : FVM_AVM2_NO_METHOD;
