@@ -18,6 +18,7 @@
 #include "domain_resource.hpp"
 #include "events.hpp"
 #include "graphics.hpp"
+#include "graphics_data_value.hpp"
 #include "matrix.hpp"
 #include "vector3d.hpp"
 #include "matrix3d.hpp"

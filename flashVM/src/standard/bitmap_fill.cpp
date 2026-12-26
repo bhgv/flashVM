@@ -9,6 +9,7 @@
 #include "movieclip_scene.hpp"
 #include "geometry_support.hpp"
 #include "../core/native_call_guard.hpp"
+#include <new>
 
 namespace
 {
@@ -97,22 +98,14 @@ fvm_movieclip_bitmap_begin(FVM_Context *c, FVM_Object *clip, unsigned n, const F
     {
         return result;
     }
+    FVM_BitmapPaint paint;
+    fvm_bitmap_paint_init(&paint);
     if (!n || args[0].type == FVM_VALUE_UNDEFINED || args[0].type == FVM_VALUE_NULL)
-    { /* [GC:] Stage edge removals so allocation failure preserves the previous drawing style. */
-        Properties next = data->properties;
-        next["fill"] = scalar(0);
-        next["active"] = link(0);
-        /* [GC:] Existing path records retain their own bitmap/gradient descriptors. */
-        next.erase("bitmap");
-        next.erase("gradient");
-        /* [GC:] Publish the staged drawing state atomically. */
-        data->properties.swap(next);
-        return FVM_OK;
+    {
+        return fvm_movieclip_bitmap_style(c, data, 0, paint.matrix, true, false);
     }
     FVM_Object *image = 0;
     result = object_argument(c, n, args, 0, image);
-    FVM_BitmapPaint paint;
-    fvm_bitmap_paint_init(&paint);
     if (result == FVM_OK && n > 1 && args[1].type != FVM_VALUE_UNDEFINED && args[1].type != FVM_VALUE_NULL)
     {
         FVM_Object *matrix = 0;
@@ -131,48 +124,72 @@ fvm_movieclip_bitmap_begin(FVM_Context *c, FVM_Object *clip, unsigned n, const F
             paint.matrix.yy = values[3];
             paint.matrix.x0 = values[4];
             paint.matrix.y0 = values[5];
-            for (unsigned i = 0; i < 6; ++i)
-            {
-                if (!(values[i] >= -1000000 && values[i] <= 1000000))
-                {
-                    result = FVM_INVALID_ARGUMENT;
-                }
-            }
         }
     }
     if (result != FVM_OK)
     {
         return result;
     }
-    /* [GC:] Re-resolve the bitmap after all user-controlled matrix getters may have disposed it. */
+    // EN: Re-resolve the bitmap after all user-controlled getters.
+    // RU: Повторно разрешить bitmap после всех пользовательских геттеров.
+    const bool repeat = n > 2 && args[2].type != FVM_VALUE_UNDEFINED ? flag(args[2]) : true;
+    const bool smoothing = n > 3 ? flag(args[3]) : false;
+    return fvm_movieclip_bitmap_style(c, data, image, paint.matrix, repeat, smoothing);
+}
+
+
+/* [GC:] EN/RU: See bitmap_fill.hpp. / См. bitmap_fill.hpp. */
+FVM_Result fvm_movieclip_bitmap_style(FVM_Context *c, FVM_Object *data,
+    FVM_Object *image, const FVM_Affine &matrix, bool repeat, bool smoothing)
+try
+{
+    if (!c || !data || data->owner != c || (image && image->owner != c))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_NativeCallGuard guard(c);
+    if (!image)
+    { /* [GC:] Stage edge removals so allocation failure preserves the previous drawing style. */
+        Properties next = data->properties;
+        next["fill"] = scalar(0);
+        next["active"] = link(0);
+        /* [GC:] Existing path records retain their own bitmap/gradient descriptors. */
+        next.erase("bitmap");
+        next.erase("gradient");
+        /* [GC:] Publish the staged drawing state atomically. */
+        data->properties.swap(next);
+        return FVM_OK;
+    }
+    const double values[] = {matrix.xx, matrix.yx, matrix.xy, matrix.yy, matrix.x0, matrix.y0};
+    for (unsigned int i = 0; i < 6; ++i)
+    {
+        if (!(values[i] >= -1000000 && values[i] <= 1000000))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
     FVM_BitmapState *pixels = fvm_bitmap_paint_source(image);
-    if (!pixels || pixels->disposed)
+    const double determinant = matrix.xx * matrix.yy - matrix.xy * matrix.yx;
+    if (!pixels || pixels->disposed || !(determinant >= 1e-20 || determinant <= -1e-20))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    double determinant = paint.matrix.xx * paint.matrix.yy - paint.matrix.xy * paint.matrix.yx;
-    if (!(determinant >= 1e-20 || determinant <= -1e-20))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    bool repeat = n > 2 && args[2].type != FVM_VALUE_UNDEFINED ? flag(args[2]) : true;
-    bool smoothing = n > 3 ? flag(args[3]) : false;
     /* [GC:] Hold the unpublished immutable descriptor under the native barrier. */
     FVM_Object *record = 0;
     /* [GC:] Allocate the record that will trace the bitmap instance. */
-    result = fvm_object_create(c, &record);
+    FVM_Result result = fvm_object_create(c, &record);
     if (result != FVM_OK)
     {
         return result;
     }
     /* [GC:] Retain source identity; setPixel/dispose are observed by subsequent render calls. */
     record->properties["source"] = link(image);
-    record->properties["xx"] = scalar(paint.matrix.xx);
-    record->properties["yx"] = scalar(paint.matrix.yx);
-    record->properties["xy"] = scalar(paint.matrix.xy);
-    record->properties["yy"] = scalar(paint.matrix.yy);
-    record->properties["x0"] = scalar(paint.matrix.x0);
-    record->properties["y0"] = scalar(paint.matrix.y0);
+    record->properties["xx"] = scalar(matrix.xx);
+    record->properties["yx"] = scalar(matrix.yx);
+    record->properties["xy"] = scalar(matrix.xy);
+    record->properties["yy"] = scalar(matrix.yy);
+    record->properties["x0"] = scalar(matrix.x0);
+    record->properties["y0"] = scalar(matrix.y0);
     record->properties["repeat"] = scalar(repeat ? 1 : 0);
     record->properties["smoothing"] = scalar(smoothing ? 1 : 0);
     /* [GC:] Stage ownership links before publishing the completed style. */
@@ -189,6 +206,10 @@ fvm_movieclip_bitmap_begin(FVM_Context *c, FVM_Object *clip, unsigned n, const F
     /* [GC:] Publish all links atomically; discarded old style edges can then be collected. */
     data->properties.swap(next);
     return FVM_OK;
+}
+catch (const std::bad_alloc &)
+{
+    return FVM_OUT_OF_MEMORY;
 }
 
 

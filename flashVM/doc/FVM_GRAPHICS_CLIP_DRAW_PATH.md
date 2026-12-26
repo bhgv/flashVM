@@ -22,8 +22,8 @@ FVM_Result fvm_graphics_clip_draw_path(
 
 | Function | Declaration | Implementation |
 |---|---|---|
-| append_path | [header](../include/flashvm/graphics_path.h#L46) | [source](../src/capi/graphics_path_clip.cpp#L296) |
-| draw_path | [header](../include/flashvm/graphics_path.h#L51) | [source](../src/capi/graphics_path_clip.cpp#L330) |
+| append_path | [header](../include/flashvm/graphics_path.h#L46) | [source](../src/capi/graphics_path_clip.cpp#L298) |
+| draw_path | [header](../include/flashvm/graphics_path.h#L51) | [source](../src/capi/graphics_path_clip.cpp#L332) |
 
 ## Parameters
 
@@ -40,7 +40,7 @@ Results: [`FVM_OK`](../include/flashvm/flashvm.h#L44), [`FVM_INVALID_ARGUMENT`](
 
 ## Limitations
 
-Each call publishes a separate retained part. Cross-call fill merging, GraphicsPath objects, drawGraphicsData, and all historical argument-error cases remain separate compatibility work. Existing renderer limitations continue to apply to gradient, bitmap and spatial strokes.
+Each call publishes a separate retained part. [GraphicsPath](AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) and [drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.md) are implemented. Cross-call fill merging and historical argument-error cases still require compatibility work. Existing renderer limitations continue to apply to gradient, bitmap and spatial strokes.
 
 [Shared triangle API](FVM_GRAPHICS_CLIP_DRAW_TRIANGLES.md).
 

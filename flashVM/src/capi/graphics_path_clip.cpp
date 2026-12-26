@@ -7,6 +7,8 @@
 #include "flashvm/graphics_data.h"
 #include "../avm2/graphics_data_value.hpp"
 #include "../avm2/core_members.hpp"
+#include "../avm2/matrix.hpp"
+#include "../standard/bitmap_fill.hpp"
 #include "../avm2/library_values.hpp"
 #include "../avm2/loader_state.hpp"
 #include "../avm2/vector_value.hpp"
@@ -556,6 +558,33 @@ FVM_Result batch_record(FVM_Context *context, FVM_ExecutionWorkScope &work,
         set_solid_fill(data, static_cast<unsigned long>(color.number) & 0xffffffUL,
             alpha.number == alpha.number ? alpha.number * 100.0 : 0);
         return FVM_OK;
+    }
+    if (id == NativeGraphicsBitmapFill)
+    {
+        // EN: Snapshot matrix coefficients, but retain the live bitmap source.
+        // RU: Копировать коэффициенты матрицы, удерживая живой bitmap.
+        const FVM_Value image = load_slot(entry.object, LibraryFirst);
+        const FVM_Value matrix = load_slot(entry.object, LibrarySecond);
+        const FVM_Value repeat = load_slot(entry.object, LibraryThird);
+        const FVM_Value smooth = load_slot(entry.object, LibraryFourth);
+        if ((image.type != FVM_VALUE_NULL && image.type != FVM_VALUE_OBJECT) ||
+            repeat.type != FVM_VALUE_BOOLEAN || smooth.type != FVM_VALUE_BOOLEAN)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        FVM_Affine transform = {1, 0, 0, 1, 0, 0};
+        if (matrix.type != FVM_VALUE_NULL)
+        {
+            const FVM_Object *value = matrix_value(context, matrix);
+            if (!value)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            transform = matrix_snapshot(*value);
+        }
+        return fvm_movieclip_bitmap_style(context, &data,
+            image.type == FVM_VALUE_OBJECT ? image.object : 0,
+            transform, repeat.boolean != 0, smooth.boolean != 0);
     }
     if (id == NativeGraphicsEndFill)
     {

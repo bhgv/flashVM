@@ -21,7 +21,7 @@ binary/channel transfer retains bitmap resources and aliases. The native render
 barrier protects borrowed pixels; contexts remain subject to existing thread rules.
 No public C89 layout, callback index, wire tag or resource type changes.
 
-[fvm_movieclip_bitmap_draw](../src/standard/bitmap_fill.cpp#L196) chooses lineBitmap for positive destination stroke width.
+[fvm_movieclip_bitmap_draw](../src/standard/bitmap_fill.cpp#L217) chooses lineBitmap for positive destination stroke width.
 Disposed images contribute no pixels; live changes appear in subsequent renders.
 Malformed owned metadata returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before destination writes.
 
@@ -73,7 +73,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_BITMAP_STROKE_MAX_WIDTH` | macro / define | [src/render/quality_internal.hpp:108](../src/render/quality_internal.hpp#L108) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_bitmap_draw` | function | [src/standard/bitmap_fill.cpp:196](../src/standard/bitmap_fill.cpp#L196) |
+| `fvm_movieclip_bitmap_draw` | function | [src/standard/bitmap_fill.cpp:217](../src/standard/bitmap_fill.cpp#L217) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:230](../src/capi/bitmap_paint_c.cpp#L230) |
 | `fvm_path_draw_bitmap` | function | [include/flashvm/bitmap_paint.h:30](../include/flashvm/bitmap_paint.h#L30) |

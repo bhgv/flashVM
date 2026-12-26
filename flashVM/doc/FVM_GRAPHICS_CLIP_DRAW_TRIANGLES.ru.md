@@ -20,8 +20,8 @@ FVM_Result fvm_graphics_clip_draw_triangles(
 
 | Функция | Объявление | Реализация |
 |---|---|---|
-| append_mesh | [Заголовок](../include/flashvm/graphics_mesh.h#L113) | [Исходник](../src/capi/graphics_path_clip.cpp#L304) |
-| draw_triangles | [Заголовок](../include/flashvm/graphics_mesh.h#L118) | [Исходник](../src/capi/graphics_path_clip.cpp#L318) |
+| append_mesh | [Заголовок](../include/flashvm/graphics_mesh.h#L113) | [Исходник](../src/capi/graphics_path_clip.cpp#L306) |
+| draw_triangles | [Заголовок](../include/flashvm/graphics_mesh.h#L118) | [Исходник](../src/capi/graphics_path_clip.cpp#L320) |
 
 | Параметр | Контракт |
 |---|---|

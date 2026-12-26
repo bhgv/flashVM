@@ -11,6 +11,13 @@
 /* [GC:] Capture a live bitmap and copied matrix in an atomically published drawing descriptor. */
 FVM_Result fvm_movieclip_bitmap_begin(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 
+/* [GC:] EN: Publish a copied native bitmap style to prepared drawing state,
+ * retaining the live bitmap. A null image ends the fill. No script runs.
+ * RU: Опубликовать копию стиля bitmap в подготовленное состояние рисования,
+ * удерживая живой bitmap. Null завершает заливку. Скрипт не выполняется. */
+FVM_Result fvm_movieclip_bitmap_style(FVM_Context *context, FVM_Object *data,
+    FVM_Object *image, const FVM_Affine &matrix, bool repeat, bool smoothing);
+
 
 /* [GC:] Resolve retained bitmap pixels under the caller's native barrier and paint their current
  * contents. */

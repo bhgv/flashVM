@@ -2,6 +2,20 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2534 — R07 · Native GraphicsBitmapFill and shared retained bitmap styles
+
+[GraphicsBitmapFill](AVM2_SWF10_GRAPHICS_BITMAP_FILL.md) is a typed SWF 10 native record implementing IGraphicsData and IGraphicsFill. The record retains exact bitmap and matrix references; the batch snapshots coefficients/flags at draw time and keeps live bitmap pixels. The same native style helper is used by beginBitmapFill and drawGraphicsData; explicit mesh UV/UVT remains in the shared mesh raster. Existing native IDs are not renumbered, and new record construction uses the common record predicate.
+
+[SWF fixture](../tests/fixtures/avm2/graphics_bitmap_data/GraphicsBitmapDataMovie.as), [SWF 9 dynamic gate](../tests/fixtures/avm2/graphics_bitmap_data_gate/GraphicsBitmapDataGateMovie.as), [direct/detached pixel checks](../tests/avm2_graphics_bitmap_data_render.cpp), [AS3 tutorial](../examples/actionscript/swf10_graphics_bitmap_fill/README.md).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_bitmap_data_render flashVM/tests/fixtures/avm2/graphics_bitmap_data/GraphicsBitmapDataMovie.as
+```
+
+Acceptance: [targeted CI](https://github.com/bhgv/flashVM/actions/runs/51900794205) and [full CI](https://github.com/bhgv/flashVM/actions/runs/51901350324) passed for Linux x86-64 and ARM64. Per architecture: 12 early numeric/C ABI, 43 focused AVM2, 6 legacy Transform, 455 broad (432 passed, 23 skipped), 275 raster/geometry (274 passed, one real SWF runner separately exercised), 20 C ABI/tutorial and four minimal checks. 147 successful real SWF interpreter/JIT pairs (129 timeline, 6 input, 4 spatial raster, 8 Graphics raster), eight SWF 9 static and two SWF 13 admission pairs explicitly rejected. The bitmap raster fixture compares ten independent RGB/alpha probes in two host views, direct and detached output after GC; both compiler variants used four native JIT entries with no interpreter entries or fallback. Existing bitmap stroke, triangle, path and batch regressions passed. Skips are not counted as passes.
+
+Null source, invalid/singular matrix and disposed bitmap follow the bounded shared native style contract. Gradient/stroke records, additional bitmap sampling compatibility, world-perspective textured paths and SWF 13 admission remain open.
+
 ## 0.2533 — R07 · Transactional drawGraphicsData through the common C ABI
 
 [Shared batch C ABI](FVM_GRAPHICS_CLIP_DRAW_DATA.md) applies the four admitted native graphics-data record classes in order. It decodes the current typed vectors with the existing numeric path/mesh helpers, shares solid-fill state updates with the legacy pen, and prepares changes in private managed state. Both native display-state and path-table identities survive the final map exchange. Prior geometry and styles survive every rejected batch; inputs are copied and may be edited afterwards. The same dispatcher serves interpreter and JIT.

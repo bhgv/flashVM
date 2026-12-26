@@ -22,6 +22,6 @@ drawTriangles(vertices:Vector.<Number>, indices:Vector.<int> = null,
 
 ### Оставшаяся совместимость
 
-[TriangleCulling](AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) доступен с SWF 10. Нет явных UV градиента, мировой перспективы текстурных треугольников, Stage3D, гарантии AA, класса GraphicsTrianglePath, IGraphicsData или drawGraphicsData. Одноцветная проекция/векторный sink используют контур; обычная bitmap/gradient без UV — обычную заливку пути. Обводка и покрытие наследуют реализацию путей. Реальные ролики тестируются отдельно от ворот допуска.
+[TriangleCulling](AVM2_SWF10_GRAPHICS_OPTIONS.ru.md) доступен с SWF 10. [GraphicsTrianglePath и IGraphicsData](AVM2_SWF10_GRAPHICS_DATA.ru.md) поддержаны через [drawGraphicsData](FVM_GRAPHICS_CLIP_DRAW_DATA.ru.md). Нет явных UV градиента, мировой перспективы текстурных треугольников, Stage3D и гарантии AA. Одноцветная проекция/векторный sink используют контур; обычная bitmap/gradient без UV — обычную заливку пути. Обводка и покрытие наследуют реализацию путей. Реальные ролики тестируются отдельно от ворот допуска.
 
 [Ролик SWF 10](../tests/fixtures/avm2/graphics_triangles/GraphicsTrianglesMovie.as) · [Ворота SWF 9](../tests/fixtures/avm2/graphics_triangles_gate/GraphicsTrianglesGateMovie.as) · [Пиксельный тест](../tests/avm2_graphics_triangles_render.cpp)
