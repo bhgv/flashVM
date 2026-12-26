@@ -569,6 +569,23 @@ FVM_API FVM_Result fvm_scene3d_project_fill_path(const FVM_Scene3DMatrix *world,
                                                  unsigned long max_work, FVM_Path **out);
 
 
+/* EN: As project_fill_path, but apply the finite post-projection affine
+ * transform before clipping, flattening and dividing. Viewport and tolerance
+ * are device units, not Stage units. No inverse of the affine is required.
+ * Outputs and ownership follow project_fill_path.
+ * RU: Аналог project_fill_path с конечным affine после перспективной
+ * проекции, но до отсечения, разбиения и деления. Viewport и tolerance —
+ * в единицах устройства, а не сцены. Обратная affine не требуется.
+ * Выходы и владение — как у project_fill_path. */
+FVM_API FVM_Result fvm_scene3d_project_fill_path_device(const FVM_Scene3DMatrix *world,
+                                                         const FVM_Scene3DCamera *camera,
+                                                         const FVM_Affine *stage_to_device,
+                                                         const FVM_Path *local,
+                                                         const FVM_PathBounds *viewport,
+                                                         double near_depth, double tolerance,
+                                                         unsigned long max_work, FVM_Path **out);
+
+
 #ifdef __cplusplus
 }
 #endif

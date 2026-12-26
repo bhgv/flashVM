@@ -2,6 +2,22 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2523 — R06 · Actual perspective solid-fill raster
+
+The [device projection C ABI](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.md) moves the host affine into homogeneous numerators before division. [Rendering](AVM2_SPATIAL_RENDER.md) snapshots world/camera per node and uses the same numeric path for direct raster, detached recording, geometric mask, scrollRect and background. Flat chains retain the previous route; the affine preview cache is not used for a spatial fill.
+
+[Pixel test](../tests/avm2_scene3d_render.cpp), [SWF10 fixture](../tests/fixtures/avm2/spatial_render/SpatialRenderMovie.as), [AS3 tutorial](../examples/actionscript/swf10_spatial_render/README.md), [C89 tutorial](../examples/embedding/scene3d_path_device/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_render
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc \
+  --runner build-r04/flashvm_tests_avm2_scene3d_render flashVM/tests/fixtures/avm2/spatial_render/SpatialRenderMovie.as
+```
+
+Acceptance: [GitHub Actions 51888932145](https://github.com/bhgv/flashVM/actions/runs/51888932145), Linux x86-64 and ARM64, player-images. Per architecture: 7 early geometry, 43 focused AVM2, 6 legacy Transform/color/C tests, 445 SWF/AVM2/worker tests (427 passed, 18 explicitly skipped with code 77, 0 failed), 272 raster/path/mask/viewport and 13 C ABI/tutorial tests. 89 interpreter/JIT pairs (79 timeline, 6 input, 4 raster); every JIT raster run had 14 native entries without fallback. 14 analytic pixel probes for two host views and full RGBA equality of direct and recorded surfaces cover tilt, curve, eye crossing, hidden plane, mask, scrollRect, opaque background and flat sibling. C89 tutorial checked 6 vertices, bounds 10.000 8.000 13.000 14.000 and hit 1. Checked 26 reference/tutorial pages, history and commands. Skips are not counted as passes.
+
+Perspective strokes, textures, gradients, text, BitmapData.draw, spatial Scale9, drag, special button state, mixed Loader and Stage3D/AGAL remain open. Dimensionless path sink capture returns UNSUPPORTED for a spatial node.
+
 ## 0.2522 — R06 · Projective fill geometry
 
 The [C ABI](FVM_SCENE3D_PROJECT_FILL_PATH.md) accepts local paths with straight, quadratic and cubic segments, clips before perspective division and returns an independently owned Stage path. Adaptive de Casteljau subdivision is bounded by tolerance and work. The caller retains the fill rule; errors leave the input path and output slot unchanged.

@@ -49,6 +49,8 @@ C89 ABI, ядро C++98. Не требует VM-контекста, графич
 
 API проецирует **геометрию заливки**, а не обводку, координаты текстур, выборку градиента, экранные стили линий, z-буфер или рендеринг display list. Совместимость с границей Flash Player не утверждается. См. [отсечение прямоугольника](FVM_SCENE3D_CLIP_RECT.ru.md) и [ABI пути](../include/flashvm/path.h).
 
+С 0.2523 [пространственный вывод одноцветных заливок](AVM2_SPATIAL_RENDER.ru.md) подключён к прямому растру и записи кадра через [C ABI проекции в устройство](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.ru.md). Пространственные контуры масок и viewport используют тот же путь; обводки, bitmap/gradient, текст и BitmapData.draw пока остаются affine.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

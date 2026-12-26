@@ -23,6 +23,7 @@
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
     - [swf10_spatial_input](#example-actionscript-swf10_spatial_input) — <small><em>Реальный пространственный ввод / Actual spatial pointer input</em></small>
     - [swf10_spatial_points](#example-actionscript-swf10_spatial_points) — <small><em>Прямая и обратная проекция координат / Forward and inverse point projection</em></small>
+    - [swf10_spatial_render](#example-actionscript-swf10_spatial_render) — <small><em>Пространственная заливка, viewport и маска / Projective solid fill, viewport and mask</em></small>
     - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
     - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
 - [debugger](#group-debugger)
@@ -84,6 +85,7 @@
     - [scene3d_hit](#example-embedding-scene3d_hit) — <small><em>C89: пространственное попадание в форму / Spatial shape point query</em></small>
     - [scene3d_input](#example-embedding-scene3d_input) — <small><em>C89: пространственные координаты указателя / Spatial pointer coordinates</em></small>
     - [scene3d_path](#example-embedding-scene3d_path) — <small><em>C89: перспективный путь заливки / Projective filled path</em></small>
+    - [scene3d_path_device](#example-embedding-scene3d_path_device) — <small><em>C89: перспективный путь в координатах устройства / Projective path in device coordinates</em></small>
     - [scene3d_pick](#example-embedding-scene3d_pick) — <small><em>C89: перспектива и обратный выбор плоскости / Perspective and plane picking</em></small>
     - [scene3d_plane](#example-embedding-scene3d_plane) — <small><em>C89: подготовленная проекция и границы плоскости / Prepared plane projection and bounds</em></small>
     - [scene3d_points](#example-embedding-scene3d_points) — <small><em>C89: проекция точки и обратный луч / Point projection and inverse ray</em></small>
@@ -431,6 +433,16 @@ link demonstrated API functions to public headers and feature guides.
 Проекция точки потомка и обратный луч к локальной плоскости. Project a child's point and recover local plane coordinates.
 
 [SpatialPointTutorial.as](actionscript/swf10_spatial_points/SpatialPointTutorial.as), [DisplayObject coordinate queries](../doc/AVM2_DISPLAYOBJECT_SPATIAL_POINTS.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_POINTS.ru.md).
+
+<a id="example-actionscript-swf10_spatial_render"></a>
+
+#### swf10_spatial_render
+
+**README:** [EN](actionscript/swf10_spatial_render/README.md) / [RU](actionscript/swf10_spatial_render/README.ru.md).
+
+Перспектива одноцветных заливок, маска и viewport. Projective solid fills, mask and viewport.
+
+[SpatialRenderTutorial.as](actionscript/swf10_spatial_render/SpatialRenderTutorial.as), [API](../doc/AVM2_SPATIAL_RENDER.md) / [RU](../doc/AVM2_SPATIAL_RENDER.ru.md).
 
 <a id="example-actionscript-swf10_spatial_tree"></a>
 #### swf10_spatial_tree
@@ -1038,6 +1050,16 @@ C89: независимые матрицы, цвет и сохранение к�
 Перспективная проекция контуров к сцене и отсечение / Project and clip filled vector contours.
 
 [main.c](embedding/scene3d_path/main.c), [fvm_scene3d_project_fill_path](../doc/FVM_SCENE3D_PROJECT_FILL_PATH.md) / [RU](../doc/FVM_SCENE3D_PROJECT_FILL_PATH.ru.md).
+
+<a id="example-embedding-scene3d_path_device"></a>
+
+#### scene3d_path_device
+
+**README:** [EN](embedding/scene3d_path_device/README.md) / [RU](embedding/scene3d_path_device/README.ru.md).
+
+Проекция пути с affine хоста. Project a path with the host affine.
+
+[main.c](embedding/scene3d_path_device/main.c), [fvm_scene3d_project_fill_path_device](../doc/FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.md) / [RU](../doc/FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.ru.md).
 
 <a id="example-embedding-scene3d_pick"></a>
 #### scene3d_pick
@@ -2412,6 +2434,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_clip_hit_shape` | function | [include/flashvm/scene3d.h:445](../include/flashvm/scene3d.h#L445) |
 | `fvm_scene3d_clip_rect` | function | [include/flashvm/scene3d.h:511](../include/flashvm/scene3d.h#L511) |
 | `fvm_scene3d_project_fill_path` | function | [include/flashvm/scene3d.h:565](../include/flashvm/scene3d.h#L565) |
+| `fvm_scene3d_project_fill_path_device` | function | [include/flashvm/scene3d.h:580](../include/flashvm/scene3d.h#L580) |
 | `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `fvm_video_present` | function | [include/flashvm/multimedia.h:189](../include/flashvm/multimedia.h#L189) |
@@ -2532,6 +2555,7 @@ Source line links describe the current checkout, including in historical notes.
 - [scene3d_hit — embedding/scene3d_hit](#example-embedding-scene3d_hit)
 - [scene3d_input — embedding/scene3d_input](#example-embedding-scene3d_input)
 - [scene3d_path — embedding/scene3d_path](#example-embedding-scene3d_path)
+- [scene3d_path_device — embedding/scene3d_path_device](#example-embedding-scene3d_path_device)
 - [scene3d_pick — embedding/scene3d_pick](#example-embedding-scene3d_pick)
 - [scene3d_plane — embedding/scene3d_plane](#example-embedding-scene3d_plane)
 - [scene3d_points — embedding/scene3d_points](#example-embedding-scene3d_points)
@@ -2566,6 +2590,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_spatial_hit — actionscript/swf10_spatial_hit](#example-actionscript-swf10_spatial_hit)
 - [swf10_spatial_input — actionscript/swf10_spatial_input](#example-actionscript-swf10_spatial_input)
 - [swf10_spatial_points — actionscript/swf10_spatial_points](#example-actionscript-swf10_spatial_points)
+- [swf10_spatial_render — actionscript/swf10_spatial_render](#example-actionscript-swf10_spatial_render)
 - [swf10_spatial_tree — actionscript/swf10_spatial_tree](#example-actionscript-swf10_spatial_tree)
 - [swf10_typed_data — actionscript/swf10_typed_data](#example-actionscript-swf10_typed_data)
 - [swf_audio — multimedia/swf_audio](#example-multimedia-swf_audio)

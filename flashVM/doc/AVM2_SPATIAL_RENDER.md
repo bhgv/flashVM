@@ -1,0 +1,33 @@
+# SWF10: projective solid-fill rendering
+
+[Русский](AVM2_SPATIAL_RENDER.ru.md) · [AS3 tutorial](../examples/actionscript/swf10_spatial_render/README.md) · [C89 tutorial](../examples/embedding/scene3d_path_device/README.md)
+
+## Normal Stage
+
+When a node or ancestor has a Matrix3D, snapshot world/camera through [fvm_scene3d_clip_projection_state](../include/flashvm/scene3d.h#L348). Ordinary 2D chains keep the original affine path. Apply the host transform to numerators before division and clipping. The common [C ABI](FVM_SCENE3D_PROJECT_FILL_PATH_DEVICE.md) builds a device-space fill path; contour winding and fill rule are retained.
+
+[Snapshot and projection](../src/standard/movieclip_spatial_render.inc#L22) · [Feed path to raster](../src/standard/movieclip_spatial_render.inc#L65) · [Common render](../src/standard/movieclip.cpp#L3557) · [Paints](../src/standard/movieclip_vector_paints.inc) · [Viewport](../src/standard/movieclip_viewport_render.inc).
+
+Solid filled paths, geometric masks, scrollRect and an opaque rectangular node background use this projection with the original painter order. Direct surfaces and detached recordings use the same path; JIT does not require separate rendering logic. Device tolerance is 0.125 and depth threshold 1e-6, an implementation policy rather than verified Flash Player near-plane equivalence.
+
+## Limitations
+
+- Not Stage3D: no z buffer, AGAL or programmable shaders.
+- Strokes, bitmap/gradient, text and BitmapData.draw still use the former affine path; full mixed-scene visual compatibility is not asserted.
+- Spatial Scale9 deformation is not applied; dimensionless path sink capture returns UNSUPPORTED for a spatial node.
+- Edge effects, spatial drag, special button states, mixed Loader versions and full clipping equivalence need separate tests.
+- Curves are approximated by straight segments before clipping; very small features may disappear.
+
+[Native pixel runner](../tests/avm2_scene3d_render.cpp) · [SWF10 fixture](../tests/fixtures/avm2/spatial_render/SpatialRenderMovie.as) · [Spatial input](AVM2_SPATIAL_INPUT.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_scene3d_clip_projection_state` | function | [include/flashvm/scene3d.h:348](../include/flashvm/scene3d.h#L348) |
+<!-- source-links:end -->
