@@ -1,6 +1,6 @@
 # SWF 10 · flash.text.engine.ElementFormat
 
-[Русский](AVM2_SWF10_ELEMENT_FORMAT.ru.md) · [Run the example](../examples/actionscript/swf10_element_format/README.md) · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.md) · [Option values](AVM2_SWF10_TEXT_OPTIONS.md) · [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.md)
+[Русский](AVM2_SWF10_ELEMENT_FORMAT.ru.md) · [Run the example](../examples/actionscript/swf10_element_format/README.md) · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.md) · [Option values](AVM2_SWF10_TEXT_OPTIONS.md) · [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.md) · [GroupElement](AVM2_SWF10_GROUP_ELEMENT.md)
 
 A format combines a font request and text style properties in a managed AS3 object. It can be prepared independently of text layout.
 

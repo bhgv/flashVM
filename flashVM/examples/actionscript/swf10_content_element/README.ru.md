@@ -30,7 +30,7 @@ ctest --test-dir build-text -R '^flashvm_tests_avm2_content_text$' --output-on-f
 - Три неверных диапазона ловят RangeError 2006. Сравнение со старой строкой показывает отсутствие изменений. Отдельно удаляется только младший суррогат, а charCodeAt показывает сохранённый старший. Проба emptyInsert вставляет строку в null. Marker создаётся настоящим GraphicElement и исчезает из видимого текста, но не rawText.
 - Новый формат не блокируется при ошибке конструктора. При успешной замене блокируется; прежний остаётся заблокирован. userData хранит объект, hasOwnProperty проверяет фиксированные свойства, propertyIsEnumerable возвращает false. Запись rawText и несовместимого диспетчера отклоняется; явный null снимает удерживаемые ссылки.
 - Shape используется как обычный объект сцены. Задайте его имя и масштаб, затем создайте GraphicElement с независимыми размерами. Изменение резервируемого места не трогает масштаб и родителя Shape. Переданный null снимает ссылку на графику, сохраняя логический маркер.
-- Vector.<ContentElement> имеет null в начальной ячейке, принимает TextElement и GraphicElement, отклоняет обычный Shape с TypeError. Это основа будущих групп. В конце ссылки на диспетчер и формат очищены; остальное освободит GC.
+- Vector.<ContentElement> имеет null в начальной ячейке, принимает TextElement и GraphicElement, отклоняет обычный Shape с TypeError. Этот же вектор служит входом GroupElement. В конце ссылки на диспетчер и формат очищены; остальное освободит GC.
 
 ## 3. API и время жизни
 
@@ -50,7 +50,7 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --runner build-text/f
   --ruffle ruffle-asc --swf-version 10 --ticks 2 flashVM/tests/fixtures/avm2/swf10_content_element_gc/ContentElementGCMovie.as
 ```
 
-При выполнении в SWF 9 статическая зависимость от новых классов должна отклоняться. Группы, TextBlock, раскладка, метрики и события строк пока отсутствуют.
+При выполнении в SWF 9 статическая зависимость от новых классов должна отклоняться. [Группы](../swf10_group_element/README.ru.md) и [метрики](../swf10_font_metrics/README.ru.md) реализованы в отдельных уроках. TextBlock, раскладка и события строк пока отсутствуют.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

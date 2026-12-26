@@ -110,6 +110,12 @@ class LibraryOperation
         size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Coerce group method operands in the rooted activation.
+     * RU: Привести операнды метода группы в удерживаемой активации. */
+    FVM_Result content_group_method(FVM_Object &record, const FVM_Value &name, size_t count,
+        const FVM_Value *args, FVM_Value &out);
+
+
     /* [GC:] EN: Stage and publish UTF-16 replacement on a rooted TextElement.
      * RU: Подготовить и опубликовать замену UTF-16 в удерживаемом TextElement. */
     FVM_Result replace_content_text(FVM_Object &record, size_t count,

@@ -1,6 +1,6 @@
 # SWF 10 · flash.text.engine.ElementFormat
 
-[English](AVM2_SWF10_ELEMENT_FORMAT.md) · [Запуск примера](../examples/actionscript/swf10_element_format/README.ru.md) · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.ru.md) · [Параметры FTE](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.ru.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.ru.md)
+[English](AVM2_SWF10_ELEMENT_FORMAT.md) · [Запуск примера](../examples/actionscript/swf10_element_format/README.ru.md) · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.ru.md) · [Параметры FTE](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.ru.md) · [FontMetrics](AVM2_SWF10_FONT_METRICS.ru.md) · [GroupElement](AVM2_SWF10_GROUP_ELEMENT.ru.md)
 
 Формат объединяет описание шрифта и параметры текста в управляемом объекте AS3. Его можно подготовить независимо от раскладки текста.
 

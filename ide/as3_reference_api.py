@@ -257,6 +257,27 @@ def article_sections(name, declaration, ru, types):
                    "import flash.text.engine.FontMetrics;\n"
                    'var f:ElementFormat = new ElementFormat(new FontDescription("FVM Device", "bold"), 20);\n'
                    "var m:FontMetrics = f.getFontMetrics();\ntrace(m.emBox.width);")
+    elif short_owner == "GroupElement":
+        intro = ("Действие над деревом содержимого FTE; подробнее см. отдельный справочник."
+                 if ru else "Edit or inspect the FTE content tree; see the linked method reference.")
+        prefix = ("import flash.text.engine.ContentElement;\nimport flash.text.engine.TextElement;\n"
+                  "import flash.text.engine.GroupElement;\n"
+                  'var a:TextElement = new TextElement("ab");\n'
+                  "var v:Vector.<ContentElement> = new Vector.<ContentElement>();\n"
+                  "v.push(a);\nvar g:GroupElement = new GroupElement(v);\n")
+        calls = {
+            "getElementAt": "trace(g.getElementAt(0) === a);",
+            "getElementAtCharIndex": "trace(g.getElementAtCharIndex(1) === a);",
+            "getElementIndex": "trace(g.getElementIndex(a));",
+            "groupElements": "trace(g.groupElements(0, 1).elementCount);",
+            "ungroupElements": "g.groupElements(0, 1);\ng.ungroupElements(0);",
+            "mergeTextElements": 'v = new Vector.<ContentElement>();\nv.push(new TextElement("cd"));\n'
+                                 "g.replaceElements(1, 1, v);\ntrace(g.mergeTextElements(0, 2).text);",
+            "splitTextElement": "trace(g.splitTextElement(0, 1).text);",
+            "replaceElements": "trace(g.replaceElements(0, 1, null).length);",
+            "setElements": "g.setElements(null);\ntrace(g.elementCount);",
+        }
+        example = prefix + calls[short_name]
     elif operation:
         intro, example = operation[ru], operation[2]
     else:
@@ -326,6 +347,13 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
                    + f"trace(m.{member});\n")
         example += ("m.emBox = new Rectangle(0, -8, 10, 10);" if member == "emBox" else
                     f"m.{member} = 1;")
+    elif owner == "flash.text.engine.GroupElement":
+        syntax = "public function get elementCount():int"
+        intro = "Свойство только для чтения." if ru else "Read-only property."
+        note = ("Число непосредственных детей, не символов и не вложенных потомков."
+                if ru else "Counts immediate children, not characters or nested descendants.")
+        example = ("import flash.text.engine.GroupElement;\n"
+                   "var g:GroupElement = new GroupElement();\ntrace(g.elementCount);")
     elif owner == "flash.text.engine.ContentElement":
         readonly = {"groupElement", "rawText", "text", "textBlock", "textBlockBeginIndex"}
         imports = "import flash.text.engine.ContentElement;\nimport flash.text.engine.TextElement;\n"

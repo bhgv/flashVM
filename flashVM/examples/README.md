@@ -31,6 +31,7 @@
     - [swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object) — <small><em>Живой объект GraphicsPath / Live GraphicsPath object</em></small>
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
+    - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
     - [swf10_file_load](#example-actionscript-swf10_file_load) — <small><em>Локальная загрузка FileReference / Approved local file loading</em></small>
     - [swf10_file_save](#example-actionscript-swf10_file_save) — <small><em>Запись снимка FileReference / Approved snapshot save</em></small>
     - [swf10_native_file_save](#example-actionscript-swf10_native_file_save) — <small><em>Локальная запись GTK / Native GTK local save</em></small>
@@ -567,6 +568,15 @@ link demonstrated API functions to public headers and feature guides.
 [GraphicsTrianglesTutorial.as](actionscript/swf10_graphics_triangles/GraphicsTrianglesTutorial.as), [API](../doc/AVM2_GRAPHICS_DRAWTRIANGLES.md) / [RU](../doc/AVM2_GRAPHICS_DRAWTRIANGLES.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_group_element"></a>
+#### swf10_group_element
+
+**README:** [EN](actionscript/swf10_group_element/README.md) / [RU](actionscript/swf10_group_element/README.ru.md).
+
+Группировка и редактирование текста и встроенной графики с сохранением идентичности и GC. Compose and edit text and inline graphics while retaining identity and GC edges.
+
+[GroupElementMovie.as](actionscript/swf10_group_element/GroupElementMovie.as) · [GroupElement](../doc/AVM2_SWF10_GROUP_ELEMENT.md) / [RU](../doc/AVM2_SWF10_GROUP_ELEMENT.ru.md).
 
 <a id="example-actionscript-swf10_file_load"></a>
 #### swf10_file_load
@@ -3069,9 +3079,12 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_bitmap_fill — actionscript/swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill)
 - [swf10_graphics_data — actionscript/swf10_graphics_data](#example-actionscript-swf10_graphics_data)
 - [swf10_graphics_gradient_fill — actionscript/swf10_graphics_gradient_fill](#example-actionscript-swf10_graphics_gradient_fill)
+- [swf10_graphics_options — actionscript/swf10_graphics_options](#example-actionscript-swf10_graphics_options)
 - [swf10_graphics_path — actionscript/swf10_graphics_path](#example-actionscript-swf10_graphics_path)
 - [swf10_graphics_path_object — actionscript/swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object)
 - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
+- [swf10_graphics_triangles — actionscript/swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles)
+- [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)
 - [swf10_file_load — actionscript/swf10_file_load](#example-actionscript-swf10_file_load)
 - [swf10_native_file_load — actionscript/swf10_native_file_load](#example-actionscript-swf10_native_file_load)
 - [swf10_sample_data_event — actionscript/swf10_sample_data_event](#example-actionscript-swf10_sample_data_event)

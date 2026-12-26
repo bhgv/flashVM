@@ -1,0 +1,25 @@
+class true flash.text.engine::GroupElement flash.text.engine::ContentElement true
+start 3 abcd 5 65007 true true true -1
+index true true true 2 -1
+members true true false 2
+merged true 2 abcd true cd true
+split ab cd true true true 42
+nested 2 2 true true true abcd
+live abXY abXY
+ungroup 3 0 true true abXY
+replace abcd true 1 true true
+delete abcd true true
+append 3 5 true
+ctorOwner false true
+nullChild false 3
+ctorType 1034
+vectorType 1034
+owner 3 true
+duplicate true abcd
+self true
+cycle true true
+rotation rotate0 rotate90
+range 2006
+mergeType 3
+empty 0 0 true true true true
+released true 0

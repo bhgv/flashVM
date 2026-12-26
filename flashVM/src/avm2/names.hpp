@@ -348,7 +348,8 @@ enum GlobalNative
     NativeTextElement, /* flash.text.engine::TextElement. */
     NativeGraphicElement, /* flash.text.engine::GraphicElement. */
     NativeVectorContentElement, /* Vector.<flash.text.engine.ContentElement>. */
-    NativeFontMetrics /* flash.text.engine::FontMetrics. */
+    NativeFontMetrics, /* flash.text.engine::FontMetrics. */
+    NativeGroupElement /* flash.text.engine::GroupElement. */
 };
 
 

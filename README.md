@@ -12,7 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2567**. [Русская версия](README.ru.md).
+Development version **0.2568**. [Русская версия](README.ru.md).
+
+[FTE content groups and editing](flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md).
 
 [SWF 10–51 / Flash Player 32 + AIR roadmap (R01–R55)](flashVM/doc/SWF13_3D_ROADMAP.md)
 

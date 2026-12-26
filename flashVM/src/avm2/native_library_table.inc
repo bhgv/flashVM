@@ -83,7 +83,8 @@ const LibraryClass LibraryClasses[] = {
     {NativeContentElement, ContentElementType, TextEnginePackage, "flash.text.engine::ContentElement"},
     {NativeTextElement, TextElementType, TextEnginePackage, "flash.text.engine::TextElement"},
     {NativeGraphicElement, GraphicElementType, TextEnginePackage, "flash.text.engine::GraphicElement"},
-    {NativeFontMetrics, FontMetricsType, TextEnginePackage, "flash.text.engine::FontMetrics"}
+    {NativeFontMetrics, FontMetricsType, TextEnginePackage, "flash.text.engine::FontMetrics"},
+    {NativeGroupElement, GroupElementType, TextEnginePackage, "flash.text.engine::GroupElement"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

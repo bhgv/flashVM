@@ -187,3 +187,13 @@ flash.text.engine.FontMetrics.subscriptScale	property	instance	subscriptScale:Nu
 flash.text.engine.FontMetrics.superscriptOffset	property	instance	superscriptOffset:Number	AVM2_SWF10_FONT_METRICS
 flash.text.engine.FontMetrics.superscriptScale	property	instance	superscriptScale:Number	AVM2_SWF10_FONT_METRICS
 flash.text.engine.ElementFormat.getFontMetrics	method	instance	getFontMetrics():FontMetrics	AVM2_ELEMENT_FORMAT_GET_FONT_METRICS
+flash.text.engine.GroupElement.elementCount	property	instance	elementCount:int	AVM2_SWF10_GROUP_ELEMENT
+flash.text.engine.GroupElement.getElementAt	method	instance	getElementAt(index:int):ContentElement	AVM2_GROUP_ELEMENT_GET_ELEMENT_AT
+flash.text.engine.GroupElement.getElementAtCharIndex	method	instance	getElementAtCharIndex(charIndex:int):ContentElement	AVM2_GROUP_ELEMENT_GET_ELEMENT_AT_CHAR_INDEX
+flash.text.engine.GroupElement.getElementIndex	method	instance	getElementIndex(element:ContentElement):int	AVM2_GROUP_ELEMENT_GET_ELEMENT_INDEX
+flash.text.engine.GroupElement.groupElements	method	instance	groupElements(beginIndex:int, endIndex:int):GroupElement	AVM2_GROUP_ELEMENT_GROUP_ELEMENTS
+flash.text.engine.GroupElement.mergeTextElements	method	instance	mergeTextElements(beginIndex:int, endIndex:int):TextElement	AVM2_GROUP_ELEMENT_MERGE_TEXT_ELEMENTS
+flash.text.engine.GroupElement.replaceElements	method	instance	replaceElements(beginIndex:int, endIndex:int, newElements:Vector.<ContentElement>):Vector.<ContentElement>	AVM2_GROUP_ELEMENT_REPLACE_ELEMENTS
+flash.text.engine.GroupElement.setElements	method	instance	setElements(value:Vector.<ContentElement>):void	AVM2_GROUP_ELEMENT_SET_ELEMENTS
+flash.text.engine.GroupElement.splitTextElement	method	instance	splitTextElement(elementIndex:int, splitIndex:int):TextElement	AVM2_GROUP_ELEMENT_SPLIT_TEXT_ELEMENT
+flash.text.engine.GroupElement.ungroupElements	method	instance	ungroupElements(groupIndex:int):void	AVM2_GROUP_ELEMENT_UNGROUP_ELEMENTS
