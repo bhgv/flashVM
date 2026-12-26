@@ -1,0 +1,41 @@
+# Copyright (c) 2026 bhgv
+# EN: Diagnose an explicitly qualified document class on both native JITs.
+# RU: Диагностика полного имени класса документа на обоих нативных JIT.
+name: FlashVM packaged ASC diagnostic
+on:
+    push:
+        branches: [r07-asc-packaged]
+permissions:
+    contents: read
+jobs:
+    native:
+        name: Packaged ASC (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+                  submodules: false
+            - name: Build native timeline runner
+              run: |
+                  cmake -S flashVM -B build-r04 -G Ninja -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_timeline
+            - name: Fetch pinned ASC and declarations
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  repository: ruffle-rs/ruffle
+                  ref: 02ba23c03a2c777d05ccc74af0cd5d733a23aebd
+                  path: ruffle-asc
+                  persist-credentials: false
+                  sparse-checkout: |
+                      tools/asc
+                      core/src/avm2/globals
+            - name: Verify the original filter demo with its actual document class
+              run: |
+                  cases=flashVM/tests/fixtures/avm2
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 --ticks 3 --document-class demo.FiltersMovie "$cases/demo/FiltersMovie.as"
