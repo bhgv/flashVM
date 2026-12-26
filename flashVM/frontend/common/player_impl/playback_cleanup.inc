@@ -9,7 +9,7 @@ cleanup:
 #ifdef FVM_DESKTOP_V4L2_CAMERA
     fvm_linux_camera_close(camera);
 #endif
-#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+#ifdef FVM_DESKTOP_FILE_CHOOSER
     fvm_desktop_files_close(files);
 #endif
     if (navigation && navigation->background)

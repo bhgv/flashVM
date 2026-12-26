@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 bhgv
-"""EN: Exercise local SWF10 loads through a real GTK chooser and SDL owner loop.
-RU: Проверить локальное чтение SWF10 через настоящий GTK и цикл SDL-владельца.
+"""EN: Exercise local SWF10 loads through a real chooser and SDL owner loop.
+RU: Проверить локальное чтение SWF10 через диалог SWF или GTK и цикл SDL-владельца.
 """
 import argparse
 import os
@@ -59,6 +59,19 @@ def wait_color(process, color, timeout):
     return False
 
 
+def check_dialog(report, mode):
+    """Check the isolated VM independently. / Проверить отдельную VM независимо."""
+    if os.environ.get("FLASHVM_TEST_CHOOSER") != "swf":
+        return
+    matches = re.findall(r"FileWindow native=(\d+) interpreter=(\d+) fallback=(\d+)", report)
+    if len(matches) != 1:
+        raise RuntimeError(("Missing or repeated dialog", report))
+    native, interpreted, fallback = map(int, matches[0])
+    if fallback or (mode == "--jit" and (not native or interpreted)) or (
+            mode == "--no-jit" and (native or not interpreted)):
+        raise RuntimeError(("Unexpected dialog execution mode", mode, matches))
+
+
 def run_case(player, swf, mode, display, profile, selection, color):
     """EN: Select the real local path (or Escape), confirm rendered result and engine statistics.
     RU: Выбрать настоящий локальный файл (или Escape), проверить пиксели и статистику движка.
@@ -66,7 +79,8 @@ def run_case(player, swf, mode, display, profile, selection, color):
     print("Testing", swf, mode, profile.name, flush=True)
     profile.mkdir()
     env = dict(os.environ, SDL_VIDEODRIVER="x11", SDL_RENDER_DRIVER="software", GTK_USE_PORTAL="0",
-               GSETTINGS_BACKEND="memory", FLASHVM_FILE_CHOOSER="gtk3", XDG_DATA_HOME=str(profile),
+               GSETTINGS_BACKEND="memory", FLASHVM_DIALOG_STATS="1",
+               FLASHVM_FILE_CHOOSER=os.environ.get("FLASHVM_TEST_CHOOSER", "gtk3"), XDG_DATA_HOME=str(profile),
                XDG_CONFIG_HOME=str(profile))
     process = subprocess.Popen([player, mode, "--mute", "--fps", "30", "--frames", "300", "--stats", swf],
                                env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -80,13 +94,14 @@ def run_case(player, swf, mode, display, profile, selection, color):
         display.click(window)
         chooser = display.find(b"FlashVM: Select")
         display.choose(chooser, selection)
-        if not wait_color(process, color, 1.5) and display.visible(chooser, False):
+        if env["FLASHVM_FILE_CHOOSER"] == "gtk3" and not wait_color(process, color, 1.5) and display.visible(chooser, False):
             display.finish(selection is None)
         if not wait_color(process, color, 5):
             raise RuntimeError("Expected color not rendered after native chooser")
         stdout, stderr = process.communicate(timeout=18)
         report = stderr.decode(errors="replace")
         print(report, end="")
+        check_dialog(report, mode)
         counts = re.search(r"frames=(\d+) native=(\d+) interpreter=(\d+)", report)
         if process.returncode or not counts or (mode == "--jit" and int(counts[2]) == 0) or (
                 mode == "--no-jit" and (int(counts[2]) != 0 or int(counts[3]) == 0)):
@@ -94,6 +109,7 @@ def run_case(player, swf, mode, display, profile, selection, color):
     finally:
         if process.poll() is None:
             process.kill()
+        if sys.exc_info()[0] is not None:
             stdout, stderr = process.communicate(timeout=5)
             print(stderr.decode(errors="replace"), file=sys.stderr)
 
@@ -111,7 +127,7 @@ def main():
     os.environ["DISPLAY"] = os.environ["FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY"]
     player = args.player.resolve()
     if b"jit_backend=available" not in subprocess.check_output([player, "--version"]):
-        raise RuntimeError("Native GTK load acceptance requires JIT")
+        raise RuntimeError("Native load acceptance requires JIT")
     display = Display()
     try:
         with tempfile.TemporaryDirectory(prefix="flashvm-local-load-") as root:
@@ -131,7 +147,7 @@ def main():
                                  selection, color)
     finally:
         display.x.XCloseDisplay(display.handle)
-    print("Native GTK SWF10 local load: 12 successful runs with both compiler variants and engines")
+    print("Native SWF10 local load: 12 successful runs with both compiler variants and engines")
 
 
 if __name__ == "__main__":
