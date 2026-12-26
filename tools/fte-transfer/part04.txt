@@ -1,0 +1,269 @@
++ * RU: Открыть настоящий точный шрифт и сохранить метрики диапазона. */
++FVM_Result add_face(FVM_Context *context, const FVM_AVM2Movie *movie,
++    const FVM_FTEFaceRequest &request, size_t last, Faces &faces, double &leading)
++{
++    const FVM_TextLayoutFaceSpan empty = {last, 0, FVM_FontMetrics()};
++    faces.spans.push_back(empty);
++    FVM_TextLayoutFaceSpan &face = faces.spans.back();
++    FVM_Result status = fvm_avm2_open_fte_font(context, movie, &request.family,
++        request.variant, request.embedded, request.pixels, &face.font);
++    if (status == FVM_OK)
++    {
++        status = fvm_font_metrics(face.font, &face.metrics);
++    }
++    if (status == FVM_OK)
++    {
++        const double gap = face.metrics.line_height - face.metrics.ascent - face.metrics.descent;
++        if (gap > leading)
++        {
++            leading = gap;
++        }
++    }
++    return status;
++}
++#endif
++}
++
++
++/* [GC:] EN/RU: Contract in fte_layout_runs.hpp. / Контракт в fte_layout_runs.hpp. */
++FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie *movie,
++    const FVM_Value &text, size_t offset, const fvm_detail::vector<FVM_FTELayoutRun> &runs,
++    const FVM_TextLayoutOptions &options, double tab_period, FVM_ExecutionWorkScope &work,
++    FVM_TextLayout **out, fvm_detail::vector<size_t> &ends)
++{
++#ifdef FVM_HAS_FONTS
++    if (!out || runs.empty() || runs.size() > FVM_FTE_MAX_FACE_RUNS)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    fvm_detail::vector<size_t> units;
++    fvm_detail::vector<char> words;
++    fvm_detail::vector<char> graphemes;
++    FVM_Result status = fvm_fte_classify_boundaries(text, options.language, work, units, words, graphemes);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    const size_t bytes = units.size() - 1;
++    if (offset >= bytes || runs.back().last != units[bytes])
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    fvm_detail::vector<size_t> boundaries;
++    Faces faces;
++    double leading = 0;
++    size_t at = 0;
++    for (size_t i = 0; i < runs.size(); ++i)
++    {
++        const size_t begin = at;
++        while (at < units.size() && units[at] != runs[i].last)
++        {
++            status = work.step();
++            if (status != FVM_OK)
++            {
++                return status;
++            }
++            ++at;
++        }
++        if (at >= units.size() || at == begin ||
++            (at != bytes && graphemes[at - 1] != GRAPHEMEBREAK_BREAK))
++        {
++            return FVM_UNSUPPORTED;
++        }
++        boundaries.push_back(at);
++        if (at > offset)
++        {
++            status = add_face(context, movie, runs[i].style.face, at - offset, faces, leading);
++            if (status != FVM_OK)
++            {
++                return status;
++            }
++        }
++    }
++    if (faces.spans.empty())
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    if (faces.spans.size() == 1)
++    {
++        status = fvm_text_layout_create_periodic(faces.spans[0].font, text.string + offset,
++            bytes - offset, &options, runs[0].style.flags, 0, 0, tab_period, out);
++    }
++    else
++    {
++        status = fvm_text_layout_create_spans(faces.spans.begin(), faces.spans.size(),
++            text.string + offset, bytes - offset, &options, runs[0].style.flags,
++            0, leading, 0, 0, 0, tab_period, out);
++    }
++    if (status == FVM_OK)
++    {
++        ends.swap(boundaries);
++    }
++    return status;
++#else
++    (void)context;
++    (void)movie;
++    (void)text;
++    (void)offset;
++    (void)runs;
++    (void)options;
++    (void)tab_period;
++    (void)work;
++    (void)out;
++    (void)ends;
++    return FVM_UNSUPPORTED;
++#endif
++}
+diff --git a/flashVM/tests/avm2_fte_line_checks.hpp b/flashVM/tests/avm2_fte_line_checks.hpp
+index e12646a15..884b0e1c5 100644
+--- a/flashVM/tests/avm2_fte_line_checks.hpp
++++ b/flashVM/tests/avm2_fte_line_checks.hpp
+@@ -22,6 +22,7 @@
+ #include "../src/avm2/element_format.hpp"
+ #include "../src/avm2/font_lookup.h"
+ #include "flashvm/gc.h"
++#include "avm2_fte_paint_checks.hpp"
+ #include <cmath>
+ #include <cstdio>
+ 
+@@ -45,7 +46,7 @@ struct Line
+     /* EN: Release transferred outlines. RU: Освободить переданные контуры. */
+     ~Line()
+     {
+-        fvm_path_destroy(value.path);
++        fvm_fte_line_layout_dispose(&value);
+     }
+ 
+ private:
+@@ -356,6 +357,22 @@ inline bool check(FVM_Context *context, FVM_Object *root)
+         std::fprintf(stderr, "FTE grouped source snapshot failed\n");
+         return false;
+     }
++    // EN: Read both actual font sizes from the grouped text after GC.
++    // RU: Прочитать оба реальных размера шрифта из группы после GC.
++    FVM_Value mixed;
++    AtomSnapshot faces;
++    if (fvm_avm2::debug_declared_field(*root, "mixedSource", sizeof("mixedSource") - 1, mixed) != FVM_OK ||
++        mixed.type != FVM_VALUE_OBJECT ||
++        fvm_fte_compose_line_atoms(context, movie, mixed.object, 0, 100, 0,
++            &faces.line.value, &faces.atoms) != FVM_OK ||
++        !near(faces.line.value.advance, 18) || !near(faces.line.value.ascent, 16) ||
++        fvm_fte_atom_table_count(faces.atoms) != 2 ||
++        fvm_fte_atom_table_get(faces.atoms, 1, &atom) != FVM_OK ||
++        atom.begin != 1 || atom.end != 2 || !near(atom.x, 12) || !near(atom.width, 6))
++    {
++        std::fprintf(stderr, "FTE mixed-face snapshot failed\n");
++        return false;
++    }
+     // EN: Separate detached table and outline lifetimes, plus unchanged failed output.
+     // RU: Независимые времена жизни таблицы и контура, неизменный выход при отказе.
+     AtomSnapshot snapshot;
+@@ -377,19 +394,22 @@ inline bool check(FVM_Context *context, FVM_Object *root)
+     {
+         return false;
+     }
+-    fvm_path_destroy(snapshot.line.value.path);
+-    snapshot.line.value.path = 0;
++    fvm_fte_line_layout_dispose(&snapshot.line.value);
+     if (fvm_fte_atom_table_get(snapshot.atoms, 1, &atom) != FVM_OK || !near(atom.width, 24))
+     {
+         return false;
+     }
++    if (!mixed_paint(context, movie, root))
++    {
++        return false;
++    }
+     unsigned char pixels[64 * 64 * 4] = {0};
+     FVM_RasterSurface surface = {pixels, 64, 64, 64 * 4};
+     if (fvm_movieclip_render(context, root, &surface) != FVM_OK ||
+         pixels[(22 * 64 + 15) * 4 + 3] < 180 ||
+         pixels[(22 * 64 + 10) * 4 + 3] != 0 ||
+         pixels[(25 * 64 + 27) * 4 + 3] < 180 ||
+-        pixels[(22 * 64 + 45) * 4 + 3] < 180)
++        pixels[(22 * 64 + 45) * 4 + 3] < 180 || !paint_pixels(pixels, 64 * 4))
+     {
+         std::fprintf(stderr, "FTE scene pixels failed: %u %u %u\n",
+             pixels[(22 * 64 + 15) * 4 + 3], pixels[(22 * 64 + 10) * 4 + 3],
+diff --git a/flashVM/tests/avm2_fte_paint_checks.hpp b/flashVM/tests/avm2_fte_paint_checks.hpp
+new file mode 100644
+index 000000000..42c220302
+--- /dev/null
++++ b/flashVM/tests/avm2_fte_paint_checks.hpp
+@@ -0,0 +1,77 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Verify exact FTE paint metadata, geometry, disposal and scene colors.
++ * RU: Проверить точные краски FTE, геометрию, освобождение и цвета сцены.
++ */
++#ifndef FVM_TEST_AVM2_FTE_PAINT_CHECKS_HPP
++#define FVM_TEST_AVM2_FTE_PAINT_CHECKS_HPP
++#include "../src/avm2/fte_line_layout.h"
++#include "../src/avm2/debug_values.hpp"
++#include <cstdio>
++
++namespace avm2_fte_line_test
++{
++
++
++/* EN: Check interior ink for an isolated paint, not merely its logical box.
++ * RU: Проверить внутреннюю часть отдельно окрашенного контура, не его рамку. */
++inline bool paint_contains(const FVM_FTEPaint &paint, double x, int expected)
++{
++    int hit = -1;
++    return fvm_path_hit_test(paint.path, x, -8, 0, 0, &hit) == FVM_OK && hit == expected;
++}
++
++
++/* [GC:] EN: Read a source held by the movie after GC; both output layouts are
++ * independently owned. Check full line and wrapped suffix; dispose twice.
++ * RU: Прочитать источник, удерживаемый роликом после GC; обе раскладки независимы.
++ * Проверить полную строку и остаток переноса; освободить дважды. */
++inline bool mixed_paint(FVM_Context *context, FVM_AVM2Movie *movie, FVM_Object *root)
++{
++    FVM_Value source;
++    FVM_FTELineLayout full = FVM_FTELineLayout();
++    FVM_FTELineLayout suffix = FVM_FTELineLayout();
++    FVM_FTEPaint red, green, last;
++    const bool ok =
++        fvm_avm2::debug_declared_field(*root, "paintSource", sizeof("paintSource") - 1, source) == FVM_OK &&
++        source.type == FVM_VALUE_OBJECT &&
++        fvm_fte_compose_line(context, movie, source.object, 0, 100, 0, &full) == FVM_OK &&
++        fvm_fte_line_paint_count(&full) == 2 &&
++        fvm_fte_line_paint(&full, 0, &red) == FVM_OK &&
++        fvm_fte_line_paint(&full, 1, &green) == FVM_OK &&
++        red.color == 0xff0000UL && red.alpha == 1 && green.color == 0x00ff00UL && green.alpha == 0.5 &&
++        paint_contains(red, 5, 1) && paint_contains(red, 17, 0) &&
++        paint_contains(green, 5, 0) && paint_contains(green, 17, 1) &&
++        fvm_fte_line_paint(&full, 2, &green) == FVM_INVALID_ARGUMENT && green.color == 0x00ff00UL &&
++        fvm_fte_compose_line(context, movie, source.object, 1, 100, 0, &suffix) == FVM_OK &&
++        fvm_fte_line_paint_count(&suffix) == 1 && fvm_fte_line_paint(&suffix, 0, &last) == FVM_OK &&
++        last.color == 0x00ff00UL && last.alpha == 0.5 && paint_contains(last, 5, 1);
++    fvm_fte_line_layout_dispose(&full);
++    fvm_fte_line_layout_dispose(&full);
++    fvm_fte_line_layout_dispose(&suffix);
++    if (!ok || fvm_fte_line_paint_count(&full) || fvm_fte_line_paint_count(&suffix))
++    {
++        std::fprintf(stderr, "FTE mixed-paint detached paths failed\n");
++        return false;
++    }
++    return true;
++}
++
++
++/* EN: Read actual RGBA8 scene samples after GC, red opaque and green half alpha.
++ * RU: Прочитать реальные RGBA8 пиксели сцены после GC: непрозрачный красный,
++ * полупрозрачный зелёный. */
++inline bool paint_pixels(const unsigned char *pixels, size_t stride)
++{
++    const unsigned char *red = pixels + 48 * stride + 15 * 4;
++    const unsigned char *green = pixels + 48 * stride + 27 * 4;
++    if (red[0] < 240 || red[1] > 4 || red[2] > 4 || red[3] < 240 ||
++        green[0] > 4 || green[1] < 240 || green[2] > 4 || green[3] < 120 || green[3] > 136)
++    {
++        std::fprintf(stderr, "FTE paint pixels failed: red %u %u %u %u green %u %u %u %u\n",
++            red[0], red[1], red[2], red[3], green[0], green[1], green[2], green[3]);
++        return false;
++    }
++    return true;
++}
++}
++#endif

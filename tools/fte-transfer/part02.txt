@@ -1,518 +1,392 @@
-+ * соседние одинаковые запросы шрифта сливаются. Сразу удерживать raw, а
-+ * content — на время заимствования имён шрифтов. Публиковать только при успехе. */
-+FVM_Result fvm_fte_group_layout_runs(FVM_Context *context, FVM_Object *content,
-+    FVM_Value &raw, FVM_Object *&leaf, fvm_detail::vector<FVM_FTELayoutRun> &runs);
++Эти функции не блокируют и не требуют шрифта после компоновки. Независимые снимки доступны параллельному чтению; владелец исключает одновременное освобождение и не изменяет их контуры. Компоновку управляемых объектов выполняют в потоке владельца.
 +
++## Пример и проверка
 +
-+/* [GC:] EN: Shape a suffix of the rooted group's text using actual exact face
-+ * handles and shared text-layout spans. offset is a validated UTF-8 start.
-+ * Reject any font boundary inside a full-source grapheme. Destroy all fonts
-+ * before returning a detached layout. No fallback or callbacks.
-+ * RU: Сформировать остаток удерживаемого текста точными шрифтами и общими
-+ * диапазонами text layout. offset — проверенное начало UTF-8. Отклонить
-+ * смену шрифта внутри графемы полного текста. Освободить шрифты до возврата
-+ * независимой раскладки. Без подстановки и гостевых вызовов. */
-+FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie *movie,
-+    const FVM_Value &text, size_t offset, const fvm_detail::vector<FVM_FTELayoutRun> &runs,
-+    const FVM_TextLayoutOptions &options, double tab_period, FVM_ExecutionWorkScope &work,
-+    FVM_TextLayout **out);
-+#endif
-diff --git a/flashVM/src/avm2/fte_layout_source.cpp b/flashVM/src/avm2/fte_layout_source.cpp
-index 6d5e9a3d4..1d0b623eb 100644
---- a/flashVM/src/avm2/fte_layout_source.cpp
-+++ b/flashVM/src/avm2/fte_layout_source.cpp
-@@ -1,8 +1,10 @@
- /* Copyright (c) 2026 bhgv
-- * [GC:] EN: Validate a homogeneous group before flattening its logical text.
-- * RU: Проверить однородную группу перед получением её логического текста.
-+ * [GC:] EN: Validate a shared-paint text group before flattening its logical text.
-+ * RU: Проверить группу перед получением её логического текста.
-  */
- #include "fte_layout_source.h"
-+#include "fte_layout_runs.hpp"
-+#include <cstring>
- #include "fte_unicode_boundaries.hpp"
- #include "fte_line_style.hpp"
- #include "content_group.hpp"
-@@ -37,13 +39,34 @@ bool flat(const FVM_Object &node)
- }
++В [DeviceMetricsMovie](../examples/actionscript/swf10_font_metrics/README.ru.md) клонируйте заблокированный формат, установите одному листу красный с alpha 1, другому зелёный с alpha 0,5. Скомпонуйте AA при 20 px и перенесите с шириной 12 px. Строка шириной 24 px имеет два атома продвижением 12 px. Вторая строка после переноса зелёная, а не красная; прежний снимок сцены остаётся независимым. C-тест проверяет попадание в отдельные треугольные контуры, сохранность выхода при неверном индексе, освобождение, цвет остатка и реальные RGBA8-пиксели сцены после GC.
++
++[Снимок краски и доступ](../src/avm2/fte_line_paints.cpp) · [адаптер сцены](../src/avm2/fte_line_display.cpp) · [C-регрессия](../tests/avm2_fte_paint_checks.hpp).
++
++<!-- source-links:start -->
++## Исходники / Source declarations
++
++Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
++номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
++Source line links describe the current checkout, including in historical notes.
++
++| Символ / Symbol | Вид / Kind | Исходник / Source |
++| --- | --- | --- |
++| `fvm_fte_compose_line` | function | [src/avm2/fte_line_layout.cpp:347](../src/avm2/fte_line_layout.cpp#L347) |
++| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
++| `fvm_fte_line_paint` | function | [src/avm2/fte_line_layout.h:94](../src/avm2/fte_line_layout.h#L94) |
++| `fvm_fte_line_paint_count` | function | [src/avm2/fte_line_layout.h:89](../src/avm2/fte_line_layout.h#L89) |
++| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
++| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
++<!-- source-links:end -->
+diff --git a/flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md b/flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md
+index f05fb59af..257ce0de3 100644
+--- a/flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md
++++ b/flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.md
+@@ -40,6 +40,8 @@ C inputs: owner context, rooted GroupElement, output pointer; text takes visible
+ 
+ [Native TextLine](AVM2_SWF10_TEXT_LINE.md) supports a single leaf and [homogeneous nested groups](AVM2_FTE_GROUP_LAYOUT.md); inter-element styling, mixed formats and mirrored events remain open. Split boundaries, empty grouping, rotation/style transfer, userData, exact ArgumentError IDs and validation order describe FlashVM's contract, not verified historical Player behavior. Signatures were compared with the [public GroupElement reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GroupElement.html).
+ 
++[Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+diff --git a/flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md b/flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md
+index c7cb6aaff..cffb3c5a4 100644
+--- a/flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md
++++ b/flashVM/doc/AVM2_SWF10_GROUP_ELEMENT.ru.md
+@@ -40,6 +40,8 @@ GroupElement(elements:Vector.<ContentElement> = null,
+ 
+ [Нативная строка TextLine](AVM2_SWF10_TEXT_LINE.ru.md) поддерживает один лист и [однородную вложенную группу](AVM2_FTE_GROUP_LAYOUT.ru.md); межэлементное форматирование, смешанные стили и зеркальные события пока не реализованы. Границы split, пустая группа, перенос поворота/формата, userData, точные коды ArgumentError и исторический порядок проверок описывают контракт FlashVM, а не результат сверки с историческим Player. Сигнатуры сопоставлены с [открытым справочником GroupElement](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/GroupElement.html).
+ 
++[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
++
+ <!-- source-links:start -->
+ ## Исходники / Source declarations
+ 
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
+index 0692c0dfd..cb822a10e 100644
+--- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.md
+@@ -65,6 +65,8 @@ Incompatible typed operands give TypeError; invalid options, negative positions/
+ 
+ [Native TextLine display](AVM2_SWF10_TEXT_LINE.md) uses the [compositor](AVM2_FTE_LINE_LAYOUT.md) for the explicit horizontal leaf or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md) profile. Creation, release, line lookup and invalidation are implemented; [TextLine atom queries and word boundaries](AVM2_FTE_ATOMS.md) are implemented for the current single-leaf profile; [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is implemented for valid composed single-leaf coverage; mixed content, advanced tabs and justification remain open. Later AIR/Flash properties and recreateTextLine are not admitted. Exact historical errors and compatibility still require an oracle.
+ 
++[Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
++
+ Public reference signatures: [TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html), [TabStop](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TabStop.html), [TextJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextJustifier.html), [SpaceJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/SpaceJustifier.html), [EastAsianJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/EastAsianJustifier.html).
+ 
+ <!-- source-links:start -->
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
+index 57337c2e8..5bb9c21dd 100644
+--- a/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_BLOCK.ru.md
+@@ -65,6 +65,8 @@ TextJustifier — абстрактный класс. Конкретные экз
+ 
+ [Нативные строки TextLine](AVM2_SWF10_TEXT_LINE.ru.md) используют [компоновщик](AVM2_FTE_LINE_LAYOUT.ru.md) для явного горизонтального профиля листа или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md). Создание, освобождение, поиск строки и инвалидирование реализованы; [запросы атомов TextLine и границ слов](AVM2_FTE_ATOMS.ru.md) поддержаны для профиля листа или [однородной группы](AVM2_FTE_GROUP_LAYOUT.ru.md); [навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; смешанное содержимое, расширенная табуляция и выравнивание пока нет. Более поздние поля AIR/Flash и recreateTextLine не допущены. Исторический порядок ошибок и точная совместимость требуют эталонной проверки.
+ 
++[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
++
+ Сигнатуры: [TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html), [TabStop](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TabStop.html), [TextJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextJustifier.html), [SpaceJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/SpaceJustifier.html), [EastAsianJustifier](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/EastAsianJustifier.html).
+ 
+ <!-- source-links:start -->
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md b/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
+index f08ecbeef..44effc97f 100644
+--- a/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_LINE.md
+@@ -58,6 +58,8 @@ Include [fte_line_chain.h](../src/avm2/fte_line_chain.h). These are internal C90
+ 
+ An explicit TextElement or [homogeneous group](AVM2_FTE_GROUP_LAYOUT.md), horizontal roman LTR level zero, default unhinted scaling path, no custom baseline font, default SpaceJustifier (unjustified, no letter spacing), default tab grid or empty tab vector; 16,384 UTF-8 bytes / 4,096 Unicode scalars per leaf. Mixed formats and inline graphics, custom tab stops, justification, rotations, complex bidi, explicit baseline/font overrides and nonzero line offsets remain unimplemented. [Atom queries, word boundaries and validity setter/STATIC](AVM2_FTE_ATOMS.md) are implemented for the admitted profile. [TextBlock-wide boundary navigation](AVM2_FTE_BOUNDARY.md) is available for valid composed coverage; mirror regions, exact incremental reuse and historical error ordering remain open. No claim of full Player 10 FTE compatibility.
+ 
++[Mixed font faces and sizes](AVM2_FTE_MIXED_FACES.md) are admitted with common shaping policy. [Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md) use distinct native paint paths; other mixed policies remain open.
++
+ [Adobe AIR SDK TextLine reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [TextBlock reference](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
+ 
+ <!-- source-links:start -->
+diff --git a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md b/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
+index 83709a6eb..91b11fda6 100644
+--- a/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
++++ b/flashVM/doc/AVM2_SWF10_TEXT_LINE.ru.md
+@@ -58,6 +58,8 @@ if (line != null)
+ 
+ Явно форматированный TextElement или [однородная группа](AVM2_FTE_GROUP_LAYOUT.ru.md), горизонтальный латинский LTR уровень ноль, штатный векторный путь без хинтинга, без отдельного базового шрифта, SpaceJustifier по умолчанию (unjustified, без межбуквенного выравнивания), стандартная сетка табуляции либо пустой вектор; 16 384 байта UTF-8 / 4 096 скаляров Unicode на лист. Смешанное форматирование и встроенная графика, пользовательские табуляции, выравнивание, повороты, сложный bidi, явные базовые шрифты/смещения и ненулевой lineOffset пока не реализованы. [Атомы, границы слов и setter validity/STATIC](AVM2_FTE_ATOMS.ru.md) поддержаны в данном профиле. [Навигация всего TextBlock](AVM2_FTE_BOUNDARY.ru.md) поддержана в действительном скомпонованном префиксе; зеркальные области, точное инкрементальное переиспользование и порядок исторических ошибок остаются открытыми. Полная совместимость FTE Player 10 не заявляется.
+ 
++[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) допустимы с общей политикой шейпинга. [Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md) используют отдельные нативные контуры; другие смешанные политики пока открыты.
++
+ [Справочник TextLine Adobe AIR SDK](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextLine.html) · [Справочник TextBlock](https://airsdk.dev/reference/actionscript/3.0/flash/text/engine/TextBlock.html).
+ 
+ <!-- source-links:start -->
+diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
+index 3dc7c68e4..0490d62f3 100644
+--- a/flashVM/doc/SWF13_3D_PROGRESS.md
++++ b/flashVM/doc/SWF13_3D_PROGRESS.md
+@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
+ 
+ [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
+ 
++## 0.2577 — R08 · FTE paint runs
++
++[Mixed colors and opacity](AVM2_FTE_MIXED_PAINT.md): new independent paint paths use the shared shaped layout, preserve logical metrics and copy into the ordinary Graphics scene. C90 ownership now uses [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L101) to release aggregate and separate paint paths; atoms remain independent. Tests check suffix paint, grapheme-edge rejection, isolated paths and post-GC RGBA8 samples. R08 remains open.
++
++[CI 51977756970](https://github.com/bhgv/flashVM/actions/runs/51977756970) for candidate 0.2576: all four compile jobs passed 3/3 focused, 18/18 executed AVM2 (five Flex-dependent disabled), 216/216 text on each x86-64/ARM64 text-jit; both ASC variants recorded 27 native JIT entries and zero in interpreter. Publication stopped at the expected-head check because of the independent [IDE commit b827b1f0a](https://github.com/bhgv/flashVM/commit/b827b1f0a6c1e37d04756f8fd5498cbca29d2818). Combine 0.2576 and 0.2577 on that commit and retest the exact tree.
++
++## 0.2576 — R08 · Actual FTE font spans
++
++[Mixed faces and sizes](AVM2_FTE_MIXED_FACES.md) extend nested group composition: adjacent equal requests merge while distinct exact face spans use the existing variable-height layout engine. Original UTF-16 positions, full word boundaries and chain validity are preserved. Different sizes and faces with shared paint/locale/flags are admitted; a face change inside a grapheme or a missing font rejects without substitution. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) checks 20/10 px metrics, width 18 and wrapping, grapheme rejection and missing exact face. Mixed paints, complex bidi and other per-run parameters remain open.
++
++[CI 51976698381](https://github.com/bhgv/flashVM/actions/runs/51976698381) verified the exact 0.2575 tree: 3/3 focused, 18/18 executed AVM2 with five Flex-dependent tests disabled in each Linux x86-64/ARM64 minimal-jit/text-jit job; 216/216 text per text-jit. Both ASC DeviceMetricsMovie variants: 24 native JIT entries, zero in interpreter, no fallback. [Commit 0.2575](https://github.com/bhgv/flashVM/commit/3952e4e67106077d614aae7a046f699596602ac0) verified in master. [L093–L095](SWF_HOST_LIMITS.md) record limits. R08 remains open.
++
+ ## 0.2575 — R08 · Homogeneous nested GroupElement composition
+ 
+ [Group layout](AVM2_FTE_GROUP_LAYOUT.md) validates the tree and assembles logical text without altering live records, original parents or TextBlock links. Leaves sharing one locked ElementFormat shape as one sequence, so a grapheme can cross leaf boundaries. The same C90 helper serves the compositor, line chain and navigation without guest callbacks. The [tutorial](../examples/actionscript/swf10_font_metrics/README.md) checks nesting, UTF-16, atoms after GC, descendant invalidation, mixed-format rejection and recomposition. Mixed runs, inline graphics, independent group formatting, complex bidi and mirrors remain open.
+@@ -1668,6 +1680,7 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
++| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
+ | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+ | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+ | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
+diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
+index 394f88312..3e2720516 100644
+--- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
++++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
+@@ -4,6 +4,18 @@
+ 
+ [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
+ 
++## 0.2577 — R08 · Цветовые участки FTE
++
++[Разные цвета и прозрачность](AVM2_FTE_MIXED_PAINT.ru.md): новый независимый набор цветовых контуров использует общую сформированную раскладку, сохраняет логические метрики и копируется в обычную Graphics-сцену. Обновлённое владение C90 — [`fvm_fte_line_layout_dispose`](../src/avm2/fte_line_layout.h#L101) освобождает общий контур и отдельные цветовые участки; атомы остаются независимыми. Тесты проверяют цвет после переноса, отказ разрыва графемы, отдельные контуры и RGBA8 после GC. R08 открыт.
++
++[CI 51977756970](https://github.com/bhgv/flashVM/actions/runs/51977756970) для кандидата 0.2576: все четыре задания сборки прошли 3/3 целевых и 18/18 запущенных AVM2 (пять Flex-зависимых отключены); по 216/216 текстовых на x86-64/ARM64 text-jit; оба ASC-варианта — 27 нативных входов JIT и ноль в интерпретаторе. Публикация остановлена проверкой ожидаемого HEAD из-за независимого [коммита IDE b827b1f0a](https://github.com/bhgv/flashVM/commit/b827b1f0a6c1e37d04756f8fd5498cbca29d2818). 0.2576 и 0.2577 объединены поверх этого коммита с повторной проверкой точного дерева.
++
++## 0.2576 — R08 · Реальные шрифтовые участки FTE
++
++[Разные шрифты и размеры](AVM2_FTE_MIXED_FACES.ru.md) расширяют компоновку вложенной группы: соседние одинаковые запросы объединяются, разные точные шрифтовые диапазоны передаются существующему движку раскладки переменной высоты. Сохраняются исходные UTF-16-индексы, полные границы слов и действительность цепочки. Различные размеры и начертания с общей краской/локалью/флагами допускаются; смена шрифта внутри графемы и отсутствующий шрифт отклоняются без подстановки. [Урок](../examples/actionscript/swf10_font_metrics/README.ru.md) проверяет метрики 20/10 px, ширину 18 и перенос, отсутствие разрыва графемы и отказ точного начертания. Разные краски, сложный bidi и прочие смешанные параметры пока открыты.
++
++[CI 51976698381](https://github.com/bhgv/flashVM/actions/runs/51976698381) подтвердил точное дерево 0.2575: 3/3 целевых, 18/18 запущенных AVM2, пять Flex-зависимых отключены в каждом из четырёх заданий Linux x86-64/ARM64 minimal-jit/text-jit; 216/216 текстовых в каждом text-jit. Оба ASC-варианта DeviceMetricsMovie: 24 нативных входа JIT, ноль в интерпретаторе, без fallback. [Коммит 0.2575](https://github.com/bhgv/flashVM/commit/3952e4e67106077d614aae7a046f699596602ac0) проверен в master. [L093–L095](SWF_HOST_LIMITS.ru.md) фиксируют пределы. R08 открыт.
++
+ ## 0.2575 — R08 · Компоновка однородного вложенного GroupElement
+ 
+ [Компоновка группы](AVM2_FTE_GROUP_LAYOUT.ru.md) проверяет дерево и собирает логический текст, сохраняя исходные управляемые записи, владельцев и связи TextBlock. Листья с одним заблокированным ElementFormat формируются общей последовательностью, поэтому графема может пересекать границу листьев. Тот же C90-помощник используется компоновщиком, цепочкой строк и навигацией, без гостевых вызовов. [Урок](../examples/actionscript/swf10_font_metrics/README.ru.md) проверяет вложенность, UTF-16, атомы после GC, инвалидизацию потомком, отказ смешанного формата и повторную компоновку. Разноформатные участки, встроенная графика, самостоятельное форматирование группы, сложный bidi и зеркала ещё открыты.
+@@ -1683,6 +1695,7 @@ Source line links describe the current checkout, including in historical notes.
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+ | `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:99](../src/avm2/handlers.cpp#L99) |
++| `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:101](../src/avm2/fte_line_layout.h#L101) |
+ | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+ | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+ | `fvm_scene3d_clip_get_pose` | function | [include/flashvm/scene3d.h:134](../include/flashvm/scene3d.h#L134) |
+diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
+index 2cd254b72..f4e6eb0a7 100644
+--- a/flashVM/doc/SWF_HOST_LIMITS.md
++++ b/flashVM/doc/SWF_HOST_LIMITS.md
+@@ -122,6 +122,12 @@ The runtime targets autonomous applications, multimedia and games, including a b
+ | L091 / 0.2575 | Group admission is conservative: one ElementFormat object, horizontal leaves, no independent group format, mirrors or graphic elements; tree limit 4096 nodes. | Reject atomically and explicitly. Full mixed FTE, style inheritance, bidi and mirrors remain open. [Reference](AVM2_FTE_GROUP_LAYOUT.md). |
+ | L092 / 0.2575 | C90/C++98 local checks available; CMake/Ninja absent. No historical Player oracle for exact inter-element boundaries. | Verify original SWF, GC, actual JIT and pixels on both architectures using the existing CI branch, without binary artifacts. |
+ 
++| L093 / 0.2575 | CI 51976698381 passed all four profiles including nested groups and GC. Five of 23 AVM2 tests not executed without Flex. | 3/3 focused, 18/18 executed AVM2, 216/216 text per text-jit; DeviceMetricsMovie 24 JIT entries, zero in interpreter. [Commit](https://github.com/bhgv/flashVM/commit/3952e4e67106077d614aae7a046f699596602ac0) verified. |
++| L094 / 0.2576 | Distinct real faces and sizes admitted with common paint, locale and flags, maximum 64 effective spans. No complete mixed paint, per-run flags/locales or inline graphics. | Verify real metrics and outlines, post-GC atoms, refusal at a grapheme edge and a missing face. [Reference](AVM2_FTE_MIXED_FACES.md). |
++| L095 / 0.2576 | No historical Player oracle for mixed metrics and no local CMake/Ninja. | C90/C++98 syntax checks with/without fonts; actual source builds and SWF runs in the existing CI branch. |
++| L096 / 0.2576 | CI 51977756970: four compile jobs passed, publication stopped because master advanced with an independent IDE fix. | Preserve b827b1f0a and retest the combined series without overwriting master; 27 native JIT entries, zero in interpreter. |
++| L097 / 0.2577 | Different RGB/alpha with common shaping policy; run changes inside graphemes reject. | Verify independent paint paths and post-GC RGBA8; no cross-style ligature compatibility claim. [Reference](AVM2_FTE_MIXED_PAINT.md). |
++
+ ## Add an entry
+ 
+ Use a stable ID, series/commit or run, date, exact attempted operation, observed error or missing feature, category (infrastructure, host grant, version profile, implementation, physical device, test, proposed exclusion), status (open/recovered/verified/user-accepted), workaround and reproducible next step. Do not include passwords, credentials or sensitive paths. Mark a skip as a skip and record why. Link the actual CI evidence or source when available. Preserve history and update Russian and English entries together.
+diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
+index 605627b89..db2e768fc 100644
+--- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
++++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
+@@ -122,6 +122,12 @@
+ | L091 / 0.2575 | Допуск группы консервативный: один объект ElementFormat, горизонтальные листья, нет собственного формата группы, зеркал или графических элементов; предел дерева 4096 узлов. | Определять отказ явно и атомарно; полный смешанный FTE, наследование стиля, bidi и зеркала остаются открытыми. [Справочник](AVM2_FTE_GROUP_LAYOUT.ru.md). |
+ | L092 / 0.2575 | Локальные C90/C++98 проверки доступны; CMake/Ninja отсутствуют. Нет исторического Player для проверки точных межэлементных границ. | Проверить оригинальный SWF, GC, реальный JIT и пиксели на обеих архитектурах через прежнюю CI-ветку, без бинарных артефактов. |
+ 
++| L093 / 0.2575 | CI 51976698381 прошёл четыре профиля, включая вложенные группы и GC. Пять из 23 AVM2 тестов не запускались без Flex. | 3/3 целевых, 18/18 запущенных AVM2, 216/216 текстовых в каждом text-jit; DeviceMetricsMovie 24 JIT-входа, ноль в интерпретаторе. [Коммит](https://github.com/bhgv/flashVM/commit/3952e4e67106077d614aae7a046f699596602ac0) проверен. |
++| L094 / 0.2576 | Разные фактические шрифты и размеры допущены при общих краске, локали и флагах, не более 64 участков. Нет полного смешанного цвета, разных флагов/локалей, встроенной графики. | Проверить точные метрики и контуры, атомы после GC, отказ на границе графемы и отсутствующем шрифте. [Справочник](AVM2_FTE_MIXED_FACES.ru.md). |
++| L095 / 0.2576 | Нет исторического Player для проверки смешанных метрик и нет CMake/Ninja локально. | Синтаксические проверки C90/C++98 со шрифтом/без; реальная сборка из исходников и SWF-прогоны в существующей ветке CI. |
++| L096 / 0.2576 | CI 51977756970: четыре сборочных задания успешны, публикация остановлена сменой master при независимой правке IDE. | Не перезаписывать ветку, сохранить b827b1f0a и повторить приёмку объединённой серии; 27 нативных входов JIT, ноль в интерпретаторе. |
++| L097 / 0.2577 | Разные RGB/alpha при общей политике шейпинга; смена участка внутри графемы отклоняется. | Проверить независимые цветовые контуры и RGBA8 после GC, не обещать совместимость межстилевых лигатур. [Справка](AVM2_FTE_MIXED_PAINT.ru.md). |
++
+ ## Добавление записи
+ 
+ Указывайте устойчивый ID, серию/коммит или CI, дату, точную предпринятую операцию, наблюдаемую ошибку или отсутствующую возможность, категорию (инфраструктура, разрешение хоста, версия профиля, реализация, физическое устройство, тест, предлагаемое исключение), статус (открыто/восстановлено/проверено/согласовано пользователем), способ продолжить и воспроизводимый следующий шаг. Не указывайте пароли, учётные данные или чувствительные пути. Пропущенный тест отмечайте пропущенным с причиной. При наличии давайте ссылки на реальные CI-доказательства или исходники. Сохраняйте историю и синхронно обновляйте русский и английский тексты.
+diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
+index db6e8b1dc..cf077970f 100644
+--- a/flashVM/examples/README.md
++++ b/flashVM/examples/README.md
+@@ -464,7 +464,7 @@ link demonstrated API functions to public headers and feature guides.
+ 
+ Измерение проектных метрик встроенных и зарегистрированных шрифтов; независимые снимки. Measure embedded and host-registered font design metrics; independent snapshots.
+ 
+-[FontMetricsMovie.as](actionscript/swf10_font_metrics/FontMetricsMovie.as) · [DeviceMetricsMovie.as](actionscript/swf10_font_metrics/DeviceMetricsMovie.as) · [FontMetrics](../doc/AVM2_SWF10_FONT_METRICS.md) / [RU](../doc/AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) / [RU](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md) · [Native line composition](../doc/AVM2_FTE_LINE_LAYOUT.md) / [RU](../doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [TextLine display](../doc/AVM2_SWF10_TEXT_LINE.md) / [RU](../doc/AVM2_SWF10_TEXT_LINE.ru.md) · [FTE atoms and validity](../doc/AVM2_FTE_ATOMS.md) / [RU](../doc/AVM2_FTE_ATOMS.ru.md) · [TextBlock navigation](../doc/AVM2_FTE_BOUNDARY.md) / [RU](../doc/AVM2_FTE_BOUNDARY.ru.md) · [Homogeneous group layout](../doc/AVM2_FTE_GROUP_LAYOUT.md) / [RU](../doc/AVM2_FTE_GROUP_LAYOUT.ru.md).
++[FontMetricsMovie.as](actionscript/swf10_font_metrics/FontMetricsMovie.as) · [DeviceMetricsMovie.as](actionscript/swf10_font_metrics/DeviceMetricsMovie.as) · [FontMetrics](../doc/AVM2_SWF10_FONT_METRICS.md) / [RU](../doc/AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) / [RU](../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md) · [Native line composition](../doc/AVM2_FTE_LINE_LAYOUT.md) / [RU](../doc/AVM2_FTE_LINE_LAYOUT.ru.md) · [TextLine display](../doc/AVM2_SWF10_TEXT_LINE.md) / [RU](../doc/AVM2_SWF10_TEXT_LINE.ru.md) · [FTE atoms and validity](../doc/AVM2_FTE_ATOMS.md) / [RU](../doc/AVM2_FTE_ATOMS.ru.md) · [TextBlock navigation](../doc/AVM2_FTE_BOUNDARY.md) / [RU](../doc/AVM2_FTE_BOUNDARY.ru.md) · [Homogeneous group layout](../doc/AVM2_FTE_GROUP_LAYOUT.md) / [RU](../doc/AVM2_FTE_GROUP_LAYOUT.ru.md) · [Mixed faces](../doc/AVM2_FTE_MIXED_FACES.md) / [RU](../doc/AVM2_FTE_MIXED_FACES.ru.md).
+ 
+ <a id="example-actionscript-swf10_geometry"></a>
+ #### swf10_geometry
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
+index 17c9bff12..37adf9b71 100644
+--- a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
++++ b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as
+@@ -25,7 +25,9 @@ package
+     // RU: Тестовый хост устанавливает обычное и жирное начертания.
+     public final class DeviceMetricsMovie extends MovieClip
+     {
++        public var paintSource:GroupElement; // EN: Mixed-paint source. RU: Источник разных красок.
+         public var staticScene:TextLine; // EN: Frozen scene sample. RU: Неподвижный образец сцены.
++        public var mixedSource:GroupElement; // EN: Mixed-size shared-paint text. RU: Текст разных размеров с общей краской.
+         public var groupSource:GroupElement; // EN: Rooted nested text tree. RU: Удерживаемое вложенное дерево.
+         public var lineSource:TextElement; // EN: Host layout input. RU: Вход раскладки хоста.
+ 
+@@ -113,6 +115,8 @@ package
+             checkSceneAtoms(first);
+             checkStatic();
+             checkGroupedSource();
++            checkMixedFaces();
++            checkMixedPaint();
+         }
  
  
--/* [GC:] EN: Check nodes and aggregate byte bound before any string allocation.
-- * Only nonempty leaves contribute style and text; require the same format
-- * identity, so shaping across leaf boundaries is meaningful.
-- * RU: Проверить узлы и суммарный предел байтов до выделения строки.
-- * Только непустые листья вносят стиль и текст; нужен один и тот же объект
-- * формата, чтобы шейпинг через границы листьев был корректным. */
--FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&representative)
-+/* EN: Match the common paint and shaping policy. A different face is a real
-+ * span, but changing paint or locale requires a later layout/scene profile.
-+ * RU: Проверить общую политику цвета и шейпинга. Другой шрифт — настоящий
-+ * диапазон, смена цвета/локали требует следующего профиля раскладки/сцены. */
-+bool compatible(const FTELineStyle &a, const FTELineStyle &b)
-+{
-+    return a.flags == b.flags && a.color == b.color && a.alpha == b.alpha &&
-+        std::strcmp(a.language, b.language) == 0;
-+}
-+
-+
-+/* EN: Equal requests may shape across a content edge without an artificial
-+ * font switch. RU: Равные запросы формируются через край листа без смены шрифта. */
-+bool same_face(const FVM_FTEFaceRequest &a, const FVM_FTEFaceRequest &b)
-+{
-+    const size_t size = fvm_value_string_size(&a.family);
-+    return a.variant == b.variant && a.embedded == b.embedded && a.pixels == b.pixels &&
-+        size == fvm_value_string_size(&b.family) &&
-+        (!size || std::memcmp(a.family.string, b.family.string, size) == 0);
-+}
-+
-+
-+/* [GC:] EN: Check nodes, aggregate bytes and styles before allocating text.
-+ * Nonempty leaves contribute runs. Merge adjacent equal face requests.
-+ * RU: Проверить узлы, сумму байтов и стили до выделения текста.
-+ * Непустые листья вносят участки; соседние равные шрифты сливаются. */
-+FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&representative,
-+    fvm_detail::vector<FVM_FTELayoutRun> &runs)
- {
-     FVM_ExecutionWorkScope work(context);
-     fvm_detail::vector<Cursor> stack;
-@@ -51,7 +74,7 @@ FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&represe
-     stack.push_back(first);
-     size_t nodes = 0;
-     size_t bytes = 0;
--    FVM_Object *format = 0;
-+    size_t units = 0;
-     while (!stack.empty())
-     {
-         Cursor &cursor = stack.back();
-@@ -88,21 +111,39 @@ FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&represe
-                 bytes += count;
-                 if (count)
-                 {
--                    const FVM_Value style = content_slot(*node, Format);
--                    if (style.type != FVM_VALUE_OBJECT || (format && style.object != format))
-+                    FTELineStyle admitted;
-+                    status = fte_line_style(context, *node, admitted);
-+                    if (status != FVM_OK)
-+                    {
-+                        return status;
-+                    }
-+                    if (!runs.empty() && !compatible(runs.front().style, admitted))
-                     {
-                         return FVM_UNSUPPORTED;
-                     }
-+                    size_t length = 0;
-+                    status = fvm_value_get_utf16(&text, 0, 0, &length);
-+                    if (status != FVM_OK)
-+                    {
-+                        return status;
-+                    }
-+                    units += length;
-                     if (!representative)
-                     {
--                        FTELineStyle admitted;
--                        status = fte_line_style(context, *node, admitted);
--                        if (status != FVM_OK)
-+                        representative = node;
-+                    }
-+                    if (!runs.empty() && same_face(runs.back().style.face, admitted.face))
-+                    {
-+                        runs.back().last = units;
-+                    }
-+                    else
-+                    {
-+                        if (runs.size() >= FVM_FTE_MAX_FACE_RUNS)
-                         {
--                            return status;
-+                            return FVM_UNSUPPORTED;
-                         }
--                        representative = node;
--                        format = style.object;
-+                        const FVM_FTELayoutRun run = {units, admitted};
-+                        runs.push_back(run);
-                     }
-                 }
-                 stack.pop_back();
-@@ -134,6 +175,34 @@ FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&represe
- }
+@@ -300,17 +304,17 @@ package
+             last.replaceText(0, 1, "A");
+             trace("group invalid", line.validity, block.firstInvalidLine === line);
+             var different:ElementFormat = format.clone();
+-            different.color = 0xff0000;
++            different.locale = "fr";
+             last.elementFormat = different;
+-            // EN: A different locked format is not silently painted using the first leaf.
+-            // RU: Другой заблокированный формат нельзя молча рисовать стилем первого листа.
++            // EN: A mixed shaping locale is still explicitly rejected.
++            // RU: Различающаяся локаль шейпинга пока явно отклоняется.
+             try
+             {
+                 trace(block.createTextLine());
+             }
+             catch (mixed:Error)
+             {
+-                trace("group mixed rejected", block.firstLine === line, line.validity);
++                trace("group policy rejected", block.firstLine === line, line.validity);
+             }
+             // EN: Restore the shared style and replace the old snapshot, keeping the tree intact.
+             // RU: Восстановить общий стиль, заменить снимок, не меняя дерево.
+@@ -321,6 +325,110 @@ package
+         }
  
  
-+/* [GC:] EN/RU: Contract in fte_layout_runs.hpp. / Контракт в fte_layout_runs.hpp. */
-+FVM_Result fvm_fte_group_layout_runs(FVM_Context *context, FVM_Object *content,
-+    FVM_Value &raw, FVM_Object *&leaf, fvm_detail::vector<FVM_FTELayoutRun> &runs)
-+{
-+    if (!context || !content || content->owner != context ||
-+        library_value_id(context, object(content)) != NativeGroupElement)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    FVM_Object *representative = 0;
-+    fvm_detail::vector<FVM_FTELayoutRun> staged;
-+    FVM_Result status = validate(context, content, representative, staged);
-+    if (status != FVM_OK)
-+    {
-+        return status;
-+    }
-+    FVM_Value text;
-+    status = fvm_fte_group_text(context, content, 0, &text);
-+    if (status == FVM_OK)
-+    {
-+        raw = text;
-+        leaf = representative;
-+        runs.swap(staged);
-+    }
-+    return status;
-+}
-+
-+
- /* [GC:] EN/RU: Contract in fte_layout_source.h. / Контракт в fte_layout_source.h. */
- extern "C" FVM_Result fvm_fte_layout_source(FVM_Context *context, FVM_Object *content,
-     FVM_Value *raw, FVM_Object **leaf)
-@@ -155,20 +224,8 @@ try
-     {
-         return FVM_UNSUPPORTED;
-     }
--    FVM_Object *representative = 0;
--    FVM_Result status = validate(context, content, representative);
--    if (status != FVM_OK)
--    {
--        return status;
--    }
--    FVM_Value text;
--    status = fvm_fte_group_text(context, content, 0, &text);
--    if (status == FVM_OK)
--    {
--        *raw = text;
--        *leaf = representative;
--    }
--    return status;
-+    fvm_detail::vector<FVM_FTELayoutRun> runs;
-+    return fvm_fte_group_layout_runs(context, content, *raw, *leaf, runs);
- }
- catch (const std::bad_alloc &)
- {
-diff --git a/flashVM/src/avm2/fte_layout_source.h b/flashVM/src/avm2/fte_layout_source.h
-index 6535d5efb..06262c040 100644
---- a/flashVM/src/avm2/fte_layout_source.h
-+++ b/flashVM/src/avm2/fte_layout_source.h
-@@ -1,6 +1,6 @@
- /* Copyright (c) 2026 bhgv
-- * [GC:] EN: Prepare one homogeneous text source from a rooted FTE content tree.
-- * RU: Подготовить единый текстовый источник из удерживаемого дерева FTE.
-+ * [GC:] EN: Prepare one shared-paint text source from a rooted FTE content tree.
-+ * RU: Подготовить текстовый источник с общей краской из удерживаемого дерева FTE.
-  */
- #ifndef FVM_AVM2_FTE_LAYOUT_SOURCE_H
- #define FVM_AVM2_FTE_LAYOUT_SOURCE_H
-@@ -13,18 +13,20 @@ extern "C" {
- 
- /* [GC:] EN: Borrow local rooted content on its owner thread; return counted
-  * raw text and a representative TextElement for the shared layout style.
-- * A group may contain nested unrotated, unmirrored text leaves sharing one
-- * explicit locked ElementFormat object; empty text leaves need no format.
-+ * A group may contain nested unrotated, unmirrored text leaves with
-+ * explicit locked formats sharing paint, locale and shaping flags; empty text
-+ * leaves need no format. Actual font faces and sizes may differ.
-  * A group itself must have no independent style or mirror. Reject graphic
-- * elements, mixed formats, invalid ownership or excessive size. No graph
-+ * elements, incompatible styles, invalid ownership or excessive size. No graph
-  * changes or guest calls. Outputs assigned together only on success.
-  * The caller roots the returned raw Value immediately, and keeps content
-  * rooted to retain the representative leaf. Empty content returns null leaf.
-  * RU: Заимствовать локальное удерживаемое содержимое в потоке владельца;
-  * вернуть строку с длиной и представительный TextElement для общего стиля.
-  * Группа может содержать вложенные неповёрнутые текстовые листья без зеркал,
-- * с общим явным заблокированным ElementFormat; пустым листьям формат не нужен.
-- * Сама группа без отдельного стиля/зеркала. Отклонить графику, разные стили,
-+ * с явными заблокированными форматами общей краски, локали и флагов; пустым
-+ * листьям формат не нужен. Реальные шрифты и размеры могут отличаться.
-+ * Сама группа без отдельного стиля/зеркала. Отклонить графику, несовместимые стили,
-  * неверное владение или чрезмерный размер. Без правок графа/гостевых вызовов.
-  * Записать выходы совместно только при успехе. Вызывающий сразу удерживает
-  * raw Value и сохраняет корень content для листа. Пустое содержимое — null leaf. */
-diff --git a/flashVM/src/avm2/fte_line_layout.cpp b/flashVM/src/avm2/fte_line_layout.cpp
-index d95a11526..0234a10a4 100644
---- a/flashVM/src/avm2/fte_line_layout.cpp
-+++ b/flashVM/src/avm2/fte_line_layout.cpp
-@@ -7,6 +7,7 @@
- #include "fte_line_layout.h"
- #include "fte_atoms_snapshot.hpp"
- #include "fte_layout_source.h"
-+#include "fte_layout_runs.hpp"
- #include "../core/value_vector_root_scope.hpp"
- #include "fte_line_style.hpp"
- #include "font_lookup.h"
-@@ -225,7 +226,10 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
-     fvm_detail::vector<FVM_Value> values(1);
-     FVM_ValueVectorRootScope roots(context, values);
-     FVM_Object *leaf = 0;
--    FVM_Result status = fvm_fte_layout_source(context, &element, &values[0], &leaf);
-+    fvm_detail::vector<FVM_FTELayoutRun> runs;
-+    FVM_Result status = library_value_id(context, object(&element)) == NativeGroupElement ?
-+        fvm_fte_group_layout_runs(context, &element, values[0], leaf, runs) :
-+        fvm_fte_layout_source(context, &element, &values[0], &leaf);
-     if (status != FVM_OK)
-     {
-         return status;
-@@ -250,26 +254,40 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
-     {
-         return FVM_INVALID_ARGUMENT;
-     }
--    status = fte_line_style(context, *leaf, style);
--    if (status != FVM_OK)
-+    if (runs.empty())
-     {
--        return status;
-+        status = fte_line_style(context, *leaf, style);
-+        if (status != FVM_OK)
++        // EN: Different actual face sizes use one variable-height line and shared word boundaries.
++        // RU: Разные реальные размеры шрифтов используют общую строку переменной высоты и границы слов.
++        private function checkMixedFaces():void
 +        {
-+            return status;
-+        }
-     }
--    Resources resources;
--    status = fvm_avm2_open_fte_font(context, movie, &style.face.family, style.face.variant,
--        style.face.embedded, style.face.pixels, &resources.font);
--    if (status != FVM_OK)
-+    else
-     {
--        return status;
-+        style = runs[0].style;
-     }
-+    Resources resources;
-     FVM_TextLayoutOptions options;
-     options.max_width = width > 0 ? width : FVM_TEXT_LAYOUT_MIN_WIDTH;
-     options.line_height = 0;
-     options.direction = FVM_TEXT_LTR;
-     options.alignment = FVM_TEXT_ALIGN_LEFT;
-     options.language = style.language;
--    status = fvm_text_layout_create_periodic(resources.font, text.string + byte, size, &options,
--        style.flags, 0, 0, DefaultTabPeriod, &resources.layout);
-+    if (runs.size() > 1)
-+    {
-+        status = fvm_fte_layout_mixed_faces(context, movie, text, byte, runs, options,
-+            DefaultTabPeriod, work, &resources.layout);
-+    }
-+    else
-+    {
-+        status = fvm_avm2_open_fte_font(context, movie, &style.face.family, style.face.variant,
-+            style.face.embedded, style.face.pixels, &resources.font);
-+        if (status == FVM_OK)
-+        {
-+            status = fvm_text_layout_create_periodic(resources.font, text.string + byte, size, &options,
-+                style.flags, 0, 0, DefaultTabPeriod, &resources.layout);
-+        }
-+    }
-     if (status == FVM_OK)
-     {
-         status = verify_levels(resources.layout, work);
-diff --git a/flashVM/src/avm2/fte_line_layout.h b/flashVM/src/avm2/fte_line_layout.h
-index 6ee020d19..8560b3f8f 100644
---- a/flashVM/src/avm2/fte_line_layout.h
-+++ b/flashVM/src/avm2/fte_line_layout.h
-@@ -44,8 +44,8 @@ typedef struct FVM_FTELineLayout
- 
- 
- /* [GC:] EN: Compose one line starting at a UTF-16 scalar boundary of the rooted
-- * TextElement or homogeneous GroupElement in movie's context, on its owner
-- * thread. Shared explicit locked format
-+ * TextElement or shared-paint GroupElement in movie's context, on its owner
-+ * thread. Explicit locked formats with common paint/policy
-  * required. Horizontal roman baseline, LTR simple levels, common/none optional
-  * ligatures, kerning on/off, zero tracking/shifts, default 36 px tab interval.
-  * Width in [0,1000000], fit=1 permits first oversized grapheme; fit=0 rejects it.
-@@ -55,8 +55,8 @@ typedef struct FVM_FTELineLayout
-  * owned path. Nonempty unsupported style, unpaired surrogate, missing face,
-  * resource/work limits propagate as native failures, out unchanged.
-  * RU: Скомпоновать строку от границы скаляра UTF-16 удерживаемого TextElement
-- * или однородного GroupElement в контексте movie и потоке владельца. Нужен
-- * общий явный заблокированный формат.
-+ * или GroupElement с общей краской в контексте movie и потоке владельца. Нужен
-+ * явные заблокированные форматы с общей краской/политикой.
-  * Горизонтальная латинская базовая линия, простые уровни LTR, common/none
-  * лигатуры, кернинг on/off, нулевые трекинг/смещение, шаг табуляции 36 px.
-  * Ширина [0,1000000], fit=1 допускает первый слишком широкий графемный
-diff --git a/flashVM/src/avm2/fte_mixed_layout.cpp b/flashVM/src/avm2/fte_mixed_layout.cpp
-new file mode 100644
-index 000000000..02d0b5789
---- /dev/null
-+++ b/flashVM/src/avm2/fte_mixed_layout.cpp
-@@ -0,0 +1,152 @@
-+/* Copyright (c) 2026 bhgv
-+ * [GC:] EN: Real group font spans, using the existing variable-height layout.
-+ * RU: Настоящие шрифтовые диапазоны через раскладку переменной высоты.
-+ */
-+#include "fte_layout_runs.hpp"
-+#include "fte_unicode_boundaries.hpp"
-+#include "font_lookup.h"
-+#include "../core/execution_work_scope.hpp"
-+#ifdef FVM_HAS_FONTS
-+#include "graphemebreak.h"
-+#endif
-+
-+namespace
-+{
-+#ifdef FVM_HAS_FONTS
-+
-+
-+/* EN: Own opened native fonts until the independent layout is complete.
-+ * RU: Владеть открытыми нативными шрифтами до завершения независимой раскладки. */
-+struct Faces
-+{
-+    fvm_detail::vector<FVM_TextLayoutFaceSpan> spans; /* Owned opened faces / Свои шрифты. */
-+
-+
-+    /* EN: Prepare empty font storage. RU: Подготовить свободное хранилище. */
-+    Faces()
-+    {
-+    }
-+
-+
-+    /* EN: Destroy fonts on any return including partial failure.
-+     * RU: Освободить шрифты при любом выходе, включая частичный отказ. */
-+    ~Faces()
-+    {
-+        for (size_t i = 0; i < spans.size(); ++i)
-+        {
-+            fvm_font_destroy(spans[i].font);
-+        }
-+    }
-+
-+private:
-+    Faces(const Faces &);            /* Unique owner / Единственный владелец. */
-+    Faces &operator=(const Faces &); /* No copying / Без копирования. */
-+};
-+
-+
-+/* [GC:] EN: Open a real exact face and retain its metrics for the span.
-+ * RU: Открыть настоящий точный шрифт и сохранить метрики диапазона. */
-+FVM_Result add_face(FVM_Context *context, const FVM_AVM2Movie *movie,
-+    const FVM_FTEFaceRequest &request, size_t last, Faces &faces, double &leading)
-+{
-+    const FVM_TextLayoutFaceSpan empty = {last, 0, FVM_FontMetrics()};
-+    faces.spans.push_back(empty);
-+    FVM_TextLayoutFaceSpan &face = faces.spans.back();
-+    FVM_Result status = fvm_avm2_open_fte_font(context, movie, &request.family,
-+        request.variant, request.embedded, request.pixels, &face.font);
-+    if (status == FVM_OK)
-+    {
-+        status = fvm_font_metrics(face.font, &face.metrics);
-+    }
-+    if (status == FVM_OK)
-+    {
-+        const double gap = face.metrics.line_height - face.metrics.ascent - face.metrics.descent;
-+        if (gap > leading)
-+        {
-+            leading = gap;
-+        }
-+    }
-+    return status;
-+}
-+#endif
-+}
-+
-+
-+/* [GC:] EN/RU: Contract in fte_layout_runs.hpp. / Контракт в fte_layout_runs.hpp. */
-+FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie *movie,
-+    const FVM_Value &text, size_t offset, const fvm_detail::vector<FVM_FTELayoutRun> &runs,
-+    const FVM_TextLayoutOptions &options, double tab_period, FVM_ExecutionWorkScope &work,
-+    FVM_TextLayout **out)
-+{
-+#ifdef FVM_HAS_FONTS
-+    if (!out || runs.empty() || runs.size() > FVM_FTE_MAX_FACE_RUNS)
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    fvm_detail::vector<size_t> units;
-+    fvm_detail::vector<char> words;
-+    fvm_detail::vector<char> graphemes;
-+    FVM_Result status = fvm_fte_classify_boundaries(text, options.language, work, units, words, graphemes);
-+    if (status != FVM_OK)
-+    {
-+        return status;
-+    }
-+    const size_t bytes = units.size() - 1;
-+    if (offset >= bytes || runs.back().last != units[bytes])
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    Faces faces;
-+    double leading = 0;
-+    size_t at = 0;
-+    for (size_t i = 0; i < runs.size(); ++i)
-+    {
-+        const size_t begin = at;
-+        while (at < units.size() && units[at] != runs[i].last)
-+        {
-+            status = work.step();
-+            if (status != FVM_OK)
++            // EN: Clone a locked style and change only font size, keeping shared paint and shaping policy.
++            // RU: Клонировать заблокированный стиль и изменить размер, сохранив краску и шейпинг.
++            var big:ElementFormat = lineSource.elementFormat;
++            var small:ElementFormat = big.clone();
++            small.fontSize = 10;
++            small.fontDescription = new FontDescription("FVM Device", "normal");
++            var items:Vector.<ContentElement> = new Vector.<ContentElement>(2);
++            items[0] = new TextElement("A", big);
++            var smallerLeaf:TextElement = new TextElement("A", small);
++            items[1] = smallerLeaf;
++            mixedSource = new GroupElement(items);
++            var block:TextBlock = new TextBlock(mixedSource);
++            var line:TextLine = block.createTextLine();
++            // EN: At 20 and 10 pixels the logical advances are 12 and 6; the big face sets height.
++            // RU: При 20 и 10 пикселях продвижения 12 и 6; большой шрифт задаёт высоту.
++            trace("mixed faces", line.atomCount, line.textWidth, line.ascent, line.descent,
++                line.getAtomBounds(0).width, line.getAtomBounds(1).x, line.getAtomBounds(1).width,
++                block.findNextWordBoundary(0));
++            // EN: Rewrap into separate lines; the second line must use the small font's own metrics.
++            // RU: Перенести на отдельные строки; вторая должна использовать метрики малого шрифта.
++            var first:TextLine = block.createTextLine(null, 12);
++            var second:TextLine = block.createTextLine(first, 12);
++            trace("mixed wrap", first.rawTextLength, first.textWidth, first.ascent,
++                second.rawTextLength, second.textWidth, second.ascent, block.findNextWordBoundary(0));
++            // EN: A different face inside a combining grapheme is not an allowed span edge.
++            // RU: Другой шрифт внутри составной графемы не является допустимой границей участка.
++            var badItems:Vector.<ContentElement> = new Vector.<ContentElement>(2);
++            badItems[0] = new TextElement("A", big);
++            badItems[1] = new TextElement("\u0301", small);
++            var badBlock:TextBlock = new TextBlock(new GroupElement(badItems));
++            try
 +            {
-+                return status;
++                trace(badBlock.createTextLine());
 +            }
-+            ++at;
-+        }
-+        if (at >= units.size() || at == begin ||
-+            (at != bytes && graphemes[at - 1] != GRAPHEMEBREAK_BREAK))
-+        {
-+            return FVM_UNSUPPORTED;
-+        }
-+        if (at > offset)
-+        {
-+            status = add_face(context, movie, runs[i].style.face, at - offset, faces, leading);
-+            if (status != FVM_OK)
++            catch (bad:Error)
 +            {
-+                return status;
++                trace("mixed grapheme rejected", badBlock.firstLine === null);
++            }
++            // EN: An unregistered exact face must fail instead of substituting either registered face.
++            // RU: Незарегистрированное начертание должно дать отказ, а не подстановку другого.
++            var missing:ElementFormat = small.clone();
++            missing.fontDescription = new FontDescription("FVM Device", "normal", "italic");
++            smallerLeaf.elementFormat = missing;
++            try
++            {
++                trace(block.createTextLine());
++            }
++            catch (absent:Error)
++            {
++                trace("mixed face missing", block.firstLine === first, first.validity);
++            }
++            smallerLeaf.elementFormat = small;
++            block.createTextLine();
++        }
++
++
++        // EN: Compose distinct colors and opacity, preserving geometry and per-line wrapping.
++        // RU: Скомпоновать разные цвета и прозрачность, сохраняя геометрию и перенос строк.
++        private function checkMixedPaint():void
++        {
++            var red:ElementFormat = lineSource.elementFormat.clone();
++            red.color = 0xff0000;
++            red.alpha = 1;
++            var green:ElementFormat = red.clone();
++            green.color = 0x00ff00;
++            green.alpha = 0.5;
++            var items:Vector.<ContentElement> = new Vector.<ContentElement>(2);
++            items[0] = new TextElement("A", red);
++            items[1] = new TextElement("A", green);
++            paintSource = new GroupElement(items);
++            var block:TextBlock = new TextBlock(paintSource);
++            var line:TextLine = block.createTextLine();
++            trace("paint atoms", line.atomCount, line.textWidth, line.getAtomBounds(1).x,
++                block.findNextWordBoundary(0));
++            // EN: Retain the scene snapshot even after replacement of the block's line chain.
++            // RU: Сохранить снимок сцены даже после замены цепочки строк блока.
++            line.x = 10;
++            line.y = 56;
++            addChild(line);
++            var first:TextLine = block.createTextLine(null, 12);
++            var second:TextLine = block.createTextLine(first, 12);
++            trace("paint wrap", first.rawTextLength, second.textBlockBeginIndex, second.textWidth,
++                line.textBlock === null);
++            // EN: Reject a color transition within one combining grapheme.
++            // RU: Отклонить смену цвета внутри одной комбинируемой графемы.
++            var badItems:Vector.<ContentElement> = new Vector.<ContentElement>(2);
++            badItems[0] = new TextElement("A", red);
++            badItems[1] = new TextElement("\u0301", green);
++            var badBlock:TextBlock = new TextBlock(new GroupElement(badItems));
++            try
++            {
++                trace(badBlock.createTextLine());
++            }
++            catch (bad:Error)
++            {
++                trace("paint grapheme rejected", badBlock.firstLine === null);
 +            }
 +        }
-+    }
-+    if (faces.spans.empty())
-+    {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    if (faces.spans.size() == 1)
-+    {
-+        return fvm_text_layout_create_periodic(faces.spans[0].font, text.string + offset,
-+            bytes - offset, &options, runs[0].style.flags, 0, 0, tab_period, out);
-+    }
-+    return fvm_text_layout_create_spans(faces.spans.begin(), faces.spans.size(),
-+        text.string + offset, bytes - offset, &options, runs[0].style.flags,
-+        0, leading, 0, 0, 0, tab_period, out);
-+#else
-+    (void)context;
-+    (void)movie;
-+    (void)text;
-+    (void)offset;
-+    (void)runs;
-+    (void)options;
-+    (void)tab_period;
-+    (void)work;
-+    (void)out;
-+    return FVM_UNSUPPORTED;
-+#endif
-+}
-diff --git a/flashVM/tests/avm2_fte_line_checks.hpp b/flashVM/tests/avm2_fte_line_checks.hpp
-index e12646a15..01fb92e4b 100644
---- a/flashVM/tests/avm2_fte_line_checks.hpp
-+++ b/flashVM/tests/avm2_fte_line_checks.hpp
-@@ -356,6 +356,22 @@ inline bool check(FVM_Context *context, FVM_Object *root)
-         std::fprintf(stderr, "FTE grouped source snapshot failed\n");
-         return false;
-     }
-+    // EN: Read both actual font sizes from the grouped text after GC.
-+    // RU: Прочитать оба реальных размера шрифта из группы после GC.
-+    FVM_Value mixed;
-+    AtomSnapshot faces;
-+    if (fvm_avm2::debug_declared_field(*root, "mixedSource", sizeof("mixedSource") - 1, mixed) != FVM_OK ||
-+        mixed.type != FVM_VALUE_OBJECT ||
-+        fvm_fte_compose_line_atoms(context, movie, mixed.object, 0, 100, 0,
-+            &faces.line.value, &faces.atoms) != FVM_OK ||
-+        !near(faces.line.value.advance, 18) || !near(faces.line.value.ascent, 16) ||
-+        fvm_fte_atom_table_count(faces.atoms) != 2 ||
-+        fvm_fte_atom_table_get(faces.atoms, 1, &atom) != FVM_OK ||
-+        atom.begin != 1 || atom.end != 2 || !near(atom.x, 12) || !near(atom.width, 6))
-+    {
-+        std::fprintf(stderr, "FTE mixed-face snapshot failed\n");
-+        return false;
-+    }
-     // EN: Separate detached table and outline lifetimes, plus unchanged failed output.
-     // RU: Независимые времена жизни таблицы и контура, неизменный выход при отказе.
-     AtomSnapshot snapshot;
++
++
+         // EN: Freeze a real outline, not only a label; scene ownership survives GC.
+         // RU: Зафиксировать реальный контур, не только метку; владение сцены переживает GC.
+         private function checkStatic():void
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
+index 11e0725de..e6751c2ac 100644
+--- a/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
++++ b/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.trace.txt
+@@ -42,6 +42,13 @@ static atom rejected
+ static immutable static
+ group layout 3 3 2 2 2 3 true true
+ group invalid invalid true
+-group mixed rejected true invalid
++group policy rejected true invalid
+ group restored true 2 valid true true
++mixed faces 2 18 16 4 12 12 6 2
++mixed wrap 1 12 16 1 6 8 2
++mixed grapheme rejected true
++mixed face missing true invalid
++paint atoms 2 24 12 2
++paint wrap 1 1 12 true
++paint grapheme rejected true
+ style absent 0
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashVM/examples/actionscript/swf10_font_metrics/README.md
+index 4457a7f44..788539408 100644
+--- a/flashVM/examples/actionscript/swf10_font_metrics/README.md
++++ b/flashVM/examples/actionscript/swf10_font_metrics/README.md
+@@ -48,4 +48,8 @@ Continue with the tutorial SWF: call getAtomBounds(1) for the second atom's logi
+ 

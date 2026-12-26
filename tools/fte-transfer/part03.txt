@@ -1,0 +1,854 @@
+ The checkBoundaries procedure then walks stored atom edges and Unicode word boundaries. Compose all four narrow AAAA lines before searching to the end of the word; incomplete or invalid coverage raises Error. The trace verifies strict UTF-16 navigation, preservation of surrogate/CRLF and combining clusters, RangeError, temporary invalidation and restoration. See [TextBlock navigation](../../../doc/AVM2_FTE_BOUNDARY.md).
+ 
+-The checkGroupedSource procedure creates nested groups with the same locked format and a combining sequence spanning two leaves. Verify the two atoms, full-text word boundary and the original ownership. A descendant edit invalidates the line; mixed formats reject atomically, and restoring the original format permits a new line. See [homogeneous group layout](../../../doc/AVM2_FTE_GROUP_LAYOUT.md).
++The checkGroupedSource procedure creates nested groups with the same locked format and a combining sequence spanning two leaves. Verify the two atoms, full-text word boundary and the original ownership. A descendant edit invalidates the line; mixed shaping locales reject atomically, and restoring the original format permits a new line. See [homogeneous group layout](../../../doc/AVM2_FTE_GROUP_LAYOUT.md).
++
++The checkMixedFaces procedure composes real 20/10 px faces with advances 12/6, checks proportional metrics across a wrap and refuses a font switch inside the combining cluster. See [FTE mixed faces](../../../doc/AVM2_FTE_MIXED_FACES.md).
++
++The checkMixedPaint procedure uses two A leaves, red alpha 1 and green alpha 0.5, width 24 px; wrapping at 12 px preserves green on the second line. The C host checks distinct outlines and actual scene pixels after GC. See [paint paths](../../../doc/AVM2_FTE_MIXED_PAINT.md).
+diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
+index b5206cb71..e6c46a099 100644
+--- a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
+@@ -48,4 +48,8 @@ python3 flashVM/tests/fixtures/avm2/font4/run.py --ruffle ruffle-asc \
+ 
+ Процедура checkBoundaries проходит по сохранённым краям атомов и границам слов Unicode. Скомпонуйте четыре узкие строки AAAA до поиска конца слова; неполное или недействительное покрытие вызывает Error. Трасса проверяет строгий поиск в UTF-16, сохранение суррогатов/CRLF и составных кластеров, RangeError, временную инвалидизацию и восстановление. См. [Навигацию TextBlock](../../../doc/AVM2_FTE_BOUNDARY.ru.md).
+ 
+-Процедура checkGroupedSource создаёт вложенные группы с общим заблокированным форматом и составной последовательностью в двух листьях. Проверьте два атома, границу слова всего текста и исходное владение. Правка потомка инвалидирует строку; смешанные форматы отклоняются атомарно, восстановление исходного формата разрешает новую строку. См. [Компоновку однородных групп](../../../doc/AVM2_FTE_GROUP_LAYOUT.ru.md).
++Процедура checkGroupedSource создаёт вложенные группы с общим заблокированным форматом и составной последовательностью в двух листьях. Проверьте два атома, границу слова всего текста и исходное владение. Правка потомка инвалидирует строку; разные локали отклоняются атомарно, восстановление исходного формата разрешает новую строку. См. [Компоновку однородных групп](../../../doc/AVM2_FTE_GROUP_LAYOUT.ru.md).
++
++Процедура checkMixedFaces компонует реальные шрифты 20/10 px с продвижениями 12/6, проверяет пропорциональные метрики при переносе и отвергает смену шрифта внутри составного кластера. См. [Разные шрифты FTE](../../../doc/AVM2_FTE_MIXED_FACES.ru.md).
++
++Проверка checkMixedPaint: два листа A, красный alpha 1 и зелёный alpha 0,5, ширина 24 px; после переноса шириной 12 px вторая строка сохраняет зелёную краску. C-хост проверяет отдельные контуры и реальные пиксели после GC. См. [цветовые контуры](../../../doc/AVM2_FTE_MIXED_PAINT.ru.md).
+diff --git a/flashVM/src/avm2/fte_atoms.h b/flashVM/src/avm2/fte_atoms.h
+index e3ccf21d0..0e4a3e1df 100644
+--- a/flashVM/src/avm2/fte_atoms.h
++++ b/flashVM/src/avm2/fte_atoms.h
+@@ -26,10 +26,10 @@ typedef struct FVM_FTEAtom
+ typedef struct FVM_FTEAtomTable FVM_FTEAtomTable; /* Detached immutable table / Независимая таблица. */
+ 
+ /* [GC:] EN: Same contract as compose_line; additionally transfer an owned atom
+- * table on SUCCESS (even if empty). Destroy path and table independently.
++ * table on SUCCESS (even if empty). Dispose line layout and atom table independently.
+  * COMPLETE/INSUFFICIENT_WIDTH return null table; both outputs unchanged on error.
+  * RU: Контракт compose_line; при SUCCESS также передать собственную таблицу атомов
+- * (даже пустую). Контур и таблицу освобождать отдельно. COMPLETE/INSUFFICIENT_WIDTH
++ * (даже пустую). Раскладку строки и таблицу освобождать отдельно. COMPLETE/INSUFFICIENT_WIDTH
+  * возвращают null; при ошибке оба выхода неизменны. */
+ FVM_Result fvm_fte_compose_line_atoms(FVM_Context *context, const struct FVM_AVM2Movie *movie,
+     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out,
+diff --git a/flashVM/src/avm2/fte_layout_runs.hpp b/flashVM/src/avm2/fte_layout_runs.hpp
+new file mode 100644
+index 000000000..823b20e75
+--- /dev/null
++++ b/flashVM/src/avm2/fte_layout_runs.hpp
+@@ -0,0 +1,52 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Rooted style spans for actual multi-face FTE shaping.
++ * RU: Удерживаемые диапазоны стиля для настоящего многошрифтового шейпинга FTE.
++ */
++#ifndef FVM_AVM2_FTE_LAYOUT_RUNS_HPP
++#define FVM_AVM2_FTE_LAYOUT_RUNS_HPP
++#include "fte_line_style.hpp"
++#include "../capi/text_layout_internal.hpp"
++
++#define FVM_FTE_MAX_FACE_RUNS 64U /* Bound native font instances / Лимит шрифтов. */
++
++class FVM_ExecutionWorkScope;
++struct FVM_AVM2Movie;
++
++
++/* EN: Native style and exclusive UTF-16 end in the full group.
++ * RU: Нативный стиль и исключительный конец UTF-16 во всей группе. */
++struct FVM_FTELayoutRun
++{
++    size_t last;          /* Exclusive logical end / Исключительный конец. */
++    fvm_avm2::FTELineStyle style; /* Borrowed style / Заимствованный стиль. */
++};
++
++
++/* [GC:] EN: Validate a rooted GroupElement, flatten its logical string, collect
++ * ordered effective font runs. Common locale and shaping flags are
++ * required; adjacent identical font and paint requests merge. The caller roots raw
++ * immediately and keeps content rooted for all borrowed font family strings.
++ * Publish both values and run vector only after success, no graph mutation.
++ * RU: Проверить удерживаемый GroupElement, объединить логическую строку,
++ * собрать упорядоченные шрифтовые участки. Нужны общие локаль и флаги;
++ * соседние одинаковые запросы шрифта и краски сливаются. Сразу удерживать raw, а
++ * content — на время заимствования имён шрифтов. Публиковать только при успехе. */
++FVM_Result fvm_fte_group_layout_runs(FVM_Context *context, FVM_Object *content,
++    FVM_Value &raw, FVM_Object *&leaf, fvm_detail::vector<FVM_FTELayoutRun> &runs);
++
++
++/* [GC:] EN: Shape a suffix of the rooted group's text using actual exact face
++ * handles and shared text-layout spans. offset is a validated UTF-8 start.
++ * Reject any run boundary inside a full-source grapheme. On success ends contains
++ * the exclusive full-source UTF-8 endpoints of every run. Destroy all fonts
++ * before returning a detached layout. No fallback or callbacks.
++ * RU: Сформировать остаток удерживаемого текста точными шрифтами и общими
++ * диапазонами text layout. offset — проверенное начало UTF-8. Отклонить
++ * смену участка внутри графемы полного текста. При успехе ends содержит
++ * исключительные границы UTF-8 полного текста всех участков. Освободить шрифты до возврата
++ * независимой раскладки. Без подстановки и гостевых вызовов. */
++FVM_Result fvm_fte_layout_mixed_faces(FVM_Context *context, const FVM_AVM2Movie *movie,
++    const FVM_Value &text, size_t offset, const fvm_detail::vector<FVM_FTELayoutRun> &runs,
++    const FVM_TextLayoutOptions &options, double tab_period, FVM_ExecutionWorkScope &work,
++    FVM_TextLayout **out, fvm_detail::vector<size_t> &ends);
++#endif
+diff --git a/flashVM/src/avm2/fte_layout_source.cpp b/flashVM/src/avm2/fte_layout_source.cpp
+index 6d5e9a3d4..6de6e45d3 100644
+--- a/flashVM/src/avm2/fte_layout_source.cpp
++++ b/flashVM/src/avm2/fte_layout_source.cpp
+@@ -1,8 +1,10 @@
+ /* Copyright (c) 2026 bhgv
+- * [GC:] EN: Validate a homogeneous group before flattening its logical text.
+- * RU: Проверить однородную группу перед получением её логического текста.
++ * [GC:] EN: Validate a styled text group before flattening its logical text.
++ * RU: Проверить группу перед получением её логического текста.
+  */
+ #include "fte_layout_source.h"
++#include "fte_layout_runs.hpp"
++#include <cstring>
+ #include "fte_unicode_boundaries.hpp"
+ #include "fte_line_style.hpp"
+ #include "content_group.hpp"
+@@ -37,13 +39,32 @@ bool flat(const FVM_Object &node)
+ }
+ 
+ 
+-/* [GC:] EN: Check nodes and aggregate byte bound before any string allocation.
+- * Only nonempty leaves contribute style and text; require the same format
+- * identity, so shaping across leaf boundaries is meaningful.
+- * RU: Проверить узлы и суммарный предел байтов до выделения строки.
+- * Только непустые листья вносят стиль и текст; нужен один и тот же объект
+- * формата, чтобы шейпинг через границы листьев был корректным. */
+-FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&representative)
++/* EN: Match the common shaping policy. Faces and paints may vary per run.
++ * RU: Проверить общую политику шейпинга. Шрифты и краски могут различаться. */
++bool compatible(const FTELineStyle &a, const FTELineStyle &b)
++{
++    return a.flags == b.flags &&
++        std::strcmp(a.language, b.language) == 0;
++}
++
++
++/* EN: Equal requests may shape across a content edge without an artificial
++ * font switch. RU: Равные запросы формируются через край листа без смены шрифта. */
++bool same_face(const FVM_FTEFaceRequest &a, const FVM_FTEFaceRequest &b)
++{
++    const size_t size = fvm_value_string_size(&a.family);
++    return a.variant == b.variant && a.embedded == b.embedded && a.pixels == b.pixels &&
++        size == fvm_value_string_size(&b.family) &&
++        (!size || std::memcmp(a.family.string, b.family.string, size) == 0);
++}
++
++
++/* [GC:] EN: Check nodes, aggregate bytes and styles before allocating text.
++ * Nonempty leaves contribute runs. Merge adjacent equal face and paint requests.
++ * RU: Проверить узлы, сумму байтов и стили до выделения текста.
++ * Непустые листья вносят участки; соседние равные шрифты и краски сливаются. */
++FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&representative,
++    fvm_detail::vector<FVM_FTELayoutRun> &runs)
+ {
+     FVM_ExecutionWorkScope work(context);
+     fvm_detail::vector<Cursor> stack;
+@@ -51,7 +72,7 @@ FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&represe
+     stack.push_back(first);
+     size_t nodes = 0;
+     size_t bytes = 0;
+-    FVM_Object *format = 0;
++    size_t units = 0;
+     while (!stack.empty())
+     {
+         Cursor &cursor = stack.back();
+@@ -88,21 +109,40 @@ FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&represe
+                 bytes += count;
+                 if (count)
+                 {
+-                    const FVM_Value style = content_slot(*node, Format);
+-                    if (style.type != FVM_VALUE_OBJECT || (format && style.object != format))
++                    FTELineStyle admitted;
++                    status = fte_line_style(context, *node, admitted);
++                    if (status != FVM_OK)
++                    {
++                        return status;
++                    }
++                    if (!runs.empty() && !compatible(runs.front().style, admitted))
+                     {
+                         return FVM_UNSUPPORTED;
+                     }
++                    size_t length = 0;
++                    status = fvm_value_get_utf16(&text, 0, 0, &length);
++                    if (status != FVM_OK)
++                    {
++                        return status;
++                    }
++                    units += length;
+                     if (!representative)
+                     {
+-                        FTELineStyle admitted;
+-                        status = fte_line_style(context, *node, admitted);
+-                        if (status != FVM_OK)
++                        representative = node;
++                    }
++                    if (!runs.empty() && same_face(runs.back().style.face, admitted.face) &&
++                        runs.back().style.color == admitted.color && runs.back().style.alpha == admitted.alpha)
++                    {
++                        runs.back().last = units;
++                    }
++                    else
++                    {
++                        if (runs.size() >= FVM_FTE_MAX_FACE_RUNS)
+                         {
+-                            return status;
++                            return FVM_UNSUPPORTED;
+                         }
+-                        representative = node;
+-                        format = style.object;
++                        const FVM_FTELayoutRun run = {units, admitted};
++                        runs.push_back(run);
+                     }
+                 }
+                 stack.pop_back();
+@@ -134,6 +174,34 @@ FVM_Result validate(FVM_Context *context, FVM_Object *root, FVM_Object *&represe
+ }
+ 
+ 
++/* [GC:] EN/RU: Contract in fte_layout_runs.hpp. / Контракт в fte_layout_runs.hpp. */
++FVM_Result fvm_fte_group_layout_runs(FVM_Context *context, FVM_Object *content,
++    FVM_Value &raw, FVM_Object *&leaf, fvm_detail::vector<FVM_FTELayoutRun> &runs)
++{
++    if (!context || !content || content->owner != context ||
++        library_value_id(context, object(content)) != NativeGroupElement)
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    FVM_Object *representative = 0;
++    fvm_detail::vector<FVM_FTELayoutRun> staged;
++    FVM_Result status = validate(context, content, representative, staged);
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    FVM_Value text;
++    status = fvm_fte_group_text(context, content, 0, &text);
++    if (status == FVM_OK)
++    {
++        raw = text;
++        leaf = representative;
++        runs.swap(staged);
++    }
++    return status;
++}
++
++
+ /* [GC:] EN/RU: Contract in fte_layout_source.h. / Контракт в fte_layout_source.h. */
+ extern "C" FVM_Result fvm_fte_layout_source(FVM_Context *context, FVM_Object *content,
+     FVM_Value *raw, FVM_Object **leaf)
+@@ -155,20 +223,8 @@ try
+     {
+         return FVM_UNSUPPORTED;
+     }
+-    FVM_Object *representative = 0;
+-    FVM_Result status = validate(context, content, representative);
+-    if (status != FVM_OK)
+-    {
+-        return status;
+-    }
+-    FVM_Value text;
+-    status = fvm_fte_group_text(context, content, 0, &text);
+-    if (status == FVM_OK)
+-    {
+-        *raw = text;
+-        *leaf = representative;
+-    }
+-    return status;
++    fvm_detail::vector<FVM_FTELayoutRun> runs;
++    return fvm_fte_group_layout_runs(context, content, *raw, *leaf, runs);
+ }
+ catch (const std::bad_alloc &)
+ {
+diff --git a/flashVM/src/avm2/fte_layout_source.h b/flashVM/src/avm2/fte_layout_source.h
+index 6535d5efb..2759812e4 100644
+--- a/flashVM/src/avm2/fte_layout_source.h
++++ b/flashVM/src/avm2/fte_layout_source.h
+@@ -1,6 +1,6 @@
+ /* Copyright (c) 2026 bhgv
+- * [GC:] EN: Prepare one homogeneous text source from a rooted FTE content tree.
+- * RU: Подготовить единый текстовый источник из удерживаемого дерева FTE.
++ * [GC:] EN: Prepare one styled text source from a rooted FTE content tree.
++ * RU: Подготовить стилизованный текстовый источник из удерживаемого дерева FTE.
+  */
+ #ifndef FVM_AVM2_FTE_LAYOUT_SOURCE_H
+ #define FVM_AVM2_FTE_LAYOUT_SOURCE_H
+@@ -13,18 +13,20 @@ extern "C" {
+ 
+ /* [GC:] EN: Borrow local rooted content on its owner thread; return counted
+  * raw text and a representative TextElement for the shared layout style.
+- * A group may contain nested unrotated, unmirrored text leaves sharing one
+- * explicit locked ElementFormat object; empty text leaves need no format.
++ * A group may contain nested unrotated, unmirrored text leaves with
++ * explicit locked formats sharing locale and shaping flags; empty text
++ * leaves need no format. Actual font faces, sizes, colors and opacity may differ.
+  * A group itself must have no independent style or mirror. Reject graphic
+- * elements, mixed formats, invalid ownership or excessive size. No graph
++ * elements, incompatible styles, invalid ownership or excessive size. No graph
+  * changes or guest calls. Outputs assigned together only on success.
+  * The caller roots the returned raw Value immediately, and keeps content
+  * rooted to retain the representative leaf. Empty content returns null leaf.
+  * RU: Заимствовать локальное удерживаемое содержимое в потоке владельца;
+  * вернуть строку с длиной и представительный TextElement для общего стиля.
+  * Группа может содержать вложенные неповёрнутые текстовые листья без зеркал,
+- * с общим явным заблокированным ElementFormat; пустым листьям формат не нужен.
+- * Сама группа без отдельного стиля/зеркала. Отклонить графику, разные стили,
++ * с явными заблокированными форматами общей локали и флагов; пустым
++ * листьям формат не нужен. Шрифты, размеры, цвет и прозрачность могут отличаться.
++ * Сама группа без отдельного стиля/зеркала. Отклонить графику, несовместимые стили,
+  * неверное владение или чрезмерный размер. Без правок графа/гостевых вызовов.
+  * Записать выходы совместно только при успехе. Вызывающий сразу удерживает
+  * raw Value и сохраняет корень content для листа. Пустое содержимое — null leaf. */
+diff --git a/flashVM/src/avm2/fte_line_chain.cpp b/flashVM/src/avm2/fte_line_chain.cpp
+index 384c4f7eb..ea4df6bab 100644
+--- a/flashVM/src/avm2/fte_line_chain.cpp
++++ b/flashVM/src/avm2/fte_line_chain.cpp
+@@ -170,7 +170,7 @@ struct Layout
+     /* EN: Destroy the owned path on return. RU: Освободить свой контур при выходе. */
+     ~Layout()
+     {
+-        fvm_path_destroy(value.path);
++        fvm_fte_line_layout_dispose(&value);
+         fvm_fte_atom_table_destroy(atoms);
+     }
+ 
+diff --git a/flashVM/src/avm2/fte_line_display.cpp b/flashVM/src/avm2/fte_line_display.cpp
+index 390158682..17c1c560e 100644
+--- a/flashVM/src/avm2/fte_line_display.cpp
++++ b/flashVM/src/avm2/fte_line_display.cpp
+@@ -119,14 +119,20 @@ FVM_Result make_fte_line(FVM_Context *context, FVM_Object *library,
+         return status;
+     }
+     data->properties[LineRecord] = object(record);
+-    if (fvm_path_count(layout.path))
++    for (size_t i = 0; status == FVM_OK && i < fvm_fte_line_paint_count(&layout); ++i)
+     {
+-        FVM_Value args[] = {number(layout.color), number(layout.alpha * 100.0)};
++        FVM_FTEPaint paint;
++        status = fvm_fte_line_paint(&layout, i, &paint);
++        if (status != FVM_OK || !fvm_path_count(paint.path))
++        {
++            continue;
++        }
++        FVM_Value args[] = {number(paint.color), number(paint.alpha * 100.0)};
+         FVM_Value ignored;
+         status = call_native_pen(*created.object, "beginFill", 2, args, ignored);
+         if (status == FVM_OK)
+         {
+-            status = fvm_graphics_clip_append_path(context, created.object, layout.path,
++            status = fvm_graphics_clip_append_path(context, created.object, paint.path,
+                 FVM_GRAPHICS_PATH_NONZERO);
+         }
+         if (status == FVM_OK)
+diff --git a/flashVM/src/avm2/fte_line_layout.cpp b/flashVM/src/avm2/fte_line_layout.cpp
+index d95a11526..e832a4764 100644
+--- a/flashVM/src/avm2/fte_line_layout.cpp
++++ b/flashVM/src/avm2/fte_line_layout.cpp
+@@ -7,6 +7,8 @@
+ #include "fte_line_layout.h"
+ #include "fte_atoms_snapshot.hpp"
+ #include "fte_layout_source.h"
++#include "fte_layout_runs.hpp"
++#include "fte_line_paints.hpp"
+ #include "../core/value_vector_root_scope.hpp"
+ #include "fte_line_style.hpp"
+ #include "font_lookup.h"
+@@ -146,7 +148,8 @@ FVM_Result verify_levels(const FVM_TextLayout *layout, FVM_ExecutionWorkScope &w
+  * length — число потреблённых единиц UTF-16. */
+ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
+     const char *language, double width, int fit, FVM_ExecutionWorkScope &work,
+-    FVM_FTELineLayout &line, FVM_FTEAtomTable *atoms)
++    FVM_FTELineLayout &line, FVM_FTEAtomTable *atoms,
++    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends)
+ {
+     const char *source = text.string + offset;
+     const size_t size = fvm_value_string_size(&text) - offset;
+@@ -191,14 +194,9 @@ FVM_Result snapshot(Resources &resources, const FVM_Value &text, size_t offset,
+         }
+     }
+     status = fvm_path_create(&resources.path);
+-    for (size_t i = 0; status == FVM_OK && i < first.glyph_count; ++i)
++    if (status == FVM_OK)
+     {
+-        status = work.step();
+-        if (status == FVM_OK)
+-        {
+-            status = fvm_text_layout_append_glyph(resources.layout, first.glyph_start + i,
+-                -first.x, -first.baseline, 0, resources.path);
+-        }
++        status = fvm_fte_snapshot_ink(resources.layout, first, runs, ends, offset, work, resources.path, line);
+     }
+     if (status == FVM_OK)
+     {
+@@ -225,7 +223,11 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
+     fvm_detail::vector<FVM_Value> values(1);
+     FVM_ValueVectorRootScope roots(context, values);
+     FVM_Object *leaf = 0;
+-    FVM_Result status = fvm_fte_layout_source(context, &element, &values[0], &leaf);
++    fvm_detail::vector<FVM_FTELayoutRun> runs;
++    fvm_detail::vector<size_t> ends;
++    FVM_Result status = library_value_id(context, object(&element)) == NativeGroupElement ?
++        fvm_fte_group_layout_runs(context, &element, values[0], leaf, runs) :
++        fvm_fte_layout_source(context, &element, &values[0], &leaf);
+     if (status != FVM_OK)
+     {
+         return status;
+@@ -250,26 +252,40 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
+     {
+         return FVM_INVALID_ARGUMENT;
+     }
+-    status = fte_line_style(context, *leaf, style);
+-    if (status != FVM_OK)
++    if (runs.empty())
+     {
+-        return status;
++        status = fte_line_style(context, *leaf, style);
++        if (status != FVM_OK)
++        {
++            return status;
++        }
+     }
+-    Resources resources;
+-    status = fvm_avm2_open_fte_font(context, movie, &style.face.family, style.face.variant,
+-        style.face.embedded, style.face.pixels, &resources.font);
+-    if (status != FVM_OK)
++    else
+     {
+-        return status;
++        style = runs[0].style;
+     }
++    Resources resources;
+     FVM_TextLayoutOptions options;
+     options.max_width = width > 0 ? width : FVM_TEXT_LAYOUT_MIN_WIDTH;
+     options.line_height = 0;
+     options.direction = FVM_TEXT_LTR;
+     options.alignment = FVM_TEXT_ALIGN_LEFT;
+     options.language = style.language;
+-    status = fvm_text_layout_create_periodic(resources.font, text.string + byte, size, &options,
+-        style.flags, 0, 0, DefaultTabPeriod, &resources.layout);
++    if (runs.size() > 1)
++    {
++        status = fvm_fte_layout_mixed_faces(context, movie, text, byte, runs, options,
++            DefaultTabPeriod, work, &resources.layout, ends);
++    }
++    else
++    {
++        status = fvm_avm2_open_fte_font(context, movie, &style.face.family, style.face.variant,
++            style.face.embedded, style.face.pixels, &resources.font);
++        if (status == FVM_OK)
++        {
++            status = fvm_text_layout_create_periodic(resources.font, text.string + byte, size, &options,
++                style.flags, 0, 0, DefaultTabPeriod, &resources.layout);
++        }
++    }
+     if (status == FVM_OK)
+     {
+         status = verify_levels(resources.layout, work);
+@@ -278,7 +294,7 @@ FVM_Result compose(FVM_Context *context, const FVM_AVM2Movie *movie,
+     {
+         line.color = style.color;
+         line.alpha = style.alpha;
+-        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms);
++        status = snapshot(resources, text, byte, style.language, width, fit, work, line, atoms, runs, ends);
+     }
+     return status;
+ }
+diff --git a/flashVM/src/avm2/fte_line_layout.h b/flashVM/src/avm2/fte_line_layout.h
+index 6ee020d19..c0b84973d 100644
+--- a/flashVM/src/avm2/fte_line_layout.h
++++ b/flashVM/src/avm2/fte_line_layout.h
+@@ -12,6 +12,7 @@ extern "C" {
+ #endif
+ 
+ struct FVM_AVM2Movie;
++typedef struct FVM_FTEPaintTable FVM_FTEPaintTable; /* Owned styled paths / Свои цветовые контуры. */
+ 
+ 
+ /* EN: Success outcomes, distinct from native failures.
+@@ -39,36 +40,66 @@ typedef struct FVM_FTELineLayout
+     unsigned long color;      /* 24-bit RGB / 24-битный RGB. */
+     double alpha;             /* Opacity in [0,1] / Непрозрачность в [0,1]. */
+     int has_tabs;             /* A consumed U+0009 / В строке присутствует U+0009. */
+-    FVM_Path *path;           /* Owned outlines at y=0 baseline / Свой контур с базовой линией y=0. */
++    FVM_Path *path;           /* Owned aggregate outlines, baseline y=0 / Свой общий контур, y=0. */
++    FVM_FTEPaintTable *paints; /* Optional owned paint runs / Свои цветовые участки, если нужны. */
+ } FVM_FTELineLayout;
+ 
+ 
+ /* [GC:] EN: Compose one line starting at a UTF-16 scalar boundary of the rooted
+- * TextElement or homogeneous GroupElement in movie's context, on its owner
+- * thread. Shared explicit locked format
++ * TextElement or styled GroupElement in movie's context, on its owner
++ * thread. Explicit locked formats with common shaping policy
+  * required. Horizontal roman baseline, LTR simple levels, common/none optional
+  * ligatures, kerning on/off, zero tracking/shifts, default 36 px tab interval.
+  * Width in [0,1000000], fit=1 permits first oversized grapheme; fit=0 rejects it.
+  * No graph mutations or guest callbacks. Success publishes out; SUCCESS owns
+- * path (even if empty), caller destroys with fvm_path_destroy; COMPLETE or
+- * INSUFFICIENT_WIDTH have null path. Supply unused output storage, no existing
+- * owned path. Nonempty unsupported style, unpaired surrogate, missing face,
++ * path (even if empty) and optional paints. Release both with
++ * fvm_fte_line_layout_dispose. COMPLETE or INSUFFICIENT_WIDTH have null handles.
++ * Supply unused output storage, no existing owned handles. Nonempty unsupported style, unpaired surrogate, missing face,
+  * resource/work limits propagate as native failures, out unchanged.
+  * RU: Скомпоновать строку от границы скаляра UTF-16 удерживаемого TextElement
+- * или однородного GroupElement в контексте movie и потоке владельца. Нужен
+- * общий явный заблокированный формат.
++ * или стилизованного GroupElement в контексте movie и потоке владельца. Нужен
++ * явные заблокированные форматы с общей политикой шейпинга.
+  * Горизонтальная латинская базовая линия, простые уровни LTR, common/none
+  * лигатуры, кернинг on/off, нулевые трекинг/смещение, шаг табуляции 36 px.
+  * Ширина [0,1000000], fit=1 допускает первый слишком широкий графемный
+  * кластер; fit=0 отклоняет. Без изменений графа и гостевых вызовов.
+- * При успехе записать out; SUCCESS владеет path (даже пустым), освобождать
+- * fvm_path_destroy; COMPLETE/INSUFFICIENT_WIDTH имеют null path. Передавать
+- * свободную выходную память без существующего владельца контура.
++ * При успехе SUCCESS владеет path (даже пустым) и возможным paints.
++ * Освобождать оба через fvm_fte_line_layout_dispose; COMPLETE/INSUFFICIENT_WIDTH
++ * имеют null-дескрипторы. Передавать свободную выходную память.
+  * Ошибки неподдержанного стиля, одиночного суррогата, отсутствия шрифта,
+  * лимитов работы/ресурсов передаются, out неизменен. */
+ FVM_Result fvm_fte_compose_line(FVM_Context *context, const struct FVM_AVM2Movie *movie,
+     FVM_Object *element, size_t start, double width, int fit, FVM_FTELineLayout *out);
+ 
++
++/* EN: Borrow one paint run in scene order. The path is valid until disposal;
++ * color is RGB, alpha [0,1]. A single-paint layout exposes its aggregate path.
++ * RU: Заимствовать цветовой участок в порядке сцены. Контур действителен до
++ * освобождения; color — RGB, alpha [0,1]. Один цвет использует общий контур. */
++typedef struct FVM_FTEPaint
++{
++    const FVM_Path *path; /* Borrowed outlines / Заимствованные контуры. */
++    unsigned long color; /* 24-bit RGB / 24-битный RGB. */
++    double alpha;        /* Opacity / Непрозрачность. */
++} FVM_FTEPaint;
++
++
++/* EN: Count paint runs in a successful snapshot, or zero for null/no line.
++ * RU: Число цветовых участков снимка или ноль при null/отсутствии строки. */
++size_t fvm_fte_line_paint_count(const FVM_FTELineLayout *line);
++
++
++/* EN: Copy borrowed paint view at index; bad input leaves out unchanged.
++ * RU: Скопировать заимствованный участок index; при ошибке out неизменен. */
++FVM_Result fvm_fte_line_paint(const FVM_FTELineLayout *line, size_t index, FVM_FTEPaint *out);
++
++
++/* EN: Destroy owned path/table and clear handles; null and repeated calls allowed.
++ * No context required, no concurrent readers during disposal.
++ * RU: Освободить контур/таблицу и обнулить дескрипторы; разрешены null и повторный
++ * вызов. Контекст не нужен, при освобождении не должно быть читателей. */
++void fvm_fte_line_layout_dispose(FVM_FTELineLayout *line);
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/flashVM/src/avm2/fte_line_paints.cpp b/flashVM/src/avm2/fte_line_paints.cpp
+new file mode 100644
+index 000000000..b9c56bdeb
+--- /dev/null
++++ b/flashVM/src/avm2/fte_line_paints.cpp
+@@ -0,0 +1,210 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Owned paint paths and C90 access to detached FTE ink.
++ * RU: Собственные цветовые контуры и доступ C90 к независимой геометрии FTE.
++ */
++#include "fte_line_paints.hpp"
++#include "../core/execution_work_scope.hpp"
++#include <memory>
++
++
++/* EN: One owned drawable path for a contiguous paint interval.
++ * RU: Собственный отображаемый контур непрерывного участка краски. */
++struct FVM_FTEOwnedPaint
++{
++    FVM_Path *path;       /* Owned path / Свой контур. */
++    unsigned long color; /* RGB / Цвет RGB. */
++    double alpha;        /* Opacity / Непрозрачность. */
++};
++
++
++/* EN: All per-paint paths have one owner and are detached from managed text.
++ * RU: У всех цветовых контуров один владелец, без ссылок на управляемый текст. */
++struct FVM_FTEPaintTable
++{
++    fvm_detail::vector<FVM_FTEOwnedPaint> entries; /* Draw order / Порядок рисования. */
++
++
++    /* EN: Prepare empty storage. RU: Подготовить пустое хранилище. */
++    FVM_FTEPaintTable()
++    {
++    }
++
++
++    /* EN: Release every path including partially built paths.
++     * RU: Освободить все контуры, включая частично построенные. */
++    ~FVM_FTEPaintTable()
++    {
++        for (size_t i = 0; i < entries.size(); ++i)
++        {
++            fvm_path_destroy(entries[i].path);
++        }
++    }
++
++private:
++    FVM_FTEPaintTable(const FVM_FTEPaintTable &);            /* No copying / Без копирования. */
++    FVM_FTEPaintTable &operator=(const FVM_FTEPaintTable &); /* No copying / Без копирования. */
++};
++
++namespace
++{
++
++
++/* EN: Locate the span containing byte in the complete source, or size on miss.
++ * RU: Найти участок с байтом byte полного текста или size при промахе. */
++size_t span_at(const fvm_detail::vector<size_t> &ends, size_t byte)
++{
++    size_t begin = 0;
++    size_t end = ends.size();
++    while (begin < end)
++    {
++        const size_t middle = begin + (end - begin) / 2;
++        if (ends[middle] <= byte)
++        {
++            begin = middle + 1;
++        }
++        else
++        {
++            end = middle;
++        }
++    }
++    return begin;
++}
++
++
++/* EN: Choose/create the last owned path for style, preserving draw order.
++ * RU: Выбрать/создать последний контур стиля style, сохраняя порядок рисования. */
++FVM_Result paint_path(FVM_FTEPaintTable &table, const fvm_avm2::FTELineStyle &style, FVM_Path **out)
++{
++    if (table.entries.empty() || table.entries.back().color != style.color ||
++        table.entries.back().alpha != style.alpha)
++    {
++        const FVM_FTEOwnedPaint entry = {0, style.color, style.alpha};
++        table.entries.push_back(entry);
++        const FVM_Result status = fvm_path_create(&table.entries.back().path);
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++    }
++    *out = table.entries.back().path;
++    return FVM_OK;
++}
++}
++
++
++/* EN/RU: Contract in fte_line_paints.hpp. / Контракт в fte_line_paints.hpp. */
++FVM_Result fvm_fte_snapshot_ink(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
++    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends,
++    size_t offset, FVM_ExecutionWorkScope &work, FVM_Path *aggregate, FVM_FTELineLayout &line)
++{
++    bool mixed = false;
++    if (runs.size() > 1)
++    {
++        if (ends.size() != runs.size())
++        {
++            return FVM_INVALID_ARGUMENT;
++        }
++        const size_t start = span_at(ends, offset);
++        if (start == runs.size())
++        {
++            return FVM_INVALID_ARGUMENT;
++        }
++        line.color = runs[start].style.color;
++        line.alpha = runs[start].style.alpha;
++        for (size_t i = start + 1; i < runs.size() && ends[i - 1] - offset < first.byte_next; ++i)
++        {
++            if (runs[i].style.color != line.color || runs[i].style.alpha != line.alpha)
++            {
++                mixed = true;
++                break;
++            }
++        }
++    }
++    std::auto_ptr<FVM_FTEPaintTable> table(mixed ? new FVM_FTEPaintTable : 0);
++    for (size_t i = 0; i < first.glyph_count; ++i)
++    {
++        const size_t index = first.glyph_start + i;
++        FVM_Result status = work.step();
++        if (status == FVM_OK)
++        {
++            status = fvm_text_layout_append_glyph(layout, index, -first.x, -first.baseline, 0, aggregate);
++        }
++        if (status == FVM_OK && mixed)
++        {
++            FVM_TextLayoutGlyph glyph;
++            status = fvm_text_layout_glyph(layout, index, &glyph);
++            if (status == FVM_OK)
++            {
++                if (glyph.shaped.cluster >= first.byte_next)
++                {
++                    return FVM_ERROR;
++                }
++                const size_t span = span_at(ends, offset + glyph.shaped.cluster);
++                if (span == runs.size())
++                {
++                    return FVM_ERROR;
++                }
++                FVM_Path *path = 0;
++                status = paint_path(*table, runs[span].style, &path);
++                if (status == FVM_OK)
++                {
++                    status = fvm_text_layout_append_glyph(layout, index, -first.x, -first.baseline, 0, path);
++                }
++            }
++        }
++        if (status != FVM_OK)
++        {
++            return status;
++        }
++    }
++    line.paints = table.release();
++    return FVM_OK;
++}
++
++
++/* EN/RU: Contract in fte_line_layout.h. / Контракт в fte_line_layout.h. */
++extern "C" size_t fvm_fte_line_paint_count(const FVM_FTELineLayout *line)
++{
++    if (!line || !line->path)
++    {
++        return 0;
++    }
++    return line->paints ? line->paints->entries.size() : 1;
++}
++
++
++/* EN/RU: Contract in fte_line_layout.h. / Контракт в fte_line_layout.h. */
++extern "C" FVM_Result fvm_fte_line_paint(const FVM_FTELineLayout *line, size_t index, FVM_FTEPaint *out)
++{
++    if (!out || index >= fvm_fte_line_paint_count(line))
++    {
++        return FVM_INVALID_ARGUMENT;
++    }
++    if (line->paints)
++    {
++        const FVM_FTEOwnedPaint &entry = line->paints->entries[index];
++        out->path = entry.path;
++        out->color = entry.color;
++        out->alpha = entry.alpha;
++    }
++    else
++    {
++        out->path = line->path;
++        out->color = line->color;
++        out->alpha = line->alpha;
++    }
++    return FVM_OK;
++}
++
++
++/* EN/RU: Contract in fte_line_layout.h. / Контракт в fte_line_layout.h. */
++extern "C" void fvm_fte_line_layout_dispose(FVM_FTELineLayout *line)
++{
++    if (line)
++    {
++        fvm_path_destroy(line->path);
++        delete line->paints;
++        line->path = 0;
++        line->paints = 0;
++    }
++}
+diff --git a/flashVM/src/avm2/fte_line_paints.hpp b/flashVM/src/avm2/fte_line_paints.hpp
+new file mode 100644
+index 000000000..fa9d80e5a
+--- /dev/null
++++ b/flashVM/src/avm2/fte_line_paints.hpp
+@@ -0,0 +1,26 @@
++/* Copyright (c) 2026 bhgv
++ * EN: Detach baseline-local aggregate and per-paint glyph paths.
++ * RU: Отделить общие и цветовые контуры глифов относительно базовой линии.
++ */
++#ifndef FVM_AVM2_FTE_LINE_PAINTS_HPP
++#define FVM_AVM2_FTE_LINE_PAINTS_HPP
++#include "fte_line_layout.h"
++#include "fte_layout_runs.hpp"
++
++class FVM_ExecutionWorkScope;
++
++
++/* EN: Append first's glyphs from layout into caller-owned empty aggregate.
++ * For a styled group, ends maps runs to exclusive absolute UTF-8 endpoints;
++ * offset is the suffix's full-source byte index. Use work for every glyph.
++ * On success line receives paint metadata and optional owned paint table;
++ * aggregate remains caller-owned. No managed references escape.
++ * RU: Добавить глифы first из layout в пустой общий контур вызывающего.
++ * Для группы ends сопоставляет runs с абсолютными исключительными концами
++ * UTF-8; offset — позиция остатка в полном тексте. Учитывать работу каждого
++ * глифа в work. При успехе line получает краску и возможную собственную
++ * таблицу участков; aggregate остаётся у вызывающего. Без управляемых ссылок. */
++FVM_Result fvm_fte_snapshot_ink(const FVM_TextLayout *layout, const FVM_TextLayoutLine &first,
++    const fvm_detail::vector<FVM_FTELayoutRun> &runs, const fvm_detail::vector<size_t> &ends,
++    size_t offset, FVM_ExecutionWorkScope &work, FVM_Path *aggregate, FVM_FTELineLayout &line);
++#endif
+diff --git a/flashVM/src/avm2/fte_mixed_layout.cpp b/flashVM/src/avm2/fte_mixed_layout.cpp
+new file mode 100644
+index 000000000..2e9bb3381
+--- /dev/null
++++ b/flashVM/src/avm2/fte_mixed_layout.cpp
+@@ -0,0 +1,163 @@
++/* Copyright (c) 2026 bhgv
++ * [GC:] EN: Real group font spans, using the existing variable-height layout.
++ * RU: Настоящие шрифтовые диапазоны через раскладку переменной высоты.
++ */
++#include "fte_layout_runs.hpp"
++#include "fte_unicode_boundaries.hpp"
++#include "font_lookup.h"
++#include "../core/execution_work_scope.hpp"
++#ifdef FVM_HAS_FONTS
++#include "graphemebreak.h"
++#endif
++
++namespace
++{
++#ifdef FVM_HAS_FONTS
++
++
++/* EN: Own opened native fonts until the independent layout is complete.
++ * RU: Владеть открытыми нативными шрифтами до завершения независимой раскладки. */
++struct Faces
++{
++    fvm_detail::vector<FVM_TextLayoutFaceSpan> spans; /* Owned opened faces / Свои шрифты. */
++
++
++    /* EN: Prepare empty font storage. RU: Подготовить свободное хранилище. */
++    Faces()
++    {
++    }
++
++
++    /* EN: Destroy fonts on any return including partial failure.
++     * RU: Освободить шрифты при любом выходе, включая частичный отказ. */
++    ~Faces()
++    {
++        for (size_t i = 0; i < spans.size(); ++i)
++        {
++            fvm_font_destroy(spans[i].font);
++        }
++    }
++
++private:
++    Faces(const Faces &);            /* Unique owner / Единственный владелец. */
++    Faces &operator=(const Faces &); /* No copying / Без копирования. */
++};
++
++
++/* [GC:] EN: Open a real exact face and retain its metrics for the span.
