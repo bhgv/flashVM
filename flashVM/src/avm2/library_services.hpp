@@ -77,6 +77,10 @@ class ServiceOperation
      * RU: Проверить доступ к миксу или записать осциллограмму либо спектр. */
     FVM_Result call_spectrum(bool measure, size_t count, const FVM_Value *args, FVM_Value &out);
 
+    /* [GC:] EN: Extract admitted PCM into a rooted ByteArray from args; return frame count.
+     * RU: Извлечь разрешённый PCM в удерживаемый ByteArray из args; вернуть число кадров. */
+    FVM_Result call_sound_extract(const FVM_Value &receiver, size_t count, const FVM_Value *args, FVM_Value &out);
+
     FVM_Result call_sound(const FVM_Value &, GlobalNative, const FVM_Value &, size_t, const FVM_Value *, FVM_Value &);
 
   public:
@@ -117,6 +121,6 @@ size_t diagnostic_arity(GlobalNative, const FVM_Value &);
 FVM_Result trace_service_entry(Script &, const struct Method &, size_t available, unsigned int depth);
 FVM_Result read_sound_service(FVM_Context *, const FVM_Value &, GlobalNative, const FVM_Value &, FVM_Value &);
 FVM_Result write_sound_service(FVM_Context *, const FVM_Value &, GlobalNative, const FVM_Value &, const FVM_Value &);
-size_t sound_service_arity(GlobalNative, const FVM_Value &);
+size_t sound_service_arity(FVM_Context *, GlobalNative, const FVM_Value &);
 }
 #endif

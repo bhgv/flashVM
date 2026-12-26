@@ -326,6 +326,24 @@ FVM_Result read_sound_id3(FVM_Object &native, const FVM_Value &value, FVM_Value 
 
 
 /* [GC:] EN/RU: See library_sound_id3.hpp. / См. library_sound_id3.hpp. */
+FVM_Result sound_pcm_access(FVM_Object &native, FVM_Object *caller)
+{
+    FVM_Object *state = fvm_linked_sound::sound_state(&native);
+    FVM_Value source = object(0), location = object(0);
+    field(state, CallerOrigin, source);
+    field(state, FinalLocation, location);
+    const fvm_connections::Origin final_origin = fvm_connections::origin(location, 0);
+    if (source.type != FVM_VALUE_STRING || !verified_location(location, final_origin) ||
+        !fvm_connections::same_origin(fvm_connections::origin(source, 0), final_origin) ||
+        !fvm_connections::same_origin(fvm_connections::origin(native.owner, caller), final_origin))
+    {
+        return raise_error(native.owner, NativeSecurityError, "Sound PCM is outside the source sandbox", 2122);
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See library_sound_id3.hpp. / См. library_sound_id3.hpp. */
 FVM_Result prepare_sound_id3(FVM_Object &native, const void *input, size_t size)
 {
     FVM_Object *sound = 0;

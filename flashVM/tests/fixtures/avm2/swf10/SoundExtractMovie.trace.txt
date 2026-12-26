@@ -1,0 +1,11 @@
+traits true true false 2
+pending 0 1 1
+in place 3 25 48 90 165
+golden true true true true
+cursor 4 4 true
+endian true true
+bad range 1506 8 16
+unchanged cursor 1 1 true
+extent 18432 147456 147456
+eof 2 0 0 16 16
+reload 2 2 true 4234 33872

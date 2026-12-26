@@ -23,6 +23,7 @@
 #include "core_members.hpp"
 #include "object_properties.hpp"
 #include "library_files.hpp"
+#include "library_sound_extract.hpp"
 #include "date.hpp"
 #include "../standard/date_constants.h"
 #include "display_list.hpp"
@@ -408,7 +409,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     }
     if (graphics_option_class(builtin_class_id(script_.context, receiver)) ||
         graphics_data_object(library_value_id(script_.context, receiver)) ||
-        library_value_id(script_.context, receiver) == NativeFileReference)
+        library_value_id(script_.context, receiver) == NativeFileReference ||
+        library_value_id(script_.context, receiver) == NativeSound)
     {
         read = read_object_property(script_, receiver, key, out);
         if (read != FVM_NOT_FOUND)

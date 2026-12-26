@@ -20,7 +20,8 @@ enum LibrarySlot
     LibrarySecond, /* Second class-specific value. */
     LibraryThird,  /* Third class-specific value. */
     LibraryFourth, /* Fourth class-specific value. */
-    LibraryFifth   /* Fifth class-specific value. */
+    LibraryFifth,  /* Fifth class-specific value. */
+    LibrarySixth   /* Sound extraction cursor in output frames. */
 };
 
 /* [GC:] EN: Allocate an empty value of id and publish it for the caller to root.
