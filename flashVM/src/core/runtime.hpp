@@ -82,11 +82,12 @@ struct FVM_AVM1FileBinding
     void *userdata;            /* Borrowed native host state. */
     unsigned long generation;  /* Invalidates replaced host selections and requests. */
     unsigned long serial;      /* Last request identity used by this context. */
+    unsigned int capabilities; /* Explicit optional operations supported by the host. */
     bool dispatching;          /* Disable same-context reentry from the host request sink. */
 
 
     /* EN: Start without a file host or requests. / RU: Начать без хоста и запросов. */
-    FVM_AVM1FileBinding() : callback(0), userdata(0), generation(0), serial(0), dispatching(false)
+    FVM_AVM1FileBinding() : callback(0), userdata(0), generation(0), serial(0), capabilities(0), dispatching(false)
     {
     }
 };

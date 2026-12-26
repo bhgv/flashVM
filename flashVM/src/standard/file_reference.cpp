@@ -32,6 +32,7 @@ FVM_Result construct_reference(FVM_Context *context, FVM_Object *capture, FVM_Ob
         metadata["name"] = metadata["type"] = metadata["size"] = undefined;
         metadata["creator"] = metadata["creationDate"] = metadata["modificationDate"] = undefined;
         metadata["$date"] = object(date);
+        metadata[LoadedDataKey] = object(0);
         *out = instance;
     }
     return result;
@@ -81,12 +82,8 @@ template <Metadata key>
 FVM_Result read_metadata(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *,
     FVM_Value *out, void *)
 {
-    fvm_value_undefined(out);
-    if (fvm_file::state(context, self))
-    {
-        return field(self->resource_result.object, metadata_names[key], *out);
-    }
-    return FVM_OK;
+    const FVM_Result result = fvm_file::metadata(context, self, metadata_names[key], *out);
+    return result == FVM_NOT_FOUND ? FVM_OK : result;
 }
 
 
@@ -182,13 +179,23 @@ FVM_Result cancel(FVM_Context *context, FVM_Object *self, unsigned int, const FV
 /* EN/RU: See the public contract in avm1_file_reference.h. / См. контракт в avm1_file_reference.h. */
 extern "C" FVM_Result fvm_avm1_set_file_host(FVM_Context *context, FVM_AVM1FileHost host, void *userdata)
 {
+    return fvm_avm1_set_file_host_ex(context, host, userdata, 0);
+}
+
+
+/* EN/RU: See the public contract in avm1_file_reference.h. / См. контракт в avm1_file_reference.h. */
+extern "C" FVM_Result fvm_avm1_set_file_host_ex(FVM_Context *context, FVM_AVM1FileHost host, void *userdata,
+    unsigned int capabilities)
+{
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
-        (!host && userdata) || context->avm1_file.dispatching)
+        (!host && (userdata || capabilities)) || (capabilities & ~FVM_AVM1_FILE_CAP_LOAD) ||
+        context->avm1_file.dispatching)
     {
         return FVM_INVALID_ARGUMENT;
     }
     context->avm1_file.callback = host;
     context->avm1_file.userdata = userdata;
+    context->avm1_file.capabilities = capabilities;
     ++context->avm1_file.generation;
     return FVM_OK;
 }
@@ -211,7 +218,7 @@ extern "C" FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *sel
     try
     {
         FVM_NativeCallGuard guard(context);
-        const bool transfer = file->operation == FVM_AVM1_FILE_UPLOAD ||
+        const bool transfer = file->operation == FVM_AVM1_FILE_UPLOAD || file->operation == FVM_AVM1_FILE_LOAD ||
             (file->operation == FVM_AVM1_FILE_DOWNLOAD && file->selected);
         switch (update->event)
         {
@@ -232,10 +239,16 @@ extern "C" FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *sel
             {
                 return FVM_INVALID_ARGUMENT;
             }
+            if (file->operation == FVM_AVM1_FILE_LOAD &&
+                (static_cast<double>(update->total) != self->resource_result.object->properties.find("size")->second.number ||
+                 update->received > update->total))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
             file->received = update->received;
             return fvm_file::notify(context, self, "onProgress", 2, update->received, update->total);
         case FVM_AVM1_FILE_COMPLETED:
-            if (!transfer)
+            if (!transfer || file->operation == FVM_AVM1_FILE_LOAD)
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -252,6 +265,10 @@ extern "C" FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *sel
             file->serial = 0;
             return fvm_file::notify(context, self, "onIOError", 0);
         case FVM_AVM1_FILE_HTTP_ERROR:
+            if (file->operation == FVM_AVM1_FILE_LOAD)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
             file->serial = 0;
             return fvm_file::notify(context, self, "onHTTPError", 1, update->http_status);
         case FVM_AVM1_FILE_DENIED:

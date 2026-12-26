@@ -94,6 +94,7 @@ void write_byte_word(unsigned char *data, size_t width, bool little, uint64_t bi
 
 /* EN: Bound native allocation and charge work in chunks.
  * RU: Ограничить нативные выделения и учитывать работу блоками. */
+size_t byte_array_limit(FVM_Context *context); /* EN/RU: Owner memory bound / Граница памяти владельца. */
 size_t byte_array_limit(Script &script);
 FVM_Result charge_byte_array(FVM_ExecutionWorkScope &work, size_t size);
 FVM_Result charge_byte_array(Script &script, size_t size);

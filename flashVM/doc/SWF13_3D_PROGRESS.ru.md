@@ -2,6 +2,17 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R48](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2551 — R08 · Локальная загрузка FileReference SWF 10
+
+[FileReference.load/data](AVM2_SWF10_FILE_LOAD.ru.md) используют общую службу выбора файлов с новым необязательным C ABI. Хост явно включает LOAD, получает разрешённую метку и источник вместо пути; проверяет разрешение и читает файл сам. VM проверяет поколение, serial, размер и бюджет, копирует бинарные данные до COMPLETE, удерживает ByteArray через GC и блокирует запоздалые ответы. Исправлено чтение сохранённых метаданных из событий AS3; прежний C setter, AVM1 и SWF 9 передачи сохраняются. Допуск чтения/записи/вызова и отражение новых членов согласованы. [Контракт хоста](FVM_AVM2_FILE_LOAD_COMPLETE.ru.md), [урок](../examples/actionscript/swf10_file_load/README.ru.md), [тест SWF 9](../tests/fixtures/avm2/swf9_spatial_gate/FileReferenceLoadGateMovie.as).
+
+```sh
+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_player9_host flashVM/examples/actionscript/swf10_file_load/FileReferenceLoadTutorial.as
+python3 flashVM/tests/fixtures/avm2/demo/run_player9_files_asc.py --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_player9_host
+```
+
+Локально на Linux x86-64 прошли C++98 сборка, оба варианта ASC и оба режима, включая 15 нативных входов JIT при успешной загрузке и 8 при отказе прежнего хоста; SWF 9 gate с 7 входами, прежний Player9FilesMovie, AVM1 host services. Начальный CI обнаружил конфликт имени метода урока и неверное получение метаданных при событии; оба устранены, старые сценарии не изменены. [Полная приёмка CI](https://github.com/bhgv/flashVM/actions/runs/51922605651): Linux x86-64 и ARM64, по 203 пары реальных SWF интерпретатор/JIT с подтверждёнными нативными входами, ещё две пары прежнего Player9FilesMovie и восемь дополнительных нативных пар на архитектуру. Группы CTest 17/43/6/1/3/462 (434 пройдено, 28 пропущено)/9/280 (277 пройдено, три проверены отдельно)/23; обе минимальные сборки прошли. Глобальная справка: 7795 исходных документов, 9434 языковых представления, 10634 достижимые страницы; без перевода EN=0, RU=1086 унаследованных. Автономный GTK-хост пока не включает LOAD; FileReference.save остаётся отдельно. R08 открыт.
+
 ## 0.2549 — R08 · Типизированное аудиособытие SWF 10
 
 [SampleDataEvent](AVM2_SWF10_SAMPLE_DATA_EVENT.ru.md) использует общий дескриптор управляемых событий: Number position, удерживаемый ByteArray data, значения по умолчанию, статический SAMPLE_DATA, клонирование, форматирование и рефлексию. Статический и рефлективный допуск нативных классов используют один предикат профиля. EventDispatcher доставляет созданные программой события; динамический callback Sound и проигрывание не заявляются. [Фикстура SWF](../tests/fixtures/avm2/swf10/SampleDataEventMovie.as), [фикстура GC](../tests/fixtures/avm2/swf10/SampleDataEventGCMovie.as), [регрессия прежних событий](../tests/fixtures/avm2/swf9_spatial_gate/LegacyPayloadEventMovie.as), [урок](../examples/actionscript/swf10_sample_data_event/README.ru.md).
