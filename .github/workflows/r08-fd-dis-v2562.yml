@@ -1,0 +1,27 @@
+# Copyright (c) 2026 bhgv
+# EN: Compile and run projects across two native engines on each architecture.
+# RU: Скомпилировать и запустить проекты в двух VM на каждой архитектуре.
+name: FlashVM DisVM AS3 project and desktop playback
+on:
+    push:
+        branches: [r08-fd-dis-v2562]
+permissions:
+    contents: read
+jobs:
+    playback:
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 40
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - name: Native compiler, AS3 worker, code, display and debug
+              run: |
+                  set -eu
+                  test "$(git rev-parse HEAD^)" = "748fce74c8bf759687aa41d44fbb2ff9601fc4a8"
+                  git diff --exit-code HEAD^ HEAD -- . ':!.github/workflows/r08-fd-dis-v2562.yml'
+                  bash flashVM/scripts/check_dis_as3_playback.sh "$RUNNER_TEMP/paired"
