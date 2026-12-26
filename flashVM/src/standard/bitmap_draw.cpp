@@ -390,7 +390,7 @@ FVM_Result draw_bitmap(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_V
     {
         FVM_VideoReadScope access(c, caller);
         r = bitmap ? (access.allows(*source) ? bitmap_source(bitmap, paint, &surface, coverage) : FVM_UNSUPPORTED)
-                   : fvm_movieclip_render_bitmap(c, source, &surface, paint.matrix, paint.multiply, paint.add, coverage);
+                   : fvm_movieclip_render_bitmap(c, source, &surface, paint.matrix, paint.multiply, paint.add, coverage, avm2);
         if (access.denied())
         {
             r = avm2 ? fvm_avm2::raise_error(c, fvm_avm2::NativeSecurityError,

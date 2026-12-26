@@ -19,6 +19,7 @@
   - [fvm_scene3d_clip_set_pose](FVM_SCENE3D_CLIP_SET_POSE.md) — Set or clear an authored spatial pose.
   - [fvm_scene3d_clip_set_transform](FVM_SCENE3D_CLIP_SET_TRANSFORM.md) — Atomic 2D/spatial transition.
   - [fvm_scene3d_clip_world_pose](FVM_SCENE3D_CLIP_WORLD_POSE.md) — Compose the live native world pose.
+  - [fvm_scene3d_clip_subtree_projection_state](FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md) — Projection for a drawing subtree.
 - [Transform.matrix3D](AVM2_TRANSFORM_MATRIX3D.md), [Transform.getRelativeMatrix3D](AVM2_TRANSFORM_GETRELATIVEMATRIX3D.md) — SWF 10 profile.
 
 
@@ -336,6 +337,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_clip_relative_pose` | function | [include/flashvm/scene3d.h:362](../include/flashvm/scene3d.h#L362) |
 | `fvm_scene3d_clip_set_pose` | function | [include/flashvm/scene3d.h:126](../include/flashvm/scene3d.h#L126) |
 | `fvm_scene3d_clip_set_transform` | function | [include/flashvm/scene3d.h:166](../include/flashvm/scene3d.h#L166) |
+| `fvm_scene3d_clip_subtree_projection_state` | function | [include/flashvm/scene3d.h:640](../include/flashvm/scene3d.h#L640) |
 | `fvm_scene3d_clip_world_pose` | function | [include/flashvm/scene3d.h:148](../include/flashvm/scene3d.h#L148) |
 | `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:77](../include/flashvm/scene3d.h#L77) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:70](../include/flashvm/scene3d.h#L70) |

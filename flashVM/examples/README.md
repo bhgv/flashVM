@@ -27,6 +27,7 @@
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_spatial_basis](#example-actionscript-swf10_spatial_basis) — <small><em>Пространственные масштабы и углы / Spatial scales and angles</em></small>
+    - [swf10_spatial_bitmap_draw](#example-actionscript-swf10_spatial_bitmap_draw) — <small><em>Пространственное рисование в BitmapData / Spatial drawing into BitmapData</em></small>
     - [swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds) — <small><em>Пространственные границы сцены / Projected Stage bounds</em></small>
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
@@ -514,6 +515,16 @@ link demonstrated API functions to public headers and feature guides.
 [SpatialBasisTutorial.as](actionscript/swf10_spatial_basis/SpatialBasisTutorial.as), [API guide](../doc/AVM2_DISPLAYOBJECT_SPATIAL_BASIS.md) / [RU](../doc/AVM2_DISPLAYOBJECT_SPATIAL_BASIS.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_spatial_bitmap_draw"></a>
+
+#### swf10_spatial_bitmap_draw
+
+**README:** [EN](actionscript/swf10_spatial_bitmap_draw/README.md) / [RU](actionscript/swf10_spatial_bitmap_draw/README.ru.md).
+
+Проекция потомка относительно корня рисования и проверка пикселей. / Project a descendant relative to its drawing root and check pixels.
+
+[SpatialBitmapDrawTutorial.as](actionscript/swf10_spatial_bitmap_draw/SpatialBitmapDrawTutorial.as), [API](../doc/FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.md) / [RU](../doc/FVM_SCENE3D_CLIP_SUBTREE_PROJECTION_STATE.ru.md).
 
 <a id="example-actionscript-swf10_spatial_bounds"></a>
 
@@ -2878,6 +2889,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_path_object — actionscript/swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object)
 - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
 - [swf10_spatial_basis — actionscript/swf10_spatial_basis](#example-actionscript-swf10_spatial_basis)
+- [swf10_spatial_bitmap_draw — actionscript/swf10_spatial_bitmap_draw](#example-actionscript-swf10_spatial_bitmap_draw)
 - [swf10_spatial_bounds — actionscript/swf10_spatial_bounds](#example-actionscript-swf10_spatial_bounds)
 - [swf10_spatial_copy — actionscript/swf10_spatial_copy](#example-actionscript-swf10_spatial_copy)
 - [swf10_spatial_hit — actionscript/swf10_spatial_hit](#example-actionscript-swf10_spatial_hit)

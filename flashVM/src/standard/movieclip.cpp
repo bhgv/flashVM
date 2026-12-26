@@ -3486,7 +3486,8 @@ FVM_Result render_clip(FVM_Context *c,
                   FVM_RasterSurface *coverage,
                   const FVM_Affine *viewport,
                   FVM_MoviePathSink sink,
-                  void *sink_data, FVM_MovieRaster *recording, bool inside_grid, bool inside_mask, bool silhouette)
+                  void *sink_data, FVM_MovieRaster *recording, bool inside_grid, bool inside_mask, bool silhouette,
+                  const SpatialDrawingBasis *basis)
 {
     if (!o || o->owner != c || depth > FVM_MOVIECLIP_RENDER_MAX_DEPTH)
     {
@@ -3605,9 +3606,9 @@ FVM_Result render_clip(FVM_Context *c,
     }
     SpatialRender spatial;
     bool projected = false;
-    if (!drawing_base && !inside_grid)
+    if ((!drawing_base || basis) && !inside_grid)
     {
-        r = spatial_render_state(c, o, surface, viewport, recording, spatial, projected);
+        r = spatial_render_state(c, o, surface, viewport, recording, spatial, projected, basis);
         if (r != FVM_OK)
         {
             return r;
@@ -3699,7 +3700,7 @@ FVM_Result render_clip(FVM_Context *c,
     /* [GC:] Child identities are captured after this node's drawing getters. */
     const FVM_Affine &child_base = viewport ? unprojected : world;
     r = render_children(c, o, data, children, surface, transform, depth, drawing_base ? &child_base : 0,
-        coverage, viewport, sink, sink_data, recording, silhouette);
+        coverage, viewport, sink, sink_data, recording, silhouette, basis);
     if (r != FVM_OK)
     {
         return r;
@@ -3730,12 +3731,13 @@ FVM_Result render_clip(FVM_Context *c,
  * при записи независимого кадра отладки. */
 FVM_Result render(FVM_Context *c, FVM_Object *o, FVM_RasterSurface *surface, const ColorAffine &parent_color,
     unsigned int depth, const FVM_Affine *drawing_base, FVM_RasterSurface *coverage, const FVM_Affine *viewport,
-    FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording, bool inside_grid, bool inside_mask, bool silhouette)
+    FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording, bool inside_grid, bool inside_mask, bool silhouette,
+    const SpatialDrawingBasis *basis)
 {
     const unsigned long id = !silhouette && fvm_movie_raster_captures_clips(recording) ? fvm_debug_clip_id(c, o) : 0;
     const size_t first = id ? fvm_movie_raster_count(recording) : 0;
     const FVM_Result result = render_clip(c, o, surface, parent_color, depth, drawing_base, coverage, viewport,
-        sink, sink_data, recording, inside_grid, inside_mask, silhouette);
+        sink, sink_data, recording, inside_grid, inside_mask, silhouette, basis);
     return result == FVM_OK && id ? fvm_movie_raster_clip_span(recording, id, first) : result;
 }
 
@@ -6513,14 +6515,21 @@ extern "C" FVM_Result fvm_movieclip_capture_paths(
 }
 
 
-/* [GC:] Render source-library geometry while ignoring the root clip's on-stage pose/color. */
+/* [GC:] EN: Render retained source clip in context c to surface with matrix,
+ * four color multipliers/offsets and optional coverage. Ignore source pose/color;
+ * spatial_children selects AVM2 drawing-root projection. Owner thread; errors
+ * propagate to the caller's scratch transaction; no ownership transfer.
+ * RU: Нарисовать удерживаемый clip контекста c в surface с matrix, четырьмя
+ * множителями/смещениями цвета и необязательным coverage. Игнорировать позу/цвет
+ * корня; spatial_children включает проекцию AVM2. Поток-владелец; ошибки
+ * передаются транзакции scratch-буфера; владение не передаётся. */
 FVM_Result fvm_movieclip_render_bitmap(FVM_Context *c,
                                        FVM_Object *clip,
                                        FVM_RasterSurface *surface,
                                        const FVM_Affine &matrix,
                                        const double *multipliers,
                                        const double *offsets,
-                                       FVM_RasterSurface *coverage)
+                                       FVM_RasterSurface *coverage, bool spatial_children)
 {
     if (!c || !clip || clip->owner != c || !surface || !multipliers || !offsets)
     {
@@ -6536,7 +6545,9 @@ FVM_Result fvm_movieclip_render_bitmap(FVM_Context *c,
         color.multiply[i] = multipliers[i];
         color.add[i] = offsets[i];
     }
-    return render(c, clip, surface, color, 0, &matrix, coverage);
+    const SpatialDrawingBasis basis = {clip, matrix};
+    return render(c, clip, surface, color, 0, &matrix, coverage, 0, 0, 0, 0,
+        false, false, false, spatial_children ? &basis : 0);
 }
 
 
