@@ -78,6 +78,7 @@
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
     - [scene3d_bounds](#example-embedding-scene3d_bounds) — <small><em>C89: пространственные границы сцены / Projected Stage bounds</em></small>
     - [scene3d_clip](#example-embedding-scene3d_clip) — <small><em>C89: поза реального дерева клипов / Native clip tree pose</em></small>
+    - [scene3d_clip_rect](#example-embedding-scene3d_clip_rect) — <small><em>C89: однородное отсечение прямоугольника / Homogeneous rectangle clipping</em></small>
     - [scene3d_copy](#example-embedding-scene3d_copy) — <small><em>C89: атомарное копирование позы и цвета / Atomic pose and color copy</em></small>
     - [scene3d_hit](#example-embedding-scene3d_hit) — <small><em>C89: пространственное попадание в форму / Spatial shape point query</em></small>
     - [scene3d_pick](#example-embedding-scene3d_pick) — <small><em>C89: перспектива и обратный выбор плоскости / Perspective and plane picking</em></small>
@@ -978,6 +979,16 @@ C89 host останавливает однокадровый MovieClip, реги
 [main.c](embedding/scene3d_clip/main.c), [get translation](../doc/FVM_SCENE3D_CLIP_GET_TRANSLATION.md) / [RU](../doc/FVM_SCENE3D_CLIP_GET_TRANSLATION.ru.md), [set translation](../doc/FVM_SCENE3D_CLIP_SET_TRANSLATION.md) / [RU](../doc/FVM_SCENE3D_CLIP_SET_TRANSLATION.ru.md), [API guide](../doc/SCENE3D_CLIP.md) / [RU](../doc/SCENE3D_CLIP.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-scene3d_clip_rect"></a>
+
+#### scene3d_clip_rect
+
+**README:** [EN](embedding/scene3d_clip_rect/README.md) / [RU](embedding/scene3d_clip_rect/README.ru.md).
+
+Отсечение по глубине и viewport до деления. Clip against depth and viewport before division.
+
+[main.c](embedding/scene3d_clip_rect/main.c), [fvm_scene3d_clip_rect](../doc/FVM_SCENE3D_CLIP_RECT.md) / [RU](../doc/FVM_SCENE3D_CLIP_RECT.ru.md).
 
 <a id="example-embedding-scene3d_copy"></a>
 
@@ -2366,6 +2377,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:229](../src/core/runtime.hpp#L229) |
 | `fvm_scene3d_clip_hit_shape` | function | [include/flashvm/scene3d.h:445](../include/flashvm/scene3d.h#L445) |
+| `fvm_scene3d_clip_rect` | function | [include/flashvm/scene3d.h:511](../include/flashvm/scene3d.h#L511) |
 | `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `fvm_video_present` | function | [include/flashvm/multimedia.h:189](../include/flashvm/multimedia.h#L189) |
@@ -2481,6 +2493,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
 - [scene3d_bounds — embedding/scene3d_bounds](#example-embedding-scene3d_bounds)
 - [scene3d_clip — embedding/scene3d_clip](#example-embedding-scene3d_clip)
+- [scene3d_clip_rect — embedding/scene3d_clip_rect](#example-embedding-scene3d_clip_rect)
 - [scene3d_copy — embedding/scene3d_copy](#example-embedding-scene3d_copy)
 - [scene3d_hit — embedding/scene3d_hit](#example-embedding-scene3d_hit)
 - [scene3d_pick — embedding/scene3d_pick](#example-embedding-scene3d_pick)

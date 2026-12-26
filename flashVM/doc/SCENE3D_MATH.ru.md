@@ -40,12 +40,16 @@ stageY = (Y + cy * Z/focal) / (W + Z/focal)
 | [fvm_scene3d_plane_unproject](FVM_SCENE3D_PLANE_UNPROJECT.ru.md) | Обратный луч из пикселей сцены. |
 | [fvm_scene3d_plane_bounds](FVM_SCENE3D_PLANE_BOUNDS.ru.md) | Границы целиком видимого прямоугольника. [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) при всех углах за глазом; пересечение глаза или численная неопределённость — [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). |
 | [fvm_scene3d_project_bounds](FVM_SCENE3D_PROJECT_BOUNDS.ru.md) | Прямые границы видимого прямоугольника, в том числе вырожденной/необратимой плоскости. |
+| [fvm_scene3d_clip_rect](FVM_SCENE3D_CLIP_RECT.ru.md) | Отсечь локальный прямоугольник по положительной глубине и четырём краям сцены до деления. |
 
 [Урок C89](../examples/embedding/scene3d_plane/README.ru.md) · [Числовая регрессия](../tests/avm2_scene3d_plane.cpp). Существующий API произвольной xyz-точки и его порядок вычислений сохранены. Повторно готовьте плоскость, если изменилась матрица или камера.
 
 ## Ограничения
 
 Отдельный слой поз живых клипов хранит числовые копии, но этот числовой слой не подключает камеру к DisplayObject или Stage, не меняет границы объектов, не обрабатывает реальные события указателя, не отсекает полигоны у плоскости глаза, не рисует спроецированные объекты и не реализует Stage3D. 2D-деревья сохраняют прежний аффинный путь. Будущая интеграция должна использовать одну камеру и преобразование при выводе и выборе.
+
+
+С 0.2520 [отсечение локального прямоугольника](FVM_SCENE3D_CLIP_RECT.ru.md) использует пять однородных полуплоскостей и возвращает не более девяти вершин с локальными, экранными координатами и глубиной. API не включён в растеризатор: это подготовка для вывода, а не поддержка 3D-растра.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -60,6 +64,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `fvm_scene3d_clip_rect` | function | [include/flashvm/scene3d.h:511](../include/flashvm/scene3d.h#L511) |
 | `fvm_scene3d_compose` | function | [include/flashvm/scene3d.h:77](../include/flashvm/scene3d.h#L77) |
 | `fvm_scene3d_from_affine` | function | [include/flashvm/scene3d.h:70](../include/flashvm/scene3d.h#L70) |
 | `fvm_scene3d_plane_bounds` | function | [include/flashvm/scene3d.h:427](../include/flashvm/scene3d.h#L427) |

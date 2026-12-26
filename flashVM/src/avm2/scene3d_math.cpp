@@ -189,6 +189,132 @@ FVM_Affine plane_equations(const FVM_Scene3DPlane &plane, double x, double y)
     const FVM_Affine equations = {ex[0], ey[0], ex[1], ey[1], ex[2], ey[2]};
     return equations;
 }
+
+/* EN: A local polygon is clipped before any perspective division.
+ * RU: Локальный многоугольник отсекается до перспективного деления. */
+struct ClipPoint
+{
+    double x, y;
+};
+
+
+/* EN: Validate a rectangle and optionally require positive area.
+ * RU: Проверить прямоугольник и, если нужно, положительную площадь. */
+bool valid_rect(const FVM_PathBounds &rect, bool positive)
+{
+    return valid(rect.x_min) && valid(rect.y_min) && valid(rect.x_max) &&
+        valid(rect.y_max) && (positive ? rect.x_min < rect.x_max && rect.y_min < rect.y_max :
+        rect.x_min <= rect.x_max && rect.y_min <= rect.y_max);
+}
+
+
+/* EN: Append without repeated consecutive vertices; reject inconsistent
+ * numerical output instead of exceeding the fixed convex polygon capacity.
+ * RU: Добавить без повторных соседних вершин; при неустойчивом результате
+ * вернуть ошибку, а не превысить ёмкость выпуклого многоугольника. */
+bool append_vertex(ClipPoint *points, unsigned int &count, const ClipPoint &point)
+{
+    if (!valid(point.x) || !valid(point.y))
+    {
+        return false;
+    }
+    if (count && points[count - 1].x == point.x && points[count - 1].y == point.y)
+    {
+        return true;
+    }
+    if (count == FVM_SCENE3D_CLIPPED_RECT_MAX_VERTICES)
+    {
+        return false;
+    }
+    points[count++] = point;
+    return true;
+}
+
+
+/* EN: Do one Sutherland-Hodgman pass. Interpolate only strict sign changes;
+ * normalize the two distances before adding them to avoid overflow.
+ * RU: Один проход Сазерленда–Ходжмана. Интерполировать только строгую
+ * смену знака; нормализовать расстояния до их сложения во избежание переполнения. */
+bool clip_halfspace(const ClipPoint *input, unsigned int count, const double row[3],
+                    ClipPoint *output, unsigned int &written)
+{
+    written = 0;
+    for (unsigned int k = 0; k < 3; ++k)
+    {
+        if (!valid(row[k]))
+        {
+            return false;
+        }
+    }
+    if (!count)
+    {
+        return true;
+    }
+    ClipPoint previous = input[count - 1];
+    double a = evaluate(row, previous.x, previous.y);
+    if (!valid(a))
+    {
+        return false;
+    }
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        const ClipPoint current = input[i];
+        const double b = evaluate(row, current.x, current.y);
+        if (!valid(b))
+        {
+            return false;
+        }
+        if ((a < 0 && b > 0) || (a > 0 && b < 0))
+        {
+            const double scale = std::fabs(a) > std::fabs(b) ? std::fabs(a) : std::fabs(b);
+            const double left = std::fabs(a) / scale;
+            const double right = std::fabs(b) / scale;
+            const double t = left / (left + right);
+            const ClipPoint crossing = {previous.x * (1 - t) + current.x * t,
+                                        previous.y * (1 - t) + current.y * t};
+            if (!append_vertex(output, written, crossing))
+            {
+                return false;
+            }
+        }
+        if (b >= 0 && !append_vertex(output, written, current))
+        {
+            return false;
+        }
+        previous = current;
+        a = b;
+    }
+    if (written > 1 && output[written - 1].x == output[0].x && output[written - 1].y == output[0].y)
+    {
+        --written;
+    }
+    return true;
+}
+
+
+/* EN: Accept only a roundoff-sized excursion beyond an already clipped edge.
+ * Clamp that excursion so a raster consumer never receives an offscreen vertex.
+ * RU: Допустить лишь погрешность округления за уже отсечённой границей.
+ * Ограничить её, чтобы растеризатор не получил вершину вне viewport. */
+bool clamp_edge(double &value, double lower, double upper)
+{
+    if (!valid(value))
+    {
+        return false;
+    }
+    const double limit = value < lower ? lower : upper;
+    if (value >= lower && value <= upper)
+    {
+        return true;
+    }
+    const double magnitude = std::fabs(limit) > 1 ? std::fabs(limit) : 1;
+    if (std::fabs(value - limit) > 4 * Roundoff * magnitude)
+    {
+        return false;
+    }
+    value = limit;
+    return true;
+}
 }
 
 
@@ -419,4 +545,86 @@ FVM_Result scene3d_plane_bounds(const FVM_Scene3DPlane &plane, const FVM_PathBou
     out = bounds;
     return FVM_OK;
 }
+
+/* EN/RU: See scene3d_math.hpp. / См. scene3d_math.hpp. */
+FVM_Result scene3d_clip_rect(const FVM_Scene3DPlane &plane, const FVM_PathBounds &local,
+                              const FVM_PathBounds &viewport, double near_depth,
+                              FVM_Scene3DClippedRect &out)
+{
+    if (!valid(plane) || !valid_rect(local, false) || !valid_rect(viewport, true) ||
+        !valid(near_depth) || near_depth <= 0)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    /* EN: Keep clipping inequalities linear in local x/y. The depth
+     * denominator is positive after the first pass, before Stage clipping.
+     * RU: Оставить неравенства линейными по локальным x/y. Знаменатель
+     * положителен после первого прохода, до отсечения по сцене. */
+    double rows[5][3];
+    for (unsigned int i = 0; i < 3; ++i)
+    {
+        const double depth = plane.w[i] + plane.scaled_z[i];
+        rows[0][i] = depth - (i == 2 ? near_depth : 0);
+        rows[1][i] = plane.x_numerator[i] - viewport.x_min * depth;
+        rows[2][i] = viewport.x_max * depth - plane.x_numerator[i];
+        rows[3][i] = plane.y_numerator[i] - viewport.y_min * depth;
+        rows[4][i] = viewport.y_max * depth - plane.y_numerator[i];
+    }
+    ClipPoint first[FVM_SCENE3D_CLIPPED_RECT_MAX_VERTICES];
+    ClipPoint second[FVM_SCENE3D_CLIPPED_RECT_MAX_VERTICES];
+    const ClipPoint corners[4] = {{local.x_min, local.y_min}, {local.x_max, local.y_min},
+        {local.x_max, local.y_max}, {local.x_min, local.y_max}};
+    unsigned int count = 0;
+    for (unsigned int i = 0; i < 4; ++i)
+    {
+        if (!append_vertex(first, count, corners[i]))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    if (count > 1 && first[count - 1].x == first[0].x && first[count - 1].y == first[0].y)
+    {
+        --count;
+    }
+    ClipPoint *input = first, *output = second;
+    for (unsigned int i = 0; i < 5; ++i)
+    {
+        unsigned int written;
+        if (!clip_halfspace(input, count, rows[i], output, written))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        count = written;
+        ClipPoint *temporary = input;
+        input = output;
+        output = temporary;
+    }
+
+    /* EN: Recompute projected coordinates from actual clipped local points.
+     * Reject unstable eye intersections, and publish only complete results.
+     * RU: Пересчитать проекцию по отсечённым локальным точкам. Исключить
+     * неустойчивые пересечения глаза; публиковать лишь полный результат. */
+    FVM_Scene3DClippedRect result = {};
+    result.count = count;
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        FVM_Scene3DClipVertex &vertex = result.vertices[i];
+        vertex.local_x = input[i].x;
+        vertex.local_y = input[i].y;
+        const double z = evaluate(plane.scaled_z, vertex.local_x, vertex.local_y);
+        const double w = evaluate(plane.w, vertex.local_x, vertex.local_y);
+        vertex.depth = w + z;
+        const double magnitude = std::fabs(w) + std::fabs(z) + near_depth;
+        if (!valid(magnitude) || vertex.depth < near_depth - 4 * Roundoff * magnitude ||
+            !plane_project(plane, vertex.local_x, vertex.local_y, vertex.stage_x, vertex.stage_y) ||
+            !clamp_edge(vertex.stage_x, viewport.x_min, viewport.x_max) ||
+            !clamp_edge(vertex.stage_y, viewport.y_min, viewport.y_max))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    out = result;
+    return FVM_OK;
+}
+
 }

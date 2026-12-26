@@ -68,5 +68,10 @@ bool scene3d_plane_unproject(const FVM_Scene3DPlane &plane, double x, double y,
                              double &out_x, double &out_y);
 FVM_Result scene3d_plane_bounds(const FVM_Scene3DPlane &plane, const FVM_PathBounds &local,
                                 FVM_PathBounds &out);
+/* EN: Clip in local coordinates against homogeneous depth and Stage edges.
+ * RU: Отсечь в локальных координатах по однородной глубине и краям сцены. */
+FVM_Result scene3d_clip_rect(const FVM_Scene3DPlane &plane, const FVM_PathBounds &local,
+                              const FVM_PathBounds &viewport, double near_depth,
+                              FVM_Scene3DClippedRect &out);
 }
 #endif

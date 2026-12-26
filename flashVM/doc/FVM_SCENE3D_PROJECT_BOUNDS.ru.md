@@ -27,6 +27,9 @@ FVM_Result fvm_scene3d_project_bounds(const FVM_Scene3DMatrix *world,
 
 [Границы клипа](FVM_SCENE3D_CLIP_STAGE_BOUNDS.ru.md)
 
+
+Для конечных границ при переходе через глаз используйте [отсечение](FVM_SCENE3D_CLIP_RECT.ru.md) с явным порогом и viewport.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
