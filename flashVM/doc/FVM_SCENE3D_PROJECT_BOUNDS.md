@@ -27,6 +27,9 @@ This bounds a rectangle; it is not viewport clipping or ray inversion. For repea
 
 [Clip bounds](FVM_SCENE3D_CLIP_STAGE_BOUNDS.md)
 
+
+For a finite clipped envelope across the eye plane, use [rectangle clipping](FVM_SCENE3D_CLIP_RECT.md) with an explicit positive threshold and viewport.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

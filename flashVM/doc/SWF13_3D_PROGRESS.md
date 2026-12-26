@@ -2,6 +2,21 @@
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R25](SWF13_3D_ROADMAP.md)
 
+## 0.2520 — R06 · Homogeneous rectangle clipping
+
+The [numeric C ABI](FVM_SCENE3D_CLIP_RECT.md) clips a local z=0 rectangle before perspective division against positive depth W+Z/focal and four Stage edges. Returns up to nine vertices with local_x/y, stage_x/y and depth. Preserves local winding, accepts degenerate/empty geometry, and needs no allocation or context. Numerically unsafe results preserve out. This prepares a shared rendering API without changing original point queries or the rasterizer.
+
+[Native regression](../tests/avm2_scene3d_clip_rect.cpp), [C89 tutorial](../examples/embedding/scene3d_clip_rect/README.md).
+
+```sh
+cmake --build build-r04 --target flashvm_tests_avm2_scene3d_clip_rect
+ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_clip_rect$' -V
+```
+
+ACCEPTANCE_2520
+
+The API is not yet wired into drawing, arbitrary target bounds, masks or actual input. The caller selects the eye threshold; equivalence to the Adobe Player eye boundary is not certified.
+
 ## 0.2519 — R06 · Projected Stage bounds
 
 The [shared C ABI](FVM_SCENE3D_CLIP_STAGE_BOUNDS.md) projects local envelopes of the clip and each spatial descendant separately. The [forward numeric rectangle bound](FVM_SCENE3D_PROJECT_BOUNDS.md) accepts visible edge-on planes. SWF10+ [getBounds(stage), getRect(stage), hitTestPoint(false) and hitTestObject](AVM2_DISPLAYOBJECT_SPATIAL_BOUNDS.md) use the common host/interpreter/JIT implementation. Flat chains, SWF9 and AVM1 retain their former path. Empty/hidden geometry publishes zeros, eye crossing is an error, and failed C ABI calls preserve outputs.

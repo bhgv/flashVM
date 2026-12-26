@@ -477,6 +477,44 @@ FVM_API FVM_Result fvm_scene3d_project_bounds(const FVM_Scene3DMatrix *world,
 FVM_API FVM_Result fvm_scene3d_clip_stage_bounds(FVM_Context *context, FVM_Object *clip, int stroke,
                                                  FVM_PathBounds *out, int *has_geometry);
 
+/* EN: A convex rectangle clipped by five half-planes has at most nine vertices.
+ * RU: У выпуклого прямоугольника после отсечения пятью полуплоскостями не более девяти вершин. */
+#define FVM_SCENE3D_CLIPPED_RECT_MAX_VERTICES 9
+
+typedef struct FVM_Scene3DClipVertex
+{
+    double local_x, local_y; /* EN: Local plane pixels. / RU: Пиксели локальной плоскости. */
+    double stage_x, stage_y; /* EN: Logical Stage pixels. / RU: Пиксели сцены. */
+    double depth; /* EN: Homogeneous W + Z/focal. / RU: Однородная глубина W + Z/фокус. */
+} FVM_Scene3DClipVertex;
+
+
+typedef struct FVM_Scene3DClippedRect
+{
+    unsigned int count; /* EN: Zero for empty geometry. / RU: Ноль для пустой геометрии. */
+    FVM_Scene3DClipVertex vertices[FVM_SCENE3D_CLIPPED_RECT_MAX_VERTICES];
+} FVM_Scene3DClippedRect;
+
+
+/* EN: Clip a local z=0 rectangle against depth >= near_depth and a finite
+ * Stage viewport before division. near_depth is positive homogeneous depth.
+ * Viewport bounds are closed and must have positive width/height. Preserve
+ * winding in local coordinates; collapsed output can have fewer than three
+ * vertices or zero projected area. Empty is FVM_OK with count=0. Invalid
+ * inputs or numerically unsafe intersections preserve out. No allocation.
+ * RU: Отсечь локальный прямоугольник z=0 по depth >= near_depth и конечной
+ * области сцены до деления. near_depth — положительная однородная глубина.
+ * Границы viewport замкнуты, ширина/высота положительны. Сохранить обход
+ * в локальных координатах; у вырожденного выхода может быть менее трёх
+ * вершин или нулевая площадь проекции. Пусто: FVM_OK, count=0. Неверные
+ * параметры или численно ненадёжное пересечение сохраняют out. Без выделения. */
+FVM_API FVM_Result fvm_scene3d_clip_rect(const FVM_Scene3DMatrix *world,
+                                         const FVM_Scene3DCamera *camera,
+                                         const FVM_PathBounds *local,
+                                         const FVM_PathBounds *viewport, double near_depth,
+                                         FVM_Scene3DClippedRect *out);
+
+
 #ifdef __cplusplus
 }
 #endif

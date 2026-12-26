@@ -40,12 +40,16 @@ For repeated point projection or picking on one local z=0 plane, prepare four do
 | [fvm_scene3d_plane_unproject](FVM_SCENE3D_PLANE_UNPROJECT.md) | Inverse ray from Stage pixels. |
 | [fvm_scene3d_plane_bounds](FVM_SCENE3D_PLANE_BOUNDS.md) | Bound a wholly visible rectangle. [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) when all corners are on/behind the eye; crossing or numerical uncertainty is [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). |
 | [fvm_scene3d_project_bounds](FVM_SCENE3D_PROJECT_BOUNDS.md) | Forward-only bound of a visible rectangle, including degenerate/non-invertible planes. |
+| [fvm_scene3d_clip_rect](FVM_SCENE3D_CLIP_RECT.md) | Clip a local rectangle against positive homogeneous depth and four Stage edges before division. |
 
 [C89 tutorial](../examples/embedding/scene3d_plane/README.md) · [Numeric regression](../tests/avm2_scene3d_plane.cpp). The arbitrary xyz point API and its computation order remain unchanged. Reprepare the plane after a matrix or camera change.
 
 ## Limitations
 
-The separate live clip pose layer attaches numeric snapshots, but this numeric layer does not attach a camera to DisplayObject or Stage, change display bounds, map actual pointer events, clip polygons at the eye plane, render projected objects, or implement Stage3D. Pure 2D trees retain their original affine path. Future scene integration must use the same camera and transform when rendering and picking.
+The separate live clip pose layer attaches numeric snapshots, but this numeric layer does not attach a camera to DisplayObject or Stage, change display bounds, map actual pointer events, render projected objects, or implement Stage3D. Pure 2D trees retain their original affine path. Future scene integration must use the same camera and transform when rendering and picking.
+
+
+Since 0.2520 [local rectangle clipping](FVM_SCENE3D_CLIP_RECT.md) applies five homogeneous half-planes and returns up to nine vertices with local, Stage coordinates and depth. The API is not wired into the rasterizer: this is a rendering building block, not 3D raster support.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
