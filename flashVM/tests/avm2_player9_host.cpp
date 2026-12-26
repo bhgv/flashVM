@@ -7,6 +7,7 @@
 #include "flashvm/keyboard.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/jit.h"
+#include "flashvm/gc.h"
 #include "flashvm/player9.h"
 #include "flashvm/stage.h"
 #include "../src/avm2/loader_state.hpp"
@@ -381,6 +382,9 @@ bool verify_files(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &ima
     fvm_context_destroy(context);
     return passed;
 }
+
+
+#include "avm2_file_load.inc"
 }
 
 
@@ -394,12 +398,13 @@ int main(int argc, char **argv)
     }
     const bool capabilities = argc == 3 && std::strcmp(argv[1], "--capabilities") == 0;
     const bool files = argc == 3 && std::strcmp(argv[1], "--files") == 0;
-    if (argc != 2 && !capabilities && !files)
+    const bool local_load = argc == 5 && std::strcmp(argv[1], "--reference") == 0 && std::strcmp(argv[4], "1") == 0;
+    if (argc != 2 && !capabilities && !files && !local_load)
     {
-        std::fprintf(stderr, "Usage: flashvm_tests_avm2_player9_host [--capabilities|--files] MOVIE.swf\n");
+        std::fprintf(stderr, "Usage: flashvm_tests_avm2_player9_host [--capabilities|--files] MOVIE.swf or --reference MOVIE.swf TRACE 1\n");
         return EXIT_FAILURE;
     }
-    std::ifstream file(argv[argc - 1], std::ios::binary);
+    std::ifstream file(argv[local_load ? 2 : argc - 1], std::ios::binary);
     const std::istreambuf_iterator<char> start(file);
     const Bytes movie(start, (std::istreambuf_iterator<char>()));
     FVM_Config config;
@@ -408,12 +413,31 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const bool interpreted = capabilities ?
+    std::vector<std::string> expected;
+    if (local_load)
+    {
+        std::ifstream trace_file(argv[3]);
+        std::string line;
+        while (std::getline(trace_file, line))
+        {
+            expected.push_back(line);
+        }
+        if (expected.empty())
+        {
+            fvm_runtime_destroy(runtime);
+            return EXIT_FAILURE;
+        }
+    }
+    const bool interpreted = local_load ?
+        verify_file_load(runtime, FVM_EXECUTION_INTERPRETER, movie, expected, true) &&
+        verify_file_load(runtime, FVM_EXECUTION_INTERPRETER, movie, expected, false) : capabilities ?
         verify_capabilities(runtime, FVM_EXECUTION_INTERPRETER, movie, false) &&
         verify_capabilities(runtime, FVM_EXECUTION_INTERPRETER, movie, true) :
         files ? verify_files(runtime, FVM_EXECUTION_INTERPRETER, movie) :
         verify(runtime, FVM_EXECUTION_INTERPRETER, movie);
-    const bool compiled = capabilities ?
+    const bool compiled = local_load ?
+        verify_file_load(runtime, FVM_EXECUTION_JIT, movie, expected, true) &&
+        verify_file_load(runtime, FVM_EXECUTION_JIT, movie, expected, false) : capabilities ?
         verify_capabilities(runtime, FVM_EXECUTION_JIT, movie, false) &&
         verify_capabilities(runtime, FVM_EXECUTION_JIT, movie, true) :
         files ? verify_files(runtime, FVM_EXECUTION_JIT, movie) : verify(runtime, FVM_EXECUTION_JIT, movie);

@@ -1,0 +1,16 @@
+members true true true true
+before data 2037
+before load 2037
+browse true
+selected sample.bin 4
+started
+pending data 2037
+busy 2174
+open true
+progress 2 4
+complete true 4 0 65 0 66 255
+readonly 1074
+identity true
+retained 4 65
+cancelled data 2037
+prior 4 1

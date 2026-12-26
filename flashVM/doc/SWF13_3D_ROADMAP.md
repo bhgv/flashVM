@@ -8,6 +8,18 @@ Extension dated 2026-12-26 adds R26–R48 without renumbering R01–R25.
 A container number does not establish full player compatibility. ActionScript
 3.0 is the language, ABC the bytecode format, and AVM2 the execution engine.
 
+## Product direction: portable application and multimedia engine
+
+The primary target is a portable standalone/embedded application engine, later a game runtime with strong multimedia and 2D/3D support. Historical Flash Player/SWF behavior is a compatibility and regression profile, not a requirement to reproduce a browser plugin. The engine is also the graphical and multimedia interface backend for [DisVM/Limbo](../../disVM/README.md); reciprocally DisVM is a system, networking and distributed/cluster service backend for FlashVM. Preserve and test that symbiosis rather than creating duplicate operating-system facilities in each VM.
+
+- **Core:** maintain portable C90/C++98, one native C ABI for interpreter and JIT, managed values, cancellation, GC, debugging, and explicit owner-thread interfaces. Compile ActionScript/FIR and Limbo with the established toolchains. Keep the CPU JIT independent of shader compilation.
+- **Frontends:** expose equivalent window, input, fonts, graphics, audio, video, capture and device contracts to SDL, Clutter/Cogl, GTK, Qt, framebuffer and embedding hosts. Use the existing C APIs and platform adapters; reference software and hardware acceleration must remain independently testable. Do not equate browser/NPAPI/ActiveX facilities with a runtime requirement.
+- **Symbiosis:** FlashVM owns display, input and multimedia service APIs for DisVM/Limbo clients; DisVM owns system/network/distributed facilities for FlashVM clients where appropriate. Preserve [StyxRPC](../../lib/styxrpc/README.md), [UniBus](../../lib/libunibus/README.md), channels and worker ownership; test both directions with real interpreters and JIT, not just a one-way mock. Define schemas, serialization, lifetimes, disconnect/reconnect, cancellation, backpressure and permission boundaries. Existing protocol compatibility remains mandatory. Never wait for a foreign VM while holding rendering or GC locks.
+- **Profiles:** keep historical SWF API gates and error behavior for unmodified content. Standalone host capability policy is separately configurable and auditable; explicitly authorized files, devices and network services need not inherit obsolete browser UI/prompt conventions. Do not make a system-wide browser sandbox assumption or silently disable ownership, bounds, permissions or source authorization. Browser-only and DRM/obsolete services may be explicitly excluded after review; other missing functionality is not accepted automatically.
+- **Acceptance at R25 and R48:** in addition to versioned fixtures, run original standalone applications (UI/events, local data, audio/video, 2D/3D) and Limbo↔FlashVM UI and system/network service examples in both execution modes. At R48, record platform and integration results for all scoped functionality; where a capability cannot be tested, distinguish absent implementation, mock/reference test, emulator and physical-device evidence.
+
+Record every environment/access interruption, capability denial, hardware/driver restriction, historical API gate and unresolved exclusion in the [bilingual limitations and access ledger](SWF_HOST_LIMITS.md). Record the affected stage, observed status, actual cause or uncertainty, workaround if any, remaining evidence and repro command/run. Do not mark an unexecuted test as passed. User review decides which nonessential plugin-specific features or platform limitations may be excluded; open entries remain visible until resolved or explicitly accepted.
+
 | SWF | Flash Player |
 | --- | --- |
 | 1–8 | 1–8 (AVM1) |

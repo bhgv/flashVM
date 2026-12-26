@@ -15,6 +15,9 @@ extern "C"
 #define FVM_AVM1_FILE_DOWNLOAD 3U /* Ask the user for a destination and download. */
 #define FVM_AVM1_FILE_CANCEL 4U   /* Cancel an outstanding serial. */
 #define FVM_AVM1_FILE_BROWSE_LIST 5U /* Open a chooser for one or more files. */
+#define FVM_AVM1_FILE_LOAD 6U /* Read approved selection into AVM2. / Чтение выбранного файла в AVM2. */
+
+#define FVM_AVM1_FILE_CAP_LOAD 1U /* Opt-in local load support. / Явное включение локальной загрузки. */
 
 #define FVM_AVM1_FILE_SELECTED 1U   /* The user authorized a file or destination. */
 #define FVM_AVM1_FILE_OPENED 2U     /* A transfer opened. */
@@ -35,7 +38,7 @@ typedef struct FVM_AVM1FileRequest
 {
     unsigned int operation;  /* One FVM_AVM1_FILE request operation. */
     unsigned long serial;    /* Nonzero request identity, including cancellation. */
-    unsigned long selection; /* Opaque host selection for an upload, otherwise zero. */
+    unsigned long selection; /* Opaque host selection for upload or load, otherwise zero. */
     const char *source;      /* Source SWF URL, empty if unknown. */
     const char *url;         /* Raw script URL for transfer, resolved by the host. */
     const char *name;        /* Optional download basename or multipart upload field. */
@@ -63,7 +66,7 @@ typedef struct FVM_AVM1FileUpdate
  * RU: Заимствовать выбранный пользователем файл и необязательные метаданные. */
 typedef struct FVM_AVM1FileSelection
 {
-    unsigned long selection; /* Nonzero opaque token used by later upload. */
+    unsigned long selection; /* Nonzero token for upload/load. / Метка для upload/load. */
     const char *name;         /* Display basename, with no path components. */
     const char *type;         /* Optional extension or native file type. */
     const char *creator;      /* Optional native creator code. */
@@ -88,6 +91,29 @@ typedef FVM_Result (*FVM_AVM1FileHost)(FVM_Context *, FVM_Object *, const FVM_AV
  * RU: Заменить обработчик и заимствованные данные в потоке-владельце. Запросы
  * и выбранные файлы прежнего обработчика теряют силу. */
 FVM_API FVM_Result fvm_avm1_set_file_host(FVM_Context *, FVM_AVM1FileHost, void *);
+
+
+/* EN: Install the same borrowed handler with explicit FILE_CAP_* flags. The old
+ * setter installs zero capabilities. A LOAD request has an opaque selection
+ * and source, not a path; authorize it using the same selection grant.
+ * RU: Установить тот же заимствованный обработчик с явными флагами FILE_CAP_*.
+ * Прежний setter устанавливает нулевые возможности. Запрос LOAD содержит
+ * непрозрачный выбор и источник, а не путь; проверить то же разрешение выбора. */
+FVM_API FVM_Result fvm_avm1_set_file_host_ex(FVM_Context *, FVM_AVM1FileHost, void *, unsigned int);
+
+
+/* [GC:] EN: Complete a pending AS3 LOAD on the owner thread, after the host
+ * callback returns. Copy count bytes (null is valid only for zero bytes)
+ * into a managed ByteArray, publish it before complete, and fence the serial.
+ * Stale ids return NOT_FOUND; invalid sizes/arguments do not publish data.
+ * Use ordinary IO_ERROR or DENIED updates for failures. The host pins receiver.
+ * RU: Завершить AS3 LOAD в потоке-владельце после выхода из callback.
+ * Скопировать count байтов (null только при нуле) в управляемый ByteArray,
+ * опубликовать его до complete и закрыть serial. Старые номера дают NOT_FOUND,
+ * неверные размеры/аргументы не публикуют данные. Для ошибок применять обычные
+ * IO_ERROR или DENIED. Хост закрепляет получателя. */
+FVM_API FVM_Result fvm_avm2_file_load_complete(FVM_Context *, FVM_Object *, unsigned long,
+    const unsigned char *, size_t);
 
 
 /* [GC:] EN: Deliver an update to a pinned object on its owner thread. The view
