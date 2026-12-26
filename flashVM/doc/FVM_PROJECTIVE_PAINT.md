@@ -48,6 +48,10 @@ Raster calls preserve existing affine style validation, premultiplication/filter
 
 This implements ordinary SWF10 normal Stage path fills, not perspective strokes, BitmapData.draw's local basis, explicit UVT gradients or Stage3D. A projection policy and pixel-center sampling are not claims of complete physical Flash Player AA/near-plane equivalence.
 
+DisplayObject.filters and cacheAsBitmap use the shared native effect state,
+not an AVM1-prototype-dependent shadow property. Filter lists are copied
+before publication and read back as detached arrays.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -61,9 +61,15 @@ package
             ramp.graphics.endFill();
             // EN: Swap red/green in a filtered layer; replay may crop its device origin.
             // RU: Поменять красный/зелёный в слое с фильтром; replay может сдвинуть начало.
-            ramp.filters = [new ColorMatrixFilter([
+            var filter:ColorMatrixFilter = new ColorMatrixFilter([
                 0,1,0,0,0, 1,0,0,0,0, 0,0,1,0,0, 0,0,0,1,0
-            ])];
+            ]);
+            var filters:Array = [filter];
+            ramp.filters = filters;
+            filters.pop();
+            filter.matrix = [1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0];
+            trace("filter snapshot " + (ramp.cacheAsBitmap && ramp.filters.length == 1 &&
+                ramp.filters[0] !== filter && ramp.filters[0].matrix[1] == 1));
 
             // EN: Near crossing: orange bitmap without UVT, ordinary matrix.
             // RU: Near-пересечение: оранжевый bitmap без UVT, обычная матрица.

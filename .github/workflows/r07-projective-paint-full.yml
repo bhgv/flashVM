@@ -148,6 +148,7 @@ jobs:
               run: |
                   cases=flashVM/tests/fixtures/avm2
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_paint_render "$cases/graphics_projective_paint/GraphicsProjectivePaintMovie.as"
+                  python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 --ticks 3 "$cases/demo/FiltersMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_projective_mesh_render "$cases/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_graphics_stroke_data_render "$cases/graphics_stroke_data/GraphicsStrokeDataMovie.as"
                   python3 "$cases/swf10/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 "$cases/graphics_stroke_data_gate/GraphicsStrokeDataGateMovie.as"
