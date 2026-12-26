@@ -1,0 +1,57 @@
+# Pixel Bender finite float execution plan
+
+[Русский](PBJ_FLOAT_PLAN.ru.md) · [Record decoder](PBJ_RECORDS.md) · [Tutorial](../examples/embedding/pbj_float/README.md)
+
+The CPU layer compiles the immutable record directory into a straight-line
+float plan and executes one sample using private registers. It is independent
+of display, GPU, AVM2 object lifetime and ABC dispatch. It is a reusable C90
+backend for a future ShaderJob, not a second ABC interpreter and not yet
+exposed to ActionScript or JIT.
+
+## Admission
+
+- Explicit wire version 1, all declarations/metadata before instructions, exactly
+  one float1–float4 output and at least one operation. Output cells must be
+  written before completion.
+- Float registers 0–255, up to 256 input cells and 4,096 operations. Float
+  declaration masks must have precisely the number of lanes of the type;
+  overlapping declarations reject. No implicit default metadata or automatic
+  coordinate binding; provide all inputs in declaration order, packed R/G/B/A
+  (highest mask bit first).
+- Immediate LOAD uses a big-endian finite binary32 value and writes each selected
+  lane. MOV, RCP, ABS, FLOOR, CEIL read the swizzled source; ADD, SUB, MUL,
+  DIV, MIN, MAX read destination as left operand. Source lane count must equal
+  selected destination lane count, no matrix or padding extensions.
+- Every register read must be initialized by explicit input or earlier write.
+  Source lanes are selected using high two swizzle bits first; calculate all
+  lane results before storing them, even for self-swizzles.
+- Finite arithmetic profile on conventional binary32 float and sufficiently
+  wide double hosts. Double intermediates convert to float at each operation;
+  div/rcp by zero and out-of-finite-range results fail, no silent clamp.
+  Signed zero, NaN, infinity, subnormal handling and exact rounding relative
+  to historical GPU/Player have not been compared. No texture, integer,
+  bool, matrix, control-flow or GPU execution in this profile.
+
+The plan owns a bounded decoded instruction array and input/output maps,
+independent of the source directory. Compile once, reuse per sample.
+An invocation uses private stack registers and no allocations. Complete all
+operations before copying output cells, permitting overlap of input/output.
+No renderer/color packing, dimensions, async events or shader cancellation
+are provided yet.
+
+## API
+
+| Function | Contract |
+| --- | --- |
+| [fvm_pbj_float_plan_create](FVM_PBJ_FLOAT_PLAN_CREATE.md) | Validate semantics and create independent plan plus arity. |
+| [fvm_pbj_float_plan_run](FVM_PBJ_FLOAT_PLAN_RUN.md) | Run one finite sample transactionally with exact cell counts. |
+| [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.md) | Release plan after its readers finish. |
+
+[Regression](../tests/pbj_float.c) builds independent source-generated
+programs and optionally reads the four `pixelbender_outputs` external
+reference fixtures from the [pinned Ruffle corpus](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_outputs).
+The latter define scalar through float4 raw values. Historical Flash tests
+distinguish BitmapData target admission from raw output; our raw native
+execution does not claim ShaderJob target compatibility.
+External PBJ is read only in transient CI/test output; it is not copied into
+FlashVM Git or releases.
