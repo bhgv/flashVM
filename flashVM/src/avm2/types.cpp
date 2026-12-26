@@ -89,6 +89,7 @@ void default_value(Type type, FVM_Value &out)
     case ClassType:
     case DisplayObjectType:
     case DisplayContainerType:
+    case TextLineType:
     case ShapeType:
     case SpriteType:
     case MovieClipType:
@@ -209,6 +210,7 @@ bool matches_type(const FVM_AVM2Movie &movie, const FVM_Value &value, Type type,
     case DataOutputType:
     case DisplayObjectType:
     case DisplayContainerType:
+    case TextLineType:
     case ShapeType:
     case SpriteType:
     case MovieClipType:
@@ -363,6 +365,7 @@ FVM_Result coerce(FVM_Context *context, FVM_Value &value, Type type, bool conver
     case DataOutputType:
     case DisplayObjectType:
     case DisplayContainerType:
+    case TextLineType:
     case ShapeType:
     case SpriteType:
     case MovieClipType:

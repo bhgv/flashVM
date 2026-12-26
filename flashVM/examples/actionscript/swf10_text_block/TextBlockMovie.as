@@ -107,6 +107,10 @@ package
                 tail.textBlockBeginIndex, other.textJustifier is SpaceJustifier);
             other.content = null;
             trace("detached", tail.textBlock === null, tail.textBlockBeginIndex, group.textBlock === null);
+            trace("empty", other.createTextLine() === null, other.textLineCreationResult);
+            other.content = new TextElement("unformatted");
+            try { other.createTextLine(); }
+            catch (e8:Error) { trace("unformatted", other.firstLine === null, other.textLineCreationResult === null); }
         }
     }
 }

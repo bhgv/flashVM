@@ -2,6 +2,7 @@
  * [GC:] EN: Keep Object reflection consistent with the separate AVM2 dynamic property table.
  * RU: Согласовывать рефлексию Object с отдельной таблицей динамических свойств AVM2.
  */
+#include "fte_line_display.hpp"
 #include "object_properties.hpp"
 #include "activation.hpp"
 #include "array_instance.hpp"
@@ -211,7 +212,8 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     const bool static_option = swf10_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version) &&
         read_option_constant(id, key, option) == FVM_OK;
     bool fixed = (id == NativeFontType && text_constant(context, id, key, option) == FVM_OK) ||
-        static_option || (array && core_name(key, "length")) ||
+        static_option || (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||
+        fte_line_property(object, key) || (array && core_name(key, "length")) ||
         (loader_instance(context, DisplayObjectType, receiver) &&
          spatial_display_property(key, frame_.script_.movie.swf_version));
     if (target.storage)

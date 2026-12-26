@@ -118,6 +118,10 @@ class LibraryOperation
 
     /* [GC:] EN: Build checked FTE configuration from rooted operands.
      * RU: Построить проверенную конфигурацию FTE из удерживаемых операндов. */
+    /* [GC:] EN: Coerce arguments and invoke common native line-chain operations.
+     * RU: Привести аргументы и вызвать общие нативные операции цепочки строк. */
+    FVM_Result fte_block_method(FVM_Object &record, const FVM_Value &name, size_t count,
+        const FVM_Value *args, FVM_Value &out);
     FVM_Result construct_fte_config(const FVM_Value &klass, GlobalNative id,
         size_t count, const FVM_Value *args, FVM_Value &out);
 

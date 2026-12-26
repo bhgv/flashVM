@@ -5,6 +5,10 @@
 #ifndef FVM_TEST_AVM2_FTE_LINE_CHECKS_HPP
 #define FVM_TEST_AVM2_FTE_LINE_CHECKS_HPP
 #include "../src/avm2/fte_line_layout.h"
+#include "../src/avm2/fte_line_display.hpp"
+#include "../src/avm2/fte_config.hpp"
+#include "../src/avm2/content_storage.hpp"
+#include "flashvm/movieclip.h"
 #include "../src/avm2/domain_resource.hpp"
 #include "../src/avm2/debug_values.hpp"
 #include "../src/core/object_root_scope.hpp"
@@ -190,6 +194,32 @@ inline bool check(FVM_Context *context, FVM_Object *root)
     FVM_AVM2Movie *movie = fvm_avm2_domain_plan(fvm_avm2_bound_domain(root->resource_result.object));
     if (!movie || fvm_gc_collect(context, 0) != FVM_OK)
     {
+        return false;
+    }
+    // EN: The real SWF placed its first native line on Stage. Its glyph contours
+    // and block's traced ownership survive collection, including detached siblings.
+    // RU: SWF поместил первую нативную строку на сцену. Контуры глифов и
+    // отслеживаемое владение блока сохраняются после GC, включая соседние строки.
+    FVM_Object *block = fvm_avm2::content_slot(*source.object, fvm_avm2::Block).object;
+    FVM_Object *display = fvm_avm2::load_object(block, fvm_avm2::LibraryFirst + fvm_avm2::BlockFirstLine);
+    FVM_Object *next = fvm_avm2::line_load(display, fvm_avm2::LineNext).object;
+    if (!block || !display || !next ||
+        fvm_avm2::line_load(next, fvm_avm2::LineBlock).object != block ||
+        fvm_avm2::line_load(next, fvm_avm2::LinePrev).object != display)
+    {
+        std::fprintf(stderr, "FTE managed chain missing after GC\n");
+        return false;
+    }
+    unsigned char pixels[64 * 64 * 4] = {0};
+    FVM_RasterSurface surface = {pixels, 64, 64, 64 * 4};
+    if (fvm_movieclip_render(context, root, &surface) != FVM_OK ||
+        pixels[(22 * 64 + 15) * 4 + 3] < 180 ||
+        pixels[(22 * 64 + 10) * 4 + 3] != 0 ||
+        pixels[(25 * 64 + 27) * 4 + 3] < 180)
+    {
+        std::fprintf(stderr, "FTE scene pixels failed: %u %u %u\n",
+            pixels[(22 * 64 + 15) * 4 + 3], pixels[(22 * 64 + 10) * 4 + 3],
+            pixels[(25 * 64 + 27) * 4 + 3]);
         return false;
     }
     Line first, second, too_narrow, forced, completed;

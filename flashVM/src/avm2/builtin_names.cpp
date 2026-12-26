@@ -264,6 +264,7 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
         {DisplayPackage, "InteractiveObject", NativeInteractiveObject, InteractiveObjectType},
         {DisplayPackage, "DisplayObjectContainer", NativeDisplayContainer, DisplayContainerType},
         {DisplayPackage, "Shape", NativeShape, ShapeType},
+        {TextEnginePackage, "TextLine", NativeTextLine, TextLineType},
         {DisplayPackage, "Graphics", NativeGraphics, GraphicsType},
         {DisplayPackage, "GradientType", NativeGradientType, GradientTypeType},
         {DisplayPackage, "SpreadMethod", NativeSpreadMethod, SpreadMethodType},

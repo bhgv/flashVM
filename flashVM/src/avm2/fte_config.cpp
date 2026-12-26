@@ -2,6 +2,7 @@
  * [GC:] EN: SWF 10 paragraph configuration shared by interpreter and JIT.
  * RU: Конфигурация абзаца SWF 10, общая для интерпретатора и JIT.
  */
+#include "fte_line_display.hpp"
 #include "fte_config.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
@@ -220,6 +221,10 @@ FVM_Result publish(FVM_Object &record, GlobalNative id, size_t slot, const FVM_V
             "Content already attached or invalid", FVM_FTE_INVALID_OPTION) : result;
     }
     record.indexed[LibraryFirst + slot] = value;
+    if (id == NativeTextBlock && slot != BlockUserData)
+    {
+        invalidate_fte_block(&record);
+    }
     return FVM_OK;
 }
 }
@@ -251,6 +256,13 @@ bool fte_config_property(GlobalNative id, const FVM_Value &name)
 /* EN/RU: See fte_config.hpp. / См. fte_config.hpp. */
 size_t fte_config_arity(GlobalNative id, const FVM_Value &name)
 {
+    if (id == NativeTextBlock)
+    {
+        if (core_name(name, "createTextLine")) return 4;
+        if (core_name(name, "releaseLines")) return 2;
+        if (core_name(name, "getTextLineAtCharIndex")) return 1;
+        if (core_name(name, "releaseLineCreationData")) return 0;
+    }
     return fte_justifier_class(id) && core_name(name, "clone") ? 0 : FVM_AVM2_NO_METHOD;
 }
 

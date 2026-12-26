@@ -2,6 +2,7 @@
  * [GC:] EN: Prepare and publish private group vectors with bidirectional edges.
  * RU: Подготовить и опубликовать закрытые векторы групп с двусторонними связями.
  */
+#include "fte_line_display.hpp"
 #include "content_group.hpp"
 #include "byte_array.hpp"
 #include "host_bindings.hpp"
@@ -113,6 +114,7 @@ void publish_group_edit(FVM_Object &group, size_t begin, size_t end, const FVM_V
         content_store(*prepared->elements[i].object, Parent, object(&group));
     }
     content_store(group, Children, next);
+    invalidate_fte_element(&group);
 }
 
 
