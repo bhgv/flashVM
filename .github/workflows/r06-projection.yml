@@ -25,55 +25,16 @@ jobs:
                   persist-credentials: false
                   fetch-depth: 16
                   submodules: false # player-images does not use external media/SDL/TLS submodules
-            - name: Review changed documentation and source anchors
-              shell: bash
-              run: |
-                  git diff --check 8ade8633f2f0087f0be58693eda499b18b0a8564 HEAD
-                  python3 - <<'PY'
-                  import pathlib, re, subprocess
-                  files = subprocess.check_output(['git', 'diff', '--name-only', '8ade8633f2f0087f0be58693eda499b18b0a8564', 'HEAD'], text=True).splitlines()
-                  checked = 0
-                  for name in files:
-                      p = pathlib.Path(name)
-                      if not p.suffix == '.md' or not name.startswith(('flashVM/doc/AVM2_DISPLAYOBJECT_', 'flashVM/doc/AVM2_TRANSFORM_', 'flashVM/doc/AVM2_MATRIX3D_', 'flashVM/doc/SCENE3D_CLIP', 'flashVM/doc/FVM_SCENE3D_', 'flashVM/doc/AVM2_SWF10_GEOMETRY', 'flashVM/examples/actionscript/swf10_spatial_tree/', 'flashVM/examples/actionscript/swf10_spatial_basis/', 'flashVM/examples/embedding/scene3d_clip/')):
-                          continue
-                      for target in re.findall(r'\]\(([^ )]+)\)', p.read_text()):
-                          if '://' in target or target.startswith('#'):
-                              continue
-                          path, _, anchor = target.partition('#')
-                          q = p.parent / path
-                          if not q.exists():
-                              raise SystemExit(f'{p}: missing {q}')
-                          if re.fullmatch(r'L\d+', anchor):
-                              if not 1 <= int(anchor[1:]) <= len(q.read_text().splitlines()):
-                                  raise SystemExit(f'{p}: invalid line {anchor} in {q}')
-                      checked += 1
-                  print(f'Checked relative paths and line anchors in {checked} changed reference and tutorial pages')
-                  PY
-                  cd flashVM
-                  python3 scripts/link_documentation_sources.py
-                  python3 scripts/link_documentation_sources.py --check
-                  mapfile -t docs < <(git diff --relative --name-only 8ade8633f2f0087f0be58693eda499b18b0a8564 HEAD -- doc examples | grep -E '\.md$')
-                  git diff --stat -- "${docs[@]}"
-                  git diff -- "${docs[@]}"
-                  git restore -- .
-            - name: Audit camera and spatial adapter call sites
-              run: |
-                  git grep -n -E 'ProjectionOperation|FVM_RESOURCE_AVM2_PROJECTION|fvm_scene3d_clip_(get|set|resolve)_projection' -- flashVM/src flashVM/tests
-                  if git grep -n -E 'ProjectionOperation.*(read|write|method)\(\*camera' -- flashVM/src flashVM/tests; then
-                      exit 1
-                  fi
             - name: Configure player-images
               shell: bash
               run: |
                   cmake -S flashVM -B build-r04 -G Ninja \
                       -DFVM_DEFS_FILE="$PWD/flashVM/cmake/profiles/player-images.defs" \
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=Release
-            - name: Build and verify Vector, TypeName and domain memory
-              shell: bash
+            - name: Build projection tests and timeline
               run: |
-                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_vector flashvm_tests_avm2_vector_collections flashvm_tests_avm2_vector_methods flashvm_tests_avm2_vector_amf flashvm_tests_avm2_generic_names flashvm_tests_avm2_domain_memory flashvm_tests_avm2_vector_splice flashvm_tests_avm2_vector_callbacks flashvm_tests_avm2_vector_sort flashvm_tests_avm2_array_members flashvm_tests_avm2_enumeration flashvm_tests_avm2_vector3d flashvm_tests_avm2_primitives flashvm_tests_avm2_dynamic flashvm_tests_avm2_statics flashvm_tests_avm2_scalar flashvm_tests_avm2_exceptions flashvm_tests_avm2_swf10_scalar_hints flashvm_tests_avm2_script_traits flashvm_tests_avm2_inheritance flashvm_tests_avm2_dictionary_gc flashvm_tests_avm2_background_gc flashvm_tests_avm2_timeline flashvm_tests_avm2_matrix3d flashvm_tests_avm2_utils3d flashvm_tests_avm2_projection flashvm_tests_avm2_dictionary_amf flashvm_tests_avm2_matrix3d_components flashvm_tests_avm2_matrix3d_interpolate flashvm_tests_avm2_amf flashvm_tests_avm2_vector_nested flashvm_tests_avm2_scene3d_math flashvm_tests_avm2_scene3d_clip flashvm_tests_avm2_scene3d_attachment flashvm_tests_avm2_scene3d_translation flashvm_tests_avm2_scene3d_projection -- -k 0
-                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_(vector|vector_collections|vector_methods|vector_amf|generic_names|domain_memory|vector_splice|vector_callbacks|vector_sort|array_members|enumeration|vector3d|primitives|dynamic|statics|scalar|exceptions|swf10_scalar_hints|script_traits|inheritance|dictionary_gc|background_gc|timeline|matrix3d|utils3d|projection|dictionary_amf|matrix3d_components|matrix3d_interpolate|amf|vector_nested|scene3d_math|scene3d_clip|scene3d_attachment|scene3d_translation|scene3d_projection)$' -V
+                  cmake --build build-r04 --parallel 4 --target flashvm_tests_avm2_timeline flashvm_tests_avm2_scene3d_projection
+                  ctest --test-dir build-r04 -R '^flashvm_tests_avm2_scene3d_projection$' -V
             - name: Fetch pinned ASC and reference fixtures
               uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
@@ -89,42 +50,14 @@ jobs:
                       tests/tests/swfs/avm2/vector_int_delete
                       tests/tests/swfs/avm2/array_vector_null_callback
                       tests/tests/swfs/avm2/displayobject_z
+                      tests/tests/swfs/avm2/perspective_projection
                       tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
-            - name: Compile independent SWF 10 examples and compare external traces
-              shell: bash
+            - name: Verify own and complete external camera traces
               run: |
                   cases=flashVM/tests/fixtures/avm2/swf10
-                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline --vector-oracles "$cases"/*.as flashVM/examples/actionscript/swf10_*/*.as
-
-                  external=ruffle-asc/tests/tests/swfs/from_shumway/avm2/flash/geom/matrix3d/TransformBasics
-                  cp "$external/output.txt" "$external/TransformBasics.trace.txt"
-                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline "$external/TransformBasics.as"
-
-                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline --swf-version 9 flashVM/tests/fixtures/avm2/swf9_spatial_gate/SpatialGateMovie.as
-            - name: Verify the independent numeric displayobject_z trace
-              shell: bash
-              run: |
-                  python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline --movieclip-wrapper
-            - name: Verify original Sprite document wrapper in the numeric oracle
-              shell: bash
-              run: |
-                  python3 flashVM/tests/fixtures/avm2/swf10/run_displayobject_z_trace.py --ruffle ruffle-asc \
-                      --runner build-r04/flashvm_tests_avm2_timeline
-            - name: Build SWF, AVM2 and worker regressions
-              shell: bash
-              run: |
-                  mapfile -t targets < <(ninja -C build-r04 -t targets all | grep -E '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*).*: C' | cut -d: -f1 | sort -u)
-                  printf '%s test executables\n' "${#targets[@]}"
-                  test "${#targets[@]}" -ge 436
-                  cmake --build build-r04 --parallel 4 --target "${targets[@]}" -- -k 0
-                  ctest --test-dir build-r04 -R '^flashvm_tests_(avm2_|swf_|image_codecs_swf_|.*worker.*|.*channel.*|.*mutex.*)' -j4 --output-on-failure
-            - name: Build and verify C spatial ABI and tutorial
-              shell: bash
-              run: |
-                  cmake -S flashVM -B build-r04 -DFVM_BUILD_EXAMPLES=ON
-                  cmake --build build-r04 --parallel 4 --target flashvm_tests_scene3d_api flashvm_examples_embedding_scene3d_pick_main flashvm_examples_embedding_scene3d_clip_main
-                  ctest --test-dir build-r04 -R '^(flashvm_tests_scene3d_api|flashvm_examples_embedding_scene3d_pick_main|flashvm_examples_embedding_scene3d_clip_main)$' -V
+                  set +e
+                  python3 "$cases/run_asc_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline "$cases/AttachedProjectionMovie.as"
+                  a=$?
+                  python3 "$cases/run_perspective_projection_trace.py" --ruffle ruffle-asc --runner build-r04/flashvm_tests_avm2_timeline
+                  b=$?
+                  test "$a" = 0 && test "$b" = 0

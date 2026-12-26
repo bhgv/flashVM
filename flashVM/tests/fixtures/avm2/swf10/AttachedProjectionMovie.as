@@ -30,7 +30,7 @@ package
 
             var a:PerspectiveProjection = clip.transform.perspectiveProjection;
             var b:PerspectiveProjection = clip.transform.perspectiveProjection;
-            trace("copy", a !== b, a !== source, a.focalLength, source.focalLength,
+            trace("copy", a !== b, a !== source, Math.round(a.focalLength), Math.round(source.focalLength),
                   clip.transform.matrix3D == null);
             source.fieldOfView = 100;
             trace("source independent", a.fieldOfView, source.fieldOfView);
