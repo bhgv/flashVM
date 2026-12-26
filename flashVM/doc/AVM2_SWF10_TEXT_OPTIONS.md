@@ -1,6 +1,6 @@
 # SWF 10 · [FontDescription](AVM2_SWF10_FONT_DESCRIPTION.md) · [ElementFormat](AVM2_SWF10_ELEMENT_FORMAT.md) · flash.text.engine options
 
-[Русский](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [Tutorial](../examples/actionscript/swf10_text_options/README.md) · [Embedded CFF](AVM2_SWF10_FONT4.md)
+[Русский](AVM2_SWF10_TEXT_OPTIONS.ru.md) · [Tutorial](../examples/actionscript/swf10_text_options/README.md) · [Embedded CFF](AVM2_SWF10_FONT4.md) · [ContentElement](AVM2_SWF10_CONTENT_ELEMENT.md)
 
 To identify a font, compare `face.fontType` with `FontLookup.EMBEDDED_CFF`. Here `face` is one entry from `Font.enumerateFonts(false)`. Each class owns fixed String constants. For example, `FontWeight.BOLD` returns `"bold"`. Assignment raises ReferenceError 1074. The constant is visible to `in` and `hasOwnProperty` and is non-enumerable.
 

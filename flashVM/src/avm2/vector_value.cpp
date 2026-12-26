@@ -246,7 +246,8 @@ FVM_Result read_vector(FVM_Context *context, const VectorValue &vector, const FV
 FVM_Result VectorOperation::element(Type type, FVM_Value &value)
 {
     const FVM_Result result = frame_.coerce_operand(value, vector_element_type(type), FVM_AVM2_NO_CLASS);
-    if (result == FVM_ERROR && (type == VectorSpatialType || nested_vector_type(type) || graphics_vector_type(type)))
+    if (result == FVM_ERROR && (type == VectorSpatialType || nested_vector_type(type) ||
+        graphics_vector_type(type) || type == VectorContentElementType))
     {
         return raise_error(frame_.script_.context, NativeTypeError, "Incompatible Vector element", FVM_AVM2_COERCION_ERROR);
     }

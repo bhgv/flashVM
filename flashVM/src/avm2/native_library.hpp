@@ -94,6 +94,18 @@ class LibraryOperation
                                         const FVM_Value *args, FVM_Value &out);
     FVM_Result compatible_description(size_t count, const FVM_Value *args, FVM_Value &out);
 
+
+    /* [GC:] EN: Construct a managed leaf with checked, rooted operands.
+     * RU: Создать управляемый лист с проверенными удерживаемыми операндами. */
+    FVM_Result construct_content_element(const FVM_Value &klass, GlobalNative id,
+        size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Stage and publish UTF-16 replacement on a rooted TextElement.
+     * RU: Подготовить и опубликовать замену UTF-16 в удерживаемом TextElement. */
+    FVM_Result replace_content_text(FVM_Object &record, size_t count,
+        const FVM_Value *args, FVM_Value &out);
+
     /* [GC:] EN: Construct a retained GraphicsPath; append through the common C ABI.
      * RU: Создать сохраняемый GraphicsPath; добавлять через общий C ABI. */
     FVM_Result construct_graphics_path(const FVM_Value &klass, size_t count, const FVM_Value *args, FVM_Value &out);

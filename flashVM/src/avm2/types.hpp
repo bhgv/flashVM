@@ -231,7 +231,11 @@ enum Type
     VectorGraphicsStrokeType, /* Vector.<IGraphicsStroke> or null. */
     SampleDataEventType, /* Native SampleDataEvent reference or null. */
     FontDescriptionType, /* EN: Managed FTE font request. RU: Управляемый запрос шрифта FTE. */
-    ElementFormatType /* EN: Managed FTE element style. RU: Управляемый стиль элемента FTE. */
+    ElementFormatType, /* EN: Managed FTE element style. RU: Управляемый стиль элемента FTE. */
+    ContentElementType, /* Base content reference / Ссылка на базовый тип. */
+    TextElementType, /* Text leaf / Текстовый лист. */
+    GraphicElementType, /* Graphic leaf / Графический лист. */
+    VectorContentElementType /* Vector.<ContentElement> or null / Вектор элементов или null. */
 };
 
 

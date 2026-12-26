@@ -162,3 +162,18 @@ flashvm.StyxTerminal.readCrashReport	method	static	readCrashReport():*
 flashvm.StyxTerminal.dismissCrashReport	method	static	dismissCrashReport(report:String):void
 flashvm.StyxTerminal.readCrashSource	method	static	readCrashSource(path:String, packaged:Boolean):*
 flashvm.StyxTerminal.resolveCrashNativeFrame	method	static	resolveCrashNativeFrame(identity:String, offset:String):*
+flash.text.engine.ContentElement.elementFormat	property	instance	elementFormat:ElementFormat	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.ContentElement.eventMirror	property	instance	eventMirror:EventDispatcher	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.ContentElement.groupElement	property	instance	groupElement:GroupElement	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.ContentElement.rawText	property	instance	rawText:String	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.ContentElement.text	property	instance	text:String	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.ContentElement.textBlock	property	instance	textBlock:TextBlock	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.ContentElement.textBlockBeginIndex	property	instance	textBlockBeginIndex:int	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.ContentElement.textRotation	property	instance	textRotation:String	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.ContentElement.userData	property	instance	userData:*	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.ContentElement.GRAPHIC_ELEMENT	constant	static	GRAPHIC_ELEMENT:uint = 0xFDEF	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.TextElement.text	property	instance	text:String	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.TextElement.replaceText	method	instance	replaceText(beginIndex:int, endIndex:int, newText:String):void	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.GraphicElement.elementHeight	property	instance	elementHeight:Number	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.GraphicElement.elementWidth	property	instance	elementWidth:Number	AVM2_SWF10_CONTENT_ELEMENT
+flash.text.engine.GraphicElement.graphic	property	instance	graphic:DisplayObject	AVM2_SWF10_CONTENT_ELEMENT
