@@ -41,9 +41,13 @@ static FVM_Result register_device_font(FVM_Context *context, const char *path)
 #endif
 
 
-/* EN: Choose the host-specified face or the first available platform default.
- * RU: Выбрать шрифт хоста или первую доступную системную гарнитуру. */
-static FVM_Result prepare_device_font(FVM_Context *context)
+/* EN: Register the requested face or a platform default. An application can
+ * still use embedded fonts when no device face exists; a trusted prompt must
+ * fail closed so the host never asks for consent with missing labels.
+ * RU: Зарегистрировать заданную или системную гарнитуру. Приложение может
+ * использовать вложенные шрифты; доверенный диалог должен отказаться от
+ * показа, чтобы не запрашивать согласие при отсутствующих подписях. */
+static FVM_Result prepare_device_font(FVM_Context *context, int required)
 {
 #if defined(FVM_HAS_FONTS)
     static const char *defaults[] = {
@@ -80,5 +84,5 @@ static FVM_Result prepare_device_font(FVM_Context *context)
 #else
     (void)context;
 #endif
-    return FVM_OK;
+    return required ? FVM_NOT_FOUND : FVM_OK;
 }

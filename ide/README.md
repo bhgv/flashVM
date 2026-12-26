@@ -1,5 +1,7 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[Independent SWF widgets](widgets/README.md) · [Русский](widgets/README.ru.md)
+
 [Native UI/Dis owners / Системные потоки UI и Dis](../disVM/runtime/THREADING.md) · [RU](../disVM/runtime/THREADING.ru.md)
 
 [Compiled paired terminal with ActionScript and Limbo sources](examples/paired-terminal/README.md)

@@ -1,5 +1,7 @@
 # Linux native FileReference.save
 
+The [SWF window](LINUX_SWF_FILE_WINDOW.md) uses the same SAVE service on Linux with FLASHVM_FILE_CHOOSER=swf and FONTS, without GTK.
+
 [Русский](LINUX_FILE_REFERENCE_SAVE.ru.md) · [Portable AS3 API](AVM2_FILE_REFERENCE_SAVE.md) · [Host C API](FVM_AVM2_FILE_SAVE_VIEW.md) · [Tutorial](../examples/actionscript/swf10_native_file_save/README.md)
 
 ## Architecture

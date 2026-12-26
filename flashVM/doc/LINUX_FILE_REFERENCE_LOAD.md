@@ -1,5 +1,7 @@
 # Linux GTK FileReference local reads
 
+The same C service also supports the [SWF file window](LINUX_SWF_FILE_WINDOW.md) with FLASHVM_FILE_CHOOSER=swf and FONTS, without GTK. The following GTK instructions apply only to the GTK adapter.
+
 [Русский](LINUX_FILE_REFERENCE_LOAD.ru.md) · [SWF 10 API](AVM2_SWF10_FILE_LOAD.md) · [Native tutorial](../examples/actionscript/swf10_native_file_load/README.md)
 
 A standalone application often needs to import data, sound, images or other assets from an ordinary file without running a browser or an HTTP server. FlashVM's optional Linux desktop adapter uses the existing GTK chooser for that task. It registers the [extended file host](FVM_AVM1_SET_FILE_HOST_EX.md) with the LOAD capability. Interpreter and JIT both call the same VM C API and native worker service.

@@ -1,5 +1,7 @@
 # AS3 tutorial: Write a native local file after explicit consent
 
+The [SWF window](../../../doc/LINUX_SWF_FILE_WINDOW.md) is available with FLASHVM_FILE_CHOOSER=swf and the FONTS-enabled profile; GTK3 is needed only for gtk3 mode.
+
 [Русский](README.ru.md) · [Source](NativeFileSaveTutorial.as) · [Linux host contract](../../../doc/LINUX_FILE_REFERENCE_SAVE.md)
 
 Build a Linux desktop player with the player-images profile, SDL2 and GTK3 runtime. No HTTP provider is required. Compile the document class as SWF 10 with pinned ASC declarations; the [native test harness](../../../frontend/tests/native_file_save.py) can do this automatically:
