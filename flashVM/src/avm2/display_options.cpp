@@ -28,6 +28,31 @@ struct OptionClass
     const char *qualified;  /* Exact package and class spelling. */
 };
 
+/* EN: Index by native ID. Keep the order in names.hpp and guard the table size.
+ * RU: Индекс по нативному ID. Порядок задан в names.hpp, длину проверяем ниже. */
+const char *const EngineNames[] = {
+    "flash.text.engine::BreakOpportunity",
+    "flash.text.engine::CFFHinting",
+    "flash.text.engine::DigitCase",
+    "flash.text.engine::DigitWidth",
+    "flash.text.engine::FontLookup",
+    "flash.text.engine::FontPosture",
+    "flash.text.engine::FontWeight",
+    "flash.text.engine::JustificationStyle",
+    "flash.text.engine::Kerning",
+    "flash.text.engine::LigatureLevel",
+    "flash.text.engine::LineJustification",
+    "flash.text.engine::RenderingMode",
+    "flash.text.engine::TabAlignment",
+    "flash.text.engine::TextBaseline",
+    "flash.text.engine::TextLineCreationResult",
+    "flash.text.engine::TextLineValidity",
+    "flash.text.engine::TextRotation",
+    "flash.text.engine::TypographicCase",
+};
+typedef char EngineNamesMatchTokens[
+    sizeof(EngineNames) / sizeof(*EngineNames) == NativeTypographicCase - NativeBreakOpportunity + 1 ? 1 : -1];
+
 const OptionClass Classes[] = {
     {DisplayPackage, "flash.display::ActionScriptVersion"},
     {DisplayPackage, "flash.display::BitmapDataChannel"},
@@ -187,13 +212,93 @@ const OptionConstant Constants[] = {
     {NativeTriangleCulling, "NONE", "none", 0},
     {NativeTriangleCulling, "POSITIVE", "positive", 0},
     {NativeTriangleCulling, "NEGATIVE", "negative", 0},
-}; /* Player 9 options and SWF 10 geometry/graphics selectors. */
+};
+
+/* EN: SWF 10 constants only. Keep later LineJustification members out of this profile.
+ * RU: Константы SWF 10. Более поздние поля LineJustification сюда не входят. */
+const OptionConstant EngineConstants[] = {
+    {NativeBreakOpportunity, "ALL", "all", 0},
+    {NativeBreakOpportunity, "ANY", "any", 0},
+    {NativeBreakOpportunity, "AUTO", "auto", 0},
+    {NativeBreakOpportunity, "NONE", "none", 0},
+    {NativeCFFHinting, "HORIZONTAL_STEM", "horizontalStem", 0},
+    {NativeCFFHinting, "NONE", "none", 0},
+    {NativeDigitCase, "DEFAULT", "default", 0},
+    {NativeDigitCase, "LINING", "lining", 0},
+    {NativeDigitCase, "OLD_STYLE", "oldStyle", 0},
+    {NativeDigitWidth, "DEFAULT", "default", 0},
+    {NativeDigitWidth, "PROPORTIONAL", "proportional", 0},
+    {NativeDigitWidth, "TABULAR", "tabular", 0},
+    {NativeFontLookup, "DEVICE", "device", 0},
+    {NativeFontLookup, "EMBEDDED_CFF", "embeddedCFF", 0},
+    {NativeFontPosture, "ITALIC", "italic", 0},
+    {NativeFontPosture, "NORMAL", "normal", 0},
+    {NativeFontWeight, "BOLD", "bold", 0},
+    {NativeFontWeight, "NORMAL", "normal", 0},
+    {NativeJustificationStyle, "PRIORITIZE_LEAST_ADJUSTMENT", "prioritizeLeastAdjustment", 0},
+    {NativeJustificationStyle, "PUSH_IN_KINSOKU", "pushInKinsoku", 0},
+    {NativeJustificationStyle, "PUSH_OUT_ONLY", "pushOutOnly", 0},
+    {NativeKerning, "AUTO", "auto", 0},
+    {NativeKerning, "OFF", "off", 0},
+    {NativeKerning, "ON", "on", 0},
+    {NativeLigatureLevel, "COMMON", "common", 0},
+    {NativeLigatureLevel, "EXOTIC", "exotic", 0},
+    {NativeLigatureLevel, "MINIMUM", "minimum", 0},
+    {NativeLigatureLevel, "NONE", "none", 0},
+    {NativeLigatureLevel, "UNCOMMON", "uncommon", 0},
+    {NativeLineJustification, "ALL_BUT_LAST", "allButLast", 0},
+    {NativeLineJustification, "ALL_INCLUDING_LAST", "allIncludingLast", 0},
+    {NativeLineJustification, "UNJUSTIFIED", "unjustified", 0},
+    {NativeRenderingMode, "CFF", "cff", 0},
+    {NativeRenderingMode, "NORMAL", "normal", 0},
+    {NativeTabAlignment, "CENTER", "center", 0},
+    {NativeTabAlignment, "DECIMAL", "decimal", 0},
+    {NativeTabAlignment, "END", "end", 0},
+    {NativeTabAlignment, "START", "start", 0},
+    {NativeTextBaseline, "ASCENT", "ascent", 0},
+    {NativeTextBaseline, "DESCENT", "descent", 0},
+    {NativeTextBaseline, "IDEOGRAPHIC_BOTTOM", "ideographicBottom", 0},
+    {NativeTextBaseline, "IDEOGRAPHIC_CENTER", "ideographicCenter", 0},
+    {NativeTextBaseline, "IDEOGRAPHIC_TOP", "ideographicTop", 0},
+    {NativeTextBaseline, "ROMAN", "roman", 0},
+    {NativeTextBaseline, "USE_DOMINANT_BASELINE", "useDominantBaseline", 0},
+    {NativeTextLineCreationResult, "COMPLETE", "complete", 0},
+    {NativeTextLineCreationResult, "EMERGENCY", "emergency", 0},
+    {NativeTextLineCreationResult, "INSUFFICIENT_WIDTH", "insufficientWidth", 0},
+    {NativeTextLineCreationResult, "SUCCESS", "success", 0},
+    {NativeTextLineValidity, "INVALID", "invalid", 0},
+    {NativeTextLineValidity, "POSSIBLY_INVALID", "possiblyInvalid", 0},
+    {NativeTextLineValidity, "STATIC", "static", 0},
+    {NativeTextLineValidity, "VALID", "valid", 0},
+    {NativeTextRotation, "AUTO", "auto", 0},
+    {NativeTextRotation, "ROTATE_0", "rotate0", 0},
+    {NativeTextRotation, "ROTATE_180", "rotate180", 0},
+    {NativeTextRotation, "ROTATE_270", "rotate270", 0},
+    {NativeTextRotation, "ROTATE_90", "rotate90", 0},
+    {NativeTypographicCase, "CAPS", "caps", 0},
+    {NativeTypographicCase, "CAPS_AND_SMALL_CAPS", "capsAndSmallCaps", 0},
+    {NativeTypographicCase, "DEFAULT", "default", 0},
+    {NativeTypographicCase, "LOWERCASE", "lowercase", 0},
+    {NativeTypographicCase, "SMALL_CAPS", "smallCaps", 0},
+    {NativeTypographicCase, "TITLE", "title", 0},
+    {NativeTypographicCase, "UPPERCASE", "uppercase", 0},
+};
 }
 
 
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 {
+    if (packages & TextEnginePackage)
+    {
+        for (size_t i = 0; i < sizeof(EngineNames) / sizeof(*EngineNames); ++i)
+        {
+            if (core_name(name, EngineNames[i] + sizeof("flash.text.engine::") - 1))
+            {
+                return static_cast<GlobalNative>(NativeBreakOpportunity + i);
+            }
+        }
+    }
     if (packages & DisplayPackage)
     {
         if (core_name(name, "GraphicsPathCommand"))
@@ -232,6 +337,10 @@ GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 const char *option_class_name(GlobalNative id)
 {
+    if (text_engine_option_class(id))
+    {
+        return EngineNames[id - NativeBreakOpportunity];
+    }
     switch (id)
     {
     case NativeOrientation3D:
@@ -311,9 +420,13 @@ FVM_Result construct_option(Script &script, const FVM_Value &klass, GlobalNative
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out)
 {
-    for (size_t i = 0; i < sizeof(Constants) / sizeof(*Constants); ++i)
+    const bool engine = text_engine_option_class(id);
+    const OptionConstant *entries = engine ? EngineConstants : Constants;
+    const size_t count = engine ? sizeof(EngineConstants) / sizeof(*EngineConstants) :
+        sizeof(Constants) / sizeof(*Constants);
+    for (size_t i = 0; i < count; ++i)
     {
-        const OptionConstant &member = Constants[i];
+        const OptionConstant &member = entries[i];
         if (member.owner == id && core_name(key, member.name))
         {
             const char *value = id == NativeBlendMode ? fvm_movieclip_blend_name(member.number) : member.value;
