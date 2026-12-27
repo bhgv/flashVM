@@ -1,130 +1,14 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish the exact checked PBJ historical profile tree after native ARM64 validation.
-# RU: Опубликовать проверенное дерево исторического профиля PBJ после проверки ARM64.
-name: Verify historical PBJ control profile on ARM64
+# EN: Publish the corrected historical PBJ source tree; independent native ARM64 regression runs in 52040981406.
+# RU: Опубликовать проверенное дерево исторического PBJ; отдельный нативный прогон ARM64 52040981406.
+name: Publish corrected 0.2613 PBJ profile and strict C90 tutorial
 on:
     push:
         branches: [source-only-v02572-prep]
 permissions:
     contents: write
 jobs:
-    native:
-        runs-on: ubuntu-24.04-arm
-        timeout-minutes: 50
-        steps:
-            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-              with:
-                  fetch-depth: 1
-            - name: Reproduce source candidate and install host tools
-              run: |
-                  set -eu
-                  base=5c9f7e06bf37ca8af446fcc5f93d68453e5453bf
-                  cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
-                  git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
-                  git checkout --detach FETCH_HEAD
-                  git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = 2192f64edfcd5c64627b0737f1e62a0dd035ac66
-                  sudo apt-get update
-                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
-            - name: Build original CMake 3.10.3 for ARM64
-              run: |
-                  set -eu
-                  cd "$RUNNER_TEMP"
-                  archive=cmake-3.10.3.tar.gz
-                  curl --fail --location --retry 3 "https://cmake.org/files/v3.10/$archive" -o "$archive"
-                  echo "0c3a1dcf0be03e40cf4f341dda79c96ffb6c35ae35f2f911845b72dab3559cf8  $archive" | sha256sum --check
-                  tar -xzf "$archive"
-                  cd cmake-3.10.3
-                  CXXFLAGS=-std=c++11 ./bootstrap --parallel=4 -- -DCMAKE_USE_OPENSSL=OFF -DBUILD_TESTING=OFF
-                  make -j4
-                  echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
-                  echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Verify native ARM64 shader slices, lifetime, timer scheduler and completion
-              run: |
-                  set -eu
-                  root="$PWD"
-                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
-                  mkdir -p "$RUNNER_TEMP/pbj-build"
-                  cd "$RUNNER_TEMP/pbj-build"
-                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
-                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-jit.defs" \
-                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
-                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF
-                  "$CMAKE" --build . --target flashvm_tests_avm2_timeline -- -j4
-                  "$CMAKE" --build . --target flashvm_tests_pbj_float -- -j4
-                  "$CMAKE" --build . --target flashvm_tests_pbj_number -- -j4
-                  ./flashvm_tests_pbj_float
-                  "$CMAKE" --build . --target flashvm_tests_pbj_info -- -j4
-                  ./flashvm_tests_pbj_info
-                  ./flashvm_tests_pbj_number
-                  "$CMAKE" --build . --target flashvm_tests_pbj_sample_plan -- -j4
-                  ./flashvm_tests_pbj_sample_plan
-                  "$CMAKE" --build . --target flashvm_tests_pbj_grid -- -j4
-                  ./flashvm_tests_pbj_grid
-                  "$CMAKE" --build . --target flashvm_tests_avm2_shader_grid_execution -- -j4
-                  ./flashvm_tests_avm2_shader_grid_execution
-                  "$CMAKE" --build . --target flashvm_tests_pbj_player10 -- -j4
-                  ./flashvm_tests_pbj_player10
-                  for name in avm2_shader_job_async avm2_timers timers_next_delay timers_gc_reentry jit_timers; do
-                      "$CMAKE" --build . --target "flashvm_tests_$name" -- -j4
-                      if [ "$name" != avm2_timers ]; then "./flashvm_tests_$name"; fi
-                  done
-                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
-                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
-                  # The timer harness requires document movies; use the pinned ASC
-                  # source toolchain rather than treating missing external Flex as a pass.
-                  PYTHONPATH="$asc_dir" python3 - "$root" "$ruffle" "$PWD" <<'PY'
-                  from pathlib import Path
-                  from tempfile import TemporaryDirectory
-                  import shutil, subprocess, sys
-                  from run_asc_trace import build_imports, movie
-                  root, ruffle, build = map(Path, sys.argv[1:])
-                  source = root / "flashVM/tests/fixtures/avm2/demo/TimersMovie.as"
-                  with TemporaryDirectory(prefix="flashvm-timer-asc-") as directory:
-                      path = Path(directory)
-                      jar, imports = build_imports(ruffle, path)
-                      products = []
-                      for optimized in (False, True):
-                          local = path / ("opt" if optimized else "plain")
-                          local.mkdir()
-                          shutil.copyfile(source, local / source.name)
-                          args = ["java", "-cp", jar, "macromedia.asc.embedding.Main", "-AS3", "-md", "-import", imports]
-                          if optimized:
-                              args.append("-optimize")
-                          subprocess.run(args + [source.name], cwd=local, check=True, timeout=45)
-                          swf = local / "TimersMovie.swf"
-                          swf.write_bytes(movie((local / "TimersMovie.abc").read_bytes(), "demo.TimersMovie", 9))
-                          products.append(swf)
-                      subprocess.run([build / "flashvm_tests_avm2_timers", *products], check=True)
-                  PY
-                  git -C "$ruffle" sparse-checkout add tests/tests/swfs/avm2/pixelbender_shaderjob_output_channels
-                  git -C "$ruffle" sparse-checkout add tests/tests/swfs/avm2/pixelbender_conditional tests/tests/swfs/avm2/pixelbender_select_kinds
-                  r="$ruffle/tests/tests/swfs/avm2"
-                  ./flashvm_tests_pbj_player10 "$r"/pixelbender_conditional/conditional_{if,select,if_wide,select_wide,if_float,select_float}.pbj "$r"/pixelbender_select_kinds/select_{fff,ffi,fif,fii,iff,ifi,iif,iii}.pbj
-                  cases="$ruffle/tests/tests/swfs/avm2/pixelbender_shaderjob_output_channels"
-                  ./flashvm_tests_pbj_sample_plan "$cases/opdiv_float.pbj" "$cases/opdiv_float2.pbj" "$cases/opdiv_float3.pbj" "$cases/opdiv_float4.pbj"
-                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
-                      --ruffle "$ruffle" --swf-version 10 \
-                      "$root/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as" \
-                      "$root/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as"
-                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
-                      --ruffle "$ruffle" --swf-version 10 --ticks 10 \
-                      "$root/flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.as"
-                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
-                      --ruffle "$ruffle" --swf-version 10 \
-                      "$root/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as" \
-                      "$root/flashVM/examples/actionscript/swf10_shader_control/ShaderControlMovie.as"
-                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
-                      --ruffle "$ruffle" --swf-version 10 --ticks 2 \
-                      "$root/flashVM/examples/actionscript/swf10_shader_event/ShaderEventMovie.as" \
-                      "$root/flashVM/tests/fixtures/avm2/swf10/SampleDataEventGCMovie.as"
-                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
-                      --ruffle "$ruffle" --swf-version 9 \
-                      "$root/flashVM/tests/fixtures/avm2/swf9_spatial_gate/ShaderEventGateMovie.as" \
-                      "$root/flashVM/tests/fixtures/avm2/swf9_spatial_gate/LegacyPayloadEventMovie.as"
-
     publish:
-        needs: native
         runs-on: ubuntu-24.04
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -135,7 +19,7 @@ jobs:
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
                   base=5c9f7e06bf37ca8af446fcc5f93d68453e5453bf
-                  expected=2192f64edfcd5c64627b0737f1e62a0dd035ac66
+                  expected=eabf1ef537d5ee2f03b0bc9f67eda8fc0791fbd8
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -152,6 +36,8 @@ jobs:
                       gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -g -IflashVM/include flashVM/src/capi/pbj*.c "$source" -lm -o "$RUNNER_TEMP/$name"
                       "$RUNNER_TEMP/$name"
                   done
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_player10/main.c -lm -o "$RUNNER_TEMP/pbj-player10-example"
+                  "$RUNNER_TEMP/pbj-player10-example"
                   printf '#include "flashvm/pbj_number_plan.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv

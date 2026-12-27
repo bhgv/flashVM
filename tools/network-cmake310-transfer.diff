@@ -914,15 +914,16 @@ index 0000000000000000000000000000000000000000..8b43bffef0cdce9c1ab2b002e4fc1a1c
 +<!-- source-links:end -->
 diff --git a/flashVM/examples/embedding/pbj_player10/main.c b/flashVM/examples/embedding/pbj_player10/main.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..eb230d426591ab924531a8d71ef5bbb68d362a70
+index 0000000000000000000000000000000000000000..34d48da8b7eccc8b1a52bfef67796956f6cf7628
 --- /dev/null
 +++ b/flashVM/examples/embedding/pbj_player10/main.c
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,48 @@
 +/* Copyright (c) 2026 bhgv
 + * EN: Compile a partial result using explicit historical PBJ initialization.
 + * RU: Скомпилировать частичный результат с исторической инициализацией PBJ.
 + */
 +#include "flashvm/pbj_number_plan.h"
++#include "flashvm/pbj_info.h"
 +#include <stdio.h>
 +
 +
