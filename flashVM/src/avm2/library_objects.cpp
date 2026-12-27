@@ -187,9 +187,9 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
     {
         return construct_enhanced_options(context, count, out);
     }
-    if (id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode)
+    if (stage3d_class(id) || id == NativeContext3DRenderMode)
     {
-        return raise_error(context, NativeArgumentError, "Stage3D and Context3D are allocated by the Stage", 1112);
+        return raise_error(context, NativeArgumentError, "Stage3D resources are allocated by their owner", 1112);
     }
     if (id == NativeStageVideo)
     {

@@ -4,6 +4,14 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2682 — R14 · Managed Stage3D geometry buffers
+
+[API](AVM2_STAGE3D_BUFFERS.md) · [Tutorial](../examples/actionscript/swf13_stage3d_buffers/README.md).
+FP11.0 vertex/index factories, Vector and ByteArray uploads over the C registry;
+managed context edge and native identity leases, explicit/GC disposal, stale
+context rejection. Native resource accounting and ASC interpreter/JIT checks;
+textures, programs, draw and physical-provider checks remain open.
+
 ## 0.2681 — R14 · Typed geometry-buffer layout
 
 [API](FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [C90 tutorial](../examples/embedding/graphics_buffers/README.md).

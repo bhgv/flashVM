@@ -6,6 +6,7 @@
 #define FVM_AVM2_STAGE3D_PRIVATE_HPP
 #include "stage3d_objects.hpp"
 #include "library_values.hpp"
+#include "flashvm/graphics_buffer.h"
 
 namespace fvm_avm2
 {
@@ -19,6 +20,30 @@ const unsigned long PlaneY = LibraryFifth; /* EN: Vertical position. RU: Пол�
 const unsigned long PlaneVisible = LibrarySixth; /* EN: Visibility flag. RU: Видимость. */
 const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
+
+/* EN: Keep the native device identity alive until every buffer lease is gone.
+ * Device disposal clears device immediately; no lease can use a recycled pointer.
+ * RU: Сохранять идентичность устройства до удаления всех буферов.
+ * Dispose немедленно обнуляет устройство; повторное использование адреса безопасно. */
+struct Stage3DDeviceOwner
+{
+    FVM_GraphicsDevice *device; /* Live device or null / Живое устройство либо null. */
+    size_t refs; /* Context and buffer leases / Контекст и буферы. */
+};
+
+/* EN: Release a retained owner record, not its live device.
+ * RU: Освободить запись владельца, но не его живое устройство. */
+void release_stage3d_owner(Stage3DDeviceOwner *owner);
+
+/* EN: Borrow the exact live owner's record, after checking publication.
+ * RU: Заимствовать точную живую запись после проверки публикации. */
+Stage3DDeviceOwner *context3d_owner(FVM_Object &handle);
+
+/* [GC:] EN: Shared guest buffer factory and dispatch; native payload via C ABI.
+ * RU: Общая фабрика и вызовы буферов; нативные данные через C ABI. */
+FVM_Result create_stage3d_buffer(FVM_Object &context, GlobalNative id, fvm_detail::vector<FVM_Value> &values, FVM_Value &out);
+FVM_Result call_stage3d_buffer(FVM_Object &buffer, GlobalNative id, const FVM_Value &name,
+                               fvm_detail::vector<FVM_Value> &values);
 
 /* EN: Check the exact current managed Stage/plane identity.
  * RU: Проверить точную идентичность текущих Stage и плоскости. */

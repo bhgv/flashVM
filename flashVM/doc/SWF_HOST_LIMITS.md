@@ -299,6 +299,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L216 / 0.2679 | Native pipeline state via separate ABI, old provider compatibility. | [Contract](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md). CPU retains scalars but rejects depth; state is not used by draw yet. No Stage3D, shader or GPU claim. Independent C90 tests passed on both hosts in CI 52157278016; 40 pages required source-link refresh after splitting internal sources. |
 | L217 / 0.2680 | Initial Stage3D: one CPU Context3D, clear/present/readback, owner events. | [Contract](AVM2_STAGE3D.md). No composition, GPU, depth/stencil/MSAA or AGAL, later historical API and other platforms remain open. Local executor still offline; L209 JSON series not recovered. First CI 52160510232 stopped at a missing declaration of load_object in the new module; included loader_state.hpp. The Stage origin check follows existing StageVideo behavior; it is not filesystem access policy. |
 | L218 / 0.2681 | C API float32/uint16 geometry layout and checked whole-element upload. | [Contract](FVM_GRAPHICS_BUFFER_CREATE_TYPED.md). No AS3 binding, textures, programs, GPU or physical rendering; wire format little-endian, device limits logical. |
+| L219 / 0.2682 | AS3 FP11.0 vertex/index factories and uploads; disposal and GC. | [Contract](AVM2_STAGE3D_BUFFERS.md). Raw little-endian ByteArray, zero-length no-op; historical error IDs and binary32 edge oracle open. No Program3D, textures, rendering or physical GPU. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

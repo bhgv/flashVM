@@ -4,6 +4,14 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2682 — R14 · Управляемые буферы геометрии Stage3D
+
+[API](AVM2_STAGE3D_BUFFERS.ru.md) · [Туториал](../examples/actionscript/swf13_stage3d_buffers/README.ru.md).
+Фабрики FP11.0, загрузки Vector и ByteArray через C-реестр; управляемая
+связь с контекстом и нативные ссылки идентичности, dispose/GC, отказ
+старому контексту. Учёт нативных ресурсов и ASC-тесты интерпретатора/JIT;
+текстуры, программы, draw и проверки физических провайдеров открыты.
+
 ## 0.2681 — R14 · Типизированная разметка буферов геометрии
 
 [API](FVM_GRAPHICS_BUFFER_CREATE_TYPED.ru.md) · [Пример C90](../examples/embedding/graphics_buffers/README.ru.md).

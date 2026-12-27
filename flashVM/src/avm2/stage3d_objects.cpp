@@ -18,6 +18,7 @@
 #include "../standard/connection/connections.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/stage.h"
+#include <new>
 
 namespace fvm_avm2
 {
@@ -30,7 +31,10 @@ using namespace fvm_movieclip_storage;
  * RU: Удалить CPU-устройство ровно один раз вместе с буферами и поверхностями. */
 void release_device(void *opaque)
 {
-    fvm_graphics_device_destroy(static_cast<FVM_GraphicsDevice *>(opaque));
+    Stage3DDeviceOwner *owner = static_cast<Stage3DDeviceOwner *>(opaque);
+    fvm_graphics_device_destroy(owner->device);
+    owner->device = 0;
+    release_stage3d_owner(owner);
 }
 
 
@@ -87,7 +91,15 @@ FVM_Result create_context(FVM_Object &plane)
     {
         return result;
     }
-    value.object->resource = device;
+    Stage3DDeviceOwner *owner = new (std::nothrow) Stage3DDeviceOwner;
+    if (!owner)
+    {
+        fvm_graphics_device_destroy(device);
+        return FVM_OUT_OF_MEMORY;
+    }
+    owner->device = device;
+    owner->refs = 1;
+    value.object->resource = owner;
     value.object->release_resource = release_device;
     plane.indexed[PlaneContext] = value;
     return FVM_OK;
@@ -98,7 +110,8 @@ FVM_Result create_context(FVM_Object &plane)
 /* EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
 bool stage3d_class(GlobalNative id)
 {
-    return id == NativeStage3D || id == NativeContext3D;
+    return id == NativeStage3D || id == NativeContext3D ||
+        id == NativeVertexBuffer3D || id == NativeIndexBuffer3D;
 }
 
 
@@ -161,11 +174,29 @@ bool stage3d_live(FVM_Object &plane)
 
 
 /* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
-FVM_GraphicsDevice *context3d_live(FVM_Object &handle)
+void release_stage3d_owner(Stage3DDeviceOwner *owner)
+{
+    if (--owner->refs == 0)
+    {
+        delete owner;
+    }
+}
+
+
+/* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
+Stage3DDeviceOwner *context3d_owner(FVM_Object &handle)
 {
     FVM_Object *plane = load_object(&handle, ContextPlane);
     return plane && stage3d_live(*plane) && load_object(plane, PlaneContext) == &handle ?
-        static_cast<FVM_GraphicsDevice *>(handle.resource) : 0;
+        static_cast<Stage3DDeviceOwner *>(handle.resource) : 0;
+}
+
+
+/* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
+FVM_GraphicsDevice *context3d_live(FVM_Object &handle)
+{
+    Stage3DDeviceOwner *owner = context3d_owner(handle);
+    return owner ? owner->device : 0;
 }
 
 

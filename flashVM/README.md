@@ -1,5 +1,6 @@
 [Global help for every component](../docs/GLOBAL_HELP.md)
 
+[AS3 geometry buffers (R14)](doc/AVM2_STAGE3D_BUFFERS.md) · [AS3 tutorial](examples/actionscript/swf13_stage3d_buffers/README.md).
 [Typed geometry buffers (R14)](doc/FVM_GRAPHICS_BUFFER_CREATE_TYPED.md) · [C90 tutorial](examples/embedding/graphics_buffers/README.md).
 [Stage3D: software context and readback (R13)](doc/AVM2_STAGE3D.md) · [AS3 tutorial](examples/actionscript/swf13_stage3d/README.md).
 [Graphics device: C ABI, CPU and native provider (R12)](doc/GRAPHICS_DEVICE.md).

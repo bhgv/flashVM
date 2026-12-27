@@ -83,6 +83,7 @@
     - [swf13_output_progress](#example-actionscript-swf13_output_progress) — <small><em>Ход записи TCP / TCP output progress</em></small>
     - [swf13_remove_children](#example-actionscript-swf13_remove_children) — <small><em>Удаление диапазона / Child range removal</em></small>
     - [swf13_stage3d](#example-actionscript-swf13_stage3d) — <small><em>Программная Stage3D / Software Stage3D</em></small>
+    - [swf13_stage3d_buffers](#example-actionscript-swf13_stage3d_buffers) — <small><em>Буферы геометрии Stage3D / Stage3D geometry buffers</em></small>
     - [swf13_zws](#example-actionscript-swf13_zws) — <small><em>Один документ, три контейнера / One document, three containers</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
@@ -1190,6 +1191,16 @@ actual RGBA8 frames, disposal and recreation.
 [README EN](actionscript/swf13_stage3d/README.md) / [RU](actionscript/swf13_stage3d/README.ru.md).
 
 [Stage3DMovie.as](actionscript/swf13_stage3d/Stage3DMovie.as) · [API](../doc/AVM2_STAGE3D.md) / [RU](../doc/AVM2_STAGE3D.ru.md) · [Host info](../doc/FVM_STAGE3D_INFO.md) · [Readback](../doc/FVM_STAGE3D_READBACK.md).
+
+<a id="example-actionscript-swf13_stage3d_buffers"></a>
+
+#### swf13_stage3d_buffers
+
+Вершины и индексы, загрузка Vector/ByteArray, GC и пересоздание контекста /
+Vertex and index storage, Vector/ByteArray uploads, GC and context recreation.
+
+[README EN](actionscript/swf13_stage3d_buffers/README.md) / [RU](actionscript/swf13_stage3d_buffers/README.ru.md).
+[Stage3DBuffers.as](actionscript/swf13_stage3d_buffers/Stage3DBuffers.as) · [API](../doc/AVM2_STAGE3D_BUFFERS.md) / [RU](../doc/AVM2_STAGE3D_BUFFERS.ru.md).
 
 <a id="example-actionscript-swf13_zws"></a>
 

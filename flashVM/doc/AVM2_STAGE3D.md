@@ -34,6 +34,8 @@ are introduced.
 | `Context3D.present():void` | Copy back to front and advance the native presentation serial. Request a host redraw. |
 | `Context3D.dispose(recreate:Boolean=true):void` | Release surfaces and handles immediately. If recreate is true, queue a new context at the next owner boundary; false leaves null. Disposal cancels queued requests. Old references remain disposed. |
 
+See [vertex and index buffers (R14)](AVM2_STAGE3D_BUFFERS.md) for managed resource factories and upload methods.
+
 ## Ownership and calling order
 
 1. Register the plane's listener before requesting a context. The request returns
@@ -55,7 +57,7 @@ are introduced.
 
 The one-plane limit and CPU backend are explicit portable FlashVM decisions,
 not a claim of Adobe desktop GPU equivalence. There is no triangle drawing,
-AGAL, texture or vertex-buffer guest API, depth/stencil attachment,
+AGAL, textures, depth/stencil attachment,
 hardware driver, Stage compositing, or physical GPU verification here.
 Other historical profiles and later profile arguments remain in their roadmap
 stages. The new host readback is a FlashVM extension, not an Adobe API.

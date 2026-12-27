@@ -201,6 +201,15 @@ FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     {
         return request(handle, values);
     }
+    if (id == NativeVertexBuffer3D || id == NativeIndexBuffer3D)
+    {
+        return call_stage3d_buffer(handle, id, name, values);
+    }
+    if (core_name(name, "createVertexBuffer") || core_name(name, "createIndexBuffer"))
+    {
+        return create_stage3d_buffer(handle, core_name(name, "createVertexBuffer") ?
+            NativeVertexBuffer3D : NativeIndexBuffer3D, values, out);
+    }
     if (core_name(name, "configureBackBuffer"))
     {
         return configure(handle, values);

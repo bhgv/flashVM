@@ -384,7 +384,9 @@ enum GlobalNative
     NativeStage3D, /* EN: Stage-owned 3D plane. RU: 3D-плоскость Stage. */
     NativeContext3D, /* EN: Owned graphics context. RU: Графический контекст. */
     NativeVectorStage3D, /* EN: Fixed plane list type. RU: Тип списка плоскостей. */
-    NativeContext3DRenderMode /* EN: Mode constants. RU: Константы режима. */
+    NativeContext3DRenderMode, /* EN: Mode constants. RU: Константы режима. */
+    NativeVertexBuffer3D, /* EN: Packed vertex storage. RU: Хранилище вершин. */
+    NativeIndexBuffer3D /* EN: Packed index storage. RU: Хранилище индексов. */
 };
 
 

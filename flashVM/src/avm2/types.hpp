@@ -259,7 +259,9 @@ enum Type
     OutputProgressEventType, /* EN: Number-valued progress fields. RU: Числовые поля прогресса. */
     Stage3DType, /* EN: Managed Stage3D handle. RU: Управляемый Stage3D. */
     Context3DType, /* EN: Managed graphics context. RU: Управляемый графический контекст. */
-    VectorStage3DType /* EN: Vector.<Stage3D>. RU: Вектор Stage3D. */
+    VectorStage3DType, /* EN: Vector.<Stage3D>. RU: Вектор Stage3D. */
+    VertexBuffer3DType, /* EN: Managed vertex buffer. RU: Буфер вершин. */
+    IndexBuffer3DType /* EN: Managed index buffer. RU: Буфер индексов. */
 };
 
 
