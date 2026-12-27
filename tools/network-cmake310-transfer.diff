@@ -1442,12 +1442,14 @@ diff --git a/ide/as3_reference_api.py b/ide/as3_reference_api.py
 diff --git a/ide/tests/check_global_help.py b/ide/tests/check_global_help.py
 --- a/ide/tests/check_global_help.py
 +++ b/ide/tests/check_global_help.py
-@@ -76,6 +76,25 @@
+@@ -76,6 +76,27 @@
                  read(prefix + ".md")
                  for member in members:
                      read(prefix + "." + member + ".md")
 +        # EN: Check gesture type and member ownership in both installed languages.
 +        # RU: Проверить классы и владение членами жестов на двух языках.
++        if any(name.startswith("flash.events.Event.GESTURE_") for name in as3):
++            raise RuntimeError("gesture constant has the wrong public owner")
 +        gesture_classes = (
 +            ("flash.events.GestureEvent", ("phase", "localX", "localY", "stageX", "stageY", "ctrlKey", "altKey", "shiftKey", "commandKey", "controlKey"), ("GESTURE_TWO_FINGER_TAP",), ("clone", "toString", "updateAfterEvent")),
 +            ("flash.events.TransformGestureEvent", ("scaleX", "scaleY", "rotation", "offsetX", "offsetY"), ("GESTURE_PAN", "GESTURE_ROTATE", "GESTURE_SWIPE", "GESTURE_ZOOM"), ("clone", "toString")),
@@ -1778,7 +1780,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
  
  | L181 / 0.2636 | Contacts share the existing copied FIFO; new event constants are distinct from the existing gesture recognizer. | In early 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END collided with [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Use FVM_TOUCH_EVENT_*; numeric values and C ABI layout are unchanged. Test combined headers in C90/C++98. No automatic tap, mouse synthesis, Multitouch or device adapter. Local executor offline; CI validation. |
  | L182 / 0.2637 | Multitouch exposes an explicit host declaration independently per context. | No physical sensor query; gestures remain false/null. Explicit contact injection is mode-independent; automatic routing belongs to the adapter. Pinned ASC lacks capability getters; the test uses the reflected native class. Initial ARM64 compile found a nonexistent fvm_value_null helper; use the existing qualified fvm_movieclip_storage::object(0) null representation (unqualified lookup failed on the second compile). Local executor offline; run CTest flashvm_tests_avm2_multitouch and verify hardware adapters separately. |
-+| L183 / 0.2638 | Native payloads and script-created gesture dispatch. | Host delivery and recognition remain open; no physical support claimed. Later AIR velocity/directional tap are not added to FP10.1. Readable diagnostic toString does not emulate historical bugs. Run flashvm_tests_avm2_gesture_events and verify devices and 3D positions separately. |
++| L183 / 0.2638 | Native payloads and script-created gesture dispatch. | Host delivery and recognition remain open; no physical support claimed. Later AIR velocity/directional tap are not added to FP10.1. Readable diagnostic toString does not emulate historical bugs. The initial CI help pass exposed incorrect generic Event ownership for the new constants; map them to their concrete gesture classes. Run flashvm_tests_avm2_gesture_events and verify devices and 3D positions separately. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -1789,7 +1791,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.
  
  | L181 / 0.2636 | Контакты копируются в общую FIFO; константы нового API разведены с прежним распознавателем жестов. | В раннем 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END совпадали с прежним [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Использовать FVM_TOUCH_EVENT_*; значения и структура C ABI прежние. Проверять совместное включение заголовков C90/C++98. Не вводит автоматический tap, mouse, Multitouch или аппаратный адаптер. Локальная среда offline; проверка CI. |
  | L182 / 0.2637 | Multitouch отражает явную декларацию хоста, независимо для контекстов. | Физические датчики не опрашиваются; жесты пока false/null. Явная доставка контактов независима от режима; автоматический выбор маршрута ввода — работа адаптера. Закреплённый ASC не объявляет getters возможностей, тест использует отражённый нативный класс. Первичная сборка ARM64 обнаружила отсутствующий fvm_value_null; используется прежнее представление null fvm_movieclip_storage::object(0) (без квалификатора вторая сборка не нашла имя). Локальная среда offline; проверить CTest flashvm_tests_avm2_multitouch и аппаратные адаптеры отдельно. |
-+| L183 / 0.2638 | Реализованы нативные данные и доставка скриптовых жестовых событий. | Хостовая доставка и распознавание ещё открыты; поддержка не заявляется. Поздние AIR velocity/directional tap не добавлены в FP10.1. Формат toString диагностический, без воспроизведения исторических ошибок. Проверить тесты flashvm_tests_avm2_gesture_events, аппаратные устройства и 3D координаты отдельно. |
++| L183 / 0.2638 | Реализованы нативные данные и доставка скриптовых жестовых событий. | Хостовая доставка и распознавание ещё открыты; поддержка не заявляется. Поздние AIR velocity/directional tap не добавлены в FP10.1. Формат toString диагностический, без воспроизведения исторических ошибок. Первичная проверка справки выявила ошибочное владение константами общим Event; исправлена привязка к конкретным классам жестов. Проверить тесты flashvm_tests_avm2_gesture_events, аппаратные устройства и 3D координаты отдельно. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -2468,3 +2470,19 @@ diff --git a/flashVM/include/flashvm/touch.h b/flashVM/include/flashvm/touch.h
  } FVM_MultitouchMode;
  
  /* EN: Set/read the maximum concurrent contacts reported by this host.
+diff --git a/ide/as3_catalog.py b/ide/as3_catalog.py
+--- a/ide/as3_catalog.py
++++ b/ide/as3_catalog.py
+@@ -94,6 +94,12 @@
+             owner = "MouseEvent"
+         elif name.startswith("TOUCH_"):
+             owner = "TouchEvent"
++        elif name == "GESTURE_TWO_FINGER_TAP":
++            owner = "GestureEvent"
++        elif name == "GESTURE_PRESS_AND_TAP":
++            owner = "PressAndTapGestureEvent"
++        elif name in ("GESTURE_PAN", "GESTURE_ROTATE", "GESTURE_SWIPE", "GESTURE_ZOOM"):
++            owner = "TransformGestureEvent"
+         elif name.startswith("KEY_") and name != "KEY_FOCUS_CHANGE":
+             owner = "KeyboardEvent"
+         elif name.startswith("TIMER"):
