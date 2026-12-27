@@ -3,10 +3,8 @@
 [Русский](GRAPHICS_PROGRAM.ru.md) · [Device](GRAPHICS_DEVICE.md) · [Tutorial](../examples/embedding/graphics_program/README.md)
 
 A program is an owner-thread resource in the same bounded token table as
-vertex/index buffers and staging textures. The C interface lets a future
-AVM2 interpreter and JIT binding, a DisVM host or an independent renderer
-use one decoder and reference evaluator. This version does not expose
-ActionScript Program3D yet.
+vertex/index buffers and staging textures. The C interface is shared by the AS3 Program3D binding, the two AVM2
+execution engines and future DisVM hosts or independent renderers.
 
 ## Architecture and admitted subset
 
@@ -53,6 +51,19 @@ Driver behavior on undefined domains and precision is not guaranteed.
 Software Mesa compiled every admitted expression in both dialects and
 rendered a triangle pixel; this is not provider integration.
 
+## Context-owned binding and constants
+
+The device now stores a weak selected program token, 128 vertex float4
+constants and 28 fragment float4 constants. This fixed context state is
+part of the device allocation (not a resource in the dynamic byte budget).
+The banks are distinct and initialized to zero. A complete constant
+update is validated before copying; reupload and binding changes do not
+erase either bank. Release of a selected program clears the token;
+loss clears both banks and the binding. Bound CPU evaluation uses the
+same decoder/evaluator as explicit evaluation, with the device bank and
+caller attributes/varyings. No draw, backend binding or managed
+Context3D.setProgram / setProgramConstantsFromVector is claimed here.
+
 ## API
 
 | Function | Responsibility |
@@ -62,12 +73,16 @@ rendered a triangle pixel; this is not provider integration.
 | [fvm_graphics_program_run](FVM_GRAPHICS_PROGRAM_RUN.md) | Evaluate a selected stage. |
 | [fvm_graphics_program_dispose](FVM_GRAPHICS_PROGRAM_DISPOSE.md) | Release a token. |
 | [fvm_graphics_program_glsl](FVM_GRAPHICS_PROGRAM_GLSL.md) | Emit GLSL text. |
+| [fvm_graphics_program_bind](FVM_GRAPHICS_PROGRAM_BIND.md) | Select or unbind the live program. |
+| [fvm_graphics_program_get_bound](FVM_GRAPHICS_PROGRAM_GET_BOUND.md) | Read the selected token. |
+| [fvm_graphics_program_set_constants](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.md) | Copy consecutive register values. |
+| [fvm_graphics_program_run_bound](FVM_GRAPHICS_PROGRAM_RUN_BOUND.md) | Evaluate the selected plan with the device bank. |
 
 Tests generate wire records from source recipes. They cover all listed
 opcodes, matrix rows, masks/swizzle, temporary aliasing, linking, malformed
 input, rejected replacement, undefined arithmetic, discard and loss.
 Sampling, indirect addressing, full historical AGAL validation rules,
-AS3 Program3D, interpolation and drawing remain open.
+AS3 constant/attribute binding, interpolation and drawing remain open.
 The current execution is independent of window systems and graphics SDKs.
 
 <!-- source-links:start -->
@@ -79,9 +94,13 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:54](../include/flashvm/graphics_program.h#L54) |
-| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:84](../include/flashvm/graphics_program.h#L84) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:106](../include/flashvm/graphics_program.h#L106) |
-| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:77](../include/flashvm/graphics_program.h#L77) |
-| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:66](../include/flashvm/graphics_program.h#L66) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:56](../include/flashvm/graphics_program.h#L56) |
+| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:86](../include/flashvm/graphics_program.h#L86) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:102](../include/flashvm/graphics_program.h#L102) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:149](../include/flashvm/graphics_program.h#L149) |
+| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:79](../include/flashvm/graphics_program.h#L79) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:126](../include/flashvm/graphics_program.h#L126) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:115](../include/flashvm/graphics_program.h#L115) |
+| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
 <!-- source-links:end -->

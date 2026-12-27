@@ -11,8 +11,10 @@ extern "C"
 {
 #endif
 
+#define FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES 4807U /* 7 + 200*24 / Макс. размер AGAL1. */
 #define FVM_GRAPHICS_AGAL_ATTRIBUTES 8U  /* Vertex input registers / Атрибуты. */
 #define FVM_GRAPHICS_AGAL_CONSTANTS 128U /* Largest direct constant bank / Константы. */
+#define FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS 28U /* Baseline fragment bank / Константы фрагмента. */
 #define FVM_GRAPHICS_AGAL_VARYINGS 8U     /* Inter-stage registers / Между стадиями. */
 
 
@@ -83,6 +85,47 @@ FVM_API FVM_Result fvm_graphics_program_run(FVM_GraphicsDevice *device,
  * RU: Освободить живую программу своего устройства, аннулировать токен. */
 FVM_API FVM_Result fvm_graphics_program_dispose(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle);
+
+
+/* EN: Select an uploaded same-device program. An all-zero handle unbinds.
+ * A rejected selection leaves the previous token unchanged. Disposal/loss
+ * clears the binding without retaining or reviving the resource.
+ * RU: Выбрать загруженную программу своего устройства. Нулевой токен снимает
+ * привязку. При отказе прежний токен сохраняется. Удаление/потеря контекста
+ * снимают привязку, не удерживая и не возрождая ресурс. */
+FVM_API FVM_Result fvm_graphics_program_bind(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle);
+
+
+/* EN: Return the live bound token, or NOT_FOUND without modifying out.
+ * RU: Вернуть живой привязанный токен либо NOT_FOUND, не меняя out. */
+FVM_API FVM_Result fvm_graphics_program_get_bound(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle *out);
+
+
+/* EN: Copy complete consecutive float4 constants to a device/stage bank.
+ * value_count must equal count*4, not bytes. All components must be finite.
+ * count=0 permits null values. Rejected ranges/values change nothing.
+ * Banks start at zero and persist across binding/reupload/configure; loss clears.
+ * RU: Скопировать последовательные float4 в банк устройства/стадии.
+ * value_count = count*4 (не байты). Все компоненты конечны.
+ * count=0 допускает null. Ошибка диапазона/значений ничего не меняет.
+ * Банки нулевые при создании; привязка/загрузка/configure их не сбрасывают,
+ * потеря контекста очищает. */
+FVM_API FVM_Result fvm_graphics_program_set_constants(FVM_GraphicsDevice *device,
+    FVM_GraphicsShaderStage stage, unsigned int first, unsigned int count,
+    const float *values, size_t value_count);
+
+
+/* EN: Run the bound pair with the selected device constant bank; inputs'
+ * constants are ignored. Attributes/varyings and result follow program_run.
+ * This is a reference invocation, not a draw or provider submission.
+ * RU: Выполнить привязанную пару с выбранным банком устройства; constants
+ * в inputs игнорируются. Атрибуты/varying и результат как в program_run.
+ * Эталонный вызов, не рисование и не отправка провайдеру. */
+FVM_API FVM_Result fvm_graphics_program_run_bound(FVM_GraphicsDevice *device,
+    FVM_GraphicsShaderStage stage, const FVM_GraphicsShaderInputs *inputs,
+    FVM_GraphicsShaderOutputs *out);
 
 
 /* EN: Closed text profiles, independent of provider or device capabilities.

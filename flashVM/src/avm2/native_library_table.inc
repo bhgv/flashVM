@@ -114,7 +114,8 @@ const LibraryClass LibraryClasses[] = {
     {NativeTextureBase, TextureBaseType, TexturesPackage, "flash.display3D.textures::TextureBase"},
     {NativeTexture, TextureType, TexturesPackage, "flash.display3D.textures::Texture"},
     {NativeCubeTexture, CubeTextureType, TexturesPackage, "flash.display3D.textures::CubeTexture"},
-    {NativeContext3DTextureFormat, AnyType, Display3DPackage, "flash.display3D::Context3DTextureFormat"}
+    {NativeContext3DTextureFormat, AnyType, Display3DPackage, "flash.display3D::Context3DTextureFormat"},
+    {NativeProgram3D, Program3DType, Display3DPackage, "flash.display3D::Program3D"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

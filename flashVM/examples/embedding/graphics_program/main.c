@@ -54,7 +54,21 @@ int main(void)
     {
         printf("AGAL color: %.2f %.2f %.2f %.2f\n", output.output[0], /* Color lanes / Цвет. */
             output.output[1], output.output[2], output.output[3]);
-        result = fvm_graphics_program_dispose(device, program) == FVM_OK ? 0 : 1; /* Expire token / Удалить. */
+        /* EN: Select the live program and copy the fragment context bank.
+         * RU: Выбрать живую программу и скопировать банк фрагмента контекста. */
+        if (fvm_graphics_program_bind(device, program) == FVM_OK &&
+            fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT,
+                0, 1, input.constants[0], 4) == FVM_OK)
+        {
+            memset(input.constants, 0, sizeof(input.constants)); /* Source copy / Копия источника. */
+            if (fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_FRAGMENT,
+                &input, &output) == FVM_OK)
+            {
+                printf("Bound AGAL color: %.2f %.2f %.2f %.2f\n", output.output[0],
+                    output.output[1], output.output[2], output.output[3]);
+                result = fvm_graphics_program_dispose(device, program) == FVM_OK ? 0 : 1;
+            }
+        }
     }
     fvm_graphics_device_destroy(device); /* Includes cleanup on failure or null / Очистка даже при отказе. */
     return result;                       /* Indicate success to shell / Код оболочки. */

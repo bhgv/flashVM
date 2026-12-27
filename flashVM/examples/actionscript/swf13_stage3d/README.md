@@ -56,6 +56,10 @@ outside guest execution, then [info](../../../doc/FVM_STAGE3D_INFO.md) and
 claim of GPU acceleration: depth, shaders, texture sampling, triangles and composition
 still require the following roadmap stages.
 
+## Program3D
+
+Generate MOV from AGAL1 fields without a binary asset, upload through a bound method, check position/endian, mutate ByteArray, reject unsupported tex and null, collect a temporary resource, and test a stale program after recreation. The C test evaluates both actual uploaded plans. [API](../../../doc/AVM2_STAGE3D_PROGRAMS.md). No setProgram/drawTriangles.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

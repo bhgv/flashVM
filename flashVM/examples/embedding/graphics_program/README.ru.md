@@ -59,6 +59,17 @@ python3 "$ROOT/flashVM/tests/graphics_program_mesa.py" shaders/v120.vert shaders
 См. [fvm_graphics_program_glsl](../../../doc/FVM_GRAPHICS_PROGRAM_GLSL.ru.md).
 Физический GPU и отрисовка внутри плеера не участвуют.
 
+## Банк контекста
+
+Пример также [привязывает](../../../doc/FVM_GRAPHICS_PROGRAM_BIND.ru.md)
+программу, [копирует](../../../doc/FVM_GRAPHICS_PROGRAM_SET_CONSTANTS.ru.md)
+один регистр fc0, обнуляет исходные константы и
+[вычисляет](../../../doc/FVM_GRAPHICS_PROGRAM_RUN_BOUND.ru.md) фрагмент
+с банком контекста. Вторая строка:
+`Bound AGAL color: 0.25 0.50 0.75 1.00`. Отдельные банки vc/fc, смена
+программы, ошибочные значения и потеря контекста проверяются в C90-тесте.
+Это не рисование и не передача констант драйверу.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -68,5 +79,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:106](../../../include/flashvm/graphics_program.h#L106) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:149](../../../include/flashvm/graphics_program.h#L149) |
 <!-- source-links:end -->

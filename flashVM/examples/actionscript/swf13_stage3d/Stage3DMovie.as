@@ -16,6 +16,7 @@ package
     import flash.display3D.textures.CubeTexture;
     import flash.display3D.VertexBuffer3D;
     import flash.display3D.IndexBuffer3D;
+    import flash.display3D.Program3D;
     import flash.utils.ByteArray;
     import flash.utils.Endian;
 
@@ -27,6 +28,7 @@ package
         private var indices:IndexBuffer3D; // Explicitly disposed later / Удаляется явно.
         private var texture:Texture; // Retained across disposal / Живёт после dispose.
         private var cube:CubeTexture; // Explicitly disposed later / Удаляется явно.
+        private var shader:Program3D; // Retained native program / Удерживаемая программа.
         private var calls:int = 0; // Owner completion count / Число событий владельца.
 
         // EN: Request a device; the creation event must not execute synchronously.
@@ -208,6 +210,83 @@ package
                   cube is EventDispatcher, raw.position, raw.endian == Endian.BIG_ENDIAN, rejects);
         }
 
+        // EN: Generate AGAL1 MOV c0 to op/oc, without a compiled asset.
+        // RU: Сгенерировать AGAL1 MOV c0 в op/oc без готового бинарника.
+        private function agal(stageId:int):ByteArray
+        {
+            var bytes:ByteArray = new ByteArray();
+            bytes.endian = Endian.LITTLE_ENDIAN;
+            bytes.writeByte(0xa0);
+            bytes.writeUnsignedInt(1);
+            bytes.writeByte(0xa1);
+            bytes.writeByte(stageId);
+            bytes.writeUnsignedInt(0); // MOV / Копирование.
+            bytes.writeShort(0);
+            bytes.writeByte(15); // xyzw mask / Маска.
+            bytes.writeByte(3); // Output bank / Выход.
+            bytes.writeShort(0);
+            bytes.writeByte(0);
+            bytes.writeByte(228); // xyzw swizzle / Селекторы.
+            bytes.writeByte(1); // Constant bank / Константы.
+            bytes.writeByte(0);
+            bytes.writeByte(0);
+            bytes.writeByte(0);
+            bytes.writeUnsignedInt(0);
+            bytes.writeUnsignedInt(0); // Unused second source / Второй источник не используется.
+            bytes.position = 3;
+            bytes.endian = Endian.BIG_ENDIAN;
+            return bytes;
+        }
+
+        // EN: Upload through a bound method, mutate the input and reject invalid
+        // replacement. C validates the retained plan, not just trace.
+        // RU: Загрузить через связанный метод, изменить вход и отклонить
+        // неверную замену. C проверяет удерживаемый план, не только trace.
+        private function programs(ctx:Context3D):Boolean
+        {
+            shader = ctx.createProgram();
+            var vertex:ByteArray = agal(0);
+            var fragment:ByteArray = agal(1);
+            var bound:Function = shader.upload;
+            bound(vertex, fragment);
+            vertex[7] = 40; // Unsupported tex / Неподдерживаемая выборка.
+            var rejects:int = 0;
+            try
+            {
+                shader.upload(vertex, fragment);
+            }
+            catch (error:ArgumentError)
+            {
+                rejects++;
+            }
+            try
+            {
+                shader.upload(null, fragment);
+            }
+            catch (error:TypeError)
+            {
+                rejects++;
+            }
+            ctx.createProgram(); // Unreferenced program must be collected / Программа для GC.
+            return shader is Program3D && vertex.position == 3 && fragment.position == 3 &&
+                vertex.endian == Endian.BIG_ENDIAN && rejects == 2;
+        }
+
+        // EN: Old context lease cannot reach any recreated device.
+        // RU: Прежняя запись контекста не обращается к новому устройству.
+        private function staleProgram():Boolean
+        {
+            try
+            {
+                shader.upload(agal(0), agal(1));
+            }
+            catch (error:Error)
+            {
+                return true;
+            }
+            return false;
+        }
+
         // EN: Test an old wrapper against the current owner lease.
         // RU: Проверить прежнюю обёртку относительно текущей записи владения.
         private function staleTexture():Boolean
@@ -261,7 +340,7 @@ package
                 ctx.clear(0, 1, 0, 1);
                 geometry(ctx);
                 textures(ctx);
-                trace("red", ctx === previous, rejected);
+                trace("red", ctx === previous, rejected, programs(ctx));
             }
             else if (calls == 2)
             {
@@ -285,7 +364,7 @@ package
                 {
                     retired = true;
                 }
-                trace("disposed", plane.context3D == null, previous.driverInfo == "Disposed", retired, stale(), staleTexture());
+                trace("disposed", plane.context3D == null, previous.driverInfo == "Disposed", retired, stale(), staleTexture(), staleProgram());
             }
             else if (calls == 4)
             {
@@ -302,7 +381,13 @@ package
                 texture.dispose();
                 texture.dispose();
                 freshTexture.dispose();
-                trace("blue", ctx !== previous, previous.driverInfo == "Disposed", rejectedOld, rejectedTexture);
+                var freshProgram:Program3D = ctx.createProgram();
+                var rejectedProgram:Boolean = staleProgram();
+                shader.dispose();
+                shader.dispose();
+                freshProgram.dispose();
+                trace("blue", ctx !== previous, previous.driverInfo == "Disposed",
+                      rejectedOld, rejectedTexture, rejectedProgram);
                 plane.requestContext3D(Context3DRenderMode.AUTO);
             }
             else

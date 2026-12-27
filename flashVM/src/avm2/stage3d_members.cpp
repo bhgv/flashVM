@@ -74,7 +74,12 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name)
         }
     }
     const size_t buffers = stage3d_buffer_arity(id, name);
-    return buffers != FVM_AVM2_NO_METHOD ? buffers : stage3d_texture_arity(id, name);
+    if (buffers != FVM_AVM2_NO_METHOD)
+    {
+        return buffers;
+    }
+    const size_t textures = stage3d_texture_arity(id, name);
+    return textures != FVM_AVM2_NO_METHOD ? textures : stage3d_program_arity(id, name);
 }
 
 

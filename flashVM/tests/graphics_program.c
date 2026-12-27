@@ -217,6 +217,129 @@ static int validation(FVM_GraphicsDevice *device, FVM_GraphicsHandle program)
 }
 
 
+/* EN: Separate bound-token and constant-bank reference tests. No provider
+ * state, caller-buffer lifetime or AS3 dependency is needed for these checks.
+ * RU: Отдельные тесты токена и банков констант. Проверки не зависят
+ * от состояния провайдера, жизни буфера вызывающего или AS3. */
+static int bindings(void)
+{
+    FVM_GraphicsDeviceConfig config;
+    FVM_GraphicsDevice *device = NULL;
+    FVM_GraphicsDevice *other = NULL;
+    FVM_GraphicsHandle program;
+    FVM_GraphicsHandle foreign;
+    FVM_GraphicsHandle empty;
+    FVM_GraphicsHandle raw;
+    FVM_GraphicsHandle selected;
+    FVM_GraphicsHandle none;
+    FVM_GraphicsShaderInputs in;
+    FVM_GraphicsShaderOutputs out;
+    FVM_GraphicsShaderOutputs saved;
+    Movie vertex;
+    Movie fragment;
+    float vc[] = {1, 2, 3, 4, 5, 6, 7, 8};
+    float fc[] = {9, 10, 11, 12};
+    unsigned int lane;
+    const Operand last_v = {AGAL_CONSTANT, 127, IDENTITY};
+    const Operand last_f = {AGAL_CONSTANT, 27, IDENTITY};
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);
+    CHECK(fvm_graphics_device_create_cpu(&config, &other) == FVM_OK);
+    CHECK(fvm_graphics_program_create(device, &program) == FVM_OK);
+    CHECK(fvm_graphics_program_create(device, &empty) == FVM_OK);
+    CHECK(fvm_graphics_program_create(other, &foreign) == FVM_OK);
+    CHECK(fvm_graphics_buffer_create(device, 8, &raw) == FVM_OK);
+    selected = raw;
+    none.owner = NULL;
+    none.token = 0;
+    CHECK(fvm_graphics_program_get_bound(device, &selected) == FVM_NOT_FOUND);
+    CHECK(selected.owner == raw.owner && selected.token == raw.token);
+    begin(&vertex, 0);
+    emit(&vertex, AGAL_ADD, AGAL_OUTPUT, 0, AGAL_ALL, VC0, last_v);
+    begin(&fragment, 1);
+    emit(&fragment, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, last_f, UNUSED);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(upload(other, foreign, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_bind(device, program) == FVM_OK);
+    CHECK(fvm_graphics_program_bind(device, foreign) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_bind(device, empty) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_bind(device, raw) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_get_bound(device, &selected) == FVM_OK);
+    CHECK(selected.owner == program.owner && selected.token == program.token);
+    inputs_init(&in, &out);
+    CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_VERTEX, &in, &out) == FVM_OK);
+    CHECK(out.output[0] == 0 && out.output[3] == 0);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_VERTEX, 0, 2, vc, 8) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_VERTEX, 127, 1, vc + 4, 4) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 27, 1, fc, 4) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_VERTEX, 128, 0, NULL, 0) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 28, 1, fc, 4) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_VERTEX, 127, 2, vc, 8) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_VERTEX, 0, 2, vc, 7) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_set_constants(device, (FVM_GraphicsShaderStage)2, 0, 1, vc, 4) == FVM_INVALID_ARGUMENT);
+    /* EN: Modify the source after the copy; invalid late lane cannot alter
+     * an earlier register. IEEE binary32 infinity avoids arithmetic traps.
+     * RU: Изменить источник после копии; неконечная поздняя компонента
+     * не меняет ранний регистр. Infinity IEEE binary32 без деления. */
+    vc[0] = 100;
+    if (sizeof(float) == 4U)
+    {
+        const unsigned short one = 1;
+        const unsigned char inf_le[4] = {0, 0, 128, 127};
+        const unsigned char inf_be[4] = {127, 128, 0, 0};
+        memcpy(vc + 7, *(const unsigned char *)&one ? inf_le : inf_be, 4);
+        CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_VERTEX, 0, 2, vc, 8) == FVM_INVALID_ARGUMENT);
+    }
+    CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_VERTEX, &in, &out) == FVM_OK);
+    for (lane = 0; lane < 4U; ++lane)
+    {
+        CHECK(out.output[lane] == (float)(6 + 2 * lane));
+    }
+    CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_FRAGMENT, &in, &out) == FVM_OK);
+    for (lane = 0; lane < 4U; ++lane)
+    {
+        CHECK(out.output[lane] == fc[lane]);
+    }
+    CHECK(fvm_graphics_device_configure(device, 2, 2) == FVM_OK);
+    CHECK(fvm_graphics_program_bind(device, none) == FVM_OK);
+    saved = out;
+    CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_FRAGMENT, &in, &out) == FVM_NOT_FOUND);
+    CHECK(memcmp(&out, &saved, sizeof(out)) == 0);
+    CHECK(fvm_graphics_program_bind(device, program) == FVM_OK);
+    /* EN: Reupload the same token; bank remains, new plan is selected.
+     * RU: Перезагрузка токена сохраняет банк и выбирает новый план. */
+    begin(&vertex, 0);
+    emit(&vertex, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, last_v, UNUSED);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_VERTEX, &in, &out) == FVM_OK);
+    CHECK(out.output[0] == 5 && out.output[3] == 8);
+    CHECK(fvm_graphics_program_dispose(device, program) == FVM_OK);
+    CHECK(fvm_graphics_program_get_bound(device, &selected) == FVM_NOT_FOUND);
+    CHECK(fvm_graphics_program_bind(device, program) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_program_create(device, &program) == FVM_OK);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_bind(device, program) == FVM_OK);
+    CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_FRAGMENT, &in, &out) == FVM_OK);
+    CHECK(out.output[0] == 9);
+    CHECK(fvm_graphics_device_lose(device) == FVM_OK);
+    CHECK(fvm_graphics_program_get_bound(device, &selected) == FVM_ERROR);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_VERTEX, 0, 1, fc, 4) == FVM_ERROR);
+    CHECK(fvm_graphics_device_restore(device) == FVM_OK);
+    CHECK(fvm_graphics_program_get_bound(device, &selected) == FVM_NOT_FOUND);
+    CHECK(fvm_graphics_program_create(device, &program) == FVM_OK);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_bind(device, program) == FVM_OK);
+    CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_VERTEX, &in, &out) == FVM_OK);
+    CHECK(out.output[0] == 0 && out.output[3] == 0);
+    CHECK(fvm_graphics_program_run_bound(device, FVM_GRAPHICS_SHADER_FRAGMENT, &in, &out) == FVM_OK);
+    CHECK(out.output[0] == 0 && out.output[3] == 0);
+    fvm_graphics_device_destroy(other);
+    fvm_graphics_device_destroy(device);
+    puts("GraphicsProgram bound token, independent banks, snapshots and loss: PASS");
+    return 1;
+}
+
+
 /* EN: Check program type isolation, budgets, context loss and cleanup.
  * RU: Проверить изоляцию типа программы, бюджет, потерю контекста и очистку. */
 static int run(void)
@@ -259,5 +382,5 @@ static int run(void)
  * RU: Ненулевой код выхода при ошибке регрессии. */
 int main(void)
 {
-    return run() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return run() && bindings() ? EXIT_SUCCESS : EXIT_FAILURE;
 }
