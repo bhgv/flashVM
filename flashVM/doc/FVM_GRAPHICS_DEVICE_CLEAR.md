@@ -21,7 +21,7 @@ Call only on the owner thread, never recursively from provider callbacks. Availa
 
 ## Returns and errors
 
-FVM_OK, FVM_INVALID_ARGUMENT for null, FVM_ERROR when lost/unconfigured, provider failure.
+[FVM_OK](../include/flashvm/flashvm.h#L44), [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for null, [FVM_ERROR](../include/flashvm/flashvm.h#L45) when lost/unconfigured, provider failure.
 
 [Declaration](../include/flashvm/graphics_device.h#L134).
 
@@ -34,5 +34,11 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_device_clear` | function | [include/flashvm/graphics_device.h:134](../include/flashvm/graphics_device.h#L134) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device.c:25](../src/capi/graphics_device.c#L25) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_RasterColor` | struct | [include/flashvm/raster.h:33](../include/flashvm/raster.h#L33) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

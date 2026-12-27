@@ -21,7 +21,7 @@ device: настроенное активное устройство. Синхр
 
 ## Результат и ошибки
 
-FVM_OK, FVM_INVALID_ARGUMENT для null, FVM_ERROR при потере/без настройки, отказ провайдера.
+[FVM_OK](../include/flashvm/flashvm.h#L44), [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) для null, [FVM_ERROR](../include/flashvm/flashvm.h#L45) при потере/без настройки, отказ провайдера.
 
 [Объявление](../include/flashvm/graphics_device.h#L139).
 
@@ -34,5 +34,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_device_present` | function | [include/flashvm/graphics_device.h:139](../include/flashvm/graphics_device.h#L139) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device.c:25](../src/capi/graphics_device.c#L25) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

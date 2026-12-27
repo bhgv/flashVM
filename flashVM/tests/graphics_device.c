@@ -38,6 +38,7 @@ static int test_cpu(void)
     FVM_GraphicsHandle buffer;
     FVM_GraphicsHandle next;
     FVM_GraphicsHandle foreign;
+    FVM_GraphicsHandle extra;
     unsigned char pixels[16];
     const unsigned char expected[16] = {23, 45, 67, 89, 23, 45, 67, 89,
         23, 45, 67, 89, 23, 45, 67, 89};
@@ -49,6 +50,8 @@ static int test_cpu(void)
     CHECK(fvm_graphics_device_create_cpu(&config, &device) == FVM_OK);
     CHECK(fvm_graphics_device_create_cpu(&config, &other) == FVM_OK);
     CHECK(fvm_graphics_device_clear(device, color) == FVM_ERROR);
+    CHECK(fvm_graphics_device_configure(device, 0, 2) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_device_configure(device, FVM_GRAPHICS_DEVICE_MAX_DIM + 1U, 2) == FVM_INVALID_ARGUMENT);
     CHECK(fvm_graphics_device_configure(device, 2, 2) == FVM_OK);
     CHECK(fvm_graphics_device_clear(device, color) == FVM_OK);
     memset(pixels, 255, sizeof(pixels));
@@ -78,7 +81,10 @@ static int test_cpu(void)
     CHECK(fvm_graphics_buffer_dispose(device, buffer) == FVM_OK);
     CHECK(fvm_graphics_buffer_create(device, 1, &next) == FVM_OK);
     CHECK(next.token != buffer.token);
+    CHECK(fvm_graphics_buffer_create(device, 1, &extra) == FVM_OK);
+    CHECK(fvm_graphics_buffer_create(device, 1, &buffer) == FVM_OUT_OF_MEMORY);
     CHECK(fvm_graphics_buffer_dispose(device, buffer) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_graphics_buffer_dispose(device, extra) == FVM_OK);
     CHECK(fvm_graphics_device_finish(device) == FVM_OK);
     CHECK(fvm_graphics_device_lose(device) == FVM_OK);
     CHECK(fvm_graphics_device_lose(device) == FVM_OK);
@@ -280,11 +286,27 @@ static int test_mock(void)
     FVM_GraphicsDevice *device = NULL;
     FVM_GraphicsHandle handle;
     MockDevice mock;
+    FVM_GraphicsBackend incompatible;
     unsigned char source[4] = {1, 2, 3, 4};
     unsigned char pixels[16];
     memset(&mock, 0, sizeof(mock));
     CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
+    incompatible = MockBackend;
+    incompatible.abi = FVM_GRAPHICS_DEVICE_ABI + 1UL;
+    CHECK(fvm_graphics_device_create(&config, &incompatible, &mock, &device) == FVM_INVALID_ARGUMENT);
+    CHECK(device == NULL && !mock.disposes);
+    incompatible = MockBackend;
+    incompatible.finish = NULL;
+    CHECK(fvm_graphics_device_create(&config, &incompatible, &mock, &device) == FVM_INVALID_ARGUMENT);
+    CHECK(device == NULL && !mock.disposes);
+    config.struct_size = 0;
+    CHECK(fvm_graphics_device_create(&config, &MockBackend, &mock, &device) == FVM_INVALID_ARGUMENT);
+    CHECK(device == NULL && !mock.disposes);
+    CHECK(fvm_graphics_device_config_init(&config) == FVM_OK);
     CHECK(fvm_graphics_device_create(&config, &MockBackend, &mock, &device) == FVM_OK);
+    snapshot.struct_size = 0;
+    snapshot.used_bytes = 999;
+    CHECK(fvm_graphics_device_info(device, &snapshot) == FVM_INVALID_ARGUMENT && snapshot.used_bytes == 999);
     CHECK(fvm_graphics_device_configure(device, 2, 2) == FVM_OK);
     CHECK(fvm_graphics_buffer_create(device, 4, &handle) == FVM_OK);
     CHECK(fvm_graphics_buffer_upload(device, handle, 0, source, sizeof(source)) == FVM_OK);
@@ -295,6 +317,8 @@ static int test_mock(void)
     CHECK(mock.bytes[0] == 1);
     CHECK(fvm_graphics_device_configure(device, 3, 3) == FVM_ERROR);
     CHECK(fvm_graphics_device_present(device) == FVM_ERROR);
+    memset(pixels, 0xff, sizeof(pixels));
+    CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_ERROR && pixels[0] == 0xff);
     CHECK(info(device, &snapshot) && snapshot.width == 2 && !snapshot.present_id &&
         snapshot.used_bytes == 36);
     mock.fail = 0;

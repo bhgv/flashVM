@@ -17,6 +17,11 @@ namespace fvm_avm2
 bool has_timeline_property(const FVM_Value &name);
 
 
+/* EN: Detect the FP11 read-only play flag on an authenticated MovieClip.
+ * RU: Распознать флаг воспроизведения FP11 только для подлинного MovieClip. */
+bool movieclip_playing_property(FVM_Object *clip, const FVM_Value &name, unsigned int version);
+
+
 /* [GC:] EN: Read a MovieClip property or make a rooted snapshot of its metadata.
  * RU: Прочитать свойство MovieClip или создать удерживаемый снимок его метаданных. */
 FVM_Result read_timeline_property(FVM_Object &clip, const FVM_Value &name, FVM_ExecutionWorkScope &work, FVM_Value &out);

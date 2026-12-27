@@ -21,7 +21,7 @@ config: пределы точного размера. backend: ABI v1, все ca
 
 ## Результат и ошибки
 
-FVM_OK, FVM_INVALID_ARGUMENT для неверных входов, FVM_OUT_OF_MEMORY при нехватке памяти таблицы. При создании callback не вызываются.
+[FVM_OK](../include/flashvm/flashvm.h#L44), [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) для неверных входов, [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) при нехватке памяти таблицы. При создании callback не вызываются.
 
 [Объявление](../include/flashvm/graphics_device.h#L104).
 
@@ -35,4 +35,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_device_create` | function | [include/flashvm/graphics_device.h:104](../include/flashvm/graphics_device.h#L104) |
+| `FVM_GraphicsBackend` | struct | [include/flashvm/graphics_device.h:74](../include/flashvm/graphics_device.h#L74) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device.c:25](../src/capi/graphics_device.c#L25) |
+| `FVM_GraphicsDeviceConfig` | struct | [include/flashvm/graphics_device.h:32](../include/flashvm/graphics_device.h#L32) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

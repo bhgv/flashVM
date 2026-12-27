@@ -4,6 +4,26 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2677 — R12 · Первый C ABI графического устройства
+
+[API](GRAPHICS_DEVICE.ru.md) · [Пример](../examples/embedding/graphics_device/README.ru.md).
+
+Независимый ABI провайдера и общий реестр токенов, CPU-пара RGBA8;
+лимиты, буферы, копирование, clear/present/readback, finish, потеря и
+восстановление контекста. Независимый mock проверяет откат и порядок
+освобождения. Stage3D, pipeline, пакетные команды и GPU ещё не подключены.
+
+
+## 0.2676 — R11 · MovieClip.isPlaying, GraphicsPath.cubicCurveTo
+
+[API](AVM2_TIMELINE_PATHS.ru.md) · [Пример](../examples/actionscript/swf13_timeline_paths/README.ru.md).
+
+Локальный флаг через существующий C API наблюдения таймлайна; кубический
+метод дописывает команду 6 и шесть координат через существующий C ABI.
+Три новых имени допускаются в FP11.0. ASC-матрица проверяет рефлексию,
+локальное управление, атомарность, идентичность векторов и hit test.
+
+
 ## 0.2675 — R11 · System.pauseForGCIfCollectionImminent
 
 [API](AVM2_GC_HINT.ru.md) · [Урок](../examples/actionscript/swf13_gc_hint/README.ru.md).

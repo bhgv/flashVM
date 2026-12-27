@@ -60,6 +60,6 @@ bool text_engine_option_value(GlobalNative id, const FVM_Value &value);
 
 /* EN: Read the constant selected by key on id. Unknown members return NOT_FOUND.
  * RU: Прочитать константу класса id по ключу key. Для неизвестного имени вернуть NOT_FOUND. */
-FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out);
+FVM_Result read_option_constant(GlobalNative id, const FVM_Value &key, FVM_Value &out, bool fp11 = false);
 }
 #endif

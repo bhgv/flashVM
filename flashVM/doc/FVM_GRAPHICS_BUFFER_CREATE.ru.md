@@ -21,7 +21,7 @@ device: активное устройство, поверхность не ну�
 
 ## Результат и ошибки
 
-FVM_OK; FVM_INVALID_ARGUMENT для null/нуля; FVM_ERROR при потере/нарушении контракта; FVM_OUT_OF_MEMORY при нехватке бюджета/слотов/памяти; FVM_UNSUPPORTED при исчерпании токенов; статус провайдера.
+[FVM_OK](../include/flashvm/flashvm.h#L44); [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) для null/нуля; [FVM_ERROR](../include/flashvm/flashvm.h#L45) при потере/нарушении контракта; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) при нехватке бюджета/слотов/памяти; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) при исчерпании токенов; статус провайдера.
 
 [Объявление](../include/flashvm/graphics_device.h#L149).
 
@@ -34,5 +34,13 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_buffer_create` | function | [include/flashvm/graphics_device.h:149](../include/flashvm/graphics_device.h#L149) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device.c:25](../src/capi/graphics_device.c#L25) |
+| `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->
