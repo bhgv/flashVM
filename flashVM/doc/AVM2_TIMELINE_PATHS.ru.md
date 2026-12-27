@@ -12,7 +12,7 @@ JIT и хоста. Свойства нет у Sprite и Stage. Остановк�
 не останавливает дочерний клип.
 
 Getter использует существующий открытый C ABI
-[`fvm_movieclip_get_playback_info`](../include/flashvm/movieclip.h#L106)
+[`fvm_movieclip_get_playback_info`](../include/flashvm/movieclip.h#L105)
 без выделения памяти и вызовов пользовательских getter. Начальное и
 однокадровое поведение соответствует нативному флагу FlashVM;
 дифференциальная проверка с оригинальным Adobe Player пока открыта.
@@ -48,3 +48,15 @@ FP11.0 в SWF13. Они фиксированы и не перечисляютс�
 [GraphicsPath](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display/GraphicsPath.html).
 Тесты ASC собираются из исходников; это не полный дифференциальный
 набор Adobe и не тест скорости GPU.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_movieclip_get_playback_info` | function | [include/flashvm/movieclip.h:105](../include/flashvm/movieclip.h#L105) |
+<!-- source-links:end -->

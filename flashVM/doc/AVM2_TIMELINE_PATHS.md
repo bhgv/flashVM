@@ -11,7 +11,7 @@ state seen by the interpreter, JIT and host. It is not a property of Sprite
 or Stage. A parent stopping its own timeline does not stop its child.
 
 The getter uses the existing public C ABI
-[`fvm_movieclip_get_playback_info`](../include/flashvm/movieclip.h#L106)
+[`fvm_movieclip_get_playback_info`](../include/flashvm/movieclip.h#L105)
 without allocating or calling guest getters. The initial/single-frame
 behavior is that of FlashVM's native play flag; a differential test against
 Adobe's original player remains open.
@@ -46,3 +46,15 @@ See [MovieClip](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscrip
 and [GraphicsPath](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display/GraphicsPath.html)
 for historical API context. The tests use source-only ASC fixtures; they
 are not a complete differential suite against Adobe or a GPU benchmark.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_movieclip_get_playback_info` | function | [include/flashvm/movieclip.h:105](../include/flashvm/movieclip.h#L105) |
+<!-- source-links:end -->
