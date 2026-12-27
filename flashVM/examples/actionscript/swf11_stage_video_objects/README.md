@@ -19,7 +19,7 @@ an original compressed red ScreenVideo frame, checks native source dimensions,
 pixel data and CPU composition at the destination (3,4). The remaining
 render callbacks compare the guest snapshots with the host's pool after
 count changes 2→1→2→0→1. They detach the source and reject old handles
-before and after recreation. The [trace](StageVideoObjectsMovie.trace.txt)
+before and after recreation. A StageVideoEvent listener verifies initial unavailable, software after the frame, detach and reattach; repeated states produce no event. Delivery never enters script directly from decode. The event target, nonbubbling/noncancelable flags and null colorSpace are checked. The [trace](StageVideoObjectsMovie.trace.txt)
 is checked exactly, in interpreter and JIT, including both ASC modes.
 
 For the desktop player's one-plane policy, build `flashvm_player` too and

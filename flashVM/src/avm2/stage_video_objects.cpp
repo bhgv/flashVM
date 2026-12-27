@@ -12,10 +12,12 @@
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
+#include "service_events.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "vector_value.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/value_vector_root_scope.hpp"
 #include "../standard/connection/connections.hpp"
 #include "../standard/geometry_support.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -25,6 +27,7 @@ namespace fvm_avm2
 namespace
 {
 using namespace fvm_movieclip_storage;
+const unsigned long ReportedRenderState = LibraryThird; /* EN: Last notified software flag. RU: Последний переданный флаг. */
 const unsigned long StageVideoFirst = 3; /* EN: Stage private managed cache. RU: Закрытый кэш Stage. */
 const unsigned int RetiredHandle = 2014; /* EN: Unavailable operation. RU: Недоступная операция. */
 const unsigned int DifferentSandbox = 2121; /* EN: Parent window sandbox. RU: Область безопасности окна. */
@@ -101,6 +104,9 @@ FVM_Result plane_handle(FVM_Object &stage, unsigned int index, FVM_Value &out)
         out.object->indexed[LibraryFirst] = object(&stage);
         out.object->indexed[LibrarySecond] = number(index);
         stage.indexed[StageVideoFirst + index] = out;
+        /* EN: A newly observed handle needs its initial owner notification.
+         * RU: Новому наблюдаемому объекту нужно начальное уведомление владельца. */
+        result = fvm_stage_request_update(stage.owner);
     }
     return result;
 }
@@ -120,6 +126,17 @@ FVM_Result copy_viewport(FVM_Context *context, const FVM_StageVideoPlacement &pl
     }
     return result;
 }
+/* EN: Read the logical CPU presentation state of an active native plane.
+ * No frame copy, codec negotiation or GPU capability detection.
+ * RU: Прочитать состояние логической CPU-плоскости без копий, переговоров
+ * о кодеке и определения GPU. */
+bool software_ready(const FVM_Context &context, unsigned int index)
+{
+    const FVM_StageVideoHost &host = context.stage_video;
+    const int source = host.planes[index].source;
+    return source >= 0 && host.sources[source].status == FVM_OK;
+}
+
 }
 
 
@@ -189,6 +206,68 @@ void retire_stage_video_handles(FVM_Context *context, unsigned int first)
             stage->indexed.erase(StageVideoFirst + i);
         }
     }
+}
+
+
+/* [GC:] EN/RU: See stage_video_objects.hpp. / См. stage_video_objects.hpp. */
+FVM_Result stage_video_render_state_events(FVM_Object &stage)
+{
+    FVM_Context *context = stage.owner;
+    if (!stage_document(stage) ||
+        !native_version_allowed(NativeStageVideoEvent, context->swf_info.version, context->avm2_api_profile))
+    {
+        return FVM_OK;
+    }
+
+    /* [GC:] EN: Snapshot only observed handles, together with the ready flags.
+     * Hold every receiver across earlier handlers; they may remove later planes.
+     * RU: Снимок только наблюдаемых объектов и флагов готовности. Удерживать их
+     * на протяжении предыдущих обработчиков, которые могут удалить плоскость. */
+    fvm_detail::vector<FVM_Value> receivers;
+    FVM_ValueVectorRootScope roots(context, receivers);
+    bool ready[FVM_STAGE_VIDEO_MAX_PLANES] = {};
+    const unsigned int count = context->stage_video.count;
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        receivers.push_back(object(load_object(&stage, StageVideoFirst + i)));
+        ready[i] = software_ready(*context, i);
+    }
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        if (receivers[i].type != FVM_VALUE_OBJECT)
+        {
+            continue;
+        }
+        FVM_Object &handle = *receivers[i].object;
+        unsigned int index = 0;
+        if (!live(handle, index) || index != i || software_ready(*context, i) != ready[i])
+        {
+            /* EN: Changed during an earlier handler. A mutation requests redraw.
+             * RU: Состояние изменено обработчиком; изменение запрашивает вывод. */
+            continue;
+        }
+        const FVM_Value prior = load_slot(&handle, ReportedRenderState);
+        if (prior.type == FVM_VALUE_BOOLEAN && prior.boolean == ready[i])
+        {
+            continue;
+        }
+        FVM_Value status;
+        const FVM_Result converted = fvm_value_string(&status, ready[i] ? "software" : "unavailable");
+        if (converted != FVM_OK)
+        {
+            return converted;
+        }
+        /* EN: Record before entering script. Unknown source color space is null.
+         * RU: Записать до вызова скрипта. Неизвестное цветовое пространство — null. */
+        fvm_value_boolean(&handle.indexed[ReportedRenderState], ready[i]);
+        const FVM_Result result = service_event(handle, NativeStageVideoEvent,
+                                                "renderState", &status);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
 }
 
 

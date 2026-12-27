@@ -111,9 +111,9 @@ FVM_API FVM_Result fvm_stage_get_update(FVM_Context *, int *requested);
 FVM_API FVM_Result fvm_stage_take_update(FVM_Context *, int *requested);
 
 
-/* EN: Deliver fullscreen, FP10.2+ StageVideo availability and AS3 render notifications
+/* EN: Deliver fullscreen, FP10.2+ StageVideo availability/state and AS3 render notifications
  * before a fresh stage image on the owner thread. Outside VM execution; skip cached blits.
- * RU: Доставить fullscreen, доступность StageVideo FP10.2+ и render AS3 перед новым
+ * RU: Доставить fullscreen, доступность/состояние StageVideo FP10.2+ и render AS3 перед новым
  * изображением сцены в потоке владельца. Вне исполнения ВМ; пропускать копии кэша. */
 FVM_API FVM_Result fvm_stage_prepare_render(FVM_Context *);
 #ifdef __cplusplus

@@ -29,6 +29,15 @@ FVM_Result read_stage_videos(FVM_Object &stage, FVM_Object *caller, FVM_Value &o
 void retire_stage_video_handles(FVM_Context *context, unsigned int first);
 
 
+/* [GC:] EN: Notify existing handles on rooted stage of initial/changed CPU
+ * picture availability. No events from decoder callbacks. Handle retirement
+ * during dispatch skips obsolete receivers; return allocation/dispatch error.
+ * RU: Уведомить объекты удерживаемой stage о начальной/изменившейся
+ * готовности CPU-кадра. Без событий из callback декодера. Удалённые объекты
+ * пропускаются; вернуть ошибку выделения или доставки. */
+FVM_Result stage_video_render_state_events(FVM_Object &stage);
+
+
 /* [GC:] EN: Read or set a field of the live rooted handle, returning NOT_FOUND
  * for unrelated names. Geometry is copied; failures leave placement unchanged.
  * RU: Читать или изменять поле удерживаемого живого объекта; NOT_FOUND для

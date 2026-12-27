@@ -7,6 +7,8 @@ package
     import flash.errors.IllegalOperationError;
     import flash.events.Event;
     import flash.events.EventDispatcher;
+    import flash.events.StageVideoAvailabilityEvent;
+    import flash.events.StageVideoEvent;
     import flash.geom.Rectangle;
     import flash.media.StageVideo;
     import flash.net.NetConnection;
@@ -22,6 +24,7 @@ package
         private var second:*; // EN: Original plane one. RU: Исходная плоскость 1.
         private var replacement:*; // EN: New plane one after shrink. RU: Новая плоскость 1 после уменьшения.
         private var retained:Vector.<StageVideo>; // EN: Original snapshot. RU: Исходный снимок.
+        private var stream:NetStream; // EN: Retain across host detach. RU: Удержать после отвязки хостом.
         private var phase:int; // EN: Owner render count. RU: Число выводов.
 
 
@@ -66,7 +69,7 @@ package
                 first.videoWidth, first.videoHeight, rejected, readonly);
             var connection:NetConnection = new NetConnection();
             connection.connect(null);
-            var stream:NetStream = new NetStream(connection);
+            stream = new NetStream(connection);
             stream.bufferTime = 0.1;
             first.attachNetStream(stream);
             stream.play("clip.flv");
@@ -74,8 +77,38 @@ package
             trace("independent", retained[0] === null, stage.stageVideos[0] === first);
             // EN: The original plane remains owned by Stage even after editing the copy.
             // RU: После изменения копии исходная плоскость остаётся у Stage.
+            first.addEventListener(StageVideoEvent.RENDER_STATE, onState);
+            second.addEventListener(StageVideoEvent.RENDER_STATE, onState);
+            stage.addEventListener(StageVideoAvailabilityEvent.STAGE_VIDEO_AVAILABILITY, onAvailability);
             addEventListener(Event.RENDER, onRender);
-            stage.invalidate();
+            // EN: Wait for a software frame before starting the render-phase exercise.
+            // RU: Дождаться программного кадра до проверки фаз render.
+        }
+
+
+        // EN: Verify typed state, target and truthful unknown color metadata.
+        // RU: Проверить тип события, получателя и неизвестные цветовые метаданные.
+        private function onState(event:StageVideoEvent):void
+        {
+            var name:String = event.target === first ? "first" :
+                event.target === second ? "second" : "replacement";
+            trace("state", name, event.status, event.colorSpace === null,
+                event.target === event.currentTarget, event.bubbles, event.cancelable);
+            if (phase === 0 && event.target === first && event.status === StageVideoEvent.RENDER_STATUS_SOFTWARE)
+            {
+                stage.invalidate();
+            }
+        }
+
+
+        // EN: Only pool removal wakes the third ordinary render phase.
+        // RU: Только удаление пула запускает третью обычную фазу render.
+        private function onAvailability(event:StageVideoAvailabilityEvent):void
+        {
+            if (phase === 2 && event.availability === "unavailable")
+            {
+                stage.invalidate();
+            }
         }
 
 
@@ -116,8 +149,10 @@ package
             else if (phase === 2)
             {
                 replacement = planes[1];
+                replacement.addEventListener(StageVideoEvent.RENDER_STATE, onState);
                 trace("grow", planes.length, planes[0] === first, replacement !== second, stale(second));
                 first.attachNetStream(null);
+                return; // EN: Observe the detach before zero planes. RU: Наблюдать отвязку до нуля.
             }
             else if (phase === 3)
             {

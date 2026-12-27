@@ -18,7 +18,7 @@ FVM_Result fvm_stage_prepare_render(FVM_Context *context);
 операции с контекстом последовательно. Подключите библиотеку FlashVM.
 Функция не принимает владение и не возвращает заимствованные указатели.
 
-Функция доставляет ожидающее уведомление fullscreen, затем [доступность StageVideo](AVM2_STAGE_VIDEO_EVENTS.ru.md), затем обычные события render.
+Функция доставляет ожидающее уведомление fullscreen, затем [доступность StageVideo и renderState плоскостей](AVM2_STAGE_VIDEO_EVENTS.ru.md), затем обычные события render.
 
 По запросу `Stage.invalidate()` функция собирает действующие слабые
 подписки объектов сцены на `Event.RENDER`. Затем снимает запрос и вызывает

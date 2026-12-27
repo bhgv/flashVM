@@ -7,7 +7,7 @@ NetStream source and native video plane. It is not a DisplayObject. Its
 pixels are composited under the ordinary display list, without requiring an
 ordinary Video object. The initial AS3 binding admits `flash.media.StageVideo`,
 `Vector.<StageVideo>` and the read-only `Stage.stageVideos` getter from FP10.2
-(SWF 11–12 with AUTO). Its EventDispatcher base uses the existing event system.
+(SWF 11–12 with AUTO). Its EventDispatcher base uses the existing event system. [renderState](AVM2_STAGE_VIDEO_EVENTS.md#owner-renderstate-delivery) reports CPU picture availability before ordinary render.
 
 The host configures a native pool of 0–4 planes independently of decoder
 capabilities. The standalone desktop/offscreen player opts into **one CPU
@@ -64,7 +64,7 @@ optimization settings and VM engines. The desktop source sample checks the
 one-plane policy and availability-before-render ordering under SDL dummy.
 
 Still missing: guest attachCamera, pan/zoom, colorSpaces and negotiated color
-metadata, automatic StageVideoEvent renderState notifications, hardware
+metadata, hardware
 presentation and full historical/AIR parity. The tests cover the local
 logical/CPU path; they do not prove physical-device or all sandbox cases.
 

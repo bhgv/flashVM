@@ -120,16 +120,29 @@ bool play(FVM_Runtime *runtime, FVM_ExecutionMode engine, const Bytes &film,
         info.placement.width == 50 && info.placement.height == 40 &&
         info.placement.depth == -3 && info.video_width == 0 && info.video_height == 0 &&
         fvm_stage_video_info(context, 1, &info) == FVM_OK && !info.attached &&
-        decoded(context, source) && fvm_gc_collect(context, 0) == FVM_OK &&
-        fvm_stage_video_configure(context, 1) == FVM_OK &&
-        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 4 &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 5 &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 5 &&
+        decoded(context, source) && trace.lines.size() == 5 &&
+        fvm_gc_collect(context, 0) == FVM_OK &&
+        fvm_stage_video_configure(context, 1) == FVM_OK && trace.lines.size() == 5 &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 7 &&
         fvm_gc_collect(context, 0) == FVM_OK &&
         fvm_stage_video_configure(context, 2) == FVM_OK &&
-        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 5 &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 8 &&
         fvm_stage_video_info(context, 0, &info) == FVM_OK && !info.attached &&
         info.placement.width == 50 &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 10 &&
+        fvm_gc_collect(context, 0) == FVM_OK &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 10 &&
+        fvm_stage_video_attach(context, 0, source.stream) == FVM_OK && trace.lines.size() == 10 &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 11 &&
+        fvm_stage_video_attach(context, 0, 0) == FVM_OK &&
+        fvm_stage_video_attach(context, 0, source.stream) == FVM_OK &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 11 &&
+        fvm_stage_video_attach(context, 0, 0) == FVM_OK &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 12 &&
         fvm_stage_video_configure(context, 0) == FVM_OK &&
-        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 6 &&
+        fvm_stage_prepare_render(context) == FVM_OK && trace.lines.size() == 13 &&
         fvm_gc_collect(context, 0) == FVM_OK &&
         fvm_stage_video_configure(context, 1) == FVM_OK &&
         fvm_stage_prepare_render(context) == FVM_OK && trace.lines == expected &&
@@ -200,7 +213,7 @@ int main(int argc, char **argv)
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (film.size() < 8 || (old ? film[3] != 10 : (film[3] != 11 && film[3] != 12)) ||
-        expected.size() != 7 || fvm_config_init(&config) != FVM_OK ||
+        expected.size() != 14 || fvm_config_init(&config) != FVM_OK ||
         fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;

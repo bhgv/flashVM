@@ -4,6 +4,25 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2655 — R10 · Owner-bound StageVideo renderState
+
+[Contract and AS3 source](AVM2_STAGE_VIDEO_EVENTS.md#owner-renderstate-delivery).
+Cached managed handles receive initial and changed CPU snapshot availability
+after Stage availability and before ordinary render. Only successfully
+published frames report software; no accelerated flag or guessed color
+space. Roots protect receivers across earlier callbacks; removed handles
+are skipped. Decode and native attachment never invoke guest callbacks.
+Frame/placement changes of the same state do not resend it; rapid attach
+and detach changes coalesce at the owner boundary.
+
+Linux x86-64, NO_MEDIA + AGG: 13/13 selected CTest passed, including
+SWF 10 rejection, SWF 11–12 with both ASC optimizations and engines, native
+planes/composition and desktop/offscreen capture. JIT StageVideo object runs:
+34 native entries, zero fallbacks. No physical devices tested.
+
+R10 remains open: camera, pan/zoom and color metadata, enhanced microphone/AEC,
+hardware presentation and historical compatibility.
+
 ## 0.2654 — R10 · Managed StageVideo objects and desktop host integration
 
 [API and samples](AVM2_STAGE_VIDEO.md).
