@@ -337,7 +337,13 @@ static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES],
                 }
                 result = pbjf_arithmetic(op->opcode, left, right, &values[i]);
                 if (result != FVM_OK) {
-                    return result;
+                    if (result != FVM_ERROR ||
+                        (op->dead_padding & (PBJF_MASK_R >> op->dst_lane[i])) == 0) {
+                        return result;
+                    }
+                    /* EN: Only an unobserved, wholly synthetic lane may recover.
+                     * RU: Восстановление только для нечитаемого синтетического канала. */
+                    values[i] = 0.0f;
                 }
             }
         }

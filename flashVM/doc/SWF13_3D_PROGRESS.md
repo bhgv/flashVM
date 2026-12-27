@@ -4,6 +4,34 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2610 — R08 · Historical scalar PBJ output channels
+
+The common C90 [padding analysis](../src/capi/pbj_float_padding.c)
+recognizes synthetic zero padding when the program is an independent
+scalar float instruction stream. A forward provenance scan and backward
+read-before-overwrite proof identify only unread padding-derived results.
+A genuine arithmetic error in such a lane becomes zero; a real operand,
+later read, published padded channel or callback failure remains an error.
+Vector reductions, matrix or typed operations and control flow disable
+the proof. No public ABI or separate JIT implementation is needed.
+
+All four original historical [output-channel shaders](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_shaderjob_output_channels)
+match their two-row numeric grid on the shared C plan. The
+[source-built AS3 texture example](../examples/actionscript/swf10_shader_texture/README.md)
+checks 24 cells on both raw targets and real failure rollback; 51 genuine
+JIT entries per ASC mode, both modes pass. All 15 strict C90 ASan/UBSan
+suites pass locally (LSan disabled). No new binary is tracked.
+[Sampled plan](PBJ_SAMPLE_PLAN.md) · [C tutorial](../examples/embedding/pbj_sample_plan/README.md).
+
+0.2609 passed the native ARM64 and strict sanitizer tests in
+[52035371375](https://github.com/bhgv/flashVM/actions/runs/52035371375);
+the publication guard detected independent DesktopIDE menu commit
+a5f9d415f. Rebased unchanged source diff and published in
+[52036021503](https://github.com/bhgv/flashVM/actions/runs/52036021503):
+[canonical master](https://github.com/bhgv/flashVM/commit/a6d593eb6724564312147b4cbbd985fa5a3366ce).
+No force or unrelated overwrite. Async ShaderJob, general nonfinite
+semantics and historical GPU/texture-edge precision remain open.
+
 ## 0.2609 — R08 · Managed ShaderEvent and wide PBJ sample masks
 
 The native [ShaderEvent class](AVM2_SWF10_SHADER_EVENT.md) shares the Event

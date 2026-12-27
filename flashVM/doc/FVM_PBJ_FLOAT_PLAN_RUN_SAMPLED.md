@@ -6,6 +6,8 @@ Header: [flashvm/pbj_sample_plan.h](../include/flashvm/pbj_sample_plan.h).
 
 Run one finite float sample with counted inputs and outputs. A textured plan requires a host sampling callback receiving index, filter, coordinates and exact channel count. Return [FVM_OK](../include/flashvm/flashvm.h#L44) only after filling finite values; errors propagate and the result remains unchanged. No AS callbacks or shared registers.
 
+Physical padding is analyzed when the plan is constructed: only provably unread arithmetic errors in wholly synthetic lanes become finite zero. See the [contract](PBJ_SAMPLE_PLAN.md). Sampling callback errors are never suppressed.
+
 [Source](../src/capi/pbj_float_eval.c).
 
 <!-- source-links:start -->

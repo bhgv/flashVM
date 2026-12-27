@@ -95,6 +95,9 @@ package
             {
                 verifyWideChannels(channels);
             }
+            verifyWideChannels(1, true);
+            verifyPaddingFailure(false);
+            verifyPaddingFailure(true);
         }
 
 
@@ -102,7 +105,7 @@ package
         // writes and a padded uniform must not expand the public result.
         // RU: Две строки содержат по двенадцать объявленных ячеек. Записи
         // выборки RGBA и дополнение параметра не расширяют публичный результат.
-        private function verifyWideChannels(channels:int):void
+        private function verifyWideChannels(channels:int, physical:Boolean = false):void
         {
             var width:int = 12 / channels;
             var input:Vector.<Number> = new Vector.<Number>(24);
@@ -110,7 +113,7 @@ package
             {
                 input[i] = i + 1;
             }
-            var shader:Shader = new Shader(wideProgram(channels));
+            var shader:Shader = new Shader(wideProgram(channels, physical));
             var image:ShaderInput = shader.data.image;
             image.width = width;
             image.height = 2;
@@ -127,17 +130,47 @@ package
                 var cell:Number = bytes.readFloat();
                 correct = correct && vector[i] == (i + 1) / 2 && cell == vector[i];
             }
-            trace("wide", channels, width, vector.length, bytes.length, correct);
+            trace(physical ? "wide-padding" : "wide", channels, width, vector.length, bytes.length, correct);
         }
 
 
-        // EN: Emit a full-width sample and divide every lane by the same
-        // positive R value. Output retains its original arity. Padding cells
-        // are used only in finite arithmetic and never appear in the target.
-        // RU: Записать полную выборку и деление каждого канала на одно
-        // положительное значение R. Арность выхода сохраняется. Дополнение
-        // участвует лишь в конечной арифметике и не попадает в цель.
-        private function wideProgram(channels:int):ByteArray
+        // EN: Expose the formerly unused channels or set the real divisor
+        // to zero. Both cases must fail without replacing the target.
+        // RU: Открыть прежде неиспользуемые каналы или обнулить реальный
+        // делитель. Оба случая должны отказать без замены цели.
+        private function verifyPaddingFailure(expose:Boolean):void
+        {
+            var shader:Shader = new Shader(wideProgram(1, true, expose));
+            var image:ShaderInput = shader.data.image;
+            image.width = 1;
+            image.height = 1;
+            var input:Vector.<Number> = new Vector.<Number>(1);
+            input[0] = 6;
+            image.input = input;
+            shader.data.divisor.value = [expose ? 2 : 0];
+            var target:Vector.<Number> = new Vector.<Number>(2);
+            target[0] = 91;
+            target[1] = 92;
+            try
+            {
+                new ShaderJob(shader, target, 1, 1).start(true);
+                trace("unexpected-padding-success", expose);
+            }
+            catch (error:ArgumentError)
+            {
+                trace("padding-error", expose, error.errorID, target.length, target[0], target[1]);
+            }
+        }
+
+
+        // EN: Emit a full-width sample; physical selects RGBA division
+        // instead of broadcasting the divisor's R lane, expose selects RGBA
+        // output instead of the declared texture width.
+        // RU: Записать полную выборку; physical выбирает деление RGBA
+        // вместо размножения R делителя, expose выбирает выход RGBA
+        // вместо объявленной ширины текстуры.
+        private function wideProgram(channels:int, physical:Boolean = false,
+            expose:Boolean = false):ByteArray
         {
             var b:ByteArray = new ByteArray();
             b.endian = Endian.LITTLE_ENDIAN;
@@ -145,7 +178,7 @@ package
             b.writeInt(1);
             parameter(b, 1, 2, 0, "_OutCoord");
             parameter(b, 1, 1, 1, "divisor", 15);
-            parameter(b, 2, channels, 2, "output");
+            parameter(b, 2, expose ? 4 : channels, 2, "output");
             b.writeByte(0xa3);
             b.writeByte(7);
             b.writeByte(channels);
@@ -161,7 +194,7 @@ package
             b.writeShort(2);
             b.writeByte(0xf3);
             b.writeShort(1);
-            b.writeByte(0);
+            b.writeByte(physical ? 0x1b : 0);
             b.writeByte(0);
             return b;
         }

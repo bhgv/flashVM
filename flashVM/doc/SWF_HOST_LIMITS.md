@@ -212,6 +212,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L153 / 0.2609 | Original historical PBJ float1 output-channel program writes RGBA and divides padded extra lanes by zero; the finite CPU plan rejects it. ShaderEvent dispatch is authored only, not automatically emitted. | Original float2/3/4 references and source-authored scalar-broadcast float1–4 pass. Keep zero padding explicit; verify independent historical unused nonfinite semantics before relaxation. Implement actual owner-managed asynchronous job lifecycle and cancel/progress/completion with GC and native JIT tests. [Sample contract](PBJ_SAMPLE_PLAN.md) · [Event contract](AVM2_SWF10_SHADER_EVENT.md). |
 
+| L154 / 0.2610 | L153: recovered the historical float1 case with a bounded padding-only and no-read proof for straight-line scalar float plans. | All four original external arities match; negative tests retain true numerical, callback and observed-lane failures. Remaining arbitrary NaN/Inf, complex-plan and GPU rules are not assumed. [Plan](PBJ_SAMPLE_PLAN.md). |
+| L155 / 0.2609 | ARM64 and strict C90 validation [52035371375](https://github.com/bhgv/flashVM/actions/runs/52035371375) passed, but publication detected independent DesktopIDE commit a5f9d415f. | Rebase unchanged patch; verified [publication](https://github.com/bhgv/flashVM/actions/runs/52036021503) and actual master tree a6d593eb6. No force. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -27,6 +27,8 @@ FVM_Result fvm_pbj_number_plan_run(const FVM_PbjFloatPlan *plan,
 
 Библиотека flashvm, C90/C++98, с v0.2604. Для нескольких отсчётов см. [сетку](FVM_PBJ_NUMBER_GRID_RUN.ru.md).
 
+Исключение только для доказанно нечитаемой арифметики из синтетических ячеек: [контракт дополнения](PBJ_SAMPLE_PLAN.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -40,7 +42,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
-| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:112](../src/capi/pbj_float_private.h#L112) |
+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
 | `FVM_PbjSampleFunction` | callback typedef | [include/flashvm/pbj_sample_plan.h:23](../include/flashvm/pbj_sample_plan.h#L23) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

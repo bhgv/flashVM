@@ -131,25 +131,51 @@ static size_t parameter(unsigned char *bytes, size_t at, unsigned int qualifier,
 }
 
 
-/* EN: Emit a full RGBA sample, optionally divide by one padded float uniform.
- * The declared texture and output still use channels. Mode 1 copies the
- * padded uniform, mode 2 exposes the padded sample, each with float4 output.
- * RU: Записать выборку RGBA, при необходимости делить на float-параметр.
- * Текстура и выход по-прежнему используют channels. Режим 1 копирует
- * дополненный вход, режим 2 — дополненную выборку; оба с выходом float4. */
+/* EN: Source-authored variations of wide scalar operations.
+ * RU: Исходные варианты широких скалярных операций.
+ */
+#define WIDE_BROADCAST 0 /* EN: Scalar broadcast division; RU: деление с размножением. */
+#define WIDE_UNIFORM 1   /* EN: Expose uniform padding; RU: показать дополнение входа. */
+#define WIDE_SAMPLE 2    /* EN: Expose sample padding; RU: показать дополнение выборки. */
+#define WIDE_DEAD 3      /* EN: Unread padding after divide; RU: нечитаемое дополнение после деления. */
+#define WIDE_VISIBLE 4   /* EN: Padding in output; RU: дополнение в выходе. */
+#define WIDE_READ 5      /* EN: Read a padded result later; RU: прочитать дополненный результат позже. */
+#define WIDE_REAL 6      /* EN: Real write to otherwise dead lane; RU: реальная запись в мёртвый канал. */
+#define WIDE_OVERWRITE 7 /* EN: Replace padded results before output; RU: заменить дополненные результаты до вывода. */
+
+
+/* EN: Emit a scalar LOAD of zero to selected channels at register 2.
+ * RU: Записать скалярную LOAD нуля в выбранные каналы регистра 2.
+ */
+static size_t load_zero(unsigned char *bytes, size_t at, unsigned int mask)
+{
+    bytes[at++] = FVM_PBJ_OP_LOAD;
+    bytes[at++] = 2;
+    bytes[at++] = 0;
+    bytes[at++] = (unsigned char)(mask << 4);
+    memset(bytes + at, 0, 4);
+    return at + 4;
+}
+
+
+/* EN: Emit a full RGBA sample and exercise declared and physical widths.
+ * RU: Записать выборку RGBA и проверить объявленную и физическую ширину.
+ */
 static size_t wide_wire(unsigned char *bytes, unsigned int channels, int padding_mode)
 {
     size_t at;
+    unsigned int outputs;
 
     at = 0;
+    outputs = (padding_mode == WIDE_UNIFORM || padding_mode == WIDE_SAMPLE ||
+        padding_mode == WIDE_VISIBLE || padding_mode == WIDE_OVERWRITE) ? 4 : channels;
     bytes[at++] = FVM_PBJ_OP_VERSION;
     bytes[at++] = 1;
     memset(bytes + at, 0, 3);
     at += 3;
     at = parameter(bytes, at, 1, 2, 0, 12);
     at = parameter(bytes, at, 1, 1, 1, 15);
-    at = parameter(bytes, at, 2, padding_mode ? 4 : channels, 2,
-        padding_mode ? 15 : (15U << (4 - channels)) & 15U);
+    at = parameter(bytes, at, 2, outputs, 2, (15U << (4 - outputs)) & 15U);
     bytes[at++] = FVM_PBJ_OP_TEXTURE;
     bytes[at++] = 7;
     bytes[at++] = (unsigned char)channels;
@@ -163,17 +189,34 @@ static size_t wide_wire(unsigned char *bytes, unsigned int channels, int padding
     bytes[at++] = 0;
     bytes[at++] = 0x10;
     bytes[at++] = 7;
-    if (padding_mode == 2) {
+    if (padding_mode == WIDE_SAMPLE) {
         return at;
     }
-    bytes[at++] = padding_mode ? 0x1d : 0x05;
+    if (padding_mode == WIDE_REAL) {
+        at = load_zero(bytes, at, 4);
+    }
+    bytes[at++] = padding_mode == WIDE_UNIFORM ? 0x1d : 0x05;
     bytes[at++] = 2;
     bytes[at++] = 0;
     bytes[at++] = 0xf3;
     bytes[at++] = 1;
     bytes[at++] = 0;
-    bytes[at++] = padding_mode ? 0x1b : 0;
+    bytes[at++] = padding_mode == WIDE_BROADCAST ? 0 : 0x1b;
     bytes[at++] = 0;
+    if (padding_mode == WIDE_READ) {
+        /* EN: Aliasing swizzle reads the former green result into red.
+         * RU: Самоперестановка читает прежний зелёный результат в красный. */
+        bytes[at++] = 0x1d;
+        bytes[at++] = 2;
+        bytes[at++] = 0;
+        bytes[at++] = 0x80;
+        bytes[at++] = 2;
+        bytes[at++] = 0;
+        bytes[at++] = 0x40;
+        bytes[at++] = 0;
+    } else if (padding_mode == WIDE_OVERWRITE) {
+        at = load_zero(bytes, at, 7);
+    }
     return at;
 }
 
@@ -209,7 +252,7 @@ static int wide_grid(const unsigned char *bytes, size_t length, unsigned int cha
     if (!check(status == FVM_OK, "wide sample and scalar uniform admission")) {
         return 0;
     }
-    if (!check(info.input_count == 3 && info.output_count == (padding_mode ? 4U : channels) &&
+    if (!check(info.input_count == 3 && info.output_count == ((padding_mode == WIDE_UNIFORM || padding_mode == WIDE_SAMPLE) ? 4U : channels) &&
         fvm_pbj_float_texture_channels(p, texture_index) == channels,
         "public counts exclude uniform padding")) {
         fvm_pbj_float_plan_destroy(p);
@@ -228,11 +271,11 @@ static int wide_grid(const unsigned char *bytes, size_t length, unsigned int cha
     state.calls = 0;
     state.fail_at = (size_t)-1;
     state.index = texture_index;
-    if (padding_mode == 1) {
+    if (padding_mode == WIDE_UNIFORM) {
         ok = check(fvm_pbj_float_plan_run_sampled(p, input, 3, sample, &state, result, 4) == FVM_OK &&
             result[0] == 2 && result[1] == 0 && result[2] == 0 && result[3] == 0,
             "explicit RGBA uniform zero padding");
-    } else if (padding_mode == 2) {
+    } else if (padding_mode == WIDE_SAMPLE) {
         ok = check(fvm_pbj_float_plan_run_sampled(p, input, 3, sample, &state, result, 4) == FVM_OK &&
             result[0] == 1 && result[1] == 2 && result[2] == 0 && result[3] == 0,
             "explicit RGBA sample zero padding");
@@ -255,6 +298,57 @@ static int wide_grid(const unsigned char *bytes, size_t length, unsigned int cha
 }
 
 
+/* EN: Failure remains transactional for observed or real arithmetic.
+ * RU: Для наблюдаемой или реальной арифметики ошибка оставляет выход неизменным.
+ */
+static int padding_case(int mode, float divisor, FVM_Result expected, int fail_sample)
+{
+    unsigned char bytes[128];
+    FVM_Pbj *program;
+    FVM_PbjFloatPlan *p;
+    FVM_PbjFloatInfo info;
+    SampleState state;
+    float cell = 6;
+    float input[3] = {0, 0, 2};
+    float output[4] = {91, 92, 93, 94};
+    FVM_Result status;
+    int ok;
+
+    program = NULL;
+    p = NULL;
+    status = fvm_pbj_open(bytes, wide_wire(bytes, 1, mode), &program, NULL);
+    if (status == FVM_OK) {
+        status = fvm_pbj_float_plan_create_sampled(program, &p, &info);
+    }
+    fvm_pbj_close(program);
+    if (!check(status == FVM_OK, "padding diagnostic plan")) {
+        return 0;
+    }
+    state.view.cells = &cell;
+    state.view.cell_count = 1;
+    state.view.width = 1;
+    state.view.height = 1;
+    state.view.channels = 1;
+    state.index = 7;
+    state.border = FVM_PBJ_TEXTURE_CLAMP;
+    state.calls = 0;
+    state.fail_at = fail_sample ? 0 : (size_t)-1;
+    input[2] = divisor;
+    status = fvm_pbj_float_plan_run_sampled(p, input, 3, sample, &state, output, info.output_count);
+    ok = check(status == expected && state.calls == (fail_sample ? 0U : 1U),
+        "padding diagnostic result");
+    if (expected == FVM_OK) {
+        ok = check(output[0] == 3 && output[1] == 0 &&
+            output[2] == 0 && output[3] == 0, "overwrite before output") && ok;
+    } else {
+        ok = check(output[0] == 91 && output[1] == 92 &&
+            output[2] == 93 && output[3] == 94, "padding diagnostic rollback") && ok;
+    }
+    fvm_pbj_float_plan_destroy(p);
+    return ok;
+}
+
+
 /* EN: Independently authored cases exercise widths one through four.
  * RU: Независимые исходные случаи проверяют ширину от одного до четырёх. */
 static int wide_cases(void)
@@ -265,17 +359,24 @@ static int wide_cases(void)
 
     ok = 1;
     for (channels = 1; channels <= 4; ++channels) {
-        ok = wide_grid(bytes, wide_wire(bytes, channels, 0), channels, 7, 0) && ok;
+        ok = wide_grid(bytes, wide_wire(bytes, channels, WIDE_BROADCAST), channels, 7, WIDE_BROADCAST) && ok;
     }
-    ok = wide_grid(bytes, wide_wire(bytes, 2, 1), 2, 7, 1) && ok;
-    ok = wide_grid(bytes, wide_wire(bytes, 2, 2), 2, 7, 2) && ok;
+    ok = wide_grid(bytes, wide_wire(bytes, 2, WIDE_UNIFORM), 2, 7, WIDE_UNIFORM) && ok;
+    ok = wide_grid(bytes, wide_wire(bytes, 2, WIDE_SAMPLE), 2, 7, WIDE_SAMPLE) && ok;
+    ok = wide_grid(bytes, wide_wire(bytes, 1, WIDE_DEAD), 1, 7, WIDE_DEAD) && ok;
+    ok = padding_case(WIDE_VISIBLE, 2, FVM_ERROR, 0) && ok;
+    ok = padding_case(WIDE_READ, 2, FVM_ERROR, 0) && ok;
+    ok = padding_case(WIDE_REAL, 2, FVM_ERROR, 0) && ok;
+    ok = padding_case(WIDE_DEAD, 0, FVM_ERROR, 0) && ok;
+    ok = padding_case(WIDE_DEAD, 2, FVM_NOT_FOUND, 1) && ok;
+    ok = padding_case(WIDE_OVERWRITE, 2, FVM_OK, 0) && ok;
     return ok;
 }
 
 
-/* EN: Optional external reference files are the original float2/3/4 PBJ,
+/* EN: Optional external reference files are the original float1/2/3/4 PBJ,
  * supplied by a caller from a pinned test checkout, never tracked here.
- * RU: Необязательные внешние эталоны — исходные PBJ float2/3/4, переданные
+ * RU: Необязательные внешние эталоны — исходные PBJ float1/2/3/4, переданные
  * вызывающим из закреплённой ревизии тестов, не хранятся здесь. */
 static int wide_reference(const char *path, unsigned int channels)
 {
@@ -369,12 +470,17 @@ int main(int argc, char **argv)
         output[0] == 3 && output[1] == 13, "linear sample callback") && ok;
     fvm_pbj_float_plan_destroy(p);
     ok = wide_cases() && ok;
-    if (argc == 4) {
+    if (argc == 5) {
+        ok = wide_reference(argv[1], 1) && ok;
+        ok = wide_reference(argv[2], 2) && ok;
+        ok = wide_reference(argv[3], 3) && ok;
+        ok = wide_reference(argv[4], 4) && ok;
+    } else if (argc == 4) {
         ok = wide_reference(argv[1], 2) && ok;
         ok = wide_reference(argv[2], 3) && ok;
         ok = wide_reference(argv[3], 4) && ok;
     } else if (argc != 1) {
-        ok = check(0, "usage: pbj_sample_plan [float2.pbj float3.pbj float4.pbj]") && ok;
+        ok = check(0, "usage: pbj_sample_plan [[float1.pbj] float2.pbj float3.pbj float4.pbj]") && ok;
     }
     if (ok) {
         puts("PBJ sampled plan texture descriptors, wide masks, nearest/linear grid and rollback passed");

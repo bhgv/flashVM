@@ -7,3 +7,6 @@ wide 1 12 24 96 true
 wide 2 6 24 96 true
 wide 3 4 24 96 true
 wide 4 3 24 96 true
+wide-padding 1 12 24 96 true
+padding-error false 2004 2 91 92
+padding-error true 2004 2 91 92

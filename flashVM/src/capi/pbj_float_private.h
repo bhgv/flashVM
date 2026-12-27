@@ -92,6 +92,7 @@ typedef struct PbjfOp {
     unsigned char src_count;    /* EN: Explicit normal-op read lanes; RU: каналы чтения обычной команды. */
     unsigned char bank_mode;    /* EN: Typed bank flags; RU: признаки типизированных банков. */
     unsigned char matrix_side;  /* EN: 0 or matrix side 2..4; RU: 0 или сторона матрицы 2..4. */
+    unsigned char dead_padding; /* EN: Unread padding-derived result bits; RU: нечитаемые биты результата дополнения. */
     unsigned short dst;         /* EN: Destination register; RU: регистр назначения. */
     unsigned short branch_target; /* EN: Forward PC for IF/ELSE; RU: прямой PC для IF/ELSE. */
     PbjfCell condition;          /* EN: Initialized scalar int condition; RU: условие из int-скаляра. */
@@ -168,6 +169,12 @@ FVM_Result pbjf_decode_typed(const FVM_PbjRecord *record,
  * RU: Выполнить проверенную типизированную команду без частичной записи каналов. */
 FVM_Result pbjf_execute_typed(const PbjfOp *op, float registers[][PBJF_LANES],
     long integers[][PBJF_LANES]);
+
+
+/* EN: Mark provably unread padding-derived scalar results in a validated plan.
+ * RU: Отметить доказанно нечитаемые скалярные результаты дополнения в проверенном плане.
+ */
+void pbjf_prepare_padding(FVM_PbjFloatPlan *plan);
 
 
 /* EN: Decode record into op against initialized channel masks, updating

@@ -261,6 +261,7 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
             if (plan->info.operation_count >= FVM_PBJ_FLOAT_OPERATIONS) {
                 return FVM_UNSUPPORTED;
             }
+            plan->ops[plan->info.operation_count].dead_padding = 0;
             if (op >= FVM_PBJ_OP_IF && op <= FVM_PBJ_OP_ENDIF) {
                 result = pbjf_flow_control(&record, flow, initialized, int_initialized,
                     plan->ops, plan->info.operation_count);
@@ -363,6 +364,7 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
         fvm_pbj_float_plan_destroy(plan);
         return result;
     }
+    pbjf_prepare_padding(plan);
     *info = plan->info;
     *out = plan;
     return FVM_OK;

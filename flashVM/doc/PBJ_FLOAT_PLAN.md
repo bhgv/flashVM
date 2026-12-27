@@ -114,6 +114,8 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   to historical GPU/Player have not been compared. No texture in the unsampled plan, unlisted integer/logical opcodes,
   loops or GPU execution in this profile.
 
+The narrow exception for wholly synthetic padding is described in the [sampled plan guide](PBJ_SAMPLE_PLAN.md). It also applies to texture-free plans with explicit padded float uniforms; observed arithmetic and arithmetic using real operands remain checked.
+
 The plan owns a bounded decoded instruction array and input/output maps,
 independent of the source directory. Compile once, reuse per sample.
 An invocation uses private stack registers and no allocations. Complete all
