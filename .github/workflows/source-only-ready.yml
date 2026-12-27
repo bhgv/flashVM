@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Check source-only SWF13 ZWS and integrated microphone regression on ARM64.
-# RU: Проверка ZWS SWF13 и совместимости микрофона на ARM64.
-name: R11 SWF 13 bounded ZWS
+# EN: Validate source-only FP11.0 Socket output progress, ZWS and SIMD on ARM64.
+# RU: Проверить ход Socket FP11.0, ZWS и SIMD на ARM64 из исходников.
+name: R11 Socket output progress
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,20 +21,20 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=1a1047227b19548a03bb68d5b87abb6a9a149bf5
+                  base=7dfe52a70e0be5f27d1e1e1b22b3e27c1a0bfa8b
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2662
+                  test "$(cat flashVM/VERSION.txt)" = 0.2665
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
                   git diff --cached --check
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
-                  test "$(git write-tree)" = dfe23d439e0bfde04dd19f2460ec0ebe711e1a29
+                  test "$(git write-tree)" = 38be8f95ec2c31b5afa83517c6225bb518f377a4
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
@@ -66,14 +66,14 @@ jobs:
                       -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/minimal-jit.defs" \
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                  for target in flashvm_tests_avm2_zws flashvm_tests_swf_compressed flashvm_tests_avm2_api_profiles flashvm_tests_avm2_timeline flashvm_tests_avm2_microphone_enhanced flashvm_tests_avm2_stage_video_objects flashvm_tests_microphone_spectral flashvm_examples_multimedia_microphone_spectral_main; do
+                  for target in flashvm_tests_avm2_output_progress flashvm_tests_avm2_zws flashvm_tests_avm2_api_profiles flashvm_tests_avm1_xml_socket_os_ports flashvm_tests_swf_compressed flashvm_examples_embedding_avm2_api_profile_main flashvm_tests_compute_acceleration flashvm_tests_microphone_spectral flashvm_examples_embedding_compute_acceleration_main; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
-                  "$CTEST" -V -j3 -R '^(flashvm_tests_(avm2_zws|swf_compressed|avm2_api_profiles.*|avm2_timeline|avm2_microphone_enhanced|avm2_stage_video_objects.*|microphone_spectral)|flashvm_examples_multimedia_microphone_spectral_main)$' | tee "$RUNNER_TEMP/arm-tests.log"
-                  grep -F '100% tests passed, 0 tests failed out of 10' "$RUNNER_TEMP/arm-tests.log"
-                  test "$(grep -c 'SWF13 format=.*: PASS native=' "$RUNNER_TEMP/arm-tests.log")" = 24
-                  grep -E 'SWF13 format=Z .* engine=2: PASS native=[1-9]' "$RUNNER_TEMP/arm-tests.log"
-                  grep -E 'PASS StageVideo objects engine=2 native=[1-9][0-9]* fallback=0' "$RUNNER_TEMP/arm-tests.log"
+                  "$CTEST" -V -j3 -R '^(flashvm_tests_(avm2_output_progress|avm2_zws|avm2_api_profiles|avm1_xml_socket_os_ports|swf_compressed|compute_acceleration|microphone_spectral)|flashvm_examples_embedding_(avm2_api_profile|compute_acceleration)_main)$' | tee "$RUNNER_TEMP/arm-tests.log"
+                  grep -F '100% tests passed, 0 tests failed out of 9' "$RUNNER_TEMP/arm-tests.log"
+                  test "$(grep -c 'Output progress SWF .*: PASS native=' "$RUNNER_TEMP/arm-tests.log")" = 48
+                  grep -E 'Output progress SWF 13 profile (0|1100) engine 2 network 1: PASS native=[1-9]' "$RUNNER_TEMP/arm-tests.log"
+                  grep -E 'Startup FFT CPU backend=' "$RUNNER_TEMP/arm-tests.log"
                   if grep -Eq 'Not Run|Skipped' "$RUNNER_TEMP/arm-tests.log"; then exit 1; fi
     publish:
         runs-on: ubuntu-24.04
@@ -81,12 +81,12 @@ jobs:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
               with:
                   fetch-depth: 1
-            - name: Publish the exact locally tested tree (10/10 CTest) without force
+            - name: Publish the exact locally tested tree (9/9 CTest) without force
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=1a1047227b19548a03bb68d5b87abb6a9a149bf5
-                  candidate=dfe23d439e0bfde04dd19f2460ec0ebe711e1a29
+                  base=7dfe52a70e0be5f27d1e1e1b22b3e27c1a0bfa8b
+                  candidate=38be8f95ec2c31b5afa83517c6225bb518f377a4
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
@@ -96,14 +96,14 @@ jobs:
                   git add -u
                   git diff --cached --check
                   test "$(git write-tree)" = "$candidate"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2662
+                  test "$(cat flashVM/VERSION.txt)" = 0.2665
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
                   git config user.name bhgv
-                  git config user.email bhgv.empire@gmail.com
+                  git config user.email bhgv@bhgv.bhgv
                   git config core.hooksPath tools/git-hooks
-                  git commit -m 'v0.2662 R11: decode SWF 13 ZWS with a bounded source-only LZMA SDK' -m 'Use bounded raw LZMA into canonical FWS with strict length and property validation; retain upstream spectral microphone filter. Linux x86-64 CMake 3.10.3: 10/10 selected tests; ARM64 independently checked on the same tree.'
+                  git commit -m 'v0.2665 R11: report real Socket output progress through native AS3 and C API' -m 'Track actual TCP writes per connection, expose historical FP11.0 read-only bytesPending and OutputProgressEvent with owner-thread delivery; preserve SIMD and IDE changes. Source-only fixtures exercise ASC, interpreter, native JIT and GC.'
                   test "$(git rev-parse HEAD^{tree})" = "$candidate"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master
