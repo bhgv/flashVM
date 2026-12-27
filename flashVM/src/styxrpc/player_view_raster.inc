@@ -175,6 +175,8 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         return 0;
     }
     view->raster_pending = 1;
+    view->detached_scene = scene;
+    view->detached_inputs = view->seen_input;
     return 1;
 }
 
@@ -262,6 +264,10 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         return result == FVM_NOT_FOUND;
     }
     *pending = 0;
+    if (!preview)
+    {
+        view->detached_scene = 0;
+    }
     frame = job;
     if (frame->drag_key)
     {
@@ -399,132 +405,7 @@ static int present_input_damage(FVM_PairedView *view, FVM_Context *context, int 
 }
 
 
-/* EN: Create one persistent queue and connect its wake before submitting work.
- * RU: Создать постоянную очередь и подключить сигнал до отправки задания. */
-static int ensure_raster_queue(FVM_PairedView *view, FVM_RenderQueue **queue)
-{
-    if (!*queue)
-    {
-        if (fvm_render_queue_create(1, execute_raster, release_raster, queue) != FVM_OK)
-        {
-            return 0;
-        }
-        fvm_render_queue_notify(*queue, view->notify, view->notify_state);
-    }
-    return 1;
-}
-
-
-/* EN: Schedule previews independently of complete scenes. Presentation and
- * the handoff of the displayed recording belong to the SDL owner.
- * RU: Планировать предпросмотр независимо от полной сцены. Показ и передача
- * владения показанной записью выполняются владельцем SDL. */
-static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object *root,
-    unsigned long revision, int *wait_ms)
-{
-    unsigned long scene = input_revision(context, "sceneRevision");
-    unsigned long shown = view->painted_revision;
-    int damage;
-    if (!ensure_raster_queue(view, &view->raster_queue) ||
-        !ensure_raster_queue(view, &view->drag_queue))
-    {
-        return 0;
-    }
-    if (scene != view->displayed_scene && scene != view->drag_drop_revision)
-    {
-        cancel_drag(view, 0);
-    }
-    if (view->drag_pending && !take_raster(view, context, scene, revision, 1))
-    {
-        return 0;
-    }
-    accept_drop(view, scene);
-    if (view->drag_key)
-    {
-        if (!view->drag_pending &&
-            (view->drag_dx != view->drag_painted_x || view->drag_dy != view->drag_painted_y ||
-             view->drag_hidden != view->drag_painted_hidden || !view->drag_shown))
-        {
-            double now;
-            if (!fvm_port_monotonic_ms(&now))
-            {
-                return 0;
-            }
-            if (!view->drag_released && view->drag_shown && now < view->drag_deadline)
-            {
-                double remaining = view->drag_deadline - now;
-                int delay = (int)remaining;
-                delay += delay < remaining;
-                if (*wait_ms < 0 || delay < *wait_ms)
-                {
-                    *wait_ms = delay;
-                }
-            }
-            else
-            {
-                view->drag_deadline = now + PAIRED_DRAG_PREVIEW_MS;
-                if (!submit_drag(view))
-                {
-                    return 0;
-                }
-            }
-        }
-    }
-    else if (!view->drag_pending)
-    {
-        /* A pending preview still borrows the old displayed recording. */
-        if (view->raster_pending && !take_raster(view, context, scene, revision, 0))
-        {
-            return 0;
-        }
-        if (!view->raster_pending)
-        {
-            damage = submit_damage(view, context, revision, scene);
-            if (damage == 2)
-            {
-                *wait_ms = 0;
-            }
-            if (damage < 0 || (!damage && revision != view->painted_revision &&
-                !submit_camera(view, context, root, revision, scene)))
-            {
-                if (damage < 0)
-                {
-                    /* A settled camera can already have acknowledged this revision. */
-                    view->painted_revision = 0;
-                }
-                if (view->camera_revision || view->camera_failed)
-                {
-                    FVM_Value host;
-                    view->camera_revision = 0;
-                    view->camera_settling = 0;
-                    view->camera_failed = 0;
-                    if (fvm_get_global(context, "hostInput", &host) == FVM_OK && host.type == FVM_VALUE_OBJECT)
-                    {
-                        discard_damage(view, context, host.object);
-                        if (view->camera_repaint == PAIRED_CAMERA_REPAINT_SCENE)
-                        {
-                            if (input_number(context, host.object, "sceneRevision", revision) != FVM_OK)
-                            {
-                                return 0;
-                            }
-                            scene = revision;
-                        }
-                    }
-                    view->camera_repaint = 0;
-                }
-                if (!submit_raster(view, context, root, revision, scene))
-                {
-                    return 0;
-                }
-            }
-        }
-    }
-    if (shown != view->painted_revision)
-    {
-        *wait_ms = 0;
-    }
-    return 1;
-}
+#include "player_view_raster_schedule.inc"
 
 
 /* EN: Offer a capture transition to the movie before servicing callbacks or the wire.

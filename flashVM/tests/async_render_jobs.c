@@ -14,7 +14,7 @@ typedef struct Fixture
     unsigned int entered;  /* Number of callbacks parked at the native gate. */
     unsigned int released; /* Number of reclaimed payloads. */
     unsigned int mask;     /* Reclaimed identities; catches double disposal. */
-    int open;              /* Native execution gate. */
+    unsigned int parked;   /* Native execution gate for each test job. */
     int failed;            /* Explicit test invariant failure. */
 } Fixture;
 
@@ -36,7 +36,7 @@ static FVM_Result execute(void *value)
     fvm_port_sync_lock(fixture->sync);
     fixture->entered++;
     fvm_port_sync_signal_all(fixture->sync);
-    while (!fixture->open)
+    while (fixture->parked & (1U << job->id))
     {
         fvm_port_sync_wait(fixture->sync);
     }
@@ -120,7 +120,7 @@ int main(void)
     fixture.wakes = 0;
     fixture.released = 0;
     fixture.mask = 0;
-    fixture.open = 0;
+    fixture.parked = (1U << 1) | (1U << 2);
     fixture.failed = 0;
     if (!fixture.sync)
     {
@@ -152,7 +152,7 @@ int main(void)
         fvm_port_sync_unlock(fixture.sync);
     }
     fvm_port_sync_lock(fixture.sync);
-    fixture.open = 1;
+    fixture.parked = 1U << 1;
     fvm_port_sync_signal_all(fixture.sync);
     fvm_port_sync_unlock(fixture.sync);
     if (ok)
@@ -162,11 +162,16 @@ int main(void)
         {
             ok = ((Job *)job)->id == 4 && rendered == FVM_INVALID_ARGUMENT;
             fvm_port_sync_lock(fixture.sync);
-            ok = ok && fixture.wakes == 1;
+            ok = ok && fixture.wakes == 1 && fixture.parked == (1U << 1) &&
+                !(fixture.mask & (1U << 1));
             fvm_port_sync_unlock(fixture.sync);
             release(job);
         }
     }
+    fvm_port_sync_lock(fixture.sync);
+    fixture.parked = 0;
+    fvm_port_sync_signal_all(fixture.sync);
+    fvm_port_sync_unlock(fixture.sync);
     fvm_render_queue_notify(queue, NULL, NULL);
     fvm_render_queue_destroy(queue);
     ok = ok && !fixture.failed && fixture.released == 4 && fixture.mask == 30 && fixture.entered == 3;
@@ -177,7 +182,6 @@ int main(void)
         fprintf(stderr, "async render queue ownership/latest-result invariant failed\n");
         return 1;
     }
-    puts(
-        "PASS async render: two parked workers, nonblocking admission, bounded replacement, stale discard, readiness wake, exact release");
+    puts("PASS async render: current result while an older job is parked, stale discard, exact release");
     return 0;
 }
