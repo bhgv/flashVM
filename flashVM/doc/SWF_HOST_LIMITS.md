@@ -271,6 +271,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L190 / 0.2645 | Context-owned RGBA8 frame and custom name registry; exact Vector.<BitmapData>. | Implementation bounds: 32×32, 64 frames and names, 255 name bytes, 8 MiB or lower configured limit. Not a browser access grant. SDL declares false for custom raster; AS3 registration, animation, AMF vector and physical presentation remain open. Local executor unavailable; GitHub Actions. [Contract](AVM2_CURSOR_IMAGE.md). |
 
+| L191 / 0.2646 | MouseCursorData and AS3 registration through C API from FP10.2. | Exact historical errors/defaults beyond documented (0,0) need verification. Unmaterialized frames, native presentation/animation and target-specific AUTO remain open; no new access restrictions. Executor unavailable, GitHub Actions used. [Contract](AVM2_CURSOR_DATA.md). Initial CI 52106723416 stopped compiling the new module because explicit includes for the shared slot helpers and AS exceptions were missing; corrected before publication. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

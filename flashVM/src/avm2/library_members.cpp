@@ -17,6 +17,7 @@
 #include "host_bindings.hpp"
 #include "library_host.hpp"
 #include "library_cursor.hpp"
+#include "library_cursor_data.hpp"
 #include "library_services.hpp"
 #include "display_options.hpp"
 #include "library_values.hpp"
@@ -160,6 +161,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeMouseCursorData)
+    {
+        return read_cursor_data(*receiver.object, name, out);
+    }
     if (shader_class(id))
     {
         return read_shader_value(context, receiver, id, name, out);
@@ -248,6 +253,10 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     if (klass == NativeMultitouch && core_name(name, "inputMode"))
     {
         return write_multitouch_mode(context, value);
+    }
+    if (id == NativeMouseCursorData)
+    {
+        return write_cursor_data(*receiver.object, name, value);
     }
     if (shader_class(id))
     {

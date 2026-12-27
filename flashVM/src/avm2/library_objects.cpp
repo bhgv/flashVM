@@ -17,6 +17,7 @@
 #include "content_text.h"
 #include "host_bindings.hpp"
 #include "library_values.hpp"
+#include "library_cursor_data.hpp"
 #include "library_services.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
@@ -179,6 +180,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
 {
     Script &script = frame_.script_;
     FVM_Context *context = script.context;
+    if (id == NativeMouseCursorData)
+    {
+        return construct_cursor_data(context, count, out);
+    }
     if (shader_class(id))
     {
         return construct_shader_value(context, id, count, args, out);

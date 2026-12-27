@@ -62,7 +62,11 @@ const LibraryClass &class_entry(GlobalNative id)
      * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
     /* EN: The old indexed ranges end before appended input classes.
      * RU: Прежние индексируемые диапазоны до новых классов ввода. */
-    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 3U;
+    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 4U;
+    if (id == NativeMouseCursorData)
+    {
+        return LibraryClasses[count + 3U];
+    }
     if (id == NativeMouseCursor)
     {
         return LibraryClasses[count + 2U];
@@ -153,7 +157,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
+    return id == NativeMouseCursorData || id == NativeMouseCursor || id == NativeMultitouch || id == NativeMultitouchInputMode ||
         id == NativeGraphicsShaderFill || shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
@@ -235,7 +239,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
+    return type == MouseCursorDataType || type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
         (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
 }

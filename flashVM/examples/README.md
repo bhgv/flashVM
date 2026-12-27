@@ -74,6 +74,7 @@
     - [swf10_spatial_copy](#example-actionscript-swf10_spatial_copy) — <small><em>Копирование пространственного Transform / Spatial Transform copy</em></small>
     - [swf10_spatial_hit](#example-actionscript-swf10_spatial_hit) — <small><em>Пространственное попадание в форму / Spatial shape point query</em></small>
     - [swf10_mouse_cursor](#example-actionscript-swf10_mouse_cursor) — <small><em>Стандартные запросы курсора / Standard cursor requests</em></small>
+    - [swf11_mouse_cursor_data](#example-actionscript-swf11_mouse_cursor_data) — <small><em>Регистрация курсора / Register custom cursor</em></small>
     - [swf10_multitouch](#example-actionscript-swf10_multitouch) — <small><em>Возможности хоста и режим касаний / Host capabilities and requested touch mode</em></small>
     - [swf10_projective_mesh](#example-actionscript-swf10_projective_mesh) — <small><em>Перспективный bitmap mesh / Projected bitmap mesh</em></small>
     - [swf10_projective_paint](#example-actionscript-swf10_projective_paint) — <small><em>Перспективные заливки / Projective path paint</em></small>
@@ -1092,6 +1093,15 @@ SpaceJustifier uses common native interword layout across admitted mixed font/pa
 [README EN](actionscript/swf10_mouse_cursor/README.md) / [RU](actionscript/swf10_mouse_cursor/README.ru.md).
 [CursorMovie.as](actionscript/swf10_mouse_cursor/CursorMovie.as),
 [API](../doc/AVM2_MOUSE_CURSOR.md) / [RU](../doc/AVM2_MOUSE_CURSOR.ru.md).
+
+<a id="example-actionscript-swf11_mouse_cursor_data"></a>
+
+#### swf11_mouse_cursor_data
+
+Снимки кадров из AS3 / Cursor frames from AS3.
+[README EN](actionscript/swf11_mouse_cursor_data/README.md) / [RU](actionscript/swf11_mouse_cursor_data/README.ru.md).
+[CursorDataMovie.as](actionscript/swf11_mouse_cursor_data/CursorDataMovie.as),
+[API](../doc/AVM2_CURSOR_DATA.md) / [RU](../doc/AVM2_CURSOR_DATA.ru.md).
 
 <a id="example-actionscript-swf10_multitouch"></a>
 

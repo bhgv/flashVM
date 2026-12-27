@@ -62,6 +62,13 @@ FVM_Result read_cursor_member(FVM_Context *context, GlobalNative id, const FVM_V
         }
         return FVM_NOT_FOUND;
     }
+    const bool method = core_name(name, "registerCursor") || core_name(name, "unregisterCursor");
+    if (method)
+    {
+        return api < FVM_AVM2_API_FP10_2 ?
+            raise_error(context, NativeReferenceError, "Unavailable Mouse method", FVM_AVM2_SEALED_READ_ERROR) :
+            FVM_NOT_FOUND; /* EN/RU: Bind the admitted method. / Связать допущенный метод. */
+    }
     const bool shape = core_name(name, "cursor");
     const bool persistent = core_name(name, "supportsCursor");
     const bool native = core_name(name, "supportsNativeCursor");

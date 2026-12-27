@@ -95,6 +95,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
         expected.push_back(!native_cap ? "native absent 1069" : persistent ? "native false" : "native true");
         expected.push_back(cursor_cap ? "write persistent 1074" : "write persistent 1056");
         expected.push_back(native_cap ? "write native 1074" : "write native 1056");
+        expected.push_back(native_cap ? "register lookup function" : "register lookup absent 1069");
+        expected.push_back(native_cap ? "unregister call 2008" : "unregister call 1069");
         expected.push_back("frame null true");
         expected.push_back("frames __AS3__.vec::Vector.<flash.display::BitmapData> 1 1");
         expected.push_back("bad frame 1034");

@@ -4,6 +4,17 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2646 — R10 · MouseCursorData и AS3-регистрация
+
+Доступ с FP10.2: управляемые поля data, frameRate и hotSpot,
+регистрация/удаление имени через общий C API. BitmapData копируется
+при регистрации; последующее изменение и GC не затрагивают
+пиксели снимка. Проверки объявляющего профиля и неверной замены.
+[Контракт](AVM2_CURSOR_DATA.ru.md) · [Урок](../examples/actionscript/swf11_mouse_cursor_data/README.ru.md).
+
+R10 открыт: SDL-растр/анимация, AUTO по цели, StageVideo,
+enhanced microphone, физические устройства и исторические края ошибок.
+
 ## 0.2645 — R10 · Реестр снимков собственных курсоров
 
 Копии RGBA8, счётные UTF-8/WTF-8 имена, версии снимков, изоляция
@@ -15,6 +26,8 @@ Vector.<BitmapData> готовит MouseCursorData. Общий C API обоих 
 
 R10 открыт: MouseCursorData, AS3-регистрация, SDL-растр/анимация, AUTO
 по цели, StageVideo, enhanced microphone и физические устройства.
+
+[CI 52105426366](https://github.com/bhgv/flashVM/actions/runs/52105426366): 28/28 CTest на каждой архитектуре, 192 случая AS3, C90, SDL X11 и dummy, нативный JIT без fallback, CMake 3.10.3. [Коммит a72c8d46](https://github.com/bhgv/flashVM/commit/a72c8d4626a1db38ab7271fcdd6d1080a9a9f1ce) в master.
 
 ## 0.2644 — R10 · SDL: применение стандартных форм
 

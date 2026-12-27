@@ -197,6 +197,15 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>"
                     --ruffle "${FVM_RUFFLE_ASC_ROOT}"
                     --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_mouse_cursor/CursorMovie.as")
+        elseif(target STREQUAL "flashvm_tests_avm2_cursor_data" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_cursor.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    --source "${PROJECT_SOURCE_DIR}/examples/actionscript/swf11_mouse_cursor_data/CursorDataMovie.as")
         elseif(target STREQUAL "flashvm_tests_avm2_api_profiles" AND
                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
@@ -278,6 +287,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_avc_playback" OR
               target STREQUAL "flashvm_tests_avm2_string_vectors" OR
               target STREQUAL "flashvm_tests_avm2_cursor" OR
+              target STREQUAL "flashvm_tests_avm2_cursor_data" OR
               target STREQUAL "flashvm_tests_avm2_api_profiles" OR
               target STREQUAL "flashvm_tests_avm2_worker_domains" OR
               target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
@@ -306,6 +316,7 @@ function(fvm_add_program source)
         endif()
         if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
             target STREQUAL "flashvm_tests_avm2_cursor" OR
+              target STREQUAL "flashvm_tests_avm2_cursor_data" OR
             target STREQUAL "flashvm_tests_avm2_api_profiles" OR
             target STREQUAL "flashvm_tests_avm2_touch" OR
             target STREQUAL "flashvm_tests_avm2_multitouch" OR

@@ -372,7 +372,8 @@ enum GlobalNative
     NativeGestureEvent, NativeGesturePhase, NativeTransformGestureEvent, NativePressAndTapGestureEvent,
     NativeVectorString, NativeVectorNestedString, /* EN: Exact String bindings. RU: Точные типы String. */
     NativeMouseCursor, /* EN: FP10.0 standard cursor constants. RU: Константы курсора FP10.0. */
-    NativeVectorBitmapData /* EN: Exact Vector.<BitmapData>. RU: Точный Vector.<BitmapData>. */
+    NativeVectorBitmapData, /* EN: Exact Vector.<BitmapData>. RU: Точный Vector.<BitmapData>. */
+    NativeMouseCursorData /* EN: FP10.2 cursor frames. RU: Кадры курсора FP10.2. */
 };
 
 

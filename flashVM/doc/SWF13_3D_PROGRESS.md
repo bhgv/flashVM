@@ -4,6 +4,17 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2646 — R10 · MouseCursorData and AS3 registration
+
+FP10.2 admits managed data, frameRate and hotSpot properties and
+register/unregister through the shared native C API. BitmapData pixels
+are copied at registration, independent of later mutation and GC.
+Declaring profile and failed replacement are covered.
+[Contract](AVM2_CURSOR_DATA.md) · [Tutorial](../examples/actionscript/swf11_mouse_cursor_data/README.md).
+
+R10 remains open: SDL raster/animation, AUTO by target, StageVideo,
+enhanced microphone, physical devices and exact historical error edges.
+
 ## 0.2645 — R10 · Custom cursor snapshot registry
 
 Copied RGBA8 frames, counted UTF-8/WTF-8 names, snapshot revisions,
@@ -15,6 +26,8 @@ C API with no escaped GC pointers. SDL still renders standard shapes.
 
 R10 remains open: MouseCursorData, AS3 registration, SDL raster/animation,
 target-specific AUTO, StageVideo, enhanced microphone and physical devices.
+
+[CI 52105426366](https://github.com/bhgv/flashVM/actions/runs/52105426366): 28/28 CTest per architecture, 192 AS3 cases, C90, SDL X11 and dummy, native JIT without fallback, CMake 3.10.3. [Commit a72c8d46](https://github.com/bhgv/flashVM/commit/a72c8d4626a1db38ab7271fcdd6d1080a9a9f1ce) in master.
 
 ## 0.2644 — R10 · SDL standard shape presentation
 

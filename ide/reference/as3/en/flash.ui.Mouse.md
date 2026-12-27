@@ -11,4 +11,7 @@ declaration. From 10.2, `supportsNativeCursor` reads an independent host declara
 and `cursor` accepts [custom names registered by the host](../../../../flashVM/doc/AVM2_CURSOR_IMAGE.md).
 The SDL presenter still reports false for custom native images.
 
+FP10.2 admits `registerCursor` and `unregisterCursor` using
+[MouseCursorData](flash.ui.MouseCursorData.md) and the shared snapshot API.
+
 [Contract](../../../../flashVM/doc/AVM2_MOUSE_CURSOR.md) · [Example](../../../../flashVM/examples/actionscript/swf10_mouse_cursor/README.md)

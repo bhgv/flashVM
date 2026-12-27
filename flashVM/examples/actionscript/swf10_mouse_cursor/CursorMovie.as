@@ -37,6 +37,8 @@ package
             trace("native", capability("supportsNativeCursor"));
             trace("write persistent", writeCapability("supportsCursor"));
             trace("write native", writeCapability("supportsNativeCursor"));
+            trace("register lookup", registrationLookup());
+            trace("unregister call", unregisterAbsent());
             frameVector();
 
             // EN: A host may register a name before running this movie.
@@ -54,6 +56,34 @@ package
             {
                 trace("custom unavailable", error.errorID);
             }
+        }
+
+        // EN: Check both bound lookup and invocation without a static new class token.
+        // RU: Проверить получение и вызов метода без статического маркера нового класса.
+        private function registrationLookup():String
+        {
+            try
+            {
+                var method:* = Mouse["registerCursor"];
+                return typeof method;
+            }
+            catch (e:ReferenceError)
+            {
+                return "absent " + e.errorID;
+            }
+        }
+
+        private function unregisterAbsent():int
+        {
+            try
+            {
+                Mouse["unregisterCursor"]("unknown");
+            }
+            catch (e:Error)
+            {
+                return e.errorID;
+            }
+            return 0;
         }
 
         // EN: Exact nullable BitmapData vector, required for MouseCursorData.

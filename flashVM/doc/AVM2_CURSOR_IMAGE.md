@@ -39,16 +39,15 @@ Replacement may temporarily allocate new pixels before releasing old.
 ## AS3 and hosts
 
 `Vector.<BitmapData>` has exact nullable element type and qualified
-identity, not an Object vector alias. This prepares MouseCursorData.
+identity, not an Object vector alias. This supports [MouseCursorData](AVM2_CURSOR_DATA.md).
 AMF serialization of this specific vector is not added.
 
 On FP10.2+ `Mouse.supportsNativeCursor` reads the explicit host
 declaration, independently of supportsCursor; it does not block
 registry operations. SDL currently presents standard forms only and
 declares false for custom native images. A custom request releases its
-standard shape lease. Custom frame animation, MouseCursorData,
-registerCursor/unregisterCursor in AS3, physical presentation and
-target-specific AUTO are separate remaining work.
+standard shape lease. Custom frame animation, physical presentation and
+target-specific AUTO remain separate work.
 
 ## Reproduce
 

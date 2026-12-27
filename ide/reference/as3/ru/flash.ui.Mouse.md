@@ -12,4 +12,7 @@ SDL2-плеер применяет стандартные формы в пото
 принимает [собственные имена, зарегистрированные хостом](../../../../flashVM/doc/AVM2_CURSOR_IMAGE.ru.md).
 SDL пока объявляет false для собственных нативных изображений.
 
+С FP10.2 доступны `registerCursor` и `unregisterCursor`, использующие
+[MouseCursorData](flash.ui.MouseCursorData.md) и общий C API снимков.
+
 [Контракт](../../../../flashVM/doc/AVM2_MOUSE_CURSOR.ru.md) · [Пример](../../../../flashVM/examples/actionscript/swf10_mouse_cursor/README.ru.md)

@@ -9,6 +9,7 @@
 #include "host_bindings.hpp"
 #include "library_host.hpp"
 #include "library_cursor.hpp"
+#include "library_cursor_data.hpp"
 #include "input_events.hpp"
 #include "flashvm/gesture_event.h"
 #include "library_services.hpp"
@@ -272,6 +273,14 @@ size_t host_method_arity(GlobalNative id, const FVM_Value &name)
         return core_name(name, "getErrorMessage") ? 1 :
             core_name(name, "throwError") ? 2 : FVM_AVM2_NO_METHOD;
     }
+    if (id == NativeMouse)
+    {
+        const size_t cursor = cursor_registration_arity(name);
+        if (cursor != FVM_AVM2_NO_METHOD)
+        {
+            return cursor;
+        }
+    }
     if ((id == NativeKeyboard && core_name(name, "isAccessible")) ||
         (id == NativeMouse && (core_name(name, "show") || core_name(name, "hide"))) ||
         (id == NativeSystem && (core_name(name, "gc") || core_name(name, "pause") || core_name(name, "resume"))) ||
@@ -303,6 +312,10 @@ FVM_Result LibraryOperation::host(GlobalNative id, const FVM_Value &name, size_t
     if (id == NativeFSCommand)
     {
         return global(NativeFscommand, count, args, out);
+    }
+    if (id == NativeMouse && cursor_registration_arity(name) != FVM_AVM2_NO_METHOD)
+    {
+        return call_cursor_registration(context, name, count, args, out);
     }
     const size_t arity = host_method_arity(id, name);
     if (arity == FVM_AVM2_NO_METHOD)
