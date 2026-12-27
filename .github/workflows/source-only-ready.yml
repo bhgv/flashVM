@@ -105,7 +105,9 @@ jobs:
                   "$CMAKE" --build . --target flashvm_examples_embedding_movie_raster_poll_main -- -j4
                   "$CMAKE" -DFVM_RUFFLE_ASC_ROOT="$ruffle" .
                   "$CTEST" -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V
-                  "$CMAKE" --build . --target flashvm_tests_avm2_font_metrics_device flashvm_tests_font_fte_metrics -- -j4
+                  for target in avm2_font_metrics_device font_fte_metrics; do
+                      "$CMAKE" --build . --target "flashvm_tests_$target" -- -j4
+                  done
                   "$CTEST" -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$' -V
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_font_metrics_device" \
                       --ruffle "$ruffle" --swf-version 10 "$root/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as"
@@ -182,7 +184,9 @@ jobs:
                           -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
                           -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                           -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_RUFFLE_ASC_ROOT="$ruffle"
-                      cmake --build . --target flashvm_tests_avm2_font_metrics_device flashvm_tests_font_fte_metrics -- -j4
+                      for target in avm2_font_metrics_device font_fte_metrics; do
+                          cmake --build . --target "flashvm_tests_$target" -- -j4
+                      done
                       ctest -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$' -V
                       python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_font_metrics_device" \
                           --ruffle "$ruffle" --swf-version 10 "$root/flashVM/examples/actionscript/swf10_font_metrics/DeviceMetricsMovie.as"

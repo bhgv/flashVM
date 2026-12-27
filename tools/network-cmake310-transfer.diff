@@ -333,7 +333,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
  
  | L174 / 0.2629 | The finite CPU XOR/B2I profile supports canonical boolean cells; raw noncanonical values fail the operation without replacing a published target. | Historical results for raw values, vector comparisons and ANY/ALL are unverified. Local executor remains offline. ARM64 attempt 1 caught a nonconstant aggregate initializer in the C90 regression; replace it with an assignment and repeat strict checks before publication. |
  
-+| L175 / 0.2630 | FTE admits actual bidi in a complete one-line paragraph, retaining visual positions and levels; logical row order is an explicit FlashVM profile. | Wrapped/multiple paragraphs, tabs/justification with nonzero levels, base levels above 1 and historical atom ordering/caret semantics remain open. Local executor offline; font-enabled validation in CI. |
++| L175 / 0.2630 | FTE admits actual bidi in a complete one-line paragraph, retaining visual positions and levels; logical row order is an explicit FlashVM profile. | Wrapped/multiple paragraphs, tabs/justification with nonzero levels, base levels above 1 and historical atom ordering/caret semantics remain open. Local executor offline; font-enabled CI. The CMake 3.10.3 run caught a multi-target --build invocation; replaced it with one target per call in CI and both tutorials. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -345,7 +345,7 @@ diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.
  
  | L174 / 0.2629 | Конечный CPU-профиль XOR/B2I поддерживает канонические булевы ячейки; сырые неканонические значения вызывают отказ операции, без изменения ранее опубликованной цели. | Исторические результаты этих сырых значений, векторные сравнения и ANY/ALL не подтверждены. Локальная среда всё ещё offline. Первый прогон ARM64 обнаружил неконстантный инициализатор массива в тесте C90; заменён присваиванием, строгие проверки повторяются перед публикацией. |
  
-+| L175 / 0.2630 | FTE допускает реальный bidi полного однострочного абзаца с сохранением визуальных позиций и уровней; логический порядок записей — явный профиль FlashVM. | Перенос/несколько абзацев, табуляция и выравнивание при ненулевых уровнях, базовые уровни выше 1 и историческая семантика порядка атомов/каретки не завершены. Локальная среда offline; проверка шрифтового профиля в CI. |
++| L175 / 0.2630 | FTE допускает реальный bidi полного однострочного абзаца с сохранением визуальных позиций и уровней; логический порядок записей — явный профиль FlashVM. | Перенос/несколько абзацев, табуляция и выравнивание при ненулевых уровнях, базовые уровни выше 1 и историческая семантика порядка атомов/каретки не завершены. Локальная среда offline; проверка шрифтового профиля в CI. CMake 3.10.3 выявил вызов --build с несколькими целями; в CI и обоих туториалах заменён вызовами по одной цели. |
 +
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -432,7 +432,7 @@ new file mode 100644
 diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashVM/examples/actionscript/swf10_font_metrics/README.md
 --- a/flashVM/examples/actionscript/swf10_font_metrics/README.md
 +++ b/flashVM/examples/actionscript/swf10_font_metrics/README.md
-@@ -2,23 +2,28 @@
+@@ -2,23 +2,29 @@
  
  [Русский](README.ru.md) · [API](../../../doc/AVM2_SWF10_FONT_METRICS.md) · [getFontMetrics](../../../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.md) · [C host runner](../../../tests/avm2_font_metrics_device.cpp)
  
@@ -463,14 +463,15 @@ diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashV
 +    -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
 +    -DFVM_RUFFLE_ASC_ROOT="$root/ruffle-asc" \
 +    -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
-+  cmake --build . --target flashvm_tests_avm2_timeline \
-+    flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device -- -j4
++  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device; do
++    cmake --build . --target "flashvm_tests_$target" -- -j4
++  done
 +  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$'
 +)
  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
    --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
    flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
-@@ -57,3 +62,16 @@
+@@ -57,3 +63,16 @@
  The checkStartTabs procedure verifies stops at 20, 50 and 86, width 98 px, copied vector isolation. CENTER at 25 then aligns the letter midpoint and DECIMAL at 50 the start of token A (positions 19 and 50); END at 25 instead gives position 13. Reassigning the vector invalidates the old line; createTextLine creates a new snapshot. See [tab stops](../../../doc/AVM2_FTE_START_TABS.md) and [C90](../../../doc/FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.md).
  
  With lineOffset 6 verify local START positions 14 and 80 instead of 20 and 86, plus a default-grid line width of 42 px. C tests cover both signs of grid origin.
@@ -490,7 +491,7 @@ diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.md b/flashV
 diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
 --- a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
 +++ b/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md
-@@ -2,23 +2,28 @@
+@@ -2,23 +2,29 @@
  
  [English](README.md) · [API](../../../doc/AVM2_SWF10_FONT_METRICS.ru.md) · [getFontMetrics](../../../doc/AVM2_ELEMENT_FORMAT_GET_FONT_METRICS.ru.md) · [C-хост](../../../tests/avm2_font_metrics_device.cpp)
  
@@ -521,14 +522,15 @@ diff --git a/flashVM/examples/actionscript/swf10_font_metrics/README.ru.md b/fla
 +    -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/text-jit.defs" \
 +    -DFVM_RUFFLE_ASC_ROOT="$root/ruffle-asc" \
 +    -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_EXAMPLES=OFF
-+  cmake --build . --target flashvm_tests_avm2_timeline \
-+    flashvm_tests_font_fte_metrics flashvm_tests_avm2_font_metrics_device -- -j4
++  for target in avm2_timeline font_fte_metrics avm2_font_metrics_device; do
++    cmake --build . --target "flashvm_tests_$target" -- -j4
++  done
 +  ctest --output-on-failure -R '^flashvm_tests_(font_fte_metrics|avm2_font_metrics_device)$|^flashvm_fte_bidi_source$'
 +)
  python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
    --runner build-text/flashvm_tests_avm2_timeline --ruffle ruffle-asc --swf-version 10 \
    flashVM/examples/actionscript/swf10_font_metrics/FontMetricsMovie.as
-@@ -57,3 +62,16 @@
+@@ -57,3 +63,16 @@
  Проверка checkStartTabs: позиции 20 и 50, затем 86, ширина 98 px; изменение исходного вектора не влияет на блок. Затем CENTER в 25 привязывает середину буквы и DECIMAL в 50 — начало токена A (позиции 19 и 50); END в 25 даёт позицию 13. Повторное присваивание вектора инвалидирует прежнюю строку; createTextLine создаёт новый снимок. См. [табуляции](../../../doc/AVM2_FTE_START_TABS.ru.md) и [C90](../../../doc/FVM_FTE_COMPOSE_LINE_ALIGNED_TABS.ru.md).
  
  При lineOffset 6 проверяются локальные START-позиции 14 и 80 вместо 20 и 86, а также обычная сетка с шириной строки 42 px. C-тесты проверяют отрицательные и положительные начала сетки.
