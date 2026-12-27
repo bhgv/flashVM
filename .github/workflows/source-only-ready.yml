@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish the identical checked PBJ catalogue tree after ARM64 validation.
-# RU: Опубликовать идентичное проверенное дерево каталога PBJ после проверки ARM64.
-name: Verify immutable PBJ directory summary on native ARM64
+# EN: Publish the identical checked typed PBJ tree after ARM64 validation.
+# RU: Опубликовать идентичное проверенное дерево типизированного PBJ после проверки ARM64.
+name: Verify canonical PBJ boolean instructions on native ARM64
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -21,13 +21,13 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=0229eb9d06685d15f89106a336444771d768b216
+                  base=630c232fba3bd9ca54eff230d12459520084cd51
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
                   test "$(git rev-parse HEAD)" = "$base"
-                  test "$(cat flashVM/VERSION.txt)" = 0.2628
+                  test "$(cat flashVM/VERSION.txt)" = 0.2629
                   git diff --cached --check
                   # EN: Generation only refreshes checked-in source reference links.
                   # RU: Генерация обновляет лишь ссылки на исходники в документации.
@@ -63,7 +63,7 @@ jobs:
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON
                   "$CMAKE" --build . --target flashvm_tests_avm2_timeline -- -j4
-                  for name in pbj_prepare pbj_rgba pbj_filter pbj_filter_render pbj_filter_textures display_shader_filter display_shader_work_poll raster_mask_cache bitmap_draw bitmap_draw_allocation bitmap_displacement_and_shade avm2_shader_grid_execution avm2_shader_job_async; do
+                  for name in pbj_integer pbj_typed pbj_number pbj_prepare pbj_rgba pbj_filter pbj_filter_render pbj_filter_textures display_shader_filter display_shader_work_poll raster_mask_cache bitmap_draw bitmap_draw_allocation bitmap_displacement_and_shade avm2_shader_grid_execution avm2_shader_job_async; do
                       "$CMAKE" --build . --target "flashvm_tests_$name" -- -j4
                       "./flashvm_tests_$name"
                   done
@@ -85,7 +85,8 @@ jobs:
                       "$root/flashVM/examples/actionscript/swf10_shader_texture/ShaderTextureMovie.as" \
                       "$root/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as" \
                       "$root/flashVM/examples/actionscript/swf10_shader_data/ShaderDataMovie.as" \
-                      "$root/flashVM/examples/actionscript/swf10_shader_declarations/ShaderDeclarationsMovie.as"
+                      "$root/flashVM/examples/actionscript/swf10_shader_declarations/ShaderDeclarationsMovie.as" \
+                      "$root/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as"
                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
                       --ruffle "$ruffle" --swf-version 10 --ticks 10 \
                       "$root/flashVM/examples/actionscript/swf10_shader_async/ShaderAsyncMovie.as"
@@ -117,7 +118,7 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=0229eb9d06685d15f89106a336444771d768b216
+                  base=630c232fba3bd9ca54eff230d12459520084cd51
                   expected="${{ needs.native.outputs.tree }}"
                   printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{40}$'
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
@@ -127,7 +128,7 @@ jobs:
                   git apply --index "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   python3 flashVM/scripts/link_documentation_sources.py
                   git add -u
-                  test "$(cat flashVM/VERSION.txt)" = 0.2628
+                  test "$(cat flashVM/VERSION.txt)" = 0.2629
                   test "$(git write-tree)" = "$expected"
                   git diff --cached --check
                   git config core.hooksPath tools/git-hooks
@@ -155,12 +156,14 @@ jobs:
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -fsyntax-only -IflashVM/include flashVM/examples/embedding/movie_raster_poll/main.c
                   gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_prepare/main.c -lm -o "$RUNNER_TEMP/prepare-example"
                   "$RUNNER_TEMP/prepare-example"
+                  gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror -IflashVM/include flashVM/src/capi/pbj*.c flashVM/examples/embedding/pbj_number/main.c -lm -o "$RUNNER_TEMP/number-example"
+                  "$RUNNER_TEMP/number-example"
                   python3 ide/build_desktop_help.py "$RUNNER_TEMP/help"
                   python3 ide/tests/check_global_help.py "$RUNNER_TEMP/help"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  message='v0.2628 Cache immutable PBJ directory query results'
-                  details='Collect the selected output and first control bank failure during the existing fill scan, without changing structural admission or callback counts. Verify immutable summaries, late refusal and separate copies; update both languages and the source-only tutorial.'
+                  message='v0.2629 Add canonical PBJ XOR and boolean-to-integer instructions'
+                  details='Extend the common typed C90 decoder and executor, preserving bank validation and atomic output. Exercise canonical truth tables, aliases and invalid operands in C and actual ShaderJob SWF; document the finite profile in both languages.'
                   git commit -m "$message" -m "$details"
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   validated=$(git rev-parse HEAD)
