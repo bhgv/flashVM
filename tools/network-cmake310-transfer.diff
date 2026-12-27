@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index adf5ca3f344c73939f37fe12ac07213a1c0cbadc..3f2001ca36b9aa8da686c614ed50a050434e37ef 100644
+index adf5ca3f344c73939f37fe12ac07213a1c0cbadc..67721df6153afb31efdc8b6a63a907ce53ac0e52 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,7 +12,7 @@
@@ -7,12 +7,12 @@ index adf5ca3f344c73939f37fe12ac07213a1c0cbadc..3f2001ca36b9aa8da686c614ed50a050
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
 -Development version **0.2623**. [Русская версия](README.ru.md).
-+Development version **0.2624**. [Русская версия](README.ru.md).
++Development version **0.2625**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
 diff --git a/README.ru.md b/README.ru.md
-index 17e97b3ee4273d5b733dc454884d0c7750381d2e..04d111f43e66c012b912d129f17b2150d460a990 100644
+index 17e97b3ee4273d5b733dc454884d0c7750381d2e..3604dc9711bf9b1346c54fcd33c00766addbe113 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,7 +16,7 @@
@@ -20,12 +20,12 @@ index 17e97b3ee4273d5b733dc454884d0c7750381d2e..04d111f43e66c012b912d129f17b2150
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
 -Версия разработки **0.2623**. [English](README.md).
-+Версия разработки **0.2624**. [English](README.md).
++Версия разработки **0.2625**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
 diff --git a/flashVM/README.md b/flashVM/README.md
-index ff54eb96d80e1f69349a28f928528e6c71fe37c6..62d9cadeddb82ad7189363032657d333ae8e3bff 100644
+index ff54eb96d80e1f69349a28f928528e6c71fe37c6..9fe277ee54e5bf0a1b195f9a65544a17c5e96e9c 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
 @@ -16,7 +16,7 @@
@@ -33,12 +33,12 @@ index ff54eb96d80e1f69349a28f928528e6c71fe37c6..62d9cadeddb82ad7189363032657d333
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
 -Development version **0.2623** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2624** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2625** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index 4d32ed2cbd2f916ebf0edc71f193777a78ccf4dc..dd027f3ece4b2aa5485bc19a7ab4964350cb1ff6 100644
+index 4d32ed2cbd2f916ebf0edc71f193777a78ccf4dc..0aad80c5445cec7834ac2960386991a4bc03005a 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
 @@ -16,7 +16,7 @@
@@ -46,17 +46,81 @@ index 4d32ed2cbd2f916ebf0edc71f193777a78ccf4dc..dd027f3ece4b2aa5485bc19a7ab49643
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
 -Версия разработки **0.2623** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2624** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2625** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index 15b7bb80adc365bf180f7bbd0c73836fb7da5ad6..7e771d54d8c82b5c297b8d5626254cfc91a5af56 100644
+index 15b7bb80adc365bf180f7bbd0c73836fb7da5ad6..cab40fd19e21f67a804497681c52ae3333c124ee 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
 -0.2623
-+0.2624
++0.2625
+diff --git a/flashVM/cmake/tests/Programs.cmake b/flashVM/cmake/tests/Programs.cmake
+index 6347990a693a9670665811bee700fb02b4f5c022..0cc0f43be528170189fa0197e372a195d6d44ffd 100644
+--- a/flashVM/cmake/tests/Programs.cmake
++++ b/flashVM/cmake/tests/Programs.cmake
+@@ -2,6 +2,10 @@
+ # EN: Register VM test/example executables with explicit SDK exclusions.
+ # RU: Регистрация VM-тестов и примеров с явными исключениями для SDK.
+ 
++# EN: Reuse the optional, pinned ASC checkout also used by the desktop chooser.
++# RU: Использовать необязательную закреплённую копию ASC, как и SWF-диалог.
++set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
++
+ # EN: Register one source as a linked program, excluding unavailable SDK profiles.
+ # RU: Зарегистрировать source как программу, исключая недоступные SDK-профили.
+ function(fvm_add_program source)
+@@ -50,6 +54,9 @@ function(fvm_add_program source)
+         target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/examples/embedding/native_module/module.c")
+         set_property(TARGET ${target} PROPERTY C_STANDARD 90)
+     endif()
++    if(relative STREQUAL "examples/embedding/movie_raster_poll/main.c")
++        set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
++    endif()
+     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
+     target_link_libraries(${target} PRIVATE flashvm)
+     if(TARGET fvm_test_fonts)
+@@ -72,6 +79,17 @@ function(fvm_add_program source)
+         if(target STREQUAL "flashvm_examples_player_muted_stream_main")
+             add_test(NAME ${target} COMMAND ${target}
+                 ${FVM_PLAYER_FIXTURES}/muted_stream/muted-stream.swf)
++        elseif(target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" AND
++               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
++            # EN: Compile the movie twice in temporary directories, using the existing source runner.
++            # RU: Собрать фильм дважды во временных каталогах существующим раннером исходников.
++            find_package(PythonInterp 3 REQUIRED)
++            add_test(NAME ${target}
++                COMMAND "${PYTHON_EXECUTABLE}"
++                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
++                    --runner "$<TARGET_FILE:${target}>"
++                    --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
++                    "${PROJECT_SOURCE_DIR}/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as")
+         elseif(target STREQUAL "flashvm_tests_avm2_document_class")
+             add_test(NAME ${target} COMMAND ${target}
+                 ${FVM_DOCUMENT_FIXTURES}/Main.swf
+@@ -149,6 +167,7 @@ function(fvm_add_program source)
+               target STREQUAL "flashvm_examples_embedding_graphics_mesh_draw_main" OR
+               target STREQUAL "flashvm_examples_embedding_graphics_mesh_record_main" OR
+               target STREQUAL "flashvm_examples_embedding_pbj_shader_layer_main" OR
++              target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
+               target STREQUAL "flashvm_examples_frontends_headless_main" OR
+               target STREQUAL "flashvm_tests_avm1_local_connection_ipc" OR
+               target STREQUAL "flashvm_tests_jit_macos_native" OR
+@@ -159,6 +178,12 @@ function(fvm_add_program source)
+             # Missing source-built movies, host capabilities or JIT backends skip explicitly.
+             set_tests_properties(${target} PROPERTIES SKIP_RETURN_CODE 77)
+         endif()
++        if(target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" AND
++           FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
++            # EN: The optional source compile has longer independent ASC timeouts.
++            # RU: Необязательная сборка из исходников использует более долгие лимиты ASC.
++            set_tests_properties(${target} PROPERTIES TIMEOUT 300)
++        endif()
+         if(target STREQUAL "flashvm_tests_avm1_clone_sprite_allocation" OR
+               target STREQUAL "flashvm_tests_color_matrix_filter_allocation" OR
+               target STREQUAL "flashvm_tests_convolution_filter_allocation" OR
 diff --git a/flashVM/doc/FRAME_BLOCKS.md b/flashVM/doc/FRAME_BLOCKS.md
 index 25aa1e3fb52efdf474b72e5d12befe25ebc771cd..7d41f95e070b2d689a2b73b57d1f31a7e2145d45 100644
 --- a/flashVM/doc/FRAME_BLOCKS.md
@@ -386,13 +450,24 @@ index d073aae5622465dd1ef88fa13f672908145fd1b9..b66919c46646cb7a064a6f30466c9638
  | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
  <!-- source-links:end -->
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index 7e3023934394515e8ed1dd6ee51084a77ec2d46e..80c58841cd4421ee3c6d0a5a7605da168b6b538c 100644
+index 7e3023934394515e8ed1dd6ee51084a77ec2d46e..865fbe9d9e02fa61a7d6649f153aadfb92a8e058 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,21 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
+@@ -4,6 +4,32 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
++## 0.2625 — R08 · Source-built raster example registered in CTest
++
++The ordinary CTest suite registers the polled raster example without
++arguments if ASC is not configured. This now explicitly skips with exit
++77 rather than failing on the missing source-built movie. Configure
++`FVM_RUFFLE_ASC_ROOT` to compile the original AS3 twice and check the
++pixel/callback oracle through the same C90 target in interpreter and JIT
++mode. Actual x86-64 CMake 3.10.3 ran both cases: explicit skip without
++ASC, real pass with ASC (3 native entries per variant). The example is
++compiled as strict C90; no new runtime/build dependency or binary fixture.
++
 +## 0.2624 — R08 · Public detached raster polling and atomic frame publication
 +
 +The [public C90 raster API](FVM_MOVIE_RASTER_DRAW_SHADER_POLL.md) exposes the
@@ -412,13 +487,24 @@ index 7e3023934394515e8ed1dd6ee51084a77ec2d46e..80c58841cd4421ee3c6d0a5a7605da16
  
  The [scene setter](PBJ_SHADER_LAYER.md) now uses the same input snapshot
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index 6113f2e2134238551ca4d37c584148799ea15e5c..a6b88d14d95246fcbb91e2c16f1776a7fd067988 100644
+index 6113f2e2134238551ca4d37c584148799ea15e5c..e1d380abe3750ad779393b071ed31381fee68086 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,21 @@
+@@ -4,6 +4,32 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
++## 0.2625 — R08 · Пример независимого растра из исходников в CTest
++
++Обычный набор CTest регистрирует пример опроса растра без аргументов,
++если ASC не настроен. Теперь это явный пропуск с кодом 77, а не ошибка
++отсутствия собранного фильма. При настройке `FVM_RUFFLE_ASC_ROOT`
++оригинальный AS3 компилируется дважды, эталон пикселей и callback
++проверяется той же программой C90 в интерпретаторе и JIT.
++На x86-64 настоящий CMake 3.10.3 проверил оба варианта регистрации:
++явный пропуск без ASC и реальный успех с ASC (по 3 нативных входа).
++Пример собирается в строгом C90; новых зависимостей и бинарных тестов нет.
++
 +## 0.2624 — R08 · Публичный опрос независимого растра и атомарная публикация кадра
 +
 +[Публичный C90 API](FVM_MOVIE_RASTER_DRAW_SHADER_POLL.ru.md) открывает жизнь
@@ -438,26 +524,30 @@ index 6113f2e2134238551ca4d37c584148799ea15e5c..a6b88d14d95246fcbb91e2c16f1776a7
  
  [Setter сцены](PBJ_SHADER_LAYER.ru.md) использует общий адаптер снимков
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index 361e324d376ab7287ce54a089eee70640d59575d..1f89dfe67a4f3a6bb6b6e30a0a2230a9ab409a55 100644
+index 361e324d376ab7287ce54a089eee70640d59575d..3b77c3a40ddc8ab5239a59c7912e4a220c0a42b7 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -237,6 +237,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
+@@ -237,6 +237,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
  | L166a / 0.2621 | GitHub rejected the master workflow update because the connected App lacks workflows permission. The native ARM64 and x86-64 C90 sanitizer checks and documentation validation passed in [run 52052276325](https://github.com/bhgv/flashVM/actions/runs/52052276325). | Keep the existing master workflows unchanged. The source-built regression and its runner remain available; permanent CI wiring is deferred until the repository owner grants permission. |
  | L167 / 0.2622 | Native recording admits additional packed 1–4-channel textures within the 256-index space and existing recording/cache budgets. The managed list still admits one RGBA source; secondary ShaderInput capture remains open. | Verify portable secondary snapshots and getters. Local LeakSanitizer again unavailable under ptrace (L144); C90 ASan/UBSan without leak detection passed, GitHub CI checks leaks. |
  | L168 / 0.2623 | Scene assignment captures secondary textures at list publication, storing index/channels/dimensions and LE binary32 cells within the existing aggregate 32 KiB budget. Getter reconstructs new LE ByteArrays regardless of original BitmapData/Vector/ByteArray type. | First declared RGBA input remains unbound in the getter; missing or invalid additional inputs reject atomically. Historical descriptor/lifetime, larger resource profiles, GPU and cancellation require further validation. |
 +| L169 / 0.2624 | Detached public polled replay stages the entire destination under the existing 96 MiB scratch profile. Ordinary owner-local replay charges actual uncached CPU PBJ samples to the existing VM work scope, including worker stop polling. | Other paints, bytecode/plan compilation and GPU are not covered by this sample poll; completed independent caches may remain after a later refusal. Whole-frame rollback is the explicit C API, while owner BitmapData.draw uses its existing staging. |
++| L170 / 0.2625 | The ordinary CTest registration in 0.2624 invoked the source-built raster example without a movie path. | Corrected: explicit 77 skip unless ASC is configured, then run original AS3 in both optimization variants through the existing pinned runner; invalid ASC and render failures remain errors. No tracked SWF. |
++| L170a / 0.2624–0.2625 | [Run 52055482028](https://github.com/bhgv/flashVM/actions/runs/52055482028) passed ARM64, C90 sanitizers and source checks, then master advanced to b96ff425b (DesktopIDE). | Expected-head check prevented overwrite. Integrate both raster changes over the new master and validate the combined tree; no force push. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index d6eef54a4907b21c93cba72b1ed3bc2d702bf70e..62f79c68974a51bb01dbf4114af4be828295c142 100644
+index d6eef54a4907b21c93cba72b1ed3bc2d702bf70e..89edb4b5bd5c5c35903c51fe1430b00210ec413d 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -237,6 +237,7 @@
+@@ -237,6 +237,9 @@
  | L166a / 0.2621 | GitHub отклонил обновление workflow в master: у подключенного приложения нет разрешения workflows. Нативные проверки ARM64 и x86-64 с санитайзерами C90 и проверка документации прошли в [прогоне 52052276325](https://github.com/bhgv/flashVM/actions/runs/52052276325). | Существующие workflow в master не меняем. Исходник регрессии и его раннер сохранены; постоянное подключение в CI отложено до получения разрешения от владельца репозитория. |
  | L167 / 0.2622 | Нативная запись допускает дополнительные упакованные текстуры 1–4 каналов, в пределах пространства 256 индексов и существующих бюджетов записи/кэша. Управляемый список всё ещё однотекстурный (одна RGBA-текстура); захват вторичных ShaderInput открыт. | Проверить переносимый снимок и восстановление дополнительных входов. Локальный LeakSanitizer снова недоступен из-за ptrace (L144); C90 ASan/UBSan без проверки утечек прошёл, GitHub CI проверяет утечки. |
  | L168 / 0.2623 | Присваивание сцене снимает вторичные текстуры при публикации списка, хранит индекс/каналы/размеры и ячейки LE binary32 в существующем общем бюджете 32 КиБ. Getter создаёт новые LE ByteArray независимо от исходного типа BitmapData/Vector/ByteArray. | Первый объявленный RGBA-вход остаётся свободным в getter; отсутствующие и ошибочные дополнительные входы отклоняются атомарно. Исторические дескрипторы/время жизни, больший профиль ресурсов, GPU и отмена требуют дальнейшей проверки. |
 +| L169 / 0.2624 | Публичный независимый вывод с опросом временно хранит весь растр в существующем профиле 96 МиБ. Синхронный вывод владельца учитывает фактические нечитанные из кэша CPU-отсчёты PBJ в существующем scope работы VM, включая опрос остановки потока. | Остальное рисование, компиляция байткода/плана и GPU не покрыты опросом; завершённый независимый кэш может сохраниться после позднего отказа. Полный откат кадра даёт явный C API, а BitmapData.draw владельца — прежний временный растр. |
++| L170 / 0.2625 | В 0.2624 общая регистрация CTest запускала пример независимого растра без пути к собранному фильму. | Исправлено: явный пропуск с кодом 77 без настройки ASC, иначе оригинальный AS3 проверяется в обоих режимах оптимизации существующим закреплённым раннером; неверный ASC и ошибки вывода остаются ошибками. Без SWF в Git. |
++| L170a / 0.2624–0.2625 | [Прогон 52055482028](https://github.com/bhgv/flashVM/actions/runs/52055482028) прошёл ARM64, санитайзеры C90 и проверки исходников, но master продвинулся до b96ff425b (DesktopIDE). | Проверка ожидаемого HEAD предотвратила перезапись. Обе серии растра переносим поверх нового master и проверяем совместное дерево; без force push. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
@@ -548,10 +638,10 @@ index 75733c7a1732649acd23d070178c8c10d735e96a..225702a02dd57486ae2d11f5faf70fcd
 +отсчётов CPU PBJ остаются открыты. См. [журнал](../../../doc/SWF_HOST_LIMITS.ru.md).
 diff --git a/flashVM/examples/embedding/movie_raster_poll/README.md b/flashVM/examples/embedding/movie_raster_poll/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..850dcc6ef902a12b4f0221f4f7fa750152eca940
+index 0000000000000000000000000000000000000000..ec00a6448f7a26ece59711c86a678144da2c8497
 --- /dev/null
 +++ b/flashVM/examples/embedding/movie_raster_poll/README.md
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,84 @@
 +# Atomic polled scene replay from C90
 +
 +[Русский](README.ru.md) · [Public C ABI](../../../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.md) · [PBJ scene layer](../../../doc/PBJ_SHADER_LAYER.md)
@@ -583,6 +673,13 @@ index 0000000000000000000000000000000000000000..850dcc6ef902a12b4f0221f4f7fa7501
 +invoke the executable directly with a separately built movie path. The
 +example asserts its own pixel/callback oracle rather than the standard
 +trace file; the latter is available for separate timeline verification.
++
++For CTest, configure with `-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle`
++and run `ctest -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V`
++from the build directory. This uses exactly the source runner above.
++If ASC is not configured, the no-argument test reports an explicit skip
++(exit 77), not a success or a missing-file failure. A configured but
++invalid ASC or failed compile/render remains a test failure.
 +
 +## Walkthrough
 +
@@ -631,10 +728,10 @@ index 0000000000000000000000000000000000000000..850dcc6ef902a12b4f0221f4f7fa7501
 +<!-- source-links:end -->
 diff --git a/flashVM/examples/embedding/movie_raster_poll/README.ru.md b/flashVM/examples/embedding/movie_raster_poll/README.ru.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..4d2bf7e4d5edff6fcc4a03723dff19de8088a01c
+index 0000000000000000000000000000000000000000..b3585da1bc7f139e2fc2240eba930b67da4864a0
 --- /dev/null
 +++ b/flashVM/examples/embedding/movie_raster_poll/README.ru.md
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,85 @@
 +# Атомарное воспроизведение сцены с опросом из C90
 +
 +[English](README.md) · [Публичный C ABI](../../../doc/FVM_MOVIE_RASTER_DRAW_SHADER_POLL.ru.md) · [Слой PBJ](../../../doc/PBJ_SHADER_LAYER.ru.md)
@@ -666,6 +763,14 @@ index 0000000000000000000000000000000000000000..4d2bf7e4d5edff6fcc4a03723dff19de
 +с путём отдельно собранного фильма. Пример проверяет свой эталон пикселей
 +и вызовов callback, а не стандартный файл трассы; последний доступен для
 +отдельной проверки обычным раннером шкалы.
++
++Для CTest укажите при конфигурировании
++`-DFVM_RUFFLE_ASC_ROOT=/path/to/ruffle` и запустите в каталоге сборки
++`ctest -R '^flashvm_examples_embedding_movie_raster_poll_main$' -V`.
++Используется тот же раннер исходников. Если ASC не настроен, тест без
++аргументов явно пропускается (код 77), а не выдаёт успех или ошибку
++отсутствия файла. Неверно настроенный ASC, ошибка компиляции или вывода
++остаются ошибками теста.
 +
 +## Разбор примера
 +
@@ -788,10 +893,10 @@ index 0000000000000000000000000000000000000000..7cf6205f270dcbcc62cb17259ca138a8
 +raster poll ready
 diff --git a/flashVM/examples/embedding/movie_raster_poll/main.c b/flashVM/examples/embedding/movie_raster_poll/main.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..dd4809cd6c4c1573e7485090ad95987e1e35e6f8
+index 0000000000000000000000000000000000000000..969c8197ec66d081ec5d8a527d6e888e1f015070
 --- /dev/null
 +++ b/flashVM/examples/embedding/movie_raster_poll/main.c
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,209 @@
 +/* Copyright (c) 2026 bhgv
 + * EN: Public C90 capture and atomic polled replay, independent of the VM.
 + * RU: Публичный C90 захват и атомарный вывод с опросом независимо от VM.
@@ -955,6 +1060,13 @@ index 0000000000000000000000000000000000000000..dd4809cd6c4c1573e7485090ad95987e
 +    unsigned char *bytes;
 +    int success = 0;
 +    FVM_MovieRaster *job = NULL;
++    /* EN: A source-only build without configured ASC can explicitly skip CTest.
++     * RU: Сборка только из исходников без настроенного ASC явно пропускает CTest. */
++    if (argc == 1)
++    {
++        puts("SKIP: build a movie with ASC or set FVM_RUFFLE_ASC_ROOT for CTest");
++        return 77;
++    }
 +    if (!path)
 +    {
 +        fprintf(stderr, "usage: movie_raster_poll movie.swf\n");
