@@ -88,7 +88,7 @@ def build_imports(ruffle, directory):
 
 def check_source(source, runner, version, compiler, optimized, oracle=False, eager=False,
                  width=320, height=240, numeric=False, expect_unsupported=False, ticks=1,
-                 document_class=None):
+                 document_class=None, export_swf=None):
     """Compile source in isolation. Compare local or external reference lines in both engines.
     Собрать source отдельно и сравнить с локальной или внешней трассой в обоих движках.
     """
@@ -114,6 +114,10 @@ def check_source(source, runner, version, compiler, optimized, oracle=False, eag
         swf.write_bytes(movie(abc, document, version, width, height))
         mode = "--unsupported-reference" if expect_unsupported else "--numeric-reference" if numeric else "--reference"
         subprocess.run([runner, mode, swf, trace, str(ticks)], cwd=folder, check=True, timeout=45)
+        # EN: Export only a successfully checked movie, when explicitly requested.
+        # RU: Вывести успешно проверенный ролик только по явному запросу.
+        if export_swf is not None:
+            shutil.copyfile(swf, export_swf)
 
 
 def main():
@@ -128,6 +132,7 @@ def main():
     # RU: Многотиковые тесты удерживают реальные объекты через явный GC хоста.
     parser.add_argument("--ticks", type=int, default=1, help="Reference runner ticks (1 to 1000)")
     parser.add_argument("--document-class", help="Qualified SymbolClass name for one movie (e.g. demo.FiltersMovie)")
+    parser.add_argument("--export-swf", type=Path, help="Copy one validated SWF to an explicit build output path")
     parser.add_argument("--vector-oracles", action="store_true", help="Include the four pinned Ruffle Vector cases")
     parser.add_argument("sources", type=Path, nargs="+", help="Standalone document classes with matching .trace.txt")
     args = parser.parse_args()
@@ -135,6 +140,13 @@ def main():
         parser.error('ticks must be 1..1000; admission checks require one tick')
     if args.document_class and (len(args.sources) != 1 or args.vector_oracles):
         parser.error("--document-class requires exactly one source without vector oracles")
+    if args.export_swf is not None:
+        if (len(args.sources) != 1 or args.vector_oracles or args.expect_unsupported or
+                args.optimized == "both" or args.export_swf.suffix.lower() != ".swf"):
+            parser.error("--export-swf requires one supported source, one optimization mode and a .swf path")
+        args.export_swf = args.export_swf.resolve()
+        if not args.export_swf.parent.is_dir():
+            parser.error("--export-swf parent directory must exist")
     with TemporaryDirectory(prefix="flashvm-asc-imports-") as folder:
         compiler = build_imports(args.ruffle.resolve(), Path(folder))
         cases = [(source.resolve(), False, False) for source in args.sources]
@@ -147,7 +159,7 @@ def main():
                 if args.optimized == "both" or args.optimized == str(optimized).lower():
                     check_source(source, args.runner.resolve(), args.swf_version, compiler, optimized, oracle, eager,
                                  expect_unsupported=args.expect_unsupported, ticks=args.ticks,
-                                 document_class=args.document_class)
+                                 document_class=args.document_class, export_swf=args.export_swf)
 
 
 if __name__ == "__main__":

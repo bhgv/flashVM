@@ -3,6 +3,7 @@
 #include "../core/input_validation.hpp"
 #include "../core/keyboard_state.hpp"
 #include "../core/mouse_state.hpp"
+#include "../core/touch_validation.hpp"
 #include "../core/input_queue_limits.h"
 #include <new>
 
@@ -126,6 +127,23 @@ extern "C" FVM_Result fvm_input_enqueue_keyboard(
 }
 
 
+/* EN: Validate and copy before appending; no device or script side effects.
+ * RU: Проверить и скопировать до добавления; без действий ОС или скрипта. */
+extern "C" FVM_Result fvm_input_enqueue_touch(FVM_Context *context, FVM_TouchPhase phase,
+                                              const FVM_TouchSample *sample)
+{
+    if (!fvm_mouse_context_usable(context) || !fvm_touch_sample_valid(phase, sample))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_QueuedInput item = FVM_QueuedInput();
+    item.kind = FVM_QUEUED_TOUCH;
+    item.touch_phase = phase;
+    item.touch = *sample;
+    return append(context, item);
+}
+
+
 /* Cancel pending work and invalidate a callback's current entry batch without allocating. */
 extern "C" FVM_Result fvm_input_clear_queue(FVM_Context *context)
 {
@@ -188,6 +206,10 @@ extern "C" FVM_Result fvm_input_pump(FVM_Context *context, unsigned int limit, u
         else if (item.kind == FVM_QUEUED_MOUSE_WHEEL)
         {
             result = fvm_input_dispatch_mouse_wheel(context, item.wheel_delta, item.event.x, item.event.y);
+        }
+        else if (item.kind == FVM_QUEUED_TOUCH)
+        {
+            result = fvm_input_dispatch_touch(context, item.touch_phase, &item.touch);
         }
         else
         {

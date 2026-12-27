@@ -4,6 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2636 — R09 · TouchEvent contacts in the existing input FIFO
+
+The [common queue](INPUT_QUEUE.md) copies phase and contact by value,
+alongside mouse, keyboard, wheel and recognized gestures; it reuses the
+existing budget, cancellation and synchronous dispatcher. A real SWF
+regression checks order, snapshot independence, capacity, failed-entry
+consumption, GC, callback entry-batch bounds and both engines.
+Disambiguate the new raw-event constants as [FVM_TOUCH_EVENT_BEGIN](../include/flashvm/touch.h#L14)/MOVE/END/TAP
+from existing [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17) without changing numeric values.
+The C90 tutorial demonstrates immediate and deferred input with a checked
+source-built SWF in the build directory.
+R09 remains open: Multitouch, gesture events and hardware acceptance.
+
 ## 0.2635 — R09 · Explicit host TouchEvent delivery
 
 The separate FP10.1/SWF10 profile admits TouchEvent statically and through
@@ -2415,5 +2428,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
 | `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:87](../include/flashvm/scene3d.h#L87) |
 | `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../include/flashvm/scene3d.h#L111) |
+| `FVM_TOUCH_EVENT_BEGIN` | enum constant | [include/flashvm/touch.h:14](../include/flashvm/touch.h#L14) |
+| `FVM_TouchAction` | enum | [include/flashvm/gesture_recognizer.h:17](../include/flashvm/gesture_recognizer.h#L17) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

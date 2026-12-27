@@ -2,6 +2,7 @@
 #include "../avm2/input_events.hpp"
 #include "../standard/stage_update.hpp"
 #include "../core/mouse_state.hpp"
+#include "../core/touch_validation.hpp"
 #include "../core/optional_method.hpp"
 #include "../core/mouse_limits.h"
 #include "../core/value_vector_root_scope.hpp"
@@ -180,32 +181,16 @@ extern "C" FVM_Result fvm_input_dispatch_mouse_wheel(FVM_Context *context, doubl
 }
 
 
-/* EN: NaN is an explicit unknown sensor value; infinities/negatives are not.
- * RU: NaN явно обозначает отсутствие данных датчика; бесконечность/минус — нет. */
-static bool touch_sensor(double value, double maximum)
-{
-    return value != value || (value >= 0 && value <= maximum);
-}
-
-
 /* [GC:] EN/RU: See touch.h. / См. touch.h. */
 extern "C" FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPhase phase,
                                                 const FVM_TouchSample *sample)
 {
-    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching || !sample ||
-        sample->struct_size != sizeof(*sample) || phase < FVM_TOUCH_BEGIN || phase > FVM_TOUCH_TAP)
+    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching ||
+        !fvm_touch_sample_valid(phase, sample))
     {
         return FVM_INVALID_ARGUMENT;
     }
     const FVM_TouchSample snapshot = *sample;
-    if (snapshot.point_id < -2147483647L - 1L || snapshot.point_id > 2147483647L ||
-        (snapshot.primary != 0 && snapshot.primary != 1) ||
-        !fvm_mouse_event_valid(FVM_MOUSE_EVENT_MOVE, snapshot.stage_x, snapshot.stage_y) ||
-        !touch_sensor(snapshot.size_x, DBL_MAX) || !touch_sensor(snapshot.size_y, DBL_MAX) ||
-        !touch_sensor(snapshot.pressure, 1))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
     try
     {
         DeliveryScope guard(context);

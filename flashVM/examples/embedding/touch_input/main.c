@@ -3,6 +3,7 @@
  * RU: Доставить два явных касания из переносимого хоста C90.
  */
 #include "flashvm/touch.h"
+#include "flashvm/input_queue.h"
 #include "flashvm/avm2_api_profile.h"
 #include "flashvm/avm1.h"
 #include "flashvm/movieclip.h"
@@ -10,6 +11,7 @@
 #include "flashvm/swf.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 
 /* EN: Read a source-built movie, with a bounded file size in this tutorial.
@@ -68,7 +70,15 @@ static FVM_Result trace(FVM_Context *context, FVM_Object *receiver,
 
 /* EN: The caller owns contact identity and explicitly sends every phase.
  * RU: Идентичность контакта у хоста; он явно посылает каждую фазу. */
-static FVM_Result contacts(FVM_Context *context)
+static FVM_Result submit(FVM_Context *context, FVM_TouchPhase phase,
+                         const FVM_TouchSample *sample, int queued)
+{
+    return queued ? fvm_input_enqueue_touch(context, phase, sample) :
+                    fvm_input_dispatch_touch(context, phase, sample);
+}
+
+
+static FVM_Result contacts(FVM_Context *context, int queued)
 {
     FVM_TouchSample a, b;
     FVM_Result result;
@@ -86,24 +96,33 @@ static FVM_Result contacts(FVM_Context *context)
     b.stage_x = 110;
     b.stage_y = 60;
 
-    result = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &a);
+    result = submit(context, FVM_TOUCH_EVENT_BEGIN, &a, queued);
     if (result == FVM_OK)
     {
-        result = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &b);
+        result = submit(context, FVM_TOUCH_EVENT_BEGIN, &b, queued);
     }
     if (result == FVM_OK)
     {
         a.stage_x += 2;
         a.stage_y += 4;
-        result = fvm_input_dispatch_touch(context, FVM_TOUCH_MOVE, &a);
+        result = submit(context, FVM_TOUCH_EVENT_MOVE, &a, queued);
     }
     if (result == FVM_OK)
     {
-        result = fvm_input_dispatch_touch(context, FVM_TOUCH_END, &b);
+        result = submit(context, FVM_TOUCH_EVENT_END, &b, queued);
     }
     if (result == FVM_OK)
     {
-        result = fvm_input_dispatch_touch(context, FVM_TOUCH_END, &a);
+        result = submit(context, FVM_TOUCH_EVENT_END, &a, queued);
+    }
+    if (result == FVM_OK && queued)
+    {
+        unsigned int processed = 0;
+        result = fvm_input_pump(context, 0, &processed);
+        if (result == FVM_OK && processed != 5)
+        {
+            result = FVM_ERROR;
+        }
     }
     return result;
 }
@@ -116,10 +135,16 @@ int main(int argc, char **argv)
     FVM_Context *context = 0;
     FVM_Object *root = 0;
     FVM_Result result;
+    int first = 1;
+    int queued = argc > 1 && strcmp(argv[1], "--queued") == 0;
 
-    if (argc != 1 && argc != 2)
+    if (queued)
     {
-        fprintf(stderr, "usage: %s [movie.swf]\n", argv[0]);
+        ++first;
+    }
+    if (argc != first && argc != first + 1)
+    {
+        fprintf(stderr, "usage: %s [--queued] [movie.swf]\n", argv[0]);
         return EXIT_FAILURE;
     }
     result = fvm_config_init(&config);
@@ -135,9 +160,9 @@ int main(int argc, char **argv)
     {
         result = fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP10_1);
     }
-    if (result == FVM_OK && argc == 2)
+    if (result == FVM_OK && argc == first + 1)
     {
-        result = read_movie(context, argv[1]);
+        result = read_movie(context, argv[first]);
         if (result == FVM_OK)
         {
             result = fvm_standard_install(context);
@@ -156,14 +181,14 @@ int main(int argc, char **argv)
         }
         if (result == FVM_OK)
         {
-            result = contacts(context);
+            result = contacts(context, queued);
         }
     }
     else if (result == FVM_OK)
     {
         /* EN: A context without a stage must not fabricate a touch target.
          * RU: Контекст без сцены не должен создавать фиктивную цель касания. */
-        result = contacts(context) == FVM_NOT_FOUND ? FVM_OK : FVM_ERROR;
+        result = contacts(context, queued) == FVM_NOT_FOUND ? FVM_OK : FVM_ERROR;
     }
     printf("Touch input: %d\n", (int)result);
     fvm_context_destroy(context);

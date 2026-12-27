@@ -259,6 +259,8 @@
 
 | L180 / 0.2635 | Явная доставка TouchEvent по общему пути, только FP10.1/SWF10. | Фазы задаёт хост; нет автоматической генерации касаний, режима Multitouch, жестов, очереди, дополнительных аппаратных адаптеров или синтеза мыши. Локальная среда offline; проверка CI с исходниками ASC, реальных устройств пока нет. Доступ хоста/Dis не изменён. Первый прогон x86-64 прошёл VM-тесты, но классификатор глобальной справки ошибочно относил TOUCH_* к Event. Исправлен владелец, добавлены декларации, статьи и проверка установленного каталога. |
 
+| L181 / 0.2636 | Контакты копируются в общую FIFO; константы нового API разведены с прежним распознавателем жестов. | В раннем 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END совпадали с прежним [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Использовать FVM_TOUCH_EVENT_*; значения и структура C ABI прежние. Проверять совместное включение заголовков C90/C++98. Не вводит автоматический tap, mouse, Multitouch или аппаратный адаптер. Локальная среда offline; проверка CI. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -269,4 +271,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `FVM_TOUCH_BEGIN` | enum constant | [include/flashvm/gesture_recognizer.h:19](../include/flashvm/gesture_recognizer.h#L19) |
+| `FVM_TouchAction` | enum | [include/flashvm/gesture_recognizer.h:17](../include/flashvm/gesture_recognizer.h#L17) |
 <!-- source-links:end -->

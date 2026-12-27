@@ -11,10 +11,10 @@ extern "C" {
 
 typedef enum FVM_TouchPhase
 {
-    FVM_TOUCH_BEGIN = 1,
-    FVM_TOUCH_MOVE = 2,
-    FVM_TOUCH_END = 3,
-    FVM_TOUCH_TAP = 4
+    FVM_TOUCH_EVENT_BEGIN = 1,
+    FVM_TOUCH_EVENT_MOVE = 2,
+    FVM_TOUCH_EVENT_END = 3,
+    FVM_TOUCH_EVENT_TAP = 4
 } FVM_TouchPhase;
 
 /* EN: One host sample. Coordinates are finite stage pixels. Contact size is

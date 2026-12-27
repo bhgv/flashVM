@@ -8,6 +8,7 @@
 #include "input.h"
 #include "keyboard.h"
 #include "mouse.h"
+#include "touch.h"
 #ifdef __cplusplus
 extern "C"
 {
@@ -42,6 +43,17 @@ FVM_API FVM_Result fvm_input_enqueue_mouse_wheel(FVM_Context *, double delta,
 FVM_API FVM_Result fvm_input_enqueue_keyboard(FVM_Context *, const FVM_KeyboardState *,
                                               int pressed, double world_x, double world_y);
 
+
+/* EN: Copy an explicit contact into the existing bounded FIFO. The phase,
+ * ID, coordinates and sensors are retained by value; no script or pointer
+ * publication occurs. Profile/stage admission and hit testing occur on pump.
+ * The current keyboard state is taken in delivery order.
+ * RU: Копировать явный контакт в существующую ограниченную FIFO. Фаза,
+ * ID, координаты и датчики хранятся по значению; скрипт и мышь не меняются.
+ * Допуск профиля/сцены и выбор цели выполняются на pump. Состояние клавиатуры
+ * читается в порядке доставки. */
+FVM_API FVM_Result fvm_input_enqueue_touch(FVM_Context *, FVM_TouchPhase,
+                                            const FVM_TouchSample *);
 
 /* Cancel all pending variants without callbacks or polling-state changes. No allocation.
      * Callable during pump callbacks: stop the old batch even if new work is then enqueued.

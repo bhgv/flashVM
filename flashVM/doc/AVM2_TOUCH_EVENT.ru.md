@@ -49,22 +49,35 @@ contact.stage_y = 40;
 contact.size_x = 4;
 contact.size_y = 6;
 contact.pressure = 0.5;
-status = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &contact);
+status = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &contact);
 ```
 
-Хост передаёт BEGIN, MOVE, END или TAP. Каждый отсчёт независимо
+Хост передаёт фазы [FVM_TOUCH_EVENT_BEGIN](../include/flashvm/touch.h#L14)/MOVE/END/TAP. В 0.2635
+названия BEGIN/MOVE/END конфликтовали с прежним [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17);
+теперь имена отдельные, числовые значения не изменились. Каждый отсчёт независимо
 проходит hit-test. Можно чередовать несколько ID без изменения основной
 мыши, кнопки, перетаскивания и фокуса. Если нет Stage — [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49);
 несовместимая активная VM — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48); некорректные данные или
 рекурсивный ввод — [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) до исполнения скрипта.
 Ошибки обработчиков или бюджета возвращаются хосту.
 
+## Отложенная доставка
+
+Подключите [flashvm/input_queue.h](../include/flashvm/input_queue.h).
+`fvm_input_enqueue_touch(context, phase, &sample)` копирует проверенный
+отсчёт в общую FIFO жестов, мыши и клавиатуры. При захвате скрипт не
+выполняется. При [`fvm_input_pump`](../include/flashvm/input_queue.h#L69) проверяются сцена и профиль, выбирается
+цель, вызывается тот же синхронный диспетчер. Ошибка потребляет только
+текущий элемент; новые элементы из callback не попадают в начальный пакет.
+См. [контракт FIFO](INPUT_QUEUE.md).
+Размер FIFO остаётся 1024 общих элемента; очередь привязана к потоку VM.
+
 ## Пока не реализовано
 
 Это контракт доставки отдельных контактов. Он не ведёт таблицу
 контактов устройства, не распознаёт tap или переходы наведения, не
 создаёт мышиные события, не предоставляет Multitouch.inputMode, жестовые
-события, очередь касаний и не открывает физическое устройство.
+события и не открывает физическое устройство.
 Поля AIR command/control доступны как данные; системное распознавание
 модификаторов не заявлено. Точный исторический порядок строк,
 преобразование 3D-координат для синтетических событий и межверсионная
@@ -85,9 +98,12 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM2_API_FP10_1` | enum constant | [include/flashvm/avm2_api_profile.h:19](../include/flashvm/avm2_api_profile.h#L19) |
 | `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../include/flashvm/touch.h#L48) |
+| `fvm_input_enqueue_touch` | function | [include/flashvm/input_queue.h:55](../include/flashvm/input_queue.h#L55) |
+| `fvm_input_pump` | function | [include/flashvm/input_queue.h:69](../include/flashvm/input_queue.h#L69) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `FVM_TOUCH_BEGIN` | enum constant | [include/flashvm/gesture_recognizer.h:19](../include/flashvm/gesture_recognizer.h#L19) |
+| `FVM_TOUCH_EVENT_BEGIN` | enum constant | [include/flashvm/touch.h:14](../include/flashvm/touch.h#L14) |
+| `FVM_TouchAction` | enum | [include/flashvm/gesture_recognizer.h:17](../include/flashvm/gesture_recognizer.h#L17) |
 | `FVM_TouchSample` | struct | [include/flashvm/touch.h:26](../include/flashvm/touch.h#L26) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

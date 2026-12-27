@@ -323,8 +323,8 @@ FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const F
         return result == FVM_OK ? FVM_NOT_FOUND : result;
     }
     FVM_ObjectRootScope retained_target(context, target);
-    const LoaderEvent id = phase == FVM_TOUCH_BEGIN ? TouchBegin : phase == FVM_TOUCH_MOVE ?
-        TouchMove : phase == FVM_TOUCH_END ? TouchEnd : TouchTap;
+    const LoaderEvent id = phase == FVM_TOUCH_EVENT_BEGIN ? TouchBegin : phase == FVM_TOUCH_EVENT_MOVE ?
+        TouchMove : phase == FVM_TOUCH_EVENT_END ? TouchEnd : TouchTap;
     fvm_detail::vector<FVM_Value> path;
     FVM_ValueVectorRootScope roots(context, path);
     FVM_Object *event = 0;

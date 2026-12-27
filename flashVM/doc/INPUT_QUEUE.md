@@ -3,7 +3,8 @@
 ## English contract (v0.603, wheel extension v0.606)
 
 `flashvm/input_queue.h` exposes one per-context FIFO for recognized gestures,
-primary Mouse transitions, wheel deltas and complete Key snapshots. All variants preserve
+primary Mouse transitions, wheel deltas, complete Key snapshots and explicit
+FP10.1 TouchEvent contacts. All variants preserve
 capture order together. It contains native copies only, no borrowed event,
 managed object, SDK handle or callback userdata. No window SDK is required.
 Capacity is [`FVM_INPUT_MAX_PENDING_EVENTS`](../include/flashvm/input_limits.h#L7) (1024 total entries, not per variant).
@@ -23,9 +24,9 @@ payloads. Script recipients/GC roots remain the normal dispatchers' responsibili
 
 | Function | Arguments and behavior |
 | --- | --- |
-| [`fvm_input_enqueue`](../include/flashvm/input_queue.h#L24) | Context, borrowed finite [`FVM_InputEvent`](../include/flashvm/input.h#L48), supported phase: copy a recognized gesture. Existing native gesture callback/mouse-rule mapping is used on dispatch; no automatic Mouse broadcaster notification is implied. |
-| [`fvm_input_enqueue_mouse`](../include/flashvm/input_queue.h#L29) | Context, [`FVM_MouseEventType`](../include/flashvm/mouse.h#L13) DOWN/MOVE/UP, finite world x/y: copy a primary contact transition. The ordinary Mouse dispatcher updates pointer/drag before registered listeners on delivery. |
-| [`fvm_input_enqueue_keyboard`](../include/flashvm/input_queue.h#L42) | Context, borrowed valid [`FVM_KeyboardState`](../include/flashvm/keyboard.h#L50), pressed exactly 0/1, finite event-time world x/y: copy all native key fields and pointer coordinates. On delivery publish the saved pointer, then call the normal rooted Key dispatcher (selected clip before listeners). |
+| [`fvm_input_enqueue`](../include/flashvm/input_queue.h#L25) | Context, borrowed finite [`FVM_InputEvent`](../include/flashvm/input.h#L48), supported phase: copy a recognized gesture. Existing native gesture callback/mouse-rule mapping is used on dispatch; no automatic Mouse broadcaster notification is implied. |
+| [`fvm_input_enqueue_mouse`](../include/flashvm/input_queue.h#L30) | Context, [`FVM_MouseEventType`](../include/flashvm/mouse.h#L13) DOWN/MOVE/UP, finite world x/y: copy a primary contact transition. The ordinary Mouse dispatcher updates pointer/drag before registered listeners on delivery. |
+| [`fvm_input_enqueue_keyboard`](../include/flashvm/input_queue.h#L43) | Context, borrowed valid [`FVM_KeyboardState`](../include/flashvm/keyboard.h#L50), pressed exactly 0/1, finite event-time world x/y: copy all native key fields and pointer coordinates. On delivery publish the saved pointer, then call the normal rooted Key dispatcher (selected clip before listeners). |
 
 No capture call runs a handler or changes polling/pointer state. Producer
 storage may be reused immediately after return. Coordinates must already be
@@ -95,10 +96,10 @@ Key. В очереди только копии нативных данных, б
 Уничтожение context блокируется на всё время pump. Хранимым данным GC-корни
 не нужны; корни скриптовых получателей обеспечивает обычный диспетчер.
 
-[`fvm_input_enqueue`](../include/flashvm/input_queue.h#L24) копирует конечное событие распознанного жеста и phase.
+[`fvm_input_enqueue`](../include/flashvm/input_queue.h#L25) копирует конечное событие распознанного жеста и phase.
 При доставке используется прежний callback жестов и его mouse-rule mapping,
-а не автоматическая рассылка Mouse. [`fvm_input_enqueue_mouse`](../include/flashvm/input_queue.h#L29) копирует DOWN,
-MOVE или UP с конечными мировыми координатами. [`fvm_input_enqueue_keyboard`](../include/flashvm/input_queue.h#L42)
+а не автоматическая рассылка Mouse. [`fvm_input_enqueue_mouse`](../include/flashvm/input_queue.h#L30) копирует DOWN,
+MOVE или UP с конечными мировыми координатами. [`fvm_input_enqueue_keyboard`](../include/flashvm/input_queue.h#L43)
 копирует проверенный полный снимок клавиш, pressed=0/1 и мировую позицию
 указателя в момент этого перехода. При доставке сначала публикуется сохранённая
 позиция, затем вызывается обычная Key-доставка с фокусным клипом и слушателями.
@@ -113,7 +114,7 @@ MOVE или UP с конечными мировыми координатами. 
 append преобразуется в [`FVM_ERROR`](../include/flashvm/flashvm.h#L45). Переполнение не теряется молча и не
 делает очередь навсегда неисправной: хост обрабатывает ошибку и выбирает политику.
 
-[`fvm_input_pump`](../include/flashvm/input_queue.h#L57) обрабатывает только начальный пакет: max_events ограничивает
+[`fvm_input_pump`](../include/flashvm/input_queue.h#L69) обрабатывает только начальный пакет: max_events ограничивает
 число доставок, ноль означает весь пакет на входе. Это намеренное изменение
 v0.603: обработчик больше не может бесконечно продлевать один pump новыми
 событиями. Добавленное во время доставки ждёт следующего pump.
@@ -125,8 +126,8 @@ v0.603: обработчик больше не может бесконечно �
 Защита pump снимается и при ошибке. Скриптовое исключение очищает владелец
 через обычный exception API, а не очередь. Пустая очередь успешно даёт ноль.
 
-[`fvm_input_pending`](../include/flashvm/input_queue.h#L62) возвращает общее число записей через ненулевой count;
-ошибка сохраняет выход. [`fvm_input_clear_queue`](../include/flashvm/input_queue.h#L49) без callbacks и выделений
+[`fvm_input_pending`](../include/flashvm/input_queue.h#L74) возвращает общее число записей через ненулевой count;
+ошибка сохраняет выход. [`fvm_input_clear_queue`](../include/flashvm/input_queue.h#L61) без callbacks и выделений
 удаляет все ожидающие виды и отменяет остаток активного пакета. Новые записи,
 добавленные после clear внутри callback, ждут нового pump. Текущий callback
 завершается и учитывается, если успешен. Clear не создаёт UP/click/cancel,
@@ -137,7 +138,7 @@ v0.603: обработчик больше не может бесконечно �
 
 ## Queued wheel / Колесо в очереди (v0.606)
 
-[fvm_input_enqueue_mouse_wheel](../include/flashvm/input_queue.h#L36)(context, delta, world_x, world_y) borrows an owning-
+[fvm_input_enqueue_mouse_wheel](../include/flashvm/input_queue.h#L37)(context, delta, world_x, world_y) borrows an owning-
 thread live context outside GC/release/destruction, and copies finite signed
 line `delta` plus finite event-time world coordinates. No callback, pointer
 publication or drag update occurs at enqueue. Fractional/zero delta is retained.
@@ -169,6 +170,28 @@ delta summation occurs; even opposite deltas remain separate ordered events.
 [C89 wheel tutorial](../examples/embedding/mouse_wheel/README.md),
 [direct wheel contract](MOUSE.md#wheel-events), [RU](MOUSE.ru.md#колесо-прокрутки).
 
+## Queued touch / Касания в очереди (v0.2636)
+
+`fvm_input_enqueue_touch(context, phase, &sample)` copies a validated
+[FVM_TouchSample](AVM2_TOUCH_EVENT.md) into the same bounded FIFO. The caller
+can reuse storage immediately. The native dispatcher checks the Stage and API
+profile on delivery, not capture; invalid profile or missing Stage consumes
+the failed item and retains later items as for other variants. No polling
+pointer change or managed reference is introduced. Gesture and Key deliveries
+remain ordered with contacts; modifiers are read from the current keyboard
+snapshot at dispatch. Callback additions wait for the next pump, and clear
+drops contacts without generating any TouchEvent or mouse events.
+
+`fvm_input_enqueue_touch(context, phase, &sample)` копирует проверенный
+[FVM_TouchSample](AVM2_TOUCH_EVENT.ru.md) в ту же ограниченную FIFO.
+Память источника можно переиспользовать немедленно. Сцена и профиль
+проверяются при доставке, не при захвате; отсутствие сцены или несовместимый
+профиль удаляет ошибочный элемент и оставляет последующие. Нет изменения
+координат указателя или управляемых ссылок. Жесты, клавиши и контакты идут
+в общем порядке; модификаторы берутся из текущего состояния клавиатуры.
+Добавления из callback ждут следующего pump; clear удаляет контакты без
+генерации TouchEvent или событий мыши.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -180,19 +203,21 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:33](../include/flashvm/host.h#L33) |
-| `fvm_input_clear_queue` | function | [include/flashvm/input_queue.h:49](../include/flashvm/input_queue.h#L49) |
+| `fvm_input_clear_queue` | function | [include/flashvm/input_queue.h:61](../include/flashvm/input_queue.h#L61) |
 | `fvm_input_dispatch_mouse_wheel` | function | [include/flashvm/mouse.h:46](../include/flashvm/mouse.h#L46) |
-| `fvm_input_enqueue` | function | [include/flashvm/input_queue.h:24](../include/flashvm/input_queue.h#L24) |
-| `fvm_input_enqueue_keyboard` | function | [include/flashvm/input_queue.h:42](../include/flashvm/input_queue.h#L42) |
-| `fvm_input_enqueue_mouse` | function | [include/flashvm/input_queue.h:29](../include/flashvm/input_queue.h#L29) |
-| `fvm_input_enqueue_mouse_wheel` | function | [include/flashvm/input_queue.h:36](../include/flashvm/input_queue.h#L36) |
+| `fvm_input_enqueue` | function | [include/flashvm/input_queue.h:25](../include/flashvm/input_queue.h#L25) |
+| `fvm_input_enqueue_keyboard` | function | [include/flashvm/input_queue.h:43](../include/flashvm/input_queue.h#L43) |
+| `fvm_input_enqueue_mouse` | function | [include/flashvm/input_queue.h:30](../include/flashvm/input_queue.h#L30) |
+| `fvm_input_enqueue_mouse_wheel` | function | [include/flashvm/input_queue.h:37](../include/flashvm/input_queue.h#L37) |
+| `fvm_input_enqueue_touch` | function | [include/flashvm/input_queue.h:55](../include/flashvm/input_queue.h#L55) |
 | `FVM_INPUT_MAX_PENDING_EVENTS` | macro / define | [include/flashvm/input_limits.h:7](../include/flashvm/input_limits.h#L7) |
-| `fvm_input_pending` | function | [include/flashvm/input_queue.h:62](../include/flashvm/input_queue.h#L62) |
-| `fvm_input_pump` | function | [include/flashvm/input_queue.h:57](../include/flashvm/input_queue.h#L57) |
+| `fvm_input_pending` | function | [include/flashvm/input_queue.h:74](../include/flashvm/input_queue.h#L74) |
+| `fvm_input_pump` | function | [include/flashvm/input_queue.h:69](../include/flashvm/input_queue.h#L69) |
 | `FVM_InputEvent` | struct | [include/flashvm/input.h:48](../include/flashvm/input.h#L48) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_KeyboardState` | struct | [include/flashvm/keyboard.h:50](../include/flashvm/keyboard.h#L50) |
 | `FVM_MouseEventType` | enum | [include/flashvm/mouse.h:13](../include/flashvm/mouse.h#L13) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+| `FVM_TouchSample` | struct | [include/flashvm/touch.h:26](../include/flashvm/touch.h#L26) |
 <!-- source-links:end -->

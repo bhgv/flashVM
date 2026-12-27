@@ -259,6 +259,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L180 / 0.2635 | Explicit TouchEvent delivery through the common path, FP10.1/SWF10 only. | The host supplies phases; no automatic contact synthesis, Multitouch mode, gestures, queue, additional device adapters or mouse synthesis. Local executor offline; CI with ASC sources, no physical device evidence. Host/Dis access unchanged. First x86-64 run passed VM tests but the global help classifier assigned TOUCH_* to Event. Correct the owner, add declarations/articles and check installed catalogue. |
 
+| L181 / 0.2636 | Contacts share the existing copied FIFO; new event constants are distinct from the existing gesture recognizer. | In early 0.2635 [FVM_TOUCH_BEGIN](../include/flashvm/gesture_recognizer.h#L19)/MOVE/END collided with [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17). Use FVM_TOUCH_EVENT_*; numeric values and C ABI layout are unchanged. Test combined headers in C90/C++98. No automatic tap, mouse synthesis, Multitouch or device adapter. Local executor offline; CI validation. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -269,4 +271,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `FVM_TOUCH_BEGIN` | enum constant | [include/flashvm/gesture_recognizer.h:19](../include/flashvm/gesture_recognizer.h#L19) |
+| `FVM_TouchAction` | enum | [include/flashvm/gesture_recognizer.h:17](../include/flashvm/gesture_recognizer.h#L17) |
 <!-- source-links:end -->

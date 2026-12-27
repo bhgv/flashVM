@@ -47,22 +47,35 @@ contact.stage_y = 40;
 contact.size_x = 4;
 contact.size_y = 6;
 contact.pressure = 0.5;
-status = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &contact);
+status = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &contact);
 ```
 
-The host sends BEGIN, MOVE, END or TAP. Every sample is hit-tested
+The host supplies [FVM_TOUCH_EVENT_BEGIN](../include/flashvm/touch.h#L14)/MOVE/END/TAP. In early 0.2635
+the BEGIN/MOVE/END names collided with [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17); the new names are
+distinct and the numeric values are unchanged. Every sample is hit-tested
 independently. Multiple IDs can be interleaved without altering the
 primary mouse position, press, drag or focus. Missing Stage returns
 [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49); an incompatible active movie returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48);
 invalid data or recursive input returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before
 guest execution. Listener or work-budget failures are propagated.
 
+## Deferred delivery
+
+Include [flashvm/input_queue.h](../include/flashvm/input_queue.h).
+`fvm_input_enqueue_touch(context, phase, &sample)` copies a validated
+sample into the common gesture, mouse and keyboard FIFO. Capture does not
+execute script; [`fvm_input_pump`](../include/flashvm/input_queue.h#L69) checks Stage and profile, resolves the target
+and invokes the same synchronous dispatcher. A failure consumes only the
+current entry; callback additions are not part of the current entry batch.
+See [FIFO contract](INPUT_QUEUE.md).
+The capacity remains 1024 shared entries on the VM-owning thread.
+
 ## Explicitly not yet implemented
 
 This is an individual contact delivery contract. It does not own device
 lifecycle, infer tap or hover transitions, synthesize primary mouse
-events, provide Multitouch.inputMode, dispatch gesture events, queue
-touch samples, or open a hardware device. AIR command/control modifier
+events, provide Multitouch.inputMode, dispatch gesture events or open a
+hardware device. AIR command/control modifier
 fields are accepted as event values; system modifier detection is not
 claimed. Historical exact string ordering, script-generated 3D stage
 coordinate parity and mixed-version Stage behavior remain open.
@@ -82,9 +95,12 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM2_API_FP10_1` | enum constant | [include/flashvm/avm2_api_profile.h:19](../include/flashvm/avm2_api_profile.h#L19) |
 | `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../include/flashvm/touch.h#L48) |
+| `fvm_input_enqueue_touch` | function | [include/flashvm/input_queue.h:55](../include/flashvm/input_queue.h#L55) |
+| `fvm_input_pump` | function | [include/flashvm/input_queue.h:69](../include/flashvm/input_queue.h#L69) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `FVM_TOUCH_BEGIN` | enum constant | [include/flashvm/gesture_recognizer.h:19](../include/flashvm/gesture_recognizer.h#L19) |
+| `FVM_TOUCH_EVENT_BEGIN` | enum constant | [include/flashvm/touch.h:14](../include/flashvm/touch.h#L14) |
+| `FVM_TouchAction` | enum | [include/flashvm/gesture_recognizer.h:17](../include/flashvm/gesture_recognizer.h#L17) |
 | `FVM_TouchSample` | struct | [include/flashvm/touch.h:26](../include/flashvm/touch.h#L26) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

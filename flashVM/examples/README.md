@@ -2375,8 +2375,8 @@ getFocus, уведомления onSetFocus/onKillFocus, регистрацию/
 **Тип / Type:** C90, собираемый пример / runnable embedding example.
 **README:** [EN](embedding/touch_input/README.md) / [RU](embedding/touch_input/README.ru.md).
 
-Выбор FP10.1 и доставка явных фаз контакта через C API без изменения мыши.
-Select FP10.1 and submit explicit touch phases without changing mouse state.
+Выбор FP10.1 и доставка явных фаз контакта через C API напрямую или через общую FIFO без изменения мыши.
+Select FP10.1 and submit explicit touch phases directly or through the common FIFO without changing mouse state.
 [main.c](embedding/touch_input/main.c), [API](../doc/AVM2_TOUCH_EVENT.md) / [RU](../doc/AVM2_TOUCH_EVENT.ru.md).
 
 <a id="group-embedding-jit"></a>

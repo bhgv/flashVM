@@ -69,7 +69,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
         {
             FVM_TouchSample sample = {sizeof(FVM_TouchSample), 1, 1, 0, 0, 1, 1, 1};
             const size_t count = output.lines.size();
-            ok = fvm_input_dispatch_touch(context, FVM_TOUCH_BEGIN, &sample) ==
+            ok = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &sample) ==
                 (touch_visible ? FVM_OK : FVM_UNSUPPORTED) && output.lines.size() == count;
         }
         ok = ok && (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?

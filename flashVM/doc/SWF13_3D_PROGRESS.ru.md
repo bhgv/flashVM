@@ -4,6 +4,18 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2636 — R09 · Контакты TouchEvent в общей FIFO ввода
+
+[Общая очередь](INPUT_QUEUE.md) копирует контакт и фазу по значению вместе
+с мышью, клавиатурой, колесом и распознанными жестами; используется тот же
+бюджет, отмена и синхронный диспетчер. Регрессия реального SWF проверяет
+порядок, неизменность копий, переполнение, потребление ошибочного элемента,
+GC, ограничение пакета при callback и оба движка. Уточнены имена констант
+нового API: [FVM_TOUCH_EVENT_BEGIN](../include/flashvm/touch.h#L14)/MOVE/END/TAP, чтобы не конфликтовать
+с прежним [FVM_TouchAction](../include/flashvm/gesture_recognizer.h#L17) (значения сохранены). C90-урок демонстрирует
+немедленный и отложенный ввод на проверенном SWF из каталога сборки.
+R09 открыт: ещё нет Multitouch, жестовых событий и аппаратной приёмки.
+
 ## 0.2635 — R09 · Явная доставка TouchEvent от хоста
 
 Отдельный профиль FP10.1/SWF10 допускает TouchEvent статически и через
@@ -2442,5 +2454,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scene3d_project` | function | [include/flashvm/scene3d.h:99](../include/flashvm/scene3d.h#L99) |
 | `fvm_scene3d_relative` | function | [include/flashvm/scene3d.h:87](../include/flashvm/scene3d.h#L87) |
 | `fvm_scene3d_unproject` | function | [include/flashvm/scene3d.h:111](../include/flashvm/scene3d.h#L111) |
+| `FVM_TOUCH_EVENT_BEGIN` | enum constant | [include/flashvm/touch.h:14](../include/flashvm/touch.h#L14) |
+| `FVM_TouchAction` | enum | [include/flashvm/gesture_recognizer.h:17](../include/flashvm/gesture_recognizer.h#L17) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->
