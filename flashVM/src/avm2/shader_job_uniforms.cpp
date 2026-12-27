@@ -19,27 +19,72 @@ namespace
 {
 using namespace fvm_movieclip_storage;
 
+#define FVM_SHADER_UNIFORM_SIGNED16_MIN (-32768.0) /* EN: Conservative script input minimum; RU: минимум входа AS3. */
+#define FVM_SHADER_UNIFORM_SIGNED16_MAX 32767.0    /* EN: Conservative script input maximum; RU: максимум входа AS3. */
 
-/* EN/RU: Numeric parameter helpers / Помощники числовых параметров. */
-/* EN: Convert a finite Number to a finite float without invoking user code.
- * RU: Преобразовать конечный Number в конечный float без пользовательского кода. */
-bool finite_cell(const FVM_Value &value, float &out)
+
+/* EN: Width of numeric input declared by ShaderData; zero means unsupported.
+ * RU: Ширина числового входа ShaderData; ноль означает отсутствие поддержки. */
+size_t uniform_width(FVM_PbjType type)
 {
-    if (value.type != FVM_VALUE_NUMBER || !(value.number >= -FLT_MAX && value.number <= FLT_MAX))
+    if (type >= FVM_PBJ_TYPE_FLOAT && type <= FVM_PBJ_TYPE_FLOAT4)
+    {
+        return static_cast<size_t>(type);
+    }
+    if (type >= FVM_PBJ_TYPE_MATRIX2X2 && type <= FVM_PBJ_TYPE_MATRIX4X4)
+    {
+        const size_t side = static_cast<size_t>(type) - 3U;
+        return side * side;
+    }
+    if (type >= FVM_PBJ_TYPE_INT && type <= FVM_PBJ_TYPE_INT4)
+    {
+        return static_cast<size_t>(type) - FVM_PBJ_TYPE_INT + 1U;
+    }
+    if (type >= FVM_PBJ_TYPE_BOOL && type <= FVM_PBJ_TYPE_BOOL4)
+    {
+        return static_cast<size_t>(type) - FVM_PBJ_TYPE_BOOL + 1U;
+    }
+    return 0;
+}
+
+
+/* EN: Conservative historical AS3 uniform subset: exact signed16 numbers,
+ * including raw numeric bool values. No coercion or calls into managed code.
+ * C host accepts signed32; additional AS3 conversions need a Player oracle.
+ * RU: Консервативное историческое подмножество AS3: точные числа signed16,
+ * включая сырые числовые bool. Без приведения и вызовов управляемого кода.
+ * C-хост принимает signed32; прочие приведения AS3 требуют эталона Player.
+ */
+bool finite_cell(const FVM_Value &value, bool integer, double &out)
+{
+    if (value.type != FVM_VALUE_NUMBER)
     {
         return false;
     }
-    out = static_cast<float>(value.number);
+    if (integer)
+    {
+        if (!(value.number >= FVM_SHADER_UNIFORM_SIGNED16_MIN &&
+            value.number <= FVM_SHADER_UNIFORM_SIGNED16_MAX) ||
+            static_cast<double>(static_cast<long>(value.number)) != value.number)
+        {
+            return false;
+        }
+    }
+    else if (!(value.number >= -FLT_MAX && value.number <= FLT_MAX))
+    {
+        return false;
+    }
+    out = value.number;
     return true;
 }
 
 
 /* EN: Recover the original default metadata when value is null, otherwise
- * default to zero. The plan has already admitted only float vector/matrix input declarations.
+ * default to zero. Preserve raw int/bool metadata without float conversion.
  * RU: При null в value извлечь исходное defaultValue, иначе нули.
- * План уже допустил только объявления float-векторов и матриц. */
+ * Сохранять сырые int/bool-метаданные без преобразования во float. */
 FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &param,
-                         FVM_ExecutionWorkScope &work, float *cells, size_t count)
+                         FVM_ExecutionWorkScope &work, double *cells, size_t count)
 {
     for (size_t i = 0; i < count; ++i)
     {
@@ -75,11 +120,18 @@ FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &par
         }
         for (size_t j = 0; j < count; ++j)
         {
-            double number = 0;
-            status = fvm_pbj_binary32_number(info.value.float_bits[j], &number);
-            if (status != FVM_OK || !finite_cell(fvm_movieclip_storage::number(number), cells[j]))
+            if (param.integer_bank)
             {
-                return FVM_INVALID_ARGUMENT;
+                cells[j] = static_cast<double>(info.value.integers[j]);
+            }
+            else
+            {
+                double number = 0;
+                status = fvm_pbj_binary32_number(info.value.float_bits[j], &number);
+                if (status != FVM_OK || !finite_cell(fvm_movieclip_storage::number(number), false, cells[j]))
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
             }
         }
     }
@@ -91,7 +143,7 @@ FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &par
  * RU: Прочитать плотный числовой массив параметра из текущих управляемых данных. */
 FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
                            const FVM_PbjParameterInfo &param, FVM_ExecutionWorkScope &work,
-                           float *cells, size_t count)
+                           double *cells, size_t count)
 {
     FVM_Value key;
     FVM_Result status = fvm_value_string_bytes(&key,
@@ -123,7 +175,8 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
     }
     for (size_t i = 0; i < count; ++i)
     {
-        if (!finite_cell(load_slot(value.object, static_cast<unsigned long>(i)), cells[i]))
+        if (!finite_cell(load_slot(value.object, static_cast<unsigned long>(i)),
+            param.integer_bank != 0, cells[i]))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -139,7 +192,7 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
  * RU: Развернуть входные объявления в точном порядке общего плана. */
 FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
     const FVM_PbjFloatInfo &info, FVM_ExecutionWorkScope &work,
-    FVM_PbjFloatGrid &grid, float *cells)
+    FVM_PbjFloatGrid &grid, double *cells)
 {
     size_t offset = 0;
     const size_t records = fvm_pbj_record_count(program);
@@ -164,14 +217,11 @@ FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
         {
             continue;
         }
-        if (param.kind != FVM_PBJ_PARAMETER_INPUT || param.type < FVM_PBJ_TYPE_FLOAT ||
-            param.type > FVM_PBJ_TYPE_MATRIX4X4)
+        const size_t count = uniform_width(param.type);
+        if (param.kind != FVM_PBJ_PARAMETER_INPUT || count == 0)
         {
             return FVM_UNSUPPORTED;
         }
-        const size_t side = param.type >= FVM_PBJ_TYPE_MATRIX2X2 ?
-            static_cast<size_t>(param.type) - 3U : 0U;
-        const size_t count = side != 0 ? side * side : static_cast<size_t>(param.type);
         if (offset > info.input_count || count > info.input_count - offset)
         {
             return FVM_INVALID_ARGUMENT;

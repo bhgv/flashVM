@@ -50,8 +50,9 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   outside signed32; INT_FLOAT converts to binary32; FLOAT_BOOL returns 0 for
   finite zero, 1 otherwise. Scalar EQ/NE/LT/LE require both operands from the
   same bank and write only i0.r. Each bank has independent definite assignment.
-  Public input and output cells remain float; this is not support for
-  int/bool uniforms or vector comparisons.
+  The legacy float API retains float inputs and outputs. The separate
+  [numeric input API](PBJ_NUMBER_PLAN.md) now admits int/bool uniforms in
+  the same plan. Vector comparisons remain open.
   [C regression](../tests/pbj_typed.c) · [C tutorial](../examples/embedding/pbj_typed/README.md) ·
   [AS3](../examples/actionscript/swf10_shader_typed/README.md).
 - Checked signed32 ADD/SUB/MUL/DIV/MOD/MIN/MAX, reading the previous
@@ -64,7 +65,8 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   (not C logical negation); I2B preserves the integer and B2F yields zero
   following the [pinned Ruffle renderer](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs).
   NOT also has an [independent historical trace](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_logicalnot).
-  Public int/bool uniform admission, XOR, vector comparisons and unlisted
+  For public int/bool input use [the numeric API](PBJ_NUMBER_PLAN.md).
+  XOR, vector comparisons and unlisted
   conversions remain open. [C regression](../tests/pbj_integer.c) ·
   [C tutorial](../examples/embedding/pbj_integer/README.md) ·
   [AS3](../examples/actionscript/swf10_shader_integer/README.md).

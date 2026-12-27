@@ -55,12 +55,26 @@ by the original generator are avoided, and the static build options are given
 as cache entries because pre-CMP0077 `option()` does not honor normal parent
 variables. No curl code, protocol, certificate check, CA policy or dependency
 revision is modified. On CMake 3.18+ the upstream build description is used.
+Both original and build-local curl public header directories are marked SYSTEM
+for compiler diagnostics: on MinGW/LLP64 curl_off_t uses a vendor extension,
+while the VM and its C host retain strict C90.
 The [AWS-LC](aws-lc/CMakeLists.txt) and [librtmp](librtmp/CMakeLists.txt)
 wrappers build their pinned sources directly. The [TLS bridge setup](Dependencies.cmake)
 uses CMake 3.10's source `COMPILE_FLAGS` to compile only the two AWS-LC host
 adapters with the newer C header language mode. The rest of the VM retains
 C90/C++98. The macOS speech adapter selects Apple Clang Objective-C++ for `.mm`
 sources even on CMake versions without a dedicated OBJCXX language.
+For Apple SDL2, [the source adapter](sdl2/PrepareAppleSources.cmake) converts
+strong and weak framework expressions (formerly requiring CMake 3.24) into
+the equivalent Clang linker flags while preserving feature detection.
+Run the 20-entry source check with:
+
+```sh
+mkdir -p build-sdl2-apple-check
+(cd build-sdl2-apple-check && cmake ../external/tests/sdl2-apple)
+```
+
+This validates the translation, not a native macOS build.
 
 ## Reproduce the network suite on Linux
 

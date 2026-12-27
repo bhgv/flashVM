@@ -6,7 +6,7 @@
 #ifndef FVM_PBJ_FLOAT_PRIVATE_H
 #define FVM_PBJ_FLOAT_PRIVATE_H
 
-#include "flashvm/pbj_sample_plan.h"
+#include "flashvm/pbj_number_plan.h"
 
 #define PBJF_OP_SUB 0x02       /* EN: Subtract; RU: вычитание. */
 #define PBJF_OP_MUL 0x03       /* EN: Multiply; RU: умножение. */
@@ -70,10 +70,12 @@
 #define PBJF_QUAL_INPUT 1      /* EN: Input declaration; RU: объявление входа. */
 #define PBJF_TEXTURES 256     /* EN: Wire texture-index space; RU: пространство индекса текстуры. */
 #define PBJF_QUAL_OUTPUT 2     /* EN: Output declaration; RU: объявление выхода. */
+#define PBJF_SIGNED32_MIN (-2147483648.0) /* EN: Minimum exact signed32 cell; RU: минимум signed32. */
+#define PBJF_SIGNED32_MAX 2147483647.0    /* EN: Maximum exact signed32 cell; RU: максимум signed32. */
 
 
-/* EN: Channel address in validated float bank.
- * RU: Адрес канала в проверенном float-банке.
+/* EN: Channel address within either validated register bank.
+ * RU: Адрес канала в любом проверенном банке регистров.
  */
 typedef struct PbjfCell {
     unsigned short reg;        /* EN: Register index; RU: индекс регистра. */
@@ -111,6 +113,8 @@ typedef struct PbjfOp {
 struct FVM_PbjFloatPlan {
     FVM_PbjFloatInfo info;          /* EN: Counts in cells/ops; RU: числа ячеек/команд. */
     PbjfCell inputs[FVM_PBJ_FLOAT_INPUTS]; /* EN: Flattened input map; RU: карта входов. */
+    unsigned char input_bank[FVM_PBJ_FLOAT_INPUTS]; /* EN: 0=float, 1=int; RU: банк входа. */
+    int has_integer_inputs;        /* EN: Reject lossy legacy float input; RU: запрет float-входа. */
     PbjfCell outputs[PBJF_LANES];   /* EN: Output map; RU: карта выхода. */
     unsigned char textures[PBJF_TEXTURES]; /* EN: Channel count per index or zero; RU: каналы по индексу или ноль. */
     size_t texture_count;         /* EN: Declared textures; RU: объявленные текстуры. */

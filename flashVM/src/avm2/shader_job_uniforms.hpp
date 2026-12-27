@@ -14,6 +14,6 @@ namespace fvm_avm2
  * RU: Развернуть конечные числовые параметры, включая необязательные координаты. */
 FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
     const FVM_PbjFloatInfo &info, FVM_ExecutionWorkScope &work,
-    FVM_PbjFloatGrid &grid, float *cells);
+    FVM_PbjFloatGrid &grid, double *cells);
 }
 #endif

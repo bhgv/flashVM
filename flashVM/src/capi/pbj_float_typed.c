@@ -208,7 +208,7 @@ static FVM_Result integer_calculate(unsigned int opcode, long left, long right, 
     default:
         return FVM_UNSUPPORTED;
     }
-    if (!(result >= -2147483648.0 && result <= 2147483647.0)) {
+    if (!(result >= PBJF_SIGNED32_MIN && result <= PBJF_SIGNED32_MAX)) {
         return FVM_ERROR;
     }
     *value = (long)result;
@@ -298,7 +298,7 @@ FVM_Result pbjf_execute_typed(const PbjfOp *op, float registers[][PBJF_LANES],
         case PBJF_OP_FLOAT_INT:
             right = registers[op->src][op->src_lane[i]];
             rounded = right < 0.0 ? ceil(right - 0.5) : floor(right + 0.5);
-            if (!(rounded >= -2147483648.0 && rounded <= 2147483647.0)) {
+            if (!(rounded >= PBJF_SIGNED32_MIN && rounded <= PBJF_SIGNED32_MAX)) {
                 return FVM_ERROR;
             }
             values[i] = (long)rounded;

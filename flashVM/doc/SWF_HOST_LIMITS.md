@@ -200,6 +200,10 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L147 / 0.2603 | Local executor recovered; the pinned source submodules and original CMake 3.10.3 are available using the trusted proxy CA. Historical curl build required CMake 3.18; TLS bridge source flags were ignored by 3.10. | Recovered Linux x86-64: build-description adaptation, source compile flags, real curl and socket protocol tests with TLS retained. ARM64 and old-CMake macOS/Windows acceptance is tracked in the new CI workflow. |
 
+| L148 / 0.2604 | [Old-CMake Windows job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112271) used MinGW and rejected the vendor curl_off_t long long declaration with strict C90. | Mark the actual staged curl public include path SYSTEM, without changing VM language mode, vendor source or TLS. Verify generated old-CMake flags and repeat Windows CI. |
+
+| L149 / 0.2604 | [Old-CMake macOS job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) reached pinned SDL2 and failed its Apple-only CMake 3.24 requirement for LINK_LIBRARY framework expressions. | Translate the exact pinned build description to corresponding Clang strong/weak framework flags. All 20 entries verified on CMake 3.10.3; native macOS rerun required. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

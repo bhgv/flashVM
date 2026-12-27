@@ -8,6 +8,7 @@
 #include <float.h>
 #include <limits.h>
 #include "pbj_float_private.h"
+#include "flashvm/pbj_info.h"
 
 
 /* EN: Flatten one input matrix in column-major order, without claiming
@@ -39,6 +40,59 @@ static FVM_Result pbjf_declare_matrix(const FVM_PbjRecord *record,
         declared[cell.reg] |= (unsigned char)(PBJF_MASK_R >> cell.lane);
         initialized[cell.reg] |= (unsigned char)(PBJF_MASK_R >> cell.lane);
     }
+    return FVM_OK;
+}
+
+
+/* EN: Admit one int/bool input vector. Independent bank masks allow the
+ * same register number in both banks, but forbid overlap within either bank.
+ * RU: Допустить входной int/bool-вектор. Независимые маски банков разрешают
+ * один номер регистра в обоих банках, но запрещают пересечение внутри банка.
+ */
+static FVM_Result pbjf_declare_integer(const FVM_PbjRecord *record,
+    FVM_PbjFloatPlan *plan, unsigned char *declared, unsigned char *initialized)
+{
+    const unsigned char *bytes;
+    unsigned char lanes[PBJF_LANES];
+    unsigned int reg;
+    unsigned int mask;
+    unsigned int count;
+    unsigned int width;
+    unsigned int i;
+    size_t index;
+
+    bytes = record->bytes;
+    reg = pbjf_register(bytes + 3);
+    if (bytes[2] >= FVM_PBJ_TYPE_INT && bytes[2] <= FVM_PBJ_TYPE_INT4) {
+        width = bytes[2] - FVM_PBJ_TYPE_INT + 1U;
+    } else if (bytes[2] >= FVM_PBJ_TYPE_BOOL && bytes[2] <= FVM_PBJ_TYPE_BOOL4) {
+        width = bytes[2] - FVM_PBJ_TYPE_BOOL + 1U;
+    } else {
+        return FVM_UNSUPPORTED;
+    }
+    if (bytes[1] != PBJF_QUAL_INPUT || !(reg & PBJF_INTEGER_BANK)) {
+        return FVM_UNSUPPORTED;
+    }
+    reg &= ~PBJF_INTEGER_BANK;
+    mask = bytes[5];
+    count = pbjf_lanes(mask, lanes);
+    if (reg >= FVM_PBJ_FLOAT_REGISTERS || count != width ||
+        count > FVM_PBJ_FLOAT_INPUTS - plan->info.input_count) {
+        return FVM_UNSUPPORTED;
+    }
+    if (declared[reg] & mask) {
+        return FVM_INVALID_ARGUMENT;
+    }
+    index = plan->info.input_count;
+    for (i = 0; i < count; ++i) {
+        plan->inputs[index + i].reg = (unsigned short)reg;
+        plan->inputs[index + i].lane = lanes[i];
+        plan->input_bank[index + i] = 1;
+    }
+    plan->info.input_count += count;
+    plan->has_integer_inputs = 1;
+    declared[reg] |= (unsigned char)mask;
+    initialized[reg] |= (unsigned char)mask;
     return FVM_OK;
 }
 
@@ -125,12 +179,13 @@ static int pbjf_version(const FVM_PbjRecord *record)
  * отсутствие выхода и незаписанные выходные каналы. Результат принадлежит plan.
  */
 static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *plan,
-    int sampled, PbjfFlow *flow)
+    int sampled, int allow_integer, PbjfFlow *flow)
 {
     FVM_PbjRecord record;
     unsigned char declared[FVM_PBJ_FLOAT_REGISTERS];
     unsigned char initialized[FVM_PBJ_FLOAT_REGISTERS];
     unsigned char int_initialized[FVM_PBJ_FLOAT_REGISTERS];
+    unsigned char int_declared[FVM_PBJ_FLOAT_REGISTERS];
     FVM_Result result;
     size_t i;
     size_t count;
@@ -141,6 +196,7 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
     memset(declared, 0, sizeof(declared));
     memset(initialized, 0, sizeof(initialized));
     memset(int_initialized, 0, sizeof(int_initialized));
+    memset(int_declared, 0, sizeof(int_declared));
     seen_version = 0;
     count = fvm_pbj_record_count(source);
 
@@ -155,7 +211,11 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
                 return FVM_UNSUPPORTED;
             }
             if (op == FVM_PBJ_OP_PARAMETER) {
-                result = pbjf_declare(&record, plan, declared, initialized);
+                if (allow_integer && record.bytes[2] >= FVM_PBJ_TYPE_INT) {
+                    result = pbjf_declare_integer(&record, plan, int_declared, int_initialized);
+                } else {
+                    result = pbjf_declare(&record, plan, declared, initialized);
+                }
                 if (result != FVM_OK) {
                     return result;
                 }
@@ -210,14 +270,15 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
 
 /* EN: Compile source and always discard temporary branch snapshots.
  * RU: Скомпилировать source и всегда освободить временные снимки ветвей. */
-static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, int sampled)
+static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, int sampled,
+    int allow_integer)
 {
     PbjfFlow flow;
     FVM_Result result;
 
     flow.frames = NULL;
     flow.depth = 0;
-    result = pbjf_compile_records(source, plan, sampled, &flow);
+    result = pbjf_compile_records(source, plan, sampled, allow_integer, &flow);
     pbjf_flow_destroy(&flow);
     return result;
 }
@@ -229,7 +290,7 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, in
  * записываемые выходы, не меняются при ошибке.
  */
 static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
-    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info, int sampled)
+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info, int sampled, int allow_integer)
 {
     FVM_PbjFloatPlan *plan;
     FVM_Result result;
@@ -240,7 +301,8 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
     }
     if (CHAR_BIT != 8 || sizeof(float) != 4 || FLT_RADIX != 2 ||
         FLT_MANT_DIG != 24 || FLT_MAX_EXP != 128 || FLT_MIN_EXP != -125 ||
-        DBL_MANT_DIG < 53 || DBL_MAX_EXP < 1024) {
+        DBL_MANT_DIG < 53 || DBL_MAX_EXP < 1024 ||
+        LONG_MIN > PBJF_SIGNED32_MIN || LONG_MAX < PBJF_SIGNED32_MAX) {
         return FVM_UNSUPPORTED;
     }
 
@@ -259,6 +321,8 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
     plan->info.output_count = 0;
     plan->info.operation_count = 0;
     plan->texture_count = 0;
+    plan->has_integer_inputs = 0;
+    memset(plan->input_bank, 0, sizeof(plan->input_bank));
     memset(plan->textures, 0, sizeof(plan->textures));
     plan->ops = (PbjfOp *)malloc(capacity * sizeof(*plan->ops));
     if (plan->ops == NULL) {
@@ -266,7 +330,7 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
         return FVM_OUT_OF_MEMORY;
     }
 
-    result = pbjf_compile(source, plan, sampled);
+    result = pbjf_compile(source, plan, sampled, allow_integer);
     if (result != FVM_OK) {
         fvm_pbj_float_plan_destroy(plan);
         return result;
@@ -281,7 +345,7 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
 FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
 {
-    return pbjf_plan_create(source, out, info, 0);
+    return pbjf_plan_create(source, out, info, 0, 0);
 }
 
 
@@ -289,7 +353,15 @@ FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
 FVM_Result fvm_pbj_float_plan_create_sampled(const FVM_Pbj *source,
     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
 {
-    return pbjf_plan_create(source, out, info, 1);
+    return pbjf_plan_create(source, out, info, 1, 0);
+}
+
+
+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
+FVM_Result fvm_pbj_number_plan_create(const FVM_Pbj *source, int sampled,
+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
+{
+    return pbjf_plan_create(source, out, info, sampled != 0, 1);
 }
 
 

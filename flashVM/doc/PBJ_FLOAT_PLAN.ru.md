@@ -49,8 +49,9 @@ CPU-слой компилирует неизменяемый каталог за
   значения за диапазоном signed32; INT_FLOAT преобразует в binary32;
   FLOAT_BOOL возвращает 0 для конечного нуля, иначе 1. Скалярные EQ/NE/LT/LE
   требуют оба операнда одного банка и пишут только i0.r. Инициализация
-  проверяется для каждого банка отдельно. Публичные входы и выходы
-  остаются float; int/bool-параметры и векторные сравнения не реализованы.
+  проверяется для каждого банка отдельно. Прежний API сохраняет float-входы и выходы. Отдельный
+  [числовой API](PBJ_NUMBER_PLAN.ru.md) поддерживает int/bool-входы того же плана;
+  векторные сравнения остаются открытыми.
   [Регрессия C](../tests/pbj_typed.c) · [Туториал C](../examples/embedding/pbj_typed/README.ru.md) ·
   [AS3](../examples/actionscript/swf10_shader_typed/README.ru.md).
 - Проверенные ADD/SUB/MUL/DIV/MOD/MIN/MAX signed32 читают прежнее
@@ -63,7 +64,8 @@ CPU-слой компилирует неизменяемый каталог за
   логическое отрицание C; I2B сохраняет целое, B2F выдаёт ноль согласно
   [закреплённому рендереру Ruffle](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs).
   Для NOT также есть [независимая историческая трасса](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_logicalnot).
-  Публичные int/bool-параметры, XOR, векторные сравнения и прочие
+  Для публичных int/bool-входов используйте [числовой API](PBJ_NUMBER_PLAN.ru.md).
+  XOR, векторные сравнения и прочие
   преобразования остаются открытыми. [Регрессия C](../tests/pbj_integer.c) ·
   [Туториал C](../examples/embedding/pbj_integer/README.ru.md) ·
   [AS3](../examples/actionscript/swf10_shader_integer/README.ru.md).

@@ -3,6 +3,7 @@
  * RU: Выполнить отдельную конечную сетку PBJ с нативным бюджетом.
  */
 #include "shader_grid.hpp"
+#include "flashvm/pbj_number_plan.h"
 #include "shader_job_uniforms.hpp"
 #include "activation.hpp"
 #include "library_values.hpp"
@@ -87,7 +88,7 @@ FVM_Result ShaderGrid::open(FVM_Context *context, const FVM_Value &shader, FVM_E
     }
     if (status == FVM_OK)
     {
-        status = fvm_pbj_float_plan_create_sampled(program_, &plan_, &info_);
+        status = fvm_pbj_number_plan_create(program_, 1, &plan_, &info_);
     }
     if (status == FVM_OK)
     {
@@ -134,7 +135,7 @@ FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
     {
         return FVM_OUT_OF_MEMORY;
     }
-    float inputs[FVM_PBJ_FLOAT_INPUTS];
+    double inputs[FVM_PBJ_FLOAT_INPUTS];
     status = gather_shader_uniforms(*data_, program_, info_, work, grid, inputs);
     if (status != FVM_OK)
     {
@@ -153,7 +154,7 @@ FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
     }
     fvm_detail::vector<float> staged(count);
     Poll state(work, info_.operation_count);
-    status = fvm_pbj_float_grid_run_sampled(plan_, &grid, inputs, info_.input_count,
+    status = fvm_pbj_number_grid_run(plan_, &grid, inputs, info_.input_count,
         ShaderTextures::sample, &textures, staged.begin(), staged.size(), poll, &state, 0);
     if (status == FVM_ERROR && !state.stopped)
     {

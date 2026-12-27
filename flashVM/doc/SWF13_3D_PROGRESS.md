@@ -4,6 +4,29 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2604 — R08 · Exact mixed numeric PBJ uniforms
+
+The [numeric C90 plan](PBJ_NUMBER_PLAN.md) adds float/matrix and exact signed32
+int/bool uniforms without rounding integer data through binary32. Independent
+register banks, the same decoder, sample executor and grid, and the same
+ShaderJob bridge serve interpreter and native JIT. Legacy float constructors
+and runners reject integer inputs; AS3 admits the conservative exact signed16
+numeric subset with wire defaults and transactional target publication.
+[C regression](../tests/pbj_number.c) · [C tutorial](../examples/embedding/pbj_number/README.md)
+· [AS3](../examples/actionscript/swf10_shader_number/README.md).
+Local: 15 PBJ C suites under strict C90 ASan/UBSan (LSan disabled), 22 new
+checks, linked C tutorial, native SWF 10 with 19 JIT entries and zero
+interpreter entries in both ASC modes. Historical coercion, XOR, vector
+comparisons and full GPU parity remain open.
+
+Native CMake 3.10.3 CTest: 15/15 PBJ, all 14 Shader tutorials in both ASC
+optimization modes (28 source-to-SWF runs in each VM mode).
+[Network CI 52027907011](https://github.com/bhgv/flashVM/actions/runs/52027907011)
+revealed a MinGW header diagnostic and the Apple SDL2 framework requirement.
+Both build-description corrections keep strict C90 and actual strong/weak
+framework semantics; all 20 framework expressions passed the local script
+check. Native Windows/macOS reruns remain required.
+
 ## 0.2603 — Source network SDKs on CMake 3.10
 
 The pinned AWS-LC, libcurl, librtmp and FFmpeg sources now build together on

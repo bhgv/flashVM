@@ -1,0 +1,55 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Exact numeric inputs for the existing finite PBJ plan and grid.
+ * RU: Точные числовые входы существующего конечного плана и сетки PBJ.
+ */
+#ifndef FVM_PBJ_NUMBER_PLAN_H
+#define FVM_PBJ_NUMBER_PLAN_H
+#include "flashvm/pbj_sample_plan.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* EN: Create the same immutable plan with finite float and signed32 int/bool
+ * inputs. A nonzero sampled admits textures. Output is still float/vector.
+ * Input values follow wire declaration and lane order. Use the existing
+ * float_plan_destroy to release the plan; both outputs unchanged on error.
+ * RU: Создать тот же неизменяемый план с конечными float и signed32 int/bool
+ * входами. Ненулевое sampled разрешает текстуры. Выход — float/вектор.
+ * Значения в порядке объявлений и каналов формата. Освобождать существующим
+ * float_plan_destroy; оба выхода неизменны при ошибке.
+ */
+FVM_API FVM_Result fvm_pbj_number_plan_create(const FVM_Pbj *source, int sampled,
+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info);
+
+
+/* EN: Double represents every signed32 exactly. Int/bool cells must be exact
+ * integers in signed32 range; bool retains the raw integer. Float cells must
+ * be finite and fit binary32, then round to float. No output before success.
+ * Same callback contract as float_plan_run_sampled. Legacy float runners
+ * reject plans with integer inputs rather than losing precision.
+ * RU: Double точно представляет любой signed32. Ячейки int/bool требуют
+ * целого в диапазоне signed32; bool сохраняет сырое целое. Float-ячейки
+ * конечны, в диапазоне binary32, затем округляются во float. До успеха
+ * выход неизменен. Контракт выборки как у float_plan_run_sampled.
+ * Старые float-исполнители отвергают целые входы без потери точности.
+ */
+FVM_API FVM_Result fvm_pbj_number_plan_run(const FVM_PbjFloatPlan *plan,
+    const double *input, size_t input_count, FVM_PbjSampleFunction sample,
+    void *sample_opaque, float *output, size_t output_count);
+
+
+/* EN: Same grid transaction boundaries as float_grid_run_sampled. Coordinates
+ * replace only two float-bank cells. All inputs are snapshotted before polling.
+ * RU: Те же границы записи сетки, что у float_grid_run_sampled. Координаты
+ * заменяют только две ячейки float-банка. Входы копируются до опроса.
+ */
+FVM_API FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

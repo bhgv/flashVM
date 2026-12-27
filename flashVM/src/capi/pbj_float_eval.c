@@ -351,8 +351,9 @@ static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES],
  * RU: Выполнить отсчёт по plan и массивам input/output с длинами.
  * Выход не записывается до успеха всех операций; вход/выход могут пересекаться.
  */
-FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
-    const float *input, size_t input_count, FVM_PbjSampleFunction sample,
+static FVM_Result pbjf_run(const FVM_PbjFloatPlan *plan,
+    const float *narrow, const double *wide, int number_input, size_t input_count,
+    FVM_PbjSampleFunction sample,
     void *sample_opaque, float *output, size_t output_count)
 {
     float registers[FVM_PBJ_FLOAT_REGISTERS][PBJF_LANES];
@@ -360,21 +361,38 @@ FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
     FVM_Result result;
     PbjfCell cell;
     size_t i;
+    double value;
+    long integer;
 
     if (plan == NULL || output == NULL ||
         input_count != plan->info.input_count || output_count != plan->info.output_count ||
-        (input_count != 0 && input == NULL)) {
+        (input_count != 0 && (number_input ? wide == NULL : narrow == NULL))) {
         return FVM_INVALID_ARGUMENT;
     }
-    if (plan->texture_count != 0 && sample == NULL) {
+    if ((!number_input && plan->has_integer_inputs) ||
+        (plan->texture_count != 0 && sample == NULL)) {
         return FVM_UNSUPPORTED;
     }
     for (i = 0; i < input_count; ++i) {
-        if (!pbjf_finite(input[i])) {
-            return FVM_INVALID_ARGUMENT;
-        }
+        value = number_input ? wide[i] : (double)narrow[i];
         cell = plan->inputs[i];
-        registers[cell.reg][cell.lane] = input[i];
+        if (plan->input_bank[i]) {
+            /* EN: Validate before the conversion; C90 long holds signed32.
+             * RU: Проверить до преобразования; C90 long вмещает signed32. */
+            if (!(value >= PBJF_SIGNED32_MIN && value <= PBJF_SIGNED32_MAX)) {
+                return FVM_INVALID_ARGUMENT;
+            }
+            integer = (long)value;
+            if ((double)integer != value) {
+                return FVM_INVALID_ARGUMENT;
+            }
+            integers[cell.reg][cell.lane] = integer;
+        } else {
+            if (!(value >= -FLT_MAX && value <= FLT_MAX)) {
+                return FVM_INVALID_ARGUMENT;
+            }
+            registers[cell.reg][cell.lane] = (float)value;
+        }
     }
     i = 0;
     while (i < plan->info.operation_count) {
@@ -409,6 +427,26 @@ FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
         output[i] = registers[cell.reg][cell.lane];
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
+FVM_Result fvm_pbj_number_plan_run(const FVM_PbjFloatPlan *plan,
+    const double *input, size_t input_count, FVM_PbjSampleFunction sample,
+    void *sample_opaque, float *output, size_t output_count)
+{
+    return pbjf_run(plan, NULL, input, 1, input_count, sample, sample_opaque,
+        output, output_count);
+}
+
+
+/* EN/RU: See pbj_sample_plan.h. / См. pbj_sample_plan.h. */
+FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
+    const float *input, size_t input_count, FVM_PbjSampleFunction sample,
+    void *sample_opaque, float *output, size_t output_count)
+{
+    return pbjf_run(plan, input, NULL, 0, input_count, sample, sample_opaque,
+        output, output_count);
 }
 
 

@@ -70,4 +70,10 @@ if(CMAKE_VERSION VERSION_LESS 3.18)
     fvm_prepare_curl_sources(curl_sources "${curl_sources}")
 endif()
 add_subdirectory("${curl_sources}" "${CMAKE_CURRENT_BINARY_DIR}/sdk" EXCLUDE_FROM_ALL)
-target_include_directories(libcurl_static SYSTEM INTERFACE "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/upstream/include>")
+# EN: Old CMake builds curl from a staged copy. Its actual public headers
+# must also be SYSTEM: MinGW's curl_off_t needs the LLP64 long long extension.
+# RU: Старый CMake собирает curl из копии. Её реальные публичные заголовки
+# также должны быть SYSTEM: curl_off_t в MinGW использует расширение LLP64 long long.
+target_include_directories(libcurl_static SYSTEM INTERFACE
+    "$<BUILD_INTERFACE:${curl_sources}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/upstream/include>")
