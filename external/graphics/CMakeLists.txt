@@ -18,3 +18,12 @@ target_include_directories(fvm_graphics_bgfx_c_api_check SYSTEM PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/bgfx/upstream/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/bx/upstream/include")
 message(STATUS "Vendored bgfx C99 compile check enabled (no linked library, no GPU)")
+
+# EN: Explicit opt-in; C++ compiler is needed only for actual provider sources.
+# RU: Только по запросу; C++ нужен лишь при сборке реализации провайдера.
+option(FVM_BUILD_BGFX_CORE "Build the vendored bgfx Noop linkage profile" OFF)
+if(FVM_BUILD_BGFX_CORE)
+    enable_language(CXX)
+    include(BgfxRuntime.cmake)
+    fvm_add_bgfx_core()
+endif()

@@ -6,7 +6,8 @@ The common builder remains CMake 3.10. The directly included interface subset
 uses compatible revisions of bgfx, bx and bimg from
 [bgfx.cmake bde764cb5c705241fb9cb1bab22cc9e7327e61cb](https://github.com/bkaradzic/bgfx.cmake/blob/bde764cb5c705241fb9cb1bab22cc9e7327e61cb/CMakeLists.txt).
 That upstream CMake recipe requires CMake 3.21 and C++20 and is not used.
-No provider implementation is linked yet.
+An optional standalone static Noop core can now link; no GPU provider is
+connected to the FlashVM runtime.
 
 | Source path | Exact upstream commit and inventory | License |
 | --- | --- | --- |
@@ -14,25 +15,35 @@ No provider implementation is linked yet.
 | [bx/upstream](bx/upstream/) | [48c6256c69b6e365357ff5d7c05dbafe91ad7b9a](bx/UPSTREAM.txt) | [BSD-2-Clause](bx/upstream/LICENSE) |
 | [bimg/upstream](bimg/upstream/) | [8ac8ecf85671fb4923bf8e4ca53c1af38563298a](bimg/UPSTREAM.txt) | [BSD-2-Clause](bimg/upstream/LICENSE) |
 
-## Direct vendoring: current admission target
+## Direct vendoring: source core and C99 interface
 
-The former three Git links have been replaced with ordinary editable files
-for the existing compile-only C99 target: bgfx C99 declarations and defines,
-bx platform declarations, and the bimg identity header. Preserve original
-copyrights and licenses, the bgfx IDL and relevant C header templates for
-future source maintenance. The per-library inventory records original
-revision and SHA-256 values for imported files; it is provenance, not a
-clean-tree restriction. Edits are tracked in FlashVM itself. No nested Git,
-submodule initialization or Git executable is required for this graphics
-check. The imported subset is **not the full bgfx/bx/bimg implementation**.
-Before enabling renderer linkage, directly include all remaining necessary
-implementation and build-tool sources, and regenerate shader arrays in the
-ignored build tree.
+The group is regular FlashVM Git text, with no submodule or LFS filter.
+The per-library inventories record the exact original revisions and
+SHA-256 values without prohibiting local edits. Current scope:
 
-## Size audit of the selected upstream revisions
+| Library | Files | MB (uncompressed) |
+| --- | ---: | ---: |
+| bgfx renderer source, public declarations, all 30 core shader headers, Khronos and RenderDoc headers | 184 | 10.71 |
+| bx runtime source and public/compatibility declarations | 161 | 2.71 |
+| bimg texture core, WIC linkage stubs/implementation and ASTC source | 42 | 1.31 |
+| Total | 387 | 14.74 |
 
-Uncompressed tracked-file sizes, decimal MB. Classify `.bin.h` separately
-from files containing NUL bytes, not by whether Git stores them as text.
+The upstream shader `.bin.h` files are printable C/C++ header text.
+They contain shader payload representations (not standalone binary files);
+the user explicitly authorizes retaining these needed headers with their
+original readable shader sources and licenses. No DXCompiler/D3DCompiler,
+bin2c, GENie, Ninja, upstream examples, tests, demo media or model
+conversion tools are carried. Shader authoring tools, unrelated bimg image
+format parsers/encoders and additional backend dependencies are not
+included until actually needed. The Khronos headers provide GL/GLES/EGL
+and Vulkan declarations used by the planned providers; they do not
+provide GPU drivers. Native platform driver/SDK interfaces remain a
+platform boundary.
+
+## Size audit of the original upstream revisions (before selection)
+
+Uncompressed tracked-file sizes, decimal MB. The first two rows are ordinary text headers (not binary files); the last
+three groups are actual binary files. The first row is now included.
 
 | Group | Files | MB |
 | --- | ---: | ---: |
@@ -41,7 +52,8 @@ from files containing NUL bytes, not by whether Git stores them as text.
 | bgfx example binary resources | 2486 | 112.13 |
 | bgfx binary tools/libraries | 6 | 58.99 |
 | bx binary tools | 9 | 3.36 |
-| Total | 2584 | 181.22 |
+| Actual binary files only | 2501 | 174.48 |
+| Text headers and actual binaries combined | 2584 | 181.22 |
 
 The bgfx [core shader build recipe](https://github.com/bkaradzic/bgfx/blob/991098b5e9bd56d09c09c8d97ed144b098557d86/src/makefile)
 generates headers from shader sources. These cover clear, debug font, mipmap
@@ -74,16 +86,32 @@ The same check is available from the FlashVM component using
 `fvm_graphics_bgfx_c_api_check` target. This option is OFF by default.
 Other component targets retain their C89/C++98 compilation standards.
 
+## Compile and link the optional Noop core
+
+```sh
+mkdir -p build/bgfx-core
+(cd build/bgfx-core && cmake -DFVM_BUILD_BGFX_CORE=ON ../../external/graphics)
+cmake --build build/bgfx-core --target fvm_graphics_bgfx_noop_test
+./build/bgfx-core/fvm_graphics_bgfx_noop_test
+```
+
+This opt-in core builds static bx, bimg and bgfx libraries in isolated C++20
+targets, and links a C99 lifecycle smoke test. The selected upstream x86
+profile requires SSE4.2 (not a general FlashVM requirement). Noop does not
+render pixels or demonstrate hardware support. Only Linux x64 is verified
+here; platform-specific GPU builds and runtime capability selection remain
+future work. The same option is available in the main FlashVM CMake entry
+point. Noop must not be selected as a FlashVM software renderer.
+
 ## Next build admission
 
-- Reuse the common CMake source dependency entry point. Build the bgfx
-  implementation and the necessary bx/bimg parts as isolated targets with
-  their verified compiler standards; do not make those standards public
-  requirements of the VM or C-only libraries.
-- Prepare required shader sources, compiler dependencies and host build
-  tools, then regenerate generated shader arrays in the build tree. Record
-  exact versions, licenses, and local patches. Avoid examples, tools and
-  image decoding features not required by the selected provider.
+- Extend the isolated core build to actual selected renderers and test them
+  before exposing them to Cogl or Stage3D. Do not make C++20 or SSE4.2
+  mandatory for the VM, C ABI or independent C libraries.
+- Keep the original text shader headers and shader sources. Include only
+  necessary source compiler dependencies if shader generation is later
+  needed; use a small Python binary-to-header converter rather than bin2c.
+  Do not import precompiled compiler libraries or example media.
 - ANGLE is accepted as an optional EGL/GLES provider. Its implementation, GN/Ninja upstream build and necessary transitive DEPS
   must be directly included as sources before use, orchestrated by CMake 3.10; no automatic downloads during an
   offline build, no required installed ANGLE. It is not imported yet.

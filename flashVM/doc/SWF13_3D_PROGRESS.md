@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2691 — R17 preparation · selected graphics runtime sources
+
+[Source inventory](../../external/graphics/README.md). Directly include 387 needed/selected upstream source files (14.74 MB), including all 30 ordinary C/C++ text shader headers. No upstream demos/tests/media, prebuilt tools, graphics compilers or LFS filter. Optional isolated C++20 bgfx/bx/bimg Noop core; C99 init/frame/shutdown passes standalone and from FlashVM on CMake 3.10.3, Linux x64. No GPU/ANGLE or Cogl adapter acceptance; R17 remains open.
+
 ## 0.2690 — R15 · Common AGAL plan to GLSL/ESSL
 
 [API](FVM_GRAPHICS_PROGRAM_GLSL.md) · [Tutorial](../examples/embedding/graphics_program/README.md). GLSL 1.20/ESSL 1.00, exact size, atomic emission, independent Mesa llvmpipe compiles all direct expressions and renders RGBA (64, 96, 128, 255) in both dialects. Samplers, indirect addressing, Program3D binding and GPU provider remain open.

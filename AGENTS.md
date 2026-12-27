@@ -176,7 +176,8 @@ retained historical code is not authorization to reactivate those profiles.
 
 - User instruction: **never commit or publish any generated binary**, including
   SWF/ABC/Dis/SBL/SWO/SWC, objects, executables, libraries, APKs, archives,
-  generated media/fonts or compiled payloads hidden in C arrays, hex or base64.
+  generated media/fonts or first-party compiled payloads hidden in C arrays,
+  hex or base64 (see the upstream graphics text-header clarification below).
   Build them from human-readable source in ignored build/output directories.
   Do not upload build artifacts to GitHub Actions or GitHub Releases. CI may
   build and run them transiently, with normal test logs.
@@ -186,10 +187,21 @@ retained historical code is not authorization to reactivate those profiles.
   user's express approval. Existing upstream legal/reference assets and old
   non-reproducible resources are listed by exact hash, not a path wildcard.
 - RU: Никаких скомпилированных бинарей в Git и GitHub, даже в виде
-  массивов C/base64/hex. Только читаемые исходники и сборочные рецепты;
+  массивов C/base64/hex для собственных результатов сборки; разрешённые
+  upstream-заголовки графики описаны ниже. Только исходники и сборочные рецепты;
   файлы генерируются локально в игнорируемом каталоге. Не загружать
   бинарные артефакты GitHub Actions/Release. Перед коммитом проверять индекс;
   исключения для прежних недоступных исходников не расширять самостоятельно.
+- Clarification (2026-12-28): the user explicitly permits the necessary
+  upstream graphics C/C++ text headers containing hexadecimal arrays, notably
+  bgfx `src/*.bin.h` and bitmap lookup tables. Preserve them as ordinary
+  diffable Git text (no LFS filters), along with their shader sources.
+  This is not permission to commit actual binary files, LFS pointers,
+  unrelated example/test resources or first-party generated VM bytecode.
+  RU: разрешены необходимые текстовые upstream C/C++-заголовки графики,
+  в том числе массивы hex в bgfx `src/*.bin.h`. Хранить обычными
+  текстовыми Git blobs без LFS. Настоящие бинарники и лишние ресурсы
+  примеров/тестов не включать.
 - Existing history remains untouched; removing old blobs from history requires
   a separate explicitly authorized migration.
 

@@ -76,14 +76,15 @@ inside explicitly chosen providers.
 Pin Cogl/Clutter, bgfx/bx/bimg, ANGLE and necessary transitive dependencies
 under external as ordinary editable files in the main repository, not
 permanent Git submodules. Keep exact source provenance and licenses, omit
-compiled assets, and generate necessary data in the build tree. The former bgfx/bx/bimg Git links are replaced by directly vendored files
-for the present C99 header check. The remaining renderer implementation
-and source build tools must be directly included before linking them. Build from sources under the common
+actual binary assets. The necessary printable upstream shader headers,
+including hexadecimal arrays, are explicitly allowed. Directly vendored
+bgfx/bx/bimg cores link in a separate Noop profile; include additional
+dependencies only as required by a selected backend. Build from sources under the common
 CMake 3.10 driver;
 no default installed SDK discovery or build-time downloads. The old Cogl
 Autotools and ANGLE GN/Ninja steps must be isolated under CMake orchestration,
-not general VM requirements. The compatible bgfx C99 header subset is included; its C++ implementation
-is not linked yet. ANGLE is planned, not compiled or linked; include its
+not general VM requirements. The compatible bgfx C99 interface and static C++20 Noop core have been
+linked separately, not to the FlashVM GPU runtime. ANGLE is planned, not compiled or linked; include its
 selected source dependency closure before introducing a working provider. System GL/EGL/Vulkan drivers and platform SDKs
 remain the host boundary; probe devices at startup and then choose a
 provider, never infer success from loader presence alone.
