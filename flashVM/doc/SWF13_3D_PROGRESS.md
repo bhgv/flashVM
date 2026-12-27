@@ -4,6 +4,29 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2640 — R09 · Explicit host gestures and declared capabilities
+
+The [C API](AVM2_GESTURE_EVENTS.md) injects six recognized gesture kinds,
+synchronously or as copied entries in the existing FIFO. Capability masks
+are independent per context; Multitouch.supportedGestures returns a detached
+exact String vector or null. Both gesture anchor and second tap point
+are mapped through the shared scene input path. [AS3 example](../examples/actionscript/swf10_host_gestures/README.md)
+and [C90 example](../examples/embedding/host_gestures/README.md).
+The old host gesture-to-mouse mapper remains separate.
+
+R09 remains open: automatic device routing/recognition, hardware acceptance,
+remaining milestone APIs, and historical/platform comparisons.
+
+## 0.2639 — R08/R09 · String and nested String vectors
+
+Exact specialization identities, nullable string defaults, coercion,
+collection operations, reflection and GC use the existing shared Vector path.
+AMF3 object-vector names use the registered String/Object alias; selected
+FP9 is rejected even in SWF10. Test exact independent wire bytes and shared
+identity, and run source-built [String-vector tutorial](../examples/actionscript/swf10_string_vectors/README.md).
+Unregistered String vectors decode as Object vectors. Nested typed
+vectors and unknown aliases remain incomplete in AMF3.
+
 ## 0.2638 — R09 · Native script-created gesture events
 
 FP10.1: GestureEvent, GesturePhase, TransformGestureEvent and

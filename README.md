@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2639**. [Русская версия](README.ru.md).
+Development version **0.2640**. [Русская версия](README.ru.md).
 [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
 
 

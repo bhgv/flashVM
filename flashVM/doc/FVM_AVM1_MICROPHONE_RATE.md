@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:45](../include/flashvm/avm1_microphone.h#L45) |
 | `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:32](../include/flashvm/avm1_microphone.h#L32) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:376](../src/core/runtime.hpp#L376) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:377](../src/core/runtime.hpp#L377) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

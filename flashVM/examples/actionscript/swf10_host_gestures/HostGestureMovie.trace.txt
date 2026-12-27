@@ -1,0 +1,11 @@
+capabilities true 3 true gesturePan,gestureZoom,gesturePressAndTap
+snapshot true gesturePan changed
+transform gesturePan begin true true 5 5 30 40 1 1 0 3 -2 false false
+bubble true true 5 30 3
+transform gestureRotate update true true 5 5 30 40 1 1 45 0 0 false false
+transform gestureZoom update true true 5 5 30 40 2 3 0 0 0 false false
+transform gestureSwipe all true true 5 5 30 40 1 1 0 1 -1 false false
+two all true 5 30 false
+press all 5 5 30 40 8 7 36 44
+stable 30 36
+modified 42 44

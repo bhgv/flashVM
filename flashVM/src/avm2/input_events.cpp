@@ -3,6 +3,7 @@
  * RU: Доставлять изменения ввода хоста как типизированные события по пути активной сцены.
  */
 #include "input_events.hpp"
+#include "input_delivery.hpp"
 #include "input_event_fields.hpp"
 #include "input_target.hpp"
 #include "domain_resource.hpp"
@@ -30,48 +31,6 @@ using namespace fvm_movieclip_storage;
 const fvm_detail::string HoverKey("avm2_mouse_hover"); /* [GC:] Last attached target receiving mouseOver. */
 const fvm_detail::string PressKey("avm2_mouse_press"); /* [GC:] Press origin until release or scene removal. */
 const fvm_detail::string ButtonKey("avm2_button_down"); /* Physical button state, independent of the press origin. */
-
-
-/* EN: Retain the state common to both input event classes.
- * RU: Сохранить модификаторы, общие для двух классов событий ввода. */
-void modifiers(FVM_Object &event, const FVM_KeyboardState &keys)
-{
-    fvm_value_boolean(&event.indexed[InputCtrl], keys.down[FVM_KEY_CONTROL]);
-    fvm_value_boolean(&event.indexed[InputShift], keys.down[FVM_KEY_SHIFT]);
-    fvm_value_boolean(&event.indexed[InputAlt], keys.down[FVM_KEY_ALT]);
-}
-
-
-/* [GC:] EN: Find the active Stage for input, creating one on demand for an AVM2 document.
- * RU: Найти активный Stage для ввода, при необходимости создать его для документа AVM2. */
-FVM_Result input_stage(FVM_Context *context, FVM_Object *&stage)
-{
-    stage = 0;
-    FVM_Object *data = 0;
-    if (!context->avm2_domains || state(context->swf_root, data) != FVM_OK)
-    {
-        return FVM_OK;
-    }
-    return main_stage(context, fvm_avm2_bound_domain(data) != 0, stage);
-}
-
-
-/* [GC:] EN: Capture the dispatch path and create an event only if a listener uses id.
- * The caller roots target and path, and must root event before further allocation.
- * RU: Сохранить путь, создав событие только при наличии слушателя id.
- * Вызывающий удерживает target и path, а до следующего выделения удерживает event. */
-FVM_Result prepare(FVM_Object &target, LoaderEvent id, fvm_detail::vector<FVM_Value> &path,
-                   FVM_ExecutionWorkScope &work, FVM_Object *&event, unsigned int flags = FVM_AVM2_EVENT_BUBBLES)
-{
-    FVM_Value name;
-    fvm_value_string(&name, loader_event_name(id));
-    const FVM_Result result = capture_event_path(target, path, work);
-    if (result != FVM_OK || !event_path_listens(target, name, path))
-    {
-        return result;
-    }
-    return new_event(target.owner, name, id, flags, event);
-}
 
 
 /* EN: Snapshot pointer fields for a single host transition.
@@ -131,7 +90,7 @@ FVM_Result deliver_mouse_path(FVM_Object &target, LoaderEvent id, FVM_Object *re
     event->indexed[InputRelated] = object(related);
     event->indexed[InputDelta] = delta;
     fvm_value_boolean(&event->indexed[InputButton], pointer.down);
-    modifiers(*event, pointer.keys);
+    input_event_modifiers(*event, pointer.keys);
     return deliver_event_path(target, *event, path, work, 0, 0, first_parent);
 }
 
@@ -238,7 +197,7 @@ FVM_Result deliver_focus(FVM_Object *target, FVM_Object *related, LoaderEvent id
     FVM_ValueVectorRootScope roots(target->owner, path);
     FVM_Object *event = 0;
     const unsigned int flags = allowed ? FVM_AVM2_EVENT_BUBBLES | FVM_AVM2_EVENT_CANCELABLE : FVM_AVM2_EVENT_BUBBLES;
-    const FVM_Result result = prepare(*target, id, path, work, event, flags);
+    const FVM_Result result = prepare_input_event(*target, id, path, work, event, flags);
     if (result != FVM_OK || !event)
     {
         return result;
@@ -297,73 +256,10 @@ FVM_Result mouse_focus(FVM_Object &stage, FVM_Object *target, FVM_ExecutionWorkS
 
 
 /* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
-FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const FVM_TouchSample &sample,
-                             FVM_ExecutionWorkScope &work)
-{
-    if (!context->swf_loaded)
-    {
-        return FVM_NOT_FOUND;
-    }
-    if (!context->swf_is_avm2 ||
-        !native_version_allowed(NativeTouchEvent, context->swf_info.version, context->avm2_api_profile))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    FVM_Object *stage = 0;
-    FVM_Result result = input_stage(context, stage);
-    if (result != FVM_OK || !stage)
-    {
-        return result == FVM_OK ? FVM_NOT_FOUND : result;
-    }
-    FVM_ObjectRootScope retained_stage(context, stage);
-    FVM_Object *target = 0;
-    result = pointer_target(*stage, sample.stage_x, sample.stage_y, work, target);
-    if (result != FVM_OK || !target)
-    {
-        return result == FVM_OK ? FVM_NOT_FOUND : result;
-    }
-    FVM_ObjectRootScope retained_target(context, target);
-    const LoaderEvent id = phase == FVM_TOUCH_EVENT_BEGIN ? TouchBegin : phase == FVM_TOUCH_EVENT_MOVE ?
-        TouchMove : phase == FVM_TOUCH_EVENT_END ? TouchEnd : TouchTap;
-    fvm_detail::vector<FVM_Value> path;
-    FVM_ValueVectorRootScope roots(context, path);
-    FVM_Object *event = 0;
-    result = prepare(*target, id, path, work, event);
-    if (result != FVM_OK || !event)
-    {
-        return result;
-    }
-    FVM_ObjectRootScope retained_event(context, event);
-
-    /* EN: Project once for the original target; bubbling retains this snapshot.
-     * RU: Проецировать один раз для исходной цели; при всплытии сохранить снимок. */
-    double x = sample.stage_x, y = sample.stage_y;
-    result = target_local(*target, x, y);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    event->indexed[EventClass] = number(NativeTouchEvent);
-    event->indexed[InputTouchId] = number(static_cast<double>(sample.point_id));
-    fvm_value_boolean(&event->indexed[InputPrimary], sample.primary);
-    event->indexed[InputStageX] = number(sample.stage_x);
-    event->indexed[InputStageY] = number(sample.stage_y);
-    event->indexed[InputLocalX] = number(x);
-    event->indexed[InputLocalY] = number(y);
-    event->indexed[InputSizeX] = number(sample.size_x);
-    event->indexed[InputSizeY] = number(sample.size_y);
-    event->indexed[InputPressure] = number(sample.pressure);
-    modifiers(*event, context->keyboard);
-    FVM_StageUpdateEventScope redraw(context, true);
-    return deliver_event_path(*target, *event, path, work, 0, 0);
-}
-
-
-/* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
 FVM_Result secondary_stage_click(FVM_Context *context, double x, double y, FVM_ExecutionWorkScope &work)
 {
     FVM_Object *stage = 0;
-    FVM_Result result = input_stage(context, stage);
+    FVM_Result result = find_input_stage(context, stage);
     if (result != FVM_OK || !stage)
     {
         return result;
@@ -387,7 +283,7 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
                              FVM_ExecutionWorkScope &work)
 {
     FVM_Object *stage = 0;
-    FVM_Result result = input_stage(context, stage);
+    FVM_Result result = find_input_stage(context, stage);
     if (result != FVM_OK || !stage)
     {
         return result;
@@ -487,7 +383,7 @@ FVM_Result keyboard_stage_event(FVM_Context *context, const FVM_KeyboardState &p
                                  FVM_ExecutionWorkScope &work)
 {
     FVM_Object *stage = 0;
-    FVM_Result result = input_stage(context, stage);
+    FVM_Result result = find_input_stage(context, stage);
     if (result != FVM_OK || !stage)
     {
         return result;
@@ -506,7 +402,7 @@ FVM_Result keyboard_stage_event(FVM_Context *context, const FVM_KeyboardState &p
     fvm_detail::vector<FVM_Value> path;
     FVM_ValueVectorRootScope roots(context, path);
     FVM_Object *event = 0;
-    result = prepare(target, pressed ? KeyDown : KeyUp, path, work, event);
+    result = prepare_input_event(target, pressed ? KeyDown : KeyUp, path, work, event);
     if (result != FVM_OK || !event)
     {
         return result;
@@ -518,7 +414,7 @@ FVM_Result keyboard_stage_event(FVM_Context *context, const FVM_KeyboardState &p
     event->indexed[EventClass] = number(NativeKeyboardEvent);
     event->indexed[InputChar] = number(ascii);
     event->indexed[InputKey] = number(code);
-    modifiers(*event, keys);
+    input_event_modifiers(*event, keys);
     FVM_StageUpdateEventScope redraw(context, true);
     return deliver_event_path(target, *event, path, work);
 }
@@ -545,7 +441,7 @@ FVM_Result allow_tab_focus(FVM_Context *context, FVM_Object *previous, FVM_Objec
 {
     allowed = true;
     FVM_Object *stage = 0;
-    const FVM_Result status = input_stage(context, stage);
+    const FVM_Result status = find_input_stage(context, stage);
     if (status != FVM_OK || !stage)
     {
         return status;

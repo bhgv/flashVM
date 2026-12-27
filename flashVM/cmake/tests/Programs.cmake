@@ -56,7 +56,8 @@ function(fvm_add_program source)
     endif()
     if(relative STREQUAL "examples/embedding/movie_raster_poll/main.c" OR
        relative STREQUAL "examples/embedding/avm2_api_profile/main.c" OR
-       relative STREQUAL "examples/embedding/touch_input/main.c")
+       relative STREQUAL "examples/embedding/touch_input/main.c" OR
+       relative STREQUAL "examples/embedding/host_gestures/main.c")
         set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
     endif()
     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
@@ -133,6 +134,20 @@ function(fvm_add_program source)
                     "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
                     --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
                     --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_gesture_events/GestureMovie.as")
+            set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_host_gestures" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_host_gestures/HostGestureMovie.as")
+            add_test(NAME ${target}_swf9
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_host_gestures/HostGestureMovie.as")
             set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
         elseif(target STREQUAL "flashvm_tests_avm2_string_vectors" AND
                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
@@ -224,6 +239,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_touch" OR
               target STREQUAL "flashvm_tests_avm2_multitouch" OR
               target STREQUAL "flashvm_tests_avm2_gesture_events" OR
+              target STREQUAL "flashvm_tests_avm2_host_gestures" OR
               target STREQUAL "flashvm_tests_avm2_string_vectors" OR
               target STREQUAL "flashvm_tests_avm2_api_profiles" OR
               target STREQUAL "flashvm_tests_avm2_worker_domains" OR
@@ -256,6 +272,7 @@ function(fvm_add_program source)
             target STREQUAL "flashvm_tests_avm2_touch" OR
             target STREQUAL "flashvm_tests_avm2_multitouch" OR
             target STREQUAL "flashvm_tests_avm2_gesture_events" OR
+            target STREQUAL "flashvm_tests_avm2_host_gestures" OR
             target STREQUAL "flashvm_tests_avm2_string_vectors") AND
            FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             # EN: The optional source compile has longer independent ASC timeouts.

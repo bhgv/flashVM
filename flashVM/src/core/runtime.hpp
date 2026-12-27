@@ -322,6 +322,7 @@ struct FVM_QueuedInput
     FVM_InputPhase phase;          /* Input event delivery phase. */
     FVM_TouchPhase touch_phase;     /* Explicit contact phase / Явная фаза контакта. */
     FVM_TouchSample touch;          /* Copied sensor values / Копия значений датчиков. */
+    FVM_GestureEventSample gesture_sample; /* EN: Recognized AVM2 gesture. RU: Распознанный жест AVM2. */
 };
 
 
@@ -596,6 +597,7 @@ struct FVM_Context
     bool mouse_dispatching;          /* Reject recursive Mouse delivery and teardown during a callback. */
     bool keyboard_dispatching;       /* Reject recursive keyboard notification and context destruction. */
     FVM_KeyboardState keyboard;      /* Context-local native snapshot; no managed roots or serialized state. */
+    unsigned long gesture_event_mask; /* EN: Host-declared gestures. RU: Жесты от хоста. */
     unsigned long max_touch_points; /* EN: Host-declared count. RU: Число от хоста. */
     FVM_MultitouchMode multitouch_mode; /* EN: Context request. RU: Запрос контекста. */
     unsigned long input_queue_epoch; /* Incremented when cancellation invalidates an entry batch. */

@@ -23,7 +23,7 @@ FlashVM library, since 0.2508, C89 ABI; no graphics backend required.
 
 | Parameter | Contract |
 |---|---|
-| context | Non-null live [`FVM_Context`](../src/core/runtime.hpp#L376) on its owner thread. |
+| context | Non-null live [`FVM_Context`](../src/core/runtime.hpp#L377) on its owner thread. |
 | clip | Live retained native clip belonging to that context. |
 | out | Writable [`FVM_Scene3DMatrix`](../include/flashvm/scene3d.h#L21). On success receives all sixteen binary32 coefficients, with no pointer to managed data. |
 
@@ -58,7 +58,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:376](../src/core/runtime.hpp#L376) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:377](../src/core/runtime.hpp#L377) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |

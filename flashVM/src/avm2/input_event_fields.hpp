@@ -39,7 +39,8 @@ enum InputSlot
     InputOffsetX,   /* EN: Horizontal offset. RU: Смещение по X. */
     InputOffsetY,   /* EN: Vertical offset. RU: Смещение по Y. */
     InputTapLocalX, /* EN: Second local X. RU: Локальный X второй точки. */
-    InputTapLocalY  /* EN: Second local Y. RU: Локальный Y второй точки. */
+    InputTapLocalY, /* EN: Second local Y. RU: Локальный Y второй точки. */
+    InputTapStageX, InputTapStageY /* EN: Second native point snapshot. RU: Снимок второй точки. */
 };
 }
 #endif

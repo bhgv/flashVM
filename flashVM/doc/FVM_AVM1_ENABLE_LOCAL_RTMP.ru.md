@@ -53,7 +53,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:137](../include/flashvm/avm1_data.h#L137) |
 | `fvm_avm1_enable_local_rtmp` | function | [include/flashvm/avm1_data.h:90](../include/flashvm/avm1_data.h#L90) |
 | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:81](../include/flashvm/avm1_data.h#L81) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:376](../src/core/runtime.hpp#L376) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:377](../src/core/runtime.hpp#L377) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

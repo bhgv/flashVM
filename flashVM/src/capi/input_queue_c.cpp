@@ -4,6 +4,7 @@
 #include "../core/keyboard_state.hpp"
 #include "../core/mouse_state.hpp"
 #include "../core/touch_validation.hpp"
+#include "../core/gesture_event_validation.hpp"
 #include "../core/input_queue_limits.h"
 #include <new>
 
@@ -144,6 +145,21 @@ extern "C" FVM_Result fvm_input_enqueue_touch(FVM_Context *context, FVM_TouchPha
 }
 
 
+/* EN/RU: See input_queue.h. / См. input_queue.h. */
+extern "C" FVM_Result fvm_input_enqueue_gesture_event(FVM_Context *context,
+                                                       const FVM_GestureEventSample *sample)
+{
+    if (!fvm_mouse_context_usable(context) || !fvm_gesture_event_valid(sample))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_QueuedInput item = FVM_QueuedInput();
+    item.kind = FVM_QUEUED_AVM2_GESTURE;
+    item.gesture_sample = *sample;
+    return append(context, item);
+}
+
+
 /* Cancel pending work and invalidate a callback's current entry batch without allocating. */
 extern "C" FVM_Result fvm_input_clear_queue(FVM_Context *context)
 {
@@ -210,6 +226,10 @@ extern "C" FVM_Result fvm_input_pump(FVM_Context *context, unsigned int limit, u
         else if (item.kind == FVM_QUEUED_TOUCH)
         {
             result = fvm_input_dispatch_touch(context, item.touch_phase, &item.touch);
+        }
+        else if (item.kind == FVM_QUEUED_AVM2_GESTURE)
+        {
+            result = fvm_input_dispatch_gesture_event(context, &item.gesture_sample);
         }
         else
         {

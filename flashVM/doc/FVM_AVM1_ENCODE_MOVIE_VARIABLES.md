@@ -43,7 +43,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_encode_movie_variables` | function | [include/flashvm/avm1_data.h:108](../include/flashvm/avm1_data.h#L108) |
 | `FVM_AVM1_URL_METHOD_GET` | macro / define | [include/flashvm/avm1.h:58](../include/flashvm/avm1.h#L58) |
 | `FVM_AVM1_URL_METHOD_POST` | macro / define | [include/flashvm/avm1.h:60](../include/flashvm/avm1.h#L60) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:376](../src/core/runtime.hpp#L376) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:377](../src/core/runtime.hpp#L377) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

@@ -161,7 +161,8 @@ FVM_Result clone_event(FVM_Object &source, FVM_Object *&event)
     FVM_ObjectRootScope root(source.owner, event);
     for (Slots::const_iterator i = source.indexed.begin(); i != source.indexed.end(); ++i)
     {
-        const bool stage_position = i->first == InputStageX || i->first == InputStageY;
+        const bool stage_position = i->first == InputStageX || i->first == InputStageY ||
+            i->first == InputTapStageX || i->first == InputTapStageY;
         if (!stage_position && (i->first == EventBytes || i->first == EventBytesTotal ||
             i->first == EventText || i->first >= EventClass))
         {

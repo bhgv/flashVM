@@ -15,8 +15,8 @@ and SWF 9 exclude them (including reflection).
 | --- | --- |
 | maxTouchPoints | Maximum simultaneous contacts declared by the host; initially 0 |
 | supportsTouchEvents | True when the declared count is positive |
-| supportsGestureEvents | False in this version |
-| supportedGestures | Null while host gesture delivery is not implemented |
+| supportsGestureEvents | True when the declared gesture mask is nonzero |
+| supportedGestures | Fresh fixed Vector.<String> of declared event names, or null for mask zero |
 | inputMode | Read/write string: gesture (default), touchPoint or none |
 
 The mode constants GESTURE, TOUCH_POINT and NONE belong to
@@ -47,7 +47,7 @@ Include [flashvm/touch.h](../include/flashvm/touch.h).
 All four return [FVM_Result](../include/flashvm/flashvm.h#L42) and operate on the VM-owning thread.
 Invalid context, output pointer, count or mode returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47);
 failed writes do not replace the previous value. Each context starts with
-count 0 and GESTURE, independent of other contexts. A worker does not
+count 0, gesture mask 0 and GESTURE, independent of other contexts. A worker does not
 fabricate hardware capabilities. C and AS3 read and write the same mode,
 including calls from real JIT.
 
@@ -63,8 +63,10 @@ if (status == FVM_OK)
 /* Route subsequent OS input according to requested in the host adapter. */
 ```
 
+Use [fvm_input_set_gesture_event_mask](FVM_INPUT_SET_GESTURE_EVENT_MASK.md) and [fvm_input_get_gesture_event_mask](FVM_INPUT_GET_GESTURE_EVENT_MASK.md) to declare the six supported gesture kinds independently of touch count. The returned vector is a detached snapshot in a fixed order (pan, rotate, zoom, swipe, two-finger tap, press-and-tap). See [Gesture events](AVM2_GESTURE_EVENTS.md) and [host example](../examples/actionscript/swf10_host_gestures/README.md).
+
 The count is a declaration rather than a sensor query or a contact-table
-limit. Explicit [`fvm_input_dispatch_touch`](../include/flashvm/touch.h#L48) and [`fvm_input_enqueue_touch`](../include/flashvm/input_queue.h#L55)
+limit. Explicit [`fvm_input_dispatch_touch`](../include/flashvm/touch.h#L48) and [`fvm_input_enqueue_touch`](../include/flashvm/input_queue.h#L56)
 are low-level event injection and are intentionally independent of the
 requested mode and declared count. An embedding backend uses the request
 to choose how to translate device events; no automatic device routing,
@@ -88,9 +90,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../include/flashvm/touch.h#L48) |
-| `fvm_input_enqueue_touch` | function | [include/flashvm/input_queue.h:55](../include/flashvm/input_queue.h#L55) |
+| `fvm_input_enqueue_touch` | function | [include/flashvm/input_queue.h:56](../include/flashvm/input_queue.h#L56) |
+| `fvm_input_get_gesture_event_mask` | function | [include/flashvm/gesture_event.h:71](../include/flashvm/gesture_event.h#L71) |
 | `fvm_input_get_max_touch_points` | function | [include/flashvm/touch.h:69](../include/flashvm/touch.h#L69) |
 | `fvm_input_get_multitouch_mode` | function | [include/flashvm/touch.h:78](../include/flashvm/touch.h#L78) |
+| `fvm_input_set_gesture_event_mask` | function | [include/flashvm/gesture_event.h:70](../include/flashvm/gesture_event.h#L70) |
 | `fvm_input_set_max_touch_points` | function | [include/flashvm/touch.h:68](../include/flashvm/touch.h#L68) |
 | `fvm_input_set_multitouch_mode` | function | [include/flashvm/touch.h:77](../include/flashvm/touch.h#L77) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

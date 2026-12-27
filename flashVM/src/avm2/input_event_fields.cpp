@@ -161,14 +161,12 @@ FVM_Value value_of(const FVM_Object &event, const Member &field)
  * RU: Вернуть снимок координаты либо спроецировать локальные x и y скрипта на Stage. */
 FVM_Result stage_position(FVM_Object &event, bool horizontal, FVM_Value &out, bool tap = false)
 {
-    const InputSlot slot = horizontal ? InputStageX : InputStageY;
-    if (!tap)
+    const InputSlot slot = tap ? (horizontal ? InputTapStageX : InputTapStageY) :
+        (horizontal ? InputStageX : InputStageY);
+    out = load_slot(&event, slot);
+    if (out.type == FVM_VALUE_NUMBER)
     {
-        out = load_slot(&event, slot);
-        if (out.type == FVM_VALUE_NUMBER)
-        {
-            return FVM_OK;
-        }
+        return FVM_OK;
     }
     FVM_Object *target = load_object(&event, EventTarget);
     const double x = value_of(event, tap ? PressAndTap[3] : Mouse[0]).number;
@@ -294,6 +292,11 @@ FVM_Result write_input_event(FVM_Object &event, const FVM_Value &name, const FVM
                 {
                     event.indexed.erase(InputStageX);
                     event.indexed.erase(InputStageY);
+                }
+                else if (field.slot == InputTapLocalX || field.slot == InputTapLocalY)
+                {
+                    event.indexed.erase(InputTapStageX);
+                    event.indexed.erase(InputTapStageY);
                 }
             }
             return result;

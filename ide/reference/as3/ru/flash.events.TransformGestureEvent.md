@@ -26,6 +26,6 @@
 - [clone](flash.events.TransformGestureEvent.clone.md)
 - [toString](flash.events.TransformGestureEvent.toString.md)
 
-Физическое распознавание и явная доставка жестов хостом ещё не реализованы; этот этап проверяет события скрипта.
+Явная доставка жестов хостом реализована; аппаратное распознавание и маршрутизация устройств остаются задачей backend.
 
 [Контракт API](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.ru.md) · [Запускаемый пример](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.ru.md)

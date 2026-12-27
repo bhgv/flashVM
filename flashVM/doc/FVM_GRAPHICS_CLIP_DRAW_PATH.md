@@ -53,7 +53,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:376](../src/core/runtime.hpp#L376) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:377](../src/core/runtime.hpp#L377) |
 | `fvm_graphics_clip_append_path` | function | [include/flashvm/graphics_path.h:46](../include/flashvm/graphics_path.h#L46) |
 | `fvm_graphics_clip_draw_path` | function | [include/flashvm/graphics_path.h:51](../include/flashvm/graphics_path.h#L51) |
 | `FVM_GRAPHICS_PATH_EVEN_ODD` | macro / define | [include/flashvm/graphics_path.h:25](../include/flashvm/graphics_path.h#L25) |

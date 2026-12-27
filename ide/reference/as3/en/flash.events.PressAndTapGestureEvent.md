@@ -22,6 +22,6 @@ Native FP10.1/SWF10 gesture event derived from GestureEvent. Script can construc
 - [clone](flash.events.PressAndTapGestureEvent.clone.md)
 - [toString](flash.events.PressAndTapGestureEvent.toString.md)
 
-Physical recognition and explicit host gesture delivery are not implemented yet; this stage verifies script-created events.
+Explicit host delivery is implemented; physical recognition and device routing remain the backend's responsibility.
 
 [API contract](../../../../flashVM/doc/AVM2_GESTURE_EVENTS.md) · [Runnable example](../../../../flashVM/examples/actionscript/swf10_gesture_events/README.md)

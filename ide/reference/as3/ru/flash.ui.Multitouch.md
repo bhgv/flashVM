@@ -12,7 +12,7 @@
 - [supportsGestureEvents](flash.ui.Multitouch.supportsGestureEvents.md)
 - [supportedGestures](flash.ui.Multitouch.supportedGestures.md)
 
-Начальное значение inputMode — gesture. Явная доставка контактов C API не меняет указатель мыши. Хост читает запрос режима перед преобразованием реальных событий; жестовые события ещё не доставляются.
+Начальное значение inputMode — gesture. Явная доставка контактов C API не меняет указатель мыши. Хост читает запрос режима перед преобразованием реальных событий; доставка жестов хоста использует общий нативный путь; supportedGestures — независимый типизированный снимок или null.
 
 ## Пример
 

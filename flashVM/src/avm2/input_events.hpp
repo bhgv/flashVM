@@ -8,6 +8,7 @@
 #include "flashvm/keyboard.h"
 #include "flashvm/mouse.h"
 #include "flashvm/touch.h"
+#include "flashvm/gesture_event.h"
 
 class FVM_ExecutionWorkScope; /* Shared budget between host input and guest callbacks. */
 
@@ -62,6 +63,13 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
  * RU: Доставить явный отсчёт, используя существующий путь сцены и бюджет. */
 FVM_Result touch_stage_event(FVM_Context *context, FVM_TouchPhase phase, const FVM_TouchSample &sample,
                              FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Deliver a recognized gesture and provide a detached capability snapshot.
+ * RU: Доставить распознанный жест и предоставить независимый снимок возможностей. */
+FVM_Result gesture_stage_event(FVM_Context *context, const FVM_GestureEventSample &sample,
+                               FVM_ExecutionWorkScope &work);
+FVM_Result gesture_capability_vector(FVM_Context *context, unsigned long mask, FVM_Value &out);
 
 
 /* [GC:] EN: Locate and root one AVM2 target for a secondary click without touching the primary gesture.

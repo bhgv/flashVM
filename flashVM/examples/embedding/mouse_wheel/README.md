@@ -74,10 +74,10 @@ whether to deliver zero/fractional lines. See the API contract for statuses,
 GC/lifecycle barriers, mutation/error semantics and reference-platform limitations.
 ## Queued wheel / Колесо в очереди (v0.606)
 
-[fvm_input_enqueue_mouse_wheel](../../../include/flashvm/input_queue.h#L37)(context, delta, world_x, world_y) copies finite
+[fvm_input_enqueue_mouse_wheel](../../../include/flashvm/input_queue.h#L38)(context, delta, world_x, world_y) copies finite
 line delta and event-time world position; it runs no receiver and shares the
-1024-item capacity with gesture/pointer/Key entries. [fvm_input_pending](../../../include/flashvm/input_queue.h#L74)(context,
-count_output) reports the total count without dispatch. [fvm_input_pump](../../../include/flashvm/input_queue.h#L69)(context,
+1024-item capacity with gesture/pointer/Key entries. [fvm_input_pending](../../../include/flashvm/input_queue.h#L82)(context,
+count_output) reports the total count without dispatch. [fvm_input_pump](../../../include/flashvm/input_queue.h#L77)(context,
 entry_limit, processed_output) delivers only the entry batch (0 means all on
 entry); callback additions wait for a later pump. This tutorial verifies one
 successful delivery. The public [queue contract](../../../doc/INPUT_QUEUE.md)
@@ -105,10 +105,10 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_input_add_mouse_listener` | function | [include/flashvm/mouse.h:26](../../../include/flashvm/mouse.h#L26) |
 | `fvm_input_dispatch_mouse_wheel` | function | [include/flashvm/mouse.h:46](../../../include/flashvm/mouse.h#L46) |
-| `fvm_input_enqueue_mouse_wheel` | function | [include/flashvm/input_queue.h:37](../../../include/flashvm/input_queue.h#L37) |
+| `fvm_input_enqueue_mouse_wheel` | function | [include/flashvm/input_queue.h:38](../../../include/flashvm/input_queue.h#L38) |
 | `fvm_input_get_pointer` | function | [include/flashvm/input.h:96](../../../include/flashvm/input.h#L96) |
-| `fvm_input_pending` | function | [include/flashvm/input_queue.h:74](../../../include/flashvm/input_queue.h#L74) |
-| `fvm_input_pump` | function | [include/flashvm/input_queue.h:69](../../../include/flashvm/input_queue.h#L69) |
+| `fvm_input_pending` | function | [include/flashvm/input_queue.h:82](../../../include/flashvm/input_queue.h#L82) |
+| `fvm_input_pump` | function | [include/flashvm/input_queue.h:77](../../../include/flashvm/input_queue.h#L77) |
 | `fvm_input_remove_mouse_listener` | function | [include/flashvm/mouse.h:30](../../../include/flashvm/mouse.h#L30) |
 | `fvm_object_create` | function | [include/flashvm/value.h:84](../../../include/flashvm/value.h#L84) |
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |

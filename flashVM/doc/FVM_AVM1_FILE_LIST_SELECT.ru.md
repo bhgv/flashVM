@@ -24,7 +24,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_FILE_BROWSE_LIST` | macro / define | [include/flashvm/avm1_file_reference.h:17](../include/flashvm/avm1_file_reference.h#L17) |
 | `fvm_avm1_file_list_select` | function | [include/flashvm/avm1_file_reference.h:160](../include/flashvm/avm1_file_reference.h#L160) |
 | `FVM_AVM1FileSelection` | struct | [include/flashvm/avm1_file_reference.h:70](../include/flashvm/avm1_file_reference.h#L70) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:376](../src/core/runtime.hpp#L376) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:377](../src/core/runtime.hpp#L377) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:230](../src/core/runtime.hpp#L230) |

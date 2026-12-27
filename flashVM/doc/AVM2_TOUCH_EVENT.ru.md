@@ -66,7 +66,7 @@ status = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &contact);
 Подключите [flashvm/input_queue.h](../include/flashvm/input_queue.h).
 `fvm_input_enqueue_touch(context, phase, &sample)` копирует проверенный
 отсчёт в общую FIFO жестов, мыши и клавиатуры. При захвате скрипт не
-выполняется. При [`fvm_input_pump`](../include/flashvm/input_queue.h#L69) проверяются сцена и профиль, выбирается
+выполняется. При [`fvm_input_pump`](../include/flashvm/input_queue.h#L77) проверяются сцена и профиль, выбирается
 цель, вызывается тот же синхронный диспетчер. Ошибка потребляет только
 текущий элемент; новые элементы из callback не попадают в начальный пакет.
 См. [контракт FIFO](INPUT_QUEUE.md).
@@ -99,8 +99,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM2_API_FP10_1` | enum constant | [include/flashvm/avm2_api_profile.h:19](../include/flashvm/avm2_api_profile.h#L19) |
 | `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../include/flashvm/touch.h#L48) |
-| `fvm_input_enqueue_touch` | function | [include/flashvm/input_queue.h:55](../include/flashvm/input_queue.h#L55) |
-| `fvm_input_pump` | function | [include/flashvm/input_queue.h:69](../include/flashvm/input_queue.h#L69) |
+| `fvm_input_enqueue_touch` | function | [include/flashvm/input_queue.h:56](../include/flashvm/input_queue.h#L56) |
+| `fvm_input_pump` | function | [include/flashvm/input_queue.h:77](../include/flashvm/input_queue.h#L77) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_TOUCH_EVENT_BEGIN` | enum constant | [include/flashvm/touch.h:14](../include/flashvm/touch.h#L14) |

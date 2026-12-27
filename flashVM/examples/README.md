@@ -25,6 +25,7 @@
     - [swf10_font_metrics](#example-actionscript-swf10_font_metrics) — <small><em>Метрики шрифтов / Font design metrics</em></small>
     - [swf10_geometry](#example-actionscript-swf10_geometry) — <small><em>Матрицы, камера и проекция точки / Matrix, camera and point projection</em></small>
     - [swf10_gesture_events](#example-actionscript-swf10_gesture_events) — <small><em>События жестов AS3 / AS3 gesture events</em></small>
+    - [swf10_host_gestures](#example-actionscript-swf10_host_gestures) — <small><em>Явные жесты хоста / Explicit host gestures</em></small>
     - [swf10_graphics_bitmap_fill](#example-actionscript-swf10_graphics_bitmap_fill) — <small><em>Живая bitmap-заливка / Live bitmap fill</em></small>
     - [swf10_graphics_data](#example-actionscript-swf10_graphics_data) — <small><em>Графические записи и типизированные маркеры / Graphics records and typed markers</em></small>
     - [swf10_graphics_gradient_fill](#example-actionscript-swf10_graphics_gradient_fill) — <small><em>Живой градиент / Live gradient fill</em></small>
@@ -187,6 +188,7 @@
     - [event_work_budget](#example-embedding-event_work_budget) — <small><em>Общий бюджет события и сохранение опубликованной позиции</em></small>
     - [gesture_dispatch](#example-embedding-gesture_dispatch) — <small><em>Жест преобразуется в C callback мыши</em></small>
     - [gesture_recognizer](#example-embedding-gesture_recognizer) — <small><em>Распознавание tap по событиям касания</em></small>
+    - [host_gestures](#example-embedding-host_gestures) — <small><em>Хост событий жестов C90 / C90 gesture-event host</em></small>
     - [input](#example-embedding-input) — <small><em>Правила преобразования tap и swipe</em></small>
     - [input_queue](#example-embedding-input_queue) — <small><em>Очередь ввода и обработка на VM-потоке</em></small>
     - [keyboard](#group-embedding-input-keyboard)
@@ -534,6 +536,15 @@ link demonstrated API functions to public headers and feature guides.
 [GeometryTutorial.as](actionscript/swf10_geometry/GeometryTutorial.as), [API guide](../doc/AVM2_SWF10_GEOMETRY.md) / [RU](../doc/AVM2_SWF10_GEOMETRY.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_host_gestures"></a>
+#### swf10_host_gestures
+
+Шесть событий распознанных жестов, проекция, вектор возможностей и общая FIFO. Six recognized gesture events, projection, capabilities and shared FIFO.
+
+**README:** [EN](actionscript/swf10_host_gestures/README.md) / [RU](actionscript/swf10_host_gestures/README.ru.md).
+
+[HostGestureMovie.as](actionscript/swf10_host_gestures/HostGestureMovie.as) · [API EN](../doc/AVM2_GESTURE_EVENTS.md) / [RU](../doc/AVM2_GESTURE_EVENTS.ru.md).
 
 <a id="example-actionscript-swf10_gesture_events"></a>
 
@@ -2271,6 +2282,15 @@ butt/bevel-границы осевой, диагональной и компак
 **Файлы:** [example_as2.as](embedding/gesture_dispatch/example_as2.as), [main.c](embedding/gesture_dispatch/main.c).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-host_gestures"></a>
+#### host_gestures
+
+Хост C90 явно доставляет распознанные жесты, проверяет декларации и общий буфер FIFO. C90 host explicitly injects recognized gestures, declaration and shared FIFO.
+
+**README:** [EN](embedding/host_gestures/README.md) / [RU](embedding/host_gestures/README.ru.md).
+
+[main.c](embedding/host_gestures/main.c) · [API EN](../doc/AVM2_GESTURE_EVENTS.md) / [RU](../doc/AVM2_GESTURE_EVENTS.ru.md).
 
 <a id="example-embedding-gesture_recognizer"></a>
 #### gesture_recognizer

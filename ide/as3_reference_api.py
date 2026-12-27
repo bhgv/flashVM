@@ -278,8 +278,8 @@ def property_sections(name, declaration, ru, heading, value_heading, example_hea
             notes = {
                 "maxTouchPoints": ("Количество контактов, заявленное хостом.", "Host-declared concurrent contact count."),
                 "supportsTouchEvents": ("Истина при ненулевом количестве контактов от хоста.", "True for a nonzero host-declared contact count."),
-                "supportsGestureEvents": ("Пока false: доставка жестов AVM2 ещё не реализована.", "Currently false: AVM2 gesture delivery is not implemented yet."),
-                "supportedGestures": ("Пока null: жесты AVM2 ещё не поддерживаются.", "Currently null: AVM2 gestures are not supported yet."),
+                "supportsGestureEvents": ("True при ненулевой заявленной хостом маске жестов.", "True when the host declares at least one recognized gesture kind."),
+                "supportedGestures": ("Новый фиксированный Vector.<String> заявленных имён или null при нулевой маске.", "Fresh fixed Vector.<String> of declared event names, or null for a zero mask."),
             }
             note = notes[member][0 if ru else 1]
             example = f"import flash.ui.Multitouch;\ntrace(Multitouch.{member});"

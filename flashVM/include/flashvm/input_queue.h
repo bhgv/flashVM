@@ -9,6 +9,7 @@
 #include "keyboard.h"
 #include "mouse.h"
 #include "touch.h"
+#include "gesture_event.h"
 #ifdef __cplusplus
 extern "C"
 {
@@ -54,6 +55,13 @@ FVM_API FVM_Result fvm_input_enqueue_keyboard(FVM_Context *, const FVM_KeyboardS
  * читается в порядке доставки. */
 FVM_API FVM_Result fvm_input_enqueue_touch(FVM_Context *, FVM_TouchPhase,
                                             const FVM_TouchSample *);
+
+/* EN: Copy a recognized gesture into the common FIFO, without entering script.
+ * Validate the record at enqueue; stage/profile and hit-test occur at pump.
+ * RU: Скопировать распознанный жест в общую FIFO без входа в скрипт.
+ * Запись проверить на enqueue, сцену/профиль и выбор цели — на pump. */
+FVM_API FVM_Result fvm_input_enqueue_gesture_event(FVM_Context *, const FVM_GestureEventSample *);
+
 
 /* Cancel all pending variants without callbacks or polling-state changes. No allocation.
      * Callable during pump callbacks: stop the old batch even if new work is then enqueued.

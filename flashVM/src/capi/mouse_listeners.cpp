@@ -3,6 +3,7 @@
 #include "../standard/stage_update.hpp"
 #include "../core/mouse_state.hpp"
 #include "../core/touch_validation.hpp"
+#include "../core/gesture_event_validation.hpp"
 #include "../core/optional_method.hpp"
 #include "../core/mouse_limits.h"
 #include "../core/value_vector_root_scope.hpp"
@@ -205,6 +206,57 @@ extern "C" FVM_Result fvm_input_dispatch_touch(FVM_Context *context, FVM_TouchPh
     {
         return FVM_ERROR;
     }
+}
+
+
+/* [GC:] EN/RU: See gesture_event.h. / См. gesture_event.h. */
+extern "C" FVM_Result fvm_input_dispatch_gesture_event(FVM_Context *context,
+                                                        const FVM_GestureEventSample *sample)
+{
+    if (!fvm_mouse_context_usable(context) || context->mouse_dispatching ||
+        !fvm_gesture_event_valid(sample))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_GestureEventSample snapshot = *sample;
+    try
+    {
+        DeliveryScope guard(context);
+        FVM_ExecutionWorkScope work(context);
+        return fvm_avm2::gesture_stage_event(context, snapshot, work);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}
+
+
+/* EN/RU: See gesture_event.h. / См. gesture_event.h. */
+extern "C" FVM_Result fvm_input_set_gesture_event_mask(FVM_Context *context, unsigned long mask)
+{
+    if (!fvm_mouse_context_usable(context) || (mask & ~FVM_GESTURE_EVENT_MASK_ALL))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->gesture_event_mask = mask;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See gesture_event.h. / См. gesture_event.h. */
+extern "C" FVM_Result fvm_input_get_gesture_event_mask(FVM_Context *context, unsigned long *mask)
+{
+    if (!fvm_mouse_context_usable(context) || !mask)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *mask = context->gesture_event_mask;
+    return FVM_OK;
 }
 
 

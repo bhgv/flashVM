@@ -30,8 +30,8 @@ cmake --build build-examples --target flashvm_examples_embedding_input_queue_mai
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
 | [`fvm_context_destroy`](../../../include/flashvm/flashvm.h#L86) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
-| [`fvm_input_enqueue`](../../../include/flashvm/input_queue.h#L25) | [INPUT_QUEUE.md](../../../doc/INPUT_QUEUE.md) — Очередь событий и pump на VM-потоке. |
-| [`fvm_input_pump`](../../../include/flashvm/input_queue.h#L69) | [INPUT_QUEUE.md](../../../doc/INPUT_QUEUE.md) — Очередь событий и pump на VM-потоке. |
+| [`fvm_input_enqueue`](../../../include/flashvm/input_queue.h#L26) | [INPUT_QUEUE.md](../../../doc/INPUT_QUEUE.md) — Очередь событий и pump на VM-потоке. |
+| [`fvm_input_pump`](../../../include/flashvm/input_queue.h#L77) | [INPUT_QUEUE.md](../../../doc/INPUT_QUEUE.md) — Очередь событий и pump на VM-потоке. |
 | [`fvm_input_set_callback`](../../../include/flashvm/input.h#L86) | [INPUT_API.md](../../../doc/INPUT_API.md) — Правила преобразования ввода. |
 | [`fvm_input_set_rule`](../../../include/flashvm/input.h#L61) | [INPUT_API.md](../../../doc/INPUT_API.md) — Правила преобразования ввода. |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
@@ -60,8 +60,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
-| `fvm_input_enqueue` | function | [include/flashvm/input_queue.h:25](../../../include/flashvm/input_queue.h#L25) |
-| `fvm_input_pump` | function | [include/flashvm/input_queue.h:69](../../../include/flashvm/input_queue.h#L69) |
+| `fvm_input_enqueue` | function | [include/flashvm/input_queue.h:26](../../../include/flashvm/input_queue.h#L26) |
+| `fvm_input_pump` | function | [include/flashvm/input_queue.h:77](../../../include/flashvm/input_queue.h#L77) |
 | `fvm_input_set_callback` | function | [include/flashvm/input.h:86](../../../include/flashvm/input.h#L86) |
 | `fvm_input_set_rule` | function | [include/flashvm/input.h:61](../../../include/flashvm/input.h#L61) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |

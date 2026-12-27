@@ -22,7 +22,7 @@ capability declaration, not hardware detection.
 ```
 
 Pass the additional `--queued` argument before the movie path to copy all
-samples into the common FIFO and then deliver them using [`fvm_input_pump`](../../../include/flashvm/input_queue.h#L69).
+samples into the common FIFO and then deliver them using [`fvm_input_pump`](../../../include/flashvm/input_queue.h#L77).
 Without a movie, capture succeeds and pump reports [FVM_NOT_FOUND](../../../include/flashvm/flashvm.h#L49).
 
 ```sh
@@ -47,7 +47,7 @@ build directory, never in Git.
 
 The example sends synthetic samples, not OS input; no physical sensor
 or window SDK is required. API: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L30),
-[fvm_input_dispatch_touch](../../../include/flashvm/touch.h#L48), [fvm_input_enqueue_touch](../../../include/flashvm/input_queue.h#L55), [fvm_input_pump](../../../include/flashvm/input_queue.h#L69), [fvm_load_memory](../../../include/flashvm/flashvm.h#L90), [fvm_swf_root](../../../include/flashvm/swf.h#L146),
+[fvm_input_dispatch_touch](../../../include/flashvm/touch.h#L48), [fvm_input_enqueue_touch](../../../include/flashvm/input_queue.h#L56), [fvm_input_pump](../../../include/flashvm/input_queue.h#L77), [fvm_load_memory](../../../include/flashvm/flashvm.h#L90), [fvm_swf_root](../../../include/flashvm/swf.h#L146),
 [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167), and the trace sink. See [touch API](../../../doc/AVM2_TOUCH_EVENT.md).
 
 <!-- source-links:start -->
@@ -61,8 +61,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:30](../../../include/flashvm/avm2_api_profile.h#L30) |
 | `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../../../include/flashvm/touch.h#L48) |
-| `fvm_input_enqueue_touch` | function | [include/flashvm/input_queue.h:55](../../../include/flashvm/input_queue.h#L55) |
-| `fvm_input_pump` | function | [include/flashvm/input_queue.h:69](../../../include/flashvm/input_queue.h#L69) |
+| `fvm_input_enqueue_touch` | function | [include/flashvm/input_queue.h:56](../../../include/flashvm/input_queue.h#L56) |
+| `fvm_input_pump` | function | [include/flashvm/input_queue.h:77](../../../include/flashvm/input_queue.h#L77) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../../../include/flashvm/flashvm.h#L49) |

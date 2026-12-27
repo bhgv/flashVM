@@ -12,7 +12,7 @@ Static class in FP10.1/SWF10. It stores an input-mode request per VM context and
 - [supportsGestureEvents](flash.ui.Multitouch.supportsGestureEvents.md)
 - [supportedGestures](flash.ui.Multitouch.supportedGestures.md)
 
-The initial inputMode is gesture. Explicit C contact delivery does not update the mouse pointer. The host reads the requested mode before routing real events; gesture event delivery is not implemented yet.
+The initial inputMode is gesture. Explicit C contact delivery does not update the mouse pointer. The host reads the requested mode before routing real events; host gesture delivery uses the shared native event path; supportedGestures is a detached typed snapshot or null.
 
 ## Example
 

@@ -8,6 +8,8 @@
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_host.hpp"
+#include "input_events.hpp"
+#include "flashvm/gesture_event.h"
 #include "library_services.hpp"
 #include "library_values.hpp"
 #include "loader.hpp"
@@ -182,17 +184,20 @@ FVM_Result read_multitouch(FVM_Context *context, const FVM_Value &name, FVM_Valu
         }
         return result;
     }
-    /* EN: AVM2 gesture delivery has not been implemented; do not claim support.
-     * RU: Доставка жестов AVM2 ещё не реализована; не заявлять поддержку. */
-    if (core_name(name, "supportsGestureEvents"))
+    if (core_name(name, "supportsGestureEvents") || core_name(name, "supportedGestures"))
     {
-        fvm_value_boolean(&out, 0);
-        return FVM_OK;
-    }
-    if (core_name(name, "supportedGestures"))
-    {
-        out = fvm_movieclip_storage::object(0);
-        return FVM_OK;
+        unsigned long mask = 0;
+        const FVM_Result result = fvm_input_get_gesture_event_mask(context, &mask);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (core_name(name, "supportsGestureEvents"))
+        {
+            fvm_value_boolean(&out, mask != 0);
+            return FVM_OK;
+        }
+        return gesture_capability_vector(context, mask, out);
     }
     return FVM_NOT_FOUND;
 }
