@@ -6,8 +6,8 @@
 а не новый декодер и не обычный Video в списке отображения. Хост сможет
 показывать видео за интерфейсом или отправлять снимок с revision удалённому
 композитору. Эта серия даёт общее нативное владение и тайминг для такой
-работы. Исторический класс AS3 StageVideo, его события доступности и итоговая
-композиция со сценой пока не открыты.
+работы. CPU-композиция теперь размещает снимки под обычным display list.
+Исторический класс AS3 StageVideo и события доступности пока не открыты.
 
 Декодер и часы — существующий тракт NetStream. В момент фактического
 вывода (с учётом периодичности, seek и выбора дорожки) источник копирует
@@ -40,6 +40,7 @@ RGBA8 один раз, даже когда его используют неск�
 | [fvm_stage_video_place](FVM_STAGE_VIDEO_PLACE.ru.md) | Логическая область вывода. |
 | [fvm_stage_video_info](FVM_STAGE_VIDEO_INFO.ru.md) | Копия описателя, включая ошибку кадра и revision. |
 | [fvm_stage_video_copy](FVM_STAGE_VIDEO_COPY.ru.md) | Копия пикселей текущего revision в память хоста. |
+| [fvm_stage_video_composite](FVM_STAGE_VIDEO_COMPOSITE.ru.md) | Наложение на существующий растр перед обычной отрисовкой Stage. |
 
 Порядок чтения: запросить описатель, пропустить отвязанные/скрытые/пустые,
 выделить frame_bytes и копировать с revision. Проверять каждый результат.
@@ -53,14 +54,28 @@ RGBA8 один раз, даже когда его используют неск�
 старый кадр; обычные Video продолжают работу. Некорректный результат
 декодера — [FVM_ERROR](../include/flashvm/flashvm.h#L45). Запросы перерисовки объединяет прежний флаг Stage.
 
+## CPU-композиция сцены
+
+Владелец очищает растр цветом фона Stage, вызывает
+[fvm_stage_video_composite](FVM_STAGE_VIDEO_COMPOSITE.ru.md) с той же
+матрицей viewport, затем рисует обычный display list поверх плоскостей.
+Таков порядок в общем desktop player. Плоскость показывает последний
+представленный снимок: ближайшая выборка по центрам пикселей,
+source-over с прямой альфой, устойчивый порядок по depth/индексу.
+Перенос, изменение размера, поворот, скос и отсечение не изменяют сохранённое
+положение. Отсутствующие и ошибочные кадры пропускаются. Функция не очищает
+и не выделяет растр и не исполняет гостевой код. Аппаратные плоскости,
+гостевой StageVideo, камера и воспроизведение detached recording пока
+не входят в этот контракт. Число плоскостей явно объявляет хост.
+
 ## Проверка
 
 Соберите вне дерева исходников с тестами и примерами:
 
 ```sh
-cmake --build . --target flashvm_tests_stage_video_planes
+cmake --build . --target flashvm_tests_stage_video_planes flashvm_tests_stage_video_composite
 cmake --build . --target flashvm_examples_embedding_stage_video_main
-ctest -R '^(flashvm_tests_stage_video_planes|flashvm_examples_embedding_stage_video_main)$' -V
+ctest -R '^(flashvm_tests_stage_video_planes|flashvm_tests_stage_video_composite|flashvm_examples_embedding_stage_video_main)$' -V
 ```
 
 Регрессия сама генерирует FLV ScreenVideo, проверяет штатный транспорт,
@@ -69,6 +84,10 @@ ctest -R '^(flashvm_tests_stage_video_planes|flashvm_examples_embedding_stage_vi
 закрытие и успешную замену фильма. [Тест AVC](FLV_AVC_PLAYBACK.ru.md)
 дополнительно читает итоговый реальный кадр H.264 в интерпретаторе
 и JIT AS3 при MEDIA.
+
+Тест композиции проверяет два детерминированных нативных снимка, альфу, порядок,
+масштаб, скос, поворот, padding, атомарность ошибок и передний display list.
+Тест ScreenVideo также накладывает реально декодированный кадр.
 
 Реализация: [состояние](../src/core/stage_video.hpp),
 [граница показа](../src/core/stage_video.cpp),
@@ -86,10 +105,11 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:63](../include/flashvm/stage_video.h#L63) |
-| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../include/flashvm/stage_video.h#L49) |
-| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:89](../include/flashvm/stage_video.h#L89) |
-| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:54](../include/flashvm/stage_video.h#L54) |
-| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:78](../include/flashvm/stage_video.h#L78) |
-| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:70](../include/flashvm/stage_video.h#L70) |
+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:64](../include/flashvm/stage_video.h#L64) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:50](../include/flashvm/stage_video.h#L50) |
+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:90](../include/flashvm/stage_video.h#L90) |
+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:55](../include/flashvm/stage_video.h#L55) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:79](../include/flashvm/stage_video.h#L79) |
+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:71](../include/flashvm/stage_video.h#L71) |
 <!-- source-links:end -->

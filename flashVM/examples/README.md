@@ -2291,7 +2291,7 @@ C90: объявляет независимые плоскости, задаёт 
 snapshot and cleanup. No MEDIA or native window dependency.
 
 [README EN](embedding/stage_video/README.md) / [RU](embedding/stage_video/README.ru.md).
-[main.c](embedding/stage_video/main.c), [API](../doc/STAGE_VIDEO_PLANES.md) / [RU](../doc/STAGE_VIDEO_PLANES.ru.md).
+[main.c](embedding/stage_video/main.c), [API](../doc/STAGE_VIDEO_PLANES.md) / [RU](../doc/STAGE_VIDEO_PLANES.ru.md), [CPU-композиция](../doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md).
 
 <a id="example-embedding-stroke_outline"></a>
 #### stroke_outline

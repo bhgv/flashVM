@@ -228,6 +228,10 @@ macOS Intel classic JIT memory policy, frame chain and host preparation / пам
 [`fvm_movieclip_render_view`](../include/flashvm/movieclip.h#L189) projects rendering without modifying script poses.
 Full parameters, ownership, errors and restrictions:
 [EN](DESKTOP_FRONTEND.md#new-public-vm-api) / [RU](DESKTOP_FRONTEND.ru.md#новые-публичные-функции-vm).
+Native StageVideo: [plane ownership and C API](STAGE_VIDEO_PLANES.md) /
+[РУ](STAGE_VIDEO_PLANES.ru.md); [fvm_stage_video_composite](FVM_STAGE_VIDEO_COMPOSITE.md)
+places snapshots beneath the display list ([RU](FVM_STAGE_VIDEO_COMPOSITE.ru.md)).
+
 ## Incremental StartSound mixing
 
 [`fvm_swf_sound_mixer_create`](../include/flashvm/swf_sound_mixer.h#L88), [`fvm_swf_sound_mixer_submit`](../include/flashvm/swf_sound_mixer.h#L95),
@@ -406,6 +410,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage_set_quality` | function | [include/flashvm/stage.h:67](../include/flashvm/stage.h#L67) |
 | `fvm_stage_take_update` | function | [include/flashvm/stage.h:111](../include/flashvm/stage.h#L111) |
 | `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 | `fvm_swf_font4_open` | function | [include/flashvm/swf_font4.h:34](../include/flashvm/swf_font4.h#L34) |

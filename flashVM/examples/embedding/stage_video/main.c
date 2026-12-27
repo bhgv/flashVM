@@ -24,6 +24,9 @@ int main(void)
     unsigned int count;                      /* Host plane capacity / Число плоскостей. */
     int requested;                           /* Coalesced redraw flag / Флаг обновления. */
     int result = EXIT_SUCCESS;               /* Return success only if all checks pass / Итог. */
+    unsigned char rgba[4] = {23, 45, 67, 255}; /* Host background / Фон хоста. */
+    FVM_RasterSurface raster;                 /* Host-owned pixel view / Растр хоста. */
+    const FVM_Affine view = {1, 0, 0, 1, 0, 0}; /* Logical to raster / Матрица. */
     unsigned char untouched = 17;            /* Sentinel, preserved if frame is missing / Контроль. */
 
     CHECK(fvm_config_init(&config) == FVM_OK);                           /* Start defaults / Defaults. */
@@ -38,6 +41,12 @@ int main(void)
     CHECK(!info.attached && !info.frame_bytes && info.frame_status == FVM_NOT_FOUND); /* Empty / Пусто. */
     CHECK(info.placement.x == 10 && info.placement.height == 180);        /* Geometry stored / Сохранено. */
     CHECK(fvm_stage_video_copy(context, 0, info.revision, &untouched, 1) == FVM_NOT_FOUND); /* No frame. */
+    raster.pixels = rgba;                                                /* Borrow array / Заимствовать. */
+    raster.width = 1;                                                    /* One column / Столбец. */
+    raster.height = 1;                                                   /* One row / Строка. */
+    raster.stride = 4;                                                   /* Bytes per row / Байт в строке. */
+    CHECK(fvm_stage_video_composite(context, &raster, &view) == FVM_OK); /* No frame is a no-op / Без кадра. */
+    CHECK(rgba[0] == 23 && rgba[1] == 45 && rgba[2] == 67 && rgba[3] == 255); /* Background retained / Фон. */
     CHECK(untouched == 17);                                              /* No writes on failure / Нет записи. */
     CHECK(fvm_stage_video_configure(context, 0) == FVM_OK);               /* Retire all planes / Удалить. */
     CHECK(fvm_stage_video_count(context, &count) == FVM_OK && !count);    /* Confirm retirement / Проверка. */

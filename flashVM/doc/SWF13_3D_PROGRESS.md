@@ -4,6 +4,24 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2650 — R10 · CPU composition of native StageVideo planes
+
+[Contract](FVM_STAGE_VIDEO_COMPOSITE.md) · [Native planes](STAGE_VIDEO_PLANES.md).
+The owner can composite current snapshots before ordinary display-list rendering;
+the desktop player clears the background, renders video, then the ordinary scene.
+Stable depth/index order, nearest sampling with straight alpha, affine size,
+rotation/shear, clipping and preflight before any raster write. No extra
+decoder, guest pixel access, permission, allocation or VM execution.
+
+Local Linux x86-64, NO_MEDIA + AGG: 9/9 selected CTest passed, including
+a real decoded ScreenVideo plane, deterministic overlap/padding/alpha tests,
+ordinary display-list foreground, and desktop/dummy and offscreen capture
+in interpreter and JIT. The C90 embedding example also passed strict compilation
+and execution. Hardware presentation and physical devices were not tested.
+
+R10 remains open: AS3 StageVideo class/events and stageVideos, camera attachment,
+hardware/other backends, enhanced microphone and historical compatibility.
+
 ## 0.2649 — R10 · Target-sensitive AVM2 AUTO cursor
 
 [Resolver C API](FVM_INPUT_RESOLVE_CURSOR.md) and [SDL presentation](AVM2_CURSOR_SDL.md).

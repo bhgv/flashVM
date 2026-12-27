@@ -7,7 +7,7 @@
 FVM_Result fvm_stage_video_configure(FVM_Context *context, unsigned int count);
 ```
 
-Задать число видеоплоскостей данного хоста. count от 0 до [FVM_STAGE_VIDEO_MAX_PLANES](../include/flashvm/stage_video.h#L13) (4), начально 0. Это не декларация устройства. Уменьшение отвязывает старшие плоскости, освобождает последние снимки и корни GC. Увеличение сохраняет существующие и создаёт пустые скрытые слоты. Прежнее число — без изменений. При изменении запрашивается перерисовка.
+Задать число видеоплоскостей данного хоста. count от 0 до [FVM_STAGE_VIDEO_MAX_PLANES](../include/flashvm/stage_video.h#L14) (4), начально 0. Это не декларация устройства. Уменьшение отвязывает старшие плоскости, освобождает последние снимки и корни GC. Увеличение сохраняет существующие и создаёт пустые скрытые слоты. Прежнее число — без изменений. При изменении запрашивается перерисовка.
 
 context — живой контекст VM. Только поток владельца; вне сбора, освобождения и завершения. Синхронно, без ожидания устройства и вызовов скрипта. Подключить flashvm/stage_video.h и связать с FlashVM.
 
@@ -32,6 +32,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../include/flashvm/stage_video.h#L49) |
-| `FVM_STAGE_VIDEO_MAX_PLANES` | macro / define | [include/flashvm/stage_video.h:13](../include/flashvm/stage_video.h#L13) |
+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:50](../include/flashvm/stage_video.h#L50) |
+| `FVM_STAGE_VIDEO_MAX_PLANES` | macro / define | [include/flashvm/stage_video.h:14](../include/flashvm/stage_video.h#L14) |
 <!-- source-links:end -->

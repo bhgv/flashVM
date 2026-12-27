@@ -5,6 +5,7 @@
 #ifndef FLASHVM_STAGE_VIDEO_H
 #define FLASHVM_STAGE_VIDEO_H /* Public C89 host presentation API. / C89 API хоста. */
 #include "flashvm.h"
+#include "path.h" /* Host raster surface and affine mapping. / Растр и матрица хоста. */
 #ifdef __cplusplus
 extern "C"
 {
@@ -88,6 +89,24 @@ FVM_API FVM_Result fvm_stage_video_info(FVM_Context *context, unsigned int index
  * нативный хост; не использовать для чтения пикселей из ActionScript. */
 FVM_API FVM_Result fvm_stage_video_copy(FVM_Context *context, unsigned int index,
     unsigned long revision, void *dst, size_t capacity);
+
+#define FVM_STAGE_VIDEO_MAX_RASTER_SIDE 4096U /* Max destination extent / Размер растра. */
+
+
+/* EN: Composite current plane snapshots over dst, before ordinary Stage
+ * display-list rendering. view maps logical stage pixels to dst pixels.
+ * Nearest sampling at pixel centers, source-over, depth/index order, clipped
+ * to dst. Missing/hidden/failed frames are skipped. No allocation, callbacks,
+ * guest references or clearing. Invalid surface/view/visible geometry returns
+ * INVALID_ARGUMENT before writing; owner thread outside GC/teardown only.
+ * RU: Наложить снимки плоскостей на dst перед обычной отрисовкой Stage.
+ * view переводит логические пиксели сцены в пиксели dst. Ближайшая выборка
+ * по центру пикселя, source-over, порядок глубина/индекс, отсечение по dst.
+ * Отсутствующие/скрытые/ошибочные кадры пропускаются. Без выделения,
+ * callback, ссылок гостя и очистки. Неверный растр/матрица/геометрия
+ * -> INVALID_ARGUMENT до записи; только владелец вне GC/завершения. */
+FVM_API FVM_Result fvm_stage_video_composite(FVM_Context *context, FVM_RasterSurface *dst,
+    const FVM_Affine *view);
 
 #ifdef __cplusplus
 }

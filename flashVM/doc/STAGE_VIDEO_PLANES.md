@@ -6,8 +6,8 @@ A video plane is a separate host presentation target for an existing NetStream,
 not a new decoder and not an ordinary display-list Video. A host may use it
 to show video underneath UI, or forward a revisioned picture to a remote
 compositor. This checkpoint supplies the common native ownership and timing
-path for that work. The historical AS3 StageVideo class, its availability
-events and final stage composition are not exposed yet.
+path for that work. CPU composition now places the snapshots under the normal display list.
+The historical AS3 StageVideo class and availability events are not exposed yet.
 
 The decoder and playback clock remain the existing NetStream pipeline.
 When a frame is actually presented (including the existing cadence, seek and
@@ -40,6 +40,7 @@ collection and resource release. None calls script or a platform renderer.
 | [fvm_stage_video_place](FVM_STAGE_VIDEO_PLACE.md) | Set logical destination geometry. |
 | [fvm_stage_video_info](FVM_STAGE_VIDEO_INFO.md) | Read a copied descriptor, including frame error and revision. |
 | [fvm_stage_video_copy](FVM_STAGE_VIDEO_COPY.md) | Copy exact current-revision pixels to native host storage. |
+| [fvm_stage_video_composite](FVM_STAGE_VIDEO_COMPOSITE.md) | Composite on an existing raster before normal Stage display. |
 
 Host read flow: query the descriptor, skip detached/hidden/absent pictures,
 allocate a buffer of frame_bytes, then copy using its revision. Check every
@@ -54,20 +55,37 @@ If capture exceeds this limit or allocation fails, the plane reports
 continue. Invalid decoder output reports [FVM_ERROR](../include/flashvm/flashvm.h#L45). Host redraw requests
 coalesce through the existing Stage update flag.
 
+## CPU stage composition
+
+The owner clears its raster to the Stage background, calls
+[fvm_stage_video_composite](FVM_STAGE_VIDEO_COMPOSITE.md) with the same
+viewport matrix, and renders the ordinary display list above the planes.
+The shared desktop player follows this order. A configured plane shows its
+last presented snapshot with nearest sampling at device pixel centers,
+straight-alpha source-over and stable ascending depth/index order.
+Translation, resize, rotation, shear and clipping do not change the stored
+placement. Missing or failed frames are skipped. The call neither clears
+nor allocates destination pixels and never invokes guest code.
+Hardware planes, guest StageVideo, camera attachment and detached recording
+replay are not implied. Plane capacity remains explicitly configured by the host.
+
 ## Verification
 
 Build and run out of tree with tests and examples enabled:
 
 ```sh
-cmake --build . --target flashvm_tests_stage_video_planes
+cmake --build . --target flashvm_tests_stage_video_planes flashvm_tests_stage_video_composite
 cmake --build . --target flashvm_examples_embedding_stage_video_main
-ctest -R '^(flashvm_tests_stage_video_planes|flashvm_examples_embedding_stage_video_main)$' -V
+ctest -R '^(flashvm_tests_stage_video_planes|flashvm_tests_stage_video_composite|flashvm_examples_embedding_stage_video_main)$' -V
 ```
 
 The regression writes its own ScreenVideo FLV at runtime, exercises actual
 owner transport and decoded pixel values without any ordinary Video target,
 independent contexts, shared storage, GC, stale revisions, track disable/enable,
-close and successful movie replacement. The [AVC test](FLV_AVC_PLAYBACK.md)
+close and successful movie replacement. The compositor test checks two deterministic native snapshots, alpha, depth ties,
+scaling, shear, rotation, row padding, failure atomicity and ordinary display-list
+foreground. The ScreenVideo regression also composites an actually decoded frame.
+The [AVC test](FLV_AVC_PLAYBACK.md)
 also reads the final actual decoded H.264 image in the AS3 interpreter and JIT
 with MEDIA enabled.
 
@@ -87,10 +105,11 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:63](../include/flashvm/stage_video.h#L63) |
-| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../include/flashvm/stage_video.h#L49) |
-| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:89](../include/flashvm/stage_video.h#L89) |
-| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:54](../include/flashvm/stage_video.h#L54) |
-| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:78](../include/flashvm/stage_video.h#L78) |
-| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:70](../include/flashvm/stage_video.h#L70) |
+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:64](../include/flashvm/stage_video.h#L64) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../include/flashvm/stage_video.h#L108) |
+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:50](../include/flashvm/stage_video.h#L50) |
+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:90](../include/flashvm/stage_video.h#L90) |
+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:55](../include/flashvm/stage_video.h#L55) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:79](../include/flashvm/stage_video.h#L79) |
+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:71](../include/flashvm/stage_video.h#L71) |
 <!-- source-links:end -->

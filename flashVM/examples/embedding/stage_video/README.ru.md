@@ -27,10 +27,13 @@ cmake --build . --target flashvm_examples_embedding_stage_video_main
 | [fvm_stage_video_place](../../../doc/FVM_STAGE_VIDEO_PLACE.ru.md) | Скопировать геометрию; не удерживает структуру вызывающего. |
 | [fvm_stage_video_info](../../../doc/FVM_STAGE_VIDEO_INFO.ru.md) | Скопировать описатель после установки struct_size. |
 | [fvm_stage_video_copy](../../../doc/FVM_STAGE_VIDEO_COPY.ru.md) | Для пустой плоскости явно возвращает NOT_FOUND. |
+| [fvm_stage_video_composite](../../../doc/FVM_STAGE_VIDEO_COMPOSITE.ru.md) | Наложить плоскости на заимствованные пиксели; без кадра растр неизменен. |
 | [fvm_stage_video_attach](../../../doc/FVM_STAGE_VIDEO_ATTACH.ru.md) | Следующий шаг с загруженным NetStream; VM удерживает его до отвязки. |
 
 Всё выполняется синхронно в потоке владельца. Отказ ведёт на общий
 cleanup; генерируемое медиа и бинарники не коммитятся.
+
+Пример также проверяет, что композиция плоскости без кадра сохраняет цвет фона.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -41,10 +44,11 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:63](../../../include/flashvm/stage_video.h#L63) |
-| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:49](../../../include/flashvm/stage_video.h#L49) |
-| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:89](../../../include/flashvm/stage_video.h#L89) |
-| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:54](../../../include/flashvm/stage_video.h#L54) |
-| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:78](../../../include/flashvm/stage_video.h#L78) |
-| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:70](../../../include/flashvm/stage_video.h#L70) |
+| `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:64](../../../include/flashvm/stage_video.h#L64) |
+| `fvm_stage_video_composite` | function | [include/flashvm/stage_video.h:108](../../../include/flashvm/stage_video.h#L108) |
+| `fvm_stage_video_configure` | function | [include/flashvm/stage_video.h:50](../../../include/flashvm/stage_video.h#L50) |
+| `fvm_stage_video_copy` | function | [include/flashvm/stage_video.h:90](../../../include/flashvm/stage_video.h#L90) |
+| `fvm_stage_video_count` | function | [include/flashvm/stage_video.h:55](../../../include/flashvm/stage_video.h#L55) |
+| `fvm_stage_video_info` | function | [include/flashvm/stage_video.h:79](../../../include/flashvm/stage_video.h#L79) |
+| `fvm_stage_video_place` | function | [include/flashvm/stage_video.h:71](../../../include/flashvm/stage_video.h#L71) |
 <!-- source-links:end -->

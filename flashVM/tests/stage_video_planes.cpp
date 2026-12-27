@@ -224,6 +224,14 @@ int main()
     const unsigned long red = check_color(context, 0, 255, 0, 0);
     check_color(context, 1, 255, 0, 0);
     CHECK(host.sources[host.planes[0].source].bytes == 4);
+    /* EN: Real decoded red in the host viewport, not a synthetic renderer color.
+     * RU: Реальный декодированный красный кадр в viewport хоста. */
+    unsigned char raster[4U * 4U * 4U] = {0};
+    FVM_RasterSurface target = {raster, 4, 4, 16};
+    const FVM_Affine view = {1, 0, 0, 1, 0, -3};
+    CHECK(fvm_stage_video_composite(context, &target, &view) == FVM_OK);
+    CHECK(raster[0] == 255 && raster[1] == 0 && raster[2] == 0 && raster[3] == 255);
+
     CHECK(fvm_stage_video_attach(context, 0, stream) == FVM_OK && info(context, 0).revision == red);
     CHECK(fvm_avm1_data_update(context, stream, request.serial, FVM_AVM1_DATA_COMPLETE, flv.begin(), flv.size()) == FVM_OK);
     stream_tick(context, 0);
