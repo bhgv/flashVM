@@ -1,0 +1,9 @@
+two 0 0.5 0 1
+one alpha 0 0 1 1
+other lanes 0 0 0 1
+bitmap ff008000
+bank 1 2004 true
+bank 2 2004 true
+bank 3 2004 true
+bank 4 2004 true
+temporary 2004 ff008000

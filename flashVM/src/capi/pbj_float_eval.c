@@ -403,6 +403,12 @@ static FVM_Result pbjf_run(const FVM_PbjFloatPlan *plan,
             registers[cell.reg][cell.lane] = (float)value;
         }
     }
+    if (plan->zero_output) {
+        for (i = 0; i < plan->info.output_count; ++i) {
+            cell = plan->outputs[i];
+            registers[cell.reg][cell.lane] = 0.0f;
+        }
+    }
     for (i = 0; i < plan->zero_input_count; ++i) {
         cell = plan->zero_inputs[i];
         registers[cell.reg][cell.lane] = 0.0f;

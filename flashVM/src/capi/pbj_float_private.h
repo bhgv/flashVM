@@ -114,6 +114,7 @@ struct FVM_PbjFloatPlan {
     FVM_PbjFloatInfo info;          /* EN: Counts in cells/ops; RU: числа ячеек/команд. */
     PbjfCell inputs[FVM_PBJ_FLOAT_INPUTS]; /* EN: Flattened input map; RU: карта входов. */
     PbjfCell zero_inputs[FVM_PBJ_FLOAT_INPUTS * 3]; /* EN: Explicit RGBA input padding; RU: явное дополнение входа RGBA. */
+    int zero_output;               /* EN: Selected output starts zero; RU: выбранный выход изначально нулевой. */
     size_t zero_input_count;       /* EN: Number of implicit zero cells; RU: число неявных нулевых ячеек. */
     unsigned char input_bank[FVM_PBJ_FLOAT_INPUTS]; /* EN: 0=float, 1=int; RU: банк входа. */
     int has_integer_inputs;        /* EN: Reject lossy legacy float input; RU: запрет float-входа. */

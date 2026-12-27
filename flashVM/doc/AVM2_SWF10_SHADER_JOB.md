@@ -64,6 +64,8 @@ and original defaults.
 
 For several float1–4 output declarations, select the last declaration: its arity controls raw targets and BitmapData admission. Earlier outputs remain internal register claims. The [declaration tutorial](../examples/actionscript/swf10_shader_declarations/README.md) checks both target types and rollback.
 
+The shared [numeric profile](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) initializes the selected last output to zero at every sample (including filter, raw and bitmap targets). Earlier outputs and temporary registers are not generally initialized. The strict C constructor is unchanged. See [control tutorial](../examples/actionscript/swf10_shader_control/README.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

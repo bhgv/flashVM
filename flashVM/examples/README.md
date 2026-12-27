@@ -34,6 +34,7 @@
     - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
     - [swf10_shader_async](#example-actionscript-swf10_shader_async) — <small><em>Отложенный ShaderJob / Queued ShaderJob</em></small>
     - [swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap) — <small><em>ShaderJob в BitmapData / ShaderJob into BitmapData</em></small>
+    - [swf10_shader_control](#example-actionscript-swf10_shader_control) — <small><em>Исторические IF/SELECT и обнуление выхода / Historical IF/SELECT and output initialization</em></small>
     - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
     - [swf10_shader_declarations](#example-actionscript-swf10_shader_declarations) — <small><em>Квалификаторы PBJ и последний выход / PBJ qualifiers and last output</em></small>
     - [swf10_shader_event](#example-actionscript-swf10_shader_event) — <small><em>Событие шейдера и GC / ShaderEvent and GC</em></small>
@@ -142,6 +143,7 @@
     - [pbj_math](#example-embedding-pbj_math) — <small><em>C90: конечная математика PBJ / PBJ finite math</em></small>
     - [pbj_matrix](#example-embedding-pbj_matrix) — <small><em>C90: матричная математика PBJ / PBJ matrix math</em></small>
     - [pbj_number](#example-embedding-pbj_number) — <small><em>C90: точные входы signed32 / Exact signed32 inputs</em></small>
+    - [pbj_player10](#example-embedding-pbj_player10) — <small><em>C90: явный исторический профиль PBJ / Explicit historical PBJ profile</em></small>
     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
     - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
     - [pbj_sample_plan](#example-embedding-pbj_sample_plan) — <small><em>C90: текстурный план PBJ / Sampled PBJ plan</em></small>
@@ -632,6 +634,18 @@ link demonstrated API functions to public headers and feature guides.
 Формирует PBJ и выводит ShaderJob в прозрачный и непрозрачный растр. Builds PBJ and runs ShaderJob into transparent and opaque bitmaps.
 
 [ShaderBitmapMovie.as](actionscript/swf10_shader_bitmap/ShaderBitmapMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_control"></a>
+#### swf10_shader_control
+
+**Тип / Type:** исполняемый / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_control/README.md) / [RU](actionscript/swf10_shader_control/README.ru.md).
+
+Исторические IF/SELECT и обнуление выхода / Historical IF/SELECT and output initialization.
+
+[ShaderControlMovie.as](actionscript/swf10_shader_control/ShaderControlMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_JOB.md) / [RU](../doc/AVM2_SWF10_SHADER_JOB.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -1778,6 +1792,18 @@ IF/ELSE и проверка инициализации PBJ. PBJ IF/ELSE and defi
 C90: точные входы signed32 / Exact signed32 inputs. Смешанный числовой план с независимыми банками / Mixed numeric plan with independent banks.
 
 [main.c](embedding/pbj_number/main.c) · [API EN](../doc/PBJ_NUMBER_PLAN.md) / [RU](../doc/PBJ_NUMBER_PLAN.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_player10"></a>
+#### pbj_player10
+
+**Тип / Type:** исполняемый / runnable C90.
+**README:** [EN](embedding/pbj_player10/README.md) / [RU](embedding/pbj_player10/README.ru.md).
+
+C90: явный исторический профиль PBJ / Explicit historical PBJ profile.
+
+[main.c](embedding/pbj_player10/main.c) · [API EN](../doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) / [RU](../doc/FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3462,6 +3488,7 @@ Source line links describe the current checkout, including in historical notes.
 - [pbj_math — embedding/pbj_math](#example-embedding-pbj_math)
 - [pbj_matrix — embedding/pbj_matrix](#example-embedding-pbj_matrix)
 - [pbj_number — embedding/pbj_number](#example-embedding-pbj_number)
+- [pbj_player10 — embedding/pbj_player10](#example-embedding-pbj_player10)
 - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
 - [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
 - [pbj_sample_plan — embedding/pbj_sample_plan](#example-embedding-pbj_sample_plan)
@@ -3524,6 +3551,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)
 - [swf10_shader_async — actionscript/swf10_shader_async](#example-actionscript-swf10_shader_async)
 - [swf10_shader_bitmap — actionscript/swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap)
+- [swf10_shader_control — actionscript/swf10_shader_control](#example-actionscript-swf10_shader_control)
 - [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
 - [swf10_shader_declarations — actionscript/swf10_shader_declarations](#example-actionscript-swf10_shader_declarations)
 - [swf10_shader_event — actionscript/swf10_shader_event](#example-actionscript-swf10_shader_event)

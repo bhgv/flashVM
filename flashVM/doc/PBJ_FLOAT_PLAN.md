@@ -145,6 +145,8 @@ FlashVM Git or releases.
 
 The optional independent multiple-output probe can be run with a local pinned Ruffle checkout: `build/flashvm_tests_pbj_float /path/to/ruffle/tests/tests/swfs/avm2/pixelbender_multiple_out_params/multiple_out.pbj`. It validates the four raw cells of the last declared output; the [source-only AS3 tutorial](../examples/actionscript/swf10_shader_declarations/README.md) checks bitmap and scalar output.
 
+The strict rule above remains the default. The separate [numeric profile](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) can initialize the selected result at sample entry; no other uninitialized reads are admitted.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

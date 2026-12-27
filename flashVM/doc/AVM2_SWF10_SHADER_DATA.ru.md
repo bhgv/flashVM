@@ -63,6 +63,8 @@ BitmapData, заливки Graphics или какой-либо рендерер.
 
 Корректный структурно поток без объявления выхода отвергается здесь с ArgumentError #2004, не декодером записей. Лишь квалификатор 2 — выход, прочие байты — входные параметры. Все объявления выхода скрыты. [Запрос последнего выхода](FVM_PBJ_LAST_OUTPUT.ru.md) и [пример](../examples/actionscript/swf10_shader_declarations/README.ru.md).
 
+[Проверка банков IF/SELECT](FVM_PBJ_VALIDATE_CONTROL_BANKS.ru.md) отвергает вещественные условия и смешанные банки выбора/результата SELECT до публикации с ArgumentError #2004. Это не полная проверка плана. [Туториал](../examples/actionscript/swf10_shader_control/README.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

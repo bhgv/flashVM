@@ -109,6 +109,18 @@ FVM_API size_t fvm_pbj_record_count(const FVM_Pbj *program);
 FVM_API FVM_Result fvm_pbj_record(const FVM_Pbj *program, size_t index,
                                 FVM_PbjRecord *out);
 
+
+/* EN: Validate the historical IF/SELECT bank contract on a live structurally
+ * scanned program: integer condition, SELECT choices in destination bank.
+ * Read only the register bank bits, not lane padding or other semantics.
+ * No allocation or mutation. Invalid bank or NULL returns INVALID_ARGUMENT.
+ * RU: Проверить историческое правило банков IF/SELECT на живой структурно
+ * разобранной программе: целое условие, варианты SELECT в банке назначения.
+ * Читать лишь биты банков, не заполнение каналов и прочую семантику.
+ * Без выделения и изменения. Неверный банк или NULL — INVALID_ARGUMENT.
+ */
+FVM_API FVM_Result fvm_pbj_validate_control_banks(const FVM_Pbj *program);
+
 #ifdef __cplusplus
 }
 #endif

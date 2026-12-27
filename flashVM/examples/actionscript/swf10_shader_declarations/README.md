@@ -47,9 +47,11 @@ interpreter and actual native JIT output against
 | [fvm_pbj_last_output](../../../doc/FVM_PBJ_LAST_OUTPUT.md) | Last output query, no allocation; requires live program. |
 
 The finite CPU profile still rejects overlapping claims, invalid banks,
-unsupported matrix/integer outputs and uninitialized reads/selected output.
+unsupported matrix/integer outputs and uninitialized temporary reads.
+Selected output cells start at zero at each sample in the AS3 profile.
 Earlier outputs are internal registers, not multiple published render targets.
-No GPU or asynchronous ShaderJob acceptance is claimed.
+See [control and initialization](../swf10_shader_control/README.md) and
+[cooperative ShaderJob](../swf10_shader_async/README.md). No GPU acceptance is claimed.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

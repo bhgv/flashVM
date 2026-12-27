@@ -56,7 +56,8 @@ FVM_Result ShaderGrid::open(FVM_Context *context, const FVM_Value &shader, FVM_E
     }
     if (status == FVM_OK)
     {
-        status = fvm_pbj_number_plan_create(program_, 1, &plan_, &info_);
+        status = fvm_pbj_number_plan_create_profile(program_,
+            FVM_PBJ_NUMBER_SAMPLED | FVM_PBJ_NUMBER_ZERO_OUTPUT, &plan_, &info_);
     }
     if (status == FVM_OK)
     {

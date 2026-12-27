@@ -61,6 +61,8 @@ The shared [diagnostic decoder](FVM_PBJ_OPEN_DIAGNOSTIC.md) reports EOFError #20
 
 A structurally valid stream without an output declaration is rejected here with ArgumentError #2004, not by the raw record decoder. Only qualifier 2 is output; all other qualifier bytes become input parameters. Every output declaration remains hidden. [Last output query](FVM_PBJ_LAST_OUTPUT.md) and [tutorial](../examples/actionscript/swf10_shader_declarations/README.md).
 
+The [IF/SELECT bank check](FVM_PBJ_VALIDATE_CONTROL_BANKS.md) rejects float conditions and mixed SELECT result/choice banks before publication with ArgumentError #2004. This does not imply full plan validation. [Tutorial](../examples/actionscript/swf10_shader_control/README.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -217,6 +217,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L156 / 0.2612 | L153: queued CPU ShaderJob now snapshots inputs, cooperatively slices on the owner, reports progress, cancels and delivers typed completion after publication. | Source AS3 tests and native owner/GC test cover all targets, partial cancellation, retargeting, restart, failure and reservation. Independent worker/GPU and historical failure-event/progress/cancellation timing are still open. [Reference](AVM2_SWF10_SHADER_JOB.md). |
 
+| L157 / 0.2613 | Original IF/SELECT cases require selected output zeroing and early bank checking. | Historical profile scoped to selected output, 14 pinned PBJ cases plus source C/AS3 tests; arbitrary unset reads, nonfinite behavior and GPU acceptance remain open. [Profile](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) · [Banks](FVM_PBJ_VALIDATE_CONTROL_BANKS.md). |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

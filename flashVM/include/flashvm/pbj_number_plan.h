@@ -71,6 +71,25 @@ FVM_API FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
     float *output, size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque,
     size_t *completed);
 
+
+#define FVM_PBJ_NUMBER_SAMPLED 1U     /* EN: Admit textures; RU: допустить текстуры. */
+#define FVM_PBJ_NUMBER_ZERO_OUTPUT 2U /* EN: Initialize selected result only; RU: обнулить только выбранный выход. */
+
+
+/* EN: Create a numeric plan with explicit profile flags. SAMPLED admits
+ * textures. ZERO_OUTPUT initializes the last declared output to binary32
+ * zero at each sample before executing instructions. Other uninitialized
+ * cells still fail validation. Unknown flags are INVALID_ARGUMENT.
+ * Same ownership and failure contract as number_plan_create.
+ * RU: Создать числовой план с явными флагами профиля. SAMPLED допускает
+ * текстуры. ZERO_OUTPUT инициализирует последний объявленный выход нулём
+ * binary32 на каждом отсчёте до исполнения команд. Другие
+ * неинициализированные ячейки всё ещё отклоняются. Неизвестные флаги —
+ * INVALID_ARGUMENT. Владение и ошибки как у number_plan_create.
+ */
+FVM_API FVM_Result fvm_pbj_number_plan_create_profile(const FVM_Pbj *source,
+    unsigned int flags, FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info);
+
 #ifdef __cplusplus
 }
 #endif

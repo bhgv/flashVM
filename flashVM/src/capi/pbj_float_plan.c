@@ -195,10 +195,12 @@ static int pbjf_version(const FVM_PbjRecord *record)
 
 /* EN: Walk the immutable directory and compile a bounded program.
  * Reject declaration after instruction, unsupported opcodes, duplicate
- * version, absent output and unwritten output channels. plan owns the result.
+ * version, absent output and unwritten output channels in the strict profile.
+ * plan owns the result.
  * RU: Обойти неизменяемый каталог и скомпилировать ограниченную программу.
  * Отвергнуть объявления после команды, неподдержанные коды, повтор версии,
- * отсутствие выхода и незаписанные выходные каналы. Результат принадлежит plan.
+ * отсутствие выхода и незаписанные выходные каналы строгого профиля.
+ * Результат принадлежит plan.
  */
 static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *plan,
     int sampled, int allow_integer, PbjfFlow *flow)
@@ -258,6 +260,18 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
                 seen_version = 1;
             }
         } else {
+            if (plan->zero_output && plan->info.operation_count == 0) {
+                size_t lane;
+
+                /* EN: The selected declaration is final when instructions start.
+                 * Earlier declared outputs and unrelated temporaries remain strict.
+                 * RU: Начало команд фиксирует последнее объявление выхода.
+                 * Предыдущие выходы и прочие временные ячейки остаются строгими. */
+                for (lane = 0; lane < plan->info.output_count; ++lane) {
+                    cell = plan->outputs[lane];
+                    initialized[cell.reg] |= (unsigned char)(PBJF_MASK_R >> cell.lane);
+                }
+            }
             if (plan->info.operation_count >= FVM_PBJ_FLOAT_OPERATIONS) {
                 return FVM_UNSUPPORTED;
             }
@@ -318,7 +332,7 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, in
  * записываемые выходы, не меняются при ошибке.
  */
 static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
-    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info, int sampled, int allow_integer)
+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info, int sampled, int allow_integer, int zero_output)
 {
     FVM_PbjFloatPlan *plan;
     FVM_Result result;
@@ -347,6 +361,7 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
     }
     plan->info.input_count = 0;
     plan->zero_input_count = 0;
+    plan->zero_output = zero_output;
     plan->info.output_count = 0;
     plan->info.operation_count = 0;
     plan->texture_count = 0;
@@ -375,7 +390,7 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
 FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
 {
-    return pbjf_plan_create(source, out, info, 0, 0);
+    return pbjf_plan_create(source, out, info, 0, 0, 0);
 }
 
 
@@ -383,7 +398,7 @@ FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
 FVM_Result fvm_pbj_float_plan_create_sampled(const FVM_Pbj *source,
     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
 {
-    return pbjf_plan_create(source, out, info, 1, 0);
+    return pbjf_plan_create(source, out, info, 1, 0, 0);
 }
 
 
@@ -391,7 +406,20 @@ FVM_Result fvm_pbj_float_plan_create_sampled(const FVM_Pbj *source,
 FVM_Result fvm_pbj_number_plan_create(const FVM_Pbj *source, int sampled,
     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
 {
-    return pbjf_plan_create(source, out, info, sampled != 0, 1);
+    return pbjf_plan_create(source, out, info, sampled != 0, 1, 0);
+}
+
+
+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
+FVM_Result fvm_pbj_number_plan_create_profile(const FVM_Pbj *source,
+    unsigned int flags, FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
+{
+    if (flags & ~(FVM_PBJ_NUMBER_SAMPLED | FVM_PBJ_NUMBER_ZERO_OUTPUT)) {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return pbjf_plan_create(source, out, info,
+        (flags & FVM_PBJ_NUMBER_SAMPLED) != 0, 1,
+        (flags & FVM_PBJ_NUMBER_ZERO_OUTPUT) != 0);
 }
 
 

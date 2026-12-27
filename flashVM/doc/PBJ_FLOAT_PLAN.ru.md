@@ -144,6 +144,8 @@ FlashVM или releases.
 
 Необязательная независимая проверка нескольких выходов с локальной закреплённой ревизией Ruffle: `build/flashvm_tests_pbj_float /path/to/ruffle/tests/tests/swfs/avm2/pixelbender_multiple_out_params/multiple_out.pbj`. Проверяет четыре сырые ячейки последнего выхода; [пример AS3 из исходников](../examples/actionscript/swf10_shader_declarations/README.ru.md) проверяет растр и скалярный выход.
 
+Строгое правило выше сохраняется по умолчанию. Отдельный [числовой профиль](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md) позволяет инициализировать выбранный результат при входе в отсчёт; остальные неинициализированные чтения не допускаются.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

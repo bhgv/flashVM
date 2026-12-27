@@ -18,6 +18,8 @@ Evidence: the pinned historical traces [integer versus bool](https://github.com/
 
 All register input qualifiers other than 2 use the same normalized [typed descriptor API](FVM_PBJ_PARAMETER_INFO.md), including exact integer and matrix bindings. Multiple float outputs follow the [last output rule](FVM_PBJ_LAST_OUTPUT.md); integer/matrix outputs remain unsupported.
 
+The explicit [profile constructor](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) can initialize only the selected last output to zero on every sample. AS3 selects this historical profile; the legacy constructor remains strict, and reading arbitrary unset temporaries is still rejected.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

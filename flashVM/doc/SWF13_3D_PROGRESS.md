@@ -4,6 +4,21 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2613 — R08 · Historical PBJ control banks and selected output
+
+The [explicit numerical profile](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md)
+zeroes only the last selected result at sample entry for ShaderJob and ShaderFilter.
+Legacy C constructors and arbitrary temporary reads remain strict.
+[Control-bank checking](FVM_PBJ_VALIDATE_CONTROL_BANKS.md) rejects float conditions
+and mixed SELECT banks at ShaderData creation before descriptor publication.
+Historical IF checks any nonzero integer; SELECT checks exactly one;
+wide conditions use the first swizzle lane. The native regression can read 14
+original reference PBJ files from the pinned external fixture checkout.
+[Native test](../tests/pbj_player10.c) · [C tutorial](../examples/embedding/pbj_player10/README.md)
+· [AS3 tutorial](../examples/actionscript/swf10_shader_control/README.md).
+No reference binaries are committed. Nonfinite arithmetic, arbitrary temporary
+initialization, full historical GPU and corpus acceptance remain open. R08 continues.
+
 ## 0.2612 — R08 · Cooperative ShaderJob lifecycle
 
 The [owner queue](../src/avm2/shader_job_async.cpp) snapshots the job before

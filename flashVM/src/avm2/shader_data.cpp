@@ -356,6 +356,11 @@ FVM_Result shader_data_create(FVM_Context *context, const FVM_Value &source, FVM
     {
         return status;
     }
+    status = fvm_pbj_validate_control_banks(program.value);
+    if (status != FVM_OK)
+    {
+        return raise_error(context, NativeArgumentError, "Invalid PBJ control operand bank", 2004);
+    }
     FVM_Value data;
     status = new_library_value(context, NativeShaderData, data);
     if (status != FVM_OK)
