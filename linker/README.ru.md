@@ -1,4 +1,6 @@
-# Линкер SWL 0.3.32
+# Линкер SWL 0.3.33
+
+[Кодирование FWS13 в ZWS с ограниченным LZMA1](swl_encode_zws.ru.md).
 
 [Упаковка ABC в SWF 9](swl_abc.ru.md).
 
@@ -25,6 +27,8 @@
 В репозитории SWL собирает те же
 [исходники zlib](../flashVM/external/zlib/CMakeLists.txt), что и FlashVM.
 Для вынесенной сборки передайте путь к исходникам в `-DSWL_ZLIB_ROOT=/путь/к/external/zlib`.
+Кодировщик ZWS использует [исходники LZMA SDK](../flashVM/external/lzma/README.ru.md);
+для вынесенной сборки укажите также `-DSWL_LZMA_ROOT=/путь/к/external/lzma`.
 
 ```sh
 mkdir -p build/linker

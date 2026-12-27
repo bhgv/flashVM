@@ -14,7 +14,7 @@
   - [fvm_avm1_microphone_enhanced_init](FVM_AVM1_MICROPHONE_ENHANCED_INIT.md) · [fvm_avm1_microphone_enhanced_adapter](FVM_AVM1_MICROPHONE_ENHANCED_ADAPTER.md) · [fvm_avm1_microphone_enhanced_read](FVM_AVM1_MICROPHONE_ENHANCED_READ.md) · [fvm_avm1_microphone_enhanced_request](FVM_AVM1_MICROPHONE_ENHANCED_REQUEST.md) · [fvm_avm1_microphone_enhanced_take](FVM_AVM1_MICROPHONE_ENHANCED_TAKE.md) · [fvm_avm1_microphone_enhanced_complete](FVM_AVM1_MICROPHONE_ENHANCED_COMPLETE.md) · [fvm_avm1_microphone_enhanced_report_voice](FVM_AVM1_MICROPHONE_ENHANCED_REPORT_VOICE.md).
 
 - AVM2 API name profiles / Профили имён API: [EN](AVM2_API_PROFILE.md) / [RU](AVM2_API_PROFILE.ru.md).
-- SWF 13 bounded ZWS / Ограниченный ZWS: [EN](SWF13_ZWS.md) / [RU](SWF13_ZWS.ru.md).
+- SWF 13 bounded ZWS / Ограниченный ZWS: [EN](SWF13_ZWS.md) / [RU](SWF13_ZWS.ru.md). [Linker encoder](../../linker/swl_encode_zws.md).
 - TouchEvent and explicit host contacts / TouchEvent и явные контакты хоста: [EN](AVM2_TOUCH_EVENT.md) / [RU](AVM2_TOUCH_EVENT.ru.md); [shared FIFO / общая FIFO](INPUT_QUEUE.md).
 - Multitouch host capabilities and mode / Возможности и режим касаний: [EN](AVM2_MULTITOUCH.md) / [RU](AVM2_MULTITOUCH.ru.md).
   - [fvm_input_set_max_touch_points](FVM_INPUT_SET_MAX_TOUCH_POINTS.md) · [fvm_input_get_max_touch_points](FVM_INPUT_GET_MAX_TOUCH_POINTS.md) · [fvm_input_set_multitouch_mode](FVM_INPUT_SET_MULTITOUCH_MODE.md) · [fvm_input_get_multitouch_mode](FVM_INPUT_GET_MULTITOUCH_MODE.md).

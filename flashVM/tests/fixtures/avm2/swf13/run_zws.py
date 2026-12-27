@@ -34,6 +34,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runner", type=Path, required=True)
     parser.add_argument("--ruffle", type=Path, required=True)
+    parser.add_argument("--encoder", type=Path, help="Optional SWL ZWS writer to verify")
     parser.add_argument("source", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="flashvm-zws-") as work:
@@ -69,6 +70,13 @@ def main():
             valid = [fws, cws, compressed, zws(fws, 4096, 0, 0, 0),
                      zws(fws, 1048576, 2, 1, 4),
                      replace(compressed, 13, b"\xff\xff\xff\xff")]
+            if args.encoder:
+                original = directory / "linker-input.fws"
+                encoded = directory / "linker-output.swf"
+                original.write_bytes(fws)
+                subprocess.run([str(args.encoder.resolve()), "zws", str(encoded), str(original)],
+                               check=True, timeout=30)
+                valid.append(encoded.read_bytes())
             # EN: Huge advertised dictionary must not allocate a huge buffer.
             # RU: Огромный объявленный словарь не должен выделить огромный буфер.
             paths = []

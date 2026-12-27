@@ -287,6 +287,7 @@
 | L204 / 0.2662 | SWF13 ZWS: ограниченный декодер, потолок FP10.3. | x86-64 CMake 3.10.3; проверить поток без маркера, ARM64/Windows/Android, вложенный Loader, каталог FP11.0. Stage.stageWidth/Height ещё не проверены и исключены из AS3 фикстуры; проверка RECT через C API. |
 | L205 / 0.2663 | CPU SIMD FFT при запуске и измеряемое ускорение копий ByteArray, общие ядра. | Проверен Linux x86-64, переносимый fallback; ARM64/MSVC, отдельные FFT/DMA ещё не проверены. [Контракт](COMPUTE_ACCELERATION.ru.md). |
 | L206 / 0.2665 | OpenCL FP64 GPU/accelerator при запуске, допуск длин; доверенный callback FFT/DMA с повтором CPU. | Проверены загрузчик и фикстуры; физической GPU/DMA платформы в Linux хосте нет. [Контракт](COMPUTE_PROVIDER.ru.md). |
+| L207 / 0.2666 | Ограниченный кодировщик SWL FWS13 → ZWS13 (сырой LZMA1, маркер конца). | Прежний FWS/CWS без изменений, каталог FP11.0 и реальные платформы остаются открыты. [Контракт](../../linker/swl_encode_zws.ru.md). |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -76,6 +76,24 @@ static int link_abc(int argc, char **argv)
 }
 
 
+/* EN: Compress a ready SWF13 without changing its tags or version.
+ * RU: Сжать готовый SWF13 без изменения версии и тегов. */
+static int encode_zws(const char *output, const char *input)
+{
+    size_t size = 0;
+    unsigned char *data = read_file(input, &size);
+    char error[256] = "could not read FWS";
+    int ok = data && swl_encode_zws(data, size, publish, (void *)output,
+        error, sizeof(error));
+    free(data);
+    if (!ok)
+    {
+        fprintf(stderr, "swl: %s\n", error);
+    }
+    return !ok;
+}
+
+
 /* EN: Store both matched outputs while the linker owns their bytes.
  * RU: Записать оба согласованных результата, пока линкер владеет их байтами. */
 static int write_symbols(void *output, const unsigned char *fws, size_t fws_size,
@@ -240,7 +258,7 @@ int main(int argc, char **argv)
     char error[256] = "read/allocation failure";
     if (argc == 2 && !strcmp(argv[1], "--version"))
     {
-        puts("swl 0.3.20 (SWO1/SWA1 to SWF 8, ABC to SWF 9)");
+        puts("swl 0.3.33 (SWO1/SWA1 to SWF 8, ABC to SWF 9, FWS13 to ZWS13)");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))
@@ -249,6 +267,7 @@ int main(int argc, char **argv)
              "       swl archive OUTPUT.swa INPUT.swo ...\n"
              "       swl abc OUTPUT.swf INPUT.abc [--uncompressed]\n"
              "       swl inspect INPUT.swo|INPUT.swa\n"
+             "       swl zws OUTPUT.swf INPUT.fws\n"
              "       swl symbols INPUT.fws SOURCES OUTPUT.fws OUTPUT.swd\n"
              "Stage: --size WIDTH HEIGHT (1..3276 pixels) --fps RATE (1..255)\n"
              "Resources: --svg NAME FILE --jpeg NAME FILE --wav NAME FILE\n"
@@ -268,6 +287,10 @@ int main(int argc, char **argv)
     if (argc >= 2 && !strcmp(argv[1], "symbols"))
     {
         return argc == 6 ? symbols(argv) : 2;
+    }
+    if (argc >= 2 && !strcmp(argv[1], "zws"))
+    {
+        return argc == 4 ? encode_zws(argv[2], argv[3]) : 2;
     }
     if (argc >= 2 && !strcmp(argv[1], "abc"))
     {

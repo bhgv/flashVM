@@ -32,7 +32,8 @@ only with exact input consumption and output production.
 
 SWF 13 is admitted for the existing verified ABC/tag subset. AUTO native
 API admission still uses the FP10.3 ceiling pending the FP11.0 catalogue;
-this is not full FP11.0 compatibility. Stage3D, linker ZWS export, later
+this is not full FP11.0 compatibility. [Linker export](../../linker/swl_encode_zws.md)
+now converts an authored FWS13 to ZWS13 without promoting its version. Stage3D, later
 bytecode/library APIs, independent markerless encoder fixtures and platform
 coverage remain separate work. The previous FWS/CWS paths are unchanged
 apart from the additional admitted container version.

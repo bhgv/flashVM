@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2666 — R11 · Bounded ZWS linker export
+
+[SWL 0.3.33](../../linker/swl_encode_zws.md) converts counted FWS13 to raw LZMA1 ZWS, retains the version and tags, caps both containers and encoder scratch and calls the writer only on successful encoding. No SWF8/9 promotion or additional Player 11 API claim. Independent Python raw decoder and C API/CLI tests; SWF13 execution checks include SWL output. FP11.0 catalogue, markerless encoder fixture, nested Loader and platform coverage remain open.
+
 ## 0.2665 — Dedicated compute provider admission
 
 [OpenCL and host DMA contract](COMPUTE_PROVIDER.md). Dynamically probe FP64 GPU/accelerator (no CPU device), compile radix-two source kernel, admit tested lengths and retain CPU fallback. Copy trusted provider table at startup, test asynchronous-boundary-free DMA contract and replay entire disjoint copies on refusal. Linux loader present, no OpenCL platforms; actual GPU/DMA device runs remain open.
@@ -20,7 +24,7 @@ scratch allocation, exact compressed length and atomic rollback.
 Linux x86-64 CMake 3.10.3: 8/8 CTest on preceding base; 24 executions (6 encodings × 2 engines × 2 ASC
 optimization choices), native JIT entries without fallback;
 12 independent streams and 36 malformed/budget decoder cases.
-R11 remains open: FP11.0 catalogue, ZWS export, independent markerless
+R11 remains open: FP11.0 catalogue, ZWS export (implemented in 0.2666), independent markerless
 stream, nested Loader/mixed cases, other platforms.
 
 ## 0.2661 — R10 · Experimental five-to-three microphone FFT isolation

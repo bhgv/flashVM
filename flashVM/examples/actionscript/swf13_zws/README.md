@@ -25,6 +25,8 @@ AS3 API: Vector, Sprite and trace. C API:
 [`fvm_swf_root`](../../../include/flashvm/swf.h#L146), [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79), [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L92).
 See [loading](../../../doc/SWF_LOADING.md) and [API index](../../../doc/API_INDEX.md).
 
+To additionally verify the standalone [SWL encoder](../../../../linker/swl_encode_zws.md), build the linker and pass `--encoder /path/to/swl` to `tests/fixtures/avm2/swf13/run_zws.py` along with the same runner, ASC SDK and source. Its ZWS is tested with the other valid encodings.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

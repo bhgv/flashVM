@@ -1,4 +1,6 @@
-# SWL linker 0.3.32
+# SWL linker 0.3.33
+
+[Encode FWS13 as ZWS with bounded LZMA1](swl_encode_zws.md).
 
 [Package one ABC as a SWF 9 movie](swl_abc.md).
 
@@ -24,6 +26,8 @@ separately with the explicit FIR source SDK.
 In-repository SWL builds compile the same
 [zlib source SDK](../flashVM/external/zlib/CMakeLists.txt) as FlashVM.
 A detached build takes the SDK path as `-DSWL_ZLIB_ROOT=/path/to/external/zlib`.
+The ZWS encoder uses the [LZMA source SDK](../flashVM/external/lzma/README.md);
+set `-DSWL_LZMA_ROOT=/path/to/external/lzma` for detached builds.
 
 ```sh
 mkdir -p build/linker

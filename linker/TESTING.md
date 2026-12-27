@@ -17,6 +17,14 @@ sanitizer restrictions and historical evidence are in
 [FIR TESTING](../fir/v1/doc/TESTING.md). Loading is not a physical display/audio
 device test.
 
+## SWL 0.3.33: ZWS export
+
+[Encoder](swl_encode_zws.md). Linux x86-64: all 9 CTest entries with the
+encoder and 8 with the disabled encoder (existing formats and explicit refusal).
+Independent Python LZMA1 exact decode, and the SWF13 ASC fixture with the linker
+output: 28 executions (7 encodings × 2 engines × 2 optimization choices),
+JIT native entries verified. Other platform/SDK builds are not certified.
+
 ## SWL 0.3.10 inspection and stage controls
 
 Three native CTest entries pass: formats/CLI, existing embedding, and new
