@@ -29,7 +29,7 @@ def member(base, path):
 # EN: Resolve an explicitly authored manifest, or infer a package root from an AS3 declaration.
 # RU: Прочитать явный манифест или определить корень пакета AS3.
 def project_root(path, language, code, repo):
-    for base in (path.parent, *path.parents[1:]):
+    for base in path.parents:
         if base == repo.parent:
             break
         manifest = base / "help-project.json"
