@@ -43,7 +43,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
-| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:111](../src/capi/pbj_float_private.h#L111) |
+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:112](../src/capi/pbj_float_private.h#L112) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

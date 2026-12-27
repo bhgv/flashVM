@@ -35,6 +35,7 @@
     - [swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap) — <small><em>ShaderJob в BitmapData / ShaderJob into BitmapData</em></small>
     - [swf10_shader_data](#example-actionscript-swf10_shader_data) — <small><em>Описания PBJ в AS3 / PBJ descriptors in AS3</em></small>
     - [swf10_shader_declarations](#example-actionscript-swf10_shader_declarations) — <small><em>Квалификаторы PBJ и последний выход / PBJ qualifiers and last output</em></small>
+    - [swf10_shader_event](#example-actionscript-swf10_shader_event) — <small><em>Событие шейдера и GC / ShaderEvent and GC</em></small>
     - [swf10_shader_filter](#example-actionscript-swf10_shader_filter) — <small><em>Геометрия ShaderFilter / ShaderFilter geometry</em></small>
     - [swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply) — <small><em>Применение ShaderFilter / ShaderFilter application</em></small>
     - [swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot) — <small><em>Снимок ShaderFilter / ShaderFilter snapshot</em></small>
@@ -642,6 +643,18 @@ link demonstrated API functions to public headers and feature guides.
 Проверяет все 256 квалификаторов, выбор последнего выхода и откат при отказе. Tests all 256 qualifiers, last output selection and rollback on rejection.
 
 [ShaderDeclarationsMovie.as](actionscript/swf10_shader_declarations/ShaderDeclarationsMovie.as) · [API EN](../doc/FVM_PBJ_LAST_OUTPUT.md) / [RU](../doc/FVM_PBJ_LAST_OUTPUT.ru.md).
+
+[К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_shader_event"></a>
+#### swf10_shader_event
+
+**Тип / Type:** исполняемый AS3 / runnable AS3.
+**README:** [EN](actionscript/swf10_shader_event/README.md) / [RU](actionscript/swf10_shader_event/README.ru.md).
+
+Создаёт ShaderEvent, проверяет тип данных, клонирование, GC и доставку на ShaderJob. Constructs ShaderEvent and tests payload types, cloning, GC and dispatch on ShaderJob.
+
+[ShaderEventMovie.as](actionscript/swf10_shader_event/ShaderEventMovie.as) · [API EN](../doc/AVM2_SWF10_SHADER_EVENT.md) / [RU](../doc/AVM2_SWF10_SHADER_EVENT.ru.md).
 
 [К оглавлению](#оглавление).
 
@@ -3499,6 +3512,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_shader_bitmap — actionscript/swf10_shader_bitmap](#example-actionscript-swf10_shader_bitmap)
 - [swf10_shader_data — actionscript/swf10_shader_data](#example-actionscript-swf10_shader_data)
 - [swf10_shader_declarations — actionscript/swf10_shader_declarations](#example-actionscript-swf10_shader_declarations)
+- [swf10_shader_event — actionscript/swf10_shader_event](#example-actionscript-swf10_shader_event)
 - [swf10_shader_filter — actionscript/swf10_shader_filter](#example-actionscript-swf10_shader_filter)
 - [swf10_shader_filter_apply — actionscript/swf10_shader_filter_apply](#example-actionscript-swf10_shader_filter_apply)
 - [swf10_shader_filter_snapshot — actionscript/swf10_shader_filter_snapshot](#example-actionscript-swf10_shader_filter_snapshot)

@@ -18,5 +18,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_float_grid_run` | function | [include/flashvm/pbj_grid.h:57](../include/flashvm/pbj_grid.h#L57) |
-| `fvm_pbj_float_grid_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:52](../include/flashvm/pbj_sample_plan.h#L52) |
+| `fvm_pbj_float_grid_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:56](../include/flashvm/pbj_sample_plan.h#L56) |
 <!-- source-links:end -->

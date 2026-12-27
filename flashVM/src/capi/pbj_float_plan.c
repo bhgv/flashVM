@@ -126,7 +126,14 @@ static FVM_Result pbjf_declare(const FVM_PbjParameterInfo *param, FVM_PbjFloatPl
     mask = param->mask;
     count = pbjf_lanes(mask, lanes);
     if (count != (unsigned int)param->type) {
-        return FVM_UNSUPPORTED;
+        /* EN: Historical float inputs may claim an entire RGBA word. The
+         * type still supplies only its declared cells; the tail is zero.
+         * RU: Исторические float-входы могут занимать всё слово RGBA. Тип
+         * всё равно задаёт только свои ячейки; хвост заполняется нулями. */
+        if (param->kind != FVM_PBJ_PARAMETER_INPUT || mask != PBJF_MASK_ALL) {
+            return FVM_UNSUPPORTED;
+        }
+        count = (unsigned int)param->type;
     }
     if ((declared[reg] & mask) != 0) {
         return FVM_INVALID_ARGUMENT;
@@ -141,6 +148,19 @@ static FVM_Result pbjf_declare(const FVM_PbjParameterInfo *param, FVM_PbjFloatPl
             plan->inputs[index + i].lane = lanes[i];
         }
         plan->info.input_count += count;
+        if (mask == PBJF_MASK_ALL && count < PBJF_LANES) {
+            /* EN: At most three padding cells per admitted input cell.
+             * RU: Не более трёх ячеек дополнения на допущенную ячейку входа. */
+            if (PBJF_LANES - count > sizeof(plan->zero_inputs) / sizeof(*plan->zero_inputs) -
+                plan->zero_input_count) {
+                return FVM_UNSUPPORTED;
+            }
+            for (i = count; i < PBJF_LANES; ++i) {
+                index = plan->zero_input_count++;
+                plan->zero_inputs[index].reg = (unsigned short)reg;
+                plan->zero_inputs[index].lane = lanes[i];
+            }
+        }
         initialized[reg] |= (unsigned char)mask;
     } else {
         if (param->kind != FVM_PBJ_PARAMETER_OUTPUT) {
@@ -325,6 +345,7 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
         return FVM_OUT_OF_MEMORY;
     }
     plan->info.input_count = 0;
+    plan->zero_input_count = 0;
     plan->info.output_count = 0;
     plan->info.operation_count = 0;
     plan->texture_count = 0;

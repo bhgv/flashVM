@@ -18,5 +18,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `fvm_pbj_float_plan_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:45](../include/flashvm/pbj_sample_plan.h#L45) |
+| `fvm_pbj_float_plan_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:49](../include/flashvm/pbj_sample_plan.h#L49) |
 <!-- source-links:end -->

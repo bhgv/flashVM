@@ -4,7 +4,7 @@
 
 Заголовок: [flashvm/pbj_sample_plan.h](../include/flashvm/pbj_sample_plan.h).
 
-Построить неизменяемый план с объявлениями текстур версии 1 и командами nearest/linear. Число каналов назначения совпадает с объявлением текстуры, координаты инициализированы. При ошибке out и info неизменны. Освободить через [fvm_pbj_float_plan_destroy](../include/flashvm/pbj_float.h#L65) после всех читателей.
+Построить неизменяемый план с объявлениями текстур версии 1 и командами nearest/linear. Число каналов назначения совпадает с объявлением текстуры либо равно четырём (RGBA); в конечном CPU-профиле хвост нулевой, число каналов callback всегда соответствует объявлению текстуры. Координаты инициализированы. При ошибке out и info неизменны. Освободить через [fvm_pbj_float_plan_destroy](../include/flashvm/pbj_float.h#L65) после всех читателей.
 
 [Исходник](../src/capi/pbj_float_plan.c).
 
@@ -17,6 +17,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_float_plan_create_sampled` | function | [include/flashvm/pbj_sample_plan.h:31](../include/flashvm/pbj_sample_plan.h#L31) |
+| `fvm_pbj_float_plan_create_sampled` | function | [include/flashvm/pbj_sample_plan.h:35](../include/flashvm/pbj_sample_plan.h#L35) |
 | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
 <!-- source-links:end -->

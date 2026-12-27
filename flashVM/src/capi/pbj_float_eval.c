@@ -308,9 +308,12 @@ static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES],
         result = sample(opaque, op->texture,
             op->opcode == FVM_PBJ_OP_SAMPLE_NEAREST ? FVM_PBJ_TEXTURE_NEAREST : FVM_PBJ_TEXTURE_LINEAR,
             registers[op->src][op->src_lane[0]], registers[op->src][op->src_lane[1]],
-            values, op->count);
+            values, op->texture_channels);
         if (result != FVM_OK) {
             return result;
+        }
+        for (i = op->texture_channels; i < op->count; ++i) {
+            values[i] = 0.0f;
         }
         for (i = 0; i < op->count; ++i) {
             if (!pbjf_finite(values[i])) {
@@ -393,6 +396,10 @@ static FVM_Result pbjf_run(const FVM_PbjFloatPlan *plan,
             }
             registers[cell.reg][cell.lane] = (float)value;
         }
+    }
+    for (i = 0; i < plan->zero_input_count; ++i) {
+        cell = plan->zero_inputs[i];
+        registers[cell.reg][cell.lane] = 0.0f;
     }
     i = 0;
     while (i < plan->info.operation_count) {

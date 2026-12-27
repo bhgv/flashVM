@@ -14,7 +14,9 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
   declaration in wire order is published; its cells must be written before
   completion. Prior outputs retain their register claims and are not inputs.
 - Float registers 0–255, up to 256 input cells and 4,096 operations. Float
-  declaration masks must have precisely the number of lanes of the type;
+  declaration masks normally match the type. A float input with a full
+  RGBA mask consumes only the type width; unused declared cells are initialized
+  to zero and reserved against overlap. Output masks still match type exactly;
   overlapping declarations reject. No implicit default metadata or automatic
   coordinate binding; provide all inputs in declaration order, packed R/G/B/A
   (highest mask bit first).

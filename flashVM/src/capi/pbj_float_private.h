@@ -100,6 +100,7 @@ typedef struct PbjfOp {
     unsigned char dst_lane[PBJF_LANES]; /* EN: Ordered write lanes; RU: каналы записи по порядку. */
     unsigned char src_lane[PBJF_LANES]; /* EN: Source swizzle; RU: перестановка источника. */
     unsigned char texture;      /* EN: Wire texture index; RU: индекс текстуры. */
+    unsigned char texture_channels; /* EN: Actual callback cell count; RU: число ячеек функции выборки. */
     long integer_immediate;      /* EN: Decoded signed32 LOAD; RU: декодированная знаковая LOAD32. */
     float immediate;            /* EN: LOAD value; RU: значение LOAD. */
 } PbjfOp;
@@ -111,6 +112,8 @@ typedef struct PbjfOp {
 struct FVM_PbjFloatPlan {
     FVM_PbjFloatInfo info;          /* EN: Counts in cells/ops; RU: числа ячеек/команд. */
     PbjfCell inputs[FVM_PBJ_FLOAT_INPUTS]; /* EN: Flattened input map; RU: карта входов. */
+    PbjfCell zero_inputs[FVM_PBJ_FLOAT_INPUTS * 3]; /* EN: Explicit RGBA input padding; RU: явное дополнение входа RGBA. */
+    size_t zero_input_count;       /* EN: Number of implicit zero cells; RU: число неявных нулевых ячеек. */
     unsigned char input_bank[FVM_PBJ_FLOAT_INPUTS]; /* EN: 0=float, 1=int; RU: банк входа. */
     int has_integer_inputs;        /* EN: Reject lossy legacy float input; RU: запрет float-входа. */
     PbjfCell outputs[PBJF_LANES];   /* EN: Output map; RU: карта выхода. */

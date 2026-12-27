@@ -4,6 +4,41 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2609 — R08 · Managed ShaderEvent and wide PBJ sample masks
+
+The native [ShaderEvent class](AVM2_SWF10_SHADER_EVENT.md) shares the Event
+constructor, typed field access, clone, formatter, and dispatcher with
+other payload classes. It exposes COMPLETE and three separately writable
+GC-traced references. Dynamic type failure raises TypeError #1034 without
+replacing the stored object; no automatic event is emitted by synchronous
+ShaderJob. The [source tutorial](../examples/actionscript/swf10_shader_event/README.md)
+checks two owner ticks with host GC and typed cancellation on ShaderJob.
+SWF 9 reflection rejects this SWF 10 definition; older payload and audio
+event regressions pass.
+
+The [shared sampled plan](PBJ_SAMPLE_PLAN.md) admits a full RGBA destination
+for 1–3 declared texture channels. Callbacks still request only the
+declared count, and padded CPU lanes are zero. A narrow float input with
+a full RGBA declaration consumes its actual width and initializes the
+remaining claimed lanes to zero. Public output counts are unchanged.
+Three original [historical programs](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_shaderjob_output_channels)
+(float2/3/4) match all cells of a two-row grid; float1's full-width
+division by padded zero lanes still fails the finite profile. The
+[source-built variant](../examples/actionscript/swf10_shader_texture/README.md)
+uses an R broadcast and verifies every cell of Vector and ByteArray
+targets for all four arities. GPU padding/precision, dead-lane
+nonfinite semantics and actual async delivery remain open.
+
+All 15 strict C90 ASan/UBSan suites pass locally (LSan disabled).
+ShaderEvent: 7 genuine native entries in both ASC modes, zero
+interpreter entries and fallbacks in JIT. Texture movie: 34 native
+entries per ASC mode. No binary fixture is tracked. Previous 0.2608
+ARM64 validation [52033450745](https://github.com/bhgv/flashVM/actions/runs/52033450745)
+passed; [rebased publication 52034444653](https://github.com/bhgv/flashVM/actions/runs/52034444653)
+preserved the independent QEMU timeout fix and verified the new master
+tree. [0.2607 matrix](https://github.com/bhgv/flashVM/actions/runs/52032363136)
+passed Linux socket/curl x86-64, ARM64, Windows and macOS with CMake 3.10.3.
+
 ## 0.2608 — R08 · Historical PBJ qualifiers and last output
 
 The [typed descriptor API](PBJ_INFO.md) normalizes wire qualifier 2 to an

@@ -1,0 +1,11 @@
+default complete false false true true true
+format [ShaderEvent type="complete" bubbles=false cancelable=false eventPhase=2 bitmapData=null byteArray=null vector=null]
+class flash.events::ShaderEvent flash.events::Event true true
+clone true true true true true true true true
+coercion 1034 true
+mutable true true true 2 -3.25
+dispatcher true true
+retained ff123456 0.75 2.5
+listener true true -3.25 4
+delivery false true true true
+removed false

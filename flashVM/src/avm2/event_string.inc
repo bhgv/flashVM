@@ -65,9 +65,10 @@ FVM_Result EventOperation::format(FVM_Object &event, FVM_Value &out)
     const char *const common[] = {"type", "bubbles", "cancelable", "eventPhase"};
     const size_t count = sizeof(common) / sizeof(*common);
     const char *const extra[] = {entry ? entry->first->name : NULL,
-        entry && entry->second ? entry->second->name : NULL};
+        entry && entry->second ? entry->second->name : NULL,
+        entry && entry->third ? entry->third->name : NULL};
     const char *const *fields = entry ? extra : input.fields;
-    const size_t length = entry ? (entry->second ? 2 : 1) : input.count;
+    const size_t length = entry ? (entry->third ? 3 : entry->second ? 2 : 1) : input.count;
     fvm_detail::vector<char> buffer;
     append(buffer, "[", 1);
     append(buffer, local, std::strlen(local));
@@ -97,6 +98,10 @@ FVM_Result EventOperation::format(FVM_Object &event, FVM_Value &out)
         if (entry->second)
         {
             values[count + 1] = field_value(event, *entry->second);
+        }
+        if (entry->third)
+        {
+            values[count + 2] = field_value(event, *entry->third);
         }
     }
     else

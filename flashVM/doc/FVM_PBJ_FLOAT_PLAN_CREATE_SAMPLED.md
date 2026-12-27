@@ -4,7 +4,7 @@
 
 Header: [flashvm/pbj_sample_plan.h](../include/flashvm/pbj_sample_plan.h).
 
-Build an immutable plan admitting version-1 texture declarations and nearest/linear instructions. The sample destination count must match the declared texture channels and coordinates must be initialized. Out and info are unchanged on error. Use [fvm_pbj_float_plan_destroy](../include/flashvm/pbj_float.h#L65) when all readers finish.
+Build an immutable plan admitting version-1 texture declarations and nearest/linear instructions. The sample destination count must match the declared texture channels or be four (RGBA); unused cells are zero in the finite CPU profile, and the callback count always equals the texture declaration. Coordinates must be initialized. Out and info are unchanged on error. Use [fvm_pbj_float_plan_destroy](../include/flashvm/pbj_float.h#L65) when all readers finish.
 
 [Source](../src/capi/pbj_float_plan.c).
 
@@ -17,6 +17,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_float_plan_create_sampled` | function | [include/flashvm/pbj_sample_plan.h:31](../include/flashvm/pbj_sample_plan.h#L31) |
+| `fvm_pbj_float_plan_create_sampled` | function | [include/flashvm/pbj_sample_plan.h:35](../include/flashvm/pbj_sample_plan.h#L35) |
 | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
 <!-- source-links:end -->

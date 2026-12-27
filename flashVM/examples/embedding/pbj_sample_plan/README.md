@@ -9,3 +9,5 @@
 5. The output is four rows of pairs: `0.0 10.0`, `2.0 12.0`, `4.0 14.0`, `6.0 16.0`.
 
 Change the sample opcode and grid origin to explore interpolation. Error returns stop the grid before the failing sample. The public texture-free constructor and runner retain their original contract. No VM, GPU, compiled test movie or PBJ binary is required in Git.
+
+The additional [C regression](../../../tests/pbj_sample_plan.c) generates RGBA samples for 1–4 declared channels and checks zero padding, two-row output and exact counts. Its three optional arguments are paths to the historical float2/3/4 PBJ files from the pinned pixelbender_shaderjob_output_channels suite; they are used only outside Git.

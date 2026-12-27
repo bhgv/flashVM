@@ -364,7 +364,8 @@ enum GlobalNative
     NativeShaderParameterType, /* Type constants / Константы типов. */
     NativeShaderPrecision, /* Precision constants / Константы точности. */
     NativeShaderJob, /* Synchronous shader job / Синхронное задание Shader. */
-    NativeShaderFilter /* Shader filter / Шейдерный фильтр. */
+    NativeShaderFilter, /* Shader filter / Шейдерный фильтр. */
+    NativeShaderEvent /* EN: Managed completion payload. / RU: Управляемые данные завершения. */
 };
 
 

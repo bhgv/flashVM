@@ -4,7 +4,7 @@
 
 The extension uses the original verified immutable plan and private register scratch; there is no second evaluator. [pbj_sample_plan.h](../include/flashvm/pbj_sample_plan.h) exposes four additions:
 
-- [fvm_pbj_float_plan_create_sampled](FVM_PBJ_FLOAT_PLAN_CREATE_SAMPLED.md): allow version-1 texture declarations and sampleNearest/sampleLinear with two initialized float coordinates and exactly the declared output channel count.
+- [fvm_pbj_float_plan_create_sampled](FVM_PBJ_FLOAT_PLAN_CREATE_SAMPLED.md): allow version-1 texture declarations and sampleNearest/sampleLinear with two initialized float coordinates and the declared output channel count or full RGBA destination with zero padding.
 - [fvm_pbj_float_texture_channels](FVM_PBJ_FLOAT_TEXTURE_CHANNELS.md): inspect texture channel count by wire index, independent of source lifetime.
 - [fvm_pbj_float_plan_run_sampled](FVM_PBJ_FLOAT_PLAN_RUN_SAMPLED.md): evaluate one sample with a host sampling callback returning finite float cells.
 - [fvm_pbj_float_grid_run_sampled](FVM_PBJ_FLOAT_GRID_RUN_SAMPLED.md): execute the same plan over a row-major grid, with separate sampling and work-poll state.
@@ -15,7 +15,7 @@ See [synchronous ShaderJob texture inputs](AVM2_SWF10_SHADER_JOB.md). Structured
 
 Wire sample layout and differing border policies were checked against the pinned Ruffle [parser](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs) and [renderer notes](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/wgpu/src/pixel_bender.rs); the implementation is native FlashVM C90.
 
-The sampled plan shares the [last output rule](FVM_PBJ_LAST_OUTPUT.md) and input qualifier interpretation with the unsampled plan. No change to texture declaration, sampling or lifetime.
+The sampled plan shares the [last output rule](FVM_PBJ_LAST_OUTPUT.md) and input qualifier interpretation with the unsampled plan. A full RGBA destination is also admitted for a 1–3 channel texture. The callback still receives the declared channel count; the plan supplies deterministic zero padding. Arbitrary differing partial masks remain unsupported. Padding values are a finite CPU rule, not historical GPU parity. The independently supplied historical float2/3/4 division programs match both rows of their expected numeric output. The original float1 program divides additional unused lanes by zero, and this finite profile still rejects it. A source-authored scalar-broadcast variant succeeds for every arity. See [texture tutorial](../examples/actionscript/swf10_shader_texture/README.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -26,9 +26,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_float_grid_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:52](../include/flashvm/pbj_sample_plan.h#L52) |
-| `fvm_pbj_float_plan_create_sampled` | function | [include/flashvm/pbj_sample_plan.h:31](../include/flashvm/pbj_sample_plan.h#L31) |
-| `fvm_pbj_float_plan_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:45](../include/flashvm/pbj_sample_plan.h#L45) |
-| `fvm_pbj_float_texture_channels` | function | [include/flashvm/pbj_sample_plan.h:37](../include/flashvm/pbj_sample_plan.h#L37) |
+| `fvm_pbj_float_grid_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:56](../include/flashvm/pbj_sample_plan.h#L56) |
+| `fvm_pbj_float_plan_create_sampled` | function | [include/flashvm/pbj_sample_plan.h:35](../include/flashvm/pbj_sample_plan.h#L35) |
+| `fvm_pbj_float_plan_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:49](../include/flashvm/pbj_sample_plan.h#L49) |
+| `fvm_pbj_float_texture_channels` | function | [include/flashvm/pbj_sample_plan.h:41](../include/flashvm/pbj_sample_plan.h#L41) |
 | `fvm_pbj_texture_sample` | function | [include/flashvm/pbj_texture.h:54](../include/flashvm/pbj_texture.h#L54) |
 <!-- source-links:end -->

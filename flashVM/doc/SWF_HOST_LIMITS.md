@@ -208,6 +208,10 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L151 / 0.2607 | [Linux socket CI](https://github.com/bhgv/flashVM/actions/runs/52030527396/job/160875639239) timed out before the first TLS body bytes (80 ms test deadline); the test requires a partial body. | Test only: use a 500 ms deadline and 100 fps for the two deadline cases, still requiring a partial body, owner callback, no subsequent import, and termination before the 2 s server stall. [Repeated Linux socket CI with corrected test](https://github.com/bhgv/flashVM/actions/runs/52032363136/job/160881640598) passed. Windows [native job](https://github.com/bhgv/flashVM/actions/runs/52030527396/job/160875638893) recovered L148/L150. |
 
+| L152 / 0.2608 | Native ARM64 [52033450745](https://github.com/bhgv/flashVM/actions/runs/52033450745) succeeded; publication stopped at the expected-master check because the independent QEMU ASC timeout commit 5ff80136 had landed. | Rebase without modifying that commit; source diff identical, native code unchanged, strict C90 sanitizers and source checks repeated in [52034444653](https://github.com/bhgv/flashVM/actions/runs/52034444653). [Canonical master commit](https://github.com/bhgv/flashVM/commit/d041d996e998aff391196acae654fa67fd0cd100) verified, no force push. |
+
+| L153 / 0.2609 | Original historical PBJ float1 output-channel program writes RGBA and divides padded extra lanes by zero; the finite CPU plan rejects it. ShaderEvent dispatch is authored only, not automatically emitted. | Original float2/3/4 references and source-authored scalar-broadcast float1–4 pass. Keep zero padding explicit; verify independent historical unused nonfinite semantics before relaxation. Implement actual owner-managed asynchronous job lifecycle and cancel/progress/completion with GC and native JIT tests. [Sample contract](PBJ_SAMPLE_PLAN.md) · [Event contract](AVM2_SWF10_SHADER_EVENT.md). |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

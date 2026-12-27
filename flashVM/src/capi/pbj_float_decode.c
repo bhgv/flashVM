@@ -271,10 +271,10 @@ FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
 }
 
 
-/* EN: Match a texture sample's two source lanes and exact declared output
- * arity. Sample wire tail is the texture index; source swizzle is byte 6.
- * RU: Сопоставить две координатные ячейки выборки и точную выходную арность.
- * Последний байт — индекс текстуры, swizzle источника в байте 6.
+/* EN: Match a texture sample's two coordinate lanes and destination arity.
+ * An RGBA destination may also receive fewer declared channels.
+ * RU: Сопоставить две координатные ячейки выборки и арность назначения.
+ * Назначение RGBA также может принять меньшее число объявленных каналов.
  */
 FVM_Result pbjf_decode_sample(const FVM_PbjRecord *record, unsigned char *initialized,
     const unsigned char *textures, PbjfOp *op)
@@ -307,7 +307,8 @@ FVM_Result pbjf_decode_sample(const FVM_PbjRecord *record, unsigned char *initia
     op->src = (unsigned short)src;
     op->texture = (unsigned char)texture;
     op->count = (unsigned char)pbjf_lanes(dst_mask, op->dst_lane);
-    if (op->count != textures[texture]) {
+    op->texture_channels = textures[texture];
+    if (op->count != op->texture_channels && op->count != PBJF_LANES) {
         return FVM_UNSUPPORTED;
     }
     op->src_lane[0] = (unsigned char)((bytes[6] >> 6) & PBJF_SWIZZLE_MASK);

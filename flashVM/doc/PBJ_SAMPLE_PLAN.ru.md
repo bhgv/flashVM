@@ -4,7 +4,7 @@
 
 Расширение использует исходный проверенный неизменяемый план и частный регистровый буфер; второго исполнителя нет. [pbj_sample_plan.h](../include/flashvm/pbj_sample_plan.h) открывает четыре дополнения:
 
-- [fvm_pbj_float_plan_create_sampled](FVM_PBJ_FLOAT_PLAN_CREATE_SAMPLED.ru.md): допустить объявления текстур версии 1 и sampleNearest/sampleLinear с двумя инициализированными float-координатами и ровно объявленным числом выходных каналов.
+- [fvm_pbj_float_plan_create_sampled](FVM_PBJ_FLOAT_PLAN_CREATE_SAMPLED.ru.md): допустить объявления текстур версии 1 и sampleNearest/sampleLinear с двумя инициализированными float-координатами и объявленным числом выходных каналов либо полным назначением RGBA с дополнением нулями.
 - [fvm_pbj_float_texture_channels](FVM_PBJ_FLOAT_TEXTURE_CHANNELS.ru.md): запрос числа каналов текстуры по индексу формата независимо от жизни источника.
 - [fvm_pbj_float_plan_run_sampled](FVM_PBJ_FLOAT_PLAN_RUN_SAMPLED.ru.md): вычислить один отсчёт с функцией выборки хоста, возвращающей конечные float-ячейки.
 - [fvm_pbj_float_grid_run_sampled](FVM_PBJ_FLOAT_GRID_RUN_SAMPLED.ru.md): исполнить тот же план по строкам сетки, с отдельными состояниями выборки и опроса бюджета.
@@ -15,7 +15,9 @@
 
 Разметка команд выборки и различия правил границ сверены с закреплёнными [парсером Ruffle](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/pixel_bender/src/parser.rs) и [заметками рендерера](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/wgpu/src/pixel_bender.rs); реализация — нативный C90 FlashVM.
 
-План с выборкой использует общее [правило последнего выхода](FVM_PBJ_LAST_OUTPUT.ru.md) и трактовку входных квалификаторов. Объявления текстур, выборка и время жизни не меняются.
+План с выборкой использует общее [правило последнего выхода](FVM_PBJ_LAST_OUTPUT.ru.md) и трактовку входных квалификаторов. Время жизни и число объявленных каналов текстуры не меняются.
+
+Допускается также полное назначение RGBA для текстуры из 1–3 каналов. Функция выборки по-прежнему получает объявленное число каналов; план дополняет хвост нулями. Произвольные несовпадающие частичные маски не поддерживаются. Значения дополнения — правило конечного CPU-профиля, а не паритет исторического GPU. Независимые исторические программы деления float2/3/4 совпали по всем ячейкам двух строк. Исходная float1 делит дополнительные неиспользуемые каналы на ноль, и этот конечный профиль пока её отвергает. Вариант из исходника с размножением скаляра проходит для всех арностей. См. [туториал текстур](../examples/actionscript/swf10_shader_texture/README.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -26,9 +28,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_float_grid_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:52](../include/flashvm/pbj_sample_plan.h#L52) |
-| `fvm_pbj_float_plan_create_sampled` | function | [include/flashvm/pbj_sample_plan.h:31](../include/flashvm/pbj_sample_plan.h#L31) |
-| `fvm_pbj_float_plan_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:45](../include/flashvm/pbj_sample_plan.h#L45) |
-| `fvm_pbj_float_texture_channels` | function | [include/flashvm/pbj_sample_plan.h:37](../include/flashvm/pbj_sample_plan.h#L37) |
+| `fvm_pbj_float_grid_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:56](../include/flashvm/pbj_sample_plan.h#L56) |
+| `fvm_pbj_float_plan_create_sampled` | function | [include/flashvm/pbj_sample_plan.h:35](../include/flashvm/pbj_sample_plan.h#L35) |
+| `fvm_pbj_float_plan_run_sampled` | function | [include/flashvm/pbj_sample_plan.h:49](../include/flashvm/pbj_sample_plan.h#L49) |
+| `fvm_pbj_float_texture_channels` | function | [include/flashvm/pbj_sample_plan.h:41](../include/flashvm/pbj_sample_plan.h#L41) |
 | `fvm_pbj_texture_sample` | function | [include/flashvm/pbj_texture.h:54](../include/flashvm/pbj_texture.h#L54) |
 <!-- source-links:end -->

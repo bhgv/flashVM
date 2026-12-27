@@ -12,10 +12,12 @@ extern "C" {
 #endif
 
 /* EN: Sample one declared texture by its wire index (0..255). Fill exactly
- * count finite channels or return an error. The callback may not mutate the
+ * count finite declared channels or return an error, even for an RGBA write.
+ * The callback may not mutate the
  * plan, input/output buffers, grid or the job executing it. No AS callbacks.
  * RU: Выборка объявленной текстуры по индексу формата (0..255). Заполнить
- * ровно count конечных каналов либо вернуть ошибку. Вызов не меняет план,
+ * ровно count объявленных конечных каналов либо вернуть ошибку, даже при
+ * записи RGBA. Вызов не меняет план,
  * входы/выходы, сетку и выполняющее её задание. Без вызовов AS.
  */
 typedef FVM_Result (*FVM_PbjSampleFunction)(void *opaque, unsigned int image_index,
@@ -23,10 +25,12 @@ typedef FVM_Result (*FVM_PbjSampleFunction)(void *opaque, unsigned int image_ind
 
 
 /* EN: Like the original plan constructor, plus texture declarations and
- * nearest/linear instructions writing exactly the declared number of channels.
+ * nearest/linear instructions writing the declared number of channels or a
+ * full RGBA register, with deterministic zero padding in the CPU profile.
  * The original constructor remains texture-free.
  * RU: Как исходный конструктор, плюс объявления текстур и команды nearest/linear
- * с записью ровно объявленного числа каналов. Исходный конструктор без текстур.
+ * с записью объявленного числа каналов либо всего RGBA-регистра с
+ * детерминированным дополнением нулями в CPU-профиле. Исходный конструктор без текстур.
  */
 FVM_API FVM_Result fvm_pbj_float_plan_create_sampled(const FVM_Pbj *source,
     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info);

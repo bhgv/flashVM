@@ -17,5 +17,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_float_texture_channels` | function | [include/flashvm/pbj_sample_plan.h:37](../include/flashvm/pbj_sample_plan.h#L37) |
+| `fvm_pbj_float_texture_channels` | function | [include/flashvm/pbj_sample_plan.h:41](../include/flashvm/pbj_sample_plan.h#L41) |
 <!-- source-links:end -->

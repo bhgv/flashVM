@@ -7,8 +7,7 @@ or Vector.<Number> target, positive width and height, or a live BitmapData targe
 and properties shader, target, width and height retain managed values.
 Call start(true) to execute synchronously. progress is initially zero
 and becomes one only upon successful publication. cancel() when idle
-has no work to cancel. Asynchronous start, filters, graphics fills,
-and event delivery are not implemented in this slice.
+has no work to cancel. The [ShaderEvent class](AVM2_SWF10_SHADER_EVENT.md) can be constructed and dispatched by application code. Automatic job events and asynchronous start are not implemented; filters have a separate [adapter](AVM2_SWF10_SHADER_FILTER.md).
 
 ## Execution
 
