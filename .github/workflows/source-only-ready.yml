@@ -65,10 +65,36 @@ jobs:
                   ./flashvm_tests_avm2_shader_grid_execution
                   for name in avm2_shader_job_async avm2_timers timers_next_delay timers_gc_reentry jit_timers; do
                       "$CMAKE" --build . --target "flashvm_tests_$name" -- -j4
-                      "./flashvm_tests_$name"
+                      if [ "$name" != avm2_timers ]; then "./flashvm_tests_$name"; fi
                   done
                   asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
                   ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
+                  # The timer harness requires document movies; use the pinned ASC
+                  # source toolchain rather than treating missing external Flex as a pass.
+                  PYTHONPATH="$asc_dir" python3 - "$root" "$ruffle" "$PWD" <<'PY'
+                  from pathlib import Path
+                  from tempfile import TemporaryDirectory
+                  import shutil, subprocess, sys
+                  from run_asc_trace import build_imports, movie
+                  root, ruffle, build = map(Path, sys.argv[1:])
+                  source = root / "flashVM/tests/fixtures/avm2/demo/TimersMovie.as"
+                  with TemporaryDirectory(prefix="flashvm-timer-asc-") as directory:
+                      path = Path(directory)
+                      jar, imports = build_imports(ruffle, path)
+                      products = []
+                      for optimized in (False, True):
+                          local = path / ("opt" if optimized else "plain")
+                          local.mkdir()
+                          shutil.copyfile(source, local / source.name)
+                          args = ["java", "-cp", jar, "macromedia.asc.embedding.Main", "-AS3", "-md", "-import", imports]
+                          if optimized:
+                              args.append("-optimize")
+                          subprocess.run(args + [source.name], cwd=local, check=True, timeout=45)
+                          swf = local / "TimersMovie.swf"
+                          swf.write_bytes(movie((local / "TimersMovie.abc").read_bytes(), "demo.TimersMovie", 9))
+                          products.append(swf)
+                      subprocess.run([build / "flashvm_tests_avm2_timers", *products], check=True)
+                  PY
                   git -C "$ruffle" sparse-checkout add tests/tests/swfs/avm2/pixelbender_shaderjob_output_channels
                   cases="$ruffle/tests/tests/swfs/avm2/pixelbender_shaderjob_output_channels"
                   ./flashvm_tests_pbj_sample_plan "$cases/opdiv_float.pbj" "$cases/opdiv_float2.pbj" "$cases/opdiv_float3.pbj" "$cases/opdiv_float4.pbj"
