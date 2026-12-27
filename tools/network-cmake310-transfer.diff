@@ -1,19 +1,3 @@
-diff --git a/.github/workflows/network-cmake310.yml b/.github/workflows/network-cmake310.yml
-index a5f92a2f071ce16fe740627887d3ecfc774dff07..b2ecd0b839ed55d053c6376a3d86a02457b35d5c 100644
---- a/.github/workflows/network-cmake310.yml
-+++ b/.github/workflows/network-cmake310.yml
-@@ -93,6 +93,11 @@ jobs:
-                   python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
-                       --ruffle "$ruffle" --swf-version 10 \
-                       "$root/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as"
-+                  # EN: Check retained scene snapshots across GC in both native modes.
-+                  # RU: Проверить снимки сцены через GC в обоих нативных режимах.
-+                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
-+                      --ruffle "$ruffle" --swf-version 10 --ticks 3 \
-+                      "$root/flashVM/examples/actionscript/swf10_shader_filter_layer/ShaderFilterLayerMovie.as"
- 
- 
-     macos:
 diff --git a/README.md b/README.md
 index 1a9f4f7d93cb057bfd27bdeb6fcf28b7cf503fb9..ff83ee10f2063de2cc1da5fbbdb6beff76f97334 100644
 --- a/README.md
@@ -265,26 +249,28 @@ index 97a7fcf36554a851d1da333d2b90a66ec31175b9..7f3418ab87d4504f09e70113908b1272
  
  [Нативный слой PBJ](PBJ_SHADER_LAYER.ru.md) удерживает байты программы, числовые
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index 293f2ce1013f3751a510885735e8022cf06c76e3..8fd9d3a83164de99932951e720146969459032dd 100644
+index 293f2ce1013f3751a510885735e8022cf06c76e3..1f15c71d4a9b9deb16eec4ebe1080c3040d5d854 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -233,6 +233,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
+@@ -233,6 +233,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
  | L164 / 0.2617 | Local attempt to read pinned Ruffle promisor object core/src/bitmap/operations.rs failed with TLS self-signed certificate chain. | No bypass. Already available pinned bitmap_data.rs and documented extent purpose consulted; missing additional reference implementation does not certify historical behavior. |
  
  | L165 / 0.2620 | Native retained PBJ layer supports one RGBA source, current nonzero-alpha bounds in device pixels, 4096-pixel work-plane axes and existing raster scratch budget. | Extra retained textures, managed setter, historical alpha/geometry and VM work-poll cancellation remain open. No fallback to a viewport-clipped source on required tile failure. [Native profile](PBJ_SHADER_LAYER.md). |
 +| L166 / 0.2621 | Scene ShaderFilter assignment admits one declared RGBA texture, RGB/RGBA output and up to 32 KiB aggregate copied code/numeric uniforms per list. Getter reconstructs effective numbers and wire metadata, not original Shader identity, arbitrary fields or original primary image binding. | Empty/invalid program and second input reject before publication; payload budget checked before record creation. Verify historical descriptor copying, additional textures, GPU profiles and cancellation. See [PBJ layer](PBJ_SHADER_LAYER.md). |
++| L166a / 0.2621 | GitHub rejected the master workflow update because the connected App lacks workflows permission. The native ARM64 and x86-64 C90 sanitizer checks and documentation validation passed in [run 52052276325](https://github.com/bhgv/flashVM/actions/runs/52052276325). | Keep the existing master workflows unchanged. The source-built regression and its runner remain available; permanent CI wiring is deferred until the repository owner grants permission. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index 78f9d4760b2ab714775f1eb3391fd875d80fbad3..a08ab5f2fdd0961706b077d0d14d1f1dfa3078a0 100644
+index 78f9d4760b2ab714775f1eb3391fd875d80fbad3..d1cfa287b4057c2815cdb2f61a9edd1bb5b6466f 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -233,6 +233,7 @@
+@@ -233,6 +233,8 @@
  | L164 / 0.2617 | Локальная попытка чтения закреплённого promisor-объекта Ruffle core/src/bitmap/operations.rs получила ошибку TLS self-signed certificate chain. | Без обхода. Использованы доступный закреплённый bitmap_data.rs и документированное назначение расширений; недостающий референс не сертифицирует историческое поведение. |
  
  | L165 / 0.2620 | Нативный удерживаемый слой PBJ поддерживает один RGBA-источник, текущие границы ненулевой альфы в экранных пикселях, оси рабочего растра до 4096 и существующий временный бюджет растра. | Дополнительные удерживаемые текстуры, управляемое присваивание, историческая альфа/геометрия и отмена опросом VM открыты. Нет подмены источника обрезанным окном при отказе необходимого тайла. [Нативный профиль](PBJ_SHADER_LAYER.ru.md). |
 +| L166 / 0.2621 | Присваивание ShaderFilter сцене допускает одну объявленную RGBA-текстуру, выход RGB/RGBA и общую нагрузку копий кода/числовых параметров до 32 КиБ на список. Getter воссоздаёт числовые параметры и метаданные формата, не исходную идентичность Shader, его произвольные поля или исходную привязку основной картинки. | Пустая/недопустимая программа и второй вход отклоняются до публикации; предел нагрузки проверяется до записи. Проверить историческое копирование дескрипторов, дополнительные текстуры, профили GPU и отмену. См. [слой PBJ](PBJ_SHADER_LAYER.ru.md). |
++| L166a / 0.2621 | GitHub отклонил обновление workflow в master: у подключенного приложения нет разрешения workflows. Нативные проверки ARM64 и x86-64 с санитайзерами C90 и проверка документации прошли в [прогоне 52052276325](https://github.com/bhgv/flashVM/actions/runs/52052276325). | Существующие workflow в master не меняем. Исходник регрессии и его раннер сохранены; постоянное подключение в CI отложено до получения разрешения от владельца репозитория. |
  
  <!-- source-links:start -->
  ## Исходники / Source declarations

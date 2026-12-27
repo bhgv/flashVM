@@ -23,7 +23,7 @@ jobs:
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git checkout --detach FETCH_HEAD
                   git apply --index "$RUNNER_TEMP/candidate.diff"
-                  test "$(git write-tree)" = b420e434d57e3f57ec239680efd2979e94d6868a
+                  test "$(git write-tree)" = 10932c90a1ba47ef78e6c9975d9732dca761f2f9
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
             - name: Build original CMake 3.10.3 for ARM64
@@ -96,7 +96,7 @@ jobs:
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
                   base=1b46fdf5d3de3d939f4569c971382c965e401c7c
-                  expected=b420e434d57e3f57ec239680efd2979e94d6868a
+                  expected=10932c90a1ba47ef78e6c9975d9732dca761f2f9
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -126,7 +126,7 @@ jobs:
                   g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include "$RUNNER_TEMP/pbj-headers.c"
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2621 Capture managed ShaderFilter scene assignments' -m 'Copy finite PBJ program and effective uniform state into the portable display filter graph, reconstruct typed independent getters and preserve ordered mixed filters. Verify signed raster edges, source selection, refusal, cache, graph validation and GC in native and source-built AS3 probes. Bilingual help and existing CI profile updated.'
+                  git commit -m 'v0.2621 Capture managed ShaderFilter scene assignments' -m 'Copy managed shader programs into portable scene records, reconstruct getter snapshots, and exercise both execution engines. Include bilingual references and source-built AS3 regression. Permanent workflow wiring deferred following GitHub permission rejection.'
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master
