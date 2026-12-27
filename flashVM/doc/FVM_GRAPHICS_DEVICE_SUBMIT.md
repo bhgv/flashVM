@@ -32,8 +32,8 @@ outside the batch. Owner thread only, no recursive entry.
 
 ## Returns
 
-FVM_OK on success, completed=count; FVM_INVALID_ARGUMENT for bad kind,
-size, token or range; FVM_ERROR if lost or a required surface is not
+[FVM_OK](../include/flashvm/flashvm.h#L44) on success, completed=count; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for bad kind,
+size, token or range; [FVM_ERROR](../include/flashvm/flashvm.h#L45) if lost or a required surface is not
 configured. Validation failures do not change completed or the device.
 Once execution starts, the first provider failure stops the batch and
 returns its status; completed records the exact successful prefix whose
@@ -41,3 +41,21 @@ effects remain committed. This is not a GPU-wide atomic transaction
 or asynchronous execution.
 
 [Declaration](../include/flashvm/graphics_device.h#L231).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `fvm_graphics_device_submit` | function | [include/flashvm/graphics_device.h:231](../include/flashvm/graphics_device.h#L231) |
+| `FVM_GraphicsCommand` | struct | [include/flashvm/graphics_device.h:205](../include/flashvm/graphics_device.h#L205) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device.c:25](../src/capi/graphics_device.c#L25) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

@@ -295,6 +295,7 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 | L212 / 0.2675 | FP11.0 GC scheduling hint through the shared scheduler. | [Contract](AVM2_GC_HINT.md). FlashVM allocation-pressure ratio, not Adobe's private marking metric; physical pause latency and differential compatibility remain open. |
 | L213 / 0.2676 | FP11.0 timeline flag and cubic GraphicsPath. | [Contract](AVM2_TIMELINE_PATHS.md). Initial/single-frame behavior, Adobe differential coverage and full direct-Graphics/raw-vector admission audit remain open. Local executor still returns 409 environment_offline; source-only native CI, JSON candidate from L209 still unverified. |
 | L214 / 0.2677 | Initial owner-only graphics device C ABI: CPU and independent mock. | [Contract](GRAPHICS_DEVICE.md). Logical budget, not RSS; no pipeline, batched submission, Stage3D/AS3, physical GPU, DisVM binding or platform hardware evidence. Independent C90 tests and tutorial passed on x86-64/ARM64 in CI 52154193979, but source-link check identified 32 stale pages; corrected before integration. |
+| L215 / 0.2678 | CLEAR/UPLOAD/PRESENT/FINISH batch via common C ABI. | [Contract](FVM_GRAPHICS_DEVICE_SUBMIT.md). Synchronous owner-only, not a GPU transaction or asynchronous queue; successful prefix remains committed. Pipeline and draw remain open. Independent tests passed on both hosts in CI 52155772816; four documentation pages required link regeneration. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

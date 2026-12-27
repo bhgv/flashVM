@@ -4,6 +4,16 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2678 — R12 · Пакетная подача нативных команд
+
+[API](FVM_GRAPHICS_DEVICE_SUBMIT.ru.md) · [Пример](../examples/embedding/graphics_device/README.ru.md).
+
+Проверка всего пакета CLEAR/UPLOAD/PRESENT/FINISH до исполнения.
+Синхронный запуск через прежние C API и точный успешный префикс при
+ошибке провайдера; отрицательные тесты предотвращают частичное
+исполнение при неверном токене/диапазоне. CPU и независимый mock.
+
+
 ## 0.2677 — R12 · Первый C ABI графического устройства
 
 [API](GRAPHICS_DEVICE.ru.md) · [Пример](../examples/embedding/graphics_device/README.ru.md).
