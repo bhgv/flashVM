@@ -1,0 +1,11 @@
+visible
+inclusive left,right
+range 2006 left,right
+tail outside left,right
+bound left
+empty 0
+empty range 2006
+loader 2069
+events first,moved,second,moved,last
+survives survivor moved detached true
+destination 0

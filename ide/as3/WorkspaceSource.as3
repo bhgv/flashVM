@@ -101,7 +101,7 @@ package desktop {
             var text:* = null;
             var operation:String = "";
             var caret:Number = 0;
-            if (input == null || this.base == "" || this.syntaxProfile == 0) {
+            if (input == null || this.base == "" || this.syntaxProfile == 0 || this.inspection != "") {
                 return false;
             }
             text = input.text;
@@ -161,9 +161,9 @@ package desktop {
         }
 
 
-        // EN: Release the read-only exchange on reply. Only the matching draft can use it.
-        // RU: Освободить обмен после ответа. Использовать его только для совпавшего черновика.
-        public function receiveAnalysis():Boolean {
+        // EN: Drain the exchange. Apply only for the current editor generation and matching draft.
+        // RU: Принять ответ. Применить только к текущему поколению и совпавшему черновику.
+        public function receiveAnalysis(current:Boolean):Boolean {
             var worker:* = this.analyzer;
             var wire:* = worker.poll();
             if (wire == null) {
@@ -173,7 +173,11 @@ package desktop {
             var text:* = this.inspectedText;
             var operation:String = this.inspection;
             var completion:* = this.completion;
+            this.inspection = "";
             this.inspectedText = null;
+            if (!current) {
+                return true;
+            }
             if (input.text != text || this.inspectedRevision != this.base || this.inspectedProfile != this.syntaxProfile ||
                 (wire.substr(0, 1) == "k" && wire.substr(1, 8) != this.inspectedRevision)) {
                 if (operation == "y") {

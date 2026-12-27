@@ -14,8 +14,8 @@ namespace
 {
 using namespace avm2_test;
 
-/* EN: One verified initializer, identical bytecode in all four container versions.
- * RU: Один проверенный инициализатор, одинаковый байткод для четырёх версий. */
+/* EN: One verified initializer, identical bytecode in all five container versions.
+ * RU: Один проверенный инициализатор, одинаковый байткод для пяти версий. */
 Bytes image(unsigned char version)
 {
     const unsigned char code[] = {
@@ -37,10 +37,12 @@ const FVM_AVM2Movie *plan(FVM_Object *clip)
 /* EN: Independent expected matrix, indexed by requested profile and SWF.
  * RU: Независимая матрица ожидаемых уровней, по профилю и версии SWF. */
 const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
-    FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3};
-const unsigned int expected[6][4] = {
-    {900, 1000, 1002, 1003}, {900, 900, 900, 900}, {900, 1000, 1000, 1000},
-    {900, 1001, 1001, 1001}, {900, 1001, 1002, 1002}, {900, 1001, 1002, 1003}
+    FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3, FVM_AVM2_API_FP11_0};
+const unsigned int expected[7][5] = {
+    {900, 1000, 1002, 1003, 1100}, {900, 900, 900, 900, 900},
+    {900, 1000, 1000, 1000, 1000}, {900, 1001, 1001, 1001, 1001},
+    {900, 1001, 1002, 1002, 1002}, {900, 1001, 1002, 1003, 1003},
+    {900, 1001, 1002, 1003, 1100}
 };
 
 
@@ -50,7 +52,7 @@ const unsigned int expected[6][4] = {
  * Ни одна ошибка не должна подменять активный фильм или домен. */
 bool rejection(FVM_Context *context, FVM_Object *root)
 {
-    const Bytes future = image(13);
+    const Bytes future = image(14);
     Bytes legacy = image(12);
     legacy.resize(14);
     const unsigned char attributes[] = {0, 0, 0, 0};
@@ -132,9 +134,9 @@ int main()
     bool ok = true;
     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]) && ok; ++i)
     {
-        for (unsigned char first = 9; first <= 12 && ok; ++first)
+        for (unsigned char first = 9; first <= 13 && ok; ++first)
         {
-            for (unsigned char second = 9; second <= 12 && ok; ++second)
+            for (unsigned char second = 9; second <= 13 && ok; ++second)
             {
                 ok = run(runtime, FVM_EXECUTION_INTERPRETER, first, second, i) &&
                     run(runtime, FVM_EXECUTION_JIT, first, second, i);
@@ -152,7 +154,7 @@ int main()
         std::fputs("AVM2 declaring container version was not retained\n", stderr);
         return 1;
     }
-    std::puts("PASS 192 SWF 9-12 independent-plan cases in interpreter and requested JIT");
+    std::puts("PASS 350 SWF 9-13 independent-plan cases in interpreter and requested JIT");
     std::printf("Native JIT available: %d\n", fvm_jit_available() ? 1 : 0);
     return 0;
 }

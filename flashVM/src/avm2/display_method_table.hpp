@@ -22,6 +22,7 @@ enum Operation
     RestrictedHits, /* Restricted hit / Ограниченное попадание. */
     Remove,      /* Detach child / Отсоединить ребёнка. */
     RemoveAt,    /* Detach by index / Отсоединить по индексу. */
+    RemoveRange, /* Detach snapshot range / Отсоединить диапазон снимка. */
     AppendChild,         /* Attach at front / Поместить поверх. */
     AddAt,       /* Attach at index / Поместить по индексу. */
     SetIndex,    /* Move child / Переместить ребёнка. */

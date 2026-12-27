@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+- DisplayObjectContainer.removeChildren: [EN](AVM2_REMOVE_CHILDREN.md) / [RU](AVM2_REMOVE_CHILDREN.ru.md).
+
 - [Dedicated FFT and DMA admission](COMPUTE_PROVIDER.md): [fvm_runtime_create_with_compute](FVM_RUNTIME_CREATE_WITH_COMPUTE.md) · [fvm_runtime_compute_info](FVM_RUNTIME_COMPUTE_INFO.md).
 
 - [Runtime compute acceleration](COMPUTE_ACCELERATION.md): [fvm_runtime_acceleration](FVM_RUNTIME_ACCELERATION.md) · [fvm_runtime_copy_backend](FVM_RUNTIME_COPY_BACKEND.md) · [fvm_runtime_copy_bytes](FVM_RUNTIME_COPY_BYTES.md).

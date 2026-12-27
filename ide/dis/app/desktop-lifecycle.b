@@ -212,7 +212,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.snapshotmode = "";
     desktop.textjobs = chan of ref PairedText;
     desktop.textpid = 0;
-    desktop.analysispid = 0;
+    desktop.analysispids = nil;
     desktop.actionsPid = 0;
     desktop.sceneLinkPid = 0;
     desktop.debugStatePid = 0;
@@ -224,7 +224,9 @@ startdesktop(paired: int): ref DesktopState
     if (paired) {
         desktop.snapshotmode = desktopsnapshotmode(desktop.sys);
         (desktop.textjobs, desktop.textpid) = starttext(desktop.codec, desktop.scriptcontrol);
-        desktop.analysispid = startanalysis(desktop.codec, desktop.scriptcontrol);
+        if (desktop.snapshotmode == "paired-as3") {
+            desktop.analysispids = startanalysis(desktop.codec, desktop.scriptcontrol, desktop.desk->MaxWindows);
+        }
         desktop.actionsPid = startframecompiler(desktop.scriptcontrol);
         desktop.sceneLinkPid = startscenelinker(desktop.scriptcontrol);
         desktop.debugStatePid = startdebugstate(desktop.scriptcontrol);
@@ -255,7 +257,7 @@ desktopsnapshotmode(sys: Sys): string
 # Вызывается циклом событий и может ждать. Ошибочные ответы вызывают исключение.
 stopdesktop(desktop: ref DesktopState)
 {
-    residents := array[] of {desktop.scriptreader, desktop.textpid, desktop.analysispid, desktop.actionsPid,
+    residents := array[] of {desktop.scriptreader, desktop.textpid, desktop.actionsPid,
         desktop.sceneLinkPid, desktop.debugStatePid};
     desktop.debugclockstop <-= 1;
     stopdebugmonitor(desktop);
@@ -267,6 +269,9 @@ stopdesktop(desktop: ref DesktopState)
         if (residents[index] != 0) {
             desktop.scriptcontrol->kill(residents[index]);
         }
+    }
+    for (index = 0; index < len desktop.analysispids; index++) {
+        desktop.scriptcontrol->kill(desktop.analysispids[index]);
     }
     for (index = 0; index < len desktop.windows; index++) {
         if (desktop.windows[index] != nil) {

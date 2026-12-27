@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Удаление диапазона сцены FP11.0](../flashVM/doc/AVM2_REMOVE_CHILDREN.ru.md) · [Урок](../flashVM/examples/actionscript/swf13_remove_children/README.ru.md).
+
 [Допуск аппаратных FFT и DMA](../flashVM/doc/COMPUTE_PROVIDER.ru.md).
 
 [Ускорение вычислений при запуске](../flashVM/doc/COMPUTE_ACCELERATION.ru.md).

@@ -8,7 +8,7 @@ package desktop {
     public final class WorkspaceSources {
         private var russian:Boolean = false; // EN/RU: Confirmed interface locale / подтверждённый язык.
         private var navigating:Boolean = false; // EN/RU: Local replies pending / ожидаются локальные ответы.
-        private var analyzing:* = null; // EN/RU: Sole request on the read-only port / единственный запрос фонового разбора.
+        private var analysisOwners:* = []; // EN/RU: One in-flight exchange per slot / один текущий обмен на слот.
         private var size:Number = 0; // EN/RU: Accepted editor font size / подтверждённый кегль.
         private var history:* = new SourceEditHistory(); // EN/RU: Confirmed file saves / подтверждённые сохранения.
         private var bound:*; // EN/RU: Committed editor bindings / подтверждённые привязки редакторов.
@@ -337,6 +337,37 @@ package desktop {
         }
 
 
+        // EN: Admit ordinary file tabs with committed identities, including files still loading.
+        // RU: Допустить обычные вкладки с подтверждёнными файлами, в том числе ещё загружаемыми.
+        public function localTab(slot:Number):Boolean {
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            return buffer is WorkspaceSource && buffer.documentPath != "" && !this.boundSource(slot);
+        }
+
+
+        // EN: Attach the resident draft and give it focus. Decorations run in a later turn.
+        // RU: Подключить загруженный черновик и передать фокус. Оформление обновляется после показа.
+        public function showLocalTab(slot:Number):void {
+            var buffers:* = this.buffers;
+            var scene:* = this.scene;
+            var buffer:* = buffers[slot];
+            var pane:* = scene[slot];
+            var input:* = buffer.field;
+            if (input == null) {
+                this.focusSource(slot);
+                return;
+            }
+            pane.bindRetainedSource(input);
+            var screen:* = input.stage;
+            if (screen != null) {
+                screen.focus = input;
+            }
+            this.restoreFocus = "";
+            this.cleanPaneRoots = null;
+        }
+
+
         // EN: Copy the source slot and generation for a targeted close.
         // RU: Скопировать слот и поколение исходника для адресного закрытия.
         public function sourceTarget(slot:Number):String {
@@ -387,7 +418,6 @@ package desktop {
             var buffers:* = this.buffers;
             var retired:* = this.retiring;
             var exchange:* = this.flight;
-            var analyzer:* = this.analyzing;
             var buffer:* = null;
             var pane:* = null;
             var scene:* = this.scene;
@@ -467,13 +497,7 @@ package desktop {
                     }
                 }
             }
-            if (analyzer != null && analyzer.receiveAnalysis()) {
-                this.analyzing = null;
-            }
-            buffer = buffers[active];
-            if (this.analyzing == null && editable && !this.flushing && buffer is WorkspaceSource && buffer.inspect()) {
-                this.analyzing = buffer;
-            }
+            this.updateAnalysis(buffers, active, editable && !this.flushing);
             this.navigating = false;
             if (scene != null) {
                 for (slot = 1; slot <= 8; slot = slot + 1) {
@@ -524,8 +548,11 @@ package desktop {
                     }
                     if (pane != null) {
                         paneChanged = pane.paintScrollbars() || paneChanged;
-                        cardChanged = previews.capture(layout, slot, this.shelfIdentity(slot, true), pane,
-                            vectors.shelfEpoch(slot), paneChanged);
+                        // EN: Source cards reuse the last dock capture. A focus or color change never draws a thumbnail.
+                        // RU: Карточки исходников используют эскиз сворачивания, без отрисовки при выборе или подсветке.
+                        cardChanged = !(buffer is WorkspaceSource) &&
+                            previews.capture(layout, slot, this.shelfIdentity(slot, true), pane,
+                                vectors.shelfEpoch(slot), paneChanged);
                         if (clean != null && !paneChanged && !cardChanged && this.retainsPane(slot, buffer)) {
                             clean[slot] = layout.panePaintRoot(slot);
                         }
@@ -534,6 +561,26 @@ package desktop {
                 }
             }
             return changed || reply == "read";
+        }
+
+
+        // EN: Keep independent editor scans in flight. A hidden scan does not gate the active editor.
+        // RU: Независимо обслуживать разбор редакторов. Разбор скрытой вкладки не задерживает активную.
+        private function updateAnalysis(buffers:*, active:Number, editable:Boolean):void {
+            var buffer:* = null;
+            var owners:* = this.analysisOwners;
+            var owner:* = null;
+            for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
+                owner = owners[slot];
+                buffer = buffers[slot];
+                if (owner != null && owner.receiveAnalysis(owner == buffer)) {
+                    owner = null;
+                }
+                if (owner == null && editable && slot == active && buffer is WorkspaceSource && buffer.inspect()) {
+                    owner = buffer;
+                }
+                owners[slot] = owner;
+            }
         }
 
 
@@ -805,7 +852,7 @@ package desktop {
             var retired:* = this.retiring;
             var vectors:* = this.vectors;
             var search:* = this.search;
-            return this.navigating || this.analyzing != null || search.pending || this.flight != null ||
+            return this.navigating || search.pending || this.flight != null ||
                 this.flushing || retired.length != 0 || vectors.pending();
         }
     }
