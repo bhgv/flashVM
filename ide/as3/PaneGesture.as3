@@ -257,15 +257,18 @@ package desktop {
                 layout.moveRoot(target, Math.max(near.x, Math.min(far.x, this.left + dx)),
                     Math.max(near.y, Math.min(far.y, this.top + dy)));
             }
-            var mini:* = layout.atlas;
-            mini.place(target.slot, target);
-            if (!this.resize && (dx != 0 || dy != 0 || this.renderedDrag)) {
+            if (!released && !this.resize && (dx != 0 || dy != 0 || this.renderedDrag)) {
                 position = plane.localToGlobal(new Point(target.x, target.y));
                 if (port != null && port.previewPaneDrag != null) {
                     this.renderedDrag = port.previewPaneDrag(key, origin[0], origin[1],
                         position.x - origin[2].x, position.y - origin[2].y, this.atShelf(target));
+                    if (this.renderedDrag) {
+                        return;
+                    }
                 }
             }
+            var mini:* = layout.atlas;
+            mini.place(target.slot, target);
         }
 
         // EN: Dock once only the right edge remains under the left rail.

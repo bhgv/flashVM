@@ -60,6 +60,7 @@ def replay(out, native_events, work, mode, timeout, project=False, tab_menu=Fals
                     "PASS reopen followed closure order and restored the last file from disk", required[-1])
     elif project:
         required = ("PASS standalone SWF grouped its imported source",
+                    "PASS AS3 tab switches kept the indexed project rows visible",
                     "PASS AS3 project shelf listed the two compiler-selected files",
                     "PASS AS3 opened a project search result with Down and Enter",
                     "PASS AS3 project edits opened the changed line",

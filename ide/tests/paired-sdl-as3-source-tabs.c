@@ -224,6 +224,7 @@ static int project_row(SDL_Renderer *renderer, int y)
 }
 
 
+#include "paired-sdl-as3-project-switch.inc"
 /* EN: Build a standalone SWF, then verify both source files in its tabs.
  * RU: Собрать отдельный SWF и проверить оба исходника на его вкладках. */
 static void project(SDL_Renderer *renderer)
@@ -292,7 +293,7 @@ static void project(SDL_Renderer *renderer)
         click(790, 92);
         break;
     case 7:
-        if (pixel(renderer, 923, 176) != 0xf6f9fc)
+        if (!project_switch(renderer))
         {
             return;
         }

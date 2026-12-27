@@ -127,8 +127,13 @@ package desktop {
                     tab.setCaption(labels[index]);
                 }
             }
-            if (active != this.source) {
-                this.source = active;
+            var files:* = this.files;
+            var previous:* = this.source;
+            var sameProject:Boolean = active == previous || (active != null && previous != null &&
+                files[previous.documentPath] && files[active.documentPath] && registry.sameSourceProject(previous, active));
+            this.source = active;
+            if (!sameProject) {
+                this.files = {};
                 this.schedule();
             }
             if (!this.visible) {
@@ -381,8 +386,12 @@ package desktop {
             for (var index:Number = 0; index < lines.length; index = index + 1) {
                 row = lines[index].split("\t");
                 if (row.length == 4) {
-                    rows.push(row);
-                    files[row[1]] = true;
+                    if (row[0] == "f") {
+                        files[row[1]] = true;
+                    }
+                    if ((row[0] == "f") == (this.mode == 1)) {
+                        rows.push(row);
+                    }
                 }
             }
             this.files = files;

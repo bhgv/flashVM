@@ -50,6 +50,7 @@ package {
         private var pending:String = ""; // EN/RU: One unsent command / одна неотправленная команда.
         private var commands:DesktopCommands; // EN/RU: Tools awaiting source synchronization / команды после публикации правок.
         private var waiting:Boolean = false; // EN/RU: Waiting for a result / ожидание результата.
+        private var dragMenuDirty:Boolean = false; // EN/RU: Deferred debugger menu refresh / отложенное меню отладчика.
         private var redraw:Boolean = false; // EN/RU: Updated pixels to show / новые пиксели для показа.
         private var resizeDirty:Boolean = false; // EN/RU: New local chrome needs paint / нужно показать новую геометрию.
         private var resizeWanted:String = ""; // EN/RU: Latest native extent as two wire words / последний нативный размер.
@@ -589,6 +590,12 @@ package {
             this.resizeDirty = false;
             var port:* = this.terminal;
             var sources:* = this.sources;
+            var gesture:* = this.gesture;
+            if (this.dragMenuDirty && !gesture.movingWindow()) {
+                this.dragMenuDirty = false;
+                this.updateMenu();
+                this.redraw = true;
+            }
             var packet:* = port.recv();
             var count:Number = 0;
             var queued:String = "";
@@ -597,11 +604,10 @@ package {
                 this.receiveFrame(packet);
                 count = count + 1;
                 if (count == 16) {
-                    return this.redraw ? true : 0;
+                    return this.redraw && !gesture.movingWindow() ? true : 0;
                 }
                 packet = port.recv();
             }
-            var gesture:* = this.gesture;
             var confirm:* = this.confirmation;
             var changed:Boolean = !gesture.movingWindow() && sources.update(this.activeSlot, this.sourceEditAllowed());
             changed = gesture.preview.turn() || changed;
@@ -829,8 +835,12 @@ package {
                 }
             } else if (code == "00010039" || code == "0001003b" || code == "0001003c" || code == "0001003f") {
                 tools.debugFrame(code, wire, current.panes);
-                this.updateMenu();
-                this.redraw = true;
+                if (gesture.movingWindow()) {
+                    this.dragMenuDirty = true;
+                } else {
+                    this.updateMenu();
+                    this.redraw = true;
+                }
             } else if (code == "00010030" && view == this.stagedTicket) {
                 sources.stageDiagnostic(frame);
             } else if ((code == "00010036" || code == "0001003e") && view == this.stagedTicket) {
@@ -990,6 +1000,10 @@ package {
         // EN/RU: Preview motion until release / показывать движение до отпускания.
         private function moveDrag(event:MouseEvent):void {
             var gesture:* = this.gesture;
+            if (gesture.movingWindow()) {
+                gesture.move(event.stageX, event.stageY);
+                return;
+            }
             var movie:* = this.movie;
             var sources:* = this.sources;
             var vectors:* = sources.vectors;

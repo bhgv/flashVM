@@ -441,6 +441,16 @@ package desktop {
         }
 
 
+        // EN: Check both tab slots against the same group in the committed layout.
+        // RU: Проверить принадлежность обеих вкладок одной группе подтверждённой раскладки.
+        public function sameTabGroup(from:Number, to:Number):Boolean {
+            var tabs:* = this.tabs;
+            var first:* = tabs[from];
+            var second:* = tabs[to];
+            return first != null && second != null && first.parent == second.parent;
+        }
+
+
         // EN: Use a native shelf or tab target to recover the document slot.
         // RU: Определить номер документа по нативной кнопке полки или вкладки.
         public function shelfSlot(target:*):Number {

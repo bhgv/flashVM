@@ -68,18 +68,23 @@ package desktop {
             var files:* = response.substr(41).split("\n");
             var edits:* = ProjectShelfScan.drafts(wire);
             var rows:* = [];
+            var membership:* = [];
             var path:String = "";
             var text:* = null;
             var partial:Boolean = false;
             var scanned:Number = 0;
             filter = filter.toLowerCase();
-            for (var at:Number = 0; at < files.length; at = at + 1) {
+            var at:Number = 0;
+            for (at = 0; at < files.length; at = at + 1) {
                 path = files[at];
                 if (path == "" || path.indexOf("\t") >= 0) {
                     continue;
                 }
-                if (mode == 1 || mode == 3) {
-                    rows.push("f\t" + path + "\t0\t" + path);
+                membership.push("f\t" + path + "\t0\t" + path);
+            }
+            for (at = 0; mode != 1 && mode != 3 && at < files.length; at = at + 1) {
+                path = files[at];
+                if (path == "" || path.indexOf("\t") >= 0) {
                     continue;
                 }
                 if (mode == 2 && filter == "") {
@@ -105,7 +110,7 @@ package desktop {
                     ProjectShelfScan.matches(rows, path, text, filter);
                 }
             }
-            reply.send((partial ? "+" : "=") + rows.join("\n"));
+            reply.send((partial ? "+" : "=") + membership.concat(rows).join("\n"));
             reply.close();
         }
     }

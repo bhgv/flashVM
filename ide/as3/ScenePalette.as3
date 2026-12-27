@@ -483,12 +483,14 @@ package desktop {
             var point:* = plane.globalToLocal(new Point(x, y));
             var layout:* = this.layout;
             layout.moveRoot(panel, drag[2] + point.x - drag[0], drag[3] + point.y - drag[1]);
-            layout.palette(this, false);
             var port:* = StyxTerminal;
             var position:* = plane.localToGlobal(new Point(this.x, this.y));
             if (port != null && port.previewPaneDrag != null && (this.renderedDrag || x != drag[4] || y != drag[5])) {
                 this.renderedDrag = port.previewPaneDrag(this.windowKey(), drag[4], drag[5],
                     position.x - drag[6].x, position.y - drag[6].y, false);
+            }
+            if (!this.renderedDrag) {
+                layout.palette(this, false);
             }
         }
 
@@ -520,6 +522,8 @@ package desktop {
         public function releaseFrame(ticket:String, x:Number, y:Number):String {
             this.moveFrame(x, y);
             this.stopDrag();
+            var layout:* = this.layout;
+            layout.palette(this, false);
             return "";
         }
 

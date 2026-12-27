@@ -329,11 +329,13 @@ package desktop {
             var position:* = null;
             var origin:* = start[6];
             layout.moveRoot(this, start[4] + current.x - start[2], start[5] + current.y - start[3]);
-            layout.palette(this, false);
             if (port != null && port.previewPaneDrag != null && (this.nativeDrag || x != start[0] || y != start[1])) {
                 position = plane.localToGlobal(new Point(this.x, this.y));
                 this.nativeDrag = port.previewPaneDrag(this.key, start[0], start[1],
                     position.x - origin.x, position.y - origin.y, false);
+            }
+            if (!this.nativeDrag) {
+                layout.palette(this, false);
             }
         }
 
@@ -364,6 +366,8 @@ package desktop {
         public function releaseFrame(ticket:String, x:Number, y:Number):String {
             this.moveFrame(x, y);
             this.finishMotion();
+            var layout:* = this.layout;
+            layout.palette(this, false);
             return "";
         }
     }

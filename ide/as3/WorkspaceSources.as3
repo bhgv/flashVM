@@ -568,6 +568,21 @@ package desktop {
             return [active is WorkspaceSource ? active : null, open, this.history];
         }
 
+        // EN: Keep a project scan across a selection change within the same live named group.
+        // RU: Сохранить обход проекта при выборе другой живой вкладки той же именованной группы.
+        public function sameSourceProject(previous:*, active:*):Boolean {
+            if (previous == null || active == null || previous.documentPath == "" || active.documentPath == "") {
+                return false;
+            }
+            var from:Number = Number("0x" + previous.identity.substr(0, 8));
+            var to:Number = Number("0x" + active.identity.substr(0, 8));
+            var buffers:* = this.buffers;
+            var layout:* = this.layout;
+            return buffers[from] === previous && buffers[to] === active && !this.boundSource(from) &&
+                !this.boundSource(to) && layout != null && layout.sameTabGroup(from, to);
+        }
+
+
         // EN: Report the committed terminal kind independently of its pane title.
         // RU: Сообщить тип опубликованного терминала независимо от заголовка.
         public function hasTerminal(slot:Number):Boolean {
