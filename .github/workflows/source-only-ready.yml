@@ -34,7 +34,7 @@ jobs:
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
-                  test "$(git write-tree)" = eef7b28e51fe628d61d53bc56a0d57cddd0d199f
+                  test "$(git write-tree)" = ffe1665f977a87b9bfa7a92aad5eb6f6deea9918
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build ffmpeg xvfb xauth libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxkbcommon-dev libgl1-mesa-dev libasound2-dev
@@ -146,7 +146,7 @@ jobs:
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   python3 flashVM/scripts/link_documentation_sources.py --check
-                  test "$(git write-tree)" = eef7b28e51fe628d61d53bc56a0d57cddd0d199f
+                  test "$(git write-tree)" = ffe1665f977a87b9bfa7a92aad5eb6f6deea9918
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build ffmpeg xvfb xauth libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxkbcommon-dev libgl1-mesa-dev libasound2-dev
