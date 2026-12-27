@@ -46,8 +46,10 @@ struct Program
 };
 
 
-/* [GC:] EN: Copy the array's own cells, never call a getter or conversion.
- * RU: Скопировать собственные ячейки массива без getter или приведения. */
+/* [GC:] EN: Copy the array's own cells and length without getters or
+ * conversion. Preserve holes instead of turning them into explicit nulls.
+ * RU: Скопировать собственные ячейки и длину без getter или приведения.
+ * Сохранить пропуски, не превращая их в явный null. */
 FVM_Result copy_parameter(FVM_Context *context, const FVM_Value &source,
     FVM_ExecutionWorkScope &work, size_t &remaining, FVM_Value &out)
 {
@@ -78,10 +80,10 @@ FVM_Result copy_parameter(FVM_Context *context, const FVM_Value &source,
     for (long i = 0; i < length; ++i)
     {
         status = work.step();
-        if (status == FVM_OK)
+        const Slots::const_iterator cell = source.object->indexed.find(static_cast<unsigned long>(i));
+        if (status == FVM_OK && cell != source.object->indexed.end())
         {
-            status = fvm_array_store_own(context, array, static_cast<unsigned long>(i),
-                load_slot(source.object, static_cast<unsigned long>(i)));
+            status = fvm_array_store_own(context, array, static_cast<unsigned long>(i), cell->second);
         }
         if (status != FVM_OK)
         {
@@ -102,8 +104,10 @@ FVM_Result descriptor(FVM_Context *context, const FVM_Value &source, GlobalNativ
 {
     if (library_value_id(context, source) != id)
     {
-        /* EN: Preserve malformed binding so execution rejects it normally.
-         * RU: Сохранить неверную привязку для обычного отказа при исполнении. */
+        /* EN: Preserve replacement bindings so execution applies its normal
+         * parameter defaults or texture validation.
+         * RU: Сохранить заменённые привязки для обычного восстановления
+         * умолчаний параметров или проверки текстур при исполнении. */
         out = source;
         return FVM_OK;
     }

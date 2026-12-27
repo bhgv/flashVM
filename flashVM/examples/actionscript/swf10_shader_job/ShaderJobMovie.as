@@ -58,7 +58,12 @@ package
                 trace("fixed", fixed.length, fixed[0]);
             }
             job.target = values;
+            // EN: A short float2 array supplies zero for its second lane.
+            // RU: Короткий массив float2 подставляет ноль во второй канал.
             gain.value = [2];
+            job.start(true);
+            trace("short input", values.length, values[0], values[1], values[7]);
+            gain.value = [2, "bad"];
             try
             {
                 job.start(true);
@@ -73,6 +78,11 @@ package
             gain.value = null;
             job.start(true);
             trace("defaults", values.length, values[0], values[1], values[6], values[7]);
+            // EN: A dynamic member replacement is not a ShaderParameter.
+            // RU: Замена динамического поля не является ShaderParameter.
+            shader.data.gain = [20, 40];
+            job.start(true);
+            trace("replaced", values.length, values[0], values[1], values[6], values[7]);
             try
             {
                 job.start(false);

@@ -38,10 +38,51 @@ package
             trace("uniforms", target.length, target[0], target[1], target[2], target[3], target[7]);
             integers.value = [32768, 0];
             verifyFailure(job, target, "range");
-            integers.value = [1.5, 0];
-            verifyFailure(job, target, "fraction");
-            integers.value = [1];
-            verifyFailure(job, target, "arity");
+            // EN: Numeric fractions truncate toward zero; short arrays and
+            // holes are distinct from explicit nonnumeric cells.
+            // RU: Дробные числа усекаются к нулю; короткие массивы и
+            // пропуски отличаются от явно нечисловых ячеек.
+            integers.value = [1.9, -2.9];
+            flags.value = [-0.9];
+            job.start(true);
+            trace("fraction", target.length, target[0], target[1], target[2], target[3], target[7]);
+            integers.value = [-3.8];
+            flags.value = [];
+            job.start(true);
+            trace("short", target.length, target[0], target[1], target[2], target[3], target[7]);
+            var sparse:Array = [];
+            sparse[1] = -9;
+            integers.value = sparse;
+            flags.value = [-4, "ignored"];
+            job.start(true);
+            trace("holes", target.length, target[0], target[1], target[2], target[3], target[7]);
+            integers.value = [4, -5, "ignored"];
+            flags.value = [2, "ignored"];
+            job.start(true);
+            trace("extra", target.length, target[0], target[1], target[2], target[3], target[7]);
+
+            // EN: Replacing the descriptor itself restores wire defaults;
+            // restoring the original descriptor restores its private value.
+            // RU: Замена самого дескриптора восстанавливает умолчания;
+            // возврат исходного дескриптора возвращает его частное значение.
+            shader.data.ints = [200, 201];
+            shader.data.flags = 9;
+            job.start(true);
+            trace("replaced", target.length, target[0], target[1], target[2], target[3], target[7]);
+            delete shader.data.ints;
+            delete shader.data.flags;
+            job.start(true);
+            trace("deleted", target.length, target[0], target[1], target[2], target[3], target[7]);
+            shader.data.ints = integers;
+            shader.data.flags = flags;
+            job.start(true);
+            trace("restored", target.length, target[0], target[1], target[2], target[3], target[7]);
+            integers.value = ["bad", 0];
+            verifyFailure(job, target, "type");
+            integers.value = [null, 0];
+            verifyFailure(job, target, "null cell");
+            integers.value = [NaN, 0];
+            verifyFailure(job, target, "nonfinite");
         }
 
 

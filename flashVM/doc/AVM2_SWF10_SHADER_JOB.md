@@ -13,12 +13,11 @@ and event delivery are not implemented in this slice.
 ## Execution
 
 The original private ShaderData bytes feed the same C record decoder,
-[finite float plan](PBJ_FLOAT_PLAN.md) and
-[fvm_pbj_float_grid_run](FVM_PBJ_FLOAT_GRID_RUN.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
-The job verifies parameter identity and packs input cells in declaration
-order. A float1–4 input expects a dense Array of finite numeric values
-with exact arity. A matrix2x2/3x3/4x4 input expects 4/9/16 cells in column-major order; see the [matrix tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Null value uses the original defaultValue metadata or
-zero, not an edited dynamic property. The hidden _OutCoord input, when
+[numeric plan](PBJ_NUMBER_PLAN.md) and
+[fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
+The job packs input cells in declaration order. Float1–4 and integer/bool
+1–4 consume their declared number of numeric Array cells. A matrix2x2/3x3/4x4
+consumes 4/9/16 cells in column-major order; see the [matrix tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Missing own cells and short arrays supply zero; extra cells are ignored. Integer/bool numbers in the signed16 range truncate toward zero. Nonfinite, nonnumeric or out-of-range cells fail. Replacing/removing the ShaderParameter descriptor, or null/undefined in its value, uses the original defaultValue metadata or zero, not the replacement dynamic property. See the [numeric conversion contract](PBJ_NUMBER_PLAN.md). The hidden _OutCoord input, when
 present, must be float2. The initial CPU coordinate convention uses
 (x + 0.5, y + 0.5); wider historical comparisons remain open.
 
@@ -41,7 +40,7 @@ called from interpreted and JIT-compiled ABC.
 
 A ShaderInput may bind BitmapData, little-endian ByteArray or Vector.<Number>. Each declared input is snapshotted as finite packed float cells before execution. BitmapData supplies its own size and first 1–4 normalized straight RGBA channels. Raw inputs use the ShaderInput width/height and require at least the declared number of cells; ByteArray words start at offset zero independently of its cursor. Invalid raw dimensions or insufficient data raise #2165; nonfinite cells are rejected. A source may be its own target. All snapshots and target staging share the native bound. ShaderJob uses the common nearest/linear sampler with edge-clamp policy.
 
-[Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. [Numeric uniforms](PBJ_NUMBER_PLAN.md) admit exact signed16 numeric int/bool arrays, preserving raw default metadata. No implicit resizing of fixed Vector, unsupported AS3 coercions,
+[Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. [Numeric uniforms](PBJ_NUMBER_PLAN.md) admit signed16 numeric int/bool arrays with truncation toward zero, preserving raw default metadata. No implicit resizing of fixed Vector, unsupported AS3 coercions,
 matrix output, loops, unlisted integer/logical opcodes, nonfinite results, GPU submission, general historical texture-edge/color/alpha/rounding parity,
 asynchronous progress/events or full historical compatibility
 claim. Unsupported execution is explicit.
@@ -62,6 +61,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_pbj_float_grid_run` | function | [include/flashvm/pbj_grid.h:57](../include/flashvm/pbj_grid.h#L57) |
 | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
 <!-- source-links:end -->

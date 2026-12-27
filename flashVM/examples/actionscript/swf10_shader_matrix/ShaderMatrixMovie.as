@@ -49,17 +49,22 @@ package
             job.start(true);
             trace("matrix4", target.length, target[0], target[1], target[2], target[3]);
 
-            // EN: Invalid matrix arity fails before target publication.
-            // RU: Неверная арность матрицы отвергается до публикации цели.
+            // EN: A short column-major matrix fills missing cells with zero.
+            // An explicit nonnumeric value still fails without publication.
+            // RU: Короткая матрица по столбцам дополняется нулями.
+            // Явная нечисловая ячейка по-прежнему отвергается без публикации.
+            shader.data.matrix.value = [1, 2, 3];
+            job.start(true);
+            trace("short matrix", target.length, target[0], target[1], target[2], target[3]);
             try
             {
-                shader.data.matrix.value = [1, 2, 3];
+                shader.data.matrix.value = [1, 2, "bad"];
                 job.start(true);
-                trace("unexpected arity");
+                trace("unexpected type");
             }
             catch (e:Error)
             {
-                trace("arity", target.length, target[0], target[1], target[2], target[3]);
+                trace("type", target.length, target[0], target[1], target[2], target[3]);
             }
         }
 

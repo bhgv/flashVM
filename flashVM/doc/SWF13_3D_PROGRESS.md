@@ -4,6 +4,35 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2605 — R08 · Historical numeric parameter array handling
+
+The [numeric uniform contract](PBJ_NUMBER_PLAN.md) now distinguishes a
+missing cell, explicit nonnumeric value and replaced ShaderParameter.
+The shared ShaderJob adapter truncates signed16-range int/bool numbers
+toward zero, zero-pads short/sparse float, matrix and integer Arrays,
+ignores excess cells, and recovers original metadata when a descriptor
+is replaced or deleted. ShaderFilter snapshots retain holes. C90 host
+numeric inputs remain exact signed32; no separate JIT implementation.
+[Numeric example](../examples/actionscript/swf10_shader_number/README.md) ·
+[Matrix example](../examples/actionscript/swf10_shader_matrix/README.md) ·
+[Filter snapshot example](../examples/actionscript/swf10_shader_filter_snapshot/README.md).
+Local real CMake 3.10.3, 14 Shader tutorials, both ASC modes, native
+interpreter/JIT agree (21 native entries in the expanded numeric movie,
+32 in the filter snapshot; zero in interpreter). Historical out-of-range,
+nonfinite and null-value conversion, GPU precision and asynchronous jobs
+remain open.
+
+[Network CI 52029113204](https://github.com/bhgv/flashVM/actions/runs/52029113204):
+all three Linux profiles passed, including ARM64 with actual CMake 3.10.3, and
+[macOS](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827)
+built the TLS and Objective-C++ STT player and passed SDK identity and version.
+Windows reached native code after the curl include fix, revealing two
+mixed declarations in the Win32 caption menu. Move both declarations
+to the C90 block head, retaining the exact call order and flags. Repeat
+Windows acceptance; the latest local curl/media protocol tests passed 19/19,
+15/15 PBJ CTest plus SDK identity, and the global help contains 8056 original
+documents, 9694 language views and 10986 reachable pages with no stale source links.
+
 ## 0.2604 — R08 · Exact mixed numeric PBJ uniforms
 
 The [numeric C90 plan](PBJ_NUMBER_PLAN.md) adds float/matrix and exact signed32

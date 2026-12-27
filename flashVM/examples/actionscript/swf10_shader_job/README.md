@@ -7,7 +7,8 @@ The example builds a version-1 PBJ program in memory: out =
 _OutCoord + gain. It sets gain.value = [2, 4], runs a 2 × 2 job
 with start(true) and reads packed float2 values from a ByteArray.
 It switches the same job to Vector.<Number>, checks failures without
-partial publication, and restores the original metadata default.
+partial publication, pads a short float2 array with zero, and restores the
+original metadata default (both via null value and descriptor replacement).
 No binary SWF or PBJ is stored.
 
 ```sh

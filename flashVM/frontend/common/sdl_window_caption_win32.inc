@@ -19,6 +19,7 @@ enum CaptionCommand
  * RU: Показать меню в экранных координатах события системного заголовка. */
 static void show_stage_caption(FVM_DesktopWindow *view, LPARAM position)
 {
+    int command;
     HMENU menu = CreatePopupMenu();
     if (!menu)
     {
@@ -46,7 +47,7 @@ static void show_stage_caption(FVM_DesktopWindow *view, LPARAM position)
         }
     }
     AppendMenuW(menu, MF_STRING, CaptionAbout, L"About FlashVM");
-    int command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
+    command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
         (short)LOWORD(position), (short)HIWORD(position), 0, view->caption_window, NULL);
     DestroyMenu(menu);
     if (command == CaptionAbout)
@@ -86,12 +87,13 @@ static LRESULT CALLBACK stage_caption_proc(HWND window, UINT message, WPARAM hit
 static void attach_stage_caption(FVM_DesktopWindow *view)
 {
     SDL_SysWMinfo info;
+    HWND window;
     SDL_VERSION(&info.version);
     if (!SDL_GetWindowWMInfo(view->window, &info) || info.subsystem != SDL_SYSWM_WINDOWS)
     {
         return;
     }
-    HWND window = info.info.win.window;
+    window = info.info.win.window;
     if (SetPropW(window, stage_caption_property, (HANDLE)view))
     {
         view->caption_original = (WNDPROC)SetWindowLongPtrW(window, GWLP_WNDPROC, (LONG_PTR)stage_caption_proc);

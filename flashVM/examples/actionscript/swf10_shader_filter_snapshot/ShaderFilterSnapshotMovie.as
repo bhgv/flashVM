@@ -36,6 +36,29 @@ package
             target.applyFilter(source, rect, new Point(0, 0), filter);
             trace("reassigned", pixel(target, 0), pixel(target, 1), pixel(target, 2));
 
+            // EN: Preserve holes in the private uniform array. Replacing the
+            // descriptor with an Array uses defaults, not that replacement.
+            // RU: Сохранить пропуски в частном массиве параметра. Замена
+            // дескриптора массивом использует умолчания, а не замену.
+            var sparse:Array = [];
+            sparse[2] = 1;
+            sparse[3] = 1;
+            shader.data.gain.value = sparse;
+            filter.shader = shader;
+            sparse[2] = 0;
+            target.applyFilter(source, rect, new Point(), filter);
+            trace("sparse snapshot", pixel(target, 0), pixel(target, 1));
+            shader.data.gain = [1, 1, 1, 1];
+            filter.shader = shader;
+            target.applyFilter(source, rect, new Point(), filter);
+            trace("replacement", pixel(target, 0), pixel(target, 1));
+
+            // EN: Restore the initial green snapshot before testing byteCode.
+            // RU: Восстановить исходную зелёную копию перед проверкой byteCode.
+            shader.byteCode = program(false);
+            shader.data.gain.value = [0, 1, 0, 1];
+            filter.shader = shader;
+
             // EN: Replacing byteCode leaves the private program untouched.
             // RU: Замена byteCode не меняет частную программу.
             shader.byteCode = program(true);

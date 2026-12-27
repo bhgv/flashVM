@@ -48,12 +48,12 @@ size_t uniform_width(FVM_PbjType type)
 }
 
 
-/* EN: Conservative historical AS3 uniform subset: exact signed16 numbers,
- * including raw numeric bool values. No coercion or calls into managed code.
- * C host accepts signed32; additional AS3 conversions need a Player oracle.
- * RU: Консервативное историческое подмножество AS3: точные числа signed16,
- * включая сырые числовые bool. Без приведения и вызовов управляемого кода.
- * C-хост принимает signed32; прочие приведения AS3 требуют эталона Player.
+/* EN: Read a numeric cell, truncating an in-range integer/bool toward zero
+ * as observed in the Player traces. No conversion of other managed types;
+ * out-of-range and nonfinite numbers still fail. The C API stays exact.
+ * RU: Прочитать числовую ячейку, усечь int/bool внутри диапазона к нулю
+ * согласно трассам Player. Без приведения других управляемых типов;
+ * числа вне диапазона и неконечные отвергаются. C API остаётся точным.
  */
 bool finite_cell(const FVM_Value &value, bool integer, double &out)
 {
@@ -64,8 +64,7 @@ bool finite_cell(const FVM_Value &value, bool integer, double &out)
     if (integer)
     {
         if (!(value.number >= FVM_SHADER_UNIFORM_SIGNED16_MIN &&
-            value.number <= FVM_SHADER_UNIFORM_SIGNED16_MAX) ||
-            static_cast<double>(static_cast<long>(value.number)) != value.number)
+            value.number <= FVM_SHADER_UNIFORM_SIGNED16_MAX))
         {
             return false;
         }
@@ -74,15 +73,17 @@ bool finite_cell(const FVM_Value &value, bool integer, double &out)
     {
         return false;
     }
-    out = value.number;
+    out = integer ? static_cast<double>(static_cast<long>(value.number)) : value.number;
     return true;
 }
 
 
-/* EN: Recover the original default metadata when value is null, otherwise
- * default to zero. Preserve raw int/bool metadata without float conversion.
- * RU: При null в value извлечь исходное defaultValue, иначе нули.
- * Сохранять сырые int/bool-метаданные без преобразования во float. */
+/* EN: Recover original default metadata for param from program into count
+ * cells, or zero when absent. Charge work per visited record. Preserve raw
+ * int/bool metadata without float conversion; errors abort the current job.
+ * RU: Получить исходные метаданные param из program в count ячеек,
+ * при отсутствии — нули. Учитывать работу по каждой просмотренной записи.
+ * Сохранять сырые int/bool без float-преобразования; ошибки прерывают задание. */
 FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &param,
                          FVM_ExecutionWorkScope &work, double *cells, size_t count)
 {
@@ -139,8 +140,13 @@ FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &par
 }
 
 
-/* EN: Read a dense numeric parameter array from the current managed data.
- * RU: Прочитать плотный числовой массив параметра из текущих управляемых данных. */
+/* EN: Read the declared width from the current managed data. Missing/replaced
+ * descriptors use wire defaults; holes and short arrays supply zero. An
+ * excess array tail is never inspected. Failure leaves the target unpublished.
+ * RU: Прочитать объявленную ширину из текущих управляемых данных. Для
+ * отсутствующего/заменённого дескриптора — исходные метаданные; пропуски и
+ * короткие массивы дополняются нулём. Лишний хвост не читается. При ошибке
+ * целевой результат не публикуется. */
 FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
                            const FVM_PbjParameterInfo &param, FVM_ExecutionWorkScope &work,
                            double *cells, size_t count)
@@ -153,9 +159,14 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
     {
         status = read_dynamic(&data, key, descriptor);
     }
-    if (status != FVM_OK || library_value_id(data.owner, descriptor) != NativeShaderParameter)
+    if (status == FVM_NOT_FOUND ||
+        (status == FVM_OK && library_value_id(data.owner, descriptor) != NativeShaderParameter))
     {
-        return FVM_INVALID_ARGUMENT;
+        return default_cells(program, param, work, cells, count);
+    }
+    if (status != FVM_OK)
+    {
+        return status;
     }
     const FVM_Value value = load_slot(descriptor.object, LibraryThird);
     if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
@@ -169,14 +180,24 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
     }
     long length = 0;
     status = fvm_array_legacy_length(data.owner, value.object, &length);
-    if (status != FVM_OK || length < 0 || static_cast<size_t>(length) != count)
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (length < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
     for (size_t i = 0; i < count; ++i)
     {
-        if (!finite_cell(load_slot(value.object, static_cast<unsigned long>(i)),
-            param.integer_bank != 0, cells[i]))
+        cells[i] = 0.0;
+        if (i >= static_cast<size_t>(length))
+        {
+            continue;
+        }
+        const Slots::const_iterator cell = value.object->indexed.find(static_cast<unsigned long>(i));
+        if (cell != value.object->indexed.end() &&
+            !finite_cell(cell->second, param.integer_bank != 0, cells[i]))
         {
             return FVM_INVALID_ARGUMENT;
         }

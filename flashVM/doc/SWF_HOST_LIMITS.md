@@ -202,7 +202,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L148 / 0.2604 | [Old-CMake Windows job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112271) used MinGW and rejected the vendor curl_off_t long long declaration with strict C90. | Mark the actual staged curl public include path SYSTEM, without changing VM language mode, vendor source or TLS. Verify generated old-CMake flags and repeat Windows CI. |
 
-| L149 / 0.2604 | [Old-CMake macOS job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) reached pinned SDL2 and failed its Apple-only CMake 3.24 requirement for LINK_LIBRARY framework expressions. | Translate the exact pinned build description to corresponding Clang strong/weak framework flags. All 20 entries verified on CMake 3.10.3; native macOS rerun required. |
+| L149 / 0.2604 | [Old-CMake macOS job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) reached pinned SDL2 and failed its Apple-only CMake 3.24 requirement for LINK_LIBRARY framework expressions. | Translate the exact pinned build description to corresponding Clang strong/weak framework flags. All 20 entries verified on CMake 3.10.3; [native macOS rerun](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827) passed with TLS and Objective-C++ STT enabled. Recovered. |
+
+| L150 / 0.2605 | [Windows old-CMake rerun](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001840) passed the previously failing curl host compilation, but MinGW strict C90 diagnosed two declarations after statements in the Win32 caption menu. | Move declarations before statements without moving calls or changing SDL behavior. Repeat native Windows build and SDK identity test. No language-mode relaxation. |
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

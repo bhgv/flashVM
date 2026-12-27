@@ -14,4 +14,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
     --swf-version 10 flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
 ```
 
-The [expected trace](ShaderNumberMovie.trace.txt) checks two pixels, -32768/32767, raw bool, defaults, exact arity and preservation of the target on range/fraction errors. ABC and SWF are generated temporarily. The AS3 subset accepts only exact signed16 numeric cells; coercion beyond that subset needs a historical oracle. The C API accepts exact signed32.
+The [expected trace](ShaderNumberMovie.trace.txt) checks two pixels, -32768/32767, raw bool, signed fractional truncation, short/empty/sparse Arrays, ignoring even nonnumeric values in the extra tail, replacing and restoring the descriptor, and atomic failure on range, type, explicit null cell and NaN. Compare the output before and after each job; its fourth lane remains the independent x coordinate. ABC and SWF are generated temporarily. Out-of-range and nonfinite historical conversions remain open; the C API accepts exact signed32.
