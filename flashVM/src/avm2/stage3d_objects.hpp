@@ -73,6 +73,16 @@ FVM_Result read_stage3d_mode(const FVM_Value &name, FVM_Value &out);
 FVM_Result read_stage3d_texture_format(const FVM_Value &name, FVM_Value &out);
 
 
+/* EN: Read VERTEX/FRAGMENT constants of Context3DProgramType.
+ * RU: Прочитать константы VERTEX/FRAGMENT Context3DProgramType. */
+FVM_Result read_stage3d_program_type(const FVM_Value &name, FVM_Value &out);
+
+
+/* EN: Read historical vertex input format string constants.
+ * RU: Прочитать исторические строковые константы формата атрибутов. */
+FVM_Result read_stage3d_vertex_format(const FVM_Value &name, FVM_Value &out);
+
+
 /* [GC:] EN: Execute one supported method on a rooted owner-local handle.
  * RU: Выполнить один поддержанный метод на удерживаемом объекте владельца. */
 FVM_Result call_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name,

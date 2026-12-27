@@ -2,7 +2,7 @@ initial 1 true true true true 0 0
 placement 3 4 false
 pending true
 created 1 true true
-geometry true true 2 1 7
+geometry true true 2 1 11
 textures true true true true 2 true 9
 red true true true
 created 2 true true

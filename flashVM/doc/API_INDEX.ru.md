@@ -1,5 +1,11 @@
 # Указатель C API FlashVM
 
+[R16: привязка атрибутов AS3](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.ru.md).
+
+[R16: атрибуты вершин и вызов AGAL](GRAPHICS_VERTEX.ru.md).
+
+[R16: выбор программы и константы AS3](AVM2_STAGE3D_PROGRAMS.ru.md).
+
 [R16: привязка программы и банки констант](FVM_GRAPHICS_PROGRAM_BIND.ru.md).
 
 [Программы AS3 (R14)](AVM2_STAGE3D_PROGRAMS.ru.md).
@@ -157,6 +163,8 @@ Windowless logical-stage adapter / Адаптер без окна: [EN](OFFSCREE
 Binary S-record codec / Двоичный codec: [EN](SRECORD.md) / [RU](SRECORD.ru.md).
 Accepted resource/filesystem design / Принятый план ФС ресурсов: [EN](RESOURCE_NAMESPACE.md) / [RU](RESOURCE_NAMESPACE.ru.md).
 Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESOURCE_DISPATCH.ru.md).
+
+[Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

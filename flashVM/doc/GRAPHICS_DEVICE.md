@@ -107,6 +107,9 @@ command queue yet. R12 remains open.
 - [fvm_graphics_device_create_with_pipeline](FVM_GRAPHICS_DEVICE_CREATE_WITH_PIPELINE.md) — Create a device with a separate optional pipeline provider ABI.
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.md) — Validate and publish a copied native pipeline state.
 - [fvm_graphics_device_get_pipeline](FVM_GRAPHICS_DEVICE_GET_PIPELINE.md) — Copy the last accepted pipeline snapshot.
+[Geometry reads and vertex attributes](GRAPHICS_VERTEX.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.md).
+
+[Indexed reference color draw](GRAPHICS_DRAW.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -140,4 +143,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:336](../include/flashvm/graphics_device.h#L336) |
 | `fvm_graphics_device_submit` | function | [include/flashvm/graphics_device.h:231](../include/flashvm/graphics_device.h#L231) |
 | `fvm_graphics_pipeline_init` | function | [include/flashvm/graphics_device.h:319](../include/flashvm/graphics_device.h#L319) |
+| `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
 <!-- source-links:end -->

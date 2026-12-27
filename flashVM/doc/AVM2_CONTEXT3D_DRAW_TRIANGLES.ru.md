@@ -1,0 +1,34 @@
+# Context3D.drawTriangles
+
+[English](AVM2_CONTEXT3D_DRAW_TRIANGLES.md) · [Нативный API](GRAPHICS_DRAW.ru.md) ·
+[Туториал AS3](../examples/actionscript/swf13_stage3d_draw/README.ru.md)
+
+```actionscript
+context.drawTriangles(indexBuffer:IndexBuffer3D, firstIndex:int = 0,
+                      numTriangles:int = -1):void
+```
+
+Допуск FP11.0 / SWF13. Буфер должен принадлежать этому точному живому Context3D.
+firstIndex — позиция индекса; -1 рисует все оставшиеся полные тройки, ноль
+проверяет поверхность и диапазон/буфер без выполнения шейдера. Dispose,
+чужой буфер, неверный диапазон, отсутствующее привязывание или недопустимое
+нативное состояние дают соответствующее исключение Stage3D. Выбранная
+Program3D, нужные привязки и банки констант используются одной C-функцией
+в интерпретаторе и JIT:
+[fvm_graphics_device_draw_triangles_counted](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_COUNTED.ru.md).
+Callback учитывает существующий бюджет VM и остановку worker.
+Синхронно, атомарно при отказе, меняет только back; требуется явный present.
+Пока программный цветовой режим без depth, выборок текстур, GPU, композиции
+Stage и подтверждённой попиксельной эквивалентности Adobe.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:79](../include/flashvm/graphics_draw.h#L79) |
+<!-- source-links:end -->

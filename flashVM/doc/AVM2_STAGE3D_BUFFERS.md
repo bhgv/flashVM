@@ -66,9 +66,9 @@ vb.dispose();
 ib.dispose();
 ```
 
-This stores geometry, not a rendered triangle. Texture resources, AGAL,
-vertex attribute binding, indexed drawing, depth/stencil, Stage compositing,
-and real GPU providers remain roadmap work. Native tests inspect every
+This stores geometry, not a rendered triangle. Texture staging, AGAL and
+vertex bindings have separate native contracts. Indexed color drawing is now available separately; depth/stencil,
+Stage compositing and real GPU providers remain roadmap work. Native tests inspect every
 uploaded byte, resource counters, rollback, forced GC, and old-context
 isolation in both interpreter and native JIT.
 
@@ -76,3 +76,7 @@ isolation in both interpreter and native JIT.
 [Lease lifecycle](../src/avm2/stage3d_objects.cpp) ·
 [Native element upload](FVM_GRAPHICS_BUFFER_UPLOAD_ELEMENTS.md) ·
 [Host oracle](../tests/avm2_stage3d.cpp)
+
+[AS3 vertex attributes](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md) · [Context3DVertexBufferFormat](AVM2_CONTEXT3D_VERTEX_FORMAT.md).
+
+[Reference color triangle drawing](AVM2_CONTEXT3D_DRAW_TRIANGLES.md).

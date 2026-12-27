@@ -58,7 +58,14 @@ still require the following roadmap stages.
 
 ## Program3D
 
-Generate MOV from AGAL1 fields without a binary asset, upload through a bound method, check position/endian, mutate ByteArray, reject unsupported tex and null, collect a temporary resource, and test a stale program after recreation. The C test evaluates both actual uploaded plans. [API](../../../doc/AVM2_STAGE3D_PROGRAMS.md). No setProgram/drawTriangles.
+Generate MOV from AGAL1 fields without a binary asset, upload through a bound method, check position/endian, mutate ByteArray, reject unsupported tex and null, collect a temporary resource, and test a stale program after recreation. The C test evaluates both actual uploaded plans. [API](../../../doc/AVM2_STAGE3D_PROGRAMS.md). No drawTriangles.
+
+## Selection and constants
+
+The constants method fills vc0–1, fc0 and fc27 with [program selection](../../../doc/AVM2_CONTEXT3D_SET_PROGRAM.md), [Vector](../../../doc/AVM2_CONTEXT3D_SET_CONSTANTS_VECTOR.md) upload using explicit/default counts, and [Matrix](../../../doc/AVM2_CONTEXT3D_SET_CONSTANTS_MATRIX.md) upload in both orders. Mutating the original data must leave the native snapshot intact. Invalid ranges, type and nonfinite value reject without partial writes. A selected temporary program has no ordinary AS3 reference and must survive GC via the context; changing selection lets GC release it. The recreated context rejects the old program, and explicit disposal of a selected program unbinds it. The host checks C API execution, both output registers and matrix banks, not only trace. ByteArray constants, vertex binding and drawing remain later work.
+## Vertex attribute binding
+
+[setVertexBufferAt](../../../doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md) binds three views of one buffer and a temporary buffer at slot 7, retained only by Context3D. The runner inspects native attributes after GC, failed ranges and formats, disposal of all matching slots, release after null, and rejection of the old foreign buffer. No drawing yet.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

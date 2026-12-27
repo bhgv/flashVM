@@ -1,0 +1,139 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Atomic color reference draw over common indexed geometry and AGAL.
+ * RU: Атомарная эталонная отрисовка цвета поверх общей геометрии и AGAL.
+ */
+#include "graphics_draw_private.h"
+#include <stdlib.h>
+
+
+/* EN: Copy three uint16 indices, fetch and run their selected vertex shaders.
+ * Borrow target and handle until return; only target scratch can change.
+ * RU: Копировать три uint16-индекса, читать и выполнять выбранный вершинный
+ * шейдер. Заимствовать target и токен до возврата; менять только scratch. */
+static FVM_Result triangle(FvmDrawTarget *target, FVM_GraphicsHandle indices, size_t first)
+{
+    unsigned char wire[6];
+    FVM_GraphicsShaderOutputs vertices[FVM_DRAW_TRIANGLE_VERTICES];
+    unsigned int i;
+    FVM_Result result = fvm_graphics_buffer_read_elements(target->device, indices,
+        first, FVM_DRAW_TRIANGLE_VERTICES, wire, sizeof(wire));
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
+    {
+        size_t index = (size_t)wire[i * 2U] | ((size_t)wire[i * 2U + 1U] << 8);
+        vertices[i].struct_size = sizeof(vertices[i]);
+        result = fvm_graphics_program_run_bound_vertex(target->device, index, vertices + i);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return fvm_draw_clipped(target, vertices);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw.h. */
+FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle indices, size_t first_index, size_t count,
+    FVM_GraphicsDrawWork work, void *work_state)
+{
+    const DeviceBuffer *entry;
+    FVM_GraphicsHandle program;
+    FvmDrawTarget target;
+    size_t i;
+    size_t bytes;
+    FVM_Result result = fvm_graphics_device_ready_surface(device);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    entry = fvm_graphics_device_lookup(device, indices);
+    if (!entry || !entry->native || entry->kind != FVM_GRAPHICS_BUFFER_INDEX_U16 ||
+        first_index > entry->elements || count > (entry->elements - first_index) / FVM_DRAW_TRIANGLE_VERTICES)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!count)
+    {
+        return FVM_OK;
+    }
+    if (count > FVM_GRAPHICS_DRAW_MAX_TRIANGLES || !device->draw.read_back ||
+        !device->draw.replace_back || !device->geometry.buffer_read)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    result = fvm_graphics_program_get_bound(device, &program);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    target.device = device;
+    target.work = work;
+    target.work_state = work_state;
+    target.width = device->info.width;
+    target.samples_left = FVM_GRAPHICS_DRAW_MAX_SAMPLES;
+    if (device->pipeline_valid)
+    {
+        target.state = device->pipeline_state;
+    }
+    else
+    {
+        result = fvm_graphics_pipeline_init(&target.state, device->info.width, device->info.height);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (target.state.depth_test || target.state.depth_write)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    /* EN: Scratch is bounded by the existing configured back surface size.
+     * Only the final replacement can affect the provider; earlier errors
+     * discard the complete working image, not just the last triangle.
+     * RU: Scratch ограничен размером существующей back-поверхности.
+     * Только последняя замена меняет провайдер; предыдущие ошибки
+     * отбрасывают всю рабочую картинку, не только последний треугольник. */
+    bytes = (size_t)(device->surface_bytes / 2UL);
+    if (work)
+    {
+        /* EN: Account for both surface copies before allocation.
+         * RU: Учесть обе копии поверхности до выделения. */
+        const size_t copy_units = (bytes / 4096U + (bytes % 4096U != 0U)) * 2U;
+        result = work(work_state, copy_units);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    target.pixels = (unsigned char *)malloc(bytes);
+    if (!target.pixels)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    result = device->draw.read_back(device->state, target.pixels, bytes);
+    for (i = 0; result == FVM_OK && i < count; ++i)
+    {
+        result = work ? work(work_state, 1U) : FVM_OK;
+        if (result == FVM_OK)
+        {
+            result = triangle(&target, indices, first_index + i * FVM_DRAW_TRIANGLE_VERTICES);
+        }
+    }
+    if (result == FVM_OK)
+    {
+        result = device->draw.replace_back(device->state, target.pixels, bytes);
+    }
+    free(target.pixels);
+    return result;
+}
+
+/* EN/RU: Unmetered host entry / Вход хоста без внешнего учёта. */
+FVM_API FVM_Result fvm_graphics_device_draw_triangles(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle indices, size_t first_index, size_t count)
+{
+    return fvm_graphics_device_draw_triangles_counted(device, indices, first_index, count, NULL, NULL);
+}

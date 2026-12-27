@@ -60,6 +60,10 @@ size_t stage3d_arity(GlobalNative id, const FVM_Value &name)
         {
             return 4;
         }
+        if (core_name(name, "drawTriangles"))
+        {
+            return 3;
+        }
         if (core_name(name, "clear"))
         {
             return 7;

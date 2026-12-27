@@ -55,6 +55,7 @@ inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AV
     if (id == NativeOutputProgressEvent || id == NativeStage3D || id == NativeContext3D ||
         id == NativeVectorStage3D || id == NativeContext3DRenderMode ||
         id == NativeVertexBuffer3D || id == NativeIndexBuffer3D || id == NativeProgram3D ||
+        id == NativeContext3DProgramType || id == NativeContext3DVertexBufferFormat ||
         (id >= NativeTextureBase && id <= NativeContext3DTextureFormat))
     {
         return level >= FVM_AVM2_API_FP11_0;

@@ -109,6 +109,9 @@ thread или очереди гостевых команд. Не считать 
 - [fvm_graphics_device_create_with_pipeline](FVM_GRAPHICS_DEVICE_CREATE_WITH_PIPELINE.ru.md) — Создать устройство с отдельным ABI провайдера pipeline.
 - [fvm_graphics_device_set_pipeline](FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md) — Проверить и опубликовать копируемое состояние pipeline.
 - [fvm_graphics_device_get_pipeline](FVM_GRAPHICS_DEVICE_GET_PIPELINE.ru.md) — Скопировать последний принятый снимок pipeline.
+[Чтение геометрии и атрибуты](GRAPHICS_VERTEX.ru.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.ru.md).
+
+[Индексированное эталонное рисование](GRAPHICS_DRAW.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -142,4 +145,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:336](../include/flashvm/graphics_device.h#L336) |
 | `fvm_graphics_device_submit` | function | [include/flashvm/graphics_device.h:231](../include/flashvm/graphics_device.h#L231) |
 | `fvm_graphics_pipeline_init` | function | [include/flashvm/graphics_device.h:319](../include/flashvm/graphics_device.h#L319) |
+| `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
 <!-- source-links:end -->

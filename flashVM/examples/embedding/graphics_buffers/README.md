@@ -19,6 +19,7 @@ Expected:
 ```text
 vertex 3 x 2, 24 bytes
 index 3, 6 bytes
+va0 = (0, 1, 0, 1)
 disposed: 0 bytes
 ```
 
@@ -39,3 +40,14 @@ The independent mock in [graphics_device.c](../../../tests/graphics_device.c)
 and [typed fixture](../../../tests/graphics_buffer_typed_fixture.inc) verifies
 exact byte copies, provider failure rollback, raw-buffer compatibility, loss
 and stale handles. Drawing and AS3 bindings are separate work.
+
+## Read the bound geometry
+
+After upload, use [vertex_bind](../../../doc/FVM_GRAPHICS_VERTEX_BIND.md) to
+interpret the two-word stride as va0.xy. [buffer_read_elements](../../../doc/FVM_GRAPHICS_BUFFER_READ_ELEMENTS.md)
+copies index 2 (two little-endian bytes). Decode it to vertex 2 and
+[vertex_read](../../../doc/FVM_GRAPHICS_VERTEX_READ.md) fetches va0 only
+(mask 1): the resulting float4 is (0,1,0,1). Disposing the buffer clears the weak
+binding. A provider with no read extension returns UNSUPPORTED, rather than
+silently allocating a mirror. See [bound program invocation](../../../doc/FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.md)
+for feeding these vertices into a selected AGAL program.

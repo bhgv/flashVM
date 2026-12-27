@@ -4,6 +4,15 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2697 — R16 · Программы, константы, привязки и индексированное рисование
+
+[Общий C API](GRAPHICS_DRAW.ru.md) · [AS3](AVM2_CONTEXT3D_DRAW_TRIANGLES.ru.md) · [C90](../examples/embedding/graphics_draw/README.ru.md).
+Выбор Program3D, константы Vector/Matrix и восемь GC-слотов атрибутов: [CI объединённого кандидата](https://github.com/bhgv/flashVM/actions/runs/52186229259) на x86-64/ARM64, 26/26, после чего master продвинулся независимым DesktopIDE-коммитом.
+В независимый master 172bbc34 (STEPcode, 0.2696) перенесены те же исходники Stage3D; новый профиль FVM_BUILD_STEPCODE выключен по умолчанию. Новый программный цветовой draw: clipping, перспектива varying, top-left,
+cull, scissor, source-over, маска, discard, атомарный rollback и бюджет VM.
+Локальные пиксельные тесты C90/ASan/UBSan прошли; полная интеграция требует CI.
+Depth/stencil, текстуры, GPU, Stage, ByteArray-константы остаются открытыми.
+
 ## 0.2692 — R16 · Нативная привязка и константы
 
 [API](FVM_GRAPHICS_PROGRAM_BIND.ru.md) · [Пример](../examples/embedding/graphics_program/README.ru.md). Слабый токен программы, раздельные банки vc/fc, атомарные копии, сброс при потере контекста и общий CPU-вызов. Локальный C90-тест; привязка AS3, атрибуты, draw и GPU остаются открыты.

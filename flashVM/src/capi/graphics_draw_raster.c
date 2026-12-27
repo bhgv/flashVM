@@ -1,0 +1,304 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Deterministic reference color rasterization of clipped AGAL triangles.
+ * RU: Детерминированная эталонная растеризация цвета отсечённых треугольников AGAL.
+ */
+#include "graphics_draw_private.h"
+#include <float.h>
+#include <math.h>
+#include <string.h>
+
+
+/* EN: Projected XY, positive reciprocal W and borrowed clip varyings.
+ * RU: Экранные XY, положительное обратное W и заимствованные varying. */
+typedef struct ScreenVertex
+{
+    double x; /* Pixel X / Экранный X. */
+    double y; /* Pixel Y down / Экранный Y вниз. */
+    double inverse_w; /* Reciprocal clip W / Обратное W. */
+    const FvmDrawVertex *source; /* Borrowed until raster returns / До возврата. */
+} ScreenVertex;
+
+
+/* EN: Clamp normalized coordinates to the clip box after floating arithmetic.
+ * RU: Ограничить нормированные координаты clip-объёмом после вычислений. */
+static double unit(double value)
+{
+    return value < 0.0 ? 0.0 : value > 1.0 ? 1.0 : value;
+}
+
+
+/* EN: Project a clipped vertex into the positive top-left pixel viewport.
+ * Reject the W=0 apex, whose projective position is undefined.
+ * RU: Спроецировать отсечённую вершину в viewport сверху слева.
+ * Отклонить вершину W=0 с неопределённой проекцией. */
+static int project(const FvmDrawVertex *source, const FVM_GraphicsRect *viewport, ScreenVertex *out)
+{
+    const double *p = source->position;
+    if (!(p[3] > 0.0))
+    {
+        return 0;
+    }
+    out->inverse_w = 1.0 / p[3];
+    out->x = viewport->x + unit((p[0] * out->inverse_w + 1.0) * 0.5) * viewport->width;
+    out->y = viewport->y + unit((1.0 - p[1] * out->inverse_w) * 0.5) * viewport->height;
+    out->source = source;
+    return 1;
+}
+
+
+/* EN: Signed edge in top-left screen coordinates, positive interior
+ * for clockwise winding. Pixel centers are sampled, not corner points.
+ * RU: Знаковое ребро в экранных координатах сверху, внутри положительно
+ * при обходе по часовой стрелке. Пробы в центрах пикселей. */
+static double edge(const ScreenVertex *a, const ScreenVertex *b, double x, double y)
+{
+    return (b->x - a->x) * (y - a->y) - (b->y - a->y) * (x - a->x);
+}
+
+
+/* EN: Include shared-edge samples only for a top or left oriented edge.
+ * RU: Включать пробы общего ребра только для верхнего/левого направления. */
+static int top_left(const ScreenVertex *a, const ScreenVertex *b)
+{
+    return b->y < a->y || (b->y == a->y && b->x > a->x);
+}
+
+
+/* EN: Positive interior or exact top-left edge coverage.
+ * RU: Положительная внутренняя область либо точное покрытие top-left. */
+static int covered(double value, const ScreenVertex *a, const ScreenVertex *b)
+{
+    return value > 0.0 || (value == 0.0 && top_left(a, b));
+}
+
+
+/* EN: Round a normalized color component to RGBA8.
+ * RU: Округлить нормированную компоненту цвета к RGBA8. */
+static unsigned char rgba8(double value)
+{
+    return (unsigned char)(unit(value) * 255.0 + 0.5);
+}
+
+
+/* EN: Blend straight RGBA (not premultiplied), then apply write mask.
+ * Fully transparent source over is a no-op, preserving hidden RGB.
+ * RU: Смешать прямой RGBA (не premultiplied), затем маска записи.
+ * Полностью прозрачный source-over — без изменений скрытого RGB. */
+static void write_color(const FVM_GraphicsPipelineState *state, const float *source, unsigned char *dst)
+{
+    double out[4];
+    unsigned int lane;
+    for (lane = 0; lane < 4; ++lane)
+    {
+        out[lane] = unit(source[lane]);
+    }
+    if (state->blend == FVM_GRAPHICS_BLEND_SOURCE_OVER)
+    {
+        const double sa = out[3];
+        const double da = dst[3] / 255.0;
+        const double remain = da * (1.0 - sa);
+        if (sa == 0.0)
+        {
+            return;
+        }
+        out[3] = sa + remain;
+        for (lane = 0; lane < 3; ++lane)
+        {
+            out[lane] = (out[lane] * sa + dst[lane] / 255.0 * remain) / out[3];
+        }
+    }
+    for (lane = 0; lane < 4; ++lane)
+    {
+        if (state->color_mask & (1U << lane))
+        {
+            dst[lane] = rgba8(out[lane]);
+        }
+    }
+}
+
+
+/* EN: Interpolate varying registers with reciprocal W, invoke the bound
+ * fragment plan, honor discard. Scratch output only, error propagated.
+ * RU: Интерполировать varying через обратное W, вызвать фрагментный план,
+ * учесть discard. Только scratch; ошибка передаётся. */
+static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
+    const double *edges, unsigned int x, unsigned int y)
+{
+    double weights[3];
+    double sum = 0.0;
+    FVM_GraphicsShaderInputs input;
+    FVM_GraphicsShaderOutputs output;
+    unsigned int i;
+    unsigned int reg;
+    unsigned int lane;
+    FVM_Result result;
+    memset(&input, 0, sizeof(input));
+    input.struct_size = sizeof(input);
+    output.struct_size = sizeof(output);
+    for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
+    {
+        weights[i] = edges[i] * v[i].inverse_w;
+        sum += weights[i];
+    }
+    if (!(sum > 0.0))
+    {
+        return FVM_ERROR;
+    }
+    for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
+    {
+        weights[i] /= sum;
+    }
+    for (reg = 0; reg < FVM_GRAPHICS_AGAL_VARYINGS; ++reg)
+    {
+        for (lane = 0; lane < FVM_DRAW_VERTEX_LANES; ++lane)
+        {
+            double value = 0.0;
+            for (i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
+            {
+                value += weights[i] * v[i].source->varying[reg][lane];
+            }
+            if (!(value >= -FLT_MAX && value <= FLT_MAX))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            input.varyings[reg][lane] = (float)value;
+        }
+    }
+    result = fvm_graphics_program_run_bound(target->device, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &output);
+    if (result == FVM_OK && !output.discarded)
+    {
+        write_color(&target->state, output.output, target->pixels + ((size_t)y * target->width + x) * 4U);
+    }
+    return result;
+}
+
+
+/* EN: Compute the integer bounding rectangle of three inside-viewport
+ * vertices, intersect with the configured scissor. Exclusive right/bottom.
+ * RU: Целый охватывающий прямоугольник трёх вершин внутри viewport,
+ * пересечь с заданным scissor. Правая/нижняя границы исключены. */
+static FVM_GraphicsRect bounds(const ScreenVertex *v, const FVM_GraphicsPipelineState *state)
+{
+    FVM_GraphicsRect result;
+    const FVM_GraphicsRect *clip = state->scissor_enabled ? &state->scissor : &state->viewport;
+    double min_x = v[0].x;
+    double min_y = v[0].y;
+    double max_x = v[0].x;
+    double max_y = v[0].y;
+    unsigned int i;
+    unsigned int right;
+    unsigned int bottom;
+    for (i = 1; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
+    {
+        if (v[i].x < min_x)
+        {
+            min_x = v[i].x;
+        }
+        if (v[i].x > max_x)
+        {
+            max_x = v[i].x;
+        }
+        if (v[i].y < min_y)
+        {
+            min_y = v[i].y;
+        }
+        if (v[i].y > max_y)
+        {
+            max_y = v[i].y;
+        }
+    }
+    result.x = (unsigned int)floor(min_x);
+    result.y = (unsigned int)floor(min_y);
+    right = (unsigned int)ceil(max_x);
+    bottom = (unsigned int)ceil(max_y);
+    if (result.x < clip->x)
+    {
+        result.x = clip->x;
+    }
+    if (result.y < clip->y)
+    {
+        result.y = clip->y;
+    }
+    if (right > clip->x + clip->width)
+    {
+        right = clip->x + clip->width;
+    }
+    if (bottom > clip->y + clip->height)
+    {
+        bottom = clip->y + clip->height;
+    }
+    result.width = right > result.x ? right - result.x : 0U;
+    result.height = bottom > result.y ? bottom - result.y : 0U;
+    return result;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw_private.h. */
+FVM_Result fvm_draw_raster(FvmDrawTarget *target,
+    const FvmDrawVertex *a, const FvmDrawVertex *b, const FvmDrawVertex *c)
+{
+    ScreenVertex v[FVM_DRAW_TRIANGLE_VERTICES];
+    FVM_GraphicsRect rect;
+    unsigned long samples;
+    unsigned int x;
+    unsigned int y;
+    double area;
+    if (!project(a, &target->state.viewport, v) ||
+        !project(b, &target->state.viewport, v + 1) ||
+        !project(c, &target->state.viewport, v + 2))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    area = edge(v, v + 1, v[2].x, v[2].y);
+    if (area == 0.0 ||
+        (area > 0.0 && target->state.cull == FVM_GRAPHICS_CULL_FRONT) ||
+        (area < 0.0 && target->state.cull == FVM_GRAPHICS_CULL_BACK))
+    {
+        return FVM_OK;
+    }
+    if (area < 0.0)
+    {
+        ScreenVertex swap = v[1];
+        v[1] = v[2];
+        v[2] = swap;
+    }
+    rect = bounds(v, &target->state);
+    samples = (unsigned long)rect.width * rect.height;
+    if (samples > target->samples_left)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    target->samples_left -= samples;
+    for (y = rect.y; y < rect.y + rect.height; ++y)
+    {
+        /* EN: Budget/cancellation check before each row, even uncovered pixels.
+         * RU: Проверить бюджет/остановку перед строкой, даже для пустых пикселей. */
+        if (target->work && rect.width)
+        {
+            const FVM_Result result = target->work(target->work_state, rect.width);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        for (x = rect.x; x < rect.x + rect.width; ++x)
+        {
+            double e[3];
+            double px = x + 0.5;
+            double py = y + 0.5;
+            e[0] = edge(v + 1, v + 2, px, py);
+            e[1] = edge(v + 2, v, px, py);
+            e[2] = edge(v, v + 1, px, py);
+            if (covered(e[0], v + 1, v + 2) && covered(e[1], v + 2, v) &&
+                covered(e[2], v, v + 1))
+            {
+                FVM_Result result = fragment(target, v, e, x, y);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+        }
+    }
+    return FVM_OK;
+}

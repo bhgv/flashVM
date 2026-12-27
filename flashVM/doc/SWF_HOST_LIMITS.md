@@ -315,6 +315,19 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L228 / 0.2692 | Integrate both candidates over 493ef1c6 (0.2691 graphics core sources). | Preserve source core and optional Noop; no GPU claim. Previous 5f5338f (0.2690): [CI 52179806684](https://github.com/bhgv/flashVM/actions/runs/52179806684), 26/26 per architecture, CMake 3.10.3. Intermediate Program3D check on previous parent: [CI 52181021206](https://github.com/bhgv/flashVM/actions/runs/52181021206); integrated tree needs separate validation. |
 
+| L229 / 0.2693 | Program3D selection, Vector/Matrix constants. | [API](AVM2_STAGE3D_PROGRAMS.md). Strong context edge, weak back edge; nonfinite, partial-register and matrix checks. Historical null, partial-vector, error ID and matrix ordering need Adobe comparison. ByteArray not admitted in FP11.0 (AIR 3.1). Local C++98; full SWF/JIT matrix awaits CI. v0.2692 published: 19f293b, CI 52181947568, 26/26 on both architectures. |
+
+| L230 / 0.2695 | Local ASC unavailable. | Git fetch of pinned Ruffle revision 02ba23c rejected a self-signed certificate in chain; local CMake/Ninja absent. TLS verification preserved. Re-run in CI with normal certificate verification and pinned ASC SHA-256; candidate CI 52183704436 passed both CPUs with normal verification. Combined tree requires rerun. |
+| L231 / R16, 0.2695 | Local LeakSanitizer cannot run under ptrace. | ASan/UBSan passed with detect_leaks=0; rerun LSan outside ptrace. Adobe BYTES_4 order and missing lanes are not independently compared. AS3 binding, GPU and drawing remain open. |
+
+| L232 / 0.2695 | master advanced to 3d4345f (DesktopIDE, 0.2693) during candidate CI. | Preserve it, integrate AS3 and geometry after the intervening versions, retest the exact tree and publish without force. |
+
+| L233 / 0.2695 | master advanced to 4c4588a (STL model IO and CAD plan, 0.2694). | Preserve model IO, combine both Stage3D series over the newer master, and rerun exact-tree acceptance. |
+
+| L234 / R16, 0.2696 | Color reference only, no depth/stencil, texture sampling or GPU; W=0 apex rejected. | Need Adobe comparison, GPU, Stage composition and target hosts. L231 AS3/geometry candidate passed both CPUs in CI 52186229259; independent master 41140e35 preserved. |
+
+| L235 / R16, 0.2697 | master advanced to 172bbc34 (STEPcode, 0.2696) during CI. | Retain optional profile default OFF. Check combined tree; SWF/JIT CI 52188430598 covers unchanged Stage3D runtime sources. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

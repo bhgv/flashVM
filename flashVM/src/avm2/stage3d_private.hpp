@@ -6,6 +6,9 @@
 #define FVM_AVM2_STAGE3D_PRIVATE_HPP
 #include "stage3d_objects.hpp"
 #include "library_values.hpp"
+#include "flashvm/graphics_vertex.h"
+
+#define FVM_STAGE3D_REGISTER_COMPONENTS 4U /* EN: xyzw lanes / RU: Компоненты xyzw. */
 
 namespace fvm_avm2
 {
@@ -17,6 +20,8 @@ const unsigned int PlanePendingLimit = 1024; /* EN: Bounded backlog. RU: Огр�
 const unsigned long PlaneX = LibraryFourth; /* EN: Horizontal position. RU: Положение по x. */
 const unsigned long PlaneY = LibraryFifth; /* EN: Vertical position. RU: Положение по y. */
 const unsigned long PlaneVisible = LibrarySixth; /* EN: Visibility flag. RU: Видимость. */
+const unsigned long ContextProgram = LibrarySecond; /* [GC:] EN: Strong selected program edge. RU: Сильная связь с программой. */
+const unsigned long ContextVertexFirst = LibraryThird; /* [GC:] EN: Eight strong vertex edges. RU: Восемь сильных связей вершин. */
 const unsigned long ContextPlane = LibraryFirst; /* EN: Context's owning plane. RU: Плоскость контекста. */
 
 
@@ -46,9 +51,26 @@ void release_stage3d_lease(Stage3DDeviceLease *lease);
 Stage3DDeviceLease *context3d_live_lease(FVM_Object &handle);
 
 
+/* [GC:] EN: Resolve an exact current lease's live IndexBuffer3D token.
+ * RU: Получить токен IndexBuffer3D текущей записи владения. */
+FVM_Result stage3d_index_handle(FVM_Context *context, Stage3DDeviceLease *lease,
+    const FVM_Value &value, FVM_GraphicsHandle &out);
+
+
+/* [GC:] EN: Submit rooted draw arguments through the common C API and work budget.
+ * RU: Передать удерживаемые аргументы рисования в общий C API и бюджет. */
+FVM_Result call_stage3d_draw(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,
+    FVM_ExecutionWorkScope &work);
+
+
 /* EN: Return exact buffer operation arity, or FVM_AVM2_NO_METHOD.
  * RU: Вернуть точное число параметров операции буфера либо FVM_AVM2_NO_METHOD. */
 size_t stage3d_buffer_arity(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Minimum admitted arity; vertex selection has two optional arguments.
+ * RU: Минимальная арность; выбор вершины имеет два необязательных аргумента. */
+size_t stage3d_buffer_minimum(GlobalNative id, const FVM_Value &name);
 
 
 /* [GC:] EN: Execute a rooted geometry factory or method within work budget.
@@ -73,9 +95,25 @@ FVM_Result call_stage3d_texture(FVM_Object &handle, GlobalNative id, const FVM_V
     fvm_detail::vector<FVM_Value> &values, FVM_Value &out, FVM_ExecutionWorkScope &work);
 
 
-/* EN: Return exact program arity or FVM_AVM2_NO_METHOD for unrelated names.
- * RU: Вернуть точную арность программы либо FVM_AVM2_NO_METHOD. */
+/* EN: Return maximum program arity or FVM_AVM2_NO_METHOD for unrelated names.
+ * RU: Вернуть максимальную арность программы либо FVM_AVM2_NO_METHOD. */
 size_t stage3d_program_arity(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Return minimum admitted arity; vector/matrix have one optional argument.
+ * RU: Вернуть минимальную арность; у vector/matrix один необязательный аргумент. */
+size_t stage3d_program_minimum(GlobalNative id, const FVM_Value &name);
+
+
+/* EN: Return maximum arity of a native constant upload, or NO_METHOD.
+ * RU: Вернуть максимальную арность загрузки констант либо NO_METHOD. */
+size_t stage3d_constant_arity(const FVM_Value &name);
+
+
+/* [GC:] EN: Convert rooted arguments then copy one admitted register range.
+ * RU: Привести удерживаемые аргументы, скопировать допустимый диапазон регистров. */
+FVM_Result call_stage3d_constants(FVM_Object &handle, const FVM_Value &name,
+    fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work);
 
 
 /* [GC:] EN: Execute owner-local Program3D operations with rooted values.

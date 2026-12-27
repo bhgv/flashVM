@@ -61,8 +61,7 @@ update is validated before copying; reupload and binding changes do not
 erase either bank. Release of a selected program clears the token;
 loss clears both banks and the binding. Bound CPU evaluation uses the
 same decoder/evaluator as explicit evaluation, with the device bank and
-caller attributes/varyings. No draw, backend binding or managed
-Context3D.setProgram / setProgramConstantsFromVector is claimed here.
+caller attributes/varyings. [AS3 program selection and vector/matrix constants](AVM2_STAGE3D_PROGRAMS.md) now use this state. The separate reference draw consumes this state; GPU backend binding remains open.
 
 ## API
 
@@ -82,8 +81,11 @@ Tests generate wire records from source recipes. They cover all listed
 opcodes, matrix rows, masks/swizzle, temporary aliasing, linking, malformed
 input, rejected replacement, undefined arithmetic, discard and loss.
 Sampling, indirect addressing, full historical AGAL validation rules,
-AS3 constant/attribute binding, interpolation and drawing remain open.
+AS3 attribute binding and reference color drawing are available; later ByteArray constants, depth and sampling remain open.
 The current execution is independent of window systems and graphics SDKs.
+[Geometry reads and vertex attributes](GRAPHICS_VERTEX.md) · [fvm_graphics_program_run_bound_vertex](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX.md).
+
+[Indexed reference color draw](GRAPHICS_DRAW.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -101,6 +103,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:149](../include/flashvm/graphics_program.h#L149) |
 | `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:79](../include/flashvm/graphics_program.h#L79) |
 | `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:126](../include/flashvm/graphics_program.h#L126) |
+| `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
 | `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:115](../include/flashvm/graphics_program.h#L115) |
 | `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
 <!-- source-links:end -->

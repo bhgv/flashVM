@@ -1,5 +1,11 @@
 # FlashVM C89/C++98 API index
 
+[R16: AS3 vertex attribute binding](AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
+
+[R16: vertex attributes and AGAL invocation](GRAPHICS_VERTEX.md).
+
+[R16: AS3 program selection and constants](AVM2_STAGE3D_PROGRAMS.md).
+
 [R16: program binding and constant banks](FVM_GRAPHICS_PROGRAM_BIND.md).
 
 [AS3 programs (R14)](AVM2_STAGE3D_PROGRAMS.md).
@@ -362,6 +368,8 @@ Windowless logical-stage adapter / Адаптер без окна: [EN](OFFSCREE
 Binary S-record codec / Двоичный codec: [EN](SRECORD.md) / [RU](SRECORD.ru.md).
 Accepted resource/filesystem design / Принятый план ФС ресурсов: [EN](RESOURCE_NAMESPACE.md) / [RU](RESOURCE_NAMESPACE.ru.md).
 Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESOURCE_DISPATCH.ru.md).
+
+[Indexed reference color draw](GRAPHICS_DRAW.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

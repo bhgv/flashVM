@@ -1,0 +1,129 @@
+// Copyright (c) 2026 bhgv
+// EN: Source-built indexed AGAL color draw and transactional failure.
+// RU: Индексированное рисование AGAL из исходников и транзакционный отказ.
+package
+{
+    import flash.display.MovieClip;
+    import flash.display.Stage3D;
+    import flash.display3D.Context3D;
+    import flash.display3D.Context3DRenderMode;
+    import flash.display3D.Context3DProgramType;
+    import flash.display3D.Context3DVertexBufferFormat;
+    import flash.display3D.VertexBuffer3D;
+    import flash.display3D.IndexBuffer3D;
+    import flash.display3D.Program3D;
+    import flash.events.Event;
+    import flash.utils.ByteArray;
+    import flash.utils.Endian;
+
+    public final class Stage3DDrawMovie extends MovieClip
+    {
+        private var plane:Stage3D; // Stage owner / Владелец Stage.
+        private var indices:IndexBuffer3D; // Retained across events / Между событиями.
+        private var calls:int = 0; // Owner boundaries / Границы владельца.
+
+        public function Stage3DDrawMovie()
+        {
+            super();
+            stop();
+            plane = stage.stage3Ds[0];
+            plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
+            plane.requestContext3D(Context3DRenderMode.SOFTWARE);
+            plane.requestContext3D();
+            trace("pending", plane.context3D == null);
+        }
+
+        // EN: mov op,va0 or mov oc,fc0; generate exact wire fields.
+        // RU: mov op,va0 или mov oc,fc0; генерировать поля формата.
+        private function agal(id:int):ByteArray
+        {
+            var bytes:ByteArray = new ByteArray();
+            bytes.endian = Endian.LITTLE_ENDIAN;
+            bytes.writeByte(0xa0);
+            bytes.writeUnsignedInt(1);
+            bytes.writeByte(0xa1);
+            bytes.writeByte(id);
+            bytes.writeUnsignedInt(0);
+            bytes.writeShort(0);
+            bytes.writeByte(15);
+            bytes.writeByte(3);
+            bytes.writeShort(0);
+            bytes.writeByte(0);
+            bytes.writeByte(228);
+            bytes.writeByte(id); // va bank 0, fc bank 1 / Банки.
+            bytes.writeByte(0);
+            bytes.writeByte(0);
+            bytes.writeByte(0);
+            bytes.writeUnsignedInt(0);
+            bytes.writeUnsignedInt(0);
+            return bytes;
+        }
+
+        // EN: Keep only the strong Context3D roots after returning.
+        // RU: После возврата остаются только сильные корни Context3D.
+        private function setup(ctx:Context3D):void
+        {
+            ctx.configureBackBuffer(2, 2, 0, false);
+            var positions:Vector.<Number> = new Vector.<Number>();
+            positions.push(-1, 1, 0.5, 1, 1, 1, 0.5, 1, -1, -1, 0.5, 1);
+            var vb:VertexBuffer3D = ctx.createVertexBuffer(3, 4);
+            vb.uploadFromVector(positions, 0, 3);
+            ctx.setVertexBufferAt(0, vb, 0, Context3DVertexBufferFormat.FLOAT_4);
+            var program:Program3D = ctx.createProgram();
+            program.upload(agal(0), agal(1));
+            ctx.setProgram(program);
+            indices = ctx.createIndexBuffer(6);
+            var order:Vector.<uint> = new Vector.<uint>();
+            order.push(0, 1, 2, 0, 1, 9); // Second triangle invalid / Второй неверен.
+            indices.uploadFromVector(order, 0, 6);
+        }
+
+        // EN: One copied fragment constant; caller vector not retained.
+        // RU: Одна копируемая константа; Vector не удерживается.
+        private function color(ctx:Context3D, r:Number, g:Number):void
+        {
+            var c:Vector.<Number> = new Vector.<Number>();
+            c.push(r, g, 0, 1);
+            ctx.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 0, c, 1);
+        }
+
+        private function ready(event:Event):void
+        {
+            var ctx:Context3D = plane.context3D;
+            calls++;
+            var rejects:int = 0;
+            if (calls == 1)
+            {
+                setup(ctx);
+                ctx.clear(0, 0, 1, 1);
+                color(ctx, 1, 0);
+                ctx.drawTriangles(indices, 0, 1);
+                color(ctx, 0, 1);
+                // EN: First triangle would become green, but second fails.
+                // RU: Первый стал бы зелёным, но второй отклонён.
+                try { ctx.drawTriangles(indices); }
+                catch (error:ArgumentError) { rejects++; }
+                try { ctx.drawTriangles(indices, -1, 1); }
+                catch (error:ArgumentError) { rejects++; }
+                try { ctx.drawTriangles(indices, 0, -2); }
+                catch (error:ArgumentError) { rejects++; }
+                ctx.present();
+                trace("red", rejects);
+            }
+            else
+            {
+                var order:Vector.<uint> = new Vector.<uint>();
+                order.push(0, 1, 2, 0, 1, 2);
+                indices.uploadFromVector(order, 0, 6);
+                ctx.clear(0, 0, 1, 1);
+                ctx.drawTriangles(indices, 3); // Default remaining triangle / Остаток.
+                ctx.drawTriangles(indices, 6, 0);
+                indices.dispose();
+                try { ctx.drawTriangles(indices, 0, 0); }
+                catch (error:ArgumentError) { rejects++; }
+                ctx.present();
+                trace("green", rejects);
+            }
+        }
+    }
+}

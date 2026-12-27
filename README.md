@@ -1,5 +1,13 @@
 [Global help for every component](docs/GLOBAL_HELP.md)
 
+[R16: indexed AGAL color draw](flashVM/doc/GRAPHICS_DRAW.md) · [C90 tutorial](flashVM/examples/embedding/graphics_draw/README.md).
+
+[R16: AS3 vertex attribute binding](flashVM/doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
+
+[R16: vertex attributes and AGAL invocation](flashVM/doc/GRAPHICS_VERTEX.md).
+
+[R16: AS3 program selection and constants](flashVM/doc/AVM2_STAGE3D_PROGRAMS.md).
+
 [R16: program binding and constant banks](flashVM/doc/FVM_GRAPHICS_PROGRAM_BIND.md).
 
 [AS3 programs (R14)](flashVM/doc/AVM2_STAGE3D_PROGRAMS.md).
@@ -20,7 +28,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2695**. [Русская версия](README.ru.md).
+Development version **0.2697**. [Русская версия](README.ru.md).
 [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
 
 [Standard cursor requests](flashVM/doc/AVM2_MOUSE_CURSOR.md) · [SDL cursor shapes](flashVM/doc/AVM2_CURSOR_SDL.md) · [Custom cursor snapshots](flashVM/doc/AVM2_CURSOR_IMAGE.md) · [MouseCursorData](flashVM/doc/AVM2_CURSOR_DATA.md) · [AUTO cursor by target](flashVM/doc/FVM_INPUT_RESOLVE_CURSOR.md) · [Native StageVideo planes](flashVM/doc/STAGE_VIDEO_PLANES.md) · [CPU StageVideo composition](flashVM/doc/FVM_STAGE_VIDEO_COMPOSITE.md) · [StageVideo events](flashVM/doc/AVM2_STAGE_VIDEO_EVENTS.md) · [StageVideo objects](flashVM/doc/AVM2_STAGE_VIDEO.md).

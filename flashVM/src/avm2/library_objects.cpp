@@ -187,6 +187,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
     {
         return construct_enhanced_options(context, count, out);
     }
+    if (id == NativeContext3DProgramType || id == NativeContext3DVertexBufferFormat)
+    {
+        return raise_error(context, NativeArgumentError, "Context3D constants class cannot be instantiated", 1112);
+    }
     if (id == NativeProgram3D)
     {
         return raise_error(context, NativeArgumentError, "Programs are allocated by Context3D", 1112);

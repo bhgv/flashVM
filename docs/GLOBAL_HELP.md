@@ -1,5 +1,11 @@
 # Global project help
 
+[R16: AS3 vertex attribute binding](../flashVM/doc/AVM2_CONTEXT3D_SET_VERTEX_BUFFER.md).
+
+[R16: vertex attributes and AGAL invocation](../flashVM/doc/GRAPHICS_VERTEX.md).
+
+[R16: AS3 program selection and constants](../flashVM/doc/AVM2_STAGE3D_PROGRAMS.md).
+
 [R16: program binding and constant banks](../flashVM/doc/FVM_GRAPHICS_PROGRAM_BIND.md).
 
 [AS3 programs (R14)](../flashVM/doc/AVM2_STAGE3D_PROGRAMS.md).
