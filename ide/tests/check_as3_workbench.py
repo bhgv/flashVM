@@ -15,10 +15,10 @@ from check_as3_desktop_camera import MIXED_KEYS
 
 # EN: Require visible receipts, exact copied text, and an acknowledged shutdown.
 # RU: Проверить видимые подтверждения, точную копию текста и нормальное завершение.
-def replay(out, native_events, work, mode, check_diagnostic, timeout):
+def replay(out, native_events, work, mode, scenario, timeout):
     work.mkdir()
     scene = MIXED_KEYS
-    if check_diagnostic:
+    if scenario == "diagnostic":
         source = "trace(1);\ntrace( + );"
         scene = scene.replace("N|3|Arrival", f"J|1|{source.encode().hex()}\nN|3|Arrival")
     path = work / "Scene.svg"
@@ -28,9 +28,7 @@ def replay(out, native_events, work, mode, check_diagnostic, timeout):
                mode, "--window", "--", "--at", "/rpc", "--assets", assets, "--document", "/Scene.svg",
                "--", "--native-spawn", mode, assets / "desktop-paired.dis")
     env = dict(os.environ, LD_PRELOAD=str(native_events), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
-    env.pop("FVM_REPLAY_WORKBENCH_DIAGNOSTIC", None)
-    if check_diagnostic:
-        env["FVM_REPLAY_WORKBENCH_DIAGNOSTIC"] = "1"
+    env["FVM_REPLAY_WORKBENCH"] = scenario
     with subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, start_new_session=True, text=True) as process:
         try:
@@ -39,9 +37,13 @@ def replay(out, native_events, work, mode, check_diagnostic, timeout):
             os.killpg(process.pid, signal.SIGKILL)
             report, _ = process.communicate()
             raise RuntimeError(f"{mode} workbench replay timed out\n{report}") from None
-    markers = (("PASS source for failed scene opened with the painted diagnostic",) if check_diagnostic else
-               ("PASS bound script right click pinned exact name",
-                "PASS listed breakpoint reopened its exact source line"))
+    markers = {
+        "diagnostic": ("PASS source for failed scene opened with the painted diagnostic",),
+        "debug": ("PASS bound script right click pinned exact name",
+                  "PASS listed breakpoint reopened its exact source line"),
+        "scene": ("PASS right shelf opened the scene timeline",
+                  "PASS right shelf opened the MovieClip library"),
+    }[scenario]
     if (process.returncode or "independent panes and acknowledged shutdown" not in report or
             any(marker not in report for marker in markers)):
         raise RuntimeError(report)
@@ -65,8 +67,8 @@ def main():
         source = Path(__file__).with_name("paired-sdl-as3-workbench.c")
         subprocess.run(["cc", "-std=c99", "-shared", "-fPIC", *flags, source, "-o", probe, "-ldl"], check=True)
         for mode in ("--no-jit", "--jit"):
-            for name in ("debug", "diagnostic"):
-                replay(args.out.resolve(), probe, root / (name + mode), mode, name == "diagnostic", args.timeout)
+            for name in ("scene", "debug", "diagnostic"):
+                replay(args.out.resolve(), probe, root / (name + mode), mode, name, args.timeout)
 
 
 if __name__ == "__main__":

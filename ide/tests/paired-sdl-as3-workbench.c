@@ -144,6 +144,39 @@ static int watch_and_points(SDL_Renderer *renderer, int phase)
     return 1;
 }
 
+/* EN: Open both authoring views from the visible Scene menu.
+ * RU: Открыть обе вкладки авторинга из видимого меню сцены. */
+static int scene_tools(SDL_Renderer *renderer, int phase)
+{
+    if (phase == 0 && pixel(renderer, 226, 144) == 0xe04444)
+    {
+        click(968, 316);
+    }
+    else if (phase == 1 && pixel(renderer, 938, 316) == 0x252b2e)
+    {
+        click(848, 317);
+    }
+    else if (phase == 2 && pixel(renderer, 650, 51) == 0xffcb71 && pixel(renderer, 523, 59) == 0x324b61)
+    {
+        puts("PASS right shelf opened the scene timeline");
+        click(965, 316);
+    }
+    else if (phase == 3 && pixel(renderer, 938, 316) == 0x252b2e)
+    {
+        click(900, 317);
+    }
+    else if (phase == 4 && pixel(renderer, 749, 51) == 0xffcb71)
+    {
+        puts("PASS right shelf opened the MovieClip library");
+        close_native_window(renderer);
+    }
+    else
+    {
+        return 0;
+    }
+    return 1;
+}
+
 /* EN: Advance the probe only on the owning SDL renderer thread.
  * RU: Продолжить проверку только на потоке владельца SDL-растера. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -155,8 +188,21 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
         memcpy(&present, &symbol, sizeof(present));
     }
-    const int diagnostic = getenv("FVM_REPLAY_WORKBENCH_DIAGNOSTIC") != NULL;
-    if (diagnostic ? build_diagnostic(renderer, phase) : watch_and_points(renderer, phase))
+    const char *scenario = getenv("FVM_REPLAY_WORKBENCH");
+    int advanced;
+    if (scenario && !strcmp(scenario, "diagnostic"))
+    {
+        advanced = build_diagnostic(renderer, phase);
+    }
+    else if (scenario && !strcmp(scenario, "scene"))
+    {
+        advanced = scene_tools(renderer, phase);
+    }
+    else
+    {
+        advanced = watch_and_points(renderer, phase);
+    }
+    if (advanced)
     {
         fprintf(stderr, "AS3 workbench phase %d\n", phase++);
         fflush(stdout);
