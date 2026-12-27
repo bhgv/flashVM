@@ -14,8 +14,8 @@ namespace
 {
 using namespace avm2_test;
 
-/* EN: One verified initializer, identical bytecode in both container versions.
- * RU: Один проверенный инициализатор, одинаковый байткод для обеих версий. */
+/* EN: One verified initializer, identical bytecode in all four container versions.
+ * RU: Один проверенный инициализатор, одинаковый байткод для четырёх версий. */
 Bytes image(unsigned char version)
 {
     const unsigned char code[] = {
@@ -34,13 +34,47 @@ const FVM_AVM2Movie *plan(FVM_Object *clip)
 }
 
 
+/* EN: Independent expected matrix, indexed by requested profile and SWF.
+ * RU: Независимая матрица ожидаемых уровней, по профилю и версии SWF. */
+const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
+    FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3};
+const unsigned int expected[6][4] = {
+    {900, 1000, 1002, 1003}, {900, 900, 900, 900}, {900, 1000, 1000, 1000},
+    {900, 1001, 1001, 1001}, {900, 1001, 1002, 1002}, {900, 1001, 1002, 1003}
+};
+
+
+/* EN: Reject a later unimplemented container and a new-version AVM1 movie.
+ * Neither failure may replace the active movie or its domain.
+ * RU: Отклонить будущий контейнер и AVM1 в новой версии.
+ * Ни одна ошибка не должна подменять активный фильм или домен. */
+bool rejection(FVM_Context *context, FVM_Object *root)
+{
+    const Bytes future = image(13);
+    Bytes legacy = image(12);
+    legacy.resize(14);
+    const unsigned char attributes[] = {0, 0, 0, 0};
+    tag(legacy, 69, attributes, sizeof(attributes));
+    tag(legacy, 1);
+    tag(legacy, 0);
+    legacy[4] = static_cast<unsigned char>(legacy.size());
+    legacy[5] = legacy[6] = legacy[7] = 0;
+    FVM_Object *current = 0;
+    const FVM_AVM2Movie *before = plan(root);
+    return fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
+        fvm_load_memory(context, &legacy[0], legacy.size()) == FVM_UNSUPPORTED &&
+        fvm_swf_root(context, &current) == FVM_OK && current == root &&
+        plan(root) == before;
+}
+
+
 /* EN: Load the other version into an independent clip; verify plan identity
  * and source version before and after executing both initializers and collecting.
  * RU: Загрузить другую версию отдельно; проверить план и его версию до и
  * после исполнения обоих инициализаторов и сборки мусора. */
-bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, FVM_AVM2ApiProfile profile)
+bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, unsigned char second, size_t selection)
 {
-    const unsigned char second = first == 9 ? 10 : 9;
+    const FVM_AVM2ApiProfile profile = profiles[selection];
     const Bytes main = image(first), nested = image(second);
     FVM_Context *context = 0;
     FVM_Object *root = 0, *detached = 0;
@@ -60,9 +94,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, FVM_
         const FVM_AVM2Movie *a = plan(root), *b = plan(detached);
         ok = a && b && a != b && a->swf_version == first && b->swf_version == second &&
             a->api_profile == profile && b->api_profile == profile &&
-            fvm_avm2::native_api_level(a->swf_version, a->api_profile) ==
-                (first == 9 || profile == FVM_AVM2_API_FP9 ? FVM_AVM2_API_FP9 :
-                profile == FVM_AVM2_API_FP10_1 ? FVM_AVM2_API_FP10_1 : FVM_AVM2_API_FP10_0) &&
+            fvm_avm2::native_api_level(a->swf_version, a->api_profile) == expected[selection][first - 9] &&
+            fvm_avm2::native_api_level(b->swf_version, b->api_profile) == expected[selection][second - 9] &&
             fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_AUTO) == FVM_INVALID_ARGUMENT &&
             fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == profile &&
             fvm_movieclip_advance(context, root, 1) == FVM_OK &&
@@ -71,6 +104,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, FVM_
             plan(root) == a && plan(detached) == b &&
             a->swf_version == first && b->swf_version == second &&
             a->api_profile == profile && b->api_profile == profile &&
+            rejection(context, root) &&
             fvm_execution_get_stats(context, &stats) == FVM_OK;
         if (ok)
         {
@@ -95,15 +129,22 @@ int main()
     {
         return 1;
     }
-    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
-        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
     bool ok = true;
     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]) && ok; ++i)
     {
-        ok = run(runtime, FVM_EXECUTION_INTERPRETER, 9, profiles[i]) &&
-            run(runtime, FVM_EXECUTION_JIT, 9, profiles[i]) &&
-            run(runtime, FVM_EXECUTION_INTERPRETER, 10, profiles[i]) &&
-            run(runtime, FVM_EXECUTION_JIT, 10, profiles[i]);
+        for (unsigned char first = 9; first <= 12 && ok; ++first)
+        {
+            for (unsigned char second = 9; second <= 12 && ok; ++second)
+            {
+                ok = run(runtime, FVM_EXECUTION_INTERPRETER, first, second, i) &&
+                    run(runtime, FVM_EXECUTION_JIT, first, second, i);
+                if (!ok)
+                {
+                    std::fprintf(stderr, "root=%u nested=%u requested=%d\n",
+                        unsigned(first), unsigned(second), int(profiles[i]));
+                }
+            }
+        }
     }
     fvm_runtime_destroy(runtime);
     if (!ok)
@@ -111,6 +152,7 @@ int main()
         std::fputs("AVM2 declaring container version was not retained\n", stderr);
         return 1;
     }
-    std::puts("PASS 16 mixed SWF 9/10 profile cases in interpreter and JIT");
+    std::puts("PASS 192 SWF 9-12 independent-plan cases in interpreter and requested JIT");
+    std::printf("Native JIT available: %d\n", fvm_jit_available() ? 1 : 0);
     return 0;
 }

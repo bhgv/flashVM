@@ -4,6 +4,19 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2642 — R10 · Контейнеры SWF 11/12 и уровни FP10.2/10.3
+
+FWS/CWS 11/12 допускаются для прежнего проверенного подмножества AVM2.
+Номер контейнера задаёт потолок имён; AUTO для SWF 10 остаётся 10.0,
+для 11/12 — 10.2/10.3. Общий фильтр статического и динамического
+разрешения сохраняет изоляцию планов. ABI 4 не меняется. Регрессии:
+192 сочетания независимых планов, 384 случая настоящих AS3 FWS/CWS
+в двух движках; отказ SWF 13 и усечённого CWS не подменяет корень.
+[API](AVM2_API_PROFILE.ru.md) · [C](../examples/embedding/avm2_api_profile/README.ru.md) · [AS3](../examples/actionscript/swf10_api_profile/README.ru.md).
+
+R10 открыт: реализация новых API StageVideo, MouseCursorData, улучшенного
+микрофона и конкретных хостовых адаптеров. Допуск AVM1 не расширен.
+
 ## 0.2641 — R09 · Прогрессивный H.264 (AVC) через закреплённый SDK MEDIA
 
 Кодек FLV 7 использует общий нативный NetStream, проверяет avcC, знаковое
@@ -12,6 +25,8 @@
 перемотка по PTS IDR. Исходные тесты и AS3-ролик проверяют оба движка,
 порции, растеризацию и отказ NO_MEDIA.
 [Руководство](FLV_AVC_PLAYBACK.ru.md) · [Туториал](../examples/actionscript/swf10_avc_playback/README.ru.md).
+
+[CI 52094500704](https://github.com/bhgv/flashVM/actions/runs/52094500704): x86-64/ARM64 6/6 CTest, на каждом 12 кадров, 11 нативных входов JIT без fallback (оба режима ASC), NO_MEDIA; ARM64 CMake 3.10.3. [Коммит 18e620ab](https://github.com/bhgv/flashVM/commit/18e620ab0ef008974e70e4067c54069e3dd9f615) проверен в master.
 
 R09 открыт: смена конфигурации AVC, специфическая поддержка MP4 в NetStream,
 историческая временная совместимость, реальные touch/audio/video и аппаратные backend.

@@ -23,19 +23,26 @@ inline bool swf10_native(GlobalNative id)
 }
 
 
-/* EN: Resolve the name catalogue without admitting a newer container.
- * Both FP10.0 and FP10.1 use SWF 10. AUTO deliberately remains FP10.0
- * for compatibility; 10.1 names are opt-in. SWF 9 never inherits them.
- * RU: Определить каталог имён, не допуская более новый контейнер.
- * FP10.0 и FP10.1 используют SWF 10. AUTO сохраняет FP10.0 для
- * совместимости; имена 10.1 включаются явно. SWF 9 их не наследует. */
+/* EN: Effective names follow the declaring container's ceiling, not the
+ * root's version. SWF 10 AUTO still means FP10.0; newer names opt in to
+ * 10.1 there. SWF 11 and 12 identify FP10.2 and FP10.3 respectively.
+ * RU: Имена ограничены версией контейнера объявления, а не корня.
+ * Для SWF 10 AUTO по-прежнему означает FP10.0; 10.1 выбирается явно.
+ * SWF 11 и 12 соответствуют FP10.2 и FP10.3 соответственно. */
 inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProfile profile)
 {
-    if (version < FVM_SWF_VERSION_10 || profile == FVM_AVM2_API_FP9)
+    if (version < FVM_SWF_VERSION_10)
     {
         return FVM_AVM2_API_FP9;
     }
-    return profile == FVM_AVM2_API_FP10_1 ? FVM_AVM2_API_FP10_1 : FVM_AVM2_API_FP10_0;
+    const FVM_AVM2ApiProfile ceiling = version >= FVM_SWF_VERSION_12 ?
+        FVM_AVM2_API_FP10_3 : version == FVM_SWF_VERSION_11 ?
+        FVM_AVM2_API_FP10_2 : FVM_AVM2_API_FP10_1;
+    if (profile == FVM_AVM2_API_AUTO)
+    {
+        return version == FVM_SWF_VERSION_10 ? FVM_AVM2_API_FP10_0 : ceiling;
+    }
+    return profile < ceiling ? profile : ceiling;
 }
 
 

@@ -4,6 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2642 — R10 · SWF 11/12 containers and FP10.2/10.3 levels
+
+FWS/CWS 11/12 admit the existing verified AVM2 subset. The declaring
+container caps the native-name profile; AUTO for SWF 10 remains 10.0,
+for 11/12 it selects 10.2/10.3. One static/reflection gate preserves
+independent plans. ABI 4 is unchanged. Regressions: 192 independent
+plan combinations, 384 real AS3 FWS/CWS cases in both engines; rejected
+SWF 13 and truncated CWS leave the active root unchanged.
+[API](AVM2_API_PROFILE.md) · [C](../examples/embedding/avm2_api_profile/README.md) · [AS3](../examples/actionscript/swf10_api_profile/README.md).
+
+R10 remains open: new StageVideo, MouseCursorData, enhanced microphone
+and actual host adapters. AVM1 admission is not extended.
+
 ## 0.2641 — R09 · Progressive H.264 (AVC) through the pinned MEDIA SDK
 
 FLV codec 7 uses the shared native NetStream path and validates avcC, signed
@@ -12,6 +25,8 @@ present the actual decoded PTS, drain delayed B pictures at EOF and seek by
 IDR presentation timestamps. The source-built fixture and AS3 movie exercise
 both engines, partial delivery, render and NO_MEDIA rejection.
 [Guide](FLV_AVC_PLAYBACK.md) · [Tutorial](../examples/actionscript/swf10_avc_playback/README.md).
+
+[CI 52094500704](https://github.com/bhgv/flashVM/actions/runs/52094500704): x86-64/ARM64 6/6 CTest, 12 frames and 11 native JIT entries with zero fallback on each (both ASC modes), NO_MEDIA; ARM64 CMake 3.10.3. [Commit 18e620ab](https://github.com/bhgv/flashVM/commit/18e620ab0ef008974e70e4067c54069e3dd9f615) verified in master.
 
 R09 remains open: changing AVC configuration, MP4-specific NetStream support,
 historical temporal parity, physical touch/audio/video and hardware backends.

@@ -1,10 +1,11 @@
-# Профили имён API AVM2 (R02/R09)
+# Профили имён API AVM2 (R02/R09/R10)
 
 [English](AVM2_API_PROFILE.md) · [Роадмап](SWF13_3D_ROADMAP.ru.md) ·
 [Урок C](../examples/embedding/avm2_api_profile/README.ru.md) ·
 [Урок AS3](../examples/actionscript/swf10_api_profile/README.ru.md)
 
-Player 10.0 и 10.1 используют SWF 10. Версия исходного контейнера и
+Player 10.0 и 10.1 используют SWF 10, Player 10.2 — SWF 11,
+Player 10.3 — SWF 12 (FWS/CWS). Версия исходного контейнера и
 запрошенный профиль нативных имён хранятся отдельно в каждом
 проверенном плане AVM2, включая независимые фильмы и копии рабочих VM.
 Выбор хранится в непрозрачном контексте без изменения ABI 4 и [FVM_Config](../include/flashvm/flashvm.h#L55).
@@ -13,18 +14,21 @@ Player 10.0 и 10.1 используют SWF 10. Версия исходного
 
 Подключите [flashvm/avm2_api_profile.h](../include/flashvm/avm2_api_profile.h).
 
-| Выбор | Эффективный каталог для SWF 9 | Для SWF 10 |
-| --- | --- | --- |
-| [`FVM_AVM2_API_AUTO`](../include/flashvm/avm2_api_profile.h#L16) (0) | 9 | 10.0 |
-| [`FVM_AVM2_API_FP9`](../include/flashvm/avm2_api_profile.h#L17) (900) | 9 | 9 |
-| [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 |
-| [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | выбор 10.1 |
+| Запрошенный профиль | SWF 9 | SWF 10 | SWF 11 | SWF 12 |
+| --- | --- | --- | --- | --- |
+| [`FVM_AVM2_API_AUTO`](../include/flashvm/avm2_api_profile.h#L16) (0) | 9 | 10.0 | 10.2 | 10.3 |
+| [`FVM_AVM2_API_FP9`](../include/flashvm/avm2_api_profile.h#L17) (900) | 9 | 9 | 9 | 9 |
+| [`FVM_AVM2_API_FP10_0`](../include/flashvm/avm2_api_profile.h#L18) (1000) | 9 | 10.0 | 10.0 | 10.0 |
+| [`FVM_AVM2_API_FP10_1`](../include/flashvm/avm2_api_profile.h#L19) (1001) | 9 | 10.1 | 10.1 | 10.1 |
+| [`FVM_AVM2_API_FP10_2`](../include/flashvm/avm2_api_profile.h#L20) (1002) | 9 | 10.1 | 10.2 | 10.2 |
+| [`FVM_AVM2_API_FP10_3`](../include/flashvm/avm2_api_profile.h#L21) (1003) | 9 | 10.1 | 10.2 | 10.3 |
 
-Последняя строка выбирает отдельный профиль 10.1: к каталогу 10.0
+Профиль 10.1 дополняет каталог 10.0:
 добавлены [TouchEvent](AVM2_TOUCH_EVENT.ru.md) и
 [Multitouch / MultitouchInputMode](AVM2_MULTITOUCH.ru.md), а также
-[классы событий жестов](AVM2_GESTURE_EVENTS.ru.md). Полный каталог 10.1 ещё
-не реализован. AUTO намеренно сохраняет прежнее поведение.
+[классы событий жестов](AVM2_GESTURE_EVENTS.ru.md). Полный каталог 10.1 ещё не реализован. Для SWF 10 AUTO намеренно
+сохраняет прежнее поведение. Каталоги 10.2/10.3 пока предоставляют уже
+реализованные имена 10.1; новые классы будут добавляться отдельно.
 
 - `fvm_context_set_avm2_api_profile(context, profile)`: вызывать в потоке
   владельца до появления канонического фильма, живого домена AVM2,
@@ -54,9 +58,11 @@ ApplicationDomain.hasDefinition. Прежний допуск обобщённы�
 ## Ограничения
 
 Это допуск имён классов, обобщённых типов и селекторов, а не полная
-историческая эмуляция API. Полные каталоги 10.0/10.1, версионность
-членов и опкодов, будущие SWF и внешние межверсионные библиотеки
-остаются открытыми. Допуск тегов SWF и AVM1 не меняется. Новые проверки
+историческая эмуляция API. Полные каталоги 10.0–10.3, версионность членов и опкодов, будущие SWF
+и внешние межверсионные библиотеки остаются открытыми. Для SWF 11/12
+допущено лишь прежнее проверяемое подмножество ABC и тегов AVM2;
+новые теги и опкоды от одного номера версии не становятся доступными.
+AVM1 не расширяется. SWF 13 и ZWS по-прежнему за границей допуска. Новые проверки
 файловых, сетевых и браузерных разрешений не вводятся; за доступ и
 возможности отвечает хост/Dis VFS. Статическое имя вне каталога
 отклоняется с [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до исполнения. При отсутствии динамического
@@ -66,8 +72,10 @@ ApplicationDomain.hasDefinition. Прежний допуск обобщённы�
 
 ASC-раннер собирает статический пример SampleDataEvent и рефлективный
 пример с поиском по строке с оптимизацией и без неё. Один ABC
-упаковывается в SWF 9 и SWF 10 и проверяется во всех четырёх профилях
-в обоих движках. Тесты смешанных планов и рабочих потоков проверяют
+упаковывается в SWF 9–12 (FWS и CWS) и проверяется во всех шести
+профилях в обоих движках: 384 случая с учётом двух режимов ASC и двух
+исходников. Смешанные планы проверяются в 192 сочетаниях, в том числе
+при отказах замены фильма. Тесты смешанных планов и рабочих потоков проверяют
 сохранение профиля после GC и требуют нативных входов без fallback при
 наличии JIT.
 
@@ -83,11 +91,13 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM2_API_AUTO` | enum constant | [include/flashvm/avm2_api_profile.h:16](../include/flashvm/avm2_api_profile.h#L16) |
 | `FVM_AVM2_API_FP10_0` | enum constant | [include/flashvm/avm2_api_profile.h:18](../include/flashvm/avm2_api_profile.h#L18) |
 | `FVM_AVM2_API_FP10_1` | enum constant | [include/flashvm/avm2_api_profile.h:19](../include/flashvm/avm2_api_profile.h#L19) |
+| `FVM_AVM2_API_FP10_2` | enum constant | [include/flashvm/avm2_api_profile.h:20](../include/flashvm/avm2_api_profile.h#L20) |
+| `FVM_AVM2_API_FP10_3` | enum constant | [include/flashvm/avm2_api_profile.h:21](../include/flashvm/avm2_api_profile.h#L21) |
 | `FVM_AVM2_API_FP9` | enum constant | [include/flashvm/avm2_api_profile.h:17](../include/flashvm/avm2_api_profile.h#L17) |
 | `FVM_AVM2ApiProfile` | enum | [include/flashvm/avm2_api_profile.h:14](../include/flashvm/avm2_api_profile.h#L14) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
-| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:36](../include/flashvm/avm2_api_profile.h#L36) |
-| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:30](../include/flashvm/avm2_api_profile.h#L30) |
+| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:38](../include/flashvm/avm2_api_profile.h#L38) |
+| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:32](../include/flashvm/avm2_api_profile.h#L32) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

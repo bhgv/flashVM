@@ -58,7 +58,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
             expected.push_back("multitouch false false");
             expected.push_back("gestures false false false false");
         }
-        const bool touch_visible = film[3] == 10 && profile == FVM_AVM2_API_FP10_1;
+        const bool touch_visible = film[3] >= 10 &&
+            (profile >= FVM_AVM2_API_FP10_1 || (film[3] >= 11 && profile == FVM_AVM2_API_AUTO));
         if (!static_name && touch_visible)
         {
             expected[expected.size() - 3] = "touch true";
@@ -76,11 +77,28 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
             ok = fvm_input_dispatch_touch(context, FVM_TOUCH_EVENT_BEGIN, &sample) ==
                 (touch_visible ? FVM_OK : FVM_UNSUPPORTED) && output.lines.size() == count;
         }
+        // EN: Invalid replacement must retain the loaded root and its catalogue.
+        // RU: Ошибочная замена не должна менять корень и его каталог.
+        if (ok)
+        {
+            Bytes future = film;
+            future[3] = 13;
+            FVM_Object *current = 0;
+            ok = fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
+                fvm_swf_root(context, &current) == FVM_OK && current == output.root;
+            if (ok && film[0] == 'C')
+            {
+                Bytes truncated = film;
+                truncated.pop_back();
+                ok = fvm_load_memory(context, &truncated[0], truncated.size()) == FVM_INVALID_ARGUMENT &&
+                    fvm_swf_root(context, &current) == FVM_OK && current == output.root;
+            }
+        }
         ok = ok && (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
             stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
     }
-    std::printf("SWF %u profile %d mode %d static=%d: %s (%d; native=%lu)\n",
-        static_cast<unsigned int>(film[3]), profile, mode, static_name,
+    std::printf("%cWS %u profile %d mode %d static=%d: %s (%d; native=%lu)\n",
+        film[0], static_cast<unsigned int>(film[3]), profile, mode, static_name,
         ok ? "PASS" : "FAIL", result, static_cast<unsigned long>(ok ? stats.native_entries : 0));
     if (!ok)
     {
@@ -95,8 +113,8 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
 }
 
 
-/* EN: Every generated image is checked in four profiles and two real engines.
- * RU: Каждый собранный образ проверяется в четырёх профилях и двух движках. */
+/* EN: Every generated image is checked in six profiles and two real engines.
+ * RU: Каждый собранный образ проверяется в шести профилях и двух движках. */
 int main(int argc, char **argv)
 {
     if (argc != 4 || (std::strcmp(argv[1], "--static") && std::strcmp(argv[1], "--reflect")))
@@ -115,13 +133,13 @@ int main(int argc, char **argv)
     }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    if (film.size() < 8 || trace.empty() || (film[3] != 9 && film[3] != 10) ||
+    if (film.size() < 8 || trace.empty() || (film[3] < 9 || film[3] > 12) ||
         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
     }
     const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
-        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
+        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1, FVM_AVM2_API_FP10_2, FVM_AVM2_API_FP10_3};
     const bool static_name = !std::strcmp(argv[1], "--static");
     bool ok = true;
     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]); ++i)

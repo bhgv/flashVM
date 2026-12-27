@@ -1,4 +1,4 @@
-# SWF 9/10 · Рефлексия нативных имён
+# SWF 9–12 · Рефлексия нативных имён
 
 [English](README.md) · [API](../../../doc/AVM2_API_PROFILE.ru.md) ·
 [Исходник](ProfileReflectionMovie.as) · [Трасса](ProfileReflectionMovie.trace.txt)
@@ -16,7 +16,11 @@ cmake --build . --target flashvm_tests_avm2_api_profiles
 ctest -R '^flashvm_tests_avm2_api_profiles$' -V
 ```
 
-Проверяются оба исходника, два контейнера, все профили и оба движка.
+Проверяются оба исходника, SWF 9–12 в FWS/CWS, все шесть профилей и
+оба движка. AUTO выбирает 10.2 для SWF 11 и 10.3 для SWF 12; старшим
+контейнерам можно задать младший каталог. Новые классы 10.2/10.3 пока
+не добавлены. После отказа загрузить SWF 13 или усечённый CWS старый
+корень остаётся активным.
 Без ASC тест явно пропускается (77). Собранные SWF не добавляются в Git.
 
 API: ApplicationDomain.currentDomain, hasDefinition, getDefinitionByName,

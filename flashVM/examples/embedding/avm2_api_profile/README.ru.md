@@ -10,16 +10,19 @@ cmake --build . --target flashvm_examples_embedding_avm2_api_profile_main
 ```
 
 Пример выбирает 10.1 в новом контексте и читает 1001. Можно передать
-auto, 9, 10.0 или 10.1 вместе с фильмом, собранным из своих исходников:
+auto, 9, 10.0, 10.1, 10.2 или 10.3 вместе с фильмом, собранным из своих исходников:
 
 ```sh
-./flashvm_examples_embedding_avm2_api_profile_main 10.0 movie.swf
+./flashvm_examples_embedding_avm2_api_profile_main 10.3 movie.swf
 ```
+
+Эффективный каталог ограничен версией SWF: при явном выборе 10.3
+SWF 10 получает 10.1, SWF 12 — 10.3.
 
 Проверяются чтение и код допуска, затем контекст уничтожается. Фильм
 не исполняется и не отображается. См. [урок AS3](../../actionscript/swf10_api_profile/README.ru.md).
 
-API: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L30), [fvm_context_get_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L36),
+API: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L32), [fvm_context_get_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L38),
 [fvm_load_memory](../../../include/flashvm/flashvm.h#L90), создание и уничтожение контекста и runtime.
 [API встраивания](../../../doc/EMBEDDING_API.ru.md).
 
@@ -32,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:36](../../../include/flashvm/avm2_api_profile.h#L36) |
-| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:30](../../../include/flashvm/avm2_api_profile.h#L30) |
+| `fvm_context_get_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:38](../../../include/flashvm/avm2_api_profile.h#L38) |
+| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:32](../../../include/flashvm/avm2_api_profile.h#L32) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
 <!-- source-links:end -->

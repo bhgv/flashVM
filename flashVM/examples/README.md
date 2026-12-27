@@ -15,7 +15,7 @@
     - [shared_mutex.as](#example-actionscript-shared_mutex-as) — <small><em>Общий mutex и канал между worker</em></small>
     - [sprite_resources.as](#example-actionscript-sprite_resources-as) — <small><em>Экземпляры спрайта из ресурсов SWF</em></small>
   - [swf10](#group-actionscript-swf10)
-    - [swf10_api_profile](#example-actionscript-swf10_api_profile) — <small><em>Каталог имён AVM2 / AVM2 name catalogue</em></small>
+    - [swf10_api_profile](#example-actionscript-swf10_api_profile) — <small><em>SWF 9–12: каталог имён AVM2 / AVM2 name catalogue</em></small>
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
     - [swf10_avc_playback](#example-actionscript-swf10_avc_playback) — <small><em>Прогрессивный AVC и B-кадры / Progressive AVC and B frames</em></small>
     - [swf10_content_element](#example-actionscript-swf10_content_element) — <small><em>Листья FTE и UTF-16 / FTE leaves and UTF-16</em></small>
@@ -96,7 +96,7 @@
     - [resource_debugger](#example-debugger-resource_debugger) — <small><em>Два наблюдателя, claim и продолжение через очередь</em></small>
     - [source_breakpoints](#example-debugger-source_breakpoints) — <small><em>SWF/SWD, breakpoint и строка исходника</em></small>
 - [embedding](#group-embedding)
-  - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля имён / Name profile selection</em></small>
+  - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля 9–10.3 / Name profile selection</em></small>
   - [channels](#group-embedding-channels)
     - [channel_cpp98](#example-embedding-channel_cpp98) — <small><em>RAII-владение каналом в C++98</em></small>
     - [channel_values](#example-embedding-channel_values) — <small><em>Копирование и освобождение channel handle</em></small>

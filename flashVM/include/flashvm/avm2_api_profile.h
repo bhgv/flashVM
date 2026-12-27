@@ -16,7 +16,9 @@ typedef enum FVM_AVM2ApiProfile
     FVM_AVM2_API_AUTO = 0,       /* EN: Infer from SWF. RU: По SWF. */
     FVM_AVM2_API_FP9 = 900,
     FVM_AVM2_API_FP10_0 = 1000,
-    FVM_AVM2_API_FP10_1 = 1001
+    FVM_AVM2_API_FP10_1 = 1001,
+    FVM_AVM2_API_FP10_2 = 1002,
+    FVM_AVM2_API_FP10_3 = 1003
 } FVM_AVM2ApiProfile;
 
 /* EN: Set the requested native-name profile on the owning thread before a

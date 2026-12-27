@@ -1,4 +1,4 @@
-# SWF 9/10 · Native name reflection
+# SWF 9–12 · Native name reflection
 
 [Русский](README.ru.md) · [API](../../../doc/AVM2_API_PROFILE.md) ·
 [Source](ProfileReflectionMovie.as) · [Trace](ProfileReflectionMovie.trace.txt)
@@ -16,7 +16,11 @@ cmake --build . --target flashvm_tests_avm2_api_profiles
 ctest -R '^flashvm_tests_avm2_api_profiles$' -V
 ```
 
-Both sources, containers, every selection and both engines are checked.
+Both sources, SWF 9–12 in FWS/CWS, all six selections and both engines
+are checked. AUTO chooses 10.2 for SWF 11 and 10.3 for SWF 12; the host
+may select an older catalogue. New 10.2/10.3 class implementations are
+not included yet. A rejected SWF 13 or truncated CWS leaves the old root
+active.
 Without ASC the test explicitly skips (77). No generated SWF enters Git.
 
 APIs: ApplicationDomain.currentDomain, hasDefinition, getDefinitionByName,
