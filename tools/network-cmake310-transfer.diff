@@ -1,2297 +1,781 @@
 diff --git a/README.md b/README.md
-index 07ac1438..df41ab64 100644
+index df41ab64e..a4d70e746 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,7 +12,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2603**. [Русская версия](README.ru.md).
-+Development version **0.2604**. [Русская версия](README.ru.md).
+-Development version **0.2604**. [Русская версия](README.ru.md).
++Development version **0.2605**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
 diff --git a/README.ru.md b/README.ru.md
-index 504f4145..7288000e 100644
+index 7288000ea..3cb24f544 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,7 +16,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2603**. [English](README.md).
-+Версия разработки **0.2604**. [English](README.md).
+-Версия разработки **0.2604**. [English](README.md).
++Версия разработки **0.2605**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
-diff --git a/external/NETWORK_BUILD.md b/external/NETWORK_BUILD.md
-index ff305320..6f56f681 100644
---- a/external/NETWORK_BUILD.md
-+++ b/external/NETWORK_BUILD.md
-@@ -55,12 +55,26 @@ by the original generator are avoided, and the static build options are given
- as cache entries because pre-CMP0077 `option()` does not honor normal parent
- variables. No curl code, protocol, certificate check, CA policy or dependency
- revision is modified. On CMake 3.18+ the upstream build description is used.
-+Both original and build-local curl public header directories are marked SYSTEM
-+for compiler diagnostics: on MinGW/LLP64 curl_off_t uses a vendor extension,
-+while the VM and its C host retain strict C90.
- The [AWS-LC](aws-lc/CMakeLists.txt) and [librtmp](librtmp/CMakeLists.txt)
- wrappers build their pinned sources directly. The [TLS bridge setup](Dependencies.cmake)
- uses CMake 3.10's source `COMPILE_FLAGS` to compile only the two AWS-LC host
- adapters with the newer C header language mode. The rest of the VM retains
- C90/C++98. The macOS speech adapter selects Apple Clang Objective-C++ for `.mm`
- sources even on CMake versions without a dedicated OBJCXX language.
-+For Apple SDL2, [the source adapter](sdl2/PrepareAppleSources.cmake) converts
-+strong and weak framework expressions (formerly requiring CMake 3.24) into
-+the equivalent Clang linker flags while preserving feature detection.
-+Run the 20-entry source check with:
-+
-+```sh
-+mkdir -p build-sdl2-apple-check
-+(cd build-sdl2-apple-check && cmake ../external/tests/sdl2-apple)
-+```
-+
-+This validates the translation, not a native macOS build.
- 
- ## Reproduce the network suite on Linux
- 
-diff --git a/external/NETWORK_BUILD.ru.md b/external/NETWORK_BUILD.ru.md
-index a4d01e0f..a20aab50 100644
---- a/external/NETWORK_BUILD.ru.md
-+++ b/external/NETWORK_BUILD.ru.md
-@@ -58,12 +58,25 @@ FlashVM), не используются неподдерживаемые схе
- параметры статической сборки записываются в кэш, так как `option()` до CMP0077
- не учитывает обычные переменные родителя. Код curl, протоколы, проверка
- сертификатов, политика CA и ревизии зависимостей неизменны. На CMake 3.18+
--используется исходный сценарий upstream. Обёртки [AWS-LC](aws-lc/CMakeLists.txt)
-+используется исходный сценарий upstream. В диагностике компилятора исходные
-+и build-local заголовки curl помечены SYSTEM: MinGW/LLP64 использует
-+расширение для curl_off_t, но ядро и C-хост сохраняют строгий C90. Обёртки [AWS-LC](aws-lc/CMakeLists.txt)
- и [librtmp](librtmp/CMakeLists.txt) собирают закреплённые исходники напрямую.
- [Настройка TLS-моста](Dependencies.cmake) применяет свойство исходника
- `COMPILE_FLAGS` CMake 3.10 для выбора нового режима C только у двух адаптеров
- заголовков AWS-LC. Остальное ядро остаётся C90/C++98. Адаптер распознавания
- речи macOS использует Apple Clang Objective-C++ и для CMake без языка OBJCXX.
-+Для Apple SDL2 [адаптер исходников](sdl2/PrepareAppleSources.cmake) заменяет
-+сильные и слабые framework-выражения (прежде требовали CMake 3.24)
-+эквивалентными флагами линкера Clang, сохраняя определение возможностей.
-+Проверка всех 20 записей формата:
-+
-+```sh
-+mkdir -p build-sdl2-apple-check
-+(cd build-sdl2-apple-check && cmake ../external/tests/sdl2-apple)
-+```
-+
-+Это проверка преобразования, не нативной сборки macOS.
- 
- ## Повторить сетевые тесты на Linux
- 
-diff --git a/external/curl/CMakeLists.txt b/external/curl/CMakeLists.txt
-index 198e0289..28707e2b 100644
---- a/external/curl/CMakeLists.txt
-+++ b/external/curl/CMakeLists.txt
-@@ -70,4 +70,10 @@ if(CMAKE_VERSION VERSION_LESS 3.18)
-     fvm_prepare_curl_sources(curl_sources "${curl_sources}")
- endif()
- add_subdirectory("${curl_sources}" "${CMAKE_CURRENT_BINARY_DIR}/sdk" EXCLUDE_FROM_ALL)
--target_include_directories(libcurl_static SYSTEM INTERFACE "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/upstream/include>")
-+# EN: Old CMake builds curl from a staged copy. Its actual public headers
-+# must also be SYSTEM: MinGW's curl_off_t needs the LLP64 long long extension.
-+# RU: Старый CMake собирает curl из копии. Её реальные публичные заголовки
-+# также должны быть SYSTEM: curl_off_t в MinGW использует расширение LLP64 long long.
-+target_include_directories(libcurl_static SYSTEM INTERFACE
-+    "$<BUILD_INTERFACE:${curl_sources}/include>"
-+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/upstream/include>")
-diff --git a/external/sdl2/CMakeLists.txt b/external/sdl2/CMakeLists.txt
-index 8cb902aa..7d892a8b 100644
---- a/external/sdl2/CMakeLists.txt
-+++ b/external/sdl2/CMakeLists.txt
-@@ -54,6 +54,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-         fvm_select_sdl2_wayland("${sdl2_sources}")
-     endif()
- endif()
-+# EN: SDL2's Apple branch uses framework generator expressions from 3.24.
-+# RU: Apple-ветка SDL2 использует генераторные выражения frameworks из 3.24.
-+if(APPLE AND CMAKE_VERSION VERSION_LESS 3.24)
-+    include(PrepareAppleSources.cmake)
-+    fvm_prepare_sdl2_apple_sources(sdl2_sources "${sdl2_sources}")
-+endif()
- add_subdirectory("${sdl2_sources}" "${CMAKE_CURRENT_BINARY_DIR}/upstream" EXCLUDE_FROM_ALL)
- # Upstream headers use SDK-sized integer constants in inline helpers.
- get_target_property(sdl_headers "${sdl_target}" INTERFACE_INCLUDE_DIRECTORIES)
-diff --git a/external/sdl2/PrepareAppleSources.cmake b/external/sdl2/PrepareAppleSources.cmake
-new file mode 100644
-index 00000000..2fb4a25c
---- /dev/null
-+++ b/external/sdl2/PrepareAppleSources.cmake
-@@ -0,0 +1,48 @@
-+# Copyright (c) 2026 bhgv
-+# EN: Retain strong/weak Apple framework linkage on CMake 3.10.
-+# RU: Сохранить сильную/слабую линковку Apple frameworks на CMake 3.10.
-+
-+
-+# EN: Copy source's pinned SDL2 build description into the build tree and
-+# translate framework generator expressions to Clang linker flags. These
-+# flags mirror SDL2's own pkg-config equivalents. Return the staged directory
-+# through output. Reject unknown input rather than modifying an upstream checkout.
-+# RU: Скопировать закреплённый сценарий SDL2 из source в каталог сборки и
-+# преобразовать генераторные выражения frameworks во флаги линкера Clang.
-+# Флаги соответствуют вариантам SDL2 в pkg-config. Вернуть каталог в output.
-+# Отклонить неизвестные исходники, не изменяя upstream.
-+function(fvm_prepare_sdl2_apple_sources output source)
-+    file(READ "${source}/CMakeLists.txt" script)
-+    string(REPLACE "\r\n" "\n" script "${script}")
-+    string(SHA256 digest "${script}")
-+    if(NOT digest STREQUAL "3a57962621fa8f491be25b0ec5dfd7f1b89acfab59f0bca0dd7c8e051c6f51d4")
-+        message(FATAL_ERROR "Unreviewed SDL2 CMakeLists.txt: update the old-CMake Apple adapter for the new source pin")
-+    endif()
-+    set(stage "${CMAKE_CURRENT_BINARY_DIR}/sdl2-apple-cmake310")
-+    file(GLOB children "${source}/*")
-+    list(REMOVE_ITEM children "${source}/CMakeLists.txt")
-+    file(COPY ${children} DESTINATION "${stage}" PATTERN ".git" EXCLUDE)
-+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}/CMakeLists.txt")
-+    # EN: Keep the old top-level minimum; do not change framework selection.
-+    # RU: Сохранить старый минимум в начале файла; выбор frameworks неизменен.
-+    string(REPLACE "cmake_minimum_required(VERSION 3.24)"
-+        "# FlashVM: framework expressions translated to Clang flags." script "${script}")
-+    string(REGEX REPLACE "\\$<LINK_LIBRARY:FRAMEWORK,([A-Za-z0-9_]+)>"
-+        "-Wl,-framework,\\1" script "${script}")
-+    string(REGEX REPLACE "\\$<LINK_LIBRARY:WEAK_FRAMEWORK,([A-Za-z0-9_]+)>"
-+        "-Wl,-weak_framework,\\1" script "${script}")
-+    string(REPLACE "-Wl,-framework,Coremotion" "-Wl,-framework,CoreMotion" script "${script}")
-+    if(script MATCHES "\\$<LINK_LIBRARY:(WEAK_)?FRAMEWORK,")
-+        message(FATAL_ERROR "Untranslated SDL2 Apple framework expression")
-+    endif()
-+    set(destination "${stage}/CMakeLists.txt")
-+    if(EXISTS "${destination}")
-+        file(READ "${destination}" previous)
-+        if(previous STREQUAL script)
-+            set("${output}" "${stage}" PARENT_SCOPE)
-+            return()
-+        endif()
-+    endif()
-+    file(WRITE "${destination}" "${script}")
-+    set("${output}" "${stage}" PARENT_SCOPE)
-+endfunction()
-diff --git a/external/tests/sdl2-apple/CMakeLists.txt b/external/tests/sdl2-apple/CMakeLists.txt
-new file mode 100644
-index 00000000..bbb42d53
---- /dev/null
-+++ b/external/tests/sdl2-apple/CMakeLists.txt
-@@ -0,0 +1,37 @@
-+# Copyright (c) 2026 bhgv
-+# EN: Check the pinned Apple framework adaptation without requiring a Mac SDK.
-+# RU: Проверить адаптацию закреплённых Apple frameworks без SDK macOS.
-+cmake_minimum_required(VERSION 3.10)
-+project(fvm_sdl2_apple_adapter_check NONE)
-+include("../../sdl2/PrepareAppleSources.cmake")
-+# EN: Resolve from the wrapper's directory, not the test directory.
-+# RU: Разрешать исходники относительно каталога обёртки, не теста.
-+set(source "${CMAKE_CURRENT_SOURCE_DIR}/../../sdl2/upstream")
-+if(NOT EXISTS "${source}/CMakeLists.txt")
-+    message(FATAL_ERROR "Initialize external/sdl2/upstream before testing")
-+endif()
-+fvm_prepare_sdl2_apple_sources(result "${source}")
-+file(READ "${result}/CMakeLists.txt" adapted)
-+file(READ "${source}/CMakeLists.txt" original)
-+# EN: Check each original framework entry, including strong/weak variants.
-+# RU: Проверить каждую исходную запись framework, включая strong/weak.
-+string(REGEX MATCHALL "\\$<LINK_LIBRARY:(WEAK_)?FRAMEWORK,[A-Za-z0-9_]+>" entries "${original}")
-+list(LENGTH entries count)
-+if(NOT count EQUAL 20)
-+    message(FATAL_ERROR "Unexpected framework entry count: ${count}")
-+endif()
-+foreach(entry IN LISTS entries)
-+    string(REGEX REPLACE "\\$<LINK_LIBRARY:FRAMEWORK,([A-Za-z0-9_]+)>"
-+        "-Wl,-framework,\\1" flag "${entry}")
-+    string(REGEX REPLACE "\\$<LINK_LIBRARY:WEAK_FRAMEWORK,([A-Za-z0-9_]+)>"
-+        "-Wl,-weak_framework,\\1" flag "${flag}")
-+    string(REPLACE "Coremotion" "CoreMotion" flag "${flag}")
-+    string(FIND "${adapted}" "list(APPEND CMAKE_LIBS \"${flag}\")" at)
-+    if(at LESS 0)
-+        message(FATAL_ERROR "Missing adapted framework: ${entry}")
-+    endif()
-+endforeach()
-+if(adapted MATCHES "cmake_minimum_required\\(VERSION 3.24")
-+    message(FATAL_ERROR "New CMake gate remains")
-+endif()
-+message(STATUS "PASS: all ${count} strong/weak SDL2 links translated; no platform runtime claim")
 diff --git a/flashVM/README.md b/flashVM/README.md
-index 4a16b1a3..b7a9e392 100644
+index b7a9e3927..e732b2930 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
 @@ -16,7 +16,7 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2603** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2604** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2604** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2605** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index a2cf2127..b43ecf2b 100644
+index b43ecf2b4..bc69e6a25 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
 @@ -16,7 +16,7 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2603** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2604** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2604** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2605** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index ffa5a355..877bdf71 100644
+index 877bdf71a..2696655b4 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
--0.2603
-+0.2604
+-0.2604
++0.2605
 diff --git a/flashVM/doc/AVM2_SWF10_SHADER_JOB.md b/flashVM/doc/AVM2_SWF10_SHADER_JOB.md
-index aea61285..948ba9fd 100644
+index 948ba9fde..862edb10b 100644
 --- a/flashVM/doc/AVM2_SWF10_SHADER_JOB.md
 +++ b/flashVM/doc/AVM2_SWF10_SHADER_JOB.md
-@@ -41,7 +41,7 @@ called from interpreted and JIT-compiled ABC.
+@@ -13,12 +13,11 @@ and event delivery are not implemented in this slice.
+ ## Execution
+ 
+ The original private ShaderData bytes feed the same C record decoder,
+-[finite float plan](PBJ_FLOAT_PLAN.md) and
+-[fvm_pbj_float_grid_run](FVM_PBJ_FLOAT_GRID_RUN.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
+-The job verifies parameter identity and packs input cells in declaration
+-order. A float1–4 input expects a dense Array of finite numeric values
+-with exact arity. A matrix2x2/3x3/4x4 input expects 4/9/16 cells in column-major order; see the [matrix tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Null value uses the original defaultValue metadata or
+-zero, not an edited dynamic property. The hidden _OutCoord input, when
++[numeric plan](PBJ_NUMBER_PLAN.md) and
++[fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
++The job packs input cells in declaration order. Float1–4 and integer/bool
++1–4 consume their declared number of numeric Array cells. A matrix2x2/3x3/4x4
++consumes 4/9/16 cells in column-major order; see the [matrix tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Missing own cells and short arrays supply zero; extra cells are ignored. Integer/bool numbers in the signed16 range truncate toward zero. Nonfinite, nonnumeric or out-of-range cells fail. Replacing/removing the ShaderParameter descriptor, or null/undefined in its value, uses the original defaultValue metadata or zero, not the replacement dynamic property. See the [numeric conversion contract](PBJ_NUMBER_PLAN.md). The hidden _OutCoord input, when
+ present, must be float2. The initial CPU coordinate convention uses
+ (x + 0.5, y + 0.5); wider historical comparisons remain open.
+ 
+@@ -41,7 +40,7 @@ called from interpreted and JIT-compiled ABC.
  
  A ShaderInput may bind BitmapData, little-endian ByteArray or Vector.<Number>. Each declared input is snapshotted as finite packed float cells before execution. BitmapData supplies its own size and first 1–4 normalized straight RGBA channels. Raw inputs use the ShaderInput width/height and require at least the declared number of cells; ByteArray words start at offset zero independently of its cursor. Invalid raw dimensions or insufficient data raise #2165; nonfinite cells are rejected. A source may be its own target. All snapshots and target staging share the native bound. ShaderJob uses the common nearest/linear sampler with edge-clamp policy.
  
--[Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. No implicit resizing of fixed Vector, no public int/bool uniforms,
-+[Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. [Numeric uniforms](PBJ_NUMBER_PLAN.md) admit exact signed16 numeric int/bool arrays, preserving raw default metadata. No implicit resizing of fixed Vector, unsupported AS3 coercions,
+-[Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. [Numeric uniforms](PBJ_NUMBER_PLAN.md) admit exact signed16 numeric int/bool arrays, preserving raw default metadata. No implicit resizing of fixed Vector, unsupported AS3 coercions,
++[Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. [Numeric uniforms](PBJ_NUMBER_PLAN.md) admit signed16 numeric int/bool arrays with truncation toward zero, preserving raw default metadata. No implicit resizing of fixed Vector, unsupported AS3 coercions,
  matrix output, loops, unlisted integer/logical opcodes, nonfinite results, GPU submission, general historical texture-edge/color/alpha/rounding parity,
  asynchronous progress/events or full historical compatibility
  claim. Unsupported execution is explicit.
+@@ -62,6 +61,6 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
+ | --- | --- | --- |
+-| `fvm_pbj_float_grid_run` | function | [include/flashvm/pbj_grid.h:57](../include/flashvm/pbj_grid.h#L57) |
+ | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
++| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
+ <!-- source-links:end -->
 diff --git a/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md b/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md
-index 8ec84f6a..24369b53 100644
+index 24369b53b..eadc07506 100644
 --- a/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md
 +++ b/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md
-@@ -43,7 +43,7 @@ ABC вызывают одну нативную службу.
+@@ -14,12 +14,11 @@
+ ## Исполнение
+ 
+ Исходные закрытые байты ShaderData подаются в общий C-декодер записей,
+-[конечный float-план](PBJ_FLOAT_PLAN.ru.md) и
+-[fvm_pbj_float_grid_run](FVM_PBJ_FLOAT_GRID_RUN.ru.md), как и для C-хостов. Для задания с объявленными текстурами используется также [текстурный план и сетка](PBJ_SAMPLE_PLAN.ru.md).
+-Задание проверяет идентичность параметров и упаковывает входы
+-в порядке объявлений. Вход float1–4 ожидает плотный Array конечных
+-чисел точной арности. Вход matrix2x2/3x3/4x4 ожидает 4/9/16 ячеек по столбцам; см. [матричный туториал](../examples/actionscript/swf10_shader_matrix/README.ru.md). Null value использует исходные метаданные
+-defaultValue или ноль, не изменённое динамическое свойство.
++[числовой план](PBJ_NUMBER_PLAN.ru.md) и
++[fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md), как и для C-хостов. Для задания с объявленными текстурами используется также [текстурный план и сетка](PBJ_SAMPLE_PLAN.ru.md).
++Задание упаковывает входы в порядке объявлений. Входы float1–4 и
++int/bool 1–4 читают объявленное число числовых ячеек Array.
++Вход matrix2x2/3x3/4x4 читает 4/9/16 ячеек по столбцам; см. [матричный туториал](../examples/actionscript/swf10_shader_matrix/README.ru.md). Отсутствующие собственные ячейки и короткие массивы дополняются нулями; лишние ячейки игнорируются. Числа int/bool в диапазоне signed16 усекаются к нулю. Неконечные, нечисловые и выходящие за диапазон ячейки отклоняются. Замена/удаление дескриптора ShaderParameter либо null/undefined в его value использует исходные метаданные defaultValue или ноль, не заменившее его динамическое свойство. См. [контракт числовых преобразований](PBJ_NUMBER_PLAN.ru.md).
+ Скрытый вход _OutCoord, если присутствует, должен быть float2.
+ Начальное CPU-соглашение координат — (x + 0.5, y + 0.5);
+ широкие исторические сравнения остаются открытыми.
+@@ -43,7 +42,7 @@ ABC вызывают одну нативную службу.
  
  ShaderInput может связывать BitmapData, little-endian ByteArray либо Vector.<Number>. Перед исполнением каждый объявленный вход снимается в конечные упакованные float-ячейки. BitmapData задаёт собственный размер и первые 1–4 прямых нормированных канала RGBA. Сырые входы используют width/height ShaderInput и требуют не меньше объявленного числа ячеек; слова ByteArray берутся с нулевого смещения независимо от позиции. Неверные сырые размеры или недостаток данных выдаёт #2165; неконечные ячейки отклоняются. Источник может быть собственной целью. Снимки и подготовка цели делят нативный бюджет. ShaderJob использует общий помощник nearest/linear с прижатием к краю.
  
--[Типизированные временные int/bool](../examples/actionscript/swf10_shader_typed/README.ru.md) используют тот же план C. Нет неявного изменения длины фиксированного Vector, публичных int/bool-параметров, матричных выходов, циклов, прочих целочисленных и логических команд, неконечных результатов,
-+[Типизированные временные int/bool](../examples/actionscript/swf10_shader_typed/README.ru.md) используют тот же план C. [Числовые параметры](PBJ_NUMBER_PLAN.ru.md) допускают точные signed16 массивы int/bool, сохраняющие исходные метаданные. Нет неявного изменения длины фиксированного Vector, прочих приведений AS3, матричных выходов, циклов, прочих целочисленных и логических команд, неконечных результатов,
+-[Типизированные временные int/bool](../examples/actionscript/swf10_shader_typed/README.ru.md) используют тот же план C. [Числовые параметры](PBJ_NUMBER_PLAN.ru.md) допускают точные signed16 массивы int/bool, сохраняющие исходные метаданные. Нет неявного изменения длины фиксированного Vector, прочих приведений AS3, матричных выходов, циклов, прочих целочисленных и логических команд, неконечных результатов,
++[Типизированные временные int/bool](../examples/actionscript/swf10_shader_typed/README.ru.md) используют тот же план C. [Числовые параметры](PBJ_NUMBER_PLAN.ru.md) допускают числовые массивы int/bool в диапазоне signed16 с усечением к нулю и сохранением исходных метаданных. Нет неявного изменения длины фиксированного Vector, прочих приведений AS3, матричных выходов, циклов, прочих целочисленных и логических команд, неконечных результатов,
  GPU-выполнения, общей исторической точности краёв текстуры/цвета/альфы/округления, асинхронного
  прогресса/событий и заявления полной исторической совместимости.
  Неподдерживаемое выполнение явно отклоняется.
-diff --git a/flashVM/doc/FVM_PBJ_FLOAT_GRID_RUN.md b/flashVM/doc/FVM_PBJ_FLOAT_GRID_RUN.md
-index ecd2894d..5bf70958 100644
---- a/flashVM/doc/FVM_PBJ_FLOAT_GRID_RUN.md
-+++ b/flashVM/doc/FVM_PBJ_FLOAT_GRID_RUN.md
-@@ -31,7 +31,7 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_pbj_float_grid_run` | function | [include/flashvm/pbj_grid.h:57](../include/flashvm/pbj_grid.h#L57) |
- | `FVM_PBJ_GRID_NO_COORDINATE` | macro / define | [include/flashvm/pbj_grid.h:13](../include/flashvm/pbj_grid.h#L13) |
- | `FVM_PbjFloatGrid` | struct | [include/flashvm/pbj_grid.h:21](../include/flashvm/pbj_grid.h#L21) |
--| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:111](../src/capi/pbj_float_private.h#L111) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
- | `FVM_PbjGridPoll` | callback typedef | [include/flashvm/pbj_grid.h:39](../include/flashvm/pbj_grid.h#L39) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_FLOAT_GRID_RUN.ru.md b/flashVM/doc/FVM_PBJ_FLOAT_GRID_RUN.ru.md
-index 2150c40a..d7c30129 100644
---- a/flashVM/doc/FVM_PBJ_FLOAT_GRID_RUN.ru.md
-+++ b/flashVM/doc/FVM_PBJ_FLOAT_GRID_RUN.ru.md
-@@ -31,7 +31,7 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_pbj_float_grid_run` | function | [include/flashvm/pbj_grid.h:57](../include/flashvm/pbj_grid.h#L57) |
- | `FVM_PBJ_GRID_NO_COORDINATE` | macro / define | [include/flashvm/pbj_grid.h:13](../include/flashvm/pbj_grid.h#L13) |
- | `FVM_PbjFloatGrid` | struct | [include/flashvm/pbj_grid.h:21](../include/flashvm/pbj_grid.h#L21) |
--| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:111](../src/capi/pbj_float_private.h#L111) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
- | `FVM_PbjGridPoll` | callback typedef | [include/flashvm/pbj_grid.h:39](../include/flashvm/pbj_grid.h#L39) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_CREATE.md b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_CREATE.md
-index 756a53ce..f26e5699 100644
---- a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_CREATE.md
-+++ b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_CREATE.md
-@@ -31,7 +31,7 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
- | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
- | `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
--| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:111](../src/capi/pbj_float_private.h#L111) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
- | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_CREATE.ru.md b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_CREATE.ru.md
-index 91288598..ba418a50 100644
---- a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_CREATE.ru.md
-+++ b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_CREATE.ru.md
-@@ -31,7 +31,7 @@ Source line links describe the current checkout, including in historical notes.
- | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
- | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
- | `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
--| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:111](../src/capi/pbj_float_private.h#L111) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
- | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_DESTROY.md b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_DESTROY.md
-index 543e37bb..a48534f2 100644
---- a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_DESTROY.md
-+++ b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_DESTROY.md
-@@ -21,5 +21,5 @@ Source line links describe the current checkout, including in historical notes.
+@@ -64,6 +63,6 @@ Source line links describe the current checkout, including in historical notes.
+ 
+ | Символ / Symbol | Вид / Kind | Исходник / Source |
  | --- | --- | --- |
- | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../include/flashvm/pbj_float.h#L43) |
- | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
--| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:111](../src/capi/pbj_float_private.h#L111) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md
-index 45080642..21939c18 100644
---- a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md
-+++ b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md
-@@ -21,5 +21,5 @@ Source line links describe the current checkout, including in historical notes.
- | --- | --- | --- |
- | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../include/flashvm/pbj_float.h#L43) |
- | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
--| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:111](../src/capi/pbj_float_private.h#L111) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_RUN.md b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_RUN.md
-index 98807bba..bb8e5b17 100644
---- a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_RUN.md
-+++ b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_RUN.md
-@@ -25,7 +25,7 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `fvm_pbj_float_plan_run` | function | [include/flashvm/pbj_float.h:57](../include/flashvm/pbj_float.h#L57) |
--| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:111](../src/capi/pbj_float_private.h#L111) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
- | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_RUN.ru.md b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_RUN.ru.md
-index 3192ffb2..53d742de 100644
---- a/flashVM/doc/FVM_PBJ_FLOAT_PLAN_RUN.ru.md
-+++ b/flashVM/doc/FVM_PBJ_FLOAT_PLAN_RUN.ru.md
-@@ -25,7 +25,7 @@ Source line links describe the current checkout, including in historical notes.
- | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
- | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
- | `fvm_pbj_float_plan_run` | function | [include/flashvm/pbj_float.h:57](../include/flashvm/pbj_float.h#L57) |
--| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:111](../src/capi/pbj_float_private.h#L111) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
- | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
- | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.md b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.md
-new file mode 100644
-index 00000000..953ce197
---- /dev/null
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.md
-@@ -0,0 +1,53 @@
-+# fvm_pbj_number_grid_run
-+
-+[Русский](FVM_PBJ_NUMBER_GRID_RUN.ru.md) · [Guide](PBJ_NUMBER_PLAN.md) · [Tutorial](../examples/embedding/pbj_number/README.md)
-+
-+Header: [flashvm/pbj_number_plan.h](../include/flashvm/pbj_number_plan.h).
-+
-+Traverse row-major grid over the same plan. Snapshot inputs before polling, replace two float cells with coordinates if requested, and commit complete samples only. Legacy grid capacity, polling and texture callback contracts apply.
-+
-+[Source](../src/capi/pbj_grid.c).
-+
-+## Syntax and parameters
-+
-+```c
-+FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
-+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
-+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
-+```
-+
-+- **plan / grid:** borrowed live immutable plan and grid specification. Width and height are positive sample counts; coordinate is [FVM_PBJ_GRID_NO_COORDINATE](../include/flashvm/pbj_grid.h#L13) or the index of two adjacent **float-bank** cells; origin and step are in sample coordinates.
-+- **input / input_count:** exact count from plan info, NULL only when zero. Copied before the first poll; caller changes after the snapshot cannot alter later samples.
-+- **sample / sample_opaque:** optional borrowed sampling callback and userdata, required callback if textured; same contract as [one-sample run](FVM_PBJ_NUMBER_PLAN_RUN.md).
-+- **output / output_count:** required writable float array of exactly width * height * plan output cell count, checked for overflow. Output is written row-major.
-+- **poll / poll_opaque:** optional synchronous work/cancellation callback, invoked before each sample with completed samples and total. Return non-OK to stop; do not destroy or invalidate borrowed data.
-+- **completed:** optional separate writable count in samples, not cells. Unchanged on structural admission failure, initialized to zero before traversal.
-+
-+## Results and ownership
-+
-+[FVM_OK](../include/flashvm/flashvm.h#L44) means all samples committed; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects dimensions, capacity, integer coordinate cells or invalid value; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects missing sampler; [FVM_ERROR](../include/flashvm/flashvm.h#L45) indicates numerical failure. Callback failure propagates. Only the completed prefix is committed; failed sample and remaining tail are untouched. For whole-image atomicity use caller-owned staging. No persistent allocation or separate worker; borrowed plan, grid, output and callback state must remain valid through return. Use independent buffers for parallel calls.
-+
-+Library: flashvm, C90/C++98, since v0.2604. [Grid contract](PBJ_GRID.md).
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `FVM_PBJ_GRID_NO_COORDINATE` | macro / define | [include/flashvm/pbj_grid.h:13](../include/flashvm/pbj_grid.h#L13) |
+-| `fvm_pbj_float_grid_run` | function | [include/flashvm/pbj_grid.h:57](../include/flashvm/pbj_grid.h#L57) |
+ | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
 +| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `FVM_PbjFloatGrid` | struct | [include/flashvm/pbj_grid.h:21](../include/flashvm/pbj_grid.h#L21) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
-+| `FVM_PbjGridPoll` | callback typedef | [include/flashvm/pbj_grid.h:39](../include/flashvm/pbj_grid.h#L39) |
-+| `FVM_PbjSampleFunction` | callback typedef | [include/flashvm/pbj_sample_plan.h:21](../include/flashvm/pbj_sample_plan.h#L21) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
-+<!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.ru.md b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.ru.md
-new file mode 100644
-index 00000000..9346fd05
---- /dev/null
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_GRID_RUN.ru.md
-@@ -0,0 +1,53 @@
-+# fvm_pbj_number_grid_run
-+
-+[English](FVM_PBJ_NUMBER_GRID_RUN.md) · [Руководство](PBJ_NUMBER_PLAN.ru.md) · [Туториал](../examples/embedding/pbj_number/README.ru.md)
-+
-+Заголовок: [flashvm/pbj_number_plan.h](../include/flashvm/pbj_number_plan.h).
-+
-+Обойти сетку по строкам по тому же плану. Скопировать входы до опроса, при необходимости заменить две float-ячейки координатами; публиковать лишь целые отсчёты. Действуют прежние контракты ёмкости, опроса и выборки.
-+
-+[Исходник](../src/capi/pbj_grid.c).
-+
-+## Синтаксис и параметры
-+
-+```c
-+FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
-+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
-+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
-+```
-+
-+- **plan / grid:** заимствованные действующий неизменяемый план и описание сетки. Ширина/высота — положительное число отсчётов; coordinate — [FVM_PBJ_GRID_NO_COORDINATE](../include/flashvm/pbj_grid.h#L13) или индекс двух соседних ячеек **float-банка**; origin и step в координатах отсчётов.
-+- **input / input_count:** точное число из info, NULL только при нуле. Входы копируются до первого poll; последующие изменения массива не влияют на отсчёты.
-+- **sample / sample_opaque:** необязательные заимствованные callback семплера и контекст; при текстурах callback обязателен. Контракт как у [одного отсчёта](FVM_PBJ_NUMBER_PLAN_RUN.ru.md).
-+- **output / output_count:** обязательный записываемый массив float, длина ровно ширина * высота * число выходных ячеек; переполнение проверяется. Запись по строкам.
-+- **poll / poll_opaque:** необязательный синхронный callback бюджета/отмены, перед каждым отсчётом получает число завершённых и общее число. Не-OK останавливает работу; нельзя уничтожать заимствованные данные.
-+- **completed:** необязательный отдельный записываемый счётчик отсчётов, не ячеек. Не меняется при ошибке структуры, обнуляется до обхода.
-+
-+## Результат и владение
-+
-+[FVM_OK](../include/flashvm/flashvm.h#L44) — все отсчёты опубликованы; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) — неверные размеры, ёмкость, целые координаты или значение; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — отсутствие семплера; [FVM_ERROR](../include/flashvm/flashvm.h#L45) — числовая ошибка. Ошибка callback передаётся наружу. Записан только завершённый префикс, ошибочный отсчёт и хвост неизменны. Для атомарности всей картинки используйте собственный промежуточный буфер. Нет постоянной аллокации и выделенного потока. План, сетка, выход и контексты живут до возврата; параллельные вызовы используют независимые буферы.
-+
-+Библиотека flashvm, C90/C++98, с v0.2604. [Контракт сетки](PBJ_GRID.ru.md).
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `FVM_PBJ_GRID_NO_COORDINATE` | macro / define | [include/flashvm/pbj_grid.h:13](../include/flashvm/pbj_grid.h#L13) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `FVM_PbjFloatGrid` | struct | [include/flashvm/pbj_grid.h:21](../include/flashvm/pbj_grid.h#L21) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
-+| `FVM_PbjGridPoll` | callback typedef | [include/flashvm/pbj_grid.h:39](../include/flashvm/pbj_grid.h#L39) |
-+| `FVM_PbjSampleFunction` | callback typedef | [include/flashvm/pbj_sample_plan.h:21](../include/flashvm/pbj_sample_plan.h#L21) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
-+<!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE.md b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE.md
-new file mode 100644
-index 00000000..72fffb88
---- /dev/null
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE.md
-@@ -0,0 +1,49 @@
-+# fvm_pbj_number_plan_create
-+
-+[Русский](FVM_PBJ_NUMBER_PLAN_CREATE.ru.md) · [Guide](PBJ_NUMBER_PLAN.md) · [Tutorial](../examples/embedding/pbj_number/README.md)
-+
-+Header: [flashvm/pbj_number_plan.h](../include/flashvm/pbj_number_plan.h).
-+
-+Compile a checked immutable plan with mixed numerical declarations. A nonzero sampled admits textures. Preserve out and info on failure. Close source after successful compilation.
-+
-+[Source](../src/capi/pbj_float_plan.c).
-+
-+## Syntax and parameters
-+
-+```c
-+FVM_Result fvm_pbj_number_plan_create(const FVM_Pbj *source, int sampled,
-+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info);
-+```
-+
-+- **source:** live, borrowed PBJ record catalogue, validated by [fvm_pbj_open](FVM_PBJ_OPEN.md). Compilation copies the decoded plan; source need not outlive it.
-+- **sampled:** zero rejects textures and sampling operations; any nonzero value enables the supported sampled-plan subset.
-+- **out:** required writable pointer to receive the new owned immutable plan. Release with [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.md).
-+- **info:** required writable structure receiving exact input cell count, output cell count and decoded operation count. Cells are in wire declaration order, then R/G/B/A or column-major matrix order.
-+
-+## Results and lifetime
-+
-+[FVM_OK](../include/flashvm/flashvm.h#L44) publishes both outputs; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects missing parameters or malformed/overlapping declarations and invalid dataflow; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported declarations, instructions or host numeric representation; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) reports an allocation failure. On error neither output changes. No VM objects, callbacks or I/O are involved. A successfully created plan may be shared across reader threads with independent work/output; never free it while a reader is active. The old float constructor continues to reject integer inputs.
-+
-+See [one-sample run](FVM_PBJ_NUMBER_PLAN_RUN.md) and [grid run](FVM_PBJ_NUMBER_GRID_RUN.md). Library: flashvm; C90/C++98, since v0.2604.
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-+| `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
-+| `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
-+| `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
-+| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
-+| `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
-+<!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE.ru.md b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE.ru.md
-new file mode 100644
-index 00000000..53d9fcea
---- /dev/null
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_CREATE.ru.md
-@@ -0,0 +1,49 @@
-+# fvm_pbj_number_plan_create
-+
-+[English](FVM_PBJ_NUMBER_PLAN_CREATE.md) · [Руководство](PBJ_NUMBER_PLAN.ru.md) · [Туториал](../examples/embedding/pbj_number/README.ru.md)
-+
-+Заголовок: [flashvm/pbj_number_plan.h](../include/flashvm/pbj_number_plan.h).
-+
-+Скомпилировать неизменяемый проверенный план со смешанными числовыми объявлениями. Ненулевое sampled разрешает текстуры. При отказе out и info неизменны. После успеха закрыть source.
-+
-+[Исходник](../src/capi/pbj_float_plan.c).
-+
-+## Синтаксис и параметры
-+
-+```c
-+FVM_Result fvm_pbj_number_plan_create(const FVM_Pbj *source, int sampled,
-+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info);
-+```
-+
-+- **source:** действующий заимствованный каталог записей PBJ, проверенный [fvm_pbj_open](FVM_PBJ_OPEN.ru.md). Компиляция копирует декодированный план; каталог не обязан жить столько же, сколько план.
-+- **sampled:** ноль запрещает текстуры и выборки; любое ненулевое значение разрешает поддержанное подмножество sampled-плана.
-+- **out:** обязательный записываемый указатель для нового неизменяемого плана. Вызывающий владеет им и освобождает через [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md).
-+- **info:** обязательная записываемая структура с точным числом входных и выходных ячеек и декодированных команд. Порядок ячеек: объявления формата, затем R/G/B/A либо столбцы матрицы.
-+
-+## Результат и время жизни
-+
-+[FVM_OK](../include/flashvm/flashvm.h#L44) публикует оба выхода; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) — отсутствие аргументов, пересечение или некорректность объявлений/потока данных; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — неподдержанные объявления, команды или числовое представление хоста; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — ошибка выделения памяти. При ошибке оба выхода неизменны. Нет объектов VM, callbacks и I/O. Неизменяемый план можно читать одновременно с независимыми рабочими данными и выходами; уничтожать его во время чтения нельзя. Прежний float-конструктор по-прежнему отвергает целые входы.
-+
-+См. [один отсчёт](FVM_PBJ_NUMBER_PLAN_RUN.ru.md) и [сетку](FVM_PBJ_NUMBER_GRID_RUN.ru.md). Библиотека flashvm, C90/C++98, с v0.2604.
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-+| `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
-+| `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
-+| `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
-+| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
-+| `FVM_PbjFloatInfo` | struct | [include/flashvm/pbj_float.h:29](../include/flashvm/pbj_float.h#L29) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
-+<!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_PLAN_RUN.md b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_RUN.md
-new file mode 100644
-index 00000000..94e655f2
---- /dev/null
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_RUN.md
-@@ -0,0 +1,47 @@
-+# fvm_pbj_number_plan_run
-+
-+[Русский](FVM_PBJ_NUMBER_PLAN_RUN.ru.md) · [Guide](PBJ_NUMBER_PLAN.md) · [Tutorial](../examples/embedding/pbj_number/README.md)
-+
-+Header: [flashvm/pbj_number_plan.h](../include/flashvm/pbj_number_plan.h).
-+
-+Execute one sample. Counted double inputs preserve exact signed32, while float lanes round to binary32. The output is a counted float array. A textured plan requires a valid callback; no partial sample is written.
-+
-+[Source](../src/capi/pbj_float_eval.c).
-+
-+## Syntax and parameters
-+
-+```c
-+FVM_Result fvm_pbj_number_plan_run(const FVM_PbjFloatPlan *plan,
-+    const double *input, size_t input_count, FVM_PbjSampleFunction sample,
-+    void *sample_opaque, float *output, size_t output_count);
-+```
-+
-+- **plan:** live, borrowed immutable numeric plan (also accepts legacy float plans).
-+- **input / input_count:** exactly the count from plan info; NULL only when zero. Double cells for int/bool must be integral and within signed32, preserving raw bool integers. Float/matrix cells must be finite and within float range; conversion rounds to binary32. All are read before any output write.
-+- **sample / sample_opaque:** caller-owned sampler and opaque pointer; required if the plan declares textures. See [sampler contract](PBJ_SAMPLE_PLAN.md). Calls occur synchronously only for selected instructions.
-+- **output / output_count:** required writable packed float cells, exact count from info; no publication until the complete sample succeeds.
-+
-+## Results and concurrency
-+
-+[FVM_OK](../include/flashvm/flashvm.h#L44) writes the complete output; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects invalid count, pointer or numeric cell; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects missing required sampler or defensive unsupported operations; arithmetic failure returns [FVM_ERROR](../include/flashvm/flashvm.h#L45); callback errors are propagated. Output remains unchanged on failure. No dynamic allocation, VM object access or independent worker is introduced. Parallel reads of the same immutable plan require independent output buffers and thread-safe callbacks/userdata; the plan and all borrowed data must remain valid through return.
-+
-+Library: flashvm, C90/C++98, since v0.2604. For many samples see [grid run](FVM_PBJ_NUMBER_GRID_RUN.md).
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
-+| `FVM_PbjSampleFunction` | callback typedef | [include/flashvm/pbj_sample_plan.h:21](../include/flashvm/pbj_sample_plan.h#L21) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
-+<!-- source-links:end -->
-diff --git a/flashVM/doc/FVM_PBJ_NUMBER_PLAN_RUN.ru.md b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_RUN.ru.md
-new file mode 100644
-index 00000000..3d9c94aa
---- /dev/null
-+++ b/flashVM/doc/FVM_PBJ_NUMBER_PLAN_RUN.ru.md
-@@ -0,0 +1,47 @@
-+# fvm_pbj_number_plan_run
-+
-+[English](FVM_PBJ_NUMBER_PLAN_RUN.md) · [Руководство](PBJ_NUMBER_PLAN.ru.md) · [Туториал](../examples/embedding/pbj_number/README.ru.md)
-+
-+Заголовок: [flashvm/pbj_number_plan.h](../include/flashvm/pbj_number_plan.h).
-+
-+Выполнить один отсчёт. Входы double с длиной сохраняют точные signed32; float-каналы округляются в binary32. Выход — float-массив с длиной. Текстурный план требует функцию выборки; частичной записи нет.
-+
-+[Исходник](../src/capi/pbj_float_eval.c).
-+
-+## Синтаксис и параметры
-+
-+```c
-+FVM_Result fvm_pbj_number_plan_run(const FVM_PbjFloatPlan *plan,
-+    const double *input, size_t input_count, FVM_PbjSampleFunction sample,
-+    void *sample_opaque, float *output, size_t output_count);
-+```
-+
-+- **plan:** действующий заимствованный неизменяемый числовой план (допустим и прежний float-план).
-+- **input / input_count:** точное число из info; NULL допустим только при нуле. Double-ячейки int/bool требуют целое в диапазоне signed32, сырые значения bool сохраняются. Ячейки float/матриц конечны, в диапазоне float; при преобразовании округляются в binary32. Все входы читаются до записи выхода.
-+- **sample / sample_opaque:** принадлежащие вызывающему callback семплера и его контекст; обязательны при объявленных текстурах в части callback. См. [контракт семплера](PBJ_SAMPLE_PLAN.ru.md). Вызовы синхронные и лишь для выбранных инструкций.
-+- **output / output_count:** обязательный записываемый массив упакованных float, точная длина из info; публикация только после успеха полного отсчёта.
-+
-+## Результат и конкурентность
-+
-+[FVM_OK](../include/flashvm/flashvm.h#L44) — полная запись; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) — неверное число, указатель или числовая ячейка; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — отсутствие обязательного семплера или защитный отказ неизвестной операции; [FVM_ERROR](../include/flashvm/flashvm.h#L45) — арифметическая ошибка; ошибки callback передаются вызывающему. При отказе выход неизменен. Нет динамического выделения, обращения к объектам VM и выделенного потока. Параллельное чтение одного плана требует независимых выходов и потокобезопасных callback/контекстов; план и заимствованные данные живут до возврата.
-+
-+Библиотека flashvm, C90/C++98, с v0.2604. Для нескольких отсчётов см. [сетку](FVM_PBJ_NUMBER_GRID_RUN.ru.md).
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-+| `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
-+| `FVM_PbjFloatPlan` | struct | [src/capi/pbj_float_private.h:113](../src/capi/pbj_float_private.h#L113) |
-+| `FVM_PbjSampleFunction` | callback typedef | [include/flashvm/pbj_sample_plan.h:21](../include/flashvm/pbj_sample_plan.h#L21) |
-+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
-+<!-- source-links:end -->
-diff --git a/flashVM/doc/PBJ_FLOAT_PLAN.md b/flashVM/doc/PBJ_FLOAT_PLAN.md
-index d11659c6..64900dd1 100644
---- a/flashVM/doc/PBJ_FLOAT_PLAN.md
-+++ b/flashVM/doc/PBJ_FLOAT_PLAN.md
-@@ -50,8 +50,9 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
-   outside signed32; INT_FLOAT converts to binary32; FLOAT_BOOL returns 0 for
-   finite zero, 1 otherwise. Scalar EQ/NE/LT/LE require both operands from the
-   same bank and write only i0.r. Each bank has independent definite assignment.
--  Public input and output cells remain float; this is not support for
--  int/bool uniforms or vector comparisons.
-+  The legacy float API retains float inputs and outputs. The separate
-+  [numeric input API](PBJ_NUMBER_PLAN.md) now admits int/bool uniforms in
-+  the same plan. Vector comparisons remain open.
-   [C regression](../tests/pbj_typed.c) · [C tutorial](../examples/embedding/pbj_typed/README.md) ·
-   [AS3](../examples/actionscript/swf10_shader_typed/README.md).
- - Checked signed32 ADD/SUB/MUL/DIV/MOD/MIN/MAX, reading the previous
-@@ -64,7 +65,8 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
-   (not C logical negation); I2B preserves the integer and B2F yields zero
-   following the [pinned Ruffle renderer](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs).
-   NOT also has an [independent historical trace](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_logicalnot).
--  Public int/bool uniform admission, XOR, vector comparisons and unlisted
-+  For public int/bool input use [the numeric API](PBJ_NUMBER_PLAN.md).
-+  XOR, vector comparisons and unlisted
-   conversions remain open. [C regression](../tests/pbj_integer.c) ·
-   [C tutorial](../examples/embedding/pbj_integer/README.md) ·
-   [AS3](../examples/actionscript/swf10_shader_integer/README.md).
-diff --git a/flashVM/doc/PBJ_FLOAT_PLAN.ru.md b/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
-index d17cac4d..658e3210 100644
---- a/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
-+++ b/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
-@@ -49,8 +49,9 @@ CPU-слой компилирует неизменяемый каталог за
-   значения за диапазоном signed32; INT_FLOAT преобразует в binary32;
-   FLOAT_BOOL возвращает 0 для конечного нуля, иначе 1. Скалярные EQ/NE/LT/LE
-   требуют оба операнда одного банка и пишут только i0.r. Инициализация
--  проверяется для каждого банка отдельно. Публичные входы и выходы
--  остаются float; int/bool-параметры и векторные сравнения не реализованы.
-+  проверяется для каждого банка отдельно. Прежний API сохраняет float-входы и выходы. Отдельный
-+  [числовой API](PBJ_NUMBER_PLAN.ru.md) поддерживает int/bool-входы того же плана;
-+  векторные сравнения остаются открытыми.
-   [Регрессия C](../tests/pbj_typed.c) · [Туториал C](../examples/embedding/pbj_typed/README.ru.md) ·
-   [AS3](../examples/actionscript/swf10_shader_typed/README.ru.md).
- - Проверенные ADD/SUB/MUL/DIV/MOD/MIN/MAX signed32 читают прежнее
-@@ -63,7 +64,8 @@ CPU-слой компилирует неизменяемый каталог за
-   логическое отрицание C; I2B сохраняет целое, B2F выдаёт ноль согласно
-   [закреплённому рендереру Ruffle](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs).
-   Для NOT также есть [независимая историческая трасса](https://github.com/ruffle-rs/ruffle/tree/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_logicalnot).
--  Публичные int/bool-параметры, XOR, векторные сравнения и прочие
-+  Для публичных int/bool-входов используйте [числовой API](PBJ_NUMBER_PLAN.ru.md).
-+  XOR, векторные сравнения и прочие
-   преобразования остаются открытыми. [Регрессия C](../tests/pbj_integer.c) ·
-   [Туториал C](../examples/embedding/pbj_integer/README.ru.md) ·
-   [AS3](../examples/actionscript/swf10_shader_integer/README.ru.md).
+ <!-- source-links:end -->
 diff --git a/flashVM/doc/PBJ_NUMBER_PLAN.md b/flashVM/doc/PBJ_NUMBER_PLAN.md
-new file mode 100644
-index 00000000..cd01f63e
---- /dev/null
+index cd01f63e7..2c1358fef 100644
+--- a/flashVM/doc/PBJ_NUMBER_PLAN.md
 +++ b/flashVM/doc/PBJ_NUMBER_PLAN.md
-@@ -0,0 +1,29 @@
-+# Exact numeric PBJ inputs
+@@ -9,7 +9,9 @@ The [C90 header](../include/flashvm/pbj_number_plan.h) extends the same immutabl
+ - [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md): common traversal, input snapshot, float-only coordinate cells, work poll and sample callback. Failed samples and tail remain unmodified; completed identifies finished samples.
+ - Legacy float constructors still reject integer inputs; legacy runners reject such plans. Release with [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.md).
+ 
+-AS3 uses the conservative historical subset of exact signed16 values in dense numeric Arrays; null/undefined restores original metadata or zero. The C host accepts full signed32 exactly. AS3 coercion of other types, fractional and out-of-signed16 values is not claimed compatible.
++At the AS3 boundary, finite numeric int/bool cells in the signed16 range truncate toward zero; bool retains the resulting raw integer. Empty/short Arrays and absent own elements supply zero; excess cells are ignored. A replaced or absent ShaderParameter descriptor uses the original metadata (or zero), not its replacement value. Null/undefined in the descriptor's value still restores metadata in FlashVM. Explicit nonnumeric cells, nonfinite and out-of-range values are rejected, without changing the ShaderJob target. The C host still requires exact signed32; the conversion is only at the AS3 boundary. Null-value and out-of-range historical behavior remain to be verified.
 +
-+[Русский](PBJ_NUMBER_PLAN.ru.md) · [Float plan](PBJ_FLOAT_PLAN.md) · [ShaderJob](AVM2_SWF10_SHADER_JOB.md)
-+
-+The [C90 header](../include/flashvm/pbj_number_plan.h) extends the same immutable plan. There is no second decoder, executor or JIT implementation.
-+
-+- [fvm_pbj_number_plan_create](FVM_PBJ_NUMBER_PLAN_CREATE.md): admits float, matrices and int/bool 1–4 inputs; textures only when sampled != 0. Int/bool require bank bit 0x8000 and the matching lane mask. Declarations must not overlap within a bank; identical indices in different banks are allowed. Output remains float/vector.
-+- [fvm_pbj_number_plan_run](FVM_PBJ_NUMBER_PLAN_RUN.md): double preserves signed32 exactly. Reject nonfinite, fractional or out-of-range integers before conversion. Bool retains its raw integer; float within binary32 range is rounded. Publish output only on success.
-+- [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md): common traversal, input snapshot, float-only coordinate cells, work poll and sample callback. Failed samples and tail remain unmodified; completed identifies finished samples.
-+- Legacy float constructors still reject integer inputs; legacy runners reject such plans. Release with [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.md).
-+
-+AS3 uses the conservative historical subset of exact signed16 values in dense numeric Arrays; null/undefined restores original metadata or zero. The C host accepts full signed32 exactly. AS3 coercion of other types, fractional and out-of-signed16 values is not claimed compatible.
-+
-+[Test](../tests/pbj_number.c) · [C tutorial](../examples/embedding/pbj_number/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_number/README.md).
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
-+| `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
-+<!-- source-links:end -->
++Evidence: the pinned historical traces [integer versus bool](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_parameters_int_vs_bool/output.txt), [bool array width](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_parameters_bool/output.txt) and [descriptor replacement](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_shaderdata_setter/output.txt). The separate [reference implementation](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/core/src/pixel_bender.rs) also supplies zero for holes. New FlashVM source-authored regressions check these paths without committing test movies.
+ 
+ [Test](../tests/pbj_number.c) · [C tutorial](../examples/embedding/pbj_number/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_number/README.md).
+ 
 diff --git a/flashVM/doc/PBJ_NUMBER_PLAN.ru.md b/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
-new file mode 100644
-index 00000000..8bd7ef30
---- /dev/null
+index 8bd7ef30d..24046cd6e 100644
+--- a/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
 +++ b/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
-@@ -0,0 +1,29 @@
-+# Точные числовые входы PBJ
+@@ -9,7 +9,9 @@
+ - [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md): единый обход сетки, снимок входов, координаты только во float-банке, опрос и функция выборки. При отказе отсчёта сохраняется его выход и хвост; completed указывает число завершённых отсчётов.
+ - Старые float-конструкторы по-прежнему не принимают целые входы; старые исполнители отвергают такой план. Освобождение прежним [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md).
+ 
+-AS3 использует консервативное историческое подмножество точных signed16 в плотном числовом Array; null/undefined восстанавливает исходные метаданные либо нули. C-хост принимает signed32 без округления. Приведение других типов, дробных и выходящих за signed16 значений AS3 не заявлено совместимым.
++На границе AS3 конечные числовые ячейки int/bool в диапазоне signed16 усекаются к нулю; bool сохраняет полученное сырое целое. Пустой/короткий Array и отсутствующие собственные элементы дополняются нулём; лишние ячейки игнорируются. Замена или отсутствие дескриптора ShaderParameter использует исходные метаданные (или ноль), а не заменившее его значение. Null/undefined в value самого дескриптора пока восстанавливает метаданные во FlashVM. Явные нечисловые ячейки, неконечные и выходящие за диапазон значения отклоняются без изменения цели ShaderJob. C-хост по-прежнему требует точных signed32; преобразование происходит только на границе AS3. Историческое поведение null-value и выхода за диапазон ещё требует проверки.
 +
-+[English](PBJ_NUMBER_PLAN.md) · [Float-план](PBJ_FLOAT_PLAN.ru.md) · [ShaderJob](AVM2_SWF10_SHADER_JOB.ru.md)
-+
-+[Заголовок C90](../include/flashvm/pbj_number_plan.h) расширяет прежний неизменяемый план. Нет второго декодера, исполнителя или JIT-реализации.
-+
-+- [fvm_pbj_number_plan_create](FVM_PBJ_NUMBER_PLAN_CREATE.ru.md): разрешает float, матрицы и int/bool 1–4 как входы; текстуры только при sampled != 0. Для int/bool нужен бит банка 0x8000 и соответствующая маска каналов. Объявления не пересекаются внутри банка; один индекс допустим в разных банках. Выход остаётся float-вектором.
-+- [fvm_pbj_number_plan_run](FVM_PBJ_NUMBER_PLAN_RUN.ru.md): double точно хранит signed32. Неконечные/дробные/выходящие за диапазон целые отклоняются до преобразования. Сырой bool сохраняется целым; float в диапазоне binary32 округляется. Выход записывается только при успехе.
-+- [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md): единый обход сетки, снимок входов, координаты только во float-банке, опрос и функция выборки. При отказе отсчёта сохраняется его выход и хвост; completed указывает число завершённых отсчётов.
-+- Старые float-конструкторы по-прежнему не принимают целые входы; старые исполнители отвергают такой план. Освобождение прежним [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md).
-+
-+AS3 использует консервативное историческое подмножество точных signed16 в плотном числовом Array; null/undefined восстанавливает исходные метаданные либо нули. C-хост принимает signed32 без округления. Приведение других типов, дробных и выходящих за signed16 значений AS3 не заявлено совместимым.
-+
-+[Тест](../tests/pbj_number.c) · [Туториал C](../examples/embedding/pbj_number/README.ru.md) · [Туториал AS3](../examples/actionscript/swf10_shader_number/README.ru.md).
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../include/flashvm/pbj_float.h#L65) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../include/flashvm/pbj_number_plan.h#L22) |
-+| `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../include/flashvm/pbj_number_plan.h#L37) |
-+<!-- source-links:end -->
++Основания: закреплённые исторические трассы [int и bool](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_parameters_int_vs_bool/output.txt), [ширина bool-массива](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_parameters_bool/output.txt) и [замена дескриптора](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_shaderdata_setter/output.txt). Отдельная [эталонная реализация](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/core/src/pixel_bender.rs) также дополняет пропуски нулями. Новые исходные тесты FlashVM проверяют эти пути без сохранения тестовых SWF в Git.
+ 
+ [Тест](../tests/pbj_number.c) · [Туториал C](../examples/embedding/pbj_number/README.ru.md) · [Туториал AS3](../examples/actionscript/swf10_shader_number/README.ru.md).
+ 
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index 586a51ae..a0496968 100644
+index a0496968d..61fff0fc1 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,29 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
+@@ -4,6 +4,35 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2604 — R08 · Exact mixed numeric PBJ uniforms
++## 0.2605 — R08 · Historical numeric parameter array handling
 +
-+The [numeric C90 plan](PBJ_NUMBER_PLAN.md) adds float/matrix and exact signed32
-+int/bool uniforms without rounding integer data through binary32. Independent
-+register banks, the same decoder, sample executor and grid, and the same
-+ShaderJob bridge serve interpreter and native JIT. Legacy float constructors
-+and runners reject integer inputs; AS3 admits the conservative exact signed16
-+numeric subset with wire defaults and transactional target publication.
-+[C regression](../tests/pbj_number.c) · [C tutorial](../examples/embedding/pbj_number/README.md)
-+· [AS3](../examples/actionscript/swf10_shader_number/README.md).
-+Local: 15 PBJ C suites under strict C90 ASan/UBSan (LSan disabled), 22 new
-+checks, linked C tutorial, native SWF 10 with 19 JIT entries and zero
-+interpreter entries in both ASC modes. Historical coercion, XOR, vector
-+comparisons and full GPU parity remain open.
++The [numeric uniform contract](PBJ_NUMBER_PLAN.md) now distinguishes a
++missing cell, explicit nonnumeric value and replaced ShaderParameter.
++The shared ShaderJob adapter truncates signed16-range int/bool numbers
++toward zero, zero-pads short/sparse float, matrix and integer Arrays,
++ignores excess cells, and recovers original metadata when a descriptor
++is replaced or deleted. ShaderFilter snapshots retain holes. C90 host
++numeric inputs remain exact signed32; no separate JIT implementation.
++[Numeric example](../examples/actionscript/swf10_shader_number/README.md) ·
++[Matrix example](../examples/actionscript/swf10_shader_matrix/README.md) ·
++[Filter snapshot example](../examples/actionscript/swf10_shader_filter_snapshot/README.md).
++Local real CMake 3.10.3, 14 Shader tutorials, both ASC modes, native
++interpreter/JIT agree (21 native entries in the expanded numeric movie,
++32 in the filter snapshot; zero in interpreter). Historical out-of-range,
++nonfinite and null-value conversion, GPU precision and asynchronous jobs
++remain open.
 +
-+Native CMake 3.10.3 CTest: 15/15 PBJ, all 14 Shader tutorials in both ASC
-+optimization modes (28 source-to-SWF runs in each VM mode).
-+[Network CI 52027907011](https://github.com/bhgv/flashVM/actions/runs/52027907011)
-+revealed a MinGW header diagnostic and the Apple SDL2 framework requirement.
-+Both build-description corrections keep strict C90 and actual strong/weak
-+framework semantics; all 20 framework expressions passed the local script
-+check. Native Windows/macOS reruns remain required.
++[Network CI 52029113204](https://github.com/bhgv/flashVM/actions/runs/52029113204):
++all three Linux profiles passed, including ARM64 with actual CMake 3.10.3, and
++[macOS](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827)
++built the TLS and Objective-C++ STT player and passed SDK identity and version.
++Windows reached native code after the curl include fix, revealing two
++mixed declarations in the Win32 caption menu. Move both declarations
++to the C90 block head, retaining the exact call order and flags. Repeat
++Windows acceptance; the latest local curl/media protocol tests passed 19/19,
++15/15 PBJ CTest plus SDK identity, and the global help contains 8056 original
++documents, 9694 language views and 10986 reachable pages with no stale source links.
 +
- ## 0.2603 — Source network SDKs on CMake 3.10
+ ## 0.2604 — R08 · Exact mixed numeric PBJ uniforms
  
- The pinned AWS-LC, libcurl, librtmp and FFmpeg sources now build together on
+ The [numeric C90 plan](PBJ_NUMBER_PLAN.md) adds float/matrix and exact signed32
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index 6fd82904..4e7c1dc8 100644
+index 4e7c1dc89..48c539796 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,28 @@
+@@ -4,6 +4,36 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2604 — R08 · Точные смешанные числовые параметры PBJ
++## 0.2605 — R08 · Историческая обработка массивов числовых параметров
 +
-+[Числовой план C90](PBJ_NUMBER_PLAN.ru.md) добавляет float/матрицы и точные
-+signed32 int/bool без округления целых через binary32. Независимые банки
-+регистров, единые декодер, исполнитель отсчёта и сетки, один мост ShaderJob
-+для интерпретатора и нативного JIT. Старые float-конструкторы и исполнители
-+отвергают целые входы; AS3 допускает консервативное точное signed16-подмножество
-+с исходными метаданными и атомарной публикацией цели.
-+[Регрессия C](../tests/pbj_number.c) · [Туториал C](../examples/embedding/pbj_number/README.ru.md)
-+· [AS3](../examples/actionscript/swf10_shader_number/README.ru.md).
-+Локально: 15 наборов C на строгом C90 ASan/UBSan (LSan отключён), 22 новых
-+случая, связанный туториал C, SWF 10 с 19 входами нативного JIT и нулём
-+входов интерпретатора в обоих режимах ASC. Исторические приведения, XOR,
-+векторные сравнения и полное соответствие GPU открыты.
++[Контракт числовых параметров](PBJ_NUMBER_PLAN.ru.md) различает
++отсутствующую ячейку, явно нечисловое значение и заменённый ShaderParameter.
++Общий адаптер ShaderJob усекает int/bool в диапазоне signed16 к нулю,
++дополняет короткий/разреженный float, матричный и целочисленный Array
++нулями, игнорирует хвост и восстанавливает метаданные при замене или
++удалении дескриптора. Снимки ShaderFilter сохраняют пропуски. Числовые
++входы хоста C90 по-прежнему требуют точных signed32; отдельного
++исполнителя JIT нет.
++[Числовой пример](../examples/actionscript/swf10_shader_number/README.ru.md) ·
++[Матричный пример](../examples/actionscript/swf10_shader_matrix/README.ru.md) ·
++[Пример снимка фильтра](../examples/actionscript/swf10_shader_filter_snapshot/README.ru.md).
++Локально настоящий CMake 3.10.3, 14 туториалов Shader в обоих режимах ASC,
++интерпретатор и нативный JIT совпадают (21 нативный вход в расширенном
++числовом тесте, 32 в снимке фильтра; ноль в интерпретаторе).
++Историческое преобразование значений вне диапазона, неконечных и
++null-value, точность GPU и асинхронные задания остаются открытыми.
 +
-+Нативный CTest на CMake 3.10.3: 15/15 PBJ и все 14 туториалов Shader в
-+обоих режимах ASC (28 сборок исходников в SWF в каждом режиме VM).
-+[Сетевой CI 52027907011](https://github.com/bhgv/flashVM/actions/runs/52027907011)
-+выявил диагностику заголовка MinGW и требование Apple SDL2. Исправления
-+сценариев сохраняют строгий C90 и сильные/слабые frameworks; локально
-+проверены все 20 выражений. Требуются повторные нативные прогоны Windows/macOS.
++[Сетевой CI 52029113204](https://github.com/bhgv/flashVM/actions/runs/52029113204):
++прошли все три Linux-профиля, включая ARM64 с настоящим CMake 3.10.3, и
++[macOS](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827)
++собрала плеер с TLS и Objective-C++ STT, прошла проверки версии и идентичности SDK.
++Windows после исправления пути заголовков curl дошёл до нативного кода
++и выявил две декларации после операторов в Win32-меню заголовка.
++Перенести их в начало блока C90, сохранив порядок вызовов и флаги.
++Повторить приёмку Windows. Локально сетевые тесты curl/media 19/19,
++PBJ CTest 15/15 и идентичность SDK; глобальная справка: 8056 исходных
++документов, 9694 языковых вида, 10986 достижимых страниц, нет устаревших ссылок.
 +
- ## 0.2603 — Сетевые SDK из исходников на CMake 3.10
+ ## 0.2604 — R08 · Точные смешанные числовые параметры PBJ
  
- Закреплённые AWS-LC, libcurl, librtmp и FFmpeg собираются совместно на
+ [Числовой план C90](PBJ_NUMBER_PLAN.ru.md) добавляет float/матрицы и точные
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index 3166cc07..5b63970d 100644
+index 5b63970d7..6faeb8165 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -200,6 +200,10 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
+@@ -202,7 +202,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
  
- | L147 / 0.2603 | Local executor recovered; the pinned source submodules and original CMake 3.10.3 are available using the trusted proxy CA. Historical curl build required CMake 3.18; TLS bridge source flags were ignored by 3.10. | Recovered Linux x86-64: build-description adaptation, source compile flags, real curl and socket protocol tests with TLS retained. ARM64 and old-CMake macOS/Windows acceptance is tracked in the new CI workflow. |
+ | L148 / 0.2604 | [Old-CMake Windows job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112271) used MinGW and rejected the vendor curl_off_t long long declaration with strict C90. | Mark the actual staged curl public include path SYSTEM, without changing VM language mode, vendor source or TLS. Verify generated old-CMake flags and repeat Windows CI. |
  
-+| L148 / 0.2604 | [Old-CMake Windows job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112271) used MinGW and rejected the vendor curl_off_t long long declaration with strict C90. | Mark the actual staged curl public include path SYSTEM, without changing VM language mode, vendor source or TLS. Verify generated old-CMake flags and repeat Windows CI. |
+-| L149 / 0.2604 | [Old-CMake macOS job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) reached pinned SDL2 and failed its Apple-only CMake 3.24 requirement for LINK_LIBRARY framework expressions. | Translate the exact pinned build description to corresponding Clang strong/weak framework flags. All 20 entries verified on CMake 3.10.3; native macOS rerun required. |
++| L149 / 0.2604 | [Old-CMake macOS job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) reached pinned SDL2 and failed its Apple-only CMake 3.24 requirement for LINK_LIBRARY framework expressions. | Translate the exact pinned build description to corresponding Clang strong/weak framework flags. All 20 entries verified on CMake 3.10.3; [native macOS rerun](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827) passed with TLS and Objective-C++ STT enabled. Recovered. |
 +
-+| L149 / 0.2604 | [Old-CMake macOS job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) reached pinned SDL2 and failed its Apple-only CMake 3.24 requirement for LINK_LIBRARY framework expressions. | Translate the exact pinned build description to corresponding Clang strong/weak framework flags. All 20 entries verified on CMake 3.10.3; native macOS rerun required. |
-+
++| L150 / 0.2605 | [Windows old-CMake rerun](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001840) passed the previously failing curl host compilation, but MinGW strict C90 diagnosed two declarations after statements in the Win32 caption menu. | Move declarations before statements without moving calls or changing SDL behavior. Repeat native Windows build and SDK identity test. No language-mode relaxation. |
+ 
  <!-- source-links:start -->
  ## Исходники / Source declarations
- 
 diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index 15811eb3..d507972e 100644
+index d507972e5..14bc8fa11 100644
 --- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
 +++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -200,6 +200,10 @@
+@@ -202,7 +202,9 @@
  
- | L147 / 0.2603 | Локальный исполнитель восстановлен; закреплённые подмодули и исходный CMake 3.10.3 доступны через доверенный CA прокси. Прежняя сборка curl требовала CMake 3.18; 3.10 игнорировал флаги исходников TLS-мостов. | Восстановлено для Linux x86-64: адаптация сценариев сборки, флаги исходников, реальные сетевые тесты curl и сокетов с сохранением TLS. Приёмка ARM64 и старого CMake на macOS/Windows отслеживается новым CI. |
+ | L148 / 0.2604 | [Windows-тест старого CMake](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112271) использовал MinGW и отверг объявление long long для curl_off_t в строгом C90. | Пометить фактический путь заголовков копии curl SYSTEM, не меняя режим языка VM, исходник SDK или TLS. Проверить сформированные флаги старого CMake и повторить Windows CI. |
  
-+| L148 / 0.2604 | [Windows-тест старого CMake](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112271) использовал MinGW и отверг объявление long long для curl_off_t в строгом C90. | Пометить фактический путь заголовков копии curl SYSTEM, не меняя режим языка VM, исходник SDK или TLS. Проверить сформированные флаги старого CMake и повторить Windows CI. |
+-| L149 / 0.2604 | [Тест macOS со старым CMake](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) дошёл до закреплённого SDL2 и остановился на требовании CMake 3.24 для Apple-выражений LINK_LIBRARY. | Преобразовать точный закреплённый сценарий в соответствующие сильные/слабые флаги frameworks Clang. Все 20 записей проверены на CMake 3.10.3; нужен повторный нативный прогон macOS. |
++| L149 / 0.2604 | [Тест macOS со старым CMake](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) дошёл до закреплённого SDL2 и остановился на требовании CMake 3.24 для Apple-выражений LINK_LIBRARY. | Преобразовать точный закреплённый сценарий в соответствующие сильные/слабые флаги frameworks Clang. Все 20 записей проверены на CMake 3.10.3; [нативный прогон macOS](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827) прошёл с TLS и Objective-C++ STT. Восстановлено. |
 +
-+| L149 / 0.2604 | [Тест macOS со старым CMake](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) дошёл до закреплённого SDL2 и остановился на требовании CMake 3.24 для Apple-выражений LINK_LIBRARY. | Преобразовать точный закреплённый сценарий в соответствующие сильные/слабые флаги frameworks Clang. Все 20 записей проверены на CMake 3.10.3; нужен повторный нативный прогон macOS. |
-+
++| L150 / 0.2605 | [Повторный Windows-тест старого CMake](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001840) прошёл прежнее место отказа компиляции хоста curl, но строгий MinGW C90 обнаружил две декларации после операторов в Win32-меню заголовка. | Перенести декларации перед операторами без перестановки вызовов и изменения поведения SDL. Повторить нативную сборку Windows и тест идентичности SDK. Не ослаблять стандарт языка. |
+ 
  <!-- source-links:start -->
  ## Исходники / Source declarations
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.md b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.md
+index aa1cbe7cd..66e64d0cf 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.md
++++ b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.md
+@@ -2,6 +2,6 @@
  
-diff --git a/flashVM/examples/README.md b/flashVM/examples/README.md
-index 73f64377..f62580b5 100644
---- a/flashVM/examples/README.md
-+++ b/flashVM/examples/README.md
-@@ -42,6 +42,7 @@
-     - [swf10_shader_job](#example-actionscript-swf10_shader_job) — <small><em>Синхронная сетка PBJ / Synchronous PBJ grid</em></small>
-     - [swf10_shader_math](#example-actionscript-swf10_shader_math) — <small><em>Математика PBJ / PBJ math</em></small>
-     - [swf10_shader_matrix](#example-actionscript-swf10_shader_matrix) — <small><em>Матричная математика PBJ / PBJ matrix math</em></small>
-+    - [swf10_shader_number](#example-actionscript-swf10_shader_number) — <small><em>Точные числовые параметры PBJ / Exact numeric PBJ uniforms</em></small>
-     - [swf10_shader_texture](#example-actionscript-swf10_shader_texture) — <small><em>Текстуры ShaderJob / ShaderJob textures</em></small>
-     - [swf10_shader_typed](#example-actionscript-swf10_shader_typed) — <small><em>Типизированные регистры PBJ / Typed PBJ registers</em></small>
-     - [swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math) — <small><em>Векторная математика PBJ / PBJ vector math</em></small>
-@@ -137,6 +138,7 @@
-     - [pbj_integer](#example-embedding-pbj_integer) — <small><em>C90: целая арифметика PBJ / PBJ integer arithmetic</em></small>
-     - [pbj_math](#example-embedding-pbj_math) — <small><em>C90: конечная математика PBJ / PBJ finite math</em></small>
-     - [pbj_matrix](#example-embedding-pbj_matrix) — <small><em>C90: матричная математика PBJ / PBJ matrix math</em></small>
-+    - [pbj_number](#example-embedding-pbj_number) — <small><em>C90: точные входы signed32 / Exact signed32 inputs</em></small>
-     - [pbj_records](#example-embedding-pbj_records) — <small><em>C90: каталог записей PBJ / PBJ record directory</em></small>
-     - [pbj_rgba](#example-embedding-pbj_rgba) — <small><em>C90: преобразование цвета PBJ / PBJ color conversion</em></small>
-     - [pbj_sample_plan](#example-embedding-pbj_sample_plan) — <small><em>C90: текстурный план PBJ / Sampled PBJ plan</em></small>
-@@ -726,6 +728,18 @@ link demonstrated API functions to public headers and feature guides.
+ [Русский](README.ru.md) · [API](../../../doc/AVM2_SWF10_SHADER_FILTER.md) · [Raster tutorial](../swf10_shader_filter_apply/README.md)
  
- [К оглавлению](#оглавление).
+-[ShaderFilterSnapshotMovie.as](ShaderFilterSnapshotMovie.as) tests that filter.shader still returns the public Shader, while the executor uses the privately captured program, numeric parameter arrays and image bindings. Modify a live uniform and bytecode, then a second image binding. Each change affects the filter only after reassigning shader. The first call uses a smaller zero-origin sourceRect and fractional destination coordinates; the source stays whole and destination is converted to an AS3 int.
++[ShaderFilterSnapshotMovie.as](ShaderFilterSnapshotMovie.as) tests that filter.shader still returns the public Shader, while the executor uses the privately captured program, numeric parameter arrays and image bindings. Modify a live uniform and bytecode, then a second image binding. Each change affects the filter only after reassigning shader. A sparse array captures its holes (zero at execution); subsequent mutation of the original array does not change it. Replacing the whole descriptor ignores the replacement and uses the original metadata or zero. The first call uses a smaller zero-origin sourceRect and fractional destination coordinates; the source stays whole and destination is converted to an AS3 int.
  
-+<a id="example-actionscript-swf10_shader_number"></a>
-+#### swf10_shader_number
-+
-+**Тип / Type:** исполняемый / runnable AS3.
-+**README:** [EN](actionscript/swf10_shader_number/README.md) / [RU](actionscript/swf10_shader_number/README.ru.md).
-+
-+Точные числовые параметры PBJ / Exact numeric PBJ uniforms. Смешанный числовой план с независимыми банками / Mixed numeric plan with independent banks.
-+
-+[ShaderNumberMovie.as](actionscript/swf10_shader_number/ShaderNumberMovie.as) · [API EN](../doc/PBJ_NUMBER_PLAN.md) / [RU](../doc/PBJ_NUMBER_PLAN.ru.md).
-+
-+[К оглавлению](#оглавление).
-+
- <a id="example-actionscript-swf10_shader_texture"></a>
- #### swf10_shader_texture
+ Use the SWF 10 ASC runner from [ShaderJob](../swf10_shader_job/README.md) with this source. Compare [trace](ShaderFilterSnapshotMovie.trace.txt) in interpreter and real JIT.
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.ru.md b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.ru.md
+index 075799062..433c2aeaf 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.ru.md
+@@ -2,6 +2,6 @@
  
-@@ -1716,6 +1730,18 @@ IF/ELSE и проверка инициализации PBJ. PBJ IF/ELSE and defi
+ [English](README.md) · [API](../../../doc/AVM2_SWF10_SHADER_FILTER.ru.md) · [Растровый туториал](../swf10_shader_filter_apply/README.ru.md)
  
- [К оглавлению](#оглавление).
+-[ShaderFilterSnapshotMovie.as](ShaderFilterSnapshotMovie.as) проверяет, что filter.shader всё ещё возвращает публичный Shader, а исполнитель использует снятые частные программу, массивы численных параметров и привязки изображений. Измените живой uniform, байткод и привязку второго изображения. Изменение влияет на фильтр лишь после повторного присваивания shader. Первый вызов передаёт меньший sourceRect с нулевым origin и дробные координаты назначения; источник остаётся целым, назначение приводится к int AS3.
++[ShaderFilterSnapshotMovie.as](ShaderFilterSnapshotMovie.as) проверяет, что filter.shader всё ещё возвращает публичный Shader, а исполнитель использует снятые частные программу, массивы численных параметров и привязки изображений. Измените живой uniform, байткод и привязку второго изображения. Изменение влияет на фильтр лишь после повторного присваивания shader. Разреженный массив сохраняет пропуски (нули при исполнении); последующая мутация исходного массива не меняет снимок. Замена всего дескриптора игнорирует замену и использует исходные метаданные или ноль. Первый вызов передаёт меньший sourceRect с нулевым origin и дробные координаты назначения; источник остаётся целым, назначение приводится к int AS3.
  
-+<a id="example-embedding-pbj_number"></a>
-+#### pbj_number
-+
-+**Тип / Type:** исполняемый / runnable C90.
-+**README:** [EN](embedding/pbj_number/README.md) / [RU](embedding/pbj_number/README.ru.md).
-+
-+C90: точные входы signed32 / Exact signed32 inputs. Смешанный числовой план с независимыми банками / Mixed numeric plan with independent banks.
-+
-+[main.c](embedding/pbj_number/main.c) · [API EN](../doc/PBJ_NUMBER_PLAN.md) / [RU](../doc/PBJ_NUMBER_PLAN.ru.md).
-+
-+[К оглавлению](#оглавление).
-+
- <a id="example-embedding-pbj_records"></a>
- #### pbj_records
+ Используйте запуск ASC для SWF 10 из [ShaderJob](../swf10_shader_job/README.ru.md) с этим исходником. Сравните [трассу](ShaderFilterSnapshotMovie.trace.txt) в интерпретаторе и настоящем JIT.
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as
+index 8c7ac60d6..f83d1b249 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as
++++ b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as
+@@ -36,6 +36,29 @@ package
+             target.applyFilter(source, rect, new Point(0, 0), filter);
+             trace("reassigned", pixel(target, 0), pixel(target, 1), pixel(target, 2));
  
-@@ -3396,6 +3422,7 @@ Source line links describe the current checkout, including in historical notes.
- - [pbj_integer — embedding/pbj_integer](#example-embedding-pbj_integer)
- - [pbj_math — embedding/pbj_math](#example-embedding-pbj_math)
- - [pbj_matrix — embedding/pbj_matrix](#example-embedding-pbj_matrix)
-+- [pbj_number — embedding/pbj_number](#example-embedding-pbj_number)
- - [pbj_records — embedding/pbj_records](#example-embedding-pbj_records)
- - [pbj_rgba — embedding/pbj_rgba](#example-embedding-pbj_rgba)
- - [pbj_sample_plan — embedding/pbj_sample_plan](#example-embedding-pbj_sample_plan)
-@@ -3466,6 +3493,7 @@ Source line links describe the current checkout, including in historical notes.
- - [swf10_shader_job — actionscript/swf10_shader_job](#example-actionscript-swf10_shader_job)
- - [swf10_shader_math — actionscript/swf10_shader_math](#example-actionscript-swf10_shader_math)
- - [swf10_shader_matrix — actionscript/swf10_shader_matrix](#example-actionscript-swf10_shader_matrix)
-+- [swf10_shader_number — actionscript/swf10_shader_number](#example-actionscript-swf10_shader_number)
- - [swf10_shader_texture — actionscript/swf10_shader_texture](#example-actionscript-swf10_shader_texture)
- - [swf10_shader_typed — actionscript/swf10_shader_typed](#example-actionscript-swf10_shader_typed)
- - [swf10_shader_vector_math — actionscript/swf10_shader_vector_math](#example-actionscript-swf10_shader_vector_math)
++            // EN: Preserve holes in the private uniform array. Replacing the
++            // descriptor with an Array uses defaults, not that replacement.
++            // RU: Сохранить пропуски в частном массиве параметра. Замена
++            // дескриптора массивом использует умолчания, а не замену.
++            var sparse:Array = [];
++            sparse[2] = 1;
++            sparse[3] = 1;
++            shader.data.gain.value = sparse;
++            filter.shader = shader;
++            sparse[2] = 0;
++            target.applyFilter(source, rect, new Point(), filter);
++            trace("sparse snapshot", pixel(target, 0), pixel(target, 1));
++            shader.data.gain = [1, 1, 1, 1];
++            filter.shader = shader;
++            target.applyFilter(source, rect, new Point(), filter);
++            trace("replacement", pixel(target, 0), pixel(target, 1));
++
++            // EN: Restore the initial green snapshot before testing byteCode.
++            // RU: Восстановить исходную зелёную копию перед проверкой byteCode.
++            shader.byteCode = program(false);
++            shader.data.gain.value = [0, 1, 0, 1];
++            filter.shader = shader;
++
+             // EN: Replacing byteCode leaves the private program untouched.
+             // RU: Замена byteCode не меняет частную программу.
+             shader.byteCode = program(true);
+diff --git a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.trace.txt
+index c3006260d..04735ef3b 100644
+--- a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.trace.txt
++++ b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.trace.txt
+@@ -1,5 +1,7 @@
+ original true ff000000 ffff0000 ffff0000
+ reassigned ff00ff00 ff00ff00 ffff0000
++sparse snapshot ff0000ff ff0000ff
++replacement ff000000 ff000000
+ old program ff00ff00 ff00ff00
+ old binding ffffffff ffffffff true
+ new binding ff0000ff ff0000ff
+diff --git a/flashVM/examples/actionscript/swf10_shader_job/README.md b/flashVM/examples/actionscript/swf10_shader_job/README.md
+index 8158bb369..58c020215 100644
+--- a/flashVM/examples/actionscript/swf10_shader_job/README.md
++++ b/flashVM/examples/actionscript/swf10_shader_job/README.md
+@@ -7,7 +7,8 @@ The example builds a version-1 PBJ program in memory: out =
+ _OutCoord + gain. It sets gain.value = [2, 4], runs a 2 × 2 job
+ with start(true) and reads packed float2 values from a ByteArray.
+ It switches the same job to Vector.<Number>, checks failures without
+-partial publication, and restores the original metadata default.
++partial publication, pads a short float2 array with zero, and restores the
++original metadata default (both via null value and descriptor replacement).
+ No binary SWF or PBJ is stored.
+ 
+ ```sh
+diff --git a/flashVM/examples/actionscript/swf10_shader_job/README.ru.md b/flashVM/examples/actionscript/swf10_shader_job/README.ru.md
+index 0f7ae3c5a..cbf1d612c 100644
+--- a/flashVM/examples/actionscript/swf10_shader_job/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_shader_job/README.ru.md
+@@ -7,7 +7,8 @@
+ Присваивает gain.value = [2, 4], запускает сетку 2 × 2 через
+ start(true) и читает упакованные float2-значения из ByteArray.
+ Переключает задание на Vector.<Number>, проверяет отказ без частичной
+-публикации и восстанавливает исходное значение метаданных.
++публикации, дополняет короткий float2 нулём и восстанавливает исходное
++значение метаданных (через null и замену дескриптора).
+ Собранных SWF или PBJ в репозитории нет.
+ 
+ ```sh
+diff --git a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
+index 94c4815b7..638d8f0cc 100644
+--- a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
++++ b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
+@@ -58,7 +58,12 @@ package
+                 trace("fixed", fixed.length, fixed[0]);
+             }
+             job.target = values;
++            // EN: A short float2 array supplies zero for its second lane.
++            // RU: Короткий массив float2 подставляет ноль во второй канал.
+             gain.value = [2];
++            job.start(true);
++            trace("short input", values.length, values[0], values[1], values[7]);
++            gain.value = [2, "bad"];
+             try
+             {
+                 job.start(true);
+@@ -73,6 +78,11 @@ package
+             gain.value = null;
+             job.start(true);
+             trace("defaults", values.length, values[0], values[1], values[6], values[7]);
++            // EN: A dynamic member replacement is not a ShaderParameter.
++            // RU: Замена динамического поля не является ShaderParameter.
++            shader.data.gain = [20, 40];
++            job.start(true);
++            trace("replaced", values.length, values[0], values[1], values[6], values[7]);
+             try
+             {
+                 job.start(false);
+diff --git a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt
+index 4a2ea72fb..903dc7592 100644
+--- a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt
++++ b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt
+@@ -3,8 +3,10 @@ bytes 40 3 bigEndian 90 1
+ pixels 2.5 4.5 3.5 4.5 2.5 5.5 3.5 5.5
+ vector 8 2.5 4.5 3.5 5.5
+ fixed 7 77
+-input 8 2.5 5.5
++short input 8 2.5 0.5 1.5
++input 8 2.5 1.5
+ defaults 8 1.5 3.5 2.5 4.5
++replaced 8 1.5 3.5 2.5 4.5
+ async rejected 1.5 1
+ cancel idle 1
+ size 8 1.5
+diff --git a/flashVM/examples/actionscript/swf10_shader_matrix/README.md b/flashVM/examples/actionscript/swf10_shader_matrix/README.md
+index 1f8f56035..b4c77bc18 100644
+--- a/flashVM/examples/actionscript/swf10_shader_matrix/README.md
++++ b/flashVM/examples/actionscript/swf10_shader_matrix/README.md
+@@ -2,4 +2,4 @@
+ 
+ [Русский](README.ru.md) · [C90 plan](../../../doc/PBJ_FLOAT_PLAN.md) · [C tutorial](../../embedding/pbj_matrix/README.md)
+ 
+-[ShaderMatrixMovie.as](ShaderMatrixMovie.as) creates version-1 PBJ directly in a ByteArray, supplies a column-major matrix2x2 and a vector, and runs both matrix-vector orientations through ShaderJob. It also checks matrix defaults and the matrix3x3/4x4 shapes. Incorrect uniform arity preserves the previous result. Compile and execute with the [source-only ASC harness](../../../tests/fixtures/avm2/swf10/run_asc_trace.py) and SWF version 10; it compares the [trace](ShaderMatrixMovie.trace.txt) in interpreter and native JIT modes. Historical GPU precision and asynchronous execution are not claimed.
++[ShaderMatrixMovie.as](ShaderMatrixMovie.as) creates version-1 PBJ directly in a ByteArray, supplies a column-major matrix2x2 and a vector, and runs both matrix-vector orientations through ShaderJob. It also checks matrix defaults and the matrix3x3/4x4 shapes. Short matrix arrays are zero-padded; a nonnumeric cell preserves the previous result on failure. Compile and execute with the [source-only ASC harness](../../../tests/fixtures/avm2/swf10/run_asc_trace.py) and SWF version 10; it compares the [trace](ShaderMatrixMovie.trace.txt) in interpreter and native JIT modes. Historical GPU precision and asynchronous execution are not claimed.
+diff --git a/flashVM/examples/actionscript/swf10_shader_matrix/README.ru.md b/flashVM/examples/actionscript/swf10_shader_matrix/README.ru.md
+index 33efa299a..70bdd7a7c 100644
+--- a/flashVM/examples/actionscript/swf10_shader_matrix/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_shader_matrix/README.ru.md
+@@ -2,4 +2,4 @@
+ 
+ [English](README.md) · [План C90](../../../doc/PBJ_FLOAT_PLAN.ru.md) · [Туториал C](../../embedding/pbj_matrix/README.ru.md)
+ 
+-[ShaderMatrixMovie.as](ShaderMatrixMovie.as) формирует PBJ версии 1 прямо в ByteArray, передаёт matrix2x2 по столбцам и вектор, исполняет оба направления произведения в ShaderJob. Также проверяются матрицы по умолчанию и формы matrix3x3/4x4. Неверная арность параметра сохраняет прежний результат. Скомпилируйте и выполните [ASC-стендом из исходников](../../../tests/fixtures/avm2/swf10/run_asc_trace.py) с версией SWF 10; он сравнивает [трассу](ShaderMatrixMovie.trace.txt) в интерпретаторе и нативном JIT. Историческая точность GPU и асинхронность не заявлены.
++[ShaderMatrixMovie.as](ShaderMatrixMovie.as) формирует PBJ версии 1 прямо в ByteArray, передаёт matrix2x2 по столбцам и вектор, исполняет оба направления произведения в ShaderJob. Также проверяются матрицы по умолчанию и формы matrix3x3/4x4. Короткий массив матрицы дополняется нулями; нечисловая ячейка при отказе сохраняет прежний результат. Скомпилируйте и выполните [ASC-стендом из исходников](../../../tests/fixtures/avm2/swf10/run_asc_trace.py) с версией SWF 10; он сравнивает [трассу](ShaderMatrixMovie.trace.txt) в интерпретаторе и нативном JIT. Историческая точность GPU и асинхронность не заявлены.
+diff --git a/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.as b/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.as
+index e0f0ee8b3..8b24c6fb5 100644
+--- a/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.as
++++ b/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.as
+@@ -49,17 +49,22 @@ package
+             job.start(true);
+             trace("matrix4", target.length, target[0], target[1], target[2], target[3]);
+ 
+-            // EN: Invalid matrix arity fails before target publication.
+-            // RU: Неверная арность матрицы отвергается до публикации цели.
++            // EN: A short column-major matrix fills missing cells with zero.
++            // An explicit nonnumeric value still fails without publication.
++            // RU: Короткая матрица по столбцам дополняется нулями.
++            // Явная нечисловая ячейка по-прежнему отвергается без публикации.
++            shader.data.matrix.value = [1, 2, 3];
++            job.start(true);
++            trace("short matrix", target.length, target[0], target[1], target[2], target[3]);
+             try
+             {
+-                shader.data.matrix.value = [1, 2, 3];
++                shader.data.matrix.value = [1, 2, "bad"];
+                 job.start(true);
+-                trace("unexpected arity");
++                trace("unexpected type");
+             }
+             catch (e:Error)
+             {
+-                trace("arity", target.length, target[0], target[1], target[2], target[3]);
++                trace("type", target.length, target[0], target[1], target[2], target[3]);
+             }
+         }
+ 
+diff --git a/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.trace.txt
+index a599b607f..ac245e8b3 100644
+--- a/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.trace.txt
++++ b/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.trace.txt
+@@ -3,4 +3,5 @@ vector matrix 23 34
+ default 5 12
+ matrix3 3 4 10 18
+ matrix4 4 2 6 12 20
+-arity 4 2 6 12 20
++short matrix 4 2 4 6 0
++type 4 2 4 6 0
 diff --git a/flashVM/examples/actionscript/swf10_shader_number/README.md b/flashVM/examples/actionscript/swf10_shader_number/README.md
-new file mode 100644
-index 00000000..6c37e647
---- /dev/null
+index 6c37e6472..a272198f7 100644
+--- a/flashVM/examples/actionscript/swf10_shader_number/README.md
 +++ b/flashVM/examples/actionscript/swf10_shader_number/README.md
-@@ -0,0 +1,17 @@
-+# Numeric uniforms in ShaderJob
-+
-+[Русский](README.ru.md) · [Plan API](../../../doc/PBJ_NUMBER_PLAN.md) · [C tutorial](../../embedding/pbj_number/README.md)
-+
-+[ShaderNumberMovie.as](ShaderNumberMovie.as) builds PBJ version 1 from source. It declares int2, numeric bool and float2 _OutCoord; the float and int banks share a register index. Null restores original defaultValue metadata. The job converts integers only at output, returning four channels to Vector.<Number>.
-+
-+## Build and run
-+
-+From the repository root with the JIT-enabled native test runner and pinned Ruffle ASC imports:
-+
-+```sh
-+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-+    --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc \
-+    --swf-version 10 flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
-+```
-+
-+The [expected trace](ShaderNumberMovie.trace.txt) checks two pixels, -32768/32767, raw bool, defaults, exact arity and preservation of the target on range/fraction errors. ABC and SWF are generated temporarily. The AS3 subset accepts only exact signed16 numeric cells; coercion beyond that subset needs a historical oracle. The C API accepts exact signed32.
+@@ -14,4 +14,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
+     --swf-version 10 flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
+ ```
+ 
+-The [expected trace](ShaderNumberMovie.trace.txt) checks two pixels, -32768/32767, raw bool, defaults, exact arity and preservation of the target on range/fraction errors. ABC and SWF are generated temporarily. The AS3 subset accepts only exact signed16 numeric cells; coercion beyond that subset needs a historical oracle. The C API accepts exact signed32.
++The [expected trace](ShaderNumberMovie.trace.txt) checks two pixels, -32768/32767, raw bool, signed fractional truncation, short/empty/sparse Arrays, ignoring even nonnumeric values in the extra tail, replacing and restoring the descriptor, and atomic failure on range, type, explicit null cell and NaN. Compare the output before and after each job; its fourth lane remains the independent x coordinate. ABC and SWF are generated temporarily. Out-of-range and nonfinite historical conversions remain open; the C API accepts exact signed32.
 diff --git a/flashVM/examples/actionscript/swf10_shader_number/README.ru.md b/flashVM/examples/actionscript/swf10_shader_number/README.ru.md
-new file mode 100644
-index 00000000..bf71f9dc
---- /dev/null
+index bf71f9dc6..f865e7376 100644
+--- a/flashVM/examples/actionscript/swf10_shader_number/README.ru.md
 +++ b/flashVM/examples/actionscript/swf10_shader_number/README.ru.md
-@@ -0,0 +1,17 @@
-+# Числовые параметры ShaderJob
-+
-+[English](README.md) · [API плана](../../../doc/PBJ_NUMBER_PLAN.ru.md) · [Туториал C](../../embedding/pbj_number/README.ru.md)
-+
-+[ShaderNumberMovie.as](ShaderNumberMovie.as) строит PBJ версии 1 из исходника. Объявляются int2, числовой bool и float2 _OutCoord; float- и int-банк используют один и тот же индекс регистра. Null восстанавливает исходное defaultValue. Задание преобразует целые только на выходе, возвращая четыре канала в Vector.<Number>.
-+
-+## Сборка и запуск
-+
-+Из корня репозитория с JIT-исполнителем тестов и закреплёнными импортами ASC Ruffle:
-+
-+```sh
-+python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-+    --runner build/flashvm_tests_avm2_timeline --ruffle ruffle-asc \
-+    --swf-version 10 flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
-+```
-+
-+[Ожидаемая трасса](ShaderNumberMovie.trace.txt) проверяет два пикселя, значения -32768/32767, сырой bool, исходные значения, точную арность и сохранение цели при ошибке диапазона/дроби. Все ABC и SWF генерируются временно. AS3-подмножество принимает только точные числовые signed16; преобразования за пределами этого подмножества ещё требуют исторического эталона. C API принимает точные signed32.
+@@ -14,4 +14,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
+     --swf-version 10 flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
+ ```
+ 
+-[Ожидаемая трасса](ShaderNumberMovie.trace.txt) проверяет два пикселя, значения -32768/32767, сырой bool, исходные значения, точную арность и сохранение цели при ошибке диапазона/дроби. Все ABC и SWF генерируются временно. AS3-подмножество принимает только точные числовые signed16; преобразования за пределами этого подмножества ещё требуют исторического эталона. C API принимает точные signed32.
++[Ожидаемая трасса](ShaderNumberMovie.trace.txt) проверяет два пикселя, значения -32768/32767, сырой bool, усечение дробей, короткий/пустой/разреженный Array, игнорирование даже нечисловых ячеек лишнего хвоста, замену и восстановление дескриптора, атомарный отказ при ошибке диапазона, типа, явной ячейке null и NaN. Сравните результат до и после каждого задания: четвёртый канал остаётся независимой координатой x. Все ABC и SWF генерируются временно. Исторические преобразования за диапазоном и неконечных значений остаются открытыми; C API принимает точные signed32.
 diff --git a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
-new file mode 100644
-index 00000000..922e3574
---- /dev/null
+index 922e3574a..5056023c1 100644
+--- a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
 +++ b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
-@@ -0,0 +1,135 @@
-+// Copyright (c) 2026 bhgv
-+// EN: Mixed numeric ShaderData uniforms, default metadata and atomic failure.
-+// RU: Смешанные числовые параметры ShaderData, исходные значения и атомарный отказ.
-+package
-+{
-+    import flash.display.MovieClip;
-+    import flash.display.Shader;
-+    import flash.display.ShaderJob;
-+    import flash.display.ShaderParameter;
-+    import flash.utils.ByteArray;
-+    import flash.utils.Endian;
-+
-+
-+    public final class ShaderNumberMovie extends MovieClip
-+    {
-+        // EN: Build a two-pixel job, run defaults, override numbers and
-+        // reject invalid inputs without changing the last target.
-+        // RU: Создать задание для двух пикселей, проверить умолчания,
-+        // заменить числа и отвергнуть неверные входы с сохранением цели.
-+        public function ShaderNumberMovie()
-+        {
-+            super();
-+            var shader:Shader = new Shader(program()); // EN/RU: parse authored PBJ / разобрать PBJ.
-+            var integers:ShaderParameter = shader.data.ints; // EN/RU: int2 input / вход.
-+            var flags:ShaderParameter = shader.data.flags; // EN/RU: bool input / вход.
-+            var target:Vector.<Number> = new Vector.<Number>(); // EN/RU: owned output / цель.
-+            var job:ShaderJob = new ShaderJob(shader, target, 2, 1); // EN/RU: two samples / два отсчёта.
-+            // EN: Restore wire default explicitly; the original register
-+            // values are -7, 3 and a raw bool -2.
-+            // RU: Явно восстановить исходные значения: -7, 3 и сырой bool -2.
-+            integers.value = null;
-+            flags.value = null;
+@@ -38,10 +38,51 @@ package
+             trace("uniforms", target.length, target[0], target[1], target[2], target[3], target[7]);
+             integers.value = [32768, 0];
+             verifyFailure(job, target, "range");
+-            integers.value = [1.5, 0];
+-            verifyFailure(job, target, "fraction");
+-            integers.value = [1];
+-            verifyFailure(job, target, "arity");
++            // EN: Numeric fractions truncate toward zero; short arrays and
++            // holes are distinct from explicit nonnumeric cells.
++            // RU: Дробные числа усекаются к нулю; короткие массивы и
++            // пропуски отличаются от явно нечисловых ячеек.
++            integers.value = [1.9, -2.9];
++            flags.value = [-0.9];
 +            job.start(true);
-+            trace("defaults", target.length, target[0], target[1], target[2], target[3], target[7]);
-+            integers.value = [32767, -32768];
-+            flags.value = [4];
++            trace("fraction", target.length, target[0], target[1], target[2], target[3], target[7]);
++            integers.value = [-3.8];
++            flags.value = [];
 +            job.start(true);
-+            trace("uniforms", target.length, target[0], target[1], target[2], target[3], target[7]);
-+            integers.value = [32768, 0];
-+            verifyFailure(job, target, "range");
-+            integers.value = [1.5, 0];
-+            verifyFailure(job, target, "fraction");
-+            integers.value = [1];
-+            verifyFailure(job, target, "arity");
-+        }
++            trace("short", target.length, target[0], target[1], target[2], target[3], target[7]);
++            var sparse:Array = [];
++            sparse[1] = -9;
++            integers.value = sparse;
++            flags.value = [-4, "ignored"];
++            job.start(true);
++            trace("holes", target.length, target[0], target[1], target[2], target[3], target[7]);
++            integers.value = [4, -5, "ignored"];
++            flags.value = [2, "ignored"];
++            job.start(true);
++            trace("extra", target.length, target[0], target[1], target[2], target[3], target[7]);
 +
-+
-+        // EN: The rejected job must not alter any previously published pixel.
-+        // RU: Отказ задания не должен изменять ранее опубликованные пиксели.
-+        private function verifyFailure(job:ShaderJob, target:Vector.<Number>, label:String):void
-+        {
-+            try
-+            {
-+                job.start(true);
-+                trace("unexpected success", label);
-+            }
-+            catch (e:Error)
-+            {
-+                trace(label, target.length, target[0], target[1], target[2], target[7]);
-+            }
-+        }
-+
-+
-+        // EN: Declare scalar/vector bank, with explicit mask and name.
-+        // RU: Объявить скалярный/векторный банк, явные маску и имя.
-+        private function parameter(b:ByteArray, qualifier:int, type:int, reg:int,
-+            mask:int, label:String):void
-+        {
-+            b.endian = Endian.LITTLE_ENDIAN;
-+            b.writeByte(0xa1);
-+            b.writeByte(qualifier);
-+            b.writeByte(type);
-+            b.writeShort(reg);
-+            b.writeByte(mask);
-+            b.writeUTFBytes(label);
-+            b.writeByte(0);
-+        }
-+
-+
-+        // EN: PBJ integer metadata uses signed, little-endian 16-bit cells.
-+        // RU: Целые метаданные PBJ — знаковые 16-битные ячейки little-endian.
-+        private function defaultValue(b:ByteArray, type:int, values:Array):void
-+        {
-+            b.writeByte(0xa2);
-+            b.writeByte(type);
-+            b.writeUTFBytes("defaultValue");
-+            b.writeByte(0);
-+            b.endian = Endian.LITTLE_ENDIAN;
-+            for (var i:int = 0; i < values.length; i++)
-+            {
-+                b.writeShort(values[i]);
-+            }
-+            b.endian = Endian.LITTLE_ENDIAN;
-+        }
-+
-+
-+        // EN: Append one ordinary 8-byte wire instruction; mode encodes
-+        // destination mask/source width, swizzle selects source lanes.
-+        // RU: Добавить 8-байтовую команду: mode кодирует маску назначения
-+        // и ширину источника, swizzle выбирает каналы чтения.
-+        private function operation(b:ByteArray, code:int, dst:int, mode:int,
-+            src:int, swizzle:int):void
-+        {
-+            b.writeByte(code);
-+            b.writeShort(dst);
-+            b.writeByte(mode);
-+            b.writeShort(src);
-+            b.writeByte(swizzle);
-+            b.writeByte(0);
-+        }
-+
-+
-+        // EN: Float and integer bank both use index 1. Convert integer lanes
-+        // only at the output boundary; copy the float x coordinate separately.
-+        // RU: Float- и int-банк используют индекс 1. Целые преобразуются лишь
-+        // на выходе; координата x float копируется отдельно.
-+        private function program():ByteArray
-+        {
-+            var b:ByteArray = new ByteArray();
-+            b.endian = Endian.LITTLE_ENDIAN;
-+            b.writeByte(0xa5);
-+            b.writeInt(1);
-+            parameter(b, 1, 9, 0x8001, 12, "ints");
-+            defaultValue(b, 9, [-7, 3]);
-+            parameter(b, 1, 13, 0x8002, 8, "flags");
-+            defaultValue(b, 13, [-2]);
-+            parameter(b, 1, 2, 1, 12, "_OutCoord");
-+            parameter(b, 2, 4, 0, 15, "output");
-+            operation(b, 0x1f, 0, 0xc1, 0x8001, 0x10);
-+            operation(b, 0x1f, 0, 0x20, 0x8002, 0);
-+            operation(b, 0x1d, 0, 0x10, 1, 0);
-+            return b;
-+        }
-+    }
-+}
++            // EN: Replacing the descriptor itself restores wire defaults;
++            // restoring the original descriptor restores its private value.
++            // RU: Замена самого дескриптора восстанавливает умолчания;
++            // возврат исходного дескриптора возвращает его частное значение.
++            shader.data.ints = [200, 201];
++            shader.data.flags = 9;
++            job.start(true);
++            trace("replaced", target.length, target[0], target[1], target[2], target[3], target[7]);
++            delete shader.data.ints;
++            delete shader.data.flags;
++            job.start(true);
++            trace("deleted", target.length, target[0], target[1], target[2], target[3], target[7]);
++            shader.data.ints = integers;
++            shader.data.flags = flags;
++            job.start(true);
++            trace("restored", target.length, target[0], target[1], target[2], target[3], target[7]);
++            integers.value = ["bad", 0];
++            verifyFailure(job, target, "type");
++            integers.value = [null, 0];
++            verifyFailure(job, target, "null cell");
++            integers.value = [NaN, 0];
++            verifyFailure(job, target, "nonfinite");
+         }
+ 
+ 
 diff --git a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt
-new file mode 100644
-index 00000000..b842392b
---- /dev/null
+index b842392b1..00d95e166 100644
+--- a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt
 +++ b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt
-@@ -0,0 +1,5 @@
-+defaults 8 -7 3 -2 0.5 1.5
-+uniforms 8 32767 -32768 4 0.5 1.5
-+range 8 32767 -32768 4 1.5
-+fraction 8 32767 -32768 4 1.5
-+arity 8 32767 -32768 4 1.5
-diff --git a/flashVM/examples/embedding/pbj_number/README.md b/flashVM/examples/embedding/pbj_number/README.md
-new file mode 100644
-index 00000000..403d8468
---- /dev/null
-+++ b/flashVM/examples/embedding/pbj_number/README.md
-@@ -0,0 +1,43 @@
-+# Exact numeric PBJ inputs in C90
-+
-+[Русский](README.ru.md) · [Guide](../../../doc/PBJ_NUMBER_PLAN.md) · [AS3 tutorial](../../actionscript/swf10_shader_number/README.md)
-+
-+The [example](main.c) passes 16777217 into an integer register. Float cannot represent this value exactly. Equality against an integer constant is evaluated before conversion to float, so it must return one.
-+
-+## Build and run from the repository root
-+
-+```sh
-+cc -std=c90 -pedantic-errors -IflashVM/include \
-+  flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c \
-+  flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c \
-+  flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c \
-+  flashVM/src/capi/pbj_float_flow.c flashVM/src/capi/pbj_float_typed.c \
-+  flashVM/examples/embedding/pbj_number/main.c -lm -o /tmp/pbj-number
-+/tmp/pbj-number
-+```
-+
-+Expected output: `input 16777217: exact equality = 1`.
-+
-+1. [fvm_pbj_open](../../../doc/FVM_PBJ_OPEN.md) copies and validates the program.
-+2. [fvm_pbj_number_plan_create](../../../doc/FVM_PBJ_NUMBER_PLAN_CREATE.md) admits numeric inputs. Once successful, close the original program.
-+3. [fvm_pbj_number_plan_run](../../../doc/FVM_PBJ_NUMBER_PLAN_RUN.md) accepts double in declaration and lane order. Exact signed32 and raw bool are preserved, float rounds to binary32.
-+4. [fvm_pbj_number_grid_run](../../../doc/FVM_PBJ_NUMBER_GRID_RUN.md) traverses a grid with an input snapshot and budget poll. Coordinates replace only float cells.
-+5. [fvm_pbj_float_plan_destroy](../../../doc/FVM_PBJ_FLOAT_PLAN_DESTROY.md) releases the same plan.
-+
-+The [regression](../../../tests/pbj_number.c) checks bounds, independent banks, coordinates, cancellation and legacy float rejection of integer inputs.
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../../../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../../../include/flashvm/pbj_number_plan.h#L22) |
-+| `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../../../include/flashvm/pbj_number_plan.h#L37) |
-+| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
-+<!-- source-links:end -->
-diff --git a/flashVM/examples/embedding/pbj_number/README.ru.md b/flashVM/examples/embedding/pbj_number/README.ru.md
-new file mode 100644
-index 00000000..f2b1aa99
---- /dev/null
-+++ b/flashVM/examples/embedding/pbj_number/README.ru.md
-@@ -0,0 +1,43 @@
-+# Точные числовые параметры PBJ на C90
-+
-+[English](README.md) · [Руководство](../../../doc/PBJ_NUMBER_PLAN.ru.md) · [Туториал AS3](../../actionscript/swf10_shader_number/README.ru.md)
-+
-+[Пример](main.c) передаёт 16777217 в целый регистр. Float не представляет это число точно. Сравнение с целой константой выполняется до преобразования результата во float, поэтому должно вернуть единицу.
-+
-+## Сборка и запуск из корня репозитория
-+
-+```sh
-+cc -std=c90 -pedantic-errors -IflashVM/include \
-+  flashVM/src/capi/pbj.c flashVM/src/capi/pbj_scan.c \
-+  flashVM/src/capi/pbj_binary32.c flashVM/src/capi/pbj_float_decode.c \
-+  flashVM/src/capi/pbj_float_plan.c flashVM/src/capi/pbj_float_eval.c \
-+  flashVM/src/capi/pbj_float_flow.c flashVM/src/capi/pbj_float_typed.c \
-+  flashVM/examples/embedding/pbj_number/main.c -lm -o /tmp/pbj-number
-+/tmp/pbj-number
-+```
-+
-+Ожидаемый вывод: `input 16777217: exact equality = 1`.
-+
-+1. [fvm_pbj_open](../../../doc/FVM_PBJ_OPEN.ru.md) копирует и проверяет программу.
-+2. [fvm_pbj_number_plan_create](../../../doc/FVM_PBJ_NUMBER_PLAN_CREATE.ru.md) разрешает числовые входы. После успеха можно закрыть исходную программу.
-+3. [fvm_pbj_number_plan_run](../../../doc/FVM_PBJ_NUMBER_PLAN_RUN.ru.md) принимает double в порядке объявлений и каналов. Целые signed32 и сырой bool сохраняются точно, float округляется в binary32.
-+4. [fvm_pbj_number_grid_run](../../../doc/FVM_PBJ_NUMBER_GRID_RUN.ru.md) обходит сетку со снимком входов и опросом бюджета. Координаты заменяют только float-ячейки.
-+5. [fvm_pbj_float_plan_destroy](../../../doc/FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md) освобождает тот же план.
-+
-+[Регрессия](../../../tests/pbj_number.c) проверяет диапазоны, разные банки, координаты, отмену и отказ старого float API от целых входов.
-+
-+<!-- source-links:start -->
-+## Исходники / Source declarations
-+
-+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-+Source line links describe the current checkout, including in historical notes.
-+
-+| Символ / Symbol | Вид / Kind | Исходник / Source |
-+| --- | --- | --- |
-+| `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../../../include/flashvm/pbj_number_plan.h#L47) |
-+| `fvm_pbj_number_plan_create` | function | [include/flashvm/pbj_number_plan.h:22](../../../include/flashvm/pbj_number_plan.h#L22) |
-+| `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../../../include/flashvm/pbj_number_plan.h#L37) |
-+| `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
-+<!-- source-links:end -->
-diff --git a/flashVM/examples/embedding/pbj_number/main.c b/flashVM/examples/embedding/pbj_number/main.c
-new file mode 100644
-index 00000000..bb3b6ee7
---- /dev/null
-+++ b/flashVM/examples/embedding/pbj_number/main.c
-@@ -0,0 +1,48 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Preserve a signed32 value beyond float precision at the C API boundary.
-+ * RU: Сохранить signed32 за пределами точности float на границе C API.
-+ */
-+#include <stdio.h> /* EN: Print the result; RU: вывести результат. */
-+#include "flashvm/pbj_number_plan.h" /* EN: Public numeric plan ABI; RU: публичный ABI плана. */
-+
-+
-+/* EN: Decode the authored test program and return failure if equality is lost.
-+ * No VM or external device is needed. All owned objects are released.
-+ * RU: Декодировать учебную программу и вернуть ошибку при потере равенства.
-+ * VM и устройства не нужны; все владеемые объекты освобождаются. */
-+int main(void)
-+{
-+    /* EN: Version 1, int input i1.r, float output f0.r; compare to 16777217
-+     * within the int bank, then convert the result (0 or 1) to float.
-+     * RU: Версия 1, int-вход i1.r, float-выход f0.r; сравнить с 16777217
-+     * в int-банке, затем преобразовать результат (0 или 1) во float. */
-+    const unsigned char source[] = {
-+        0xa5, 1, 0, 0, 0,                       /* EN/RU: PBJ v1. */
-+        0xa1, 1, 8, 1, 128, 8, 'x', 0,           /* EN/RU: int input / вход. */
-+        0xa1, 2, 1, 0, 0, 8, 'y', 0,             /* EN/RU: float output / выход. */
-+        0x32, 2, 128, 0x80, 1, 0, 0, 1,         /* EN: LOAD int; RU: загрузить int. */
-+        0x28, 1, 128, 0x80, 2, 128, 0, 0,       /* EN: EQ to i0.r; RU: сравнить. */
-+        0x1f, 0, 0, 0x80, 0, 128, 0, 0          /* EN: To float; RU: во float. */
-+    };
-+    FVM_Pbj *program = NULL;          /* EN: Owned parsed data; RU: владеемый каталог. */
-+    FVM_PbjFloatPlan *plan = NULL;    /* EN: Owned plan; RU: владеемый план. */
-+    FVM_PbjFloatInfo info;            /* EN: Exact plan arity; RU: точные размеры. */
-+    double input = 16777217.0;        /* EN: Beyond float exactness; RU: вне точности float. */
-+    float output = -1;               /* EN: Error sentinel; RU: признак ошибки. */
-+    FVM_Result result;               /* EN: First operation error; RU: статус операции. */
-+
-+    /* EN: Copy/validate source before compilation. RU: Копировать/проверить до компиляции. */
-+    result = fvm_pbj_open(source, sizeof(source), &program, NULL);
-+    if (result == FVM_OK) {
-+        /* EN: No texture callbacks needed. RU: Текстуры не нужны. */
-+        result = fvm_pbj_number_plan_create(program, 0, &plan, &info);
-+    }
-+    fvm_pbj_close(program); /* EN: Plan is independent. RU: План независим. */
-+    if (result == FVM_OK) {
-+        /* EN: Compare before float conversion. RU: Сравнить до преобразования. */
-+        result = fvm_pbj_number_plan_run(plan, &input, 1, NULL, NULL, &output, 1);
-+    }
-+    printf("input %.0f: exact equality = %.0f\n", input, (double)output);
-+    fvm_pbj_float_plan_destroy(plan); /* EN: Release plan. RU: Освободить план. */
-+    return result != FVM_OK || output != 1.0f;
-+}
-diff --git a/flashVM/include/flashvm/pbj_number_plan.h b/flashVM/include/flashvm/pbj_number_plan.h
-new file mode 100644
-index 00000000..e19b4a57
---- /dev/null
-+++ b/flashVM/include/flashvm/pbj_number_plan.h
-@@ -0,0 +1,55 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Exact numeric inputs for the existing finite PBJ plan and grid.
-+ * RU: Точные числовые входы существующего конечного плана и сетки PBJ.
-+ */
-+#ifndef FVM_PBJ_NUMBER_PLAN_H
-+#define FVM_PBJ_NUMBER_PLAN_H
-+#include "flashvm/pbj_sample_plan.h"
-+
-+#ifdef __cplusplus
-+extern "C" {
-+#endif
-+
-+/* EN: Create the same immutable plan with finite float and signed32 int/bool
-+ * inputs. A nonzero sampled admits textures. Output is still float/vector.
-+ * Input values follow wire declaration and lane order. Use the existing
-+ * float_plan_destroy to release the plan; both outputs unchanged on error.
-+ * RU: Создать тот же неизменяемый план с конечными float и signed32 int/bool
-+ * входами. Ненулевое sampled разрешает текстуры. Выход — float/вектор.
-+ * Значения в порядке объявлений и каналов формата. Освобождать существующим
-+ * float_plan_destroy; оба выхода неизменны при ошибке.
-+ */
-+FVM_API FVM_Result fvm_pbj_number_plan_create(const FVM_Pbj *source, int sampled,
-+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info);
-+
-+
-+/* EN: Double represents every signed32 exactly. Int/bool cells must be exact
-+ * integers in signed32 range; bool retains the raw integer. Float cells must
-+ * be finite and fit binary32, then round to float. No output before success.
-+ * Same callback contract as float_plan_run_sampled. Legacy float runners
-+ * reject plans with integer inputs rather than losing precision.
-+ * RU: Double точно представляет любой signed32. Ячейки int/bool требуют
-+ * целого в диапазоне signed32; bool сохраняет сырое целое. Float-ячейки
-+ * конечны, в диапазоне binary32, затем округляются во float. До успеха
-+ * выход неизменен. Контракт выборки как у float_plan_run_sampled.
-+ * Старые float-исполнители отвергают целые входы без потери точности.
-+ */
-+FVM_API FVM_Result fvm_pbj_number_plan_run(const FVM_PbjFloatPlan *plan,
-+    const double *input, size_t input_count, FVM_PbjSampleFunction sample,
-+    void *sample_opaque, float *output, size_t output_count);
-+
-+
-+/* EN: Same grid transaction boundaries as float_grid_run_sampled. Coordinates
-+ * replace only two float-bank cells. All inputs are snapshotted before polling.
-+ * RU: Те же границы записи сетки, что у float_grid_run_sampled. Координаты
-+ * заменяют только две ячейки float-банка. Входы копируются до опроса.
-+ */
-+FVM_API FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
-+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
-+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
-+
-+#ifdef __cplusplus
-+}
-+#endif
-+#endif
-diff --git a/flashVM/src/avm2/shader_grid.cpp b/flashVM/src/avm2/shader_grid.cpp
-index cf49aa42..1752bd61 100644
---- a/flashVM/src/avm2/shader_grid.cpp
-+++ b/flashVM/src/avm2/shader_grid.cpp
-@@ -3,6 +3,7 @@
-  * RU: Выполнить отдельную конечную сетку PBJ с нативным бюджетом.
-  */
- #include "shader_grid.hpp"
-+#include "flashvm/pbj_number_plan.h"
- #include "shader_job_uniforms.hpp"
- #include "activation.hpp"
- #include "library_values.hpp"
-@@ -87,7 +88,7 @@ FVM_Result ShaderGrid::open(FVM_Context *context, const FVM_Value &shader, FVM_E
+@@ -1,5 +1,13 @@
+ defaults 8 -7 3 -2 0.5 1.5
+ uniforms 8 32767 -32768 4 0.5 1.5
+ range 8 32767 -32768 4 1.5
+-fraction 8 32767 -32768 4 1.5
+-arity 8 32767 -32768 4 1.5
++fraction 8 1 -2 0 0.5 1.5
++short 8 -3 0 0 0.5 1.5
++holes 8 0 -9 -4 0.5 1.5
++extra 8 4 -5 2 0.5 1.5
++replaced 8 -7 3 -2 0.5 1.5
++deleted 8 -7 3 -2 0.5 1.5
++restored 8 4 -5 2 0.5 1.5
++type 8 4 -5 2 1.5
++null cell 8 4 -5 2 1.5
++nonfinite 8 4 -5 2 1.5
+diff --git a/flashVM/frontend/common/sdl_window_caption_win32.inc b/flashVM/frontend/common/sdl_window_caption_win32.inc
+index b3508ebf6..cc2b758ce 100644
+--- a/flashVM/frontend/common/sdl_window_caption_win32.inc
++++ b/flashVM/frontend/common/sdl_window_caption_win32.inc
+@@ -19,6 +19,7 @@ enum CaptionCommand
+  * RU: Показать меню в экранных координатах события системного заголовка. */
+ static void show_stage_caption(FVM_DesktopWindow *view, LPARAM position)
+ {
++    int command;
+     HMENU menu = CreatePopupMenu();
+     if (!menu)
+     {
+@@ -46,7 +47,7 @@ static void show_stage_caption(FVM_DesktopWindow *view, LPARAM position)
+         }
      }
-     if (status == FVM_OK)
+     AppendMenuW(menu, MF_STRING, CaptionAbout, L"About FlashVM");
+-    int command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
++    command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
+         (short)LOWORD(position), (short)HIWORD(position), 0, view->caption_window, NULL);
+     DestroyMenu(menu);
+     if (command == CaptionAbout)
+@@ -86,12 +87,13 @@ static LRESULT CALLBACK stage_caption_proc(HWND window, UINT message, WPARAM hit
+ static void attach_stage_caption(FVM_DesktopWindow *view)
+ {
+     SDL_SysWMinfo info;
++    HWND window;
+     SDL_VERSION(&info.version);
+     if (!SDL_GetWindowWMInfo(view->window, &info) || info.subsystem != SDL_SYSWM_WINDOWS)
      {
--        status = fvm_pbj_float_plan_create_sampled(program_, &plan_, &info_);
-+        status = fvm_pbj_number_plan_create(program_, 1, &plan_, &info_);
+         return;
      }
-     if (status == FVM_OK)
+-    HWND window = info.info.win.window;
++    window = info.info.win.window;
+     if (SetPropW(window, stage_caption_property, (HANDLE)view))
      {
-@@ -134,7 +135,7 @@ FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-     {
-         return FVM_OUT_OF_MEMORY;
-     }
--    float inputs[FVM_PBJ_FLOAT_INPUTS];
-+    double inputs[FVM_PBJ_FLOAT_INPUTS];
-     status = gather_shader_uniforms(*data_, program_, info_, work, grid, inputs);
-     if (status != FVM_OK)
-     {
-@@ -153,7 +154,7 @@ FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-     }
-     fvm_detail::vector<float> staged(count);
-     Poll state(work, info_.operation_count);
--    status = fvm_pbj_float_grid_run_sampled(plan_, &grid, inputs, info_.input_count,
-+    status = fvm_pbj_number_grid_run(plan_, &grid, inputs, info_.input_count,
-         ShaderTextures::sample, &textures, staged.begin(), staged.size(), poll, &state, 0);
-     if (status == FVM_ERROR && !state.stopped)
-     {
+         view->caption_original = (WNDPROC)SetWindowLongPtrW(window, GWLP_WNDPROC, (LONG_PTR)stage_caption_proc);
 diff --git a/flashVM/src/avm2/shader_job_uniforms.cpp b/flashVM/src/avm2/shader_job_uniforms.cpp
-index 383a0e6e..3831b81f 100644
+index 3831b81f4..0889df995 100644
 --- a/flashVM/src/avm2/shader_job_uniforms.cpp
 +++ b/flashVM/src/avm2/shader_job_uniforms.cpp
-@@ -19,27 +19,72 @@ namespace
- {
- using namespace fvm_movieclip_storage;
+@@ -48,12 +48,12 @@ size_t uniform_width(FVM_PbjType type)
+ }
  
-+#define FVM_SHADER_UNIFORM_SIGNED16_MIN (-32768.0) /* EN: Conservative script input minimum; RU: минимум входа AS3. */
-+#define FVM_SHADER_UNIFORM_SIGNED16_MAX 32767.0    /* EN: Conservative script input maximum; RU: максимум входа AS3. */
  
--/* EN/RU: Numeric parameter helpers / Помощники числовых параметров. */
--/* EN: Convert a finite Number to a finite float without invoking user code.
-- * RU: Преобразовать конечный Number в конечный float без пользовательского кода. */
--bool finite_cell(const FVM_Value &value, float &out)
-+
-+/* EN: Width of numeric input declared by ShaderData; zero means unsupported.
-+ * RU: Ширина числового входа ShaderData; ноль означает отсутствие поддержки. */
-+size_t uniform_width(FVM_PbjType type)
+-/* EN: Conservative historical AS3 uniform subset: exact signed16 numbers,
+- * including raw numeric bool values. No coercion or calls into managed code.
+- * C host accepts signed32; additional AS3 conversions need a Player oracle.
+- * RU: Консервативное историческое подмножество AS3: точные числа signed16,
+- * включая сырые числовые bool. Без приведения и вызовов управляемого кода.
+- * C-хост принимает signed32; прочие приведения AS3 требуют эталона Player.
++/* EN: Read a numeric cell, truncating an in-range integer/bool toward zero
++ * as observed in the Player traces. No conversion of other managed types;
++ * out-of-range and nonfinite numbers still fail. The C API stays exact.
++ * RU: Прочитать числовую ячейку, усечь int/bool внутри диапазона к нулю
++ * согласно трассам Player. Без приведения других управляемых типов;
++ * числа вне диапазона и неконечные отвергаются. C API остаётся точным.
+  */
+ bool finite_cell(const FVM_Value &value, bool integer, double &out)
  {
--    if (value.type != FVM_VALUE_NUMBER || !(value.number >= -FLT_MAX && value.number <= FLT_MAX))
-+    if (type >= FVM_PBJ_TYPE_FLOAT && type <= FVM_PBJ_TYPE_FLOAT4)
-+    {
-+        return static_cast<size_t>(type);
-+    }
-+    if (type >= FVM_PBJ_TYPE_MATRIX2X2 && type <= FVM_PBJ_TYPE_MATRIX4X4)
-+    {
-+        const size_t side = static_cast<size_t>(type) - 3U;
-+        return side * side;
-+    }
-+    if (type >= FVM_PBJ_TYPE_INT && type <= FVM_PBJ_TYPE_INT4)
-+    {
-+        return static_cast<size_t>(type) - FVM_PBJ_TYPE_INT + 1U;
-+    }
-+    if (type >= FVM_PBJ_TYPE_BOOL && type <= FVM_PBJ_TYPE_BOOL4)
-+    {
-+        return static_cast<size_t>(type) - FVM_PBJ_TYPE_BOOL + 1U;
-+    }
-+    return 0;
-+}
-+
-+
-+/* EN: Conservative historical AS3 uniform subset: exact signed16 numbers,
-+ * including raw numeric bool values. No coercion or calls into managed code.
-+ * C host accepts signed32; additional AS3 conversions need a Player oracle.
-+ * RU: Консервативное историческое подмножество AS3: точные числа signed16,
-+ * включая сырые числовые bool. Без приведения и вызовов управляемого кода.
-+ * C-хост принимает signed32; прочие приведения AS3 требуют эталона Player.
-+ */
-+bool finite_cell(const FVM_Value &value, bool integer, double &out)
-+{
-+    if (value.type != FVM_VALUE_NUMBER)
+@@ -64,8 +64,7 @@ bool finite_cell(const FVM_Value &value, bool integer, double &out)
+     if (integer)
+     {
+         if (!(value.number >= FVM_SHADER_UNIFORM_SIGNED16_MIN &&
+-            value.number <= FVM_SHADER_UNIFORM_SIGNED16_MAX) ||
+-            static_cast<double>(static_cast<long>(value.number)) != value.number)
++            value.number <= FVM_SHADER_UNIFORM_SIGNED16_MAX))
+         {
+             return false;
+         }
+@@ -74,15 +73,17 @@ bool finite_cell(const FVM_Value &value, bool integer, double &out)
      {
          return false;
      }
--    out = static_cast<float>(value.number);
-+    if (integer)
-+    {
-+        if (!(value.number >= FVM_SHADER_UNIFORM_SIGNED16_MIN &&
-+            value.number <= FVM_SHADER_UNIFORM_SIGNED16_MAX) ||
-+            static_cast<double>(static_cast<long>(value.number)) != value.number)
-+        {
-+            return false;
-+        }
-+    }
-+    else if (!(value.number >= -FLT_MAX && value.number <= FLT_MAX))
-+    {
-+        return false;
-+    }
-+    out = value.number;
+-    out = value.number;
++    out = integer ? static_cast<double>(static_cast<long>(value.number)) : value.number;
      return true;
  }
  
  
- /* EN: Recover the original default metadata when value is null, otherwise
-- * default to zero. The plan has already admitted only float vector/matrix input declarations.
-+ * default to zero. Preserve raw int/bool metadata without float conversion.
-  * RU: При null в value извлечь исходное defaultValue, иначе нули.
-- * План уже допустил только объявления float-векторов и матриц. */
-+ * Сохранять сырые int/bool-метаданные без преобразования во float. */
+-/* EN: Recover the original default metadata when value is null, otherwise
+- * default to zero. Preserve raw int/bool metadata without float conversion.
+- * RU: При null в value извлечь исходное defaultValue, иначе нули.
+- * Сохранять сырые int/bool-метаданные без преобразования во float. */
++/* EN: Recover original default metadata for param from program into count
++ * cells, or zero when absent. Charge work per visited record. Preserve raw
++ * int/bool metadata without float conversion; errors abort the current job.
++ * RU: Получить исходные метаданные param из program в count ячеек,
++ * при отсутствии — нули. Учитывать работу по каждой просмотренной записи.
++ * Сохранять сырые int/bool без float-преобразования; ошибки прерывают задание. */
  FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &param,
--                         FVM_ExecutionWorkScope &work, float *cells, size_t count)
-+                         FVM_ExecutionWorkScope &work, double *cells, size_t count)
+                          FVM_ExecutionWorkScope &work, double *cells, size_t count)
  {
-     for (size_t i = 0; i < count; ++i)
-     {
-@@ -75,11 +120,18 @@ FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &par
-         }
-         for (size_t j = 0; j < count; ++j)
-         {
--            double number = 0;
--            status = fvm_pbj_binary32_number(info.value.float_bits[j], &number);
--            if (status != FVM_OK || !finite_cell(fvm_movieclip_storage::number(number), cells[j]))
-+            if (param.integer_bank)
-+            {
-+                cells[j] = static_cast<double>(info.value.integers[j]);
-+            }
-+            else
-             {
--                return FVM_INVALID_ARGUMENT;
-+                double number = 0;
-+                status = fvm_pbj_binary32_number(info.value.float_bits[j], &number);
-+                if (status != FVM_OK || !finite_cell(fvm_movieclip_storage::number(number), false, cells[j]))
-+                {
-+                    return FVM_INVALID_ARGUMENT;
-+                }
-             }
-         }
-     }
-@@ -91,7 +143,7 @@ FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &par
-  * RU: Прочитать плотный числовой массив параметра из текущих управляемых данных. */
+@@ -139,8 +140,13 @@ FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &par
+ }
+ 
+ 
+-/* EN: Read a dense numeric parameter array from the current managed data.
+- * RU: Прочитать плотный числовой массив параметра из текущих управляемых данных. */
++/* EN: Read the declared width from the current managed data. Missing/replaced
++ * descriptors use wire defaults; holes and short arrays supply zero. An
++ * excess array tail is never inspected. Failure leaves the target unpublished.
++ * RU: Прочитать объявленную ширину из текущих управляемых данных. Для
++ * отсутствующего/заменённого дескриптора — исходные метаданные; пропуски и
++ * короткие массивы дополняются нулём. Лишний хвост не читается. При ошибке
++ * целевой результат не публикуется. */
  FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
                             const FVM_PbjParameterInfo &param, FVM_ExecutionWorkScope &work,
--                           float *cells, size_t count)
-+                           double *cells, size_t count)
- {
-     FVM_Value key;
-     FVM_Result status = fvm_value_string_bytes(&key,
-@@ -123,7 +175,8 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
+                            double *cells, size_t count)
+@@ -153,9 +159,14 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
+     {
+         status = read_dynamic(&data, key, descriptor);
+     }
+-    if (status != FVM_OK || library_value_id(data.owner, descriptor) != NativeShaderParameter)
++    if (status == FVM_NOT_FOUND ||
++        (status == FVM_OK && library_value_id(data.owner, descriptor) != NativeShaderParameter))
+     {
+-        return FVM_INVALID_ARGUMENT;
++        return default_cells(program, param, work, cells, count);
++    }
++    if (status != FVM_OK)
++    {
++        return status;
+     }
+     const FVM_Value value = load_slot(descriptor.object, LibraryThird);
+     if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
+@@ -169,14 +180,24 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
+     }
+     long length = 0;
+     status = fvm_array_legacy_length(data.owner, value.object, &length);
+-    if (status != FVM_OK || length < 0 || static_cast<size_t>(length) != count)
++    if (status != FVM_OK)
++    {
++        return status;
++    }
++    if (length < 0)
+     {
+         return FVM_INVALID_ARGUMENT;
      }
      for (size_t i = 0; i < count; ++i)
      {
--        if (!finite_cell(load_slot(value.object, static_cast<unsigned long>(i)), cells[i]))
-+        if (!finite_cell(load_slot(value.object, static_cast<unsigned long>(i)),
-+            param.integer_bank != 0, cells[i]))
-         {
-             return FVM_INVALID_ARGUMENT;
-         }
-@@ -139,7 +192,7 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
-  * RU: Развернуть входные объявления в точном порядке общего плана. */
- FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
-     const FVM_PbjFloatInfo &info, FVM_ExecutionWorkScope &work,
--    FVM_PbjFloatGrid &grid, float *cells)
-+    FVM_PbjFloatGrid &grid, double *cells)
- {
-     size_t offset = 0;
-     const size_t records = fvm_pbj_record_count(program);
-@@ -164,14 +217,11 @@ FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
-         {
-             continue;
-         }
--        if (param.kind != FVM_PBJ_PARAMETER_INPUT || param.type < FVM_PBJ_TYPE_FLOAT ||
--            param.type > FVM_PBJ_TYPE_MATRIX4X4)
-+        const size_t count = uniform_width(param.type);
-+        if (param.kind != FVM_PBJ_PARAMETER_INPUT || count == 0)
-         {
-             return FVM_UNSUPPORTED;
-         }
--        const size_t side = param.type >= FVM_PBJ_TYPE_MATRIX2X2 ?
--            static_cast<size_t>(param.type) - 3U : 0U;
--        const size_t count = side != 0 ? side * side : static_cast<size_t>(param.type);
-         if (offset > info.input_count || count > info.input_count - offset)
-         {
-             return FVM_INVALID_ARGUMENT;
-diff --git a/flashVM/src/avm2/shader_job_uniforms.hpp b/flashVM/src/avm2/shader_job_uniforms.hpp
-index 55e8674c..ba5c8c6c 100644
---- a/flashVM/src/avm2/shader_job_uniforms.hpp
-+++ b/flashVM/src/avm2/shader_job_uniforms.hpp
-@@ -14,6 +14,6 @@ namespace fvm_avm2
-  * RU: Развернуть конечные числовые параметры, включая необязательные координаты. */
- FVM_Result gather_shader_uniforms(FVM_Object &data, const FVM_Pbj *program,
-     const FVM_PbjFloatInfo &info, FVM_ExecutionWorkScope &work,
--    FVM_PbjFloatGrid &grid, float *cells);
-+    FVM_PbjFloatGrid &grid, double *cells);
- }
- #endif
-diff --git a/flashVM/src/capi/pbj_float_eval.c b/flashVM/src/capi/pbj_float_eval.c
-index 97532e6e..8cd9e333 100644
---- a/flashVM/src/capi/pbj_float_eval.c
-+++ b/flashVM/src/capi/pbj_float_eval.c
-@@ -351,8 +351,9 @@ static FVM_Result pbjf_execute(const PbjfOp *op, float registers[][PBJF_LANES],
-  * RU: Выполнить отсчёт по plan и массивам input/output с длинами.
-  * Выход не записывается до успеха всех операций; вход/выход могут пересекаться.
-  */
--FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
--    const float *input, size_t input_count, FVM_PbjSampleFunction sample,
-+static FVM_Result pbjf_run(const FVM_PbjFloatPlan *plan,
-+    const float *narrow, const double *wide, int number_input, size_t input_count,
-+    FVM_PbjSampleFunction sample,
-     void *sample_opaque, float *output, size_t output_count)
- {
-     float registers[FVM_PBJ_FLOAT_REGISTERS][PBJF_LANES];
-@@ -360,21 +361,38 @@ FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
-     FVM_Result result;
-     PbjfCell cell;
-     size_t i;
-+    double value;
-+    long integer;
- 
-     if (plan == NULL || output == NULL ||
-         input_count != plan->info.input_count || output_count != plan->info.output_count ||
--        (input_count != 0 && input == NULL)) {
-+        (input_count != 0 && (number_input ? wide == NULL : narrow == NULL))) {
-         return FVM_INVALID_ARGUMENT;
-     }
--    if (plan->texture_count != 0 && sample == NULL) {
-+    if ((!number_input && plan->has_integer_inputs) ||
-+        (plan->texture_count != 0 && sample == NULL)) {
-         return FVM_UNSUPPORTED;
-     }
-     for (i = 0; i < input_count; ++i) {
--        if (!pbjf_finite(input[i])) {
--            return FVM_INVALID_ARGUMENT;
--        }
-+        value = number_input ? wide[i] : (double)narrow[i];
-         cell = plan->inputs[i];
--        registers[cell.reg][cell.lane] = input[i];
-+        if (plan->input_bank[i]) {
-+            /* EN: Validate before the conversion; C90 long holds signed32.
-+             * RU: Проверить до преобразования; C90 long вмещает signed32. */
-+            if (!(value >= PBJF_SIGNED32_MIN && value <= PBJF_SIGNED32_MAX)) {
-+                return FVM_INVALID_ARGUMENT;
-+            }
-+            integer = (long)value;
-+            if ((double)integer != value) {
-+                return FVM_INVALID_ARGUMENT;
-+            }
-+            integers[cell.reg][cell.lane] = integer;
-+        } else {
-+            if (!(value >= -FLT_MAX && value <= FLT_MAX)) {
-+                return FVM_INVALID_ARGUMENT;
-+            }
-+            registers[cell.reg][cell.lane] = (float)value;
+-        if (!finite_cell(load_slot(value.object, static_cast<unsigned long>(i)),
+-            param.integer_bank != 0, cells[i]))
++        cells[i] = 0.0;
++        if (i >= static_cast<size_t>(length))
++        {
++            continue;
 +        }
-     }
-     i = 0;
-     while (i < plan->info.operation_count) {
-@@ -412,6 +430,26 @@ FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
- }
- 
- 
-+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
-+FVM_Result fvm_pbj_number_plan_run(const FVM_PbjFloatPlan *plan,
-+    const double *input, size_t input_count, FVM_PbjSampleFunction sample,
-+    void *sample_opaque, float *output, size_t output_count)
-+{
-+    return pbjf_run(plan, NULL, input, 1, input_count, sample, sample_opaque,
-+        output, output_count);
-+}
-+
-+
-+/* EN/RU: See pbj_sample_plan.h. / См. pbj_sample_plan.h. */
-+FVM_Result fvm_pbj_float_plan_run_sampled(const FVM_PbjFloatPlan *plan,
-+    const float *input, size_t input_count, FVM_PbjSampleFunction sample,
-+    void *sample_opaque, float *output, size_t output_count)
-+{
-+    return pbjf_run(plan, input, NULL, 0, input_count, sample, sample_opaque,
-+        output, output_count);
-+}
-+
-+
- /* EN/RU: See pbj_float.h. / См. pbj_float.h. */
- FVM_Result fvm_pbj_float_plan_run(const FVM_PbjFloatPlan *plan,
-     const float *input, size_t input_count, float *output, size_t output_count)
-diff --git a/flashVM/src/capi/pbj_float_plan.c b/flashVM/src/capi/pbj_float_plan.c
-index 837fe0e2..fad90150 100644
---- a/flashVM/src/capi/pbj_float_plan.c
-+++ b/flashVM/src/capi/pbj_float_plan.c
-@@ -8,6 +8,7 @@
- #include <float.h>
- #include <limits.h>
- #include "pbj_float_private.h"
-+#include "flashvm/pbj_info.h"
- 
- 
- /* EN: Flatten one input matrix in column-major order, without claiming
-@@ -43,6 +44,59 @@ static FVM_Result pbjf_declare_matrix(const FVM_PbjRecord *record,
- }
- 
- 
-+/* EN: Admit one int/bool input vector. Independent bank masks allow the
-+ * same register number in both banks, but forbid overlap within either bank.
-+ * RU: Допустить входной int/bool-вектор. Независимые маски банков разрешают
-+ * один номер регистра в обоих банках, но запрещают пересечение внутри банка.
-+ */
-+static FVM_Result pbjf_declare_integer(const FVM_PbjRecord *record,
-+    FVM_PbjFloatPlan *plan, unsigned char *declared, unsigned char *initialized)
-+{
-+    const unsigned char *bytes;
-+    unsigned char lanes[PBJF_LANES];
-+    unsigned int reg;
-+    unsigned int mask;
-+    unsigned int count;
-+    unsigned int width;
-+    unsigned int i;
-+    size_t index;
-+
-+    bytes = record->bytes;
-+    reg = pbjf_register(bytes + 3);
-+    if (bytes[2] >= FVM_PBJ_TYPE_INT && bytes[2] <= FVM_PBJ_TYPE_INT4) {
-+        width = bytes[2] - FVM_PBJ_TYPE_INT + 1U;
-+    } else if (bytes[2] >= FVM_PBJ_TYPE_BOOL && bytes[2] <= FVM_PBJ_TYPE_BOOL4) {
-+        width = bytes[2] - FVM_PBJ_TYPE_BOOL + 1U;
-+    } else {
-+        return FVM_UNSUPPORTED;
-+    }
-+    if (bytes[1] != PBJF_QUAL_INPUT || !(reg & PBJF_INTEGER_BANK)) {
-+        return FVM_UNSUPPORTED;
-+    }
-+    reg &= ~PBJF_INTEGER_BANK;
-+    mask = bytes[5];
-+    count = pbjf_lanes(mask, lanes);
-+    if (reg >= FVM_PBJ_FLOAT_REGISTERS || count != width ||
-+        count > FVM_PBJ_FLOAT_INPUTS - plan->info.input_count) {
-+        return FVM_UNSUPPORTED;
-+    }
-+    if (declared[reg] & mask) {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    index = plan->info.input_count;
-+    for (i = 0; i < count; ++i) {
-+        plan->inputs[index + i].reg = (unsigned short)reg;
-+        plan->inputs[index + i].lane = lanes[i];
-+        plan->input_bank[index + i] = 1;
-+    }
-+    plan->info.input_count += count;
-+    plan->has_integer_inputs = 1;
-+    declared[reg] |= (unsigned char)mask;
-+    initialized[reg] |= (unsigned char)mask;
-+    return FVM_OK;
-+}
-+
-+
- /* EN: Add a typed declaration to plan and mark input cells initialized.
-  * declared prevents overlapping input/output cell claims. No mutation of source.
-  * RU: Добавить типизированное объявление в plan, отметить входы инициализированными.
-@@ -125,12 +179,13 @@ static int pbjf_version(const FVM_PbjRecord *record)
-  * отсутствие выхода и незаписанные выходные каналы. Результат принадлежит plan.
-  */
- static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *plan,
--    int sampled, PbjfFlow *flow)
-+    int sampled, int allow_integer, PbjfFlow *flow)
- {
-     FVM_PbjRecord record;
-     unsigned char declared[FVM_PBJ_FLOAT_REGISTERS];
-     unsigned char initialized[FVM_PBJ_FLOAT_REGISTERS];
-     unsigned char int_initialized[FVM_PBJ_FLOAT_REGISTERS];
-+    unsigned char int_declared[FVM_PBJ_FLOAT_REGISTERS];
-     FVM_Result result;
-     size_t i;
-     size_t count;
-@@ -141,6 +196,7 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
-     memset(declared, 0, sizeof(declared));
-     memset(initialized, 0, sizeof(initialized));
-     memset(int_initialized, 0, sizeof(int_initialized));
-+    memset(int_declared, 0, sizeof(int_declared));
-     seen_version = 0;
-     count = fvm_pbj_record_count(source);
- 
-@@ -155,7 +211,11 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
-                 return FVM_UNSUPPORTED;
-             }
-             if (op == FVM_PBJ_OP_PARAMETER) {
--                result = pbjf_declare(&record, plan, declared, initialized);
-+                if (allow_integer && record.bytes[2] >= FVM_PBJ_TYPE_INT) {
-+                    result = pbjf_declare_integer(&record, plan, int_declared, int_initialized);
-+                } else {
-+                    result = pbjf_declare(&record, plan, declared, initialized);
-+                }
-                 if (result != FVM_OK) {
-                     return result;
-                 }
-@@ -210,14 +270,15 @@ static FVM_Result pbjf_compile_records(const FVM_Pbj *source, FVM_PbjFloatPlan *
- 
- /* EN: Compile source and always discard temporary branch snapshots.
-  * RU: Скомпилировать source и всегда освободить временные снимки ветвей. */
--static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, int sampled)
-+static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, int sampled,
-+    int allow_integer)
- {
-     PbjfFlow flow;
-     FVM_Result result;
- 
-     flow.frames = NULL;
-     flow.depth = 0;
--    result = pbjf_compile_records(source, plan, sampled, &flow);
-+    result = pbjf_compile_records(source, plan, sampled, allow_integer, &flow);
-     pbjf_flow_destroy(&flow);
-     return result;
- }
-@@ -229,7 +290,7 @@ static FVM_Result pbjf_compile(const FVM_Pbj *source, FVM_PbjFloatPlan *plan, in
-  * записываемые выходы, не меняются при ошибке.
-  */
- static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
--    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info, int sampled)
-+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info, int sampled, int allow_integer)
- {
-     FVM_PbjFloatPlan *plan;
-     FVM_Result result;
-@@ -240,7 +301,8 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
-     }
-     if (CHAR_BIT != 8 || sizeof(float) != 4 || FLT_RADIX != 2 ||
-         FLT_MANT_DIG != 24 || FLT_MAX_EXP != 128 || FLT_MIN_EXP != -125 ||
--        DBL_MANT_DIG < 53 || DBL_MAX_EXP < 1024) {
-+        DBL_MANT_DIG < 53 || DBL_MAX_EXP < 1024 ||
-+        LONG_MIN > PBJF_SIGNED32_MIN || LONG_MAX < PBJF_SIGNED32_MAX) {
-         return FVM_UNSUPPORTED;
-     }
- 
-@@ -259,6 +321,8 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
-     plan->info.output_count = 0;
-     plan->info.operation_count = 0;
-     plan->texture_count = 0;
-+    plan->has_integer_inputs = 0;
-+    memset(plan->input_bank, 0, sizeof(plan->input_bank));
-     memset(plan->textures, 0, sizeof(plan->textures));
-     plan->ops = (PbjfOp *)malloc(capacity * sizeof(*plan->ops));
-     if (plan->ops == NULL) {
-@@ -266,7 +330,7 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
-         return FVM_OUT_OF_MEMORY;
-     }
- 
--    result = pbjf_compile(source, plan, sampled);
-+    result = pbjf_compile(source, plan, sampled, allow_integer);
-     if (result != FVM_OK) {
-         fvm_pbj_float_plan_destroy(plan);
-         return result;
-@@ -281,7 +345,7 @@ static FVM_Result pbjf_plan_create(const FVM_Pbj *source,
- FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
-     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
- {
--    return pbjf_plan_create(source, out, info, 0);
-+    return pbjf_plan_create(source, out, info, 0, 0);
- }
- 
- 
-@@ -289,7 +353,15 @@ FVM_Result fvm_pbj_float_plan_create(const FVM_Pbj *source,
- FVM_Result fvm_pbj_float_plan_create_sampled(const FVM_Pbj *source,
-     FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
- {
--    return pbjf_plan_create(source, out, info, 1);
-+    return pbjf_plan_create(source, out, info, 1, 0);
-+}
-+
-+
-+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
-+FVM_Result fvm_pbj_number_plan_create(const FVM_Pbj *source, int sampled,
-+    FVM_PbjFloatPlan **out, FVM_PbjFloatInfo *info)
-+{
-+    return pbjf_plan_create(source, out, info, sampled != 0, 1);
- }
- 
- 
-diff --git a/flashVM/src/capi/pbj_float_private.h b/flashVM/src/capi/pbj_float_private.h
-index 6563e9b8..add075bb 100644
---- a/flashVM/src/capi/pbj_float_private.h
-+++ b/flashVM/src/capi/pbj_float_private.h
-@@ -6,7 +6,7 @@
- #ifndef FVM_PBJ_FLOAT_PRIVATE_H
- #define FVM_PBJ_FLOAT_PRIVATE_H
- 
--#include "flashvm/pbj_sample_plan.h"
-+#include "flashvm/pbj_number_plan.h"
- 
- #define PBJF_OP_SUB 0x02       /* EN: Subtract; RU: вычитание. */
- #define PBJF_OP_MUL 0x03       /* EN: Multiply; RU: умножение. */
-@@ -70,10 +70,12 @@
- #define PBJF_QUAL_INPUT 1      /* EN: Input declaration; RU: объявление входа. */
- #define PBJF_TEXTURES 256     /* EN: Wire texture-index space; RU: пространство индекса текстуры. */
- #define PBJF_QUAL_OUTPUT 2     /* EN: Output declaration; RU: объявление выхода. */
-+#define PBJF_SIGNED32_MIN (-2147483648.0) /* EN: Minimum exact signed32 cell; RU: минимум signed32. */
-+#define PBJF_SIGNED32_MAX 2147483647.0    /* EN: Maximum exact signed32 cell; RU: максимум signed32. */
- 
- 
--/* EN: Channel address in validated float bank.
-- * RU: Адрес канала в проверенном float-банке.
-+/* EN: Channel address within either validated register bank.
-+ * RU: Адрес канала в любом проверенном банке регистров.
-  */
- typedef struct PbjfCell {
-     unsigned short reg;        /* EN: Register index; RU: индекс регистра. */
-@@ -111,6 +113,8 @@ typedef struct PbjfOp {
- struct FVM_PbjFloatPlan {
-     FVM_PbjFloatInfo info;          /* EN: Counts in cells/ops; RU: числа ячеек/команд. */
-     PbjfCell inputs[FVM_PBJ_FLOAT_INPUTS]; /* EN: Flattened input map; RU: карта входов. */
-+    unsigned char input_bank[FVM_PBJ_FLOAT_INPUTS]; /* EN: 0=float, 1=int; RU: банк входа. */
-+    int has_integer_inputs;        /* EN: Reject lossy legacy float input; RU: запрет float-входа. */
-     PbjfCell outputs[PBJF_LANES];   /* EN: Output map; RU: карта выхода. */
-     unsigned char textures[PBJF_TEXTURES]; /* EN: Channel count per index or zero; RU: каналы по индексу или ноль. */
-     size_t texture_count;         /* EN: Declared textures; RU: объявленные текстуры. */
-diff --git a/flashVM/src/capi/pbj_float_typed.c b/flashVM/src/capi/pbj_float_typed.c
-index ae58fe00..9f04fb0a 100644
---- a/flashVM/src/capi/pbj_float_typed.c
-+++ b/flashVM/src/capi/pbj_float_typed.c
-@@ -208,7 +208,7 @@ static FVM_Result integer_calculate(unsigned int opcode, long left, long right,
-     default:
-         return FVM_UNSUPPORTED;
-     }
--    if (!(result >= -2147483648.0 && result <= 2147483647.0)) {
-+    if (!(result >= PBJF_SIGNED32_MIN && result <= PBJF_SIGNED32_MAX)) {
-         return FVM_ERROR;
-     }
-     *value = (long)result;
-@@ -298,7 +298,7 @@ FVM_Result pbjf_execute_typed(const PbjfOp *op, float registers[][PBJF_LANES],
-         case PBJF_OP_FLOAT_INT:
-             right = registers[op->src][op->src_lane[i]];
-             rounded = right < 0.0 ? ceil(right - 0.5) : floor(right + 0.5);
--            if (!(rounded >= -2147483648.0 && rounded <= 2147483647.0)) {
-+            if (!(rounded >= PBJF_SIGNED32_MIN && rounded <= PBJF_SIGNED32_MAX)) {
-                 return FVM_ERROR;
-             }
-             values[i] = (long)rounded;
-diff --git a/flashVM/src/capi/pbj_grid.c b/flashVM/src/capi/pbj_grid.c
-index 7c73336c..3fe4a67e 100644
---- a/flashVM/src/capi/pbj_grid.c
-+++ b/flashVM/src/capi/pbj_grid.c
-@@ -29,7 +29,7 @@ static int grid_coordinate(double origin, double step, size_t index, float *out)
-  * Вернуть точное число отсчётов в total.
-  */
- static int grid_shape(const FVM_PbjFloatPlan *plan, const FVM_PbjFloatGrid *grid,
--                      const float *input, size_t input_count, float *output,
-+                      const void *input, size_t input_count, float *output,
-                       size_t output_count, size_t *total)
- {
-     size_t samples;
-@@ -49,7 +49,8 @@ static int grid_shape(const FVM_PbjFloatPlan *plan, const FVM_PbjFloatGrid *grid
-         return 0;
-     }
-     if (grid->coordinate != FVM_PBJ_GRID_NO_COORDINATE &&
--        (input_count < 2 || grid->coordinate > input_count - 2)) {
-+        (input_count < 2 || grid->coordinate > input_count - 2 ||
-+         plan->input_bank[grid->coordinate] || plan->input_bank[grid->coordinate + 1])) {
-         return 0;
-     }
-     *total = samples;
-@@ -57,13 +58,17 @@ static int grid_shape(const FVM_PbjFloatPlan *plan, const FVM_PbjFloatGrid *grid
- }
- 
- 
--/* EN/RU: See pbj_sample_plan.h. / См. pbj_sample_plan.h. */
--FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
--    const FVM_PbjFloatGrid *grid, const float *input, size_t input_count,
-+/* EN: Snapshot either input representation and use one traversal.
-+ * RU: Скопировать любое представление входа и использовать единый обход. */
-+static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, const float *narrow, const double *wide,
-+    int number_input, size_t input_count,
-     FVM_PbjSampleFunction sample_fn, void *sample_opaque, float *output,
-     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
- {
--    float values[FVM_PBJ_FLOAT_INPUTS];
-+    double values[FVM_PBJ_FLOAT_INPUTS];
-+    float coordinate_x;
-+    float coordinate_y;
-     size_t total;
-     size_t sample;
-     size_t i;
-@@ -71,14 +76,16 @@ FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
-     size_t y;
-     FVM_Result status;
- 
--    if (!grid_shape(plan, grid, input, input_count, output, output_count, &total)) {
-+    if (!grid_shape(plan, grid, number_input ? (const void *)wide : (const void *)narrow,
-+        input_count, output, output_count, &total)) {
-         return FVM_INVALID_ARGUMENT;
-     }
--    if (plan->texture_count != 0 && sample_fn == NULL) {
-+    if ((!number_input && plan->has_integer_inputs) ||
-+        (plan->texture_count != 0 && sample_fn == NULL)) {
-         return FVM_UNSUPPORTED;
-     }
-     for (i = 0; i < input_count; ++i) {
--        values[i] = input[i];
-+        values[i] = number_input ? wide[i] : (double)narrow[i];
-     }
-     if (completed != NULL) {
-         *completed = 0;
-@@ -93,12 +100,14 @@ FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
-         if (grid->coordinate != FVM_PBJ_GRID_NO_COORDINATE) {
-             x = sample % grid->width;
-             y = sample / grid->width;
--            if (!grid_coordinate(grid->origin_x, grid->step_x, x, &values[grid->coordinate]) ||
--                !grid_coordinate(grid->origin_y, grid->step_y, y, &values[grid->coordinate + 1])) {
-+            if (!grid_coordinate(grid->origin_x, grid->step_x, x, &coordinate_x) ||
-+                !grid_coordinate(grid->origin_y, grid->step_y, y, &coordinate_y)) {
-                 return FVM_ERROR;
-             }
-+            values[grid->coordinate] = coordinate_x;
-+            values[grid->coordinate + 1] = coordinate_y;
++        const Slots::const_iterator cell = value.object->indexed.find(static_cast<unsigned long>(i));
++        if (cell != value.object->indexed.end() &&
++            !finite_cell(cell->second, param.integer_bank != 0, cells[i]))
+         {
+             return FVM_INVALID_ARGUMENT;
          }
--        status = fvm_pbj_float_plan_run_sampled(plan, values, input_count, sample_fn, sample_opaque,
-+        status = fvm_pbj_number_plan_run(plan, values, input_count, sample_fn, sample_opaque,
-             output + sample * plan->info.output_count, plan->info.output_count);
-         if (status != FVM_OK) {
-             return status;
-@@ -111,6 +120,28 @@ FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
- }
+diff --git a/flashVM/src/avm2/shader_snapshot.cpp b/flashVM/src/avm2/shader_snapshot.cpp
+index 7d4ffc813..38cf44fe5 100644
+--- a/flashVM/src/avm2/shader_snapshot.cpp
++++ b/flashVM/src/avm2/shader_snapshot.cpp
+@@ -46,8 +46,10 @@ struct Program
+ };
  
  
-+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
-+FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, const double *input, size_t input_count,
-+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
-+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
-+{
-+    return grid_run(plan, grid, NULL, input, 1, input_count, sample, sample_opaque,
-+        output, output_count, poll, poll_opaque, completed);
-+}
-+
-+
-+/* EN/RU: See pbj_sample_plan.h. / См. pbj_sample_plan.h. */
-+FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
-+    const FVM_PbjFloatGrid *grid, const float *input, size_t input_count,
-+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
-+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
-+{
-+    return grid_run(plan, grid, input, NULL, 0, input_count, sample, sample_opaque,
-+        output, output_count, poll, poll_opaque, completed);
-+}
-+
-+
- /* EN/RU: See pbj_grid.h. / См. pbj_grid.h. */
- FVM_Result fvm_pbj_float_grid_run(const FVM_PbjFloatPlan *plan,
-     const FVM_PbjFloatGrid *grid, const float *input, size_t input_count,
-diff --git a/flashVM/tests/pbj_number.c b/flashVM/tests/pbj_number.c
-new file mode 100644
-index 00000000..f720f53a
---- /dev/null
-+++ b/flashVM/tests/pbj_number.c
-@@ -0,0 +1,223 @@
-+/* Copyright (c) 2026 bhgv
-+ * EN: Mixed uniform declarations, exact signed32 inputs and grid transactions.
-+ * RU: Смешанные объявления, точные входы signed32 и транзакции сетки.
-+ */
-+#include <float.h>
-+#include <math.h>
-+#include <stdio.h>
-+#include <string.h>
-+#include "flashvm/pbj_number_plan.h"
-+
-+
-+/* EN: All fixtures are original PBJ records built from source at runtime.
-+ * RU: Все тестовые PBJ-записи созданы из исходника при запуске. */
-+static size_t parameter(unsigned char *b, size_t p, unsigned int qualifier,
-+    unsigned int type, unsigned int reg, unsigned int mask, unsigned char name)
-+{
-+    b[p++] = FVM_PBJ_OP_PARAMETER;
-+    b[p++] = (unsigned char)qualifier;
-+    b[p++] = (unsigned char)type;
-+    b[p++] = (unsigned char)reg;
-+    b[p++] = (unsigned char)(reg >> 8);
-+    b[p++] = (unsigned char)mask;
-+    b[p++] = name;
-+    b[p++] = 0;
-+    return p;
-+}
-+
-+
-+/* EN: Emit signed32 constant or ordinary 8-byte wire instruction.
-+ * RU: Записать signed32-константу или обычную 8-байтовую команду. */
-+static size_t load(unsigned char *b, size_t p, unsigned long bits)
-+{
-+    unsigned int i;
-+
-+    b[p++] = FVM_PBJ_OP_LOAD;
-+    b[p++] = 3;
-+    b[p++] = 128;
-+    b[p++] = 0x80;
-+    for (i = 0; i < 4; ++i) {
-+        b[p++] = (unsigned char)(bits >> (8 * i));
-+    }
-+    return p;
-+}
-+
-+
-+static size_t op(unsigned char *b, size_t p, unsigned int code,
-+    unsigned int dst, unsigned int mode, unsigned int src, unsigned int swizzle)
-+{
-+    b[p++] = (unsigned char)code;
-+    b[p++] = (unsigned char)dst;
-+    b[p++] = (unsigned char)(dst >> 8);
-+    b[p++] = (unsigned char)mode;
-+    b[p++] = (unsigned char)src;
-+    b[p++] = (unsigned char)(src >> 8);
-+    b[p++] = (unsigned char)swizzle;
-+    b[p++] = 0;
-+    return p;
-+}
-+
-+
-+/* EN: Check both exact integer comparisons before converting their results
-+ * to float. The bool is raw, and float inputs share register index 1.
-+ * RU: Проверить точные целые сравнения до преобразования результатов во float.
-+ * Bool сырой, а float-входы используют тот же индекс регистра 1. */
-+static size_t program(unsigned char *b)
-+{
-+    size_t p = 5;
-+
-+    p = parameter(b, p, 1, 9, 0x8001, 12, 'a');
-+    p = parameter(b, p, 1, 13, 0x8002, 8, 'b');
-+    p = parameter(b, p, 1, 2, 1, 12, 'c');
-+    p = parameter(b, p, 2, 4, 0, 15, 'y');
-+    p = load(b, p, 16777217UL);
-+    p = op(b, p, 0x28, 0x8001, 0x80, 0x8003, 0);
-+    p = op(b, p, 0x1f, 0, 0x80, 0x8000, 0);
-+    p = load(b, p, 0x80000000UL);
-+    p = op(b, p, 0x28, 0x8001, 0x40, 0x8003, 0);
-+    p = op(b, p, 0x1f, 0, 0x40, 0x8000, 0);
-+    p = op(b, p, 0x1f, 0, 0x20, 0x8002, 0);
-+    p = op(b, p, 0x1d, 0, 0x10, 1, 0);
-+    return p;
-+}
-+
-+
-+/* EN: Log each failed assertion; do not hide failures behind short-circuiting.
-+ * RU: Сообщать каждую ошибку проверки, не скрывать коротким замыканием. */
-+static unsigned int checks;
-+static unsigned int failures;
-+
-+static void check(int ok, const char *label)
-+{
-+    ++checks;
-+    if (!ok) {
-+        ++failures;
-+        fprintf(stderr, "failed: %s\n", label);
-+    }
-+}
-+
-+
-+static void bad_declaration(const unsigned char *b, size_t size, size_t offset,
-+    unsigned char changed, const char *label)
-+{
-+    unsigned char copy[128];
-+    FVM_Pbj *pbj = NULL;
-+    FVM_PbjFloatPlan *plan = NULL;
-+    FVM_PbjFloatInfo info;
-+    FVM_Result status;
-+
-+    memcpy(copy, b, size);
-+    copy[offset] = changed;
-+    status = fvm_pbj_open(copy, size, &pbj, NULL);
-+    if (status == FVM_OK) {
-+        status = fvm_pbj_number_plan_create(pbj, 1, &plan, &info);
-+    }
-+    check(status != FVM_OK && plan == NULL, label);
-+    fvm_pbj_float_plan_destroy(plan);
-+    fvm_pbj_close(pbj);
-+}
-+
-+
-+/* EN: One invalid input must leave the entire sample unchanged.
-+ * RU: Один неверный вход должен сохранить весь выходной отсчёт. */
-+static void bad_input(const FVM_PbjFloatPlan *plan, size_t cell, double value,
-+    const char *label)
-+{
-+    double input[5] = {16777217.0, -2147483648.0, -2.0, 4.5, 6.0};
-+    float out[4] = {99, 99, 99, 99};
-+
-+    input[cell] = value;
-+    check(fvm_pbj_number_plan_run(plan, input, 5, NULL, NULL, out, 4) == FVM_INVALID_ARGUMENT &&
-+        out[0] == 99 && out[1] == 99 && out[2] == 99 && out[3] == 99, label);
-+}
-+
-+
-+/* EN: Grid poll mutates the caller's input, not the snapshot. Cancel sample 2.
-+ * RU: Опрос сетки меняет вход вызывающего, но не снимок. Отменить отсчёт 2. */
-+static FVM_Result poll(void *opaque, size_t completed, size_t total)
-+{
-+    double *input = (double *)opaque;
-+
-+    if (total != 3) {
-+        return FVM_INVALID_ARGUMENT;
-+    }
-+    input[0] = 0;
-+    return completed == 2 ? FVM_ERROR : FVM_OK;
-+}
-+
-+
-+int main(void)
-+{
-+    unsigned char b[128] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
-+    size_t size = program(b);
-+    double input[5] = {16777217.0, -2147483648.0, -2.0, 4.5, 6.0};
-+    float narrow[5] = {16777216.0f, -2147483648.0f, -2.0f, 4.5f, 6.0f};
-+    float out[12] = {99,99,99,99,99,99,99,99,99,99,99,99};
-+    FVM_Pbj *pbj = NULL;
-+    FVM_PbjFloatPlan *plan = NULL;
-+    FVM_PbjFloatInfo info;
-+    FVM_PbjFloatGrid grid;
-+    size_t completed = 99;
-+    FVM_Result status;
-+
-+    status = fvm_pbj_open(b, size, &pbj, NULL);
-+    check(status == FVM_OK, "open");
-+    if (status != FVM_OK) {
-+        return 1;
-+    }
-+    check(fvm_pbj_float_plan_create(pbj, &plan, &info) == FVM_UNSUPPORTED && !plan,
-+        "legacy constructor");
-+    check(fvm_pbj_float_plan_create_sampled(pbj, &plan, &info) == FVM_UNSUPPORTED && !plan,
-+        "legacy sampled constructor");
-+    status = fvm_pbj_number_plan_create(pbj, 0, &plan, &info);
-+    check(status == FVM_OK && info.input_count == 5 && info.output_count == 4, "number plan");
-+    fvm_pbj_close(pbj);
-+    if (status != FVM_OK) {
-+        return 1;
-+    }
-+
-+    check(fvm_pbj_number_plan_run(plan, input, 5, NULL, NULL, out, 4) == FVM_OK &&
-+        out[0] == 1 && out[1] == 1 && out[2] == -2 && out[3] == 4.5f,
-+        "exact input above binary32 precision, minimum, raw bool, float");
-+    input[0] = 16777216.0;
-+    check(fvm_pbj_number_plan_run(plan, input, 5, NULL, NULL, out, 4) == FVM_OK &&
-+        out[0] == 0 && out[1] == 1, "adjacent integer differs");
-+    input[0] = 2147483647.0;
-+    check(fvm_pbj_number_plan_run(plan, input, 5, NULL, NULL, out, 4) == FVM_OK &&
-+        out[0] == 0, "maximum");
-+    check(fvm_pbj_float_plan_run(plan, narrow, 5, out, 4) == FVM_UNSUPPORTED &&
-+        out[0] == 0 && out[1] == 1, "legacy runner rejection");
-+    bad_input(plan, 0, 2147483648.0, "above signed32 range");
-+    bad_input(plan, 1, -2147483649.0, "below signed32 range");
-+    bad_input(plan, 2, 1.5, "fractional bool");
-+    bad_input(plan, 0, HUGE_VAL, "nonfinite int");
-+    bad_input(plan, 3, (double)FLT_MAX * 2.0, "float range");
-+    bad_input(plan, 4, -HUGE_VAL, "nonfinite float");
-+
-+    memset(&grid, 0, sizeof(grid));
-+    grid.width = 3;
-+    grid.height = 1;
-+    grid.coordinate = 0;
-+    check(fvm_pbj_number_grid_run(plan, &grid, input, 5, NULL, NULL, out, 12,
-+        NULL, NULL, &completed) == FVM_INVALID_ARGUMENT && completed == 99,
-+        "integer coordinate rejected");
-+    grid.coordinate = 3;
-+    grid.origin_x = 0.5;
-+    grid.step_x = 1;
-+    check(fvm_pbj_float_grid_run(plan, &grid, narrow, 5, out, 12, NULL, NULL,
-+        &completed) == FVM_UNSUPPORTED && completed == 99, "legacy grid rejection");
-+    input[0] = 16777217.0;
-+    check(fvm_pbj_number_grid_run(plan, &grid, input, 5, NULL, NULL, out, 12,
-+        poll, input, &completed) == FVM_ERROR && completed == 2 &&
-+        out[0] == 1 && out[4] == 1 && out[3] == 0.5f && out[7] == 1.5f &&
-+        out[8] == 99 && out[11] == 99, "grid snapshot, coordinate, cancellation");
-+    fvm_pbj_float_plan_destroy(plan);
-+
-+    bad_declaration(b, size, 9, 0, "integer type with float bank");
-+    bad_declaration(b, size, 10, 8, "wrong integer arity");
-+    bad_declaration(b, size, 16, 1, "overlapping integer input");
-+    bad_declaration(b, size, 6, 2, "integer output not admitted");
-+    bad_declaration(b, size, 7, 12, "string is not numeric input");
-+    printf("PBJ exact numeric uniform checks: %u, failures: %u\n", checks, failures);
-+    return failures != 0;
-+}
+-/* [GC:] EN: Copy the array's own cells, never call a getter or conversion.
+- * RU: Скопировать собственные ячейки массива без getter или приведения. */
++/* [GC:] EN: Copy the array's own cells and length without getters or
++ * conversion. Preserve holes instead of turning them into explicit nulls.
++ * RU: Скопировать собственные ячейки и длину без getter или приведения.
++ * Сохранить пропуски, не превращая их в явный null. */
+ FVM_Result copy_parameter(FVM_Context *context, const FVM_Value &source,
+     FVM_ExecutionWorkScope &work, size_t &remaining, FVM_Value &out)
+ {
+@@ -78,10 +80,10 @@ FVM_Result copy_parameter(FVM_Context *context, const FVM_Value &source,
+     for (long i = 0; i < length; ++i)
+     {
+         status = work.step();
+-        if (status == FVM_OK)
++        const Slots::const_iterator cell = source.object->indexed.find(static_cast<unsigned long>(i));
++        if (status == FVM_OK && cell != source.object->indexed.end())
+         {
+-            status = fvm_array_store_own(context, array, static_cast<unsigned long>(i),
+-                load_slot(source.object, static_cast<unsigned long>(i)));
++            status = fvm_array_store_own(context, array, static_cast<unsigned long>(i), cell->second);
+         }
+         if (status != FVM_OK)
+         {
+@@ -102,8 +104,10 @@ FVM_Result descriptor(FVM_Context *context, const FVM_Value &source, GlobalNativ
+ {
+     if (library_value_id(context, source) != id)
+     {
+-        /* EN: Preserve malformed binding so execution rejects it normally.
+-         * RU: Сохранить неверную привязку для обычного отказа при исполнении. */
++        /* EN: Preserve replacement bindings so execution applies its normal
++         * parameter defaults or texture validation.
++         * RU: Сохранить заменённые привязки для обычного восстановления
++         * умолчаний параметров или проверки текстур при исполнении. */
+         out = source;
+         return FVM_OK;
+     }
