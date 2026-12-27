@@ -177,15 +177,14 @@ FVM_Result declare_block(Linker &linker, const FVM_AVM2BlockSource &abc, size_t 
         return result;
     }
     linker.limit -= initial - available;
-    if (movie.swf_version < FVM_SWF_VERSION_10)
+    const Names &names = block.constants.names;
+    const bool typed = native_api_level(movie.swf_version, movie.api_profile) >= FVM_AVM2_API_FP10_0;
+    for (size_t i = 1; i < names.values.size(); ++i)
     {
-        const Names &names = block.constants.names;
-        for (size_t i = 1; i < names.values.size(); ++i)
+        if ((!typed && names.values[i].generic_base) ||
+            !native_version_allowed(names.values[i].native, movie.swf_version, movie.api_profile))
         {
-            if (names.values[i].generic_base || !native_version_allowed(names.values[i].native, movie.swf_version))
-            {
-                return FVM_UNSUPPORTED;
-            }
+            return FVM_UNSUPPORTED;
         }
     }
     bind_vector_names(block.constants.names);

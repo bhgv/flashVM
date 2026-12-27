@@ -7,6 +7,7 @@
 #include "../src/avm2/domain_resource.hpp"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
+#include "../src/avm2/builtin_version.hpp"
 #include <cstdio>
 
 namespace
@@ -37,7 +38,7 @@ const FVM_AVM2Movie *plan(FVM_Object *clip)
  * and source version before and after executing both initializers and collecting.
  * RU: Загрузить другую версию отдельно; проверить план и его версию до и
  * после исполнения обоих инициализаторов и сборки мусора. */
-bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first)
+bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first, FVM_AVM2ApiProfile profile)
 {
     const unsigned char second = first == 9 ? 10 : 9;
     const Bytes main = image(first), nested = image(second);
@@ -45,7 +46,10 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first)
     FVM_Object *root = 0, *detached = 0;
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
+    FVM_AVM2ApiProfile selected = FVM_AVM2_API_FP9;
     bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == FVM_AVM2_API_AUTO &&
+        fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_load_memory(context, &main[0], main.size()) == FVM_OK &&
         fvm_standard_install(context) == FVM_OK && fvm_swf_root(context, &root) == FVM_OK &&
@@ -55,11 +59,18 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char first)
     {
         const FVM_AVM2Movie *a = plan(root), *b = plan(detached);
         ok = a && b && a != b && a->swf_version == first && b->swf_version == second &&
+            a->api_profile == profile && b->api_profile == profile &&
+            fvm_avm2::native_api_level(a->swf_version, a->api_profile) ==
+                (first == 9 || profile == FVM_AVM2_API_FP9 ? FVM_AVM2_API_FP9 :
+                profile == FVM_AVM2_API_FP10_1 ? FVM_AVM2_API_FP10_1 : FVM_AVM2_API_FP10_0) &&
+            fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_AUTO) == FVM_INVALID_ARGUMENT &&
+            fvm_context_get_avm2_api_profile(context, &selected) == FVM_OK && selected == profile &&
             fvm_movieclip_advance(context, root, 1) == FVM_OK &&
             fvm_movieclip_advance(context, detached, 1) == FVM_OK &&
             fvm_gc_collect(context, 0) == FVM_OK &&
             plan(root) == a && plan(detached) == b &&
             a->swf_version == first && b->swf_version == second &&
+            a->api_profile == profile && b->api_profile == profile &&
             fvm_execution_get_stats(context, &stats) == FVM_OK;
         if (ok)
         {
@@ -84,15 +95,22 @@ int main()
     {
         return 1;
     }
-    const bool ok =
-        run(runtime, FVM_EXECUTION_INTERPRETER, 9) && run(runtime, FVM_EXECUTION_JIT, 9) &&
-        run(runtime, FVM_EXECUTION_INTERPRETER, 10) && run(runtime, FVM_EXECUTION_JIT, 10);
+    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
+        FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
+    bool ok = true;
+    for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]) && ok; ++i)
+    {
+        ok = run(runtime, FVM_EXECUTION_INTERPRETER, 9, profiles[i]) &&
+            run(runtime, FVM_EXECUTION_JIT, 9, profiles[i]) &&
+            run(runtime, FVM_EXECUTION_INTERPRETER, 10, profiles[i]) &&
+            run(runtime, FVM_EXECUTION_JIT, 10, profiles[i]);
+    }
     fvm_runtime_destroy(runtime);
     if (!ok)
     {
         std::fputs("AVM2 declaring container version was not retained\n", stderr);
         return 1;
     }
-    std::puts("PASS mixed SWF 9/10 plans in interpreter and JIT");
+    std::puts("PASS 16 mixed SWF 9/10 profile cases in interpreter and JIT");
     return 0;
 }

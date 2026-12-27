@@ -229,7 +229,7 @@ bool builtin_class_defined(GlobalNative id)
 /* EN/RU: See loader.hpp. / См. loader.hpp. */
 FVM_Result builtin_class(FVM_AVM2Movie &movie, GlobalNative id, FVM_Value &out)
 {
-    if (!builtin_class_defined(id) || !native_version_allowed(id, movie.swf_version))
+    if (!builtin_class_defined(id) || !native_version_allowed(id, movie.swf_version, movie.api_profile))
     {
         return FVM_UNSUPPORTED;
     }

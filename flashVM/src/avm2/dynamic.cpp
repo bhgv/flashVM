@@ -279,7 +279,7 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     else if (native != NoNative)
     {
         FVM_Value constant;
-        present = read_core_member(context, receiver, name, constant, script_.movie.swf_version) == FVM_OK ||
+        present = read_core_member(context, receiver, name, constant, script_.movie.swf_version, script_.movie.api_profile) == FVM_OK ||
             (native == NativeDate && date_arity(name, true) != FVM_AVM2_NO_METHOD) ||
             ((native == NativePoint || native == NativeBitmapData) &&
                 bitmap_arity(native == NativePoint ? PointType : BitmapDataType, name, true) != FVM_AVM2_NO_METHOD) ||

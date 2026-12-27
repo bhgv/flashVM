@@ -230,6 +230,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         task->setup = context->async_setup;
         task->setup.mode = context->execution_mode.mode;
         task->setup.movie_version = context->swf_loaded ? context->swf_info.version : 0;
+        task->setup.api_profile = context->avm2_api_profile;
         task->setup.discard_result = discard_result;
         FVM_Object *descriptor = binding ? function->resource_result.object : 0;
         if (descriptor)

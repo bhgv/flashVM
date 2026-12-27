@@ -4,6 +4,18 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2634 — R02/R09 · API name profile independent of the SWF container
+
+The [C interface](AVM2_API_PROFILE.md) retains the request in the context,
+verified plan and worker copy. Static and reflective native names use one
+gate. AUTO preserves existing admission; selecting catalogue 9 for SWF 10
+does not alter container admission. The 10.1 selection is distinct, but its
+implemented catalogue still equals 10.0. [AS3 tutorial](../examples/actionscript/swf10_api_profile/README.md),
+[C90 tutorial](../examples/embedding/avm2_api_profile/README.md) and
+regressions exercise both engines, mixed plans and worker replay.
+R02/R09 remain open: member versioning, the full 10.1 catalogue and external
+mixed-version libraries are not accepted yet. Access policy is unchanged.
+
 ## 0.2633 — R08 · Pixel Bender boolean ANY/ALL reductions
 
 The common typed C90 decoder/executor admits 0x3d/0x3e for two to four
@@ -2329,7 +2341,7 @@ Base: master 2fc97b47e8679bb49da50e1f94a81cd20dce3b7f.
 | Series | Status | Evidence / remaining work |
 | --- | --- | --- |
 | R01 | In progress | Initial Linux x86-64 Release player-jit build identified stale shape-reader test calls after the SWF version parameter was introduced. Pass the original SWF 8 version explicitly to preserve the reserved-bit tests. Full baseline and other ABIs/physical devices still need a clean run. |
-| R02 | In progress | AVM2 SWF 10 accepts the existing checked ABC and tag profile without requiring a Shape4 winding flag; AVM1 admission remains unchanged. Future container versions are unsupported before decompression. Versioned Player 10.0/10.1 API catalogues, domain version gates and mixed-version libraries remain open. |
+| R02 | In progress | AVM2 SWF 10 accepts the existing checked ABC and tag profile without requiring a Shape4 winding flag; AVM1 admission remains unchanged. Future container versions are unsupported before decompression. Native-name profile selection is independent of the container; complete Player 10.0/10.1 catalogues, member versioning and mixed-version libraries remain open. |
 | R03–R25 | Open | See the roadmap. No full SWF 10, SWF 13, Stage3D or Player 13 compatibility claim. |
 
 The [SWF parser](../src/swf/parser.cpp) now separates the AVM2 and AVM1

@@ -62,7 +62,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const Instance target = domain ? instance(*domain, receiver) : Instance();
     const bool array = receiver.object->resource_kind == FVM_RESOURCE_ARRAY;
     const GlobalNative id = builtin_class_id(script.context, receiver);
-    const bool static_option = swf10_option_class(id) && native_version_allowed(id, script.movie.swf_version);
+    const bool static_option = swf10_option_class(id) && native_version_allowed(id, script.movie.swf_version, script.movie.api_profile);
     const GlobalNative library = library_value_id(script.context, receiver);
     if (!target.storage && !array && id != NativeFontType && !static_option && !graphics_data_object(library) &&
         !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && !shader_class(library) && !native_data_object(script.context, receiver.object) &&
@@ -220,7 +220,7 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
      * RU: Константы Graphics и FTE — собственные фиксированные неперечисляемые трейты. */
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value option;
-    const bool static_option = swf10_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version) &&
+    const bool static_option = swf10_option_class(id) && native_version_allowed(id, frame_.script_.movie.swf_version, frame_.script_.movie.api_profile) &&
         read_option_constant(id, key, option) == FVM_OK;
     bool fixed = (id == NativeFontType && text_constant(context, id, key, option) == FVM_OK) ||
         static_option || (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||

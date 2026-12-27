@@ -255,6 +255,8 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L178 / 0.2633 | ANY/ALL admit two to four canonical bool cells and one explicit int lane; late bad operands are checked. | Historical mask forms, raw values and vector comparisons remain open. Local executor offline; CI validation required. |
 
+| L179 / 0.2634 | AVM2 native-name selection is independent of the container; AUTO preserves the existing gate. | The 10.1 catalogue still equals 10.0; member versioning, external mixed-version libraries and full historical parity remain open. No change to host/Dis access. Local executor offline; CI validation. The first ARM64 build exposed an omitted dynamic core-member call; pass the plan selection there and copy it in legacy extension workers before repeating the run. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

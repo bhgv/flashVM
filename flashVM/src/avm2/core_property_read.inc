@@ -15,7 +15,7 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         LibraryOperation(*this).contextual(receiver, key, out);
     if (read == FVM_NOT_FOUND)
     {
-        read = read_core_member(script_.context, receiver, key, out, script_.movie.swf_version);
+        read = read_core_member(script_.context, receiver, key, out, script_.movie.swf_version, script_.movie.api_profile);
     }
     if (read != FVM_NOT_FOUND)
     {

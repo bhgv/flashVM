@@ -218,6 +218,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->avm2_pending = 0;
     context->avm2_font_registry = 0;
     context->avm2_domains = 0;
+    context->avm2_api_profile = FVM_AVM2_API_AUTO;
     context->avm2_frame_phases = 0;
     context->avm2_service_frame = 0;
     context->avm2_frame_subscriptions = 0;
@@ -467,6 +468,38 @@ void fvm_context_destroy(FVM_Context *context)
 }
 
 
+/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
+FVM_Result fvm_context_set_avm2_api_profile(FVM_Context *context, FVM_AVM2ApiProfile profile)
+{
+    if (!context || (profile != FVM_AVM2_API_AUTO && profile != FVM_AVM2_API_FP9 &&
+        profile != FVM_AVM2_API_FP10_0 && profile != FVM_AVM2_API_FP10_1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (context->swf_loaded || context->avm2_domains || context->swf_importing ||
+        context->swf_advancing || context->avm2_running || context->avm2_loading ||
+        context->destroying || context->gc_collecting || context->gc_releasing ||
+        context->gc_native_depth || context->async_tasks)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->avm2_api_profile = profile;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See flashvm/avm2_api_profile.h. / См. flashvm/avm2_api_profile.h. */
+FVM_Result fvm_context_get_avm2_api_profile(const FVM_Context *context, FVM_AVM2ApiProfile *out)
+{
+    if (!context || !out || context->destroying)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = context->avm2_api_profile;
+    return FVM_OK;
+}
+
+
 /* EN: Replace context's canonical SWF from length borrowed bytes on success.
  * RU: При успехе заменить SWF контекста из length заимствованных байтов. */
 FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
@@ -485,6 +518,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     unsigned long configured = context->runtime->config.memory_limit_bytes;
     size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
     FVM_AVM2Movie plan;
+    plan.api_profile = context->avm2_api_profile;
     FVM_Result result = fvm_swf_decode(data, length, limit, decoded, &info, &plan);
     if (result != FVM_OK)
     {

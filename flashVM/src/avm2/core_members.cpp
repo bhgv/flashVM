@@ -245,7 +245,7 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
 FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out,
-                            unsigned int version)
+                            unsigned int version, FVM_AVM2ApiProfile profile)
 {
     const FVM_Result library = read_library_member(context, receiver, key, out);
     if (library != FVM_NOT_FOUND)
@@ -315,7 +315,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
         return status;
     }
     const GlobalNative id = builtin_class_id(context, receiver);
-    if (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH") && native_version_allowed(id, version))
+    if (id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH") && native_version_allowed(id, version, profile))
     {
         fvm_value_number(&out, FVM_FTE_MAX_LINE_WIDTH);
         return FVM_OK;
@@ -336,7 +336,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     }
     if (option_class_name(id))
     {
-        return native_version_allowed(id, version) ? read_option_constant(id, key, out) : FVM_NOT_FOUND;
+        return native_version_allowed(id, version, profile) ? read_option_constant(id, key, out) : FVM_NOT_FOUND;
     }
     if (gradient_option_class(id))
     {

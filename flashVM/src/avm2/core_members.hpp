@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_CORE_MEMBERS_HPP
 #define FVM_AVM2_CORE_MEMBERS_HPP
 #include "names.hpp"
+#include "flashvm/avm2_api_profile.h"
 
 struct FVM_AVM2Movie;
 
@@ -43,7 +44,7 @@ bool core_name(const FVM_Value &key, const char *name);
  * RU: Прочитать свойство или константу receiver по key в context с учётом
  * версии SWF вызывающего; при успехе записать out, иначе NOT_FOUND для неизвестного. */
 FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key, FVM_Value &out,
-                            unsigned int version);
+                            unsigned int version, FVM_AVM2ApiProfile profile);
 
 
 /* EN: Report the formal arity of a native member, or NO_METHOD on a miss.

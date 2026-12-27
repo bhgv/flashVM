@@ -15,6 +15,7 @@
     - [shared_mutex.as](#example-actionscript-shared_mutex-as) — <small><em>Общий mutex и канал между worker</em></small>
     - [sprite_resources.as](#example-actionscript-sprite_resources-as) — <small><em>Экземпляры спрайта из ресурсов SWF</em></small>
   - [swf10](#group-actionscript-swf10)
+    - [swf10_api_profile](#example-actionscript-swf10_api_profile) — <small><em>Каталог имён AVM2 / AVM2 name catalogue</em></small>
     - [swf10_attached_projection](#example-actionscript-swf10_attached_projection) — <small><em>Привязанная камера и живые обёртки / Attached camera and live proxies</em></small>
     - [swf10_content_element](#example-actionscript-swf10_content_element) — <small><em>Листья FTE и UTF-16 / FTE leaves and UTF-16</em></small>
     - [swf10_draw_graphics_data](#example-actionscript-swf10_draw_graphics_data) — <small><em>Пакет путей и заливок / Ordered paths and fills</em></small>
@@ -89,6 +90,7 @@
     - [resource_debugger](#example-debugger-resource_debugger) — <small><em>Два наблюдателя, claim и продолжение через очередь</em></small>
     - [source_breakpoints](#example-debugger-source_breakpoints) — <small><em>SWF/SWD, breakpoint и строка исходника</em></small>
 - [embedding](#group-embedding)
+  - [avm2_api_profile](#example-embedding-avm2_api_profile) — <small><em>Выбор профиля имён / Name profile selection</em></small>
   - [channels](#group-embedding-channels)
     - [channel_cpp98](#example-embedding-channel_cpp98) — <small><em>RAII-владение каналом в C++98</em></small>
     - [channel_values](#example-embedding-channel_values) — <small><em>Копирование и освобождение channel handle</em></small>
@@ -440,6 +442,13 @@ link demonstrated API functions to public headers and feature guides.
 
 <a id="group-actionscript-swf10"></a>
 ### swf10
+
+<a id="example-actionscript-swf10_api_profile"></a>
+#### swf10_api_profile
+
+**README:** [EN](actionscript/swf10_api_profile/README.md) / [RU](actionscript/swf10_api_profile/README.ru.md).
+
+[ProfileReflectionMovie.as](actionscript/swf10_api_profile/ProfileReflectionMovie.as), [API guide](../doc/AVM2_API_PROFILE.md) / [RU](../doc/AVM2_API_PROFILE.ru.md).
 
 <a id="example-actionscript-swf10_attached_projection"></a>
 
@@ -1217,6 +1226,13 @@ listener и 9P. [main.c](debugger/resource_debugger/main.c), [контракт](
 
 <a id="group-embedding"></a>
 ## embedding
+
+<a id="example-embedding-avm2_api_profile"></a>
+### avm2_api_profile
+
+**README:** [EN](embedding/avm2_api_profile/README.md) / [RU](embedding/avm2_api_profile/README.ru.md).
+
+[main.c](embedding/avm2_api_profile/main.c), [API](../doc/AVM2_API_PROFILE.md) / [RU](../doc/AVM2_API_PROFILE.ru.md).
 
 <a id="group-embedding-channels"></a>
 ### channels

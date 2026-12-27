@@ -119,6 +119,10 @@ extern "C" FVM_Result fvm_async_worker_context(FVM_Context *context, const FVM_A
     if (result == FVM_OK && setup)
     {
         result = fvm_execution_set_mode(context, setup->mode, 0);
+        if (result == FVM_OK)
+        {
+            result = fvm_context_set_avm2_api_profile(context, setup->api_profile);
+        }
     }
     if (result == FVM_OK && setup && setup->movie_version)
     {

@@ -54,7 +54,8 @@ function(fvm_add_program source)
         target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/examples/embedding/native_module/module.c")
         set_property(TARGET ${target} PROPERTY C_STANDARD 90)
     endif()
-    if(relative STREQUAL "examples/embedding/movie_raster_poll/main.c")
+    if(relative STREQUAL "examples/embedding/movie_raster_poll/main.c" OR
+       relative STREQUAL "examples/embedding/avm2_api_profile/main.c")
         set_target_properties(${target} PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
     endif()
     target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/ports)
@@ -90,6 +91,15 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>"
                     --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
                     "${PROJECT_SOURCE_DIR}/examples/embedding/movie_raster_poll/RasterShaderPollMovie.as")
+        elseif(target STREQUAL "flashvm_tests_avm2_api_profiles" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_api_profile.py"
+                    --runner "$<TARGET_FILE:${target}>"
+                    --ruffle "${FVM_RUFFLE_ASC_ROOT}"
+                    --reflect "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_api_profile/ProfileReflectionMovie.as")
         elseif(target STREQUAL "flashvm_tests_avm2_document_class")
             add_test(NAME ${target} COMMAND ${target}
                 ${FVM_DOCUMENT_FIXTURES}/Main.swf
@@ -154,6 +164,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_focus_same_tab" OR
               target STREQUAL "flashvm_tests_avm2_loader_bytes" OR
               target STREQUAL "flashvm_tests_avm2_loader_stream" OR
+              target STREQUAL "flashvm_tests_avm2_api_profiles" OR
               target STREQUAL "flashvm_tests_avm2_worker_domains" OR
               target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
               target STREQUAL "flashvm_tests_avm2_native_document" OR
@@ -179,7 +190,8 @@ function(fvm_add_program source)
             # Missing source-built movies, host capabilities or JIT backends skip explicitly.
             set_tests_properties(${target} PROPERTIES SKIP_RETURN_CODE 77)
         endif()
-        if(target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" AND
+        if((target STREQUAL "flashvm_examples_embedding_movie_raster_poll_main" OR
+            target STREQUAL "flashvm_tests_avm2_api_profiles") AND
            FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             # EN: The optional source compile has longer independent ASC timeouts.
             # RU: Необязательная сборка из исходников использует более долгие лимиты ASC.
