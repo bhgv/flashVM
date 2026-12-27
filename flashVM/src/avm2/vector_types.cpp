@@ -60,7 +60,11 @@ const Specialization specializations[] = {
     {NativeVectorContentElement, VectorContentElementType, NativeContentElement, ContentElementType,
         "__AS3__.vec::Vector.<flash.text.engine::ContentElement>"},
     {NativeVectorTabStop, VectorTabStopType, NativeTabStop, TabStopType,
-        "__AS3__.vec::Vector.<flash.text.engine::TabStop>"}
+        "__AS3__.vec::Vector.<flash.text.engine::TabStop>"},
+    {NativeVectorString, VectorStringType, NativeString, StringType,
+        "__AS3__.vec::Vector.<String>"},
+    {NativeVectorNestedString, VectorNestedStringType, NativeVectorString, VectorStringType,
+        "__AS3__.vec::Vector.<__AS3__.vec::Vector.<String>>"}
 };
 const size_t count = sizeof(specializations) / sizeof(*specializations); /* Number of concrete types. */
 
@@ -72,7 +76,8 @@ const Specialization *specialization(GlobalNative id)
     if ((id < NativeVectorInt || id > NativeVectorSpatial) &&
         (id < NativeVectorNestedInt || id > NativeVectorNestedSpatial) &&
         (id < NativeVectorGraphicsData || id > NativeVectorGraphicsFill) &&
-        id != NativeVectorGraphicsStroke && id != NativeVectorContentElement && id != NativeVectorTabStop)
+        id != NativeVectorGraphicsStroke && id != NativeVectorContentElement && id != NativeVectorTabStop &&
+        id != NativeVectorString && id != NativeVectorNestedString)
     {
         return 0;
     }

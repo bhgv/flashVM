@@ -369,7 +369,8 @@ enum GlobalNative
     NativeGraphicsShaderFill, /* EN: Managed Shader/Matrix record. / RU: Запись Shader/Matrix. */
     NativeTouchEvent, /* EN: FP10.1 touch payload. RU: Данные касания FP10.1. */
     NativeMultitouch, NativeMultitouchInputMode, /* EN: FP10.1 host input policy. RU: Политика ввода FP10.1. */
-    NativeGestureEvent, NativeGesturePhase, NativeTransformGestureEvent, NativePressAndTapGestureEvent
+    NativeGestureEvent, NativeGesturePhase, NativeTransformGestureEvent, NativePressAndTapGestureEvent,
+    NativeVectorString, NativeVectorNestedString /* EN: Exact String bindings. RU: Точные типы String. */
 };
 
 

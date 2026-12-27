@@ -39,7 +39,8 @@ Type vector_element_type(Type vector);
  * RU: Сохранять независимость двух семейств специализаций от типов геометрии. */
 inline bool nested_vector_type(Type type)
 {
-    return type >= VectorNestedIntType && type <= VectorNestedSpatialType;
+    return (type >= VectorNestedIntType && type <= VectorNestedSpatialType) ||
+        type == VectorNestedStringType;
 }
 
 
@@ -54,7 +55,8 @@ inline bool graphics_vector_type(Type type)
 inline bool vector_instance_type(Type type)
 {
     return (type >= VectorIntType && type <= VectorSpatialType) || nested_vector_type(type) ||
-        graphics_vector_type(type) || type == VectorContentElementType || type == VectorTabStopType;
+        graphics_vector_type(type) || type == VectorContentElementType || type == VectorTabStopType ||
+        type == VectorStringType;
 }
 
 
@@ -63,7 +65,8 @@ inline bool vector_instance_type(Type type)
 inline bool vector_reference_elements(Type type)
 {
     return type == VectorAnyType || type == VectorObjectType || type == VectorSpatialType ||
-        nested_vector_type(type) || graphics_vector_type(type) || type == VectorContentElementType || type == VectorTabStopType;
+        nested_vector_type(type) || graphics_vector_type(type) || type == VectorContentElementType ||
+        type == VectorTabStopType || type == VectorStringType;
 }
 
 

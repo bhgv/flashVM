@@ -21,13 +21,10 @@
         default:
         {
             const FVM_Value name = string();
-            const size_t size = fvm_string_size(name);
-            if (!size)
-            {
-                return VectorObjectType;
-            }
-            require(size == 1 && name.string[0] == '*', FVM_UNSUPPORTED);
-            return VectorAnyType;
+            Type type = AnyType;
+            const FVM_Result resolved = vector_amf_type(*script_, name, type);
+            require(resolved == FVM_OK, resolved);
+            return type;
         }
         }
     }

@@ -134,6 +134,20 @@ function(fvm_add_program source)
                     --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
                     --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_gesture_events/GestureMovie.as")
             set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
+        elseif(target STREQUAL "flashvm_tests_avm2_string_vectors" AND
+               FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
+            find_package(PythonInterp 3 REQUIRED)
+            add_test(NAME ${target}
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 10
+                    "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_string_vectors/StringVectorMovie.as")
+            add_test(NAME ${target}_swf9
+                COMMAND "${PYTHON_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/swf10/run_asc_trace.py"
+                    --runner "$<TARGET_FILE:${target}>" --ruffle "${FVM_RUFFLE_ASC_ROOT}" --swf-version 9
+                    --expect-unsupported "${PROJECT_SOURCE_DIR}/examples/actionscript/swf10_string_vectors/StringVectorMovie.as")
+            set_tests_properties(${target}_swf9 PROPERTIES TIMEOUT 300)
         elseif(target STREQUAL "flashvm_tests_avm2_api_profiles" AND
                FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             find_package(PythonInterp 3 REQUIRED)
@@ -210,6 +224,7 @@ function(fvm_add_program source)
               target STREQUAL "flashvm_tests_avm2_touch" OR
               target STREQUAL "flashvm_tests_avm2_multitouch" OR
               target STREQUAL "flashvm_tests_avm2_gesture_events" OR
+              target STREQUAL "flashvm_tests_avm2_string_vectors" OR
               target STREQUAL "flashvm_tests_avm2_api_profiles" OR
               target STREQUAL "flashvm_tests_avm2_worker_domains" OR
               target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
@@ -240,7 +255,8 @@ function(fvm_add_program source)
             target STREQUAL "flashvm_tests_avm2_api_profiles" OR
             target STREQUAL "flashvm_tests_avm2_touch" OR
             target STREQUAL "flashvm_tests_avm2_multitouch" OR
-            target STREQUAL "flashvm_tests_avm2_gesture_events") AND
+            target STREQUAL "flashvm_tests_avm2_gesture_events" OR
+            target STREQUAL "flashvm_tests_avm2_string_vectors") AND
            FVM_RUFFLE_ASC_ROOT AND NOT CMAKE_CROSSCOMPILING)
             # EN: The optional source compile has longer independent ASC timeouts.
             # RU: Необязательная сборка из исходников использует более долгие лимиты ASC.

@@ -81,6 +81,7 @@
     - [swf10_spatial_tree](#example-actionscript-swf10_spatial_tree) — <small><em>Пространственная поза и относительная матрица / Spatial pose and relative matrix</em></small>
     - [swf10_text_options](#example-actionscript-swf10_text_options) — <small><em>Константы FTE и версии / FTE constants and versions</em></small>
     - [swf10_touch](#example-actionscript-swf10_touch) — <small><em>Явные контакты TouchEvent / Explicit TouchEvent contacts</em></small>
+    - [swf10_string_vectors](#example-actionscript-swf10_string_vectors) — <small><em>Векторы строк и AMF3 / String vectors and AMF3</em></small>
     - [swf10_typed_data](#example-actionscript-swf10_typed_data) — <small><em>Типизированный Vector и граф AMF3 / Typed Vector and AMF3 graph</em></small>
 - [debugger](#group-debugger)
   - [inspection](#group-debugger-inspection)
@@ -1164,6 +1165,15 @@ Two contacts, a scaled target, local and stage coordinates, bubbling.
 [TouchMovie.as](actionscript/swf10_touch/TouchMovie.as), [API](../doc/AVM2_TOUCH_EVENT.md) / [RU](../doc/AVM2_TOUCH_EVENT.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_string_vectors"></a>
+#### swf10_string_vectors
+
+Точный тип Vector.<String>, вложенный вектор, строки с нулевым кодом, псевдонимы AMF3 и проверка байтов. Exact String vectors, nested vectors, counted strings, AMF3 aliases and wire bytes.
+
+**README:** [EN](actionscript/swf10_string_vectors/README.md) / [RU](actionscript/swf10_string_vectors/README.ru.md).
+
+[StringVectorMovie.as](actionscript/swf10_string_vectors/StringVectorMovie.as) · [Typed container API](../doc/AVM2_SWF10_CONTAINERS.md) / [RU](../doc/AVM2_SWF10_CONTAINERS.ru.md).
 
 <a id="example-actionscript-swf10_typed_data"></a>
 #### swf10_typed_data

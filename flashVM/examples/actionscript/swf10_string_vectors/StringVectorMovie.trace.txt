@@ -1,0 +1,12 @@
+default 2 true true
+coerce 12 тест 3 0
+slice 12 changed|тест true false
+convert 7 true word
+nested true true true
+name __AS3__.vec::Vector.<String> __AS3__.vec::Vector.<__AS3__.vec::Vector.<String>>
+fixed true 2 x true
+wire anonymous 16,5,1,1,6,3,120,1
+anonymous true x true
+wire alias 16,5,1,9,116,101,120,116,6,3,120,1
+alias true x true true
+identity true true true
