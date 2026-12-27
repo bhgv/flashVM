@@ -33,7 +33,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_float_plan_destroy` | function | [include/flashvm/pbj_float.h:65](../../../include/flashvm/pbj_float.h#L65) |
-| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:90](../../../include/flashvm/pbj_number_plan.h#L90) |
+| `fvm_pbj_number_plan_create_profile` | function | [include/flashvm/pbj_number_plan.h:107](../../../include/flashvm/pbj_number_plan.h#L107) |
 | `fvm_pbj_number_plan_run` | function | [include/flashvm/pbj_number_plan.h:37](../../../include/flashvm/pbj_number_plan.h#L37) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../../../include/flashvm/pbj.h#L70) |
 | `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:122](../../../include/flashvm/pbj.h#L122) |

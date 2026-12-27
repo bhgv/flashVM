@@ -219,6 +219,10 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
 
 | L157 / 0.2613 | Original IF/SELECT cases require selected output zeroing and early bank checking. | Historical profile scoped to selected output, 14 pinned PBJ cases plus source C/AS3 tests; arbitrary unset reads, nonfinite behavior and GPU acceptance remain open. [Profile](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) · [Banks](FVM_PBJ_VALIDATE_CONTROL_BANKS.md). |
 
+| L158 / 0.2614 | Finite retained Shader fills/strokes now execute on CPU via inverse affine coordinates, shared plan and C ABI. | No GPU or historical parity claim; perspective/explicit UVT rejected, positive-width stroke evaluates full destination, cache preflight/print and exact texture lengths open. Pixel and GC regression in both engines, SWF9 gate. [Guide](AVM2_SWF10_GRAPHICS_SHADER_FILL.md). |
+
+| L159 / 0.2614 | Local LeakSanitizer again unavailable under ptrace (L144); strict C90 ASan/UBSan with leak detection disabled. | CI runs the same C90 suite with leak detection enabled. Global help reachability passes; strict all-translation check still has 21 EN and 1090 RU untranslated legacy views. New pages have authored language pairs; remaining global translations are not accepted as complete. |
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

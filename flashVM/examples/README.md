@@ -29,6 +29,7 @@
     - [swf10_graphics_options](#example-actionscript-swf10_graphics_options) — <small><em>Именованные селекторы Graphics / Named Graphics selectors</em></small>
     - [swf10_graphics_path](#example-actionscript-swf10_graphics_path) — <small><em>Вложенные контуры и правило заливки / Nested contours and winding</em></small>
     - [swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object) — <small><em>Живой объект GraphicsPath / Live GraphicsPath object</em></small>
+    - [swf10_graphics_shader_fill](#example-actionscript-swf10_graphics_shader_fill) — <small><em>Shader-заливка и обводка / Shader fill and stroke</em></small>
     - [swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke) — <small><em>Живая обводка / Reusable stroke</em></small>
     - [swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles) — <small><em>Индексированные треугольники и culling / Indexed triangles and culling</em></small>
     - [swf10_group_element](#example-actionscript-swf10_group_element) — <small><em>Группы и редактирование содержимого / Content groups and editing</em></small>
@@ -134,6 +135,7 @@
     - [media](#example-embedding-media) — <small><em>Подключение звука и видео — AS-эскиз</em></small>
     - [movieclip](#example-embedding-movieclip) — <small><em>Бюджеты ticks/ActionCall/init, глубины и отрисовка</em></small>
     - [parallel_render](#example-embedding-parallel_render) — <small><em>Синхронные задания и фоновая очередь кадров</em></small>
+    - [pbj_affine_grid](#example-embedding-pbj_affine_grid) — <small><em>C90: аффинная сетка / Affine PBJ grid</em></small>
     - [pbj_filter](#example-embedding-pbj_filter) — <small><em>C90: геометрия фильтра PBJ / PBJ filter geometry</em></small>
     - [pbj_float](#example-embedding-pbj_float) — <small><em>C90: выполнение float-плана PBJ / PBJ float execution</em></small>
     - [pbj_flow](#example-embedding-pbj_flow) — <small><em>C90: условные ветви PBJ / PBJ conditions</em></small>
@@ -579,6 +581,15 @@ link demonstrated API functions to public headers and feature guides.
 [GraphicsPathObjectTutorial.as](actionscript/swf10_graphics_path_object/GraphicsPathObjectTutorial.as), [API](../doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_PATH_OBJECT.ru.md).
 
 [К оглавлению](#оглавление).
+
+<a id="example-actionscript-swf10_graphics_shader_fill"></a>
+#### swf10_graphics_shader_fill
+
+Shader-заливка и обводка / Shader fill and stroke.
+
+**README:** [EN](actionscript/swf10_graphics_shader_fill/README.md) / [RU](actionscript/swf10_graphics_shader_fill/README.ru.md).
+
+[GraphicsShaderFillMovie.as](actionscript/swf10_graphics_shader_fill/GraphicsShaderFillMovie.as) · [API](../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.md) / [RU](../doc/AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
 
 <a id="example-actionscript-swf10_graphics_stroke"></a>
 #### swf10_graphics_stroke
@@ -1686,6 +1697,15 @@ C89 host останавливает однокадровый MovieClip, реги
 **Файлы:** [example.as](embedding/parallel_render/example.as), [main.c](embedding/parallel_render/main.c).
 
 [К оглавлению](#оглавление).
+
+<a id="example-embedding-pbj_affine_grid"></a>
+#### pbj_affine_grid
+
+C90: аффинная сетка / Affine PBJ grid.
+
+**README:** [EN](embedding/pbj_affine_grid/README.md) / [RU](embedding/pbj_affine_grid/README.ru.md).
+
+[main.c](embedding/pbj_affine_grid/main.c) · [API](../doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) / [RU](../doc/FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md).
 
 <a id="example-embedding-pbj_filter"></a>
 #### pbj_filter
@@ -3479,6 +3499,7 @@ Source line links describe the current checkout, including in historical notes.
 - [resource_exceptions.as — actionscript/resource_exceptions.as](#example-actionscript-resource_exceptions-as)
 - [resource_snapshots — debugger/resource_snapshots](#example-debugger-resource_snapshots)
 - [resurrection — embedding/resurrection](#example-embedding-resurrection)
+- [pbj_affine_grid — embedding/pbj_affine_grid](#example-embedding-pbj_affine_grid)
 - [pbj_filter — embedding/pbj_filter](#example-embedding-pbj_filter)
 - [pbj_float — embedding/pbj_float](#example-embedding-pbj_float)
 - [pbj_flow — embedding/pbj_flow](#example-embedding-pbj_flow)
@@ -3546,6 +3567,7 @@ Source line links describe the current checkout, including in historical notes.
 - [swf10_graphics_options — actionscript/swf10_graphics_options](#example-actionscript-swf10_graphics_options)
 - [swf10_graphics_path — actionscript/swf10_graphics_path](#example-actionscript-swf10_graphics_path)
 - [swf10_graphics_path_object — actionscript/swf10_graphics_path_object](#example-actionscript-swf10_graphics_path_object)
+- [swf10_graphics_shader_fill — actionscript/swf10_graphics_shader_fill](#example-actionscript-swf10_graphics_shader_fill)
 - [swf10_graphics_stroke — actionscript/swf10_graphics_stroke](#example-actionscript-swf10_graphics_stroke)
 - [swf10_graphics_triangles — actionscript/swf10_graphics_triangles](#example-actionscript-swf10_graphics_triangles)
 - [swf10_group_element — actionscript/swf10_group_element](#example-actionscript-swf10_group_element)

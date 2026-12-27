@@ -46,6 +46,11 @@ const Field GradientFill[] = {
 };
 
 
+const Field ShaderFill[] = {
+    {"shader", ShaderType}, {"matrix", MatrixType}
+}; /* EN: Public live references. / RU: Открытые живые ссылки. */
+
+
 const Field Stroke[] = {
     {"thickness", NumberType}, {"pixelHinting", BooleanType},
     {"scaleMode", StringType}, {"caps", StringType}, {"joints", StringType},
@@ -76,6 +81,11 @@ const Field *fields(GlobalNative id, size_t &count)
     {
         count = GradientFieldCount;
         return GradientFill;
+    }
+    if (id == NativeGraphicsShaderFill)
+    {
+        count = sizeof(ShaderFill) / sizeof(*ShaderFill);
+        return ShaderFill;
     }
     if (id == NativeGraphicsStroke)
     {
@@ -225,6 +235,10 @@ FVM_Result LibraryOperation::construct_graphics_data(const FVM_Value &klass, Glo
             {
                 fvm_value_string(&values[i], "none");
             }
+        }
+        else if (id == NativeGraphicsShaderFill)
+        {
+            values[i] = object(0);
         }
         else if (id == NativeGraphicsBitmapFill)
         {

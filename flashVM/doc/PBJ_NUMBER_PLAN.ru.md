@@ -20,6 +20,8 @@
 
 Явный [конструктор профиля](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md) позволяет обнулять только последний выбранный выход при каждом отсчёте. AS3 выбирает исторический профиль; старый конструктор остаётся строгим, чтение произвольных незаписанных временных регистров по-прежнему отвергается.
 
+[Аффинная сетка PBJ](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md) · [Удерживаемый Shader-стиль](AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

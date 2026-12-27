@@ -66,6 +66,8 @@ For several float1–4 output declarations, select the last declaration: its ari
 
 The shared [numeric profile](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) initializes the selected last output to zero at every sample (including filter, raw and bitmap targets). Earlier outputs and temporary registers are not generally initialized. The strict C constructor is unchanged. See [control tutorial](../examples/actionscript/swf10_shader_control/README.md).
 
+[Affine PBJ grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) · [Retained Shader painting](AVM2_SWF10_GRAPHICS_SHADER_FILL.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

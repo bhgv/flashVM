@@ -60,14 +60,20 @@ const LibraryClass &class_entry(GlobalNative id)
 {
     /* EN: Registry entries may be appended outside contiguous token ranges.
      * RU: Записи реестра могут добавляться за пределами непрерывных диапазонов. */
+    const size_t count = sizeof(LibraryClasses) / sizeof(*LibraryClasses);
+    if (id == NativeGraphicsShaderFill)
+    {
+        return LibraryClasses[count - 1];
+    }
+    const size_t shader_end = count - 2;
     if (shader_class(id))
     {
-        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - 1 - (NativeShaderFilter - id)];
+        return LibraryClasses[shader_end - (NativeShaderFilter - id)];
     }
     const size_t shader_count = NativeShaderFilter - NativeShader + 1U;
     if (id >= NativeFontMetrics && id <= NativeTextBlock)
     {
-        return LibraryClasses[sizeof(LibraryClasses) / sizeof(*LibraryClasses) - shader_count - 1 - (NativeTextBlock - id)];
+        return LibraryClasses[shader_end - shader_count - (NativeTextBlock - id)];
     }
     if (id >= NativeFontDescription && id <= NativeGraphicElement)
     {
@@ -137,7 +143,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
+    return id == NativeGraphicsShaderFill || shader_class(id) || (id >= NativeFontMetrics && id <= NativeTextBlock) || (id >= NativeFontDescription && id <= NativeGraphicElement) || (id >= NativeNamespace && id <= NativeProductManager) ||
         (id >= NativeGraphicsPath && id <= NativeIGraphicsFill) || (id >= NativeGraphicsBitmapFill && id <= NativeIGraphicsStroke);
 }
 
@@ -218,7 +224,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
+    return type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||
         (type >= GraphicsPathType && type <= IGraphicsFillType) || (type >= GraphicsBitmapFillType && type <= IGraphicsStrokeType);
 }
@@ -248,7 +254,7 @@ bool library_instance(FVM_Context *context, const FVM_Value &receiver, Type type
     }
     if (type == IGraphicsFillType)
     {
-        return id == NativeGraphicsSolidFill || id == NativeGraphicsEndFill || (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
+        return id == NativeGraphicsShaderFill || id == NativeGraphicsSolidFill || id == NativeGraphicsEndFill || (id >= NativeGraphicsBitmapFill && id <= NativeGraphicsGradientFill);
     }
     if (type == IDynamicPropertyOutputType || type == IDynamicPropertyWriterType || type == IExternalizableType)
     {

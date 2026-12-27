@@ -83,6 +83,11 @@ class GraphicsOperation
     FVM_Result gradient(FVM_Object &clip, bool stroke, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
+    /* [GC:] EN: Coerce Shader/Matrix and publish a shared retained paint.
+     * RU: Привести Shader/Matrix и опубликовать общий удерживаемый стиль. */
+    FVM_Result shader(FVM_Object &clip, bool stroke, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
     /* [GC:] EN: Read colors, opacity and positions from three equally sized Arrays.
      * RU: Прочитать цвета, непрозрачность и позиции из трёх массивов одинаковой длины. */
     FVM_Result gradient_stops(const FVM_Value *arrays, FVM_GradientStop *stops, unsigned int &count);

@@ -52,7 +52,7 @@ FVM_Result poll(void *opaque, size_t, size_t)
 
 /* EN/RU: See shader_grid_execution.hpp. / См. shader_grid_execution.hpp. */
 ShaderGridExecution::ShaderGridExecution() :
-    plan_(0), reservation_(0), total_(0), next_(0), status_(FVM_INVALID_ARGUMENT),
+    plan_(0), x_per_row_(0), y_per_column_(0), reservation_(0), total_(0), next_(0), status_(FVM_INVALID_ARGUMENT),
     attempted_(false), taken_(false)
 {
 }
@@ -92,7 +92,7 @@ FVM_Result ShaderGridExecution::advance(FVM_ExecutionWorkScope &work, size_t max
     }
     const size_t count = max_samples < remaining() ? max_samples : remaining();
     SlicePoll state(work, info_.operation_count);
-    status_ = fvm_pbj_number_grid_run_range(plan_, &grid_, input_, info_.input_count,
+    status_ = fvm_pbj_number_grid_run_affine_range(plan_, &grid_, x_per_row_, y_per_column_, input_, info_.input_count,
         next_, count, ShaderTextures::sample, &textures_, output_.begin(),
         output_.size(), poll, &state, &next_);
     if (status_ == FVM_ERROR && !state.stopped)

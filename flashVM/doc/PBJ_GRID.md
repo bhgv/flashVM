@@ -37,6 +37,8 @@ For finite RGB/RGBA targets, see the [shared RGBA8 conversion](FVM_PBJ_FLOAT_RGB
 
 [fvm_pbj_number_grid_run_range](FVM_PBJ_NUMBER_GRID_RUN_RANGE.md) executes an exact interval beginning at an absolute index, accepting the full output array. For 130 samples, first/count pairs 0/64, 64/64, 128/2 produce the same result as one whole call. Keep stable inputs and texture snapshots; completed reports the next absolute index. On failure discard private staging if a whole-job transaction is required. This is a cooperative scheduler primitive, not an asynchronous event source. Tests cover a row boundary, cancellation, empty and invalid intervals, callback failure and exact integer inputs.
 
+[Affine PBJ grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) · [Retained Shader painting](AVM2_SWF10_GRAPHICS_SHADER_FILL.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -4,6 +4,19 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2614 — R08 · Affine CPU Shader paint
+
+New [affine grid C API](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md)
+shares the sample traversal with ShaderJob and ShaderFilter.
+[GraphicsShaderFill, beginShaderFill and lineShaderStyle](AVM2_SWF10_GRAPHICS_SHADER_FILL.md)
+now capture finite RGB/RGBA paint through one [C ABI](FVM_GRAPHICS_CLIP_SHADER_FILL.md).
+Direct and transactional records, nested strokes, inverse affine coordinates,
+live texture pixels and GC, detached BitmapData.draw, error rollback, SWF9
+reflection/read/call gates are tested with source-generated SWF in both modes.
+[AS3 tutorial](../examples/actionscript/swf10_graphics_shader_fill/README.md) ·
+[C90 tutorial](../examples/embedding/pbj_affine_grid/README.md).
+GPU, perspective/explicit UVT, cache/print and full historical parity remain open.
+
 ## 0.2613 — R08 · Historical PBJ control banks and selected output
 
 The [explicit numerical profile](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md)

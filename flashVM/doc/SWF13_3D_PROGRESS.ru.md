@@ -4,6 +4,19 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2614 — R08 · Аффинный CPU Shader-стиль
+
+Новый [C API аффинной сетки](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md)
+разделяет обход отсчётов с ShaderJob и ShaderFilter.
+[GraphicsShaderFill, beginShaderFill и lineShaderStyle](AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md)
+снимают конечный RGB/RGBA-стиль через один [C ABI](FVM_GRAPHICS_CLIP_SHADER_FILL.ru.md).
+Прямые и транзакционные записи, вложенные обводки, обратные аффинные координаты,
+живые пиксели и GC, отдельный BitmapData.draw, откат, допуск рефлексии/чтения/вызова
+SWF9 проверяются SWF из исходников в обоих режимах.
+[Туториал AS3](../examples/actionscript/swf10_graphics_shader_fill/README.ru.md) ·
+[Туториал C90](../examples/embedding/pbj_affine_grid/README.ru.md).
+GPU, перспектива/явные UVT, кэш/печать и полная историческая совместимость открыты.
+
 ## 0.2613 — R08 · Исторические банки управления PBJ и выбранный выход
 
 [Явный числовой профиль](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md)

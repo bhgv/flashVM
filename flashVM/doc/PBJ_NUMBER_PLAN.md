@@ -20,6 +20,8 @@ All register input qualifiers other than 2 use the same normalized [typed descri
 
 The explicit [profile constructor](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.md) can initialize only the selected last output to zero on every sample. AS3 selects this historical profile; the legacy constructor remains strict, and reading arbitrary unset temporaries is still rejected.
 
+[Affine PBJ grid](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.md) · [Retained Shader painting](AVM2_SWF10_GRAPHICS_SHADER_FILL.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

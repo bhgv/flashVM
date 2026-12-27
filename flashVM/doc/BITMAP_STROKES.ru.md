@@ -24,7 +24,7 @@ pixel hinting и non-scaling-флаги пока не поддержаны.
 контекста сохраняются. Публичный C89 ABI, номера callbacks и wire/resource-типы
 не изменены.
 
-[fvm_movieclip_bitmap_draw](../src/standard/bitmap_fill.cpp#L220) выбирает lineBitmap при положительной ширине обводки.
+[fvm_movieclip_bitmap_draw](../src/standard/bitmap_fill.cpp#L221) выбирает lineBitmap при положительной ширине обводки.
 После dispose изображение не добавляет пикселей; живые изменения видны при
 следующем рендеринге. Повреждённые собственные метаданные возвращают
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) до записи в выходную поверхность.
@@ -78,7 +78,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_BITMAP_STROKE_MAX_WIDTH` | macro / define | [src/render/quality_internal.hpp:108](../src/render/quality_internal.hpp#L108) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_bitmap_draw` | function | [src/standard/bitmap_fill.cpp:220](../src/standard/bitmap_fill.cpp#L220) |
+| `fvm_movieclip_bitmap_draw` | function | [src/standard/bitmap_fill.cpp:221](../src/standard/bitmap_fill.cpp#L221) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:407](../src/capi/bitmap_paint_c.cpp#L407) |
 | `fvm_path_draw_bitmap` | function | [include/flashvm/bitmap_paint.h:30](../include/flashvm/bitmap_paint.h#L30) |

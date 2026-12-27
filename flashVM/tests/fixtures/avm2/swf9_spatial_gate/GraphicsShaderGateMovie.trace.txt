@@ -1,0 +1,6 @@
+shader fill gate false
+class rejected 1065
+methods false false false false
+read rejected 1069
+fill rejected 1069
+line rejected 1069

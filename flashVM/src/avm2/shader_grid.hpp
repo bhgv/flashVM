@@ -44,22 +44,28 @@ class ShaderGrid
      * and transfer the plan into a fresh execution on success. source optionally
      * overrides the first texture; the caller retains its managed roots.
      * reserved_bytes excludes staging already admitted by the same owner.
+     * Cross steps advance X per row and Y per column.
      * RU: Снять входы/текстуры, зарезервировать бюджет цели и буфера,
      * передать план свежему исполнению при успехе. source может заменить
      * первую текстуру; управляемые корни остаются у вызывающего.
-     * reserved_bytes исключает уже допущенные буферы того же владельца. */
+     * reserved_bytes исключает уже допущенные буферы того же владельца.
+     * Перекрёстные шаги меняют X по строкам и Y по столбцам. */
     FVM_Result prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-        size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution, size_t reserved_bytes = 0);
+        size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution, size_t reserved_bytes = 0,
+        double x_per_row = 0, double y_per_column = 0);
 
 
     /* [GC:] EN: Stage inputs/output under one memory cap and execute C plan.
      * If source is supplied, bind it to the first declared texture instead of
      * the managed input, with zero outside the texture. Otherwise clamp.
+     * Optional cross steps define an affine sampling grid.
      * RU: Подготовить входы/выход в общем лимите и выполнить C-план.
      * При заданном source привязать его к первой объявленной текстуре вместо
-     * управляемого входа, с нулём за текстурой. Иначе прижимать к краю. */
+     * управляемого входа, с нулём за текстурой. Иначе прижимать к краю.
+     * Необязательные перекрёстные шаги задают аффинную сетку. */
     FVM_Result run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-        size_t target_bytes, const FVM_BitmapState *source, fvm_detail::vector<float> &output);
+        size_t target_bytes, const FVM_BitmapState *source, fvm_detail::vector<float> &output,
+        double x_per_row = 0, double y_per_column = 0);
 };
 }
 #endif

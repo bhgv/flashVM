@@ -147,9 +147,9 @@ bool prepare(FVM_Context *context, ShaderGridExecution &execution)
     grid.width = grid.height = 2;
     grid.coordinate = FVM_PBJ_GRID_NO_COORDINATE;
     grid.origin_x = grid.origin_y = 0.5;
-    grid.step_x = grid.step_y = 1;
+    grid.step_x = grid.step_y = 0;
     if (!check(loader.open(context, shader, work) == FVM_OK, "open") ||
-        !check(loader.prepare(work, grid, 0, 0, execution) == FVM_OK, "prepare"))
+        !check(loader.prepare(work, grid, 0, 0, execution, 0, 1, 1) == FVM_OK, "prepare"))
     {
         return false;
     }
@@ -201,8 +201,8 @@ bool exercise(FVM_Context *context)
         }
     }
     return check(execution.take(output) == FVM_OK && output.size() == 4 &&
-        output[0] == 1 && output[1] == 2 && output[2] == 3 && output[3] == 4,
-        "detached snapshot survives replacement and GC") &&
+        output[0] == 1 && output[1] == 3 && output[2] == 2 && output[3] == 4,
+        "detached transposed snapshot survives replacement and GC") &&
         check(execution.take(output) == FVM_INVALID_ARGUMENT && output.size() == 4,
         "single publication");
 }

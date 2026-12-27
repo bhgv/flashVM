@@ -86,6 +86,8 @@ GPU-выполнения, общей исторической точности �
 
 Общий [числовой профиль](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md) обнуляет последний выбранный выход при каждом отсчёте (включая фильтр, числовую и растровую цели). Прежние выходы и временные регистры этим профилем не обнуляются. Строгий конструктор C не изменился. См. [туториал управления](../examples/actionscript/swf10_shader_control/README.ru.md).
 
+[Аффинная сетка PBJ](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md) · [Удерживаемый Shader-стиль](AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

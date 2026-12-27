@@ -72,6 +72,23 @@ FVM_API FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
     size_t *completed);
 
 
+/* EN: Affine variant of number_grid_run_range. X additionally increments
+ * by x_per_row each row; Y increments by y_per_column each column. The base grid
+ * is unchanged and the two terms may be zero. Coordinates are evaluated
+ * at absolute indices with the same finite binary32 and rollback rules.
+ * RU: Аффинный вариант number_grid_run_range. X дополнительно меняется
+ * на x_per_row на каждой строке; Y — на y_per_column на каждом столбце.
+ * Базовая сетка не меняется, оба члена могут быть нулём. Координаты
+ * вычисляются по абсолютным индексам с прежними правилами binary32
+ * и сохранением незавершённых отсчётов.
+ */
+FVM_API FVM_Result fvm_pbj_number_grid_run_affine_range(const FVM_PbjFloatPlan *plan,
+    const FVM_PbjFloatGrid *grid, double x_per_row, double y_per_column,
+    const double *input, size_t input_count, size_t first, size_t count,
+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed);
+
+
 #define FVM_PBJ_NUMBER_SAMPLED 1U     /* EN: Admit textures; RU: допустить текстуры. */
 #define FVM_PBJ_NUMBER_ZERO_OUTPUT 2U /* EN: Initialize selected result only; RU: обнулить только выбранный выход. */
 

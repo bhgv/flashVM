@@ -86,7 +86,7 @@ FVM_Result ShaderGrid::cell_count(const FVM_PbjFloatGrid &grid, size_t limit, si
 
 /* EN/RU: See shader_grid.hpp. / См. shader_grid.hpp. */
 FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-    size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution, size_t reserved_bytes)
+    size_t target_bytes, const FVM_BitmapState *source, ShaderGridExecution &execution, size_t reserved_bytes, double x_per_row, double y_per_column)
 {
     if (!data_ || !plan_ || execution.attempted_)
     {
@@ -130,6 +130,8 @@ FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &g
     execution.reservation_ = limit - remaining;
     execution.info_ = info_;
     execution.grid_ = grid;
+    execution.x_per_row_ = x_per_row;
+    execution.y_per_column_ = y_per_column;
     execution.total_ = grid.width * grid.height;
     execution.plan_ = plan_;
     execution.status_ = FVM_OK;
@@ -143,10 +145,10 @@ FVM_Result ShaderGrid::prepare(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &g
 
 /* EN/RU: See shader_grid.hpp. / См. shader_grid.hpp. */
 FVM_Result ShaderGrid::run(FVM_ExecutionWorkScope &work, FVM_PbjFloatGrid &grid,
-    size_t target_bytes, const FVM_BitmapState *source, fvm_detail::vector<float> &output)
+    size_t target_bytes, const FVM_BitmapState *source, fvm_detail::vector<float> &output, double x_per_row, double y_per_column)
 {
     ShaderGridExecution execution;
-    FVM_Result status = prepare(work, grid, target_bytes, source, execution);
+    FVM_Result status = prepare(work, grid, target_bytes, source, execution, 0, x_per_row, y_per_column);
     /* EN: Synchronous calls use the identical resumable engine, preserving the
      * one caller-owned work scope and private staging across slices.
      * RU: Синхронный вызов использует тот же возобновляемый исполнитель,

@@ -37,3 +37,4 @@ new GraphicsStroke(thickness:Number = NaN, pixelHinting:Boolean = false,
 [Конструктор/таблица полей](../src/avm2/graphics_data_value.cpp) · [Интерфейсы](../src/avm2/native_library.cpp) · [Декодирование вложенной записи](../src/capi/graphics_paint_data.cpp) · [Диспетчер AS3](../src/avm2/graphics.cpp) · [Headless-регрессия](../tests/avm2_graphics_stroke_data.cpp) · [Пиксельная регрессия](../tests/avm2_graphics_stroke_data_render.cpp).
 
 Произвольные реализации IGraphicsStroke/IGraphicsFill, произвольные специализации Vector, readGraphicsData, точная растеризация физического Flash Player и экранозависимые перспективные режимы не сертифицированы. [Обводки normal положительной ширины](FVM_PATH_STROKE_OUTLINE.ru.md) используют проекцию локального покрытия и обратную выборку. Допуск SWF 13 и Stage3D остаются открытыми.
+[Аффинная сетка PBJ](FVM_PBJ_NUMBER_GRID_RUN_AFFINE_RANGE.ru.md) · [Удерживаемый Shader-стиль](AVM2_SWF10_GRAPHICS_SHADER_FILL.ru.md).

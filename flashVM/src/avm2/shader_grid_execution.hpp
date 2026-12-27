@@ -26,6 +26,8 @@ class ShaderGridExecution
     FVM_PbjFloatPlan *plan_;                 /* EN: Owned plan; RU: собственный план. */
     FVM_PbjFloatInfo info_;                  /* EN: Input/output arity and work; RU: арности и работа. */
     FVM_PbjFloatGrid grid_;                  /* EN: Absolute geometry; RU: абсолютная геометрия. */
+    double x_per_row_;            /* EN: Cross-step X each row; RU: приращение X по строкам. */
+    double y_per_column_;         /* EN: Cross-step Y each column; RU: приращение Y по столбцам. */
     double input_[FVM_PBJ_FLOAT_INPUTS];     /* EN: Stable numeric inputs; RU: стабильные входы. */
     ShaderTextures textures_;                /* EN: Detached textures; RU: снимки текстур. */
     fvm_detail::vector<float> output_;       /* EN: Private staging; RU: частный буфер. */

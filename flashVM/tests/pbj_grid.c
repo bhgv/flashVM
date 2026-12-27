@@ -160,6 +160,54 @@ static int range_cases(const FVM_PbjFloatPlan *plan, FVM_PbjFloatGrid *grid)
 }
 
 
+/* EN: Exercise affine coordinates over disjoint ranges and preserve the
+ * unfinished suffix on cancellation or nonrepresentable coordinates.
+ * RU: Проверить аффинные координаты раздельными интервалами и сохранение
+ * незавершённой части при отмене или непредставимых координатах. */
+static int affine_cases(const FVM_PbjFloatPlan *plan, FVM_PbjFloatGrid *grid)
+{
+    double input[2] = {0, 0};
+    float out[8];
+    float full[8];
+    size_t next = 99;
+    size_t limit = 2;
+    int ok;
+
+    reset(out, 8);
+    ok = check(fvm_pbj_number_grid_run_affine_range(plan, grid, 2, -3,
+        input, 2, 0, 4, NULL, NULL, full, 8, NULL, NULL, &next) == FVM_OK &&
+        next == 4 && full[0] == 0.5f && full[1] == 0.5f &&
+        full[2] == 1.5f && full[3] == -2.5f &&
+        full[4] == 2.5f && full[5] == 1.5f &&
+        full[6] == 3.5f && full[7] == -1.5f, "affine row and column steps");
+    ok = check(fvm_pbj_number_grid_run_affine_range(plan, grid, 2, -3,
+        input, 2, 1, 3, NULL, NULL, out, 8, stop, &limit, &next) == FVM_ERROR &&
+        next == 2 && out[0] == -9 && out[2] == 1.5f && out[3] == -2.5f &&
+        out[4] == -9 && out[7] == -9, "affine cancellation") && ok;
+    ok = check(fvm_pbj_number_grid_run_affine_range(plan, grid, 2, -3,
+        input, 2, 2, 2, NULL, NULL, out, 8, NULL, NULL, &next) == FVM_OK &&
+        next == 4 && out[0] == -9 && out[4] == 2.5f && out[7] == -1.5f,
+        "affine resume") && ok;
+    ok = check(fvm_pbj_number_grid_run_affine_range(plan, grid, 2, -3,
+        input, 2, 0, 1, NULL, NULL, out, 8, NULL, NULL, NULL) == FVM_OK &&
+        memcmp(out, full, sizeof(out)) == 0, "disjoint affine intervals") && ok;
+    reset(out, 8);
+    ok = check(fvm_pbj_number_grid_run_affine_range(plan, grid, (double)FLT_MAX * 2, 0,
+        input, 2, 0, 4, NULL, NULL, out, 8, NULL, NULL, &next) == FVM_ERROR &&
+        next == 2 && out[2] == 1.5f && out[4] == -9 && out[7] == -9,
+        "cross-step overflows only at affected sample") && ok;
+    grid->coordinate = FVM_PBJ_GRID_NO_COORDINATE;
+    input[0] = 4;
+    input[1] = -2;
+    ok = check(fvm_pbj_number_grid_run_affine_range(plan, grid, 2, -3,
+        input, 2, 0, 4, NULL, NULL, out, 8, NULL, NULL, &next) == FVM_OK &&
+        next == 4 && out[0] == 4 && out[1] == -2 && out[6] == 4 && out[7] == -2,
+        "uniform-only affine run ignores coordinates") && ok;
+    grid->coordinate = 0;
+    return ok;
+}
+
+
 /* EN: Return coordinates as texture values, fail at the fourth sample if asked.
  * RU: Вернуть координаты как значения текстуры, при запросе отказать на четвёртом отсчёте.
  */
@@ -284,6 +332,7 @@ int main(void)
         "coordinate overflow leaves failing sample unchanged") && ok;
     grid.step_x = 1.0;
     ok = range_cases(plan, &grid) && ok;
+    ok = affine_cases(plan, &grid) && ok;
     ok = sampled_ranges(&grid) && ok;
     fvm_pbj_float_plan_destroy(plan);
     if (ok) {

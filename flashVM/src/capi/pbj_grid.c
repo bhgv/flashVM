@@ -10,11 +10,17 @@
 /* EN: Reject nonfinite or unrepresentable coordinate before conversion.
  * RU: Отклонить неконечную/непредставимую координату до преобразования.
  */
-static int grid_coordinate(double origin, double step, size_t index, float *out)
+static int grid_coordinate(double origin, double step, size_t index,
+    double cross, size_t other, float *out)
 {
     double value;
 
     value = origin + step * (double)index;
+    /* EN: Preserve the legacy evaluation exactly when the cross term is zero.
+     * RU: Сохранить прежнее вычисление при нулевом перекрёстном члене. */
+    if (cross != 0.0) {
+        value += cross * (double)other;
+    }
     if (!(value >= -FLT_MAX && value <= FLT_MAX)) {
         return 0;
     }
@@ -63,7 +69,8 @@ static int grid_shape(const FVM_PbjFloatPlan *plan, const FVM_PbjFloatGrid *grid
  * RU: Скопировать любое представление входа и выполнить единый обход,
  * весь либо в пределах first/count. completed — абсолютный следующий индекс. */
 static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
-    const FVM_PbjFloatGrid *grid, const float *narrow, const double *wide,
+    const FVM_PbjFloatGrid *grid, double x_per_row, double y_per_column,
+    const float *narrow, const double *wide,
     int number_input, size_t input_count,
     size_t first, size_t count, int whole,
     FVM_PbjSampleFunction sample_fn, void *sample_opaque, float *output,
@@ -111,8 +118,8 @@ static FVM_Result grid_run(const FVM_PbjFloatPlan *plan,
         if (grid->coordinate != FVM_PBJ_GRID_NO_COORDINATE) {
             x = sample % grid->width;
             y = sample / grid->width;
-            if (!grid_coordinate(grid->origin_x, grid->step_x, x, &coordinate_x) ||
-                !grid_coordinate(grid->origin_y, grid->step_y, y, &coordinate_y)) {
+            if (!grid_coordinate(grid->origin_x, grid->step_x, x, x_per_row, y, &coordinate_x) ||
+                !grid_coordinate(grid->origin_y, grid->step_y, y, y_per_column, x, &coordinate_y)) {
                 return FVM_ERROR;
             }
             values[grid->coordinate] = coordinate_x;
@@ -137,7 +144,7 @@ FVM_Result fvm_pbj_number_grid_run(const FVM_PbjFloatPlan *plan,
     FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
 {
-    return grid_run(plan, grid, NULL, input, 1, input_count, 0, 0, 1, sample, sample_opaque,
+    return grid_run(plan, grid, 0.0, 0.0, NULL, input, 1, input_count, 0, 0, 1, sample, sample_opaque,
         output, output_count, poll, poll_opaque, completed);
 }
 
@@ -149,8 +156,21 @@ FVM_Result fvm_pbj_number_grid_run_range(const FVM_PbjFloatPlan *plan,
     float *output, size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque,
     size_t *completed)
 {
-    return grid_run(plan, grid, NULL, input, 1, input_count, first, count, 0,
+    return grid_run(plan, grid, 0.0, 0.0, NULL, input, 1, input_count, first, count, 0,
         sample, sample_opaque, output, output_count, poll, poll_opaque, completed);
+}
+
+
+/* EN/RU: See pbj_number_plan.h. / См. pbj_number_plan.h. */
+FVM_Result fvm_pbj_number_grid_run_affine_range(const FVM_PbjFloatPlan *plan,
+    const FVM_PbjFloatGrid *grid, double x_per_row, double y_per_column,
+    const double *input, size_t input_count, size_t first, size_t count,
+    FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
+    size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
+{
+    return grid_run(plan, grid, x_per_row, y_per_column, NULL, input, 1,
+        input_count, first, count, 0, sample, sample_opaque, output,
+        output_count, poll, poll_opaque, completed);
 }
 
 
@@ -160,7 +180,7 @@ FVM_Result fvm_pbj_float_grid_run_sampled(const FVM_PbjFloatPlan *plan,
     FVM_PbjSampleFunction sample, void *sample_opaque, float *output,
     size_t output_count, FVM_PbjGridPoll poll, void *poll_opaque, size_t *completed)
 {
-    return grid_run(plan, grid, input, NULL, 0, input_count, 0, 0, 1, sample, sample_opaque,
+    return grid_run(plan, grid, 0.0, 0.0, input, NULL, 0, input_count, 0, 0, 1, sample, sample_opaque,
         output, output_count, poll, poll_opaque, completed);
 }
 

@@ -97,7 +97,8 @@ const LibraryClass LibraryClasses[] = {
     {NativeShaderParameterType, ShaderParameterTypeType, DisplayPackage, "flash.display::ShaderParameterType"},
     {NativeShaderPrecision, ShaderPrecisionType, DisplayPackage, "flash.display::ShaderPrecision"},
     {NativeShaderJob, ShaderJobType, DisplayPackage, "flash.display::ShaderJob"},
-    {NativeShaderFilter, ShaderFilterType, FiltersPackage, "flash.filters::ShaderFilter"}
+    {NativeShaderFilter, ShaderFilterType, FiltersPackage, "flash.filters::ShaderFilter"},
+    {NativeGraphicsShaderFill, GraphicsShaderFillType, DisplayPackage, "flash.display::GraphicsShaderFill"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

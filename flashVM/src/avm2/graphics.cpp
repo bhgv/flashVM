@@ -43,6 +43,7 @@ const PenMethod Methods[] = {
     {"curveTo", 4, 4, false, 9}, {"drawRect", 4, 4, true, 9}, {"drawCircle", 3, 3, true, 9},
     {"drawEllipse", 4, 4, true, 9}, {"drawRoundRect", 5, 6, true, 9}, {"drawRoundRectComplex", 8, 8, true, 9},
     {"beginGradientFill", 4, 8, false, 9}, {"lineGradientStyle", 4, 8, false, 9}, {"beginBitmapFill", 1, 4, false, 9},
+    {"beginShaderFill", 1, 2, false, 10}, {"lineShaderStyle", 1, 2, false, 10},
     {"lineBitmapStyle", 1, 4, false, 10}, {"drawPath", 2, 3, false, 10}, {"drawTriangles", 1, 4, false, 10}, {"drawGraphicsData", 1, 1, false, 10}, {"cubicCurveTo", 6, 6, false, 13}
 }; /* EN: Version-gated pen methods. / RU: Методы пера с версионным допуском. */
 
@@ -112,6 +113,11 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
     const PenMethod *method = find(key, frame_.script_.movie.swf_version);
     if (!method)
     {
+        if (find(key, static_cast<unsigned int>(-1)))
+        {
+            return raise_error(context, NativeReferenceError, "Graphics member requires a newer SWF",
+                FVM_AVM2_SEALED_READ_ERROR);
+        }
         return FVM_NOT_FOUND;
     }
     if (count < method->minimum || count > method->maximum)
@@ -151,6 +157,10 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
             fvm_value_undefined(&out);
         }
         return result;
+    }
+    if (core_name(key, "beginShaderFill") || core_name(key, "lineShaderStyle"))
+    {
+        return shader(clip, core_name(key, "lineShaderStyle"), count, args, out);
     }
     const bool gradient_stroke = core_name(key, "lineGradientStyle");
     if (gradient_stroke || core_name(key, "beginGradientFill"))
