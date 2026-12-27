@@ -1,781 +1,623 @@
 diff --git a/README.md b/README.md
-index df41ab64e..a4d70e746 100644
+index a4d70e746..e9550d398 100644
 --- a/README.md
 +++ b/README.md
 @@ -12,7 +12,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Development version **0.2604**. [Русская версия](README.ru.md).
-+Development version **0.2605**. [Русская версия](README.ru.md).
+-Development version **0.2605**. [Русская версия](README.ru.md).
++Development version **0.2606**. [Русская версия](README.ru.md).
  [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
  
  
 diff --git a/README.ru.md b/README.ru.md
-index 7288000ea..3cb24f544 100644
+index 3cb24f544..944191c06 100644
 --- a/README.ru.md
 +++ b/README.ru.md
 @@ -16,7 +16,7 @@
  
  [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
  
--Версия разработки **0.2604**. [English](README.md).
-+Версия разработки **0.2605**. [English](README.md).
+-Версия разработки **0.2605**. [English](README.md).
++Версия разработки **0.2606**. [English](README.md).
  [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
  
  
 diff --git a/flashVM/README.md b/flashVM/README.md
-index b7a9e3927..e732b2930 100644
+index e732b2930..80019c50e 100644
 --- a/flashVM/README.md
 +++ b/flashVM/README.md
 @@ -16,7 +16,7 @@
  
  [Source-only builds and binary policy](../docs/SOURCE-ONLY.md)
  
--Development version **0.2604** (see [VERSION.txt](VERSION.txt)). New commit subjects
-+Development version **0.2605** (see [VERSION.txt](VERSION.txt)). New commit subjects
+-Development version **0.2605** (see [VERSION.txt](VERSION.txt)). New commit subjects
++Development version **0.2606** (see [VERSION.txt](VERSION.txt)). New commit subjects
  start with `v<version> ` and an English description. Increase the subversion before each
  commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
  
 diff --git a/flashVM/README.ru.md b/flashVM/README.ru.md
-index b43ecf2b4..bc69e6a25 100644
+index bc69e6a25..584837032 100644
 --- a/flashVM/README.ru.md
 +++ b/flashVM/README.ru.md
 @@ -16,7 +16,7 @@
  
  [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
  
--Версия разработки **0.2604** ([VERSION.txt](VERSION.txt)). Текущие этапы
-+Версия разработки **0.2605** ([VERSION.txt](VERSION.txt)). Текущие этапы
+-Версия разработки **0.2605** ([VERSION.txt](VERSION.txt)). Текущие этапы
++Версия разработки **0.2606** ([VERSION.txt](VERSION.txt)). Текущие этапы
  [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
  ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
  
 diff --git a/flashVM/VERSION.txt b/flashVM/VERSION.txt
-index 877bdf71a..2696655b4 100644
+index 2696655b4..c762d8f34 100644
 --- a/flashVM/VERSION.txt
 +++ b/flashVM/VERSION.txt
 @@ -1 +1 @@
--0.2604
-+0.2605
-diff --git a/flashVM/doc/AVM2_SWF10_SHADER_JOB.md b/flashVM/doc/AVM2_SWF10_SHADER_JOB.md
-index 948ba9fde..862edb10b 100644
---- a/flashVM/doc/AVM2_SWF10_SHADER_JOB.md
-+++ b/flashVM/doc/AVM2_SWF10_SHADER_JOB.md
-@@ -13,12 +13,11 @@ and event delivery are not implemented in this slice.
- ## Execution
- 
- The original private ShaderData bytes feed the same C record decoder,
--[finite float plan](PBJ_FLOAT_PLAN.md) and
--[fvm_pbj_float_grid_run](FVM_PBJ_FLOAT_GRID_RUN.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
--The job verifies parameter identity and packs input cells in declaration
--order. A float1–4 input expects a dense Array of finite numeric values
--with exact arity. A matrix2x2/3x3/4x4 input expects 4/9/16 cells in column-major order; see the [matrix tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Null value uses the original defaultValue metadata or
--zero, not an edited dynamic property. The hidden _OutCoord input, when
-+[numeric plan](PBJ_NUMBER_PLAN.md) and
-+[fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md) used by C hosts. A job that declares textures also uses the [sampled plan and grid](PBJ_SAMPLE_PLAN.md).
-+The job packs input cells in declaration order. Float1–4 and integer/bool
-+1–4 consume their declared number of numeric Array cells. A matrix2x2/3x3/4x4
-+consumes 4/9/16 cells in column-major order; see the [matrix tutorial](../examples/actionscript/swf10_shader_matrix/README.md). Missing own cells and short arrays supply zero; extra cells are ignored. Integer/bool numbers in the signed16 range truncate toward zero. Nonfinite, nonnumeric or out-of-range cells fail. Replacing/removing the ShaderParameter descriptor, or null/undefined in its value, uses the original defaultValue metadata or zero, not the replacement dynamic property. See the [numeric conversion contract](PBJ_NUMBER_PLAN.md). The hidden _OutCoord input, when
- present, must be float2. The initial CPU coordinate convention uses
- (x + 0.5, y + 0.5); wider historical comparisons remain open.
- 
-@@ -41,7 +40,7 @@ called from interpreted and JIT-compiled ABC.
- 
- A ShaderInput may bind BitmapData, little-endian ByteArray or Vector.<Number>. Each declared input is snapshotted as finite packed float cells before execution. BitmapData supplies its own size and first 1–4 normalized straight RGBA channels. Raw inputs use the ShaderInput width/height and require at least the declared number of cells; ByteArray words start at offset zero independently of its cursor. Invalid raw dimensions or insufficient data raise #2165; nonfinite cells are rejected. A source may be its own target. All snapshots and target staging share the native bound. ShaderJob uses the common nearest/linear sampler with edge-clamp policy.
- 
--[Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. [Numeric uniforms](PBJ_NUMBER_PLAN.md) admit exact signed16 numeric int/bool arrays, preserving raw default metadata. No implicit resizing of fixed Vector, unsupported AS3 coercions,
-+[Typed int/bool temporaries](../examples/actionscript/swf10_shader_typed/README.md) use the same C plan. [Numeric uniforms](PBJ_NUMBER_PLAN.md) admit signed16 numeric int/bool arrays with truncation toward zero, preserving raw default metadata. No implicit resizing of fixed Vector, unsupported AS3 coercions,
- matrix output, loops, unlisted integer/logical opcodes, nonfinite results, GPU submission, general historical texture-edge/color/alpha/rounding parity,
- asynchronous progress/events or full historical compatibility
- claim. Unsupported execution is explicit.
-@@ -62,6 +61,6 @@ Source line links describe the current checkout, including in historical notes.
- 
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
--| `fvm_pbj_float_grid_run` | function | [include/flashvm/pbj_grid.h:57](../include/flashvm/pbj_grid.h#L57) |
- | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md b/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md
-index 24369b53b..eadc07506 100644
---- a/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md
-+++ b/flashVM/doc/AVM2_SWF10_SHADER_JOB.ru.md
-@@ -14,12 +14,11 @@
- ## Исполнение
- 
- Исходные закрытые байты ShaderData подаются в общий C-декодер записей,
--[конечный float-план](PBJ_FLOAT_PLAN.ru.md) и
--[fvm_pbj_float_grid_run](FVM_PBJ_FLOAT_GRID_RUN.ru.md), как и для C-хостов. Для задания с объявленными текстурами используется также [текстурный план и сетка](PBJ_SAMPLE_PLAN.ru.md).
--Задание проверяет идентичность параметров и упаковывает входы
--в порядке объявлений. Вход float1–4 ожидает плотный Array конечных
--чисел точной арности. Вход matrix2x2/3x3/4x4 ожидает 4/9/16 ячеек по столбцам; см. [матричный туториал](../examples/actionscript/swf10_shader_matrix/README.ru.md). Null value использует исходные метаданные
--defaultValue или ноль, не изменённое динамическое свойство.
-+[числовой план](PBJ_NUMBER_PLAN.ru.md) и
-+[fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md), как и для C-хостов. Для задания с объявленными текстурами используется также [текстурный план и сетка](PBJ_SAMPLE_PLAN.ru.md).
-+Задание упаковывает входы в порядке объявлений. Входы float1–4 и
-+int/bool 1–4 читают объявленное число числовых ячеек Array.
-+Вход matrix2x2/3x3/4x4 читает 4/9/16 ячеек по столбцам; см. [матричный туториал](../examples/actionscript/swf10_shader_matrix/README.ru.md). Отсутствующие собственные ячейки и короткие массивы дополняются нулями; лишние ячейки игнорируются. Числа int/bool в диапазоне signed16 усекаются к нулю. Неконечные, нечисловые и выходящие за диапазон ячейки отклоняются. Замена/удаление дескриптора ShaderParameter либо null/undefined в его value использует исходные метаданные defaultValue или ноль, не заменившее его динамическое свойство. См. [контракт числовых преобразований](PBJ_NUMBER_PLAN.ru.md).
- Скрытый вход _OutCoord, если присутствует, должен быть float2.
- Начальное CPU-соглашение координат — (x + 0.5, y + 0.5);
- широкие исторические сравнения остаются открытыми.
-@@ -43,7 +42,7 @@ ABC вызывают одну нативную службу.
- 
- ShaderInput может связывать BitmapData, little-endian ByteArray либо Vector.<Number>. Перед исполнением каждый объявленный вход снимается в конечные упакованные float-ячейки. BitmapData задаёт собственный размер и первые 1–4 прямых нормированных канала RGBA. Сырые входы используют width/height ShaderInput и требуют не меньше объявленного числа ячеек; слова ByteArray берутся с нулевого смещения независимо от позиции. Неверные сырые размеры или недостаток данных выдаёт #2165; неконечные ячейки отклоняются. Источник может быть собственной целью. Снимки и подготовка цели делят нативный бюджет. ShaderJob использует общий помощник nearest/linear с прижатием к краю.
- 
--[Типизированные временные int/bool](../examples/actionscript/swf10_shader_typed/README.ru.md) используют тот же план C. [Числовые параметры](PBJ_NUMBER_PLAN.ru.md) допускают точные signed16 массивы int/bool, сохраняющие исходные метаданные. Нет неявного изменения длины фиксированного Vector, прочих приведений AS3, матричных выходов, циклов, прочих целочисленных и логических команд, неконечных результатов,
-+[Типизированные временные int/bool](../examples/actionscript/swf10_shader_typed/README.ru.md) используют тот же план C. [Числовые параметры](PBJ_NUMBER_PLAN.ru.md) допускают числовые массивы int/bool в диапазоне signed16 с усечением к нулю и сохранением исходных метаданных. Нет неявного изменения длины фиксированного Vector, прочих приведений AS3, матричных выходов, циклов, прочих целочисленных и логических команд, неконечных результатов,
- GPU-выполнения, общей исторической точности краёв текстуры/цвета/альфы/округления, асинхронного
- прогресса/событий и заявления полной исторической совместимости.
- Неподдерживаемое выполнение явно отклоняется.
-@@ -64,6 +63,6 @@ Source line links describe the current checkout, including in historical notes.
- 
- | Символ / Symbol | Вид / Kind | Исходник / Source |
- | --- | --- | --- |
--| `fvm_pbj_float_grid_run` | function | [include/flashvm/pbj_grid.h:57](../include/flashvm/pbj_grid.h#L57) |
- | `fvm_pbj_float_rgba8` | function | [include/flashvm/pbj_rgba.h:26](../include/flashvm/pbj_rgba.h#L26) |
-+| `fvm_pbj_number_grid_run` | function | [include/flashvm/pbj_number_plan.h:47](../include/flashvm/pbj_number_plan.h#L47) |
- <!-- source-links:end -->
-diff --git a/flashVM/doc/PBJ_NUMBER_PLAN.md b/flashVM/doc/PBJ_NUMBER_PLAN.md
-index cd01f63e7..2c1358fef 100644
---- a/flashVM/doc/PBJ_NUMBER_PLAN.md
-+++ b/flashVM/doc/PBJ_NUMBER_PLAN.md
-@@ -9,7 +9,9 @@ The [C90 header](../include/flashvm/pbj_number_plan.h) extends the same immutabl
- - [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.md): common traversal, input snapshot, float-only coordinate cells, work poll and sample callback. Failed samples and tail remain unmodified; completed identifies finished samples.
- - Legacy float constructors still reject integer inputs; legacy runners reject such plans. Release with [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.md).
- 
--AS3 uses the conservative historical subset of exact signed16 values in dense numeric Arrays; null/undefined restores original metadata or zero. The C host accepts full signed32 exactly. AS3 coercion of other types, fractional and out-of-signed16 values is not claimed compatible.
-+At the AS3 boundary, finite numeric int/bool cells in the signed16 range truncate toward zero; bool retains the resulting raw integer. Empty/short Arrays and absent own elements supply zero; excess cells are ignored. A replaced or absent ShaderParameter descriptor uses the original metadata (or zero), not its replacement value. Null/undefined in the descriptor's value still restores metadata in FlashVM. Explicit nonnumeric cells, nonfinite and out-of-range values are rejected, without changing the ShaderJob target. The C host still requires exact signed32; the conversion is only at the AS3 boundary. Null-value and out-of-range historical behavior remain to be verified.
-+
-+Evidence: the pinned historical traces [integer versus bool](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_parameters_int_vs_bool/output.txt), [bool array width](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_parameters_bool/output.txt) and [descriptor replacement](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_shaderdata_setter/output.txt). The separate [reference implementation](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/core/src/pixel_bender.rs) also supplies zero for holes. New FlashVM source-authored regressions check these paths without committing test movies.
- 
- [Test](../tests/pbj_number.c) · [C tutorial](../examples/embedding/pbj_number/README.md) · [AS3 tutorial](../examples/actionscript/swf10_shader_number/README.md).
- 
-diff --git a/flashVM/doc/PBJ_NUMBER_PLAN.ru.md b/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
-index 8bd7ef30d..24046cd6e 100644
---- a/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
-+++ b/flashVM/doc/PBJ_NUMBER_PLAN.ru.md
-@@ -9,7 +9,9 @@
- - [fvm_pbj_number_grid_run](FVM_PBJ_NUMBER_GRID_RUN.ru.md): единый обход сетки, снимок входов, координаты только во float-банке, опрос и функция выборки. При отказе отсчёта сохраняется его выход и хвост; completed указывает число завершённых отсчётов.
- - Старые float-конструкторы по-прежнему не принимают целые входы; старые исполнители отвергают такой план. Освобождение прежним [fvm_pbj_float_plan_destroy](FVM_PBJ_FLOAT_PLAN_DESTROY.ru.md).
- 
--AS3 использует консервативное историческое подмножество точных signed16 в плотном числовом Array; null/undefined восстанавливает исходные метаданные либо нули. C-хост принимает signed32 без округления. Приведение других типов, дробных и выходящих за signed16 значений AS3 не заявлено совместимым.
-+На границе AS3 конечные числовые ячейки int/bool в диапазоне signed16 усекаются к нулю; bool сохраняет полученное сырое целое. Пустой/короткий Array и отсутствующие собственные элементы дополняются нулём; лишние ячейки игнорируются. Замена или отсутствие дескриптора ShaderParameter использует исходные метаданные (или ноль), а не заменившее его значение. Null/undefined в value самого дескриптора пока восстанавливает метаданные во FlashVM. Явные нечисловые ячейки, неконечные и выходящие за диапазон значения отклоняются без изменения цели ShaderJob. C-хост по-прежнему требует точных signed32; преобразование происходит только на границе AS3. Историческое поведение null-value и выхода за диапазон ещё требует проверки.
-+
-+Основания: закреплённые исторические трассы [int и bool](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_parameters_int_vs_bool/output.txt), [ширина bool-массива](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_parameters_bool/output.txt) и [замена дескриптора](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_shaderdata_setter/output.txt). Отдельная [эталонная реализация](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/core/src/pixel_bender.rs) также дополняет пропуски нулями. Новые исходные тесты FlashVM проверяют эти пути без сохранения тестовых SWF в Git.
- 
- [Тест](../tests/pbj_number.c) · [Туториал C](../examples/embedding/pbj_number/README.ru.md) · [Туториал AS3](../examples/actionscript/swf10_shader_number/README.ru.md).
- 
+-0.2605
++0.2606
+diff --git a/flashVM/doc/PBJ_FLOAT_PLAN.md b/flashVM/doc/PBJ_FLOAT_PLAN.md
+index 64900dd10..34a9c1fdf 100644
+--- a/flashVM/doc/PBJ_FLOAT_PLAN.md
++++ b/flashVM/doc/PBJ_FLOAT_PLAN.md
+@@ -23,7 +23,8 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
+   ADD, SUB, MUL, DIV, MIN, MAX, ATAN2, POW, MOD and STEP read destination
+   as left operand. STEP returns zero if old destination is below the source edge,
+   otherwise one. MOD is the signed truncating remainder (fmod), FRACT is x-floor(x). Source lane count must equal
+-  selected destination lane count except LENGTH. No padding extensions for ordinary vector operations.
++  selected destination lane count except LENGTH. The ordinary float/int MOV
++  final byte is unused; other vector opcode tails remain checked in this slice.
+ - NORMALIZE divides selected lanes by their Euclidean length; zero length fails.
+   LENGTH admits independently one to four input and output lanes, replicating
+   length over selected output lanes. DISTANCE and DOT read the old destination
+@@ -81,6 +82,16 @@ backend for [ShaderJob](AVM2_SWF10_SHADER_JOB.md) via the [C grid API](PBJ_GRID.
+   IFs and 4,096 decoded operations including all arms. Runtime executes only
+   the chosen arm, so skipped numerical/sample failures do not occur. Work
+   budgets still charge the static total as a conservative upper bound.
++  The [historical padding trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
++  establishes that unused bytes must not affect execution. Offsets from the
++  beginning of each record (opcode at 0): IF ignores 1–3 and 7; ELSE/ENDIF
++  ignore 1–7; SELECT ignores 7, 11, 15; ordinary MOV ignores 7. The same
++  MOV encoding is accepted for the int bank. Record sizes, bank selectors,
++  masks, swizzles, initialized reads, type checks, and nesting are unchanged.
++  Matrix and unverified other opcode encodings retain their checks. The C
++  record API still exposes the original bytes intact. The FlashVM C test
++  mutates all 22 positions individually, then in combination; the original
++  historical fixture changed one byte at a time.
+   The IF/SELECT distinction is based on the [pinned Ruffle renderer](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs);
+   full historical Player/GPU parity is not claimed.
+   [C regression](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md) ·
+diff --git a/flashVM/doc/PBJ_FLOAT_PLAN.ru.md b/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
+index 658e32104..459f08b67 100644
+--- a/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
++++ b/flashVM/doc/PBJ_FLOAT_PLAN.ru.md
+@@ -23,7 +23,8 @@ CPU-слой компилирует неизменяемый каталог за
+   ADD, SUB, MUL, DIV, MIN, MAX, ATAN2, POW, MOD и STEP читают назначение
+   как левый операнд. STEP даёт ноль, если прежнее назначение ниже порога
+   источника, иначе один. MOD — знаковый остаток с усечением (fmod), FRACT — x-floor(x). Число каналов источника
+-  должно равняться числу каналов назначения, кроме LENGTH. В обычных векторных командах заполнение не поддерживается.
++  должно равняться числу каналов назначения, кроме LENGTH. Последний байт обычной MOV float/int не используется;
++  хвосты прочих векторных команд в этом срезе по-прежнему проверяются.
+ - NORMALIZE делит выбранный вектор на его евклидову длину; нулевая длина — ошибка.
+   LENGTH допускает отдельно от 1 до 4 каналов источника и назначения,
+   записывает длину во все выбранные каналы назначения. DISTANCE и DOT читают
+@@ -80,6 +81,16 @@ CPU-слой компилирует неизменяемый каталог за
+   до исполнения; до 64 вложенных IF и 4096 декодированных команд всех ветвей.
+   Выполняется только выбранная ветвь, без ошибок чисел/выборки пропущенного пути.
+   Бюджет консервативно начисляет полное статическое число команд.
++  [Историческая трасса заполнения](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
++  подтверждает, что неиспользуемые байты не должны менять исполнение.
++  Смещения от начала записи (код команды в 0): IF игнорирует 1–3 и 7;
++  ELSE/ENDIF — 1–7; SELECT — 7, 11, 15; обычная MOV — 7. Та же
++  кодировка MOV допускается в int-банке. Не изменены размеры записей,
++  выбор банков, маски, swizzle, проверка инициализации, типов и вложенности.
++  Матричные и непроверенные кодировки других команд сохраняют проверки.
++  C API каталога по-прежнему открывает исходные байты без изменений.
++  C-тест FlashVM изменяет все 22 позиции по отдельности и вместе;
++  исходная историческая проверка изменяла один байт за раз.
+   Различие IF/SELECT основано на [закреплённом рендерере Ruffle](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/render/naga-pixelbender/src/lib.rs);
+   полная историческая точность Player/GPU не заявляется.
+   [Регрессия C](../tests/pbj_flow.c) · [Туториал C](../examples/embedding/pbj_flow/README.ru.md) ·
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.md b/flashVM/doc/SWF13_3D_PROGRESS.md
-index a0496968d..61fff0fc1 100644
+index 61fff0fc1..424441407 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.md
-@@ -4,6 +4,35 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
+@@ -4,6 +4,28 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
  
  [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
  
-+## 0.2605 — R08 · Historical numeric parameter array handling
++## 0.2606 — R08 · Historical PBJ instruction padding
 +
-+The [numeric uniform contract](PBJ_NUMBER_PLAN.md) now distinguishes a
-+missing cell, explicit nonnumeric value and replaced ShaderParameter.
-+The shared ShaderJob adapter truncates signed16-range int/bool numbers
-+toward zero, zero-pads short/sparse float, matrix and integer Arrays,
-+ignores excess cells, and recovers original metadata when a descriptor
-+is replaced or deleted. ShaderFilter snapshots retain holes. C90 host
-+numeric inputs remain exact signed32; no separate JIT implementation.
-+[Numeric example](../examples/actionscript/swf10_shader_number/README.md) ·
-+[Matrix example](../examples/actionscript/swf10_shader_matrix/README.md) ·
-+[Filter snapshot example](../examples/actionscript/swf10_shader_filter_snapshot/README.md).
-+Local real CMake 3.10.3, 14 Shader tutorials, both ASC modes, native
-+interpreter/JIT agree (21 native entries in the expanded numeric movie,
-+32 in the filter snapshot; zero in interpreter). Historical out-of-range,
-+nonfinite and null-value conversion, GPU precision and asynchronous jobs
-+remain open.
++The immutable [shared PBJ plan](PBJ_FLOAT_PLAN.md) now ignores only the
++observed unused bytes in IF/ELSE/ENDIF, scalar SELECT and ordinary MOV.
++The [historical trace](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
++supports this compatibility correction. Record framing, register bank and
++lane validation, assignment and nested branch checks are unchanged;
++the record API retains all raw bytes. Nonzero padding does not enter the
++execution plan or affect either branch. No relaxation for matrix or other
++unverified instruction encodings.
++[C regressions](../tests/pbj_flow.c) · [C tutorial](../examples/embedding/pbj_flow/README.md)
++· [AS3 tutorial](../examples/actionscript/swf10_shader_flow/README.md).
 +
-+[Network CI 52029113204](https://github.com/bhgv/flashVM/actions/runs/52029113204):
-+all three Linux profiles passed, including ARM64 with actual CMake 3.10.3, and
-+[macOS](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827)
-+built the TLS and Objective-C++ STT player and passed SDK identity and version.
-+Windows reached native code after the curl include fix, revealing two
-+mixed declarations in the Win32 caption menu. Move both declarations
-+to the C90 block head, retaining the exact call order and flags. Repeat
-+Windows acceptance; the latest local curl/media protocol tests passed 19/19,
-+15/15 PBJ CTest plus SDK identity, and the global help contains 8056 original
-+documents, 9694 language views and 10986 reachable pages with no stale source links.
++Local: 49 flow cases (24 additional, including the 22 historical padding
++positions, combined padding and wrong condition bank); all 15 strict C90
++ASan/UBSan suites (LSan disabled locally), 15/15 native PBJ CTest on actual
++CMake 3.10.3, the C tutorial and 14 native Shader tutorials in both ASC modes.
++New flow example has 44 native JIT entries, zero interpreter entries in
++both builds. Historical malformed-data exception distinctions, multiple
++output declarations, nonstandard qualifiers, remaining opcodes, asynchronous
++ShaderJob and GPU parity remain open. No binary fixture is tracked.
 +
- ## 0.2604 — R08 · Exact mixed numeric PBJ uniforms
+ ## 0.2605 — R08 · Historical numeric parameter array handling
  
- The [numeric C90 plan](PBJ_NUMBER_PLAN.md) adds float/matrix and exact signed32
+ The [numeric uniform contract](PBJ_NUMBER_PLAN.md) now distinguishes a
 diff --git a/flashVM/doc/SWF13_3D_PROGRESS.ru.md b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-index 4e7c1dc89..48c539796 100644
+index 48c539796..7f7215df7 100644
 --- a/flashVM/doc/SWF13_3D_PROGRESS.ru.md
 +++ b/flashVM/doc/SWF13_3D_PROGRESS.ru.md
-@@ -4,6 +4,36 @@
+@@ -4,6 +4,30 @@
  
  [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
  
-+## 0.2605 — R08 · Историческая обработка массивов числовых параметров
++## 0.2606 — R08 · Историческое заполнение команд PBJ
 +
-+[Контракт числовых параметров](PBJ_NUMBER_PLAN.ru.md) различает
-+отсутствующую ячейку, явно нечисловое значение и заменённый ShaderParameter.
-+Общий адаптер ShaderJob усекает int/bool в диапазоне signed16 к нулю,
-+дополняет короткий/разреженный float, матричный и целочисленный Array
-+нулями, игнорирует хвост и восстанавливает метаданные при замене или
-+удалении дескриптора. Снимки ShaderFilter сохраняют пропуски. Числовые
-+входы хоста C90 по-прежнему требуют точных signed32; отдельного
-+исполнителя JIT нет.
-+[Числовой пример](../examples/actionscript/swf10_shader_number/README.ru.md) ·
-+[Матричный пример](../examples/actionscript/swf10_shader_matrix/README.ru.md) ·
-+[Пример снимка фильтра](../examples/actionscript/swf10_shader_filter_snapshot/README.ru.md).
-+Локально настоящий CMake 3.10.3, 14 туториалов Shader в обоих режимах ASC,
-+интерпретатор и нативный JIT совпадают (21 нативный вход в расширенном
-+числовом тесте, 32 в снимке фильтра; ноль в интерпретаторе).
-+Историческое преобразование значений вне диапазона, неконечных и
-+null-value, точность GPU и асинхронные задания остаются открытыми.
++Неизменяемый [общий план PBJ](PBJ_FLOAT_PLAN.ru.md) игнорирует только
++подтверждённые неиспользуемые байты IF/ELSE/ENDIF, скалярной SELECT и
++обычной MOV.
++[Историческая трасса](https://github.com/ruffle-rs/ruffle/blob/02ba23c03a2c777d05ccc74af0cd5d733a23aebd/tests/tests/swfs/avm2/pixelbender_padding_bytes/output.txt)
++подтверждает эту поправку совместимости. Границы записей, проверка банков
++и каналов, инициализации и вложенных ветвей не изменены; API каталога
++сохраняет все исходные байты. Ненулевое заполнение не попадает в план
++исполнения и не влияет на ветви. Проверки матричных и других непроверенных
++кодировок не ослабляются.
++[Регрессии C](../tests/pbj_flow.c) · [Туториал C](../examples/embedding/pbj_flow/README.ru.md)
++· [Туториал AS3](../examples/actionscript/swf10_shader_flow/README.ru.md).
 +
-+[Сетевой CI 52029113204](https://github.com/bhgv/flashVM/actions/runs/52029113204):
-+прошли все три Linux-профиля, включая ARM64 с настоящим CMake 3.10.3, и
-+[macOS](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827)
-+собрала плеер с TLS и Objective-C++ STT, прошла проверки версии и идентичности SDK.
-+Windows после исправления пути заголовков curl дошёл до нативного кода
-+и выявил две декларации после операторов в Win32-меню заголовка.
-+Перенести их в начало блока C90, сохранив порядок вызовов и флаги.
-+Повторить приёмку Windows. Локально сетевые тесты curl/media 19/19,
-+PBJ CTest 15/15 и идентичность SDK; глобальная справка: 8056 исходных
-+документов, 9694 языковых вида, 10986 достижимых страниц, нет устаревших ссылок.
++Локально: 49 проверок flow (24 дополнительных, включая 22 исторические
++позиции заполнения, совмещение заполнения и неверный банк условия); все
++15 наборов строгого C90 ASan/UBSan (LSan локально отключён), 15/15 PBJ CTest
++на настоящем CMake 3.10.3, туториал C и 14 нативных Shader-туториалов в
++обоих режимах ASC. Новый пример flow: 44 нативных входа JIT, ноль в
++интерпретаторе в обоих вариантах сборки. Различия исключений неверных
++данных, несколько выходных объявлений, нестандартные квалификаторы,
++остальные команды, асинхронный ShaderJob и точность GPU остаются открытыми.
++Бинарные тестовые файлы не сохраняются в Git.
 +
- ## 0.2604 — R08 · Точные смешанные числовые параметры PBJ
+ ## 0.2605 — R08 · Историческая обработка массивов числовых параметров
  
- [Числовой план C90](PBJ_NUMBER_PLAN.ru.md) добавляет float/матрицы и точные
-diff --git a/flashVM/doc/SWF_HOST_LIMITS.md b/flashVM/doc/SWF_HOST_LIMITS.md
-index 5b63970d7..6faeb8165 100644
---- a/flashVM/doc/SWF_HOST_LIMITS.md
-+++ b/flashVM/doc/SWF_HOST_LIMITS.md
-@@ -202,7 +202,9 @@ Use a stable ID, series/commit or run, date, exact attempted operation, observed
+ [Контракт числовых параметров](PBJ_NUMBER_PLAN.ru.md) различает
+diff --git a/flashVM/examples/actionscript/swf10_shader_flow/README.md b/flashVM/examples/actionscript/swf10_shader_flow/README.md
+index 0fc61b6e5..f970c1ab7 100644
+--- a/flashVM/examples/actionscript/swf10_shader_flow/README.md
++++ b/flashVM/examples/actionscript/swf10_shader_flow/README.md
+@@ -2,7 +2,7 @@
  
- | L148 / 0.2604 | [Old-CMake Windows job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112271) used MinGW and rejected the vendor curl_off_t long long declaration with strict C90. | Mark the actual staged curl public include path SYSTEM, without changing VM language mode, vendor source or TLS. Verify generated old-CMake flags and repeat Windows CI. |
+ [Русский](README.ru.md) · [Plan API](../../../doc/PBJ_FLOAT_PLAN.md) · [C tutorial](../../embedding/pbj_flow/README.md)
  
--| L149 / 0.2604 | [Old-CMake macOS job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) reached pinned SDL2 and failed its Apple-only CMake 3.24 requirement for LINK_LIBRARY framework expressions. | Translate the exact pinned build description to corresponding Clang strong/weak framework flags. All 20 entries verified on CMake 3.10.3; native macOS rerun required. |
-+| L149 / 0.2604 | [Old-CMake macOS job](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) reached pinned SDL2 and failed its Apple-only CMake 3.24 requirement for LINK_LIBRARY framework expressions. | Translate the exact pinned build description to corresponding Clang strong/weak framework flags. All 20 entries verified on CMake 3.10.3; [native macOS rerun](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827) passed with TLS and Objective-C++ STT enabled. Recovered. |
-+
-+| L150 / 0.2605 | [Windows old-CMake rerun](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001840) passed the previously failing curl host compilation, but MinGW strict C90 diagnosed two declarations after statements in the Win32 caption menu. | Move declarations before statements without moving calls or changing SDL behavior. Repeat native Windows build and SDK identity test. No language-mode relaxation. |
+-[ShaderFlowMovie.as](ShaderFlowMovie.as) emits a PBJ version-1 program directly into a ByteArray. The first float input is converted to the condition register i0.r, and the remaining two inputs (7, 9) are choices. IF/ELSE/ENDIF write the first output lane, SELECT writes the second. IF tests nonzero; SELECT tests equality to one. The example changes only the condition and verifies both outcomes. It also checks that a division by zero in a skipped branch does not execute, and that executing the same failing branch preserves the previous result.
++[ShaderFlowMovie.as](ShaderFlowMovie.as) emits a PBJ version-1 program directly into a ByteArray. The first float input is converted to the condition register i0.r, and the remaining two inputs (7, 9) are choices. IF/ELSE/ENDIF write the first output lane, SELECT writes the second. IF tests nonzero; SELECT tests equality to one. The example changes only the condition and verifies both outcomes. A second program fills the documented unused IF, ELSE, ENDIF, SELECT and MOV bytes with 0x9d; both outcomes must be identical. It also checks that a division by zero in a skipped branch does not execute, and that executing the same failing branch preserves the previous result.
  
- <!-- source-links:start -->
- ## Исходники / Source declarations
-diff --git a/flashVM/doc/SWF_HOST_LIMITS.ru.md b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-index d507972e5..14bc8fa11 100644
---- a/flashVM/doc/SWF_HOST_LIMITS.ru.md
-+++ b/flashVM/doc/SWF_HOST_LIMITS.ru.md
-@@ -202,7 +202,9 @@
+ ## Build and run
  
- | L148 / 0.2604 | [Windows-тест старого CMake](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112271) использовал MinGW и отверг объявление long long для curl_off_t в строгом C90. | Пометить фактический путь заголовков копии curl SYSTEM, не меняя режим языка VM, исходник SDK или TLS. Проверить сформированные флаги старого CMake и повторить Windows CI. |
- 
--| L149 / 0.2604 | [Тест macOS со старым CMake](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) дошёл до закреплённого SDL2 и остановился на требовании CMake 3.24 для Apple-выражений LINK_LIBRARY. | Преобразовать точный закреплённый сценарий в соответствующие сильные/слабые флаги frameworks Clang. Все 20 записей проверены на CMake 3.10.3; нужен повторный нативный прогон macOS. |
-+| L149 / 0.2604 | [Тест macOS со старым CMake](https://github.com/bhgv/flashVM/actions/runs/52027907011/job/160867112612) дошёл до закреплённого SDL2 и остановился на требовании CMake 3.24 для Apple-выражений LINK_LIBRARY. | Преобразовать точный закреплённый сценарий в соответствующие сильные/слабые флаги frameworks Clang. Все 20 записей проверены на CMake 3.10.3; [нативный прогон macOS](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001827) прошёл с TLS и Objective-C++ STT. Восстановлено. |
-+
-+| L150 / 0.2605 | [Повторный Windows-тест старого CMake](https://github.com/bhgv/flashVM/actions/runs/52029113204/job/160871001840) прошёл прежнее место отказа компиляции хоста curl, но строгий MinGW C90 обнаружил две декларации после операторов в Win32-меню заголовка. | Перенести декларации перед операторами без перестановки вызовов и изменения поведения SDL. Повторить нативную сборку Windows и тест идентичности SDK. Не ослаблять стандарт языка. |
- 
- <!-- source-links:start -->
- ## Исходники / Source declarations
-diff --git a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.md b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.md
-index aa1cbe7cd..66e64d0cf 100644
---- a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.md
-+++ b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.md
-@@ -2,6 +2,6 @@
- 
- [Русский](README.ru.md) · [API](../../../doc/AVM2_SWF10_SHADER_FILTER.md) · [Raster tutorial](../swf10_shader_filter_apply/README.md)
- 
--[ShaderFilterSnapshotMovie.as](ShaderFilterSnapshotMovie.as) tests that filter.shader still returns the public Shader, while the executor uses the privately captured program, numeric parameter arrays and image bindings. Modify a live uniform and bytecode, then a second image binding. Each change affects the filter only after reassigning shader. The first call uses a smaller zero-origin sourceRect and fractional destination coordinates; the source stays whole and destination is converted to an AS3 int.
-+[ShaderFilterSnapshotMovie.as](ShaderFilterSnapshotMovie.as) tests that filter.shader still returns the public Shader, while the executor uses the privately captured program, numeric parameter arrays and image bindings. Modify a live uniform and bytecode, then a second image binding. Each change affects the filter only after reassigning shader. A sparse array captures its holes (zero at execution); subsequent mutation of the original array does not change it. Replacing the whole descriptor ignores the replacement and uses the original metadata or zero. The first call uses a smaller zero-origin sourceRect and fractional destination coordinates; the source stays whole and destination is converted to an AS3 int.
- 
- Use the SWF 10 ASC runner from [ShaderJob](../swf10_shader_job/README.md) with this source. Compare [trace](ShaderFilterSnapshotMovie.trace.txt) in interpreter and real JIT.
-diff --git a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.ru.md b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.ru.md
-index 075799062..433c2aeaf 100644
---- a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/README.ru.md
-@@ -2,6 +2,6 @@
- 
- [English](README.md) · [API](../../../doc/AVM2_SWF10_SHADER_FILTER.ru.md) · [Растровый туториал](../swf10_shader_filter_apply/README.ru.md)
- 
--[ShaderFilterSnapshotMovie.as](ShaderFilterSnapshotMovie.as) проверяет, что filter.shader всё ещё возвращает публичный Shader, а исполнитель использует снятые частные программу, массивы численных параметров и привязки изображений. Измените живой uniform, байткод и привязку второго изображения. Изменение влияет на фильтр лишь после повторного присваивания shader. Первый вызов передаёт меньший sourceRect с нулевым origin и дробные координаты назначения; источник остаётся целым, назначение приводится к int AS3.
-+[ShaderFilterSnapshotMovie.as](ShaderFilterSnapshotMovie.as) проверяет, что filter.shader всё ещё возвращает публичный Shader, а исполнитель использует снятые частные программу, массивы численных параметров и привязки изображений. Измените живой uniform, байткод и привязку второго изображения. Изменение влияет на фильтр лишь после повторного присваивания shader. Разреженный массив сохраняет пропуски (нули при исполнении); последующая мутация исходного массива не меняет снимок. Замена всего дескриптора игнорирует замену и использует исходные метаданные или ноль. Первый вызов передаёт меньший sourceRect с нулевым origin и дробные координаты назначения; источник остаётся целым, назначение приводится к int AS3.
- 
- Используйте запуск ASC для SWF 10 из [ShaderJob](../swf10_shader_job/README.ru.md) с этим исходником. Сравните [трассу](ShaderFilterSnapshotMovie.trace.txt) в интерпретаторе и настоящем JIT.
-diff --git a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as
-index 8c7ac60d6..f83d1b249 100644
---- a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as
-+++ b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.as
-@@ -36,6 +36,29 @@ package
-             target.applyFilter(source, rect, new Point(0, 0), filter);
-             trace("reassigned", pixel(target, 0), pixel(target, 1), pixel(target, 2));
- 
-+            // EN: Preserve holes in the private uniform array. Replacing the
-+            // descriptor with an Array uses defaults, not that replacement.
-+            // RU: Сохранить пропуски в частном массиве параметра. Замена
-+            // дескриптора массивом использует умолчания, а не замену.
-+            var sparse:Array = [];
-+            sparse[2] = 1;
-+            sparse[3] = 1;
-+            shader.data.gain.value = sparse;
-+            filter.shader = shader;
-+            sparse[2] = 0;
-+            target.applyFilter(source, rect, new Point(), filter);
-+            trace("sparse snapshot", pixel(target, 0), pixel(target, 1));
-+            shader.data.gain = [1, 1, 1, 1];
-+            filter.shader = shader;
-+            target.applyFilter(source, rect, new Point(), filter);
-+            trace("replacement", pixel(target, 0), pixel(target, 1));
-+
-+            // EN: Restore the initial green snapshot before testing byteCode.
-+            // RU: Восстановить исходную зелёную копию перед проверкой byteCode.
-+            shader.byteCode = program(false);
-+            shader.data.gain.value = [0, 1, 0, 1];
-+            filter.shader = shader;
-+
-             // EN: Replacing byteCode leaves the private program untouched.
-             // RU: Замена byteCode не меняет частную программу.
-             shader.byteCode = program(true);
-diff --git a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.trace.txt
-index c3006260d..04735ef3b 100644
---- a/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_shader_filter_snapshot/ShaderFilterSnapshotMovie.trace.txt
-@@ -1,5 +1,7 @@
- original true ff000000 ffff0000 ffff0000
- reassigned ff00ff00 ff00ff00 ffff0000
-+sparse snapshot ff0000ff ff0000ff
-+replacement ff000000 ff000000
- old program ff00ff00 ff00ff00
- old binding ffffffff ffffffff true
- new binding ff0000ff ff0000ff
-diff --git a/flashVM/examples/actionscript/swf10_shader_job/README.md b/flashVM/examples/actionscript/swf10_shader_job/README.md
-index 8158bb369..58c020215 100644
---- a/flashVM/examples/actionscript/swf10_shader_job/README.md
-+++ b/flashVM/examples/actionscript/swf10_shader_job/README.md
-@@ -7,7 +7,8 @@ The example builds a version-1 PBJ program in memory: out =
- _OutCoord + gain. It sets gain.value = [2, 4], runs a 2 × 2 job
- with start(true) and reads packed float2 values from a ByteArray.
- It switches the same job to Vector.<Number>, checks failures without
--partial publication, and restores the original metadata default.
-+partial publication, pads a short float2 array with zero, and restores the
-+original metadata default (both via null value and descriptor replacement).
- No binary SWF or PBJ is stored.
- 
- ```sh
-diff --git a/flashVM/examples/actionscript/swf10_shader_job/README.ru.md b/flashVM/examples/actionscript/swf10_shader_job/README.ru.md
-index 0f7ae3c5a..cbf1d612c 100644
---- a/flashVM/examples/actionscript/swf10_shader_job/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_shader_job/README.ru.md
-@@ -7,7 +7,8 @@
- Присваивает gain.value = [2, 4], запускает сетку 2 × 2 через
- start(true) и читает упакованные float2-значения из ByteArray.
- Переключает задание на Vector.<Number>, проверяет отказ без частичной
--публикации и восстанавливает исходное значение метаданных.
-+публикации, дополняет короткий float2 нулём и восстанавливает исходное
-+значение метаданных (через null и замену дескриптора).
- Собранных SWF или PBJ в репозитории нет.
- 
- ```sh
-diff --git a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
-index 94c4815b7..638d8f0cc 100644
---- a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
-+++ b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.as
-@@ -58,7 +58,12 @@ package
-                 trace("fixed", fixed.length, fixed[0]);
-             }
-             job.target = values;
-+            // EN: A short float2 array supplies zero for its second lane.
-+            // RU: Короткий массив float2 подставляет ноль во второй канал.
-             gain.value = [2];
-+            job.start(true);
-+            trace("short input", values.length, values[0], values[1], values[7]);
-+            gain.value = [2, "bad"];
-             try
-             {
-                 job.start(true);
-@@ -73,6 +78,11 @@ package
-             gain.value = null;
-             job.start(true);
-             trace("defaults", values.length, values[0], values[1], values[6], values[7]);
-+            // EN: A dynamic member replacement is not a ShaderParameter.
-+            // RU: Замена динамического поля не является ShaderParameter.
-+            shader.data.gain = [20, 40];
-+            job.start(true);
-+            trace("replaced", values.length, values[0], values[1], values[6], values[7]);
-             try
-             {
-                 job.start(false);
-diff --git a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt
-index 4a2ea72fb..903dc7592 100644
---- a/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_shader_job/ShaderJobMovie.trace.txt
-@@ -3,8 +3,10 @@ bytes 40 3 bigEndian 90 1
- pixels 2.5 4.5 3.5 4.5 2.5 5.5 3.5 5.5
- vector 8 2.5 4.5 3.5 5.5
- fixed 7 77
--input 8 2.5 5.5
-+short input 8 2.5 0.5 1.5
-+input 8 2.5 1.5
- defaults 8 1.5 3.5 2.5 4.5
-+replaced 8 1.5 3.5 2.5 4.5
- async rejected 1.5 1
- cancel idle 1
- size 8 1.5
-diff --git a/flashVM/examples/actionscript/swf10_shader_matrix/README.md b/flashVM/examples/actionscript/swf10_shader_matrix/README.md
-index 1f8f56035..b4c77bc18 100644
---- a/flashVM/examples/actionscript/swf10_shader_matrix/README.md
-+++ b/flashVM/examples/actionscript/swf10_shader_matrix/README.md
-@@ -2,4 +2,4 @@
- 
- [Русский](README.ru.md) · [C90 plan](../../../doc/PBJ_FLOAT_PLAN.md) · [C tutorial](../../embedding/pbj_matrix/README.md)
- 
--[ShaderMatrixMovie.as](ShaderMatrixMovie.as) creates version-1 PBJ directly in a ByteArray, supplies a column-major matrix2x2 and a vector, and runs both matrix-vector orientations through ShaderJob. It also checks matrix defaults and the matrix3x3/4x4 shapes. Incorrect uniform arity preserves the previous result. Compile and execute with the [source-only ASC harness](../../../tests/fixtures/avm2/swf10/run_asc_trace.py) and SWF version 10; it compares the [trace](ShaderMatrixMovie.trace.txt) in interpreter and native JIT modes. Historical GPU precision and asynchronous execution are not claimed.
-+[ShaderMatrixMovie.as](ShaderMatrixMovie.as) creates version-1 PBJ directly in a ByteArray, supplies a column-major matrix2x2 and a vector, and runs both matrix-vector orientations through ShaderJob. It also checks matrix defaults and the matrix3x3/4x4 shapes. Short matrix arrays are zero-padded; a nonnumeric cell preserves the previous result on failure. Compile and execute with the [source-only ASC harness](../../../tests/fixtures/avm2/swf10/run_asc_trace.py) and SWF version 10; it compares the [trace](ShaderMatrixMovie.trace.txt) in interpreter and native JIT modes. Historical GPU precision and asynchronous execution are not claimed.
-diff --git a/flashVM/examples/actionscript/swf10_shader_matrix/README.ru.md b/flashVM/examples/actionscript/swf10_shader_matrix/README.ru.md
-index 33efa299a..70bdd7a7c 100644
---- a/flashVM/examples/actionscript/swf10_shader_matrix/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_shader_matrix/README.ru.md
-@@ -2,4 +2,4 @@
- 
- [English](README.md) · [План C90](../../../doc/PBJ_FLOAT_PLAN.ru.md) · [Туториал C](../../embedding/pbj_matrix/README.ru.md)
- 
--[ShaderMatrixMovie.as](ShaderMatrixMovie.as) формирует PBJ версии 1 прямо в ByteArray, передаёт matrix2x2 по столбцам и вектор, исполняет оба направления произведения в ShaderJob. Также проверяются матрицы по умолчанию и формы matrix3x3/4x4. Неверная арность параметра сохраняет прежний результат. Скомпилируйте и выполните [ASC-стендом из исходников](../../../tests/fixtures/avm2/swf10/run_asc_trace.py) с версией SWF 10; он сравнивает [трассу](ShaderMatrixMovie.trace.txt) в интерпретаторе и нативном JIT. Историческая точность GPU и асинхронность не заявлены.
-+[ShaderMatrixMovie.as](ShaderMatrixMovie.as) формирует PBJ версии 1 прямо в ByteArray, передаёт matrix2x2 по столбцам и вектор, исполняет оба направления произведения в ShaderJob. Также проверяются матрицы по умолчанию и формы matrix3x3/4x4. Короткий массив матрицы дополняется нулями; нечисловая ячейка при отказе сохраняет прежний результат. Скомпилируйте и выполните [ASC-стендом из исходников](../../../tests/fixtures/avm2/swf10/run_asc_trace.py) с версией SWF 10; он сравнивает [трассу](ShaderMatrixMovie.trace.txt) в интерпретаторе и нативном JIT. Историческая точность GPU и асинхронность не заявлены.
-diff --git a/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.as b/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.as
-index e0f0ee8b3..8b24c6fb5 100644
---- a/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.as
-+++ b/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.as
-@@ -49,17 +49,22 @@ package
-             job.start(true);
-             trace("matrix4", target.length, target[0], target[1], target[2], target[3]);
- 
--            // EN: Invalid matrix arity fails before target publication.
--            // RU: Неверная арность матрицы отвергается до публикации цели.
-+            // EN: A short column-major matrix fills missing cells with zero.
-+            // An explicit nonnumeric value still fails without publication.
-+            // RU: Короткая матрица по столбцам дополняется нулями.
-+            // Явная нечисловая ячейка по-прежнему отвергается без публикации.
-+            shader.data.matrix.value = [1, 2, 3];
-+            job.start(true);
-+            trace("short matrix", target.length, target[0], target[1], target[2], target[3]);
-             try
-             {
--                shader.data.matrix.value = [1, 2, 3];
-+                shader.data.matrix.value = [1, 2, "bad"];
-                 job.start(true);
--                trace("unexpected arity");
-+                trace("unexpected type");
-             }
-             catch (e:Error)
-             {
--                trace("arity", target.length, target[0], target[1], target[2], target[3]);
-+                trace("type", target.length, target[0], target[1], target[2], target[3]);
-             }
-         }
- 
-diff --git a/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.trace.txt
-index a599b607f..ac245e8b3 100644
---- a/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_shader_matrix/ShaderMatrixMovie.trace.txt
-@@ -3,4 +3,5 @@ vector matrix 23 34
- default 5 12
- matrix3 3 4 10 18
- matrix4 4 2 6 12 20
--arity 4 2 6 12 20
-+short matrix 4 2 4 6 0
-+type 4 2 4 6 0
-diff --git a/flashVM/examples/actionscript/swf10_shader_number/README.md b/flashVM/examples/actionscript/swf10_shader_number/README.md
-index 6c37e6472..a272198f7 100644
---- a/flashVM/examples/actionscript/swf10_shader_number/README.md
-+++ b/flashVM/examples/actionscript/swf10_shader_number/README.md
 @@ -14,4 +14,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-     --swf-version 10 flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
+     --swf-version 10 flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as
  ```
  
--The [expected trace](ShaderNumberMovie.trace.txt) checks two pixels, -32768/32767, raw bool, defaults, exact arity and preservation of the target on range/fraction errors. ABC and SWF are generated temporarily. The AS3 subset accepts only exact signed16 numeric cells; coercion beyond that subset needs a historical oracle. The C API accepts exact signed32.
-+The [expected trace](ShaderNumberMovie.trace.txt) checks two pixels, -32768/32767, raw bool, signed fractional truncation, short/empty/sparse Arrays, ignoring even nonnumeric values in the extra tail, replacing and restoring the descriptor, and atomic failure on range, type, explicit null cell and NaN. Compare the output before and after each job; its fourth lane remains the independent x coordinate. ABC and SWF are generated temporarily. Out-of-range and nonfinite historical conversions remain open; the C API accepts exact signed32.
-diff --git a/flashVM/examples/actionscript/swf10_shader_number/README.ru.md b/flashVM/examples/actionscript/swf10_shader_number/README.ru.md
-index bf71f9dc6..f865e7376 100644
---- a/flashVM/examples/actionscript/swf10_shader_number/README.ru.md
-+++ b/flashVM/examples/actionscript/swf10_shader_number/README.ru.md
+-The [expected trace](ShaderFlowMovie.trace.txt) runs separately in interpreter and JIT. The SWF and ABC files are temporary and are not tracked. Bytecode branches may only move forward; no looping, general integer arithmetic or historical GPU precision is claimed.
++The [expected trace](ShaderFlowMovie.trace.txt) runs separately in interpreter and JIT. The SWF and ABC files are temporary and are not tracked. Bytecode branches may only move forward; no looping or full historical GPU precision is claimed.
+diff --git a/flashVM/examples/actionscript/swf10_shader_flow/README.ru.md b/flashVM/examples/actionscript/swf10_shader_flow/README.ru.md
+index d404d4a5c..492e4618c 100644
+--- a/flashVM/examples/actionscript/swf10_shader_flow/README.ru.md
++++ b/flashVM/examples/actionscript/swf10_shader_flow/README.ru.md
+@@ -2,7 +2,7 @@
+ 
+ [English](README.md) · [API плана](../../../doc/PBJ_FLOAT_PLAN.ru.md) · [Туториал C](../../embedding/pbj_flow/README.ru.md)
+ 
+-[ShaderFlowMovie.as](ShaderFlowMovie.as) формирует программу PBJ версии 1 непосредственно в ByteArray. Первый float-вход преобразуется в регистр условия i0.r, два оставшихся (7, 9) — варианты выбора. IF/ELSE/ENDIF записывают первый канал выхода, SELECT — второй. IF проверяет ненулевое значение, SELECT — равенство единице. Пример меняет только условие и проверяет оба результата. Также проверяет, что деление на ноль в пропущенной ветви не исполняется, а выполнение той же ошибочной ветви сохраняет предыдущий результат.
++[ShaderFlowMovie.as](ShaderFlowMovie.as) формирует программу PBJ версии 1 непосредственно в ByteArray. Первый float-вход преобразуется в регистр условия i0.r, два оставшихся (7, 9) — варианты выбора. IF/ELSE/ENDIF записывают первый канал выхода, SELECT — второй. IF проверяет ненулевое значение, SELECT — равенство единице. Пример меняет только условие и проверяет оба результата. Вторая программа заполняет подтверждённые неиспользуемые байты IF, ELSE, ENDIF, SELECT и MOV значением 0x9d; оба результата должны совпадать. Также проверяет, что деление на ноль в пропущенной ветви не исполняется, а выполнение той же ошибочной ветви сохраняет предыдущий результат.
+ 
+ ## Сборка и запуск
+ 
 @@ -14,4 +14,4 @@ python3 flashVM/tests/fixtures/avm2/swf10/run_asc_trace.py \
-     --swf-version 10 flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
+     --swf-version 10 flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as
  ```
  
--[Ожидаемая трасса](ShaderNumberMovie.trace.txt) проверяет два пикселя, значения -32768/32767, сырой bool, исходные значения, точную арность и сохранение цели при ошибке диапазона/дроби. Все ABC и SWF генерируются временно. AS3-подмножество принимает только точные числовые signed16; преобразования за пределами этого подмножества ещё требуют исторического эталона. C API принимает точные signed32.
-+[Ожидаемая трасса](ShaderNumberMovie.trace.txt) проверяет два пикселя, значения -32768/32767, сырой bool, усечение дробей, короткий/пустой/разреженный Array, игнорирование даже нечисловых ячеек лишнего хвоста, замену и восстановление дескриптора, атомарный отказ при ошибке диапазона, типа, явной ячейке null и NaN. Сравните результат до и после каждого задания: четвёртый канал остаётся независимой координатой x. Все ABC и SWF генерируются временно. Исторические преобразования за диапазоном и неконечных значений остаются открытыми; C API принимает точные signed32.
-diff --git a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
-index 922e3574a..5056023c1 100644
---- a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
-+++ b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as
-@@ -38,10 +38,51 @@ package
-             trace("uniforms", target.length, target[0], target[1], target[2], target[3], target[7]);
-             integers.value = [32768, 0];
-             verifyFailure(job, target, "range");
--            integers.value = [1.5, 0];
--            verifyFailure(job, target, "fraction");
--            integers.value = [1];
--            verifyFailure(job, target, "arity");
-+            // EN: Numeric fractions truncate toward zero; short arrays and
-+            // holes are distinct from explicit nonnumeric cells.
-+            // RU: Дробные числа усекаются к нулю; короткие массивы и
-+            // пропуски отличаются от явно нечисловых ячеек.
-+            integers.value = [1.9, -2.9];
-+            flags.value = [-0.9];
+-[Ожидаемая трасса](ShaderFlowMovie.trace.txt) проверяется отдельно в интерпретаторе и JIT. SWF и ABC — временные файлы, не хранятся в Git. Переходы байткода идут только вперёд; циклы, общая целочисленная арифметика и историческая точность GPU не заявлены.
++[Ожидаемая трасса](ShaderFlowMovie.trace.txt) проверяется отдельно в интерпретаторе и JIT. SWF и ABC — временные файлы, не хранятся в Git. Переходы байткода идут только вперёд; циклы и полная историческая точность GPU не заявлены.
+diff --git a/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as b/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as
+index 8efa115c4..0d3524111 100644
+--- a/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as
++++ b/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as
+@@ -33,6 +33,17 @@ package
+             job.start(true);
+             trace("minus", target[0], target[1]);
+ 
++            // EN: Unused wire bytes do not alter the structured program.
++            // RU: Неиспользуемые байты не изменяют структурную программу.
++            shader = new Shader(program(false, 0x9d));
++            job.shader = shader;
++            shader.data.values.value = [0, 7, 9];
 +            job.start(true);
-+            trace("fraction", target.length, target[0], target[1], target[2], target[3], target[7]);
-+            integers.value = [-3.8];
-+            flags.value = [];
++            trace("padded false", target[0], target[1]);
++            shader.data.values.value = [1, 7, 9];
 +            job.start(true);
-+            trace("short", target.length, target[0], target[1], target[2], target[3], target[7]);
-+            var sparse:Array = [];
-+            sparse[1] = -9;
-+            integers.value = sparse;
-+            flags.value = [-4, "ignored"];
-+            job.start(true);
-+            trace("holes", target.length, target[0], target[1], target[2], target[3], target[7]);
-+            integers.value = [4, -5, "ignored"];
-+            flags.value = [2, "ignored"];
-+            job.start(true);
-+            trace("extra", target.length, target[0], target[1], target[2], target[3], target[7]);
++            trace("padded true", target[0], target[1]);
 +
-+            // EN: Replacing the descriptor itself restores wire defaults;
-+            // restoring the original descriptor restores its private value.
-+            // RU: Замена самого дескриптора восстанавливает умолчания;
-+            // возврат исходного дескриптора возвращает его частное значение.
-+            shader.data.ints = [200, 201];
-+            shader.data.flags = 9;
-+            job.start(true);
-+            trace("replaced", target.length, target[0], target[1], target[2], target[3], target[7]);
-+            delete shader.data.ints;
-+            delete shader.data.flags;
-+            job.start(true);
-+            trace("deleted", target.length, target[0], target[1], target[2], target[3], target[7]);
-+            shader.data.ints = integers;
-+            shader.data.flags = flags;
-+            job.start(true);
-+            trace("restored", target.length, target[0], target[1], target[2], target[3], target[7]);
-+            integers.value = ["bad", 0];
-+            verifyFailure(job, target, "type");
-+            integers.value = [null, 0];
-+            verifyFailure(job, target, "null cell");
-+            integers.value = [NaN, 0];
-+            verifyFailure(job, target, "nonfinite");
-         }
- 
- 
-diff --git a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt
-index b842392b1..00d95e166 100644
---- a/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt
-+++ b/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.trace.txt
-@@ -1,5 +1,13 @@
- defaults 8 -7 3 -2 0.5 1.5
- uniforms 8 32767 -32768 4 0.5 1.5
- range 8 32767 -32768 4 1.5
--fraction 8 32767 -32768 4 1.5
--arity 8 32767 -32768 4 1.5
-+fraction 8 1 -2 0 0.5 1.5
-+short 8 -3 0 0 0.5 1.5
-+holes 8 0 -9 -4 0.5 1.5
-+extra 8 4 -5 2 0.5 1.5
-+replaced 8 -7 3 -2 0.5 1.5
-+deleted 8 -7 3 -2 0.5 1.5
-+restored 8 4 -5 2 0.5 1.5
-+type 8 4 -5 2 1.5
-+null cell 8 4 -5 2 1.5
-+nonfinite 8 4 -5 2 1.5
-diff --git a/flashVM/frontend/common/sdl_window_caption_win32.inc b/flashVM/frontend/common/sdl_window_caption_win32.inc
-index b3508ebf6..cc2b758ce 100644
---- a/flashVM/frontend/common/sdl_window_caption_win32.inc
-+++ b/flashVM/frontend/common/sdl_window_caption_win32.inc
-@@ -19,6 +19,7 @@ enum CaptionCommand
-  * RU: Показать меню в экранных координатах события системного заголовка. */
- static void show_stage_caption(FVM_DesktopWindow *view, LPARAM position)
- {
-+    int command;
-     HMENU menu = CreatePopupMenu();
-     if (!menu)
-     {
-@@ -46,7 +47,7 @@ static void show_stage_caption(FVM_DesktopWindow *view, LPARAM position)
-         }
-     }
-     AppendMenuW(menu, MF_STRING, CaptionAbout, L"About FlashVM");
--    int command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
-+    command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
-         (short)LOWORD(position), (short)HIWORD(position), 0, view->caption_window, NULL);
-     DestroyMenu(menu);
-     if (command == CaptionAbout)
-@@ -86,12 +87,13 @@ static LRESULT CALLBACK stage_caption_proc(HWND window, UINT message, WPARAM hit
- static void attach_stage_caption(FVM_DesktopWindow *view)
- {
-     SDL_SysWMinfo info;
-+    HWND window;
-     SDL_VERSION(&info.version);
-     if (!SDL_GetWindowWMInfo(view->window, &info) || info.subsystem != SDL_SYSWM_WINDOWS)
-     {
-         return;
-     }
--    HWND window = info.info.win.window;
-+    window = info.info.win.window;
-     if (SetPropW(window, stage_caption_property, (HANDLE)view))
-     {
-         view->caption_original = (WNDPROC)SetWindowLongPtrW(window, GWLP_WNDPROC, (LONG_PTR)stage_caption_proc);
-diff --git a/flashVM/src/avm2/shader_job_uniforms.cpp b/flashVM/src/avm2/shader_job_uniforms.cpp
-index 3831b81f4..0889df995 100644
---- a/flashVM/src/avm2/shader_job_uniforms.cpp
-+++ b/flashVM/src/avm2/shader_job_uniforms.cpp
-@@ -48,12 +48,12 @@ size_t uniform_width(FVM_PbjType type)
- }
- 
- 
--/* EN: Conservative historical AS3 uniform subset: exact signed16 numbers,
-- * including raw numeric bool values. No coercion or calls into managed code.
-- * C host accepts signed32; additional AS3 conversions need a Player oracle.
-- * RU: Консервативное историческое подмножество AS3: точные числа signed16,
-- * включая сырые числовые bool. Без приведения и вызовов управляемого кода.
-- * C-хост принимает signed32; прочие приведения AS3 требуют эталона Player.
-+/* EN: Read a numeric cell, truncating an in-range integer/bool toward zero
-+ * as observed in the Player traces. No conversion of other managed types;
-+ * out-of-range and nonfinite numbers still fail. The C API stays exact.
-+ * RU: Прочитать числовую ячейку, усечь int/bool внутри диапазона к нулю
-+ * согласно трассам Player. Без приведения других управляемых типов;
-+ * числа вне диапазона и неконечные отвергаются. C API остаётся точным.
-  */
- bool finite_cell(const FVM_Value &value, bool integer, double &out)
- {
-@@ -64,8 +64,7 @@ bool finite_cell(const FVM_Value &value, bool integer, double &out)
-     if (integer)
-     {
-         if (!(value.number >= FVM_SHADER_UNIFORM_SIGNED16_MIN &&
--            value.number <= FVM_SHADER_UNIFORM_SIGNED16_MAX) ||
--            static_cast<double>(static_cast<long>(value.number)) != value.number)
-+            value.number <= FVM_SHADER_UNIFORM_SIGNED16_MAX))
+             shader = new Shader(program(true));
+             job.shader = shader;
+             shader.data.values.value = [0, 7, 0];
+@@ -69,41 +80,52 @@ package
+         // EN: Emit ordinary opcode with bank words, lane mask and source swizzle.
+         // RU: Записать обычный код со словами банков, маской и swizzle источника.
+         private function operation(b:ByteArray, op:int, dst:int, mode:int,
+-                                   src:int, swizzle:int):void
++                                   src:int, swizzle:int, padding:int = 0):void
          {
-             return false;
+             b.writeByte(op);
+             b.writeShort(dst);
+             b.writeByte(mode);
+             b.writeShort(src);
+             b.writeByte(swizzle);
+-            b.writeByte(0);
++            b.writeByte(padding);
          }
-@@ -74,15 +73,17 @@ bool finite_cell(const FVM_Value &value, bool integer, double &out)
-     {
-         return false;
+ 
+ 
+-        // EN: Write scalar source descriptor and reserved zero.
+-        // RU: Записать описание скалярного источника и зарезервированный ноль.
+-        private function operand(b:ByteArray, reg:int, lane:int):void
++        // EN: Write scalar source descriptor and its unused trailing byte.
++        // RU: Записать описание скалярного источника и неиспользуемый хвост.
++        private function operand(b:ByteArray, reg:int, lane:int, padding:int = 0):void
+         {
+             b.writeShort(reg);
+             b.writeByte(lane << 6);
+-            b.writeByte(0);
++            b.writeByte(padding);
+         }
+ 
+ 
+-        // EN: IF has a scalar int condition; ELSE and ENDIF have zero padding.
+-        // RU: IF имеет скалярное int-условие; ELSE и ENDIF — нулевое заполнение.
+-        private function branch(b:ByteArray, op:int, condition:int):void
++        // EN: IF has a scalar int condition; ELSE/ENDIF have no operands.
++        // RU: IF имеет скалярное int-условие; ELSE/ENDIF не имеют операндов.
++        private function branch(b:ByteArray, op:int, condition:int, padding:int):void
+         {
+             b.writeByte(op);
+-            b.writeShort(0);
+-            b.writeByte(0);
+-            operand(b, condition, 0);
++            b.writeByte(padding);
++            b.writeByte(padding);
++            b.writeByte(padding);
++            if (op == 0x34)
++            {
++                operand(b, condition, 0, padding);
++            }
++            else
++            {
++                for (var i:int = 0; i < 4; i++)
++                {
++                    b.writeByte(padding);
++                }
++            }
+         }
+ 
+ 
+         // EN: Choose via IF into output.r and SELECT into output.g.
+         // RU: Выбор IF в output.r, SELECT в output.g.
+-        private function program(divide:Boolean):ByteArray
++        private function program(divide:Boolean, padding:int = 0):ByteArray
+         {
+             var b:ByteArray = new ByteArray();
+             b.endian = Endian.LITTLE_ENDIAN;
+@@ -112,21 +134,21 @@ package
+             parameter(b, 1, 0, 3, "values");
+             parameter(b, 2, 1, 2, "output");
+             operation(b, 0x1e, 0x8000, 0x80, 0, 0);
+-            branch(b, 0x34, 0x8000);
+-            operation(b, 0x1d, 1, 0x80, 0, 0x40);
++            branch(b, 0x34, 0x8000, padding);
++            operation(b, 0x1d, 1, 0x80, 0, 0x40, padding);
+             if (divide)
+             {
+                 operation(b, 0x05, 1, 0x80, 0, 0x80);
+             }
+-            branch(b, 0x35, 0);
+-            operation(b, 0x1d, 1, 0x80, 0, 0x80);
+-            branch(b, 0x36, 0);
++            branch(b, 0x35, 0, padding);
++            operation(b, 0x1d, 1, 0x80, 0, 0x80, padding);
++            branch(b, 0x36, 0, padding);
+             b.writeByte(0x33);
+             b.writeShort(1);
+             b.writeByte(0x40);
+-            operand(b, 0x8000, 0);
+-            operand(b, 0, 1);
+-            operand(b, 0, 2);
++            operand(b, 0x8000, 0, padding);
++            operand(b, 0, 1, padding);
++            operand(b, 0, 2, padding);
+             return b;
+         }
      }
--    out = value.number;
-+    out = integer ? static_cast<double>(static_cast<long>(value.number)) : value.number;
-     return true;
- }
+diff --git a/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.trace.txt b/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.trace.txt
+index 0995ff363..9f0644561 100644
+--- a/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.trace.txt
++++ b/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.trace.txt
+@@ -2,5 +2,7 @@ zero 9 9
+ one 7 7
+ two 7 9
+ minus 7 9
++padded false 9 9
++padded true 7 7
+ skipped 0 0
+ failed 2 0 0
+diff --git a/flashVM/examples/embedding/pbj_flow/README.md b/flashVM/examples/embedding/pbj_flow/README.md
+index 95aff311e..60dfc3d27 100644
+--- a/flashVM/examples/embedding/pbj_flow/README.md
++++ b/flashVM/examples/embedding/pbj_flow/README.md
+@@ -2,7 +2,7 @@
  
+ [Русский](README.ru.md) · [Plan API](../../../doc/PBJ_FLOAT_PLAN.md) · [AS3 tutorial](../../actionscript/swf10_shader_flow/README.md)
  
--/* EN: Recover the original default metadata when value is null, otherwise
-- * default to zero. Preserve raw int/bool metadata without float conversion.
-- * RU: При null в value извлечь исходное defaultValue, иначе нули.
-- * Сохранять сырые int/bool-метаданные без преобразования во float. */
-+/* EN: Recover original default metadata for param from program into count
-+ * cells, or zero when absent. Charge work per visited record. Preserve raw
-+ * int/bool metadata without float conversion; errors abort the current job.
-+ * RU: Получить исходные метаданные param из program в count ячеек,
-+ * при отсутствии — нули. Учитывать работу по каждой просмотренной записи.
-+ * Сохранять сырые int/bool без float-преобразования; ошибки прерывают задание. */
- FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &param,
-                          FVM_ExecutionWorkScope &work, double *cells, size_t count)
+-Native hosts can create a bounded conditional PBJ program without AVM or GPU support. The [example](main.c) declares a float3 input (condition, true value, false value), a float1 output, and a forward IF/ELSE block. Both branches assign the output, so the plan compiler can prove it is initialized on every path.
++Native hosts can create a bounded conditional PBJ program without AVM or GPU support. The [example](main.c) declares a float3 input (condition, true value, false value), a float1 output, and a forward IF/ELSE block. The wire program intentionally uses nonzero padding in the historical unused IF, ELSE, ENDIF and regular MOV positions. These bytes cannot modify the condition, destination or choice. Both branches assign the output, so the plan compiler can prove it is initialized on every path.
+ 
+ ## Build and run from the repository root
+ 
+diff --git a/flashVM/examples/embedding/pbj_flow/README.ru.md b/flashVM/examples/embedding/pbj_flow/README.ru.md
+index 3e90e7c6e..fc84aa56d 100644
+--- a/flashVM/examples/embedding/pbj_flow/README.ru.md
++++ b/flashVM/examples/embedding/pbj_flow/README.ru.md
+@@ -2,7 +2,7 @@
+ 
+ [English](README.md) · [API плана](../../../doc/PBJ_FLOAT_PLAN.ru.md) · [Туториал AS3](../../actionscript/swf10_shader_flow/README.ru.md)
+ 
+-Нативный хост создаёт ограниченную условную программу PBJ без поддержки AVM и GPU. [Пример](main.c) объявляет float3-вход (условие, значение при истине, значение при лжи), float1-выход и прямой блок IF/ELSE. Обе ветви записывают выход, поэтому компилятор плана может доказать его инициализацию на каждом пути.
++Нативный хост создаёт ограниченную условную программу PBJ без поддержки AVM и GPU. [Пример](main.c) объявляет float3-вход (условие, значение при истине, значение при лжи), float1-выход и прямой блок IF/ELSE. Поток намеренно содержит ненулевое заполнение исторически неиспользуемых позиций IF, ELSE, ENDIF и обычной MOV. Эти байты не могут менять условие, назначение или выбор. Обе ветви записывают выход, поэтому компилятор плана может доказать его инициализацию на каждом пути.
+ 
+ ## Сборка и запуск из корня репозитория
+ 
+diff --git a/flashVM/examples/embedding/pbj_flow/main.c b/flashVM/examples/embedding/pbj_flow/main.c
+index e09659b34..8183edc0f 100644
+--- a/flashVM/examples/embedding/pbj_flow/main.c
++++ b/flashVM/examples/embedding/pbj_flow/main.c
+@@ -11,17 +11,19 @@
+ int main(void)
  {
-@@ -139,8 +140,13 @@ FVM_Result default_cells(const FVM_Pbj *program, const FVM_PbjParameterInfo &par
+     /* EN: Version, x=(condition,true,false), y, F2I, IF, MOV, ELSE, MOV, ENDIF.
+-     * RU: Версия, x=(условие,истина,ложь), y, F2I, IF, MOV, ELSE, MOV, ENDIF. */
++     * Use nonzero padding in the same unused bytes as historical Player.
++     * RU: Версия, x=(условие,истина,ложь), y, F2I, IF, MOV, ELSE, MOV, ENDIF.
++     * Ненулевое заполнение только в неиспользуемых байтах Player. */
+     const unsigned char code[] = {
+         0xa5, 1, 0, 0, 0,
+         0xa1, 1, 3, 0, 0, 14, 'x', 0,
+         0xa1, 2, 1, 1, 0, 8, 'y', 0,
+         0x1e, 0, 0x80, 0x80, 0, 0, 0, 0,
+-        0x34, 0, 0, 0, 0, 0x80, 0, 0,
+-        0x1d, 1, 0, 0x80, 0, 0, 0x40, 0,
+-        0x35, 0, 0, 0, 0, 0, 0, 0,
+-        0x1d, 1, 0, 0x80, 0, 0, 0x80, 0,
+-        0x36, 0, 0, 0, 0, 0, 0, 0
++        0x34, 1, 2, 3, 0, 0x80, 0, 4,
++        0x1d, 1, 0, 0x80, 0, 0, 0x40, 5,
++        0x35, 6, 7, 8, 9, 10, 11, 12,
++        0x1d, 1, 0, 0x80, 0, 0, 0x80, 13,
++        0x36, 14, 15, 16, 17, 18, 19, 20
+     };
+     float input[3] = {0, 7, 9};
+     float output = -1;
+diff --git a/flashVM/src/capi/pbj_float_decode.c b/flashVM/src/capi/pbj_float_decode.c
+index dc3aadc59..85799e408 100644
+--- a/flashVM/src/capi/pbj_float_decode.c
++++ b/flashVM/src/capi/pbj_float_decode.c
+@@ -241,12 +241,15 @@ FVM_Result pbjf_decode(const FVM_PbjRecord *record, unsigned char *initialized,
+             return FVM_UNSUPPORTED;
+         }
+     } else {
++        /* EN: Ordinary MOV tail is padding, not an operand.
++         * RU: Последний байт обычной MOV — заполнение, не операнд. */
+         src = pbjf_register(bytes + 4);
+         src_count = (bytes[3] & PBJF_SRC_COUNT_MASK) + 1;
+         if ((bytes[3] & PBJF_MATRIX_MASK) != 0 || (src & PBJF_INTEGER_BANK) != 0 ||
+             src >= FVM_PBJ_FLOAT_REGISTERS ||
+             (record->opcode != PBJF_OP_LENGTH && src_count != op->count) ||
+-            (record->opcode == PBJF_OP_CROSS && src_count != 3) || bytes[7] != 0) {
++            (record->opcode == PBJF_OP_CROSS && src_count != 3) ||
++            (record->opcode != PBJF_OP_MOV && bytes[7] != 0)) {
+             return FVM_UNSUPPORTED;
+         }
+         op->src = (unsigned short)src;
+diff --git a/flashVM/src/capi/pbj_float_flow.c b/flashVM/src/capi/pbj_float_flow.c
+index 425643288..5d79b23c6 100644
+--- a/flashVM/src/capi/pbj_float_flow.c
++++ b/flashVM/src/capi/pbj_float_flow.c
+@@ -29,7 +29,9 @@ static unsigned int word(const unsigned char *bytes)
+ 
+ 
+ /* EN: Validate a one-lane source descriptor against the requested bank.
+- * RU: Проверить описание одноканального источника указанного банка. */
++ * The fourth byte is padding, not a lane or bank selector.
++ * RU: Проверить описание одноканального источника указанного банка.
++ * Четвёртый байт — заполнение, не выбор канала или банка. */
+ static FVM_Result scalar(const unsigned char *bytes, int integer,
+     const unsigned char *initialized, PbjfCell *cell)
+ {
+@@ -38,7 +40,7 @@ static FVM_Result scalar(const unsigned char *bytes, int integer,
+ 
+     reg = word(bytes);
+     lane = bytes[2] >> 6;
+-    if (((reg & PBJF_INTEGER_BANK) != 0) != integer || bytes[3] != 0) {
++    if (((reg & PBJF_INTEGER_BANK) != 0) != integer) {
+         return FVM_UNSUPPORTED;
+     }
+     reg &= ~PBJF_INTEGER_BANK;
+@@ -63,8 +65,9 @@ static FVM_Result open_if(const unsigned char *bytes, PbjfFlow *flow,
+     PbjfFlowFrame *frame;
+     FVM_Result result;
+ 
+-    if (bytes[1] != 0 || bytes[2] != 0 || bytes[3] != 0 ||
+-        flow->depth >= FVM_PBJ_MAX_NESTING) {
++    /* EN: IF has no destination; bytes 1–3 are unused.
++     * RU: У IF нет назначения; байты 1–3 не используются. */
++    if (flow->depth >= FVM_PBJ_MAX_NESTING) {
+         return FVM_UNSUPPORTED;
+     }
+     result = scalar(bytes + 4, 1, int_initialized, &op->condition);
+@@ -86,21 +89,6 @@ static FVM_Result open_if(const unsigned char *bytes, PbjfFlow *flow,
  }
  
  
--/* EN: Read a dense numeric parameter array from the current managed data.
-- * RU: Прочитать плотный числовой массив параметра из текущих управляемых данных. */
-+/* EN: Read the declared width from the current managed data. Missing/replaced
-+ * descriptors use wire defaults; holes and short arrays supply zero. An
-+ * excess array tail is never inspected. Failure leaves the target unpublished.
-+ * RU: Прочитать объявленную ширину из текущих управляемых данных. Для
-+ * отсутствующего/заменённого дескриптора — исходные метаданные; пропуски и
-+ * короткие массивы дополняются нулём. Лишний хвост не читается. При ошибке
-+ * целевой результат не публикуется. */
- FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
-                            const FVM_PbjParameterInfo &param, FVM_ExecutionWorkScope &work,
-                            double *cells, size_t count)
-@@ -153,9 +159,14 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
-     {
-         status = read_dynamic(&data, key, descriptor);
+-/* EN: Require zero reserved bytes for ELSE and ENDIF records.
+- * RU: Требовать нулевые зарезервированные байты записей ELSE и ENDIF. */
+-static int padding(const unsigned char *bytes)
+-{
+-    unsigned int i;
+-
+-    for (i = 1; i < 8; ++i) {
+-        if (bytes[i] != 0) {
+-            return 0;
+-        }
+-    }
+-    return 1;
+-}
+-
+-
+ /* EN: Compile one structured record, modifying only forward PC and assignment masks.
+  * RU: Скомпилировать одну структурную запись, меняя лишь прямой PC и маски инициализации. */
+ FVM_Result pbjf_flow_control(const FVM_PbjRecord *record, PbjfFlow *flow,
+@@ -120,7 +108,9 @@ FVM_Result pbjf_flow_control(const FVM_PbjRecord *record, PbjfFlow *flow,
+     if (record->opcode == FVM_PBJ_OP_IF) {
+         return open_if(record->bytes, flow, initialized, int_initialized, op, pc);
      }
--    if (status != FVM_OK || library_value_id(data.owner, descriptor) != NativeShaderParameter)
-+    if (status == FVM_NOT_FOUND ||
-+        (status == FVM_OK && library_value_id(data.owner, descriptor) != NativeShaderParameter))
-     {
--        return FVM_INVALID_ARGUMENT;
-+        return default_cells(program, param, work, cells, count);
-+    }
-+    if (status != FVM_OK)
-+    {
-+        return status;
-     }
-     const FVM_Value value = load_slot(descriptor.object, LibraryThird);
-     if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
-@@ -169,14 +180,24 @@ FVM_Result parameter_cells(FVM_Object &data, const FVM_Pbj *program,
-     }
-     long length = 0;
-     status = fvm_array_legacy_length(data.owner, value.object, &length);
--    if (status != FVM_OK || length < 0 || static_cast<size_t>(length) != count)
-+    if (status != FVM_OK)
-+    {
-+        return status;
-+    }
-+    if (length < 0)
-     {
+-    if (flow->depth == 0 || !padding(record->bytes)) {
++    /* EN: ELSE and ENDIF have no operands, but must be structurally balanced.
++     * RU: ELSE и ENDIF не имеют операндов, но должны быть сбалансированы. */
++    if (flow->depth == 0) {
          return FVM_INVALID_ARGUMENT;
      }
-     for (size_t i = 0; i < count; ++i)
-     {
--        if (!finite_cell(load_slot(value.object, static_cast<unsigned long>(i)),
--            param.integer_bank != 0, cells[i]))
-+        cells[i] = 0.0;
-+        if (i >= static_cast<size_t>(length))
-+        {
-+            continue;
-+        }
-+        const Slots::const_iterator cell = value.object->indexed.find(static_cast<unsigned long>(i));
-+        if (cell != value.object->indexed.end() &&
-+            !finite_cell(cell->second, param.integer_bank != 0, cells[i]))
-         {
-             return FVM_INVALID_ARGUMENT;
-         }
-diff --git a/flashVM/src/avm2/shader_snapshot.cpp b/flashVM/src/avm2/shader_snapshot.cpp
-index 7d4ffc813..38cf44fe5 100644
---- a/flashVM/src/avm2/shader_snapshot.cpp
-+++ b/flashVM/src/avm2/shader_snapshot.cpp
-@@ -46,8 +46,10 @@ struct Program
- };
+     frame = &flow->frames[flow->depth - 1];
+@@ -171,9 +161,9 @@ void pbjf_flow_destroy(PbjfFlow *flow)
  
  
--/* [GC:] EN: Copy the array's own cells, never call a getter or conversion.
-- * RU: Скопировать собственные ячейки массива без getter или приведения. */
-+/* [GC:] EN: Copy the array's own cells and length without getters or
-+ * conversion. Preserve holes instead of turning them into explicit nulls.
-+ * RU: Скопировать собственные ячейки и длину без getter или приведения.
-+ * Сохранить пропуски, не превращая их в явный null. */
- FVM_Result copy_parameter(FVM_Context *context, const FVM_Value &source,
-     FVM_ExecutionWorkScope &work, size_t &remaining, FVM_Value &out)
+ /* EN: Decode scalar SELECT: condition in int bank, both choices in destination
+- * bank, reserved padding zero and exact definite assignment for both choices.
+- * RU: Декодировать SELECT: условие в int-банке, оба выбора в банке назначения,
+- * заполнение нулевое и определённая инициализация обоих вариантов. */
++ * bank, ignore source-descriptor padding, verify both choices are initialized.
++ * RU: Декодировать SELECT: условие в int-банке, оба выбора в банке назначения;
++ * игнорировать заполнение источников, проверить инициализацию обоих вариантов. */
+ FVM_Result pbjf_decode_select(const FVM_PbjRecord *record, unsigned char *initialized,
+     unsigned char *int_initialized, PbjfOp *op)
  {
-@@ -78,10 +80,10 @@ FVM_Result copy_parameter(FVM_Context *context, const FVM_Value &source,
-     for (long i = 0; i < length; ++i)
-     {
-         status = work.step();
--        if (status == FVM_OK)
-+        const Slots::const_iterator cell = source.object->indexed.find(static_cast<unsigned long>(i));
-+        if (status == FVM_OK && cell != source.object->indexed.end())
-         {
--            status = fvm_array_store_own(context, array, static_cast<unsigned long>(i),
--                load_slot(source.object, static_cast<unsigned long>(i)));
-+            status = fvm_array_store_own(context, array, static_cast<unsigned long>(i), cell->second);
-         }
-         if (status != FVM_OK)
-         {
-@@ -102,8 +104,10 @@ FVM_Result descriptor(FVM_Context *context, const FVM_Value &source, GlobalNativ
- {
-     if (library_value_id(context, source) != id)
-     {
--        /* EN: Preserve malformed binding so execution rejects it normally.
--         * RU: Сохранить неверную привязку для обычного отказа при исполнении. */
-+        /* EN: Preserve replacement bindings so execution applies its normal
-+         * parameter defaults or texture validation.
-+         * RU: Сохранить заменённые привязки для обычного восстановления
-+         * умолчаний параметров или проверки текстур при исполнении. */
-         out = source;
+diff --git a/flashVM/src/capi/pbj_float_typed.c b/flashVM/src/capi/pbj_float_typed.c
+index 9f04fb0a0..714972e91 100644
+--- a/flashVM/src/capi/pbj_float_typed.c
++++ b/flashVM/src/capi/pbj_float_typed.c
+@@ -98,12 +98,15 @@ FVM_Result pbjf_decode_typed(const FVM_PbjRecord *record,
+         dst_init[dst] |= (unsigned char)mask;
          return FVM_OK;
      }
++    /* EN: Integer MOV has the same unused tail as ordinary float MOV.
++     * RU: У целой MOV тот же неиспользуемый хвост, что у обычной float MOV. */
+     src_word = pbjf_register(bytes + 4);
+     src_int = (src_word & PBJF_INTEGER_BANK) != 0;
+     src = src_word & ~PBJF_INTEGER_BANK;
+     count = (bytes[3] & PBJF_SRC_COUNT_MASK) + 1;
+     if (src >= FVM_PBJ_FLOAT_REGISTERS || count != op->count ||
+-        (bytes[3] & PBJF_MATRIX_MASK) != 0 || bytes[7] != 0) {
++        (bytes[3] & PBJF_MATRIX_MASK) != 0 ||
++        (record->opcode != PBJF_OP_MOV && bytes[7] != 0)) {
+         return FVM_UNSUPPORTED;
+     }
+     if (pbjf_comparison(record->opcode)) {
+diff --git a/flashVM/tests/pbj_flow.c b/flashVM/tests/pbj_flow.c
+index e2de3cbd1..5b66199b5 100644
+--- a/flashVM/tests/pbj_flow.c
++++ b/flashVM/tests/pbj_flow.c
+@@ -365,6 +365,70 @@ static int skipped_sample(void)
+ }
+ 
+ 
++/* EN: Mutate each observed padding byte independently, then together.
++ * The authored stream still chooses the right lanes; a semantic error
++ * in the condition bank remains rejected even with nonzero padding.
++ * RU: Изменить каждый подтверждённый байт заполнения по отдельности,
++ * затем все вместе. Поток сохраняет выбор каналов; ошибка банка условия
++ * отвергается и при ненулевом заполнении. */
++static int padding_cases(void)
++{
++    unsigned char b[200] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
++    size_t offsets[22];
++    const float input[3] = {1, 7, 9};
++    const float expected[2] = {7, 7};
++    size_t p = 5;
++    size_t condition;
++    size_t n = 0;
++    size_t i;
++    int ok = 1;
++
++    p = parameter(b, p, 1, 0, 3, 'x');
++    p = parameter(b, p, 2, 1, 2, 'y');
++    p = load_int(b, p, 0x8001, 1);
++    /* EN: Test ordinary int MOV as well as float MOV.
++     * RU: Проверить обычную целую MOV наряду с float MOV. */
++    p = operation(b, p, 0x1d, 0x8000, 0x80, 0x8001, 0);
++    b[p - 1] = 0xa5;
++    condition = p + 5;
++    offsets[n++] = p + 1;
++    offsets[n++] = p + 2;
++    offsets[n++] = p + 3;
++    offsets[n++] = p + 7;
++    p = branch(b, p, FVM_PBJ_OP_IF, 0x8000, 0);
++    p = operation(b, p, 0x1d, 1, 0x80, 0, 0x40);
++    offsets[n++] = p - 1;
++    for (i = 1; i < 8; ++i) {
++        offsets[n++] = p + i;
++    }
++    p = branch(b, p, FVM_PBJ_OP_ELSE, 0, 0);
++    p = operation(b, p, 0x1d, 1, 0x80, 0, 0x80);
++    for (i = 1; i < 8; ++i) {
++        offsets[n++] = p + i;
++    }
++    p = branch(b, p, FVM_PBJ_OP_ENDIF, 0, 0);
++    offsets[n++] = p + 7;
++    offsets[n++] = p + 11;
++    offsets[n++] = p + 15;
++    p = select_scalar(b, p, 1, 4, 0x8000, 0, 0);
++    /* EN: SELECT chooses x.g or x.b via two independent scalar descriptors.
++     * RU: SELECT выбирает x.g или x.b через независимые описания скаляров. */
++    b[p - 6] = 0x40;
++    b[p - 2] = 0x80;
++    for (i = 0; i < n; ++i) {
++        b[offsets[i]] = (unsigned char)(i + 1);
++        ok = verify(b, p, input, 3, expected, 2, FVM_OK, "single padding") && ok;
++        b[offsets[i]] = 0;
++    }
++    for (i = 0; i < n; ++i) {
++        b[offsets[i]] = 0xff;
++    }
++    ok = verify(b, p, input, 3, expected, 2, FVM_OK, "combined padding") && ok;
++    b[condition] = 0;
++    return verify(b, p, NULL, 0, NULL, 2, FVM_UNSUPPORTED, "condition bank") && ok;
++}
++
++
+ /* EN: Run independent path, condition, aliasing and rejection cases.
+  * RU: Проверить независимые пути, условия, совмещение операндов и ошибки. */
+ int main(void)
+@@ -388,8 +452,9 @@ int main(void)
+     ok = depth(FVM_PBJ_MAX_NESTING) && ok;
+     ok = depth(FVM_PBJ_MAX_NESTING + 1) && ok;
+     ok = skipped_sample() && ok;
++    ok = padding_cases() && ok;
+     if (ok) {
+-        puts("PBJ structured branch and SELECT cases passed (25)");
++        puts("PBJ structured branch, SELECT and padding cases passed (49)");
+     }
+     return ok ? 0 : 1;
+ }

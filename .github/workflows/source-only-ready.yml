@@ -1,15 +1,69 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish the exact locally verified Shader uniform and Win32 C90 source tree.
-# RU: Опубликовать точно проверенное локально дерево Shader и Win32 C90.
-name: Publish tested Shader array and Win32 C90 sources
+# EN: Publish the exact checked PBJ padding source tree after native ARM64 validation.
+# RU: Опубликовать проверенное дерево заполнения PBJ после проверки ARM64.
+name: Verify PBJ padding and publish source tree
 on:
     push:
         branches: [source-only-v02572-prep]
 permissions:
     contents: write
-    actions: write
 jobs:
+    native:
+        runs-on: ubuntu-24.04-arm
+        timeout-minutes: 50
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  fetch-depth: 1
+            - name: Reproduce source candidate and install host tools
+              run: |
+                  set -eu
+                  base=53dbf7bd9ac0b3cc6d4834dcdf0369d708a37445
+                  cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/candidate.diff"
+                  git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
+                  git checkout --detach FETCH_HEAD
+                  git apply --index "$RUNNER_TEMP/candidate.diff"
+                  test "$(git write-tree)" = 77e3ad8c82c4f6b0cd20738d69ee647a320ba019
+                  sudo apt-get update
+                  sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build
+            - name: Build original CMake 3.10.3 for ARM64
+              run: |
+                  set -eu
+                  cd "$RUNNER_TEMP"
+                  archive=cmake-3.10.3.tar.gz
+                  curl --fail --location --retry 3 "https://cmake.org/files/v3.10/$archive" -o "$archive"
+                  echo "0c3a1dcf0be03e40cf4f341dda79c96ffb6c35ae35f2f911845b72dab3559cf8  $archive" | sha256sum --check
+                  tar -xzf "$archive"
+                  cd cmake-3.10.3
+                  CXXFLAGS=-std=c++11 ./bootstrap --parallel=4 -- -DCMAKE_USE_OPENSSL=OFF -DBUILD_TESTING=OFF
+                  make -j4
+                  echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
+                  echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
+            - name: Verify native ARM64 flow and numeric ShaderJob
+              run: |
+                  set -eu
+                  root="$PWD"
+                  "$CMAKE" --version | grep -Fx 'cmake version 3.10.3'
+                  mkdir -p "$RUNNER_TEMP/pbj-build"
+                  cd "$RUNNER_TEMP/pbj-build"
+                  "$CMAKE" -G Ninja "$root/flashVM" -DCMAKE_BUILD_TYPE=Release \
+                      -DFVM_DEFS_FILE="$root/flashVM/cmake/profiles/player-jit.defs" \
+                      -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
+                      -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF
+                  "$CMAKE" --build . --target flashvm_tests_avm2_timeline -- -j4
+                  "$CMAKE" --build . --target flashvm_tests_pbj_flow -- -j4
+                  "$CMAKE" --build . --target flashvm_tests_pbj_number -- -j4
+                  ./flashvm_tests_pbj_flow
+                  ./flashvm_tests_pbj_number
+                  asc_dir="$root/flashVM/tests/fixtures/avm2/swf10"
+                  ruffle=$(PYTHONPATH="$asc_dir" python3 -c 'from prepare_asc import prepare; print(prepare(None))')
+                  python3 "$asc_dir/run_asc_trace.py" --runner "$PWD/flashvm_tests_avm2_timeline" \
+                      --ruffle "$ruffle" --swf-version 10 \
+                      "$root/flashVM/examples/actionscript/swf10_shader_flow/ShaderFlowMovie.as" \
+                      "$root/flashVM/examples/actionscript/swf10_shader_number/ShaderNumberMovie.as"
+
     publish:
+        needs: native
         runs-on: ubuntu-24.04
         steps:
             - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -19,8 +73,8 @@ jobs:
               run: |
                   set -eu
                   repo=https://github.com/bhgv/flashVM.git
-                  base=1ab591f46ce37b8ea4496b42c9132264d22030db
-                  expected=a18927570de04c6e73bea9f701d768e33256cc94
+                  base=53dbf7bd9ac0b3cc6d4834dcdf0369d708a37445
+                  expected=77e3ad8c82c4f6b0cd20738d69ee647a320ba019
                   cp tools/network-cmake310-transfer.diff "$RUNNER_TEMP/network-cmake310-transfer.diff"
                   git fetch --no-tags --depth=1 "$repo" "$base"
                   git checkout --detach FETCH_HEAD
@@ -40,14 +94,10 @@ jobs:
                   printf '#include "flashvm/pbj_number_plan.h"\n' | g++ -x c++ -std=c++98 -pedantic-errors -fsyntax-only -IflashVM/include -
                   git config user.name bhgv
                   git config user.email bhgv@bhgv.bhgv
-                  git commit -m 'v0.2605 Match Shader parameter arrays and keep Win32 C90' -m 'Share historical numeric conversion and descriptor fallback across ShaderJob, ShaderFilter, interpreter and native JIT. Preserve sparse snapshots, exact C inputs, strict C90 and the old CMake baseline.'
+                  git commit -m 'v0.2606 Accept historical PBJ instruction padding' -m 'Ignore unused IF, ELSE, ENDIF, SELECT and ordinary MOV bytes in the common C plan, preserving all semantic and structural validation. Exercise single and combined mutations, source-only examples and native ShaderJob traces.'
                   test "$(git rev-parse HEAD^{tree})" = "$expected"
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$base"
                   git push "$repo" HEAD:refs/heads/master
                   test "$(git ls-remote "$repo" refs/heads/master | cut -f1)" = "$(git rev-parse HEAD)"
                   git log -1 --format='%H %T %an <%ae> %cn <%ce>'
 
-            - name: Dispatch the existing old-CMake acceptance on published master
-              env:
-                  GH_TOKEN: ${{ github.token }}
-              run: gh workflow run network-cmake310.yml --repo bhgv/flashVM --ref master
