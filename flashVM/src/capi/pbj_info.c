@@ -5,6 +5,7 @@
 
 #include <string.h>
 #include "flashvm/pbj_info.h"
+#include "pbj_private.h"
 
 #define PBJI_REGISTER_INDEX 0x7fffU   /* EN: Register address bits; RU: биты адреса регистра. */
 #define PBJI_REGISTER_BANK 0x8000U    /* EN: Integer-bank bit; RU: бит целого банка. */
@@ -121,27 +122,13 @@ FVM_Result fvm_pbj_parameter_info(const FVM_Pbj *program, size_t record_index,
  */
 FVM_Result fvm_pbj_last_output(const FVM_Pbj *program, FVM_PbjParameterInfo *out)
 {
-    size_t i;
-    FVM_PbjParameterInfo param;
-    FVM_Result result;
-
     if (program == NULL || out == NULL) {
         return FVM_INVALID_ARGUMENT;
     }
-    i = fvm_pbj_record_count(program);
-    while (i != 0) {
-        --i;
-        result = fvm_pbj_parameter_info(program, i, &param);
-        if (result == FVM_OK) {
-            if (param.kind == FVM_PBJ_PARAMETER_OUTPUT) {
-                *out = param;
-                return FVM_OK;
-            }
-        } else if (result != FVM_NOT_FOUND) {
-            return result;
-        }
+    if (program->summary.last_output == FVM_PBJ_NO_OWNER) {
+        return FVM_NOT_FOUND;
     }
-    return FVM_NOT_FOUND;
+    return fvm_pbj_parameter_info(program, program->summary.last_output, out);
 }
 
 

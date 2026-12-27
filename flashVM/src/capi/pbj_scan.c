@@ -5,6 +5,7 @@
 
 #include <string.h>
 #include "pbj_private.h"
+#include "flashvm/pbj_info.h"
 
 #define PBJ_FLOAT_FIRST 0x01         /* EN: Scalar float; RU: скаляр float. */
 #define PBJ_FLOAT_LAST 0x04          /* EN: Four floats; RU: четыре float. */
@@ -299,9 +300,11 @@ static FVM_Result pbj_instruction(PbjScan *scan, const FVM_PbjRecord *view)
 FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
                         FVM_PbjRecord *records, size_t capacity,
                         size_t *count, size_t *error_offset, FVM_PbjOpenIssue *issue,
-                        FVM_PbjPreparePoll poll, void *opaque, int *refused)
+                        FVM_PbjPreparePoll poll, void *opaque, int *refused,
+                        FVM_PbjDirectorySummary *summary)
 {
     PbjScan scan;
+    FVM_PbjDirectorySummary result_summary;
     FVM_PbjRecord view;
     FVM_Result result;
     size_t index;
@@ -309,6 +312,8 @@ FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
     unsigned int texture;
 
     *issue = FVM_PBJ_OPEN_OTHER;
+    result_summary.last_output = FVM_PBJ_NO_OWNER;
+    result_summary.control_status = FVM_OK;
     memset(&scan, 0, sizeof(scan));
     scan.data = data;
     scan.size = size;
@@ -357,6 +362,17 @@ FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
         if (records != NULL) {
             records[index] = view;
         }
+        /* EN: These derived results never refuse structural admission.
+         * RU: Эти производные результаты не отклоняют структурный разбор. */
+        if (summary != NULL) {
+            if (view.opcode == FVM_PBJ_OP_PARAMETER &&
+                view.bytes[1] == FVM_PBJ_PARAMETER_OUTPUT) {
+                result_summary.last_output = index;
+            }
+            if (result_summary.control_status == FVM_OK) {
+                result_summary.control_status = fvm_pbj_control_record(&view);
+            }
+        }
         ++index;
     }
     if (scan.depth != 0) {
@@ -374,5 +390,8 @@ FVM_Result fvm_pbj_scan(const unsigned char *data, size_t size,
         return FVM_INVALID_ARGUMENT;
     }
     *count = index;
+    if (summary != NULL) {
+        *summary = result_summary;
+    }
     return FVM_OK;
 }

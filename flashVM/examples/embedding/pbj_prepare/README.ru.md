@@ -29,6 +29,11 @@ gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror \
 1. [main.c](main.c) объявляет версию 1, скаляры x и y, MOV из x в y.
    Открываем через [`fvm_pbj_open_diagnostic_poll`](../../../include/flashvm/pbj.h#L126): два прохода разбора
    печатают байтовые смещения. Лишь при успехе публикуется программа.
+   Сразу после открытия проверяем [последний выход](../../../doc/FVM_PBJ_LAST_OUTPUT.ru.md)
+   и [банки IF/SELECT](../../../doc/FVM_PBJ_VALIDATE_CONTROL_BANKS.ru.md):
+   индекс записи 2, допустимые банки. Оба запроса используют сводку,
+   созданную на проходе заполнения, без дополнительного обхода.
+
 2. Храним локальный флаг отмены и передаём его адрес как opaque.
    Callback печатает проход и прогресс, возвращает [`FVM_ERROR`](../../../include/flashvm/flashvm.h#L45) до
    записи 1 компиляции при установленном флаге. План не публикуется.
@@ -44,6 +49,7 @@ gcc -std=c90 -pedantic-errors -Wall -Wextra -Werror \
 Ожидаемые основные строки среди сообщений прогресса:
 
 ```text
+directory: output record 2, valid control banks
 cancelled: no plan published
 retry: 2.5
 ```

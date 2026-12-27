@@ -4,6 +4,20 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2628 — R08 · Immutable PBJ directory summary
+
+The directory fill pass retains the last output index and IF/SELECT
+bank-check result; the existing queries are O(1) without extra traversal.
+Structural parsing still admits invalid bank combinations and a refused
+fill never publishes partial state. The regression checks last wire-order
+output rather than register order, invalid SELECT followed by valid IF,
+independent immutable copies, missing output and refusal after summary
+preparation. Extended [contracts](FVM_PBJ_LAST_OUTPUT.md) and the
+[C90 tutorial](../examples/embedding/pbj_prepare/README.md).
+ABI, preparation visit counts and work-budget boundaries are unchanged.
+The local executor disconnected; CI validates the exact source candidate,
+including real SWF execution in interpreter and ARM64 native JIT.
+
 ## 0.2627 — R08 · Detached raster C ABI with preparation and work polling
 
 The [new entry](FVM_MOVIE_RASTER_DRAW_SHADER_WORK_POLL.md) accepts two

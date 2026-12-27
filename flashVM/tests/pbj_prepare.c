@@ -3,6 +3,7 @@
  * RU: Проверить транзакционный отказ подготовки во всех нативных проходах PBJ.
  */
 #include "flashvm/pbj_number_plan.h"
+#include "flashvm/pbj_info.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -206,6 +207,74 @@ static void nested(void)
 }
 
 
+/* EN: Refuse the final fill record, after the private summary has changed.
+ * opaque points to its byte offset. Other visits continue.
+ * RU: Отказать на последней записи заполнения после изменения частной
+ * сводки. opaque указывает на её байтовое смещение. Другие посещения идут. */
+static FVM_Result refuse_summary(void *opaque, FVM_PbjPrepareStage stage, size_t completed, size_t total)
+{
+    size_t stop = *(const size_t *)opaque;
+    expect(completed < total, "summary preparation progress");
+    return stage == FVM_PBJ_PREPARE_FILL && completed == stop ? FVM_ERROR : FVM_OK;
+}
+
+
+/* EN: Confirm constant-time query semantics, first bank failure retention,
+ * output order rather than register order, and immutable summary ownership.
+ * RU: Проверить семантику запросов за постоянное время, сохранение первого
+ * отказа банка, порядок выходов, а не регистров, и неизменяемость сводки. */
+static void summaries(FVM_Pbj *existing)
+{
+    unsigned char source[] = {
+        FVM_PBJ_OP_VERSION, 1, 0, 0, 0,
+        FVM_PBJ_OP_PARAMETER, 2, 1, 9, 0, 8, 'f', 'i', 'r', 's', 't', 0,
+        FVM_PBJ_OP_PARAMETER, 255, 1, 8, 0, 8, 'i', 0,
+        FVM_PBJ_OP_PARAMETER, 2, 1, 1, 0, 8, 'l', 'a', 's', 't', 0,
+        FVM_PBJ_OP_SELECT, 0, 0, 0x80, 0, 0, 0xe4, 0,
+        0, 0, 0xe4, 0, 0, 0, 0xe4, 0,
+        FVM_PBJ_OP_IF, 0, 0, 0, 0, 0x80, 0xe4, 0,
+        FVM_PBJ_OP_ENDIF, 0, 0, 0, 0, 0, 0, 0
+    };
+    const unsigned char no_output[] = {FVM_PBJ_OP_VERSION, 1, 0, 0, 0};
+    FVM_Pbj *program = existing;
+    FVM_Pbj *corrected = NULL;
+    FVM_PbjParameterInfo info, before;
+    FVM_PbjRecord select;
+    size_t stop = sizeof(source) - 8;
+    size_t offset = 123;
+    expect(fvm_pbj_open_diagnostic_poll(source, sizeof(source), &program, &offset, NULL,
+        refuse_summary, &stop) == FVM_ERROR && program == existing && offset == 123 &&
+        fvm_pbj_validate_control_banks(existing) == FVM_OK &&
+        fvm_pbj_last_output(existing, &info) == FVM_OK && info.record_index == 2,
+        "refused fill cannot alter existing program summary");
+    program = NULL;
+    expect(fvm_pbj_open(source, sizeof(source), &program, NULL) == FVM_OK &&
+        fvm_pbj_last_output(program, &info) == FVM_OK && info.record_index == 3 &&
+        info.register_index == 1 && info.name_size == 4 && !memcmp(info.name, "last", 4) &&
+        fvm_pbj_validate_control_banks(program) == FVM_INVALID_ARGUMENT,
+        "last output and first invalid bank cached, structural open succeeds");
+    expect(fvm_pbj_record(program, 4, &select) == FVM_OK && select.opcode == FVM_PBJ_OP_SELECT,
+        "locate independent source condition");
+    source[select.offset + 5] = 0x80;
+    expect(fvm_pbj_open(source, sizeof(source), &corrected, NULL) == FVM_OK &&
+        fvm_pbj_validate_control_banks(corrected) == FVM_OK &&
+        fvm_pbj_validate_control_banks(program) == FVM_INVALID_ARGUMENT &&
+        fvm_pbj_last_output(corrected, &info) == FVM_OK && info.record_index == 3,
+        "new open has independent summary, original unchanged");
+    fvm_pbj_close(corrected);
+    fvm_pbj_close(program);
+    program = NULL;
+    memset(&before, 0x5a, sizeof(before));
+    memcpy(&info, &before, sizeof(info));
+    expect(fvm_pbj_open(no_output, sizeof(no_output), &program, NULL) == FVM_OK &&
+        fvm_pbj_last_output(program, &info) == FVM_NOT_FOUND &&
+        !memcmp(&info, &before, sizeof(info)) &&
+        fvm_pbj_validate_control_banks(program) == FVM_OK,
+        "absent output leaves caller output untouched");
+    fvm_pbj_close(program);
+}
+
+
 /* EN: Construct independent source, exercise all passes and release ownership.
  * RU: Построить независимые исходные данные, проверить проходы и освободить владение. */
 int main(void)
@@ -215,7 +284,8 @@ int main(void)
     decoder(program);
     compiler(program);
     nested();
+    summaries(program);
     fvm_pbj_close(program);
-    puts("PBJ preparation: 6 passes, refusal, retry and exact result passed");
+    puts("PBJ preparation: 6 passes, refusal, retry, immutable summary and exact result passed");
     return EXIT_SUCCESS;
 }

@@ -51,7 +51,7 @@ FVM_Result fvm_pbj_open_diagnostic_poll(const unsigned char *data, size_t size,
     }
     memcpy(program->data, data, size);
 
-    result = fvm_pbj_scan(program->data, size, NULL, 0, &count, &offset, &reason, poll, opaque, &refused);
+    result = fvm_pbj_scan(program->data, size, NULL, 0, &count, &offset, &reason, poll, opaque, &refused, NULL);
     if (result == FVM_OK) {
         if (count > ((size_t)-1) / sizeof(*program->records)) {
             result = FVM_OUT_OF_MEMORY;
@@ -61,7 +61,7 @@ FVM_Result fvm_pbj_open_diagnostic_poll(const unsigned char *data, size_t size,
                 result = FVM_OUT_OF_MEMORY;
             } else {
                 result = fvm_pbj_scan(program->data, size, program->records,
-                                      count, &program->count, &offset, &reason, poll, opaque, &refused);
+                                      count, &program->count, &offset, &reason, poll, opaque, &refused, &program->summary);
             }
         }
     }

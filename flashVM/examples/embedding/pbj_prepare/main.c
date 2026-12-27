@@ -3,6 +3,7 @@
  * RU: Отменить подготовку PBJ без публикации частичного владения, затем повторить.
  */
 #include "flashvm/pbj_number_plan.h"
+#include "flashvm/pbj_info.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -35,6 +36,7 @@ int main(void)
     FVM_Pbj *program = NULL;
     FVM_PbjFloatPlan *plan = NULL;
     FVM_PbjFloatInfo info;
+    FVM_PbjParameterInfo selected;
     int cancel = 1;
     const double input = 2.5;
     float output = 0;
@@ -43,6 +45,15 @@ int main(void)
     if (result != FVM_OK) {
         return EXIT_FAILURE;
     }
+    /* EN: Decoder already cached these two results during the fill pass.
+     * RU: Декодер уже сохранил оба результата при заполнении каталога. */
+    if (fvm_pbj_last_output(program, &selected) != FVM_OK ||
+        selected.record_index != 2 || selected.register_index != 1 ||
+        fvm_pbj_validate_control_banks(program) != FVM_OK) {
+        fvm_pbj_close(program);
+        return EXIT_FAILURE;
+    }
+    puts("directory: output record 2, valid control banks");
     result = fvm_pbj_number_plan_create_profile_poll(program, 0, &plan, &info, poll, &cancel);
     if (result != FVM_ERROR || plan != NULL) {
         fvm_pbj_float_plan_destroy(plan);

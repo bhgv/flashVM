@@ -68,6 +68,16 @@ All qualifier values are now accepted at framing level; the raw qualifier remain
 
 The [preparation poll](PBJ_PREPARE_POLL.md) optionally interrupts both scans before a record without publishing an incomplete catalog or changing diagnostic outputs on callback refusal.
 
+### Directory summary
+
+Since 0.2628, the directory fill pass retains the last output index and
+IF/SELECT bank-check result.
+[fvm_pbj_last_output](FVM_PBJ_LAST_OUTPUT.md) and
+[fvm_pbj_validate_control_banks](FVM_PBJ_VALIDATE_CONTROL_BANKS.md)
+now take constant time without another traversal. An invalid bank does
+not reject structural open; a refused fill never publishes a partial
+summary. The pass and callback counts are unchanged.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -78,7 +88,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_close` | function | [include/flashvm/pbj.h:134](../include/flashvm/pbj.h#L134) |
+| `fvm_pbj_last_output` | function | [include/flashvm/pbj_info.h:133](../include/flashvm/pbj_info.h#L133) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `fvm_pbj_record` | function | [include/flashvm/pbj.h:148](../include/flashvm/pbj.h#L148) |
 | `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:140](../include/flashvm/pbj.h#L140) |
+| `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:161](../include/flashvm/pbj.h#L161) |
 <!-- source-links:end -->

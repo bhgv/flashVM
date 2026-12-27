@@ -23,8 +23,10 @@ a missing output from a malformed byte stream before creating ShaderData.
 
 **Result:** [FVM_OK](../include/flashvm/flashvm.h#L44) with a descriptor, [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) with no output,
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for a NULL argument. The output remains unchanged
-on every error. No allocation, I/O, VM roots or callbacks; bounded reverse
-directory traversal, no execution. Parallel reads are allowed while the
+on every error. No allocation, I/O, VM roots or callbacks. Since 0.2628,
+the fill pass retains the last output index in an immutable summary: this
+query takes constant time, decodes only one descriptor and performs no
+additional directory traversal or execution. Parallel reads are allowed while the
 program remains live. Name bytes borrow the program until
 [fvm_pbj_close](FVM_PBJ_CLOSE.md).
 
@@ -47,7 +49,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+| `FVM_Pbj` | struct | [src/capi/pbj_private.h:25](../src/capi/pbj_private.h#L25) |
 | `fvm_pbj_close` | function | [include/flashvm/pbj.h:134](../include/flashvm/pbj.h#L134) |
 | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../include/flashvm/pbj_float.h#L43) |
 | `fvm_pbj_last_output` | function | [include/flashvm/pbj_info.h:133](../include/flashvm/pbj_info.h#L133) |

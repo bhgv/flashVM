@@ -24,8 +24,10 @@ FVM_Result fvm_pbj_last_output(const FVM_Pbj *program,
 
 **Результат:** [FVM_OK](../include/flashvm/flashvm.h#L44) при наличии описания, [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) при отсутствии
 выхода, [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) при NULL. При любом отказе выходные
-данные неизменны. Нет выделения, ввода/вывода, корней VM или callbacks;
-ограниченный обратный проход каталога, без исполнения. Параллельное чтение
+данные неизменны. Нет выделения, ввода/вывода, корней VM или callbacks.
+С 0.2628 проход заполнения сохраняет индекс последнего выхода в неизменяемой
+сводке: запрос занимает постоянное время, декодирует одно описание без
+дополнительного обхода каталога и исполнения. Параллельное чтение
 допустимо, пока жива программа. Имя заимствовано до
 [fvm_pbj_close](FVM_PBJ_CLOSE.ru.md).
 
@@ -48,7 +50,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+| `FVM_Pbj` | struct | [src/capi/pbj_private.h:25](../src/capi/pbj_private.h#L25) |
 | `fvm_pbj_close` | function | [include/flashvm/pbj.h:134](../include/flashvm/pbj.h#L134) |
 | `fvm_pbj_float_plan_create` | function | [include/flashvm/pbj_float.h:43](../include/flashvm/pbj_float.h#L43) |
 | `fvm_pbj_last_output` | function | [include/flashvm/pbj_info.h:133](../include/flashvm/pbj_info.h#L133) |

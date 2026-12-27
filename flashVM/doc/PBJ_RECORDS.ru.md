@@ -66,6 +66,16 @@ Unicode/преобразования метаданных, привязки Flas
 
 [Опрос подготовки](PBJ_PREPARE_POLL.ru.md) позволяет остановить оба разбора перед записью без публикации частичного каталога и без изменения диагностических выходов при отказе callback.
 
+### Сводка каталога
+
+С 0.2628 проход заполнения каталога сохраняет индекс последнего выхода
+и результат проверки банков IF/SELECT. Запросы
+[fvm_pbj_last_output](FVM_PBJ_LAST_OUTPUT.ru.md) и
+[fvm_pbj_validate_control_banks](FVM_PBJ_VALIDATE_CONTROL_BANKS.ru.md)
+работают за постоянное время без нового обхода. Неверный банк не
+препятствует структурному открытию; прерванное заполнение не публикует
+частичную сводку. Число проходов и callback не меняется.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -76,7 +86,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_pbj_close` | function | [include/flashvm/pbj.h:134](../include/flashvm/pbj.h#L134) |
+| `fvm_pbj_last_output` | function | [include/flashvm/pbj_info.h:133](../include/flashvm/pbj_info.h#L133) |
 | `fvm_pbj_open` | function | [include/flashvm/pbj.h:70](../include/flashvm/pbj.h#L70) |
 | `fvm_pbj_record` | function | [include/flashvm/pbj.h:148](../include/flashvm/pbj.h#L148) |
 | `fvm_pbj_record_count` | function | [include/flashvm/pbj.h:140](../include/flashvm/pbj.h#L140) |
+| `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:161](../include/flashvm/pbj.h#L161) |
 <!-- source-links:end -->

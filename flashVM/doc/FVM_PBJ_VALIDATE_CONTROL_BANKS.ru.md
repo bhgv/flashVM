@@ -16,7 +16,11 @@ FVM_Result fvm_pbj_validate_control_banks(const FVM_Pbj *program);
 
 ## Результаты и время жизни
 
-[`FVM_OK`](../include/flashvm/flashvm.h#L44): условие каждого IF целочисленное; условие каждого SELECT целочисленное, результат и оба выбираемых значения принадлежат одному банку. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47): пустой указатель, неверная запись управления или несовместимые банки. Другие ошибки чтения каталога передаются вызывающему. Без выделения памяти, обратных вызовов и ввода-вывода.
+[`FVM_OK`](../include/flashvm/flashvm.h#L44): условие каждого IF целочисленное; условие каждого SELECT целочисленное, результат и оба выбираемых значения принадлежат одному банку. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47): пустой указатель, неверная запись управления или несовместимые банки. Без выделения памяти, обратных вызовов и ввода-вывода. С 0.2628 проход
+заполнения сохраняет результат проверки банков в неизменяемом каталоге.
+Чтение результата занимает постоянное время без дополнительного обхода.
+Последующая корректная запись не скрывает первый отказ. Прерванное
+заполнение не публикует сводку.
 
 Это узкая историческая проверка, не доказательство инициализации, поддержанности команд, корректности потока данных или конечности результатов. Программа может пройти её, но не пройти создание или исполнение плана. Необработанный каталог доступен даже при отклонении комбинации банков. AS3 ShaderData выполняет проверку до публикации описаний; неверные комбинации вызывают ArgumentError #2004. См. [профиль плана](FVM_PBJ_NUMBER_PLAN_CREATE_PROFILE.ru.md).
 
@@ -31,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `FVM_Pbj` | struct | [src/capi/pbj_private.h:15](../src/capi/pbj_private.h#L15) |
+| `FVM_Pbj` | struct | [src/capi/pbj_private.h:25](../src/capi/pbj_private.h#L25) |
 | `fvm_pbj_validate_control_banks` | function | [include/flashvm/pbj.h:161](../include/flashvm/pbj.h#L161) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

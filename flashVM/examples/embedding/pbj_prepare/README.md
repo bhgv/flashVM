@@ -29,6 +29,11 @@ In a configured FlashVM build, CMake 3.10 also registers
 1. [main.c](main.c) declares version 1, scalar x and y, and MOV from x to y.
    Open by [`fvm_pbj_open_diagnostic_poll`](../../../include/flashvm/pbj.h#L126); the two scan stages print byte
    offsets. The actual program is published only on success.
+   Right after opening, query the [last output](../../../doc/FVM_PBJ_LAST_OUTPUT.md)
+   and [IF/SELECT banks](../../../doc/FVM_PBJ_VALIDATE_CONTROL_BANKS.md):
+   record index 2 and valid banks. Both queries reuse the summary
+   constructed during the fill pass, with no additional traversal.
+
 2. Keep the local cancellation flag and pass its address as opaque. The
    callback prints stage and progress, and returns [`FVM_ERROR`](../../../include/flashvm/flashvm.h#L45) before
    compile record 1 when the flag is set. No plan is published.
@@ -44,6 +49,7 @@ In a configured FlashVM build, CMake 3.10 also registers
 Expected key lines, among the progress lines:
 
 ```text
+directory: output record 2, valid control banks
 cancelled: no plan published
 retry: 2.5
 ```
