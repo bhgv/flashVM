@@ -1,5 +1,7 @@
 # Global project help
 
+[System GC hint FP11.0](../flashVM/doc/AVM2_GC_HINT.md) · [Tutorial](../flashVM/examples/actionscript/swf13_gc_hint/README.md).
+
 [NetStream.dispose FP11.0](../flashVM/doc/AVM2_NET_STREAM_DISPOSE.md) · [Tutorial](../flashVM/examples/actionscript/swf13_net_stream_dispose/README.md).
 
 [FP11.0 display range removal](../flashVM/doc/AVM2_REMOVE_CHILDREN.md) · [Tutorial](../flashVM/examples/actionscript/swf13_remove_children/README.md).

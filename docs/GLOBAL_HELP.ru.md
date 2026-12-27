@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[System GC hint FP11.0](../flashVM/doc/AVM2_GC_HINT.ru.md) · [Урок](../flashVM/examples/actionscript/swf13_gc_hint/README.ru.md).
+
 [NetStream.dispose FP11.0](../flashVM/doc/AVM2_NET_STREAM_DISPOSE.ru.md) · [Урок](../flashVM/examples/actionscript/swf13_net_stream_dispose/README.ru.md).
 
 [Удаление диапазона сцены FP11.0](../flashVM/doc/AVM2_REMOVE_CHILDREN.ru.md) · [Урок](../flashVM/examples/actionscript/swf13_remove_children/README.ru.md).

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
-# EN: Verify FP11.0 stream disposal, display ranges and profile matrices on x86-64 and ARM64.
-# RU: Проверить освобождение потока FP11.0, диапазоны сцены и профили на x86-64 и ARM64.
-name: R11 stream disposal and profiles
+# EN: Verify FP11.0 GC scheduling hints and prior regressions on x86-64 and ARM64.
+# RU: Проверить подсказку GC FP11.0 и прежние регрессии на x86-64 и ARM64.
+name: R11 GC scheduling hint and profiles
 on:
     push:
         branches: [source-only-v02572-prep]
@@ -25,11 +25,11 @@ jobs:
               id: candidate
               run: |
                   set -eu
-                  base=fa424f641eedb0527b71ec044457fdb4354753e9
+                  base=cc275da9e8583145ac6678a2c1136c7dab6698cf
                   git fetch --no-tags --depth=1 https://github.com/bhgv/flashVM.git "$base"
                   git rm .github/workflows/source-only-ready.yml
                   git diff --cached "$base" --check
-                  test "$(cat flashVM/VERSION.txt)" = 0.2674
+                  test "$(cat flashVM/VERSION.txt)" = 0.2675
                   python3 tools/test_source_only.py
                   python3 tools/check_source_only.py
                   if ! python3 flashVM/scripts/link_documentation_sources.py --check; then
@@ -38,7 +38,7 @@ jobs:
                       git diff -- flashVM/doc flashVM/examples flashVM/README.md flashVM/README.ru.md
                       exit 1
                   fi
-                  test "$(git write-tree)" = 95b906cad38637e6a2d7f9b841325efaeb0e90f8
+                  test "$(git write-tree)" = 3d9bd1a22c8c0fd74cf3123e7f40da4642db1a05
                   echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
                   sudo apt-get update
                   sudo apt-get install -y build-essential python3-fonttools python3-pil default-jre-headless ninja-build liblzma-dev
@@ -57,7 +57,7 @@ jobs:
                   make -j4
                   echo "CMAKE=$PWD/bin/cmake" >> "$GITHUB_ENV"
                   echo "CTEST=$PWD/bin/ctest" >> "$GITHUB_ENV"
-            - name: Test stream disposal, ranges, mixed domains, profiles and ZWS in both engines
+            - name: Test GC hint, stream disposal, ranges, profiles and ZWS in both engines
               run: |
                   set -euo pipefail
                   root="$PWD"
@@ -71,12 +71,15 @@ jobs:
                       -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF \
                       -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=ON -DFVM_RUFFLE_ASC_ROOT="$ruffle" \
                       -DFVM_TEST_ZWS_MARKERLESS=ON
-                  printf '#include "flashvm/avm2_net_stream.h"\n' | cc -std=c90 -pedantic-errors -I"$root/flashVM/include" -x c -fsyntax-only -
-                  for target in flashvm_tests_avm2_net_stream_dispose flashvm_tests_avm2_remove_children flashvm_tests_avm2_container_versions flashvm_tests_avm2_api_profiles flashvm_tests_avm2_display_events flashvm_tests_avm2_zws flashvm_tests_avm2_output_progress; do
+                  printf '#include "flashvm/avm2_net_stream.h"\n#include "flashvm/gc.h"\n' | cc -std=c90 -pedantic-errors -I"$root/flashVM/include" -x c -fsyntax-only -
+                  for target in flashvm_tests_gc_modes flashvm_tests_gc_background flashvm_tests_gc_native_reentry flashvm_tests_avm2_background_gc flashvm_tests_avm2_gc_hint flashvm_tests_avm2_net_stream_dispose flashvm_tests_avm2_remove_children flashvm_tests_avm2_container_versions flashvm_tests_avm2_api_profiles flashvm_tests_avm2_display_events flashvm_tests_avm2_zws flashvm_tests_avm2_output_progress; do
                       "$CMAKE" --build . --target "$target" -- -j4
                   done
-                  "$CTEST" -V -j3 -R '^flashvm_tests_avm2_(net_stream_dispose|remove_children|container_versions|api_profiles|display_events|zws|output_progress)$' | tee "$RUNNER_TEMP/native-tests.log"
-                  grep -F '100% tests passed, 0 tests failed out of 7' "$RUNNER_TEMP/native-tests.log"
+                  "$CTEST" -V -j3 -R '^flashvm_tests_(gc_modes|gc_background|gc_native_reentry|avm2_(background_gc|gc_hint|net_stream_dispose|remove_children|container_versions|api_profiles|display_events|zws|output_progress))$' | tee "$RUNNER_TEMP/native-tests.log"
+                  grep -F '100% tests passed, 0 tests failed out of 12' "$RUNNER_TEMP/native-tests.log"
+                  test "$(grep -c 'GCHint SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
+                  test "$(grep -Ec 'GCHint SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
+                  test "$(grep -c 'GCHint host thresholds, normalization, suspension and native barrier: PASS' "$RUNNER_TEMP/native-tests.log")" = 2
                   test "$(grep -c 'NetStreamDispose SWF .*: PASS native=' "$RUNNER_TEMP/native-tests.log")" = 56
                   test "$(grep -Ec 'NetStreamDispose SWF 13 profile (0|1100) engine 2: PASS native=[1-9]' "$RUNNER_TEMP/native-tests.log")" = 4
                   grep -F 'PASS 350 SWF 9-13 independent-plan cases' "$RUNNER_TEMP/native-tests.log"

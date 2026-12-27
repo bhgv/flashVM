@@ -1,5 +1,6 @@
 # Указатель C API FlashVM
 
+- System.pauseForGCIfCollectionImminent: [EN](AVM2_GC_HINT.md) / [RU](AVM2_GC_HINT.ru.md).
 - NetStream.dispose: [EN](AVM2_NET_STREAM_DISPOSE.md) / [RU](AVM2_NET_STREAM_DISPOSE.ru.md).
 - DisplayObjectContainer.removeChildren: [EN](AVM2_REMOVE_CHILDREN.md) / [RU](AVM2_REMOVE_CHILDREN.ru.md).
 

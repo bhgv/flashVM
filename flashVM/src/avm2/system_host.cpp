@@ -3,6 +3,10 @@
  * RU: Передавать команды System Player 9 разрешившему их владельцу.
  */
 #include "activation.hpp"
+#include "library_gc_hint.hpp"
+#include "builtin_version.hpp"
+#include "domain_resource.hpp"
+#include "abc_ids.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
 #include "library_services.hpp"
@@ -15,6 +19,51 @@
 
 namespace fvm_avm2
 {
+
+
+/* EN/RU: See library_gc_hint.hpp. / См. library_gc_hint.hpp. */
+bool system_gc_hint_trait(GlobalNative id, const FVM_Value &name)
+{
+    return id == NativeSystem && core_name(name, "pauseForGCIfCollectionImminent");
+}
+
+
+/* EN/RU: See library_gc_hint.hpp. / См. library_gc_hint.hpp. */
+bool system_gc_hint_admitted(FVM_Context *context)
+{
+    const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(context->avm2_calling_movie);
+    return movie && native_api_level(movie->swf_version, movie->api_profile) >= FVM_AVM2_API_FP11_0;
+}
+
+
+/* [GC:] EN: Coerce the optional argument and invoke the shared owner GC hint.
+ * RU: Преобразовать необязательный аргумент и вызвать общую подсказку GC. */
+FVM_Result LibraryOperation::system_gc_hint(size_t count, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_Context *context = frame_.script_.context;
+    if (!system_gc_hint_admitted(context))
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (count > 1)
+    {
+        return raise_error(context, NativeArgumentError, "Wrong number of GC hint arguments",
+            FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    double imminence = 0.75;
+    if (count)
+    {
+        FVM_Value value = args[0];
+        const FVM_Result converted = frame_.coerce_operand(value, NumberType, FVM_AVM2_NO_CLASS);
+        if (converted != FVM_OK)
+        {
+            return converted;
+        }
+        imminence = value.number;
+    }
+    fvm_value_undefined(&out);
+    return fvm_gc_collect_if_imminent(context, imminence, 0, 0);
+}
 
 
 /* [GC:] EN/RU: See native_library.hpp. / См. native_library.hpp. */

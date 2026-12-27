@@ -130,6 +130,24 @@ typedef struct FVM_GCStringStats
 /* [GC:] Read string arena statistics without allocation; errors leave caller output unchanged.
      */
 FVM_API FVM_Result fvm_gc_string_stats(FVM_Context *, FVM_GCStringStats *);
+
+
+/* [GC:] EN: At an owner-thread safe point, collect if allocation pressure
+ * exceeds imminence. Normalize NaN to .75, negative to .25 and above 1 to 1.
+ * Pressure is debt divided by the current background scheduling threshold,
+ * capped at 1. This is a scheduler hint, not a byte-memory limit or a
+ * forced collection. A suspended or busy collector does nothing.
+ * Optional collected and reclaimed receive zero for a no-op, otherwise
+ * one and the number of freed objects on success; unchanged on error.
+ * RU: В безопасной точке владельца собрать, если давление выделений
+ * превышает imminence. NaN заменить на .75, отрицательное на .25,
+ * выше 1 на 1. Давление — долг к текущему порогу фонового планировщика,
+ * не более 1. Это подсказка планировщику, а не предел памяти в байтах
+ * или принудительная сборка. Приостановленный или занятый GC бездействует.
+ * Необязательные collected и reclaimed получают нули без сборки, иначе
+ * единицу и число освобождённых объектов при успехе; при ошибке неизменны. */
+FVM_API FVM_Result fvm_gc_collect_if_imminent(FVM_Context *context, double imminence,
+    int *collected, unsigned long *reclaimed);
 #ifdef __cplusplus
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 }

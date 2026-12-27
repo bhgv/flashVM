@@ -23,6 +23,7 @@
 #include "library_services.hpp"
 #include "display_options.hpp"
 #include "library_values.hpp"
+#include "library_gc_hint.hpp"
 #include "graphics_path_value.hpp"
 #include "graphics_data_value.hpp"
 #include "domain_memory.hpp"
@@ -428,6 +429,10 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
         return core_name(name, "getDefinition") || core_name(name, "hasDefinition") ? 1 : FVM_AVM2_NO_METHOD;
     }
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (system_gc_hint_trait(klass, name))
+    {
+        return system_gc_hint_admitted(context) ? 0 : FVM_AVM2_NO_METHOD;
+    }
     if (klass == NativeTextJustifier && core_name(name, "getJustifierForLocale"))
     {
         return 1;

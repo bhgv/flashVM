@@ -4,6 +4,7 @@
  */
 #include "library_microphone_enhanced.hpp"
 #include "library_connections.hpp"
+#include "library_gc_hint.hpp"
 #include "stage_video_objects.hpp"
 #include "socket.hpp"
 #include "proxy.hpp"
@@ -194,6 +195,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     if (enhanced_microphone_trait(library, native, name))
     {
         present = enhanced_microphone_admitted(context);
+        return FVM_OK;
+    }
+    if (system_gc_hint_trait(native, name))
+    {
+        present = system_gc_hint_admitted(context);
         return FVM_OK;
     }
     if (library == NativeNetStream && core_name(name, "dispose"))

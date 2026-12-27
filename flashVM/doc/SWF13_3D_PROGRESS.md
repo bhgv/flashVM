@@ -4,6 +4,13 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2675 — R11 · System.pauseForGCIfCollectionImminent
+
+[API](AVM2_GC_HINT.md) · [Tutorial](../examples/actionscript/swf13_gc_hint/README.md).
+The shared C ABI uses the current background GC threshold and FP11.0
+argument normalization. Allocation pressure substitutes for Adobe's private
+marking percentage, preserving the safe-pause hint. Host GC mode remains in force.
+
 ## 0.2674 — R11 · NetStream.dispose
 
 [API](AVM2_NET_STREAM_DISPOSE.md) · [Tutorial](../examples/actionscript/swf13_net_stream_dispose/README.md).
